@@ -1,0 +1,297 @@
+extends Control
+
+signal completed(aligned: bool, speck_found: bool)
+signal closed_early
+
+const P := preload("res://scripts/v2/theme_palette.gd")
+const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
+const GLASS := Color("#eae4d2")
+const PENCIL := Color(0.28, 0.23, 0.18, 0.84)
+const COPY_INK := Color(0.18, 0.15, 0.12, 0.82)
+const COPY_NUMBER := Vector2(0.42, -0.41)
+const NORTH_TAIL := Vector2(-0.13, -0.28)
+const NORTH_TIP := Vector2(-0.13, -0.41)
+const LOUPE_DIAMETER := 176.0
+
+var flipped := false
+var angle_deg := 0.0
+var offset := Vector2.ZERO
+var aligned := false
+var speck_found := false
+
+var _audio: Node
+var _dragging := false
+var _paper_width := 1.0
+var _flip_tween: Tween
+var _clues: Array[String] = []
+var _stars := OverlayMath.star_points()
+var _font := P.serif_font()
+var _status: Label
+var _log: Label
+var _loupe_button: Button
+var _report_button: Button
+var _leave_button: Button
+
+@onready var _copy: BackBufferCopy = $BackBufferCopy
+@onready var _loupe: ColorRect = $Loupe
+
+
+func _ready() -> void:
+	var heading := VBoxContainer.new()
+	heading.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	heading.offset_top = 14
+	heading.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(heading)
+	heading.add_child(P.make_label("14 號星場", 28, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
+	_status = P.make_label("", 17, P.BRASS_BRIGHT, false, HORIZONTAL_ALIGNMENT_CENTER)
+	heading.add_child(_status)
+
+	_log = P.make_label("", 16, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_log.anchor_left = 0.10
+	_log.anchor_right = 0.90
+	_log.anchor_top = 0.81
+	_log.anchor_bottom = 0.92
+	_log.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(_log)
+
+	var actions := HBoxContainer.new()
+	actions.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	actions.offset_top = -62
+	actions.offset_bottom = -16
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 10)
+	actions.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(actions)
+	_add_action(actions, "翻面 [F]", _flip)
+	_add_action(actions, "Q −0.5°", _rotate.bind(-0.5))
+	_add_action(actions, "+0.5° E", _rotate.bind(0.5))
+	_loupe_button = _add_action(actions, "黃銅放大鏡 [L]", _toggle_loupe)
+	_loupe_button.toggle_mode = true
+	_add_action(actions, "重設", _reset)
+	_leave_button = _add_action(actions, "暫時離開", _leave)
+	_report_button = _add_action(actions, "✦ 合上光箱，向 Kit 報告", _report, "brass")
+
+	resized.connect(queue_redraw)
+	_update_alignment()
+
+
+func open_desk(p_audio: Node) -> void:
+	_audio = p_audio
+	show()
+
+
+func _add_action(row: HBoxContainer, title: String, action: Callable, variant := "compact") -> Button:
+	var button := P.make_button(title, variant, 17)
+	button.pressed.connect(action)
+	row.add_child(button)
+	return button
+
+
+func _glass() -> Rect2:
+	var plate_size := size * Vector2(0.72, 0.68)
+	return Rect2(size * Vector2(0.5, 0.46) - plate_size * 0.5, plate_size)
+
+
+func _plate_point(point: Vector2) -> Vector2:
+	var plate := _glass()
+	return plate.get_center() + point * plate.size
+
+
+func _paper_point(point: Vector2) -> Vector2:
+	point.x *= _paper_width
+	return _plate_point(point.rotated(deg_to_rad(angle_deg)) + offset)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), P.DEEP_BG)
+	for i in 34:
+		var y := size.y * (i + 0.5) / 34.0
+		draw_line(Vector2(0, y), Vector2(size.x, y + sin(i * 1.4) * 8.0),
+			Color(0.35, 0.21, 0.12, 0.07 + 0.03 * sin(i)), 1.0, true)
+
+	var plate := _glass()
+	draw_style_box(P.panel_box(Color("#382519"), Color("#523823"), 2, 0, 0, 5, 10), plate.grow(19))
+	draw_rect(plate.grow(4), Color("#1e140e"))
+	draw_rect(plate, GLASS)
+	for i in range(12, 0, -1):
+		draw_rect(plate.grow(-i), Color(0.35, 0.26, 0.16, 0.027), false, 1.0)
+
+	var line_ink := Color(0.29, 0.24, 0.19, 0.14)
+	for i in range(1, 100):
+		var along := Vector2(i, i) * plate.size / 100.0
+		var tick := 9.0 if i % 10 == 0 else (6.0 if i % 5 == 0 else 3.0)
+		for y in [plate.position.y, plate.end.y]:
+			draw_line(Vector2(plate.position.x + along.x, y),
+				Vector2(plate.position.x + along.x, y + (tick if y == plate.position.y else -tick)), PENCIL)
+		for x in [plate.position.x, plate.end.x]:
+			draw_line(Vector2(x, plate.position.y + along.y),
+				Vector2(x + (tick if x == plate.position.x else -tick), plate.position.y + along.y), PENCIL)
+		if i % 10 == 0:
+			draw_line(plate.position + Vector2(along.x, 10), Vector2(plate.position.x + along.x, plate.end.y - 10), line_ink)
+			draw_line(plate.position + Vector2(10, along.y), Vector2(plate.end.x - 10, plate.position.y + along.y), line_ink)
+
+	for star in _stars:
+		draw_circle(_plate_point(star), 2.7, P.INK, true, -1.0, true)
+
+	var speck := _plate_point(OverlayMath.speck_point())
+	draw_circle(speck, 2.4, Color(1.0, 0.99, 0.94, 0.48), true, -1.0, true)
+	var source_tilt := deg_to_rad(OverlayMath.SOURCE_TILT_DEG)
+	_draw_north(_plate_point(NORTH_TAIL.rotated(source_tilt)), _plate_point(NORTH_TIP.rotated(source_tilt)), PENCIL)
+	draw_string(_font, _plate_point(Vector2(-0.455, -0.397)), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, PENCIL)
+
+	_draw_paper()
+	if aligned:
+		for star in _stars:
+			draw_arc(_plate_point(star), 9.0, 0.0, TAU, 32, Color(0.65, 0.44, 0.20, 0.52), 1.4, true)
+
+
+func _draw_paper() -> void:
+	var outline := PackedVector2Array()
+	for corner in [Vector2(-0.46, -0.45), Vector2(0.46, -0.45), Vector2(0.46, 0.45), Vector2(-0.46, 0.45)]:
+		outline.append(_paper_point(corner))
+	# Godot cannot triangulate the edge-on sheet.
+	if absf(_paper_width) > 0.002:
+		draw_colored_polygon(outline, Color(0.97, 0.88, 0.70, 0.25))
+	outline.append(outline[0])
+	draw_polyline(outline, Color(0.54, 0.40, 0.24, 0.47), 1.6, true)
+
+	var angle := deg_to_rad(angle_deg)
+	var dots := OverlayMath.transformed_copy(flipped, angle_deg, offset)
+	for i in dots.size():
+		var point := (dots[i] - offset).rotated(-angle)
+		draw_circle(_paper_point(point), 1.2 if i == dots.size() - 1 else 2.0, COPY_INK, true, -1.0, true)
+
+	var facing := 1.0 if flipped else -1.0
+	var arrow_x := -0.04 * facing
+	_draw_north(_paper_point(Vector2(arrow_x, -0.28)), _paper_point(Vector2(arrow_x, -0.41)), COPY_INK)
+	var number := Vector2(-COPY_NUMBER.x * facing, COPY_NUMBER.y)
+	draw_set_transform(_paper_point(number), angle, Vector2(facing * _paper_width, 1.0))
+	draw_string(_font, Vector2(-13, 0), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, COPY_INK)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_north(tail: Vector2, tip: Vector2, ink: Color) -> void:
+	var direction := (tip - tail).normalized()
+	draw_line(tail, tip, ink, 1.4, true)
+	for angle in [-0.47, 0.47]:
+		draw_line(tip, tip - direction.rotated(angle) * 9.0, ink, 1.4, true)
+	draw_string(_font, tip + Vector2(-6, -4), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = event.pressed and _glass().has_point(event.position)
+			if _dragging:
+				_inspect(event.position)
+		elif event.pressed and _glass().has_point(event.position):
+			match event.button_index:
+				MOUSE_BUTTON_WHEEL_UP: _rotate(0.5)
+				MOUSE_BUTTON_WHEEL_DOWN: _rotate(-0.5)
+	elif event is InputEventMouseMotion and _dragging:
+		_dragging = bool(event.button_mask & MOUSE_BUTTON_MASK_LEFT)
+		if _dragging:
+			offset += event.relative / _glass().size
+			_update_alignment()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not visible or not event.is_pressed() or event.is_echo():
+		return
+	match event.keycode:
+		KEY_F: _flip()
+		KEY_Q: _rotate(-0.5)
+		KEY_E: _rotate(0.5)
+		KEY_L:
+			_loupe_button.set_pressed_no_signal(not _loupe_button.button_pressed)
+			_toggle_loupe()
+		_: return
+	get_viewport().set_input_as_handled()
+
+
+func _process(_delta: float) -> void:
+	if visible and _loupe.visible:
+		var mouse := get_local_mouse_position()
+		_loupe.position = mouse - Vector2.ONE * LOUPE_DIAMETER * 0.5
+		_inspect(mouse)
+
+
+func _flip() -> void:
+	_audio.play_sfx("paper_flip")
+	flipped = not flipped
+	if _flip_tween:
+		_flip_tween.kill()
+	if GameSettings.reduced_motion:
+		_paper_width = 1.0
+	else:
+		_paper_width = -_paper_width
+		_flip_tween = create_tween()
+		_flip_tween.tween_method(_set_paper_width, _paper_width, 1.0, 0.20).set_trans(Tween.TRANS_SINE)
+	_update_alignment()
+
+
+func _set_paper_width(width: float) -> void:
+	_paper_width = width
+	queue_redraw()
+
+
+func _rotate(delta: float) -> void:
+	angle_deg = wrapf(angle_deg + delta, -180.0, 180.0)
+	_audio.play_sfx("brass_tick")
+	_update_alignment()
+
+
+func _reset() -> void:
+	if _flip_tween:
+		_flip_tween.kill()
+	_paper_width = 1.0
+	flipped = false
+	angle_deg = 0.0
+	offset = Vector2.ZERO
+	_update_alignment()
+
+
+func _update_alignment() -> void:
+	var was_aligned := aligned
+	aligned = OverlayMath.alignment(flipped, angle_deg, offset)
+	if aligned and not was_aligned:
+		_audio.play_sfx("settle")
+	_status.text = "十七顆星已重合" if aligned else "拖曳描圖紙以對齊星點"
+	_report_button.visible = aligned
+	_leave_button.visible = not aligned
+	queue_redraw()
+
+
+func _toggle_loupe() -> void:
+	var enabled := _loupe_button.button_pressed
+	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT if enabled else BackBufferCopy.COPY_MODE_DISABLED
+	_loupe.visible = enabled
+
+
+func _inspect(point: Vector2) -> void:
+	if not _loupe.visible:
+		return
+	if not flipped and point.distance_to(_paper_point(COPY_NUMBER)) < 30.0:
+		_log_clue("角落的「14」是左右反的——抄錄者隔著玻璃背面描了。")
+	var tilt := deg_to_rad(OverlayMath.SOURCE_TILT_DEG)
+	if point.distance_to(_plate_point(((NORTH_TAIL + NORTH_TIP) * 0.5).rotated(tilt))) < 42.0:
+		_log_clue("底片藥膜上的北向箭頭比玻璃邊緣斜了約 3 度。")
+	if aligned and point.distance_to(_plate_point(OverlayMath.speck_point())) < 19.0:
+		speck_found = true
+		_log_clue("放大鏡下只有一點極淡的白——可能是暗星，也可能是藥膜瑕疵。")
+
+
+func _log_clue(clue: String) -> void:
+	if clue not in _clues:
+		_clues.append(clue)
+		_log.text = "\n".join(_clues)
+
+
+func _leave() -> void:
+	hide()
+	closed_early.emit()
+
+
+func _report() -> void:
+	hide()
+	completed.emit(aligned, speck_found)

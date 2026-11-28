@@ -1,0 +1,310 @@
+extends Control
+
+const P := preload("res://scripts/v2/theme_palette.gd")
+const EclipseSim := preload("res://scripts/eclipse_sim.gd")
+const TITLE := preload("res://scenes/v2/title_screen.tscn")
+const CAMBRIDGE := preload("res://scenes/v2/act1_cambridge.tscn")
+const VOYAGE := preload("res://scenes/v2/interlude_voyage.tscn")
+const PRINCIPE := "res://scenes/v2/act2_principe.tscn"
+const DARKROOM := "res://scenes/v2/act3_darkroom.tscn"
+const FADE_SECONDS := 0.45
+
+var _stage: Node
+var _sim: EclipseSim
+var _from_cambridge := false
+var _on_title := false
+var _paused := false
+var _transitioning := false
+var _bet_1917 := -1
+var _resume_button: Button
+var _settings_done: Button
+
+@onready var _story: Node = get_node("/root/Story")
+@onready var _audio: Node = $AudioDirector
+@onready var _stages: Control = $StageContainer
+@onready var _dialogue: Control = $DialogueBar
+@onready var _pause: Control = $PauseOverlay
+@onready var _notes: Control = $HistoricalNotes
+@onready var _settings: Control = $SettingsOverlay
+@onready var _curtain: ColorRect = $FadeCurtain
+
+
+func _ready() -> void:
+	GameSettings.load_settings()
+	GameSettings.apply_startup()
+	_dialogue.audio_director = _audio
+	_dialogue.line_shown.connect(_show_dialogue)
+	_notes.closed.connect(_sync_overlays)
+	_build_pause()
+	_build_settings()
+	_show_title()
+
+
+func _mount(scene: PackedScene) -> Node:
+	if _stage != null:
+		_stages.remove_child(_stage)
+		_stage.queue_free()
+	_stage = scene.instantiate() if scene != null else CenterContainer.new()
+	_stages.add_child(_stage)
+	_stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	return _stage
+
+
+func _transition(enter: Callable) -> void:
+	_transitioning = true
+	_curtain.modulate.a = 0.0
+	_curtain.show()
+	var fade := create_tween().set_trans(Tween.TRANS_SINE)
+	fade.tween_property(_curtain, "modulate:a", 1.0, FADE_SECONDS)
+	fade.tween_callback(enter)
+	fade.tween_property(_curtain, "modulate:a", 0.0, FADE_SECONDS)
+	await fade.finished
+	_curtain.hide()
+	_transitioning = false
+
+
+func _show_title() -> void:
+	_on_title = true
+	_dialogue.toggle_log(false)
+	_dialogue.hide()
+	_dialogue.set_process_unhandled_input(true)
+	_dialogue.process_mode = PROCESS_MODE_DISABLED
+	_audio.set_mood("title")
+	var title := _mount(TITLE)
+	title.start_full_pressed.connect(_start_game.bind(true))
+	title.start_principe_pressed.connect(_start_game.bind(false))
+	title.notes_pressed.connect(_open_notes)
+	title.settings_pressed.connect(_open_settings)
+	title.quit_pressed.connect(get_tree().quit)
+
+
+func _show_dialogue(_entry: Dictionary) -> void:
+	_dialogue.show()
+	_dialogue.process_mode = PROCESS_MODE_PAUSABLE
+
+
+func _start_game(from_cambridge: bool) -> void:
+	_story.reset()
+	_dialogue.history.clear()
+	_sim = null
+	_bet_1917 = -1
+	_from_cambridge = from_cambridge
+	_on_title = false
+	if from_cambridge:
+		_transition(_show_cambridge)
+	else:
+		_sim = EclipseSim.new(_pick_seed(false))
+		_transition(_show_principe)
+
+
+func _show_cambridge() -> void:
+	var act := _mount(CAMBRIDGE)
+	act.act_finished.connect(_on_cambridge_finished)
+	act.start_act(_dialogue, _audio)
+
+
+func _on_cambridge_finished(bet_1917: int) -> void:
+	_bet_1917 = bet_1917
+	_transition(_show_voyage)
+
+
+func _show_voyage() -> void:
+	var voyage := _mount(VOYAGE)
+	voyage.finished.connect(_on_voyage_finished)
+	voyage.start_interlude(_audio)
+
+
+func _on_voyage_finished() -> void:
+	_sim = EclipseSim.new(_pick_seed(false))
+	_transition(_show_principe)
+
+
+func _show_principe() -> void:
+	var act := _mount_act(PRINCIPE)
+	if act != null:
+		act.act_finished.connect(_on_principe_finished)
+		act.start_act(_sim, _dialogue, _audio, _from_cambridge)
+
+
+func _on_principe_finished(sim: EclipseSim) -> void:
+	_sim = sim
+	_transition(_show_darkroom)
+
+
+func _show_darkroom() -> void:
+	var act := _mount_act(DARKROOM)
+	if act != null:
+		act.replay_requested.connect(_replay)
+		act.notes_requested.connect(_open_notes)
+		act.title_requested.connect(_return_to_title)
+		act.start_act(_sim, _dialogue, _audio, _bet_1917)
+
+
+func _mount_act(path: String) -> Node:
+	if ResourceLoader.exists(path):
+		return _mount(load(path))
+	var center := _mount(null)
+	var panel := _journal(center, "此幕尚未安裝")
+	panel.add_child(P.make_label(path.get_file(), 18, P.INK_MUTED))
+	_menu_button(panel, "返回主選單", _return_to_title)
+	return null
+
+
+func _pick_seed(same_sky: bool) -> int:
+	if _sim == null:
+		return randi_range(0, 99999)
+	if same_sky:
+		return _sim.run_seed
+	return (_sim.run_seed + randi_range(1, 99999)) % 100000
+
+
+func _replay(same_sky: bool) -> void:
+	_sim = EclipseSim.new(_pick_seed(same_sky))
+	_transition(_show_principe)
+
+
+func _return_to_title() -> void:
+	_paused = false
+	_sync_overlays()
+	_transition(_show_title)
+
+
+func _input(event: InputEvent) -> void:
+	if _transitioning:
+		get_viewport().set_input_as_handled()
+		return
+	if not (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
+		return
+	if _notes.visible:
+		_notes.close()
+	elif _settings.visible:
+		_close_settings()
+	elif not _on_title:
+		_toggle_pause()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _toggle_pause() -> void:
+	_paused = not _paused
+	_sync_overlays()
+
+
+func _open_notes() -> void:
+	_notes.open()
+	_sync_overlays()
+
+
+func _open_settings() -> void:
+	_settings.show()
+	_sync_overlays()
+	_settings_done.grab_focus()
+
+
+func _close_settings() -> void:
+	_settings.hide()
+	_sync_overlays()
+
+
+func _sync_overlays() -> void:
+	var modal_open := _notes.visible or _settings.visible
+	_pause.visible = _paused and not modal_open
+	get_tree().paused = _paused or modal_open
+	if _pause.visible:
+		_resume_button.grab_focus()
+
+
+func _build_pause() -> void:
+	var menu := _journal(_pause.get_node("Center"), "暫停")
+	_resume_button = _menu_button(menu, "繼續遊戲", _toggle_pause)
+	_menu_button(menu, "史料與考據手記", _open_notes)
+	_menu_button(menu, "設定", _open_settings)
+	_menu_button(menu, "返回主選單", _return_to_title)
+	_menu_button(menu, "離開遊戲", get_tree().quit)
+
+
+func _build_settings() -> void:
+	var menu := _journal(_settings.get_node("Center"), "設定")
+	for bus in GameSettings.VOLUME_KEYS:
+		var slider := HSlider.new()
+		slider.max_value = 1.0
+		slider.step = 0.01
+		slider.value = GameSettings.volumes[bus]
+		slider.size_flags_horizontal = SIZE_EXPAND_FILL
+		slider.value_changed.connect(_set_volume.bind(bus))
+		_settings_row(menu, bus, slider)
+
+	var scales := OptionButton.new()
+	for scale_factor in GameSettings.TEXT_SCALES:
+		scales.add_item("%.2fx" % scale_factor if scale_factor < 1.0 else "%.1fx" % scale_factor)
+	scales.select(GameSettings.TEXT_SCALES.find(GameSettings.text_scale))
+	P.style_button(scales, "compact", 18)
+	scales.item_selected.connect(_set_text_scale)
+	_settings_row(menu, "字體大小", scales)
+
+	_add_checkbox(menu, "慢速全食", GameSettings.slower_totality, _set_slower_totality)
+	_add_checkbox(menu, "減少動態", GameSettings.reduced_motion, _set_reduced_motion)
+	_settings_done = _menu_button(menu, "關閉", _close_settings)
+
+
+func _settings_row(menu: VBoxContainer, caption: String, control: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var label := P.make_label(caption, 19)
+	label.custom_minimum_size.x = 126
+	row.add_child(label)
+	row.add_child(control)
+	menu.add_child(row)
+
+
+func _add_checkbox(menu: VBoxContainer, caption: String, value: bool, action: Callable) -> void:
+	var checkbox := CheckBox.new()
+	checkbox.text = caption
+	checkbox.button_pressed = value
+	checkbox.add_theme_font_override("font", P.serif_font())
+	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		checkbox.add_theme_color_override(state, P.INK)
+	GameSettings.track_font(checkbox, 19)
+	checkbox.toggled.connect(action)
+	menu.add_child(checkbox)
+
+
+func _set_volume(value: float, bus: String) -> void:
+	GameSettings.set_volume(bus, value)
+
+
+func _set_text_scale(index: int) -> void:
+	GameSettings.text_scale = GameSettings.TEXT_SCALES[index]
+	GameSettings.refresh_fonts(get_tree())
+	GameSettings.save_settings()
+
+
+func _set_slower_totality(enabled: bool) -> void:
+	GameSettings.slower_totality = enabled
+	GameSettings.save_settings()
+
+
+func _set_reduced_motion(enabled: bool) -> void:
+	GameSettings.reduced_motion = enabled
+	GameSettings.save_settings()
+
+
+func _journal(center: CenterContainer, heading: String) -> VBoxContainer:
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size.x = 420
+	frame.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 2, 26, 23, 4, 16))
+	center.add_child(frame)
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 12)
+	frame.add_child(menu)
+	menu.add_child(P.make_label(heading, 30, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER))
+	menu.add_child(P.make_divider())
+	return menu
+
+
+func _menu_button(menu: VBoxContainer, caption: String, action: Callable) -> Button:
+	var button := P.make_button(caption, "paper", 19)
+	button.pressed.connect(action)
+	menu.add_child(button)
+	return button
