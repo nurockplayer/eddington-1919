@@ -62,7 +62,7 @@ func play(day: Node) -> void:
 
 	var place_plates := {
 		"B04": [preload("res://assets/journey/sobral-racecourse-v1.png"), L.t("索布拉爾賽馬場・1919 年 5 月")],
-		"B09": [preload("res://assets/journey/sobral-square-v1.png"), L.t("索布拉爾帕特羅西尼奧廣場・1919 年 5 月")],
+		"B09": [preload("res://assets/journey/sobral-square-v2.png"), L.t("索布拉爾帕特羅西尼奧廣場・巴西觀測站・1919 年 5 月")],
 	}
 	for setup in SETUP:
 		if place_plates.has(setup[0]):
@@ -223,13 +223,13 @@ func _inspection() -> void:
 		var ledger: VBoxContainer = paper.column(spread)
 		var data: Array = SAMPLES[selected]
 		var views: HBoxContainer = paper.columns(sample)
-		_glass(paper.column(views), data[3], 245, opened)
+		_glass(paper.column(views), data[3], 170, opened)
 		if opened:
 			var loupe: VBoxContainer = paper.column(views)
-			_glass(loupe, data[3], 245, true, true)
+			_glass(loupe, data[3], 170, true, true)
 			_lines(loupe, ["loupe"], 18)
 		_lines(sample, [data[0]], 20)
-		paper.engraving(sample, preload("res://assets/journey/02-darkroom-bench.png"), Vector2(152, 80))
+		paper.engraving(sample, preload("res://assets/journey/02-darkroom-bench.png"), Vector2(388, 205))
 		_lines(ledger, ["B23"])
 		if opened or not logged.is_empty():
 			_lines(ledger, ["B19"], 20)
@@ -356,8 +356,9 @@ func _scale_check() -> void:
 			var auxiliary: VBoxContainer = paper.column(archive)
 			_glass(auxiliary, "may_aux", 190)
 			_lines(auxiliary, ["MAY_AUX"], 18)
-			_lines(paper.column(archive), ["B52", "B53"], 20)
-			paper.tailpiece()
+			var conclusion: VBoxContainer = paper.column(archive)
+			_lines(conclusion, ["B52", "B53"], 20)
+			paper.tailpiece(conclusion)
 			paper.advance(_text.B54)
 		match await paper.action:
 			"advance": return

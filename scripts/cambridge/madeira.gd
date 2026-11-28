@@ -164,9 +164,11 @@ func _worktable() -> void:
 	await _sort_copies()
 	_show("M39")
 	var route: HBoxContainer = paper.columns(paper.body)
-	_ink(paper.column(route), "sobral", 5)
-	paper.engraving(route, preload("res://assets/journey/05-cargo-steamer.png"), Vector2(142, 92))
-	_archive(paper.body, Content.SOBRAL)
+	var account: VBoxContainer = paper.column(route)
+	_ink(account, "sobral", 5)
+	_archive(account, Content.SOBRAL)
+	var figure: VBoxContainer = paper.column(route)
+	paper.engraving(figure, preload("res://assets/journey/05-cargo-steamer.png"), Vector2(284, 204))
 	await _advance("M44")
 	_show("M14")
 	_ink(paper.body, "window", 0, false, 212)
@@ -284,7 +286,8 @@ func _board(focus: String, correction: String) -> void:
 	page_id = "M20"
 	var illustration: HBoxContainer = paper.columns(paper.body)
 	_ink(paper.column(illustration), "hotel", 0, false, 126)
-	paper.engraving(illustration, preload("res://assets/journey/01-coelostat.png"), Vector2(148, 76))
+	var figure: VBoxContainer = paper.column(illustration)
+	paper.engraving(figure, preload("res://assets/journey/01-coelostat.png"), Vector2(440, 204))
 	var complete := filed.size() == Content.LOOSE.size()
 	var columns: HBoxContainer = paper.columns(paper.body)
 	var controls := {}
@@ -406,7 +409,7 @@ func _dockside() -> void:
 	_line(recall, "M68")
 	_line(aboard, "M22", 19)
 	_line(aboard, "M69")
-	paper.tailpiece()
+	paper.tailpiece(aboard)
 	await _advance("M70")
 
 

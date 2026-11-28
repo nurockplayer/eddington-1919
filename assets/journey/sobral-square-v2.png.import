@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cp8oefdrp3gxn"
-path="res://.godot/imported/sobral-square-v1.png-28076963fd12a190ef15f6c8a04a06f3.ctex"
+uid="uid://d1n1wue5qbl75"
+path="res://.godot/imported/sobral-square-v2.png-cf17e2c97b0db5ab343a921cc538fee1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/journey/sobral-square-v1.png"
-dest_files=["res://.godot/imported/sobral-square-v1.png-28076963fd12a190ef15f6c8a04a06f3.ctex"]
+source_file="res://assets/journey/sobral-square-v2.png"
+dest_files=["res://.godot/imported/sobral-square-v2.png-cf17e2c97b0db5ab343a921cc538fee1.ctex"]
 
 [params]
 

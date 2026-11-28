@@ -354,7 +354,7 @@ func _sky_page() -> void:
 	_line(earlier, "M50", 19)
 	paper.label(eclipse, _text.M85, 19, true)
 	Ink.workbook_print(eclipse, true)
-	paper.tailpiece()
+	paper.tailpiece(earlier)
 	await _next("S84")
 
 

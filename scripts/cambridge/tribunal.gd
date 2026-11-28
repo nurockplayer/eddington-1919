@@ -107,7 +107,7 @@ func _read_page(beat: Dictionary) -> void:
 		title = ""
 	paper.section(paper.body, title, lines, source)
 	if id == "T72":
-		paper.tailpiece()
+		paper.tailpiece(paper.body)
 	await _prompt("T22")
 
 

@@ -1486,7 +1486,7 @@ func _sobral(chapter: Node, revise: bool) -> void:
 		if sheet[0] == "02_racecourse":
 			await check_opening_plate(paper, "sobral-racecourse-v1.png", onward)
 		elif sheet[0] == "03_brazil":
-			await check_opening_plate(paper, "sobral-square-v1.png", onward)
+			await check_opening_plate(paper, "sobral-square-v2.png", onward)
 		_check_lines(paper, text, sheet[1])
 		await _sobral_frame(paper, sheet[0])
 		await press(button(paper, sheet[2]))

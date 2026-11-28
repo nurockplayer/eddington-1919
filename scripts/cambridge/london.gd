@@ -101,7 +101,7 @@ func _show_page() -> void:
 		_show_lines(["L42" if key == "precision" else "L64"])
 		_show_lines(_notes[key])
 	if page_id == "hold":
-		paper.tailpiece()
+		paper.tailpiece(paper.body)
 
 
 func _show_title_plate() -> void:

@@ -117,16 +117,14 @@ func engraving(parent: Control, texture: Texture2D, dimensions: Vector2) -> Text
 
 
 func headpiece() -> void:
-	# Use the top paper margin so the mark doesn't take a line from the text.
-	var sheet: Panel = actions.get_parent().get_parent()
-	var image := engraving(sheet, preload("res://assets/journey/07-eclipse-headpiece.png"), Vector2(100, 18))
-	image.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	image.offset_top += 2
-	image.offset_bottom += 2
+	var layout := actions.get_parent()
+	var image := engraving(layout, preload("res://assets/journey/07-eclipse-headpiece.png"), Vector2(100, 18))
+	layout.move_child(image, 0)
 
 
-func tailpiece() -> void:
-	engraving(body, preload("res://assets/journey/08-dividers-tailpiece.png"), Vector2(30, 27))
+func tailpiece(column_body: VBoxContainer) -> void:
+	var image := engraving(column_body, preload("res://assets/journey/08-dividers-tailpiece.png"), Vector2(52, 48))
+	image.name = "Tailpiece"
 
 
 func label(parent: Container, text: String, font_size: int, centered := false) -> void:
