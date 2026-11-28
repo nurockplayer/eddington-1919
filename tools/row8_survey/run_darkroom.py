@@ -46,19 +46,26 @@ def isolated_project(scratch, label, sha):
     return project
 
 
-def capture_darkroom(project, settings, folder, size):
+def capture_darkroom(project, settings, folder, size, perf=False):
     command = [
         sys.executable, str(ROOT / "tools/windowed_capture.py"),
         "--project", str(project), "--settings", str(settings),
         "--wall-seconds", "180", "--first-frame-seconds", "60",
         "--engine-arg=--audio-driver", "--engine-arg=Dummy",
         "--engine-arg=--resolution", f"--engine-arg={size}",
-        "--expect", "3:day-*.png", "--expect", "1:safelight-bench.png",
-        str(folder), f"res://{SURVEY}",
     ]
+    views = ("day-doorway",) if perf else VIEWS
+    patterns = ("1:day-doorway.png", "1:perf.json") if perf else (
+        "3:day-*.png", "1:safelight-bench.png",
+    )
+    for pattern in patterns:
+        command.extend(["--expect", pattern])
+    command.extend([str(folder), f"res://{SURVEY}"])
+    if perf:
+        command.extend(["--", "--perf"])
     attempt = Path(subprocess.check_output(command, env=dict(os.environ, EDD_LOCALE="en"),
                                            text=True).strip())
-    for label in VIEWS:
+    for label in views:
         with (attempt / f"{label}.png").open("rb") as png:
             png.seek(16)
             width, height = struct.unpack(">II", png.read(8))
@@ -81,6 +88,7 @@ def main(base, head):
     def link(path):
         return f"[{path.name}]({path.relative_to(out)})"
 
+    failed_views = []
     with tempfile.TemporaryDirectory(prefix="edd-row8h-") as temp:
         scratch = Path(temp)
         settings = scratch / "settings.cfg"
@@ -97,25 +105,37 @@ def main(base, head):
 
         lines.extend([
             "", "## Paired frame cost", "",
-            "Shelter at totality, 1280×720, vsync off. Six adjacent pairs in alternating "
-            "order, with 240 forced draws without present per run.", "",
-            "| Pair | Main p95 | Candidate p95 | Delta | Main run | Candidate run |",
-            "|---|---:|---:|---:|---|---|",
+            "1280×720, vsync off. Six adjacent pairs per view in alternating order, "
+            "with 240 forced draws without present per run.",
         ])
-        deltas = []
-        for rep, order in enumerate([("main", "candidate"), ("candidate", "main")] * 3, 1):
-            samples = {}
-            receipts = {}
-            for label in order:
-                attempt = capture(projects[label], settings, out / label / f"perf-{rep}", "1280x720", True)
-                perf = attempt / "perf.json"
-                samples[label] = json.loads(perf.read_text())["p95_ms"]
-                frame = attempt / "shelter-totality.png"
-                receipts[label] = f"{link(perf)}, {link(frame)}, {stamp(frame)}, {link(attempt / 'render.log')}"
-            delta = samples["candidate"] - samples["main"]
-            deltas.append(delta)
-            lines.append(f"| {rep} | {samples['main']:.2f} ms | {samples['candidate']:.2f} ms | "
-                         f"{delta:+.2f} ms | {receipts['main']} | {receipts['candidate']} |")
+        for view, benchmark in (("day-doorway", capture_darkroom), ("shelter-totality", capture)):
+            lines.extend([
+                "", f"### {view}", "",
+                "| Pair | Main p95 | Candidate p95 | Delta | Main run | Candidate run |",
+                "|---|---:|---:|---:|---|---|",
+            ])
+            deltas = []
+            for rep, order in enumerate([("main", "candidate"), ("candidate", "main")] * 3, 1):
+                samples = {}
+                receipts = {}
+                for label in order:
+                    folder = out / label / f"perf-{view}-{rep}"
+                    attempt = benchmark(projects[label], settings, folder, "1280x720", perf=True)
+                    perf = attempt / "perf.json"
+                    samples[label] = json.loads(perf.read_text())["p95_ms"]
+                    frame = attempt / f"{view}.png"
+                    receipts[label] = f"{link(perf)}, {link(frame)}, {stamp(frame)}, {link(attempt / 'render.log')}"
+                delta = samples["candidate"] - samples["main"]
+                deltas.append(delta)
+                lines.append(f"| {rep} | {samples['main']:.2f} ms | {samples['candidate']:.2f} ms | "
+                             f"{delta:+.2f} ms | {receipts['main']} | {receipts['candidate']} |")
+            typical = median(deltas)
+            passed = typical <= 0.30
+            lines.extend(["", f"Median paired delta {typical:+.3f} ms "
+                          f"({'PASS' if passed else 'FAIL'}, limit +0.30 ms). "
+                          f"Worst paired delta {max(deltas):+.2f} ms."])
+            if not passed:
+                failed_views.append(view)
 
         env = dict(os.environ, EDD_SETTINGS_PATH=str(settings), EDD_LOCALE="en")
         def run_test(project, name):
@@ -139,18 +159,14 @@ def main(base, head):
         if reverted.returncode != 1 or "FAIL: the glass plate is staged in the daylight darkroom" not in reverted.stdout:
             raise RuntimeError(f"Expected the daylight plate assertion to fail on main. See {out / 'revert.log'}")
 
-    typical = median(deltas)
-    passed = typical <= 0.30
-    lines.extend(["", f"Median paired delta {typical:+.3f} ms "
-                  f"({'PASS' if passed else 'FAIL'}, limit +0.30 ms). "
-                  f"Worst paired delta {max(deltas):+.2f} ms.", "",
-                  "The new daylight plate assertion fails against main. " + link(out / "revert.log"),
+    lines.extend(["", "The new daylight plate assertion fails against main. " + link(out / "revert.log"),
                   "", "Awaiting edd-art acceptance."])
     index = out / "index.md"
     index.write_text("\n".join(lines) + "\n")
     print(index)
-    if not passed:
-        raise SystemExit(f"Median paired delta {typical:+.3f} ms exceeds +0.30 ms.")
+    if failed_views:
+        raise SystemExit(f"Median paired delta exceeds +0.30 ms: {', '.join(failed_views)}")
+    (out / ".archive-pr").write_text("669\n")
 
 
 if __name__ == "__main__":
