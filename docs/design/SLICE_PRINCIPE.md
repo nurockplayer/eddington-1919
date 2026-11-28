@@ -2499,3 +2499,16 @@ What I looked at: candidate stills thick 80°, thin 45°, thick at the camp; tur
 ![thick, 80°](slice_principe/accept/641-4249bb1/day_thick_80.jpg)
 ![thin, 45°](slice_principe/accept/641-4249bb1/day_thin_45.jpg)
 ![thick, camp](slice_principe/accept/641-4249bb1/day_thick.jpg)
+
+## #636 · F3 journey plates, follow-up 3: accepted at 33191955 (2026-11-29 06:40 JST)
+
+What I looked at: en 1.0 frames of the Madeira coelostat sheet, Sobral darkroom bench, Sobral square v2 plate, Sundy tailpiece, Sobral headpiece. Not looked at: ja and 1.2 frames (Codex checked all 57 frames for fit).
+
+- **Technical regression:** minor: the Madeira filing sheet now scrolls at 1.0 (the fourth row is cut at the bottom edge, scrollbar shown); the darkroom glass preview is shorter.
+- **The change: accepted.** The coelostat and darkroom bench are set as book figures at a readable size beside or under their column. Headpieces sit inside the page; the Sundy tailpiece closes its column. The Sobral square v2 plate is in, with a caption naming the Brazilian station.
+- **Whole-scene readiness: not accepted.** Several chapter-opening sheets are a title with an empty page (Sobral headpiece, Cambridge following); Kit's slip is still a tilted 3D card. Both go to the backlog. The review's major (messages.pot entry without msgstr) is for the gate.
+
+![coelostat](slice_principe/accept/636-3319195/madeira-coelostat.jpg)
+![darkroom bench](slice_principe/accept/636-3319195/sobral-darkroom-bench.jpg)
+![Sobral square v2](slice_principe/accept/636-3319195/sobral-square-v2-plate.jpg)
+![Sundy tailpiece](slice_principe/accept/636-3319195/sundy-tailpiece.jpg)
