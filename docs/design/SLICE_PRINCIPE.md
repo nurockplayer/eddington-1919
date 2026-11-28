@@ -2459,3 +2459,16 @@ What I looked at: clear/thin/thick/totality stills main vs candidate, turn frame
 - **The change:** at the horizon the ruling is near-horizontal and travels with the cloud. Looking up, thick and thin cover turn into concentric rings round the zenith with no cloud shape: a target, in the view the player holds through the eclipse.
 - **Readiness:** not judged. Follow-up 2 sent.
 
+
+## #660 · row 8c Sun crescents in leaf shadow: accepted at 97ce10f2, 8c met (2026-11-29 06:17 JST)
+
+What I looked at: 1080p main and candidate, ground and sky, at clear day, early partial (contact 0.62) and 30 s before second contact; paired perf receipt (shelter totality −0.135 ms, palm shadow −0.128 ms median p95, both pass). Not looked at: 720p frames, motion.
+
+- **Technical regression:** none seen; clear-day pinhole images stay full outlined ovals.
+- **The change: accepted; 8c met.** Under the palms the sunlit gaps draw paper-bright crescents that thin from early partial to 30 s, bright limb lower left and horns up and right, the same way as the Sun in the sky frame. On main the crescents were ink-outlined and faced the other way. No dashes.
+- **Whole-scene readiness: not accepted.** Row 8 waits on 8b (capture failed 3×, fu1 running) and 8d (capture fails at exit, fu1 running). Minor, not held: the crescents lose the ink outline the clear-day ovals have; the far palm by the cases shows none (sub-pixel at that distance).
+
+![main, 30 s](slice_principe/accept/660-97ce10f/pre30-ground-main.jpg)
+![candidate, 30 s](slice_principe/accept/660-97ce10f/pre30-ground-candidate.jpg)
+![candidate sky, 30 s](slice_principe/accept/660-97ce10f/pre30-sky-candidate.jpg)
+![candidate, early partial](slice_principe/accept/660-97ce10f/partial-ground-candidate.jpg)
