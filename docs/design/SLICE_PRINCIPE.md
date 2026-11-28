@@ -2512,3 +2512,13 @@ What I looked at: en 1.0 frames of the Madeira coelostat sheet, Sobral darkroom 
 ![darkroom bench](slice_principe/accept/636-3319195/sobral-darkroom-bench.jpg)
 ![Sobral square v2](slice_principe/accept/636-3319195/sobral-square-v2-plate.jpg)
 ![Sundy tailpiece](slice_principe/accept/636-3319195/sundy-tailpiece.jpg)
+
+## #641 · row 2 daylight sky, follow-up 3: accepted at 4249bb17, row 2 met on this head (2026-11-29 06:46 JST)
+
+What I looked at: candidate turn frames 700–703 stepped (sky crop, early partial under cloud), the stills judged at 06:30, the new paired receipt. Not looked at: the MP4s, the walk frames this round (the ground held on main 176b5f0).
+
+- **Technical regression:** none. Frame cost: 8 alternating pairs, median p95 difference +0.054 ms (limit +0.30): pass. Shader unchanged since the look was accepted.
+- **The change: accepted.** Through the turn the ruled bands and the cloud gaps move with the palms frame by frame; nothing jumps or pops between frames. Turn slip p95 0.015–0.034 px/frame against 6 px on main.
+- **Whole-scene readiness: row 2 met on this head** (it was not met on main only because of the daylight sky). It counts toward the slice once #641 merges. The Owner's in-play reaction is still owed.
+
+![turn frames 700–703](slice_principe/accept/641-4249bb1-fu3/turn-700-703.jpg)
