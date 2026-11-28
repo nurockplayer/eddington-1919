@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from statistics import median
+import shutil
 import struct
 import subprocess
 import sys
@@ -16,6 +17,7 @@ VIEWS = ("day-approach", "day-doorway", "day-bench", "safelight-bench")
 SURVEY = "tools/row8_survey/darkroom_capture.gd"
 FACE_SURVEY = "tools/row8_survey/face_capture.gd"
 STYLE_TEST = "tests/test_style_engraving.gd"
+STORY_TEST = "tests/test_principe_story.gd"
 
 
 def isolated_project(scratch, label, sha):
@@ -30,6 +32,14 @@ def isolated_project(scratch, label, sha):
         archive.stdout.close()
         if archive.wait():
             raise RuntimeError(f"git archive failed for {sha}")
+    # The preliminary main capture already imported these unchanged assets.
+    shutil.copytree(ROOT / ".godot", project / ".godot")
+    for folder in ("assets", "locale"):
+        for path in (project / folder).rglob("*"):
+            if path.is_file():
+                shutil.copystat(ROOT / path.relative_to(project), path)
+    for name in ("icon.svg", "icon.svg.import"):
+        shutil.copystat(ROOT / name, project / name)
     (project / SURVEY).parent.mkdir(parents=True)
     for script in (SURVEY, FACE_SURVEY):
         (project / script).write_bytes((ROOT / script).read_bytes())
@@ -107,16 +117,24 @@ def main(base, head):
             lines.append(f"| {rep} | {samples['main']:.2f} ms | {samples['candidate']:.2f} ms | "
                          f"{delta:+.2f} ms | {receipts['main']} | {receipts['candidate']} |")
 
+        env = dict(os.environ, EDD_SETTINGS_PATH=str(settings), EDD_LOCALE="en")
+        def run_test(project, name):
+            command = ["perl", "-e", "alarm shift; exec @ARGV", "1500",
+                       "godot", "--headless", "--path", str(project)]
+            script = ["--script", f"res://{name}"]
+            subprocess.run([*command, "--check-only", *script], env=env, check=True)
+            return subprocess.run([*command, *script], env=env, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        story = run_test(projects["candidate"], STORY_TEST)
+        (out / "test_principe_story.log").write_text(story.stdout)
+        print(story.stdout, end="")
+        story.check_returncode()
+
         # The same new assertions must fail with the rendering and scene changes absent.
         baseline = projects["main"]
         (baseline / STYLE_TEST).write_bytes((projects["candidate"] / STYLE_TEST).read_bytes())
-        command = ["perl", "-e", "alarm shift; exec @ARGV", "1500",
-                   "godot", "--headless", "--path", str(baseline)]
-        script = ["--script", f"res://{STYLE_TEST}"]
-        env = dict(os.environ, EDD_SETTINGS_PATH=str(settings), EDD_LOCALE="en")
-        subprocess.run([*command, "--check-only", *script], env=env, check=True)
-        reverted = subprocess.run([*command, *script], env=env, text=True,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        reverted = run_test(baseline, STYLE_TEST)
         (out / "revert.log").write_text(reverted.stdout)
         if reverted.returncode != 1 or "FAIL: the glass plate is staged in the daylight darkroom" not in reverted.stdout:
             raise RuntimeError(f"Expected the daylight plate assertion to fail on main. See {out / 'revert.log'}")
