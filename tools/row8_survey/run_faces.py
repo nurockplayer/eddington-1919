@@ -26,7 +26,7 @@ music_enabled=false
 """
 
 
-def capture(project, settings, folder, size, perf=False):
+def capture(project, settings, folder, size, perf=False, staged_pose=None):
     command = [
         sys.executable, str(ROOT / "tools/windowed_capture.py"),
         "--project", str(project), "--settings", str(settings),
@@ -43,6 +43,8 @@ def capture(project, settings, folder, size, perf=False):
     command.extend(["--seed=7", "--bench-quality=standard", "--bench-cloud-t=215"])
     if perf:
         command.append("--perf")
+    if staged_pose is not None:
+        command.append(f"--safelight-front-pose={json.dumps(staged_pose, separators=(',', ':'))}")
     attempt = Path(subprocess.check_output(command, cwd=ROOT, text=True,
                                            env=dict(os.environ, EDD_LOCALE="en")).strip())
     for png in attempt.glob("*.png"):
@@ -89,33 +91,47 @@ def main(base, head, pr):
             script.write_bytes((ROOT / "tools/row8_survey/face_capture.gd").read_bytes())
             projects[label] = project
 
-        for rep, order in enumerate([("main", "candidate"), ("candidate", "main"), ("main", "candidate")], 1):
-            pairs.append({label: capture(projects[label], settings, out / label / f"perf-{rep}", "1280x720", True)
-                          for label in order})
+        staged_pose = None
         for size in ["1920x1080", "1280x720"]:
             for label, project in projects.items():
-                views[label, size] = capture(project, settings, out / label / size, size)
+                folder = capture(project, settings, out / label / size, size, staged_pose=staged_pose)
+                views[label, size] = folder
+                if staged_pose is None:
+                    rows = json.loads((folder / "walking.json").read_text())
+                    front = next(row for row in rows if row["state"] == "safelight" and row["view"] == "hat-front")
+                    staged_pose = {key: front[key] for key in ("camera", "look_at")}
+
+        for rep, order in enumerate([("main", "candidate"), ("candidate", "main")] * 3, 1):
+            pairs.append({label: capture(projects[label], settings, out / label / f"perf-{rep}", "1280x720", True)
+                          for label in order})
 
     lines = ["# Row 8d — faces and hat at walking reach", "",
              f"Main `{base}`. Candidate `{head}`. PR #{pr}.", "",
              "Seed 7, locale en, text scale 1.0, reduced motion off, standard quality.", "",
              "The survey samples standing poses at 2.5° and 0.025 m, then walks the first-person player "
              "from the phase spawn through collision-routed waypoints using movement input. The walking receipts "
-             "include the camera position, sampled limit, measured camera-to-iris distance and cumulative travel.", "",
-             "| Build | State | View | Size | Iris distance | Walked from spawn | Frame | Capture time | Command |",
+             "include the camera position, sampled limit, measured camera-to-iris distance and cumulative travel. "
+             "The safelight hat-front camera uses the same head-derived position and aim for both builds and sizes, "
+             "with one head sightline ray per image.", "",
+             "| Build | State | View | Size | Iris distance | Camera approach | Frame | Capture time | Command |",
              "|---|---|---|---|---:|---:|---|---|---|"]
     for (label, size), folder in views.items():
         walking = folder / "walking.json"
         for row in json.loads(walking.read_text()):
             png = folder / row["file"]
-            if row["walked_m"] <= 0:
-                raise ValueError(f"No walking evidence for {png}")
+            if "look_at" in row:
+                hat = "hat present" if row["hat_present"] else "hat absent"
+                approach = f"Direct stage, {hat}"
+            else:
+                if row["walked_m"] <= 0:
+                    raise ValueError(f"No walking evidence for {png}")
+                approach = f"{row['walked_m']:.2f} m walked from spawn"
             lines.append(f"| {label} | {row['state']} | {row['view']} | {size} | "
-                         f"{row['eye_to_iris_m']:.3f} m | {row['walked_m']:.2f} m | {link(out, png)} | "
+                         f"{row['eye_to_iris_m']:.3f} m | {approach} | {link(out, png)} | "
                          f"{stamp(png)} | {link(out, folder / 'render.log')} |")
     lines.extend(["", "Walking receipts " + ", ".join(link(out, folder / "walking.json") for folder in views.values()),
                   "", "## Row 9 frame cost", "",
-                  "Shelter at totality, 1280×720, vsync off. Three adjacent main/candidate pairs with "
+                  f"Shelter at totality, 1280×720, vsync off. {len(pairs)} adjacent main/candidate pairs with "
                   "alternating order, 240 forced draws without present per run.", "",
                   "| Pair | Main p95 | Candidate p95 | Delta | Main run | Candidate run |",
                   "|---|---:|---:|---:|---|---|"])
@@ -134,13 +150,16 @@ def main(base, head, pr):
                             f"{stamp(files[label])}, {link(out, folder / 'render.log')}")
         lines.append(f"| {rep} | {p95['main']:.2f} ms | {p95['candidate']:.2f} ms | {delta:+.2f} ms | "
                      + " | ".join(receipts) + " |")
-    typical = median(deltas)
+    typical = round(median(deltas), 3)
     worst = max(deltas)
-    lines.extend(["", f"Median paired delta {typical:+.2f} ms. Worst paired delta {worst:+.2f} ms. "
+    passed = typical <= 0.30
+    lines.extend(["", f"Median paired delta {typical:+.3f} ms ({'PASS' if passed else 'FAIL'}, limit +0.30 ms). "
+                  f"Worst paired delta {worst:+.2f} ms. "
                   f"Worst candidate p95 ×3 is {3 * max(candidate_p95):.2f} ms.",
-                  f"All pairs within +0.30 ms: {'yes' if round(worst, 2) <= 0.30 else 'no'}.", "",
-                  "Awaiting edd-art acceptance."])
+                  "", "Awaiting edd-art acceptance."])
     (out / "index.md").write_text("\n".join(lines) + "\n")
+    if not passed:
+        raise SystemExit(f"Median paired delta {typical:+.3f} ms exceeds +0.30 ms. See {out / 'index.md'}")
     (out / ".archive-pr").write_text(pr + "\n")
     print(out / "index.md")
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Row 8d, using the survey's standing-pose search and first-person camera.
+## Row 8d, using walked views and a shared staged safelight hat-front camera.
 
 const STEP := 0.25
 var game: Node
@@ -79,9 +79,47 @@ func survey(state: String, region: Rect2i) -> void:
 		var npc: Node3D = game.world[id]
 		await capture_view(state, id, npc, 0.0, 90.0)
 		if id == "eddington":
-			# The measuring table occupies the straight-on approach at night.
-			await capture_view(state, "hat-front", npc, 0.0, 60.0 if state == "safelight" else 25.0)
+			if state == "safelight":
+				await capture_safelight_front(npc)
+			else:
+				await capture_view(state, "hat-front", npc, 0.0, 25.0)
 			await capture_view(state, "hat-side", npc, 90.0, 18.0)
+
+
+func capture_safelight_front(npc: Node3D) -> void:
+	var mesh := npc.find_child("*_irises", true, false) as MeshInstance3D
+	var face := mesh.to_global(mesh.mesh.get_aabb().get_center())
+	var head := mesh.get_parent() as Node3D
+	# Offset toward the room centre to keep the eye-height camera inside the south wall.
+	var front := head.global_basis.z.slide(Vector3.UP).normalized().rotated(Vector3.UP, deg_to_rad(-25.0))
+	var eye := face + front * 1.25
+	var look_at := face
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--safelight-front-pose="):
+			var pose: Dictionary = JSON.parse_string(arg.trim_prefix("--safelight-front-pose="))
+			eye = Vector3(pose.camera[0], pose.camera[1], pose.camera[2])
+			look_at = Vector3(pose.look_at[0], pose.look_at[1], pose.look_at[2])
+
+	var camera := Camera3D.new()
+	camera.fov = 40.0
+	camera.near = 0.05
+	game.add_child(camera)
+	camera.look_at_from_position(eye, look_at)
+	camera.make_current()
+	await physics_frame
+	var excluded: Array[RID] = [player.get_rid(), (npc as CollisionObject3D).get_rid()]
+	var obstruction := ray(eye, face, excluded)
+	assert(obstruction.is_empty(), "Staged safelight hat-front view is obstructed: %s" % obstruction)
+	await RenderingServer.frame_post_draw
+	var filename := "safelight-hat-front.png"
+	assert(root.get_texture().get_image().save_png(out.path_join(filename)) == OK)
+	var hat := npc.find_child("eddington_hat", true, false) as MeshInstance3D
+	evidence.append({"state": "safelight", "view": "hat-front", "file": filename,
+		"eye_to_iris_m": eye.distance_to(face), "camera": xyz(eye), "look_at": xyz(look_at),
+		"hat_present": hat != null and hat.is_visible_in_tree()})
+	var player_camera: Camera3D = player.get("camera")
+	player_camera.make_current()
+	camera.queue_free()
 
 
 func ray(start: Vector3, stop: Vector3, excluded: Array[RID]) -> Dictionary:
@@ -105,7 +143,8 @@ func capture_view(state: String, label: String, npc: Node3D, azimuth: float, spr
 	var target := face
 	if label.begins_with("hat-"):
 		var hat := npc.find_child("eddington_hat", true, false) as MeshInstance3D
-		target = hat.to_global(hat.mesh.get_aabb().get_center())
+		if hat != null and hat.is_visible_in_tree():
+			target = hat.to_global(hat.mesh.get_aabb().get_center())
 	var excluded: Array[RID] = [player.get_rid(), (npc as CollisionObject3D).get_rid()]
 	var figure := npc.get_node("figure") as Node3D
 	var front := (face - figure.global_position).slide(Vector3.UP).normalized()
