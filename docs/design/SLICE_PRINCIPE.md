@@ -2535,3 +2535,17 @@ What I looked at: 1080p night firefly view main and candidate, a 4× crop of the
 ![main](slice_principe/accept/661-5cf1ab2/main-1080-night_drawn_fireflies.jpg)
 ![candidate](slice_principe/accept/661-5cf1ab2/candidate-1080-night_drawn_fireflies.jpg)
 ![4× crop of candidate marks; main closest frame](slice_principe/accept/661-5cf1ab2/zoom-and-main-close.jpg)
+
+## #662 · row 8d faces and hat: accepted at 712a4da8, 8d met (2026-11-29 07:14 JST)
+
+What I looked at: 1080p day Eddington main and candidate, day hat side, safelight Eddington and hat front (native crops), day and night Cottingham, main safelight. Paired receipt: 12 pairs, median +0.045 ms (an earlier 6-pair run on the same code gave +0.36 ms; noisy, recorded). Not looked at: 720p frames.
+
+- **Technical regression:** none seen.
+- **The change: accepted; 8d met.** By day Eddington's face is a plain shaded plane with spectacles: the mouth specks and tick on main are gone. Under the safelight his face is hatching and shadow only, with no eye, nose or mouth lines. Cottingham is blank with his moustache. The hat is the right size, sits on the head with the brim level, and the post through the brim is gone.
+- **Minor, follow-up:** under the safelight the hat band shows as a flat navy block over half the crown, unhatched. It reads as stray colour (same on main).
+- **Whole-scene readiness:** 8a–8e are now all met on their PRs. Row 8 is re-judged on main once #661 and #662 land, together with the clause-3 misses (plate box blank, day darkroom fog), which are not yet dispatched.
+
+![main, day](slice_principe/accept/662-712a4da/day-eddington-main.jpg)
+![candidate, day](slice_principe/accept/662-712a4da/day-eddington-candidate.jpg)
+![candidate, safelight crops](slice_principe/accept/662-712a4da/safelight-crop.jpg)
+![candidate sheet: safelight hat, night Cottingham, day Cottingham; main safelight](slice_principe/accept/662-712a4da/sheet.jpg)
