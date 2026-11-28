@@ -7,14 +7,18 @@ head_sha=$(git rev-parse HEAD)
 main_sha=$(git rev-parse 58b91640^)
 base="/Volumes/KIOXIA/eddington-1919-cache/director/accept/$pr"
 head_out="$base/$head_sha"
+mkdir -p "$base"
+if [[ -d "$head_out" ]]; then
+    head_out=$(mktemp -d "$head_out/run.XXXXXX")
+else
+    mkdir "$head_out"
+fi
 main_out="$head_out/pre-fix-main/$main_sha"
 revert_out="$head_out/reverted"
 project=$PWD
 capture="$project/tools/hud_return/capture.gd"
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/hud-return.XXXXXX")
 trap 'trash "$scratch"' EXIT
-mkdir -p "$base"
-mkdir "$head_out"
 mkdir -p "$main_out" "$revert_out" "$scratch/main" "$scratch/revert"
 
 nice -n 15 git archive "$main_sha" | nice -n 15 tar -xf - -C "$scratch/main"
