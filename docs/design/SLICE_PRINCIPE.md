@@ -2522,3 +2522,16 @@ What I looked at: candidate turn frames 700–703 stepped (sky crop, early parti
 - **Whole-scene readiness: row 2 met on this head** (it was not met on main only because of the daylight sky). It counts toward the slice once #641 merges. The Owner's in-play reaction is still owed.
 
 ![turn frames 700–703](slice_principe/accept/641-4249bb1-fu3/turn-700-703.jpg)
+
+## #661 · row 8b fireflies drawn: accepted at 5cf1ab23, 8b met (2026-11-29 06:59 JST)
+
+What I looked at: 1080p night firefly view main and candidate, a 4× crop of the candidate marks, the closest-firefly frames for both. Paired receipt: 6 pairs, median +0.03 ms (night) and +0.28 ms (totality sky), both under +0.30. Not looked at: 720p frames.
+
+- **Technical regression:** none seen. The totality-sky cost sits close to the limit; watch it if anything else is added there.
+- **The change: accepted; 8b met.** The soft white balls (up to ~35 px, one blurred) are gone. Each firefly is now a 2–3 px spark of paper with a small tick, scattered across the clearing. Up close, main fills the screen with a glowing disc; the candidate shows no disc or halo.
+- **Minor, not held:** at 5.6 cm the nearest firefly shows nothing at all rather than a small mark; no player gets that close. The fireflies are sparse and faint at a 5 m view, which is in keeping but quiet.
+- **Whole-scene readiness:** row 8 now waits on 8d only (plus the clause-3 misses already sent to F7/F8).
+
+![main](slice_principe/accept/661-5cf1ab2/main-1080-night_drawn_fireflies.jpg)
+![candidate](slice_principe/accept/661-5cf1ab2/candidate-1080-night_drawn_fireflies.jpg)
+![4× crop of candidate marks; main closest frame](slice_principe/accept/661-5cf1ab2/zoom-and-main-close.jpg)
