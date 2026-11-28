@@ -2576,3 +2576,16 @@ What I looked at: 1080p day at 3 m main and candidate, candidate closest (0.71 m
 ![main, 3 m](slice_principe/accept/668-889214f/day-main.jpg)
 ![candidate, 3 m](slice_principe/accept/668-889214f/day-candidate.jpg)
 ![candidate, closest](slice_principe/accept/668-889214f/closest-candidate.jpg)
+
+## #669 · row 8h day darkroom (F7): direction accepted, not yet accepted, at 013be73 (2026-11-29 08:00 JST)
+
+What I looked at: 1080p day doorway main and candidate, candidate day bench. Not looked at: approach, 720p, the safelight bench (Codex reports it unchanged).
+
+- **Technical regression:** a soft white blurred "T" on the plate box on the far shelf (the reserve or the old box under the new pass).
+- **The change: right direction.** The grey fog is gone. Walls, roof and floor are ruled, the props are inked, and the plate is the brightest thing. The room now reads at 3 m.
+- **Not accepted yet:** every surface carries the same heavy, dense ruling, so the room has no tonal hierarchy and the props' outlines drown in it. Follow-up 1: rebase onto #668's case, remove the smear, open up the walls and ceiling, darken the floor and corners, keep the bench light, and time the darkroom view itself (the receipt timed only shelter totality).
+- **Readiness:** row 8's darkroom clause waits on follow-up 1.
+
+![main, doorway](slice_principe/accept/669-013be73/doorway-main.jpg)
+![candidate, doorway](slice_principe/accept/669-013be73/doorway-candidate.jpg)
+![candidate, bench](slice_principe/accept/669-013be73/bench-candidate.jpg)
