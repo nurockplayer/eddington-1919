@@ -140,16 +140,20 @@ func _run() -> void:
 		func(mesh): return mesh.has_meta(World.PILOT_MATERIALS))
 	var swatches := {}
 	var telescope_parts := 0
+	var plate_box_timber := false
 	for mesh in pilot:
 		for entry in mesh.get_meta(World.PILOT_MATERIALS):
 			var active: Material = mesh.material_override if entry[0] < 0 else mesh.get_surface_override_material(entry[0])
 			check(active == entry[2], "daylight installs the opaque surface print")
 			swatches[active.get_shader_parameter("swatch")] = true
+			if mesh.name == &"PlateBoxCase" and active.shader == World.ENGRAVING_SURFACE:
+				plate_box_timber = plate_box_timber or active.get_shader_parameter("swatch") == World.Swatch.TIMBER
 			if "horizontal_tube" in str(mesh.get_path()):
 				telescope_parts += 1
 				check(active.shader == World.ENGRAVING_SURFACE and active.get_shader_parameter("swatch") == 4,
 					"telescope part binds the surface shader's wider-rim swatch")
 	check(telescope_parts >= 3, "telescope has printed parts")
+	check(plate_box_timber, "the plate case uses the face-aligned timber print")
 	check(swatches.size() == 5, "ground, timber, canvas, dense ink and telescope are bound in the scene")
 	check(material.get_shader_parameter("star_keyline_px") == 1.0 and material.get_shader_parameter("star_keyline_all") == 1.0, "one pixel keyline around every visible star")
 	check(material.get_shader_parameter("diamond_radius") == 0.45 and material.get_shader_parameter("diamond_spikes") == 4.0 and material.get_shader_parameter("diamond_ray_floor") == 0.70, "diamond defaults")
