@@ -1,0 +1,659 @@
+extends Control
+
+signal replay_requested(same_sky: bool)
+signal notes_requested
+signal title_requested
+
+const P := preload("res://scripts/v2/theme_palette.gd")
+const StageView := preload("res://scripts/v2/stage_view.gd")
+const ScriptZH := preload("res://scripts/v2/story_script_zh.gd")
+const Sim := preload("res://scripts/eclipse_sim.gd")
+const Plate := preload("res://scripts/plate_render.gd")
+const Judgment := preload("res://scripts/judgment.gd")
+const DevelopShader := preload("res://shaders/v2/plate_develop.gdshader")
+
+const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
+const BET_NAMES := ["0″（無偏折）", "0.87″（牛頓式）", "1.75″（愛因斯坦）", "留白未押"]
+const AXIS_END := 2.6
+const IVORY_BLUE := Color(0.76, 0.85, 0.91)
+
+enum Stage { DEVELOP, MEASURE, TELEGRAPH, EPILOGUE }
+
+var _sim
+var _dialogue
+var _audio
+var _bet: int
+var _backdrop: V2StageView
+var _page: Control
+var _stage := Stage.DEVELOP
+var _locked := true
+var _prints: Dictionary = {}
+
+var _develop_index := 0
+var _developer: ShaderMaterial
+var _tray: PanelContainer
+var _tray_print: TextureRect
+var _develop_label: Label
+var _agitate: Button
+var _next_plate: Button
+var _agitate_held := false
+var _motion_time := 0.0
+var _progress := 0.0
+var _energy := 0.0
+var _phase := 0.0
+var _slosh_wait := 0.0
+
+var _selected := 0
+var _oxford: Texture2D
+var _viewer: Control
+var _chart: Control
+var _summary: Label
+var _contemplation: CenterContainer
+var _plate_notes: Label
+var _select_buttons: Array[Button] = []
+var _statuses: Array[Label] = []
+var _inclusions: Array[CheckBox] = []
+var _blink: Button
+var _zoom: Button
+var _dial: HSlider
+var _dial_label: Label
+
+var _telegram: Dictionary
+var _reason_id: String
+var _send: Button
+
+
+func _ready() -> void:
+	_backdrop = StageView.new()
+	add_child(_backdrop)
+	_backdrop.set_hotspots_interactive(false)
+
+
+func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1) -> void:
+	_sim = p_sim
+	_dialogue = p_dialogue
+	_audio = p_audio
+	_bet = p_bet_1917
+	_prints.clear()
+	_backdrop.set_stage_texture("res://assets/art/stages/darkroom_bench.jpg")
+	_backdrop.set_atmosphere(0.55, Color(0.18, 0.03, 0.025, 0.56), Vector2(0.28, 0.35), Color(0.95, 0.32, 0.22), 0.55, 0.08)
+	_audio.set_mood("darkroom")
+	if _sim.plates.is_empty():
+		_show_telegraph()
+	else:
+		_show_develop()
+	_narrate(ScriptZH.act3_darkroom_intro(_sim.plates.size()))
+
+
+func _open_page(stage: Stage) -> void:
+	if is_instance_valid(_page):
+		remove_child(_page)
+		_page.queue_free()
+	_stage = stage
+	_page = Control.new()
+	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_page)
+
+
+func _set_locked(locked: bool) -> void:
+	_locked = locked
+	_page.process_mode = Node.PROCESS_MODE_DISABLED if locked else Node.PROCESS_MODE_INHERIT
+
+
+func _narrate(lines: Array, next: Callable = Callable()) -> void:
+	_set_locked(true)
+	_dialogue.finished.connect(func(_answers):
+		_set_locked(false)
+		if next.is_valid():
+			next.call()
+	, CONNECT_ONE_SHOT)
+	_dialogue.play(lines)
+
+
+func _box(parent: Control, gap := 8) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", gap)
+	parent.add_child(v)
+	return v
+
+
+func _folio(parent: Control, paper := P.PAPER, border := P.BRASS_DARK, pad := 16) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", P.panel_box(paper, border, 2, pad, pad, 4, 6))
+	parent.add_child(panel)
+	return _box(panel)
+
+
+func _button(parent: Control, title: String, action: Callable, style := "paper", px := 18) -> Button:
+	var b := P.make_button(title, style, px, Vector2(0, 38))
+	parent.add_child(b)
+	if action.is_valid():
+		b.pressed.connect(action)
+	return b
+
+
+func _centered() -> CenterContainer:
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_page.add_child(center)
+	return center
+
+
+func _print(index: int) -> Texture2D:
+	if not _prints.has(index):
+		_prints[index] = Plate.render(_sim, _sim.plates[index])
+	return _prints[index]
+
+
+func _show_develop() -> void:
+	_open_page(Stage.DEVELOP)
+	var folio := _folio(_centered(), P.SAFELIGHT_BG, P.SAFELIGHT_RED, 18)
+	folio.add_child(P.make_label("紅燈顯影", 28, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+
+	_tray = PanelContainer.new()
+	_tray.add_theme_stylebox_override("panel", P.panel_box(Color("#281713"), Color("#a56650"), 3, 94, 14, 12, 3))
+	folio.add_child(_tray)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tray.add_child(center)
+	_tray_print = TextureRect.new()
+	_tray_print.custom_minimum_size = Vector2(344, 344)
+	_tray_print.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tray_print.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_developer = ShaderMaterial.new()
+	_developer.shader = DevelopShader
+	_tray_print.material = _developer
+	center.add_child(_tray_print)
+
+	_develop_label = P.make_label("", 17, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
+	folio.add_child(_develop_label)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 8)
+	folio.add_child(buttons)
+	_agitate = _button(buttons, "輕晃顯影盤", Callable(), "safelight")
+	_agitate.button_down.connect(func(): _agitate_held = true)
+	_agitate.button_up.connect(func(): _agitate_held = false)
+	_next_plate = _button(buttons, "", _advance_plate, "safelight")
+	var shortcut := _button(folio, "一次顯影其餘底片", _skip_develop, "safelight", 15)
+	shortcut.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_develop_index = 0
+	_load_tray()
+
+
+func _load_tray() -> void:
+	_tray_print.texture = _print(_develop_index)
+	_progress = 0.0
+	_energy = 0.0
+	_phase = 0.0
+	_slosh_wait = 0.0
+	_motion_time = 0.0
+	_agitate_held = false
+	_update_developer()
+	_develop_label.text = "第 %d 張／共 %d 張 · 在盤上來回移動，或按 A／D" % [_develop_index + 1, _sim.plates.size()]
+	_agitate.disabled = false
+	_next_plate.text = "下一張底片" if _develop_index + 1 < _sim.plates.size() else "前往比對量測桌"
+	_next_plate.disabled = true
+
+
+func _process(delta: float) -> void:
+	if _stage != Stage.DEVELOP or _locked:
+		return
+	var moving := _agitate_held or _motion_time > 0.0 or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_D)
+	_motion_time = maxf(0.0, _motion_time - delta)
+	moving = moving and _progress < 1.0
+	_energy = move_toward(_energy, 1.0 if moving else 0.0, delta * 4.0)
+	_phase += delta * _energy
+	if moving:
+		_slosh_wait -= delta
+		if _slosh_wait <= 0.0:
+			_audio.play_sfx("slosh")
+			_slosh_wait = 0.62
+		_progress = minf(1.0, _progress + delta / 2.2)
+		if _progress >= 1.0:
+			_audio.play_sfx("settle")
+			var p: Dictionary = _sim.plates[_develop_index]
+			_develop_label.text = "已顯影：第 %d 號底片 · 曝光 %.1f 秒" % [p.number, p.duration]
+			_agitate.disabled = true
+			_next_plate.disabled = false
+	_update_developer()
+
+
+func _update_developer() -> void:
+	_developer.set_shader_parameter("develop_progress", _progress)
+	_developer.set_shader_parameter("slosh_energy", _energy)
+	_developer.set_shader_parameter("slosh_phase", _phase)
+
+
+func _advance_plate() -> void:
+	_develop_index += 1
+	if _develop_index == _sim.plates.size():
+		_finish_develop()
+	else:
+		_load_tray()
+
+
+func _skip_develop() -> void:
+	if _progress < 1.0 or _develop_index + 1 < _sim.plates.size():
+		_progress = 1.0
+		_energy = 0.0
+		_update_developer()
+		_audio.play_sfx("settle")
+	_finish_develop()
+
+
+func _finish_develop() -> void:
+	var usable: int = _sim.plates.filter(func(p): return p.usable).size()
+	_narrate(ScriptZH.act3_after_develop(usable), _show_measure if usable > 0 else _show_telegraph)
+
+
+func _show_measure() -> void:
+	_open_page(Stage.MEASURE)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	_page.add_child(margin)
+	var desk := _folio(margin)
+	desk.add_child(P.make_label("閃爍比對鏡與黃銅測微桌", 27))
+	desk.add_child(P.make_divider())
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 16)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	desk.add_child(columns)
+	_build_plate_list(columns)
+	_build_viewer(columns)
+	_build_chart(columns)
+	_select_plate(0)
+
+
+func _build_plate_list(columns: HBoxContainer) -> void:
+	var left := _box(columns)
+	left.custom_minimum_size.x = 258
+	left.add_child(P.make_label("已顯影底片", 21))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	left.add_child(scroll)
+	var cards := _box(scroll, 6)
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var group := ButtonGroup.new()
+	_select_buttons.clear()
+	_statuses.clear()
+	_inclusions.clear()
+	for i in _sim.plates.size():
+		var p: Dictionary = _sim.plates[i]
+		var card := _folio(cards, P.PAPER_CARD, P.PAPER_DARK, 6)
+		var pick := _button(card, "第 %d 號 · %.1fs" % [p.number, p.duration], _select_plate.bind(i), "compact", 16)
+		pick.toggle_mode = true
+		pick.button_group = group
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pick.icon = _print(i)
+		pick.add_theme_constant_override("icon_max_width", 44)
+		_select_buttons.append(pick)
+		var detail := HBoxContainer.new()
+		card.add_child(detail)
+		var status := P.make_label("✓ 已讀數" if p.read else "待量測", 14, P.INK_SOFT, false)
+		status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detail.add_child(status)
+		_statuses.append(status)
+		var include := CheckBox.new()
+		include.text = "納入合併"
+		P.style_button(include, "compact", 14)
+		include.disabled = not p.usable
+		include.button_pressed = p.included
+		include.toggled.connect(_include_plate.bind(i))
+		detail.add_child(include)
+		_inclusions.append(include)
+	left.add_child(P.make_divider())
+	var notes := _button(left, "檢視曝光筆記", Callable(), "compact", 16)
+	notes.toggle_mode = true
+	_plate_notes = P.make_label("", 15, P.INK_SOFT, false)
+	_plate_notes.hide()
+	left.add_child(_plate_notes)
+	notes.toggled.connect(_plate_notes.set_visible)
+
+
+func _build_viewer(columns: HBoxContainer) -> void:
+	var middle := _box(columns)
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_oxford = Plate.render(_sim, null)
+	_viewer = Control.new()
+	_viewer.custom_minimum_size = Vector2(360, 360)
+	_viewer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_viewer.draw.connect(_draw_viewer)
+	_viewer.resized.connect(_viewer.queue_redraw)
+	middle.add_child(_viewer)
+	var tools := HBoxContainer.new()
+	tools.alignment = BoxContainer.ALIGNMENT_CENTER
+	tools.add_theme_constant_override("separation", 8)
+	middle.add_child(tools)
+	_blink = _button(tools, "閃爍比對（B）", Callable(), "compact")
+	_blink.toggle_mode = true
+	_blink.toggled.connect(func(oxford: bool):
+		_blink.text = "牛津參考片（B）" if oxford else "閃爍比對（B）"
+		_audio.play_sfx("blink")
+		_viewer.queue_redraw()
+	)
+	_zoom = _button(tools, "放大鏡 ×2（Z）", Callable(), "compact")
+	_zoom.toggle_mode = true
+	_zoom.toggled.connect(func(_on: bool): _viewer.queue_redraw())
+
+	var dial_row := HBoxContainer.new()
+	dial_row.add_theme_constant_override("separation", 10)
+	middle.add_child(dial_row)
+	_dial_label = P.make_label("", 16, P.BRASS_DARK, false)
+	_dial_label.custom_minimum_size.x = 132
+	dial_row.add_child(_dial_label)
+	_dial = HSlider.new()
+	_dial.min_value = -0.5
+	_dial.max_value = 3.0
+	_dial.step = 0.02
+	_dial.custom_minimum_size.y = 30
+	_dial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dial.add_theme_stylebox_override("slider", P.panel_box(P.PAPER_DARK, P.BRASS_DARK, 1, 4, 4, 3, 0))
+	_dial.add_theme_stylebox_override("grabber_area", P.panel_box(P.BRASS, P.BRASS_DARK, 1, 4, 4, 3, 0))
+	_dial.value_changed.connect(func(_value: float):
+		_audio.play_sfx("brass_tick")
+		_update_dial()
+	)
+	dial_row.add_child(_dial)
+	_button(middle, "記下此片讀數", _record_reading, "brass")
+
+
+func _select_plate(index: int) -> void:
+	_selected = index
+	_select_buttons[index].set_pressed_no_signal(true)
+	var p: Dictionary = _sim.plates[index]
+	_dial.set_value_no_signal(_sim.reading_value(p) if p.read else 0.0)
+	var drive := "走速已校驗" if _sim.drive_rate_checked else ("已上弦，走速未校驗" if _sim.drive_wound else "未上弦")
+	_plate_notes.text = "第 %d 號 · 曝光 %.1f 秒\n追日鏡：%s" % [p.number, p.duration, drive]
+	_update_dial()
+
+
+func _update_dial() -> void:
+	_dial_label.text = "測微旋鈕  %+.2f″" % _dial.value
+	_viewer.queue_redraw()
+
+
+func _record_reading() -> void:
+	var p: Dictionary = _sim.plates[_selected]
+	p.reading = _sim.reading_for_value(_dial.value)
+	p.read = true
+	if p.usable:
+		p.included = true
+		_inclusions[_selected].set_pressed_no_signal(true)
+	_statuses[_selected].text = "✓ 已讀數"
+	_refresh_chart()
+
+
+func _include_plate(included: bool, index: int) -> void:
+	_sim.plates[index].included = included
+	_refresh_chart()
+
+
+func _input(event: InputEvent) -> void:
+	if _locked:
+		return
+	if _stage == Stage.DEVELOP and event is InputEventMouseMotion:
+		var motion := _tray.make_input_local(event) as InputEventMouseMotion
+		if Rect2(Vector2.ZERO, _tray.size).has_point(motion.position) and absf(motion.relative.x) >= 1.0:
+			_motion_time = 0.18
+	if _stage != Stage.MEASURE or not event is InputEventKey or not event.pressed:
+		return
+	match event.keycode:
+		KEY_B:
+			if not event.echo:
+				_blink.button_pressed = not _blink.button_pressed
+		KEY_Z:
+			if not event.echo:
+				_zoom.button_pressed = not _zoom.button_pressed
+		KEY_LEFT:
+			_dial.value -= _dial.step
+		KEY_RIGHT:
+			_dial.value += _dial.step
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _draw_viewer() -> void:
+	var side := minf(420.0, minf(_viewer.size.x, _viewer.size.y))
+	var square := Rect2((_viewer.size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
+	var plate_rect := Rect2(Vector2.ZERO, Vector2.ONE * Plate.SIZE)
+	var offset: Vector2 = _sim.star_offsets[0]
+	var radial := offset.normalized()
+	var zero := plate_rect.get_center() + offset * Plate.SUN_PX
+	var crop := plate_rect
+	if _zoom.button_pressed:
+		crop = Rect2(zero - plate_rect.size / 4.0, plate_rect.size / 2.0)
+	var scale := side / crop.size.x
+	var source := crop.intersection(plate_rect)
+	var dest := Rect2(square.position + (source.position - crop.position) * scale, source.size * scale)
+	_viewer.draw_rect(square.grow(3), P.BRASS_DARK)
+	_viewer.draw_rect(square, P.DEEP_BG)
+	_viewer.draw_texture_rect_region(_oxford if _blink.button_pressed else _print(_selected), dest, source)
+
+	var origin := square.position + (zero - crop.position) * scale
+	var needle: Vector2 = origin + radial * _sim.reading_for_value(_dial.value) * scale
+	var tangent := radial.orthogonal()
+	_viewer.draw_dashed_line(origin - tangent * 31, origin + tangent * 31, IVORY_BLUE, 1.3, 4.0, true, true)
+	_viewer.draw_line(needle - tangent * 22, needle - tangent * 3, P.BRASS_BRIGHT, 1.5, true)
+	_viewer.draw_line(needle + tangent * 3, needle + tangent * 22, P.BRASS_BRIGHT, 1.5, true)
+	_viewer.draw_line(needle - radial * 5, needle + radial * 5, P.BRASS_BRIGHT, 1.5, true)
+
+
+func _build_chart(columns: HBoxContainer) -> void:
+	var right := _box(columns)
+	right.custom_minimum_size.x = 340
+	right.add_child(P.make_label("星光偏折 · 誤差棒圖表", 21))
+	right.add_child(P.make_divider())
+	_chart = Control.new()
+	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chart.draw.connect(_draw_chart)
+	_chart.resized.connect(_chart.queue_redraw)
+	right.add_child(_chart)
+	_contemplation = CenterContainer.new()
+	_contemplation.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_contemplation.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_chart.add_child(_contemplation)
+	_folio(_contemplation, P.PAPER_SOFT).add_child(P.make_label("這就是你的底片說的話。", 19))
+	_contemplation.hide()
+	_summary = P.make_label("", 22, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var bold := FontVariation.new()
+	bold.base_font = P.serif_font()
+	bold.variation_embolden = 0.45
+	_summary.add_theme_font_override("font", bold)
+	right.add_child(_summary)
+	_button(right, "鎖定結果，前往發報 →", _lock_result, "primary")
+	_refresh_chart()
+
+
+func _refresh_chart() -> void:
+	_summary.text = "合併：%s" % _combined_text("尚無納入的讀數")
+	_chart.queue_redraw()
+
+
+func _chart_x(value: float) -> float:
+	return lerpf(44.0, _chart.size.x - 22.0, clampf(value / AXIS_END, 0.0, 1.0))
+
+
+func _draw_chart() -> void:
+	var bottom := _chart.size.y - 24.0
+	var font := P.sans_font()
+	var references := ["無偏折", "牛頓式", "愛因斯坦"]
+	var values := ["0.0″", "0.87″", "1.75″"]
+	for i in PREDICTIONS.size():
+		var x := _chart_x(PREDICTIONS[i])
+		_chart.draw_string(font, Vector2(x - 37, 18), references[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
+		_chart.draw_string(font, Vector2(x - 37, bottom + 18), values[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
+		_chart.draw_dashed_line(Vector2(x, 38), Vector2(x, bottom), P.INK_MUTED, 1.0, 4.0)
+		if _bet == i:
+			var p := Vector2(x, 31)
+			_chart.draw_colored_polygon(PackedVector2Array([p + Vector2.UP * 6, p + Vector2.RIGHT * 6, p + Vector2.DOWN * 6, p + Vector2.LEFT * 6]), P.BRASS)
+	_chart.draw_line(Vector2(_chart_x(0.0), bottom), Vector2(_chart_x(AXIS_END), bottom), P.INK_MUTED, 1.0, true)
+	_chart.draw_string(font, Vector2(_chart_x(AXIS_END) - 32, bottom + 18), "2.6″", HORIZONTAL_ALIGNMENT_RIGHT, 43, 14, P.INK_MUTED)
+
+	var readings: Array = _sim.plates.filter(func(p): return p.read)
+	var spacing := minf(31.0, (bottom - 76.0) / maxf(1.0, readings.size()))
+	for i in readings.size():
+		var p: Dictionary = readings[i]
+		var y := 47.0 + spacing * (i + 0.5)
+		var ink := P.INK_SOFT if p.included else Color(P.INK_MUTED, 0.48)
+		_chart.draw_string(font, Vector2(3, y + 5), "#%d" % p.number, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+		var reading: Dictionary = _sim.measurement(p)
+		_draw_error_bar(reading.value, reading.sigma, y, ink, 1.5)
+		_draw_chart_point(reading.value, y, ink, 3.1)
+
+	var total: Dictionary = _sim.combined()
+	if total.n > 0:
+		var y := bottom - 15.0
+		_chart.draw_string(font, Vector2(3, y + 5), "合併", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
+		_draw_error_bar(total.value, total.sigma * 2.0, y, P.BRASS_DARK, 1.0)
+		_draw_error_bar(total.value, total.sigma, y, P.BRASS_DARK, 4.0)
+		_draw_chart_point(total.value, y, P.INK, 4.2)
+
+
+func _draw_error_bar(value: float, sigma: float, y: float, ink: Color, width: float) -> void:
+	var a := Vector2(_chart_x(value - sigma), y)
+	var b := Vector2(_chart_x(value + sigma), y)
+	_chart.draw_line(a, b, ink, width, true)
+	if value - sigma >= 0.0 and value - sigma <= AXIS_END:
+		_chart.draw_line(a - Vector2(0, 4), a + Vector2(0, 4), ink, 1.0, true)
+	if value + sigma >= 0.0 and value + sigma <= AXIS_END:
+		_chart.draw_line(b - Vector2(0, 4), b + Vector2(0, 4), ink, 1.0, true)
+
+
+func _draw_chart_point(value: float, y: float, ink: Color, radius: float) -> void:
+	var p := Vector2(_chart_x(value), y)
+	if value < 0.0 or value > AXIS_END:
+		var inset := Vector2(7 if value < 0.0 else -7, 0)
+		_chart.draw_colored_polygon(PackedVector2Array([p, p + inset + Vector2(0, -4), p + inset + Vector2(0, 4)]), ink)
+	else:
+		_chart.draw_circle(p, radius, ink, true, -1.0, true)
+
+
+func _lock_result() -> void:
+	_set_locked(true)
+	_contemplation.show()
+	if DisplayServer.get_name() != "headless":
+		await get_tree().create_timer(2.0).timeout
+	_set_locked(false)
+	_show_telegraph()
+
+
+func _combined_text(empty := "無可量測底片") -> String:
+	var total: Dictionary = _sim.combined()
+	return empty if total.n == 0 else "%.2f″ ± %.2f″" % [total.value, total.sigma]
+
+
+func _show_telegraph() -> void:
+	_open_page(Stage.TELEGRAPH)
+	_telegram = {}
+	_reason_id = ""
+	var form := _folio(_centered())
+	form.custom_minimum_size.x = 1000
+	form.add_child(P.make_label("倫敦發報表", 29))
+	var recap := _folio(form, P.PAPER_DARK, P.BRASS_DARK, 9)
+	var result := "普林西比 · " + _combined_text()
+	if _sim.combined().n > 0:
+		var bounds := Judgment.interval_bounds(_sim)
+		result += "     2σ 範圍  %.2f″ 至 %.2f″" % [bounds.lo, bounds.hi]
+	recap.add_child(P.make_label(result, 18, P.INK, false))
+	form.add_child(P.make_label("電文", 20))
+	var messages := GridContainer.new()
+	messages.columns = 2
+	messages.add_theme_constant_override("h_separation", 8)
+	messages.add_theme_constant_override("v_separation", 6)
+	form.add_child(messages)
+	var wires := ButtonGroup.new()
+	for t in Judgment.TELEGRAMS:
+		var card := _button(messages, "%s\n%s" % [t.text, Judgment.TELEGRAM_GLOSS[t.id]], _choose_wire.bind(t), "compact", 16)
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.toggle_mode = true
+		card.button_group = wires
+	form.add_child(P.make_label("發報依據", 20))
+	var reasons := ButtonGroup.new()
+	for r in Judgment.reasons_for(_sim):
+		var card := _button(form, r.text, _choose_reason.bind(r.id), "compact", 16)
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.toggle_mode = true
+		card.button_group = reasons
+	_send = _button(form, "⚡ 按下電報鍵發往倫敦", _transmit, "brass", 20)
+	_send.disabled = true
+
+
+func _choose_wire(wire: Dictionary) -> void:
+	_telegram = wire
+	_send.disabled = _reason_id.is_empty()
+
+
+func _choose_reason(reason: String) -> void:
+	_reason_id = reason
+	_send.disabled = _telegram.is_empty()
+
+
+func _transmit() -> void:
+	_audio.play_morse_burst()
+	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
+	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet), _show_epilogue)
+
+
+func _show_epilogue() -> void:
+	_open_page(Stage.EPILOGUE)
+	_backdrop.set_stage_texture("res://assets/art/stages/london_press_desk.jpg")
+	_backdrop.set_atmosphere(0.28, Color(0.95, 0.88, 0.72, 0.08))
+	_audio.set_mood("epilogue")
+
+	var news := _press_folio(0.0, 0.40, 24, -8)
+	news.add_child(P.make_label("倫敦 1919 年 11 月・世界聽見了什麼", 19, P.BRASS_DARK))
+	news.add_child(P.make_divider())
+	news.add_child(P.make_label("光線在太陽旁彎曲——倫敦皇家學會聯席會議宣告廣義相對論勝出", 26))
+	var historical := HBoxContainer.new()
+	historical.add_theme_constant_override("separation", 12)
+	news.add_child(historical)
+	var sobral := TextureRect.new()
+	sobral.texture = P.load_tex("res://assets/art/plates/sobral_square.jpg")
+	sobral.custom_minimum_size = Vector2(108, 68)
+	sobral.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sobral.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	historical.add_child(sobral)
+	var record := P.make_label("索布拉爾 4 吋望遠鏡　1.98″ ± 0.12″\n普林西比　1.61″ ± 0.30″\n兩地隔著大西洋互相印證。", 17, P.INK_SOFT)
+	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	historical.add_child(record)
+	news.add_child(P.make_divider())
+	news.add_child(P.make_label("你的普林西比實測　" + _combined_text(), 18))
+	news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
+
+	var ledger := _press_folio(0.66, 1.0, 8, -24)
+	ledger.add_child(P.make_label("1917 的帳本與 Kit 的留頁", 21, P.BRASS_DARK))
+	ledger.add_child(P.make_divider())
+	var prediction: String = BET_NAMES[_bet] if _bet >= 0 else "留白未押"
+	ledger.add_child(P.make_label("1917 年的預測　%s\n1919 年的電文　%s" % [prediction, Judgment.TELEGRAM_GLOSS[_telegram.id]], 18))
+	ledger.add_child(P.make_divider())
+	ledger.add_child(P.make_label("Kit：「椅子還留在窗邊。等你坐下，我們再慢慢看那兩張底片。」", 20))
+
+	var bar := HBoxContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -76
+	bar.offset_bottom = -24
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 8)
+	_page.add_child(bar)
+	_button(bar, "閱讀《史料與考據手記》", notes_requested.emit, "brass")
+	_button(bar, "用同一片雲重玩", func(): replay_requested.emit(true))
+	_button(bar, "挑戰新的天空", func(): replay_requested.emit(false))
+	_button(bar, "返回主選單", title_requested.emit)
+
+
+func _press_folio(left: float, right: float, left_pad: float, right_pad: float) -> VBoxContainer:
+	var inset := MarginContainer.new()
+	inset.anchor_left = left
+	inset.anchor_right = right
+	inset.offset_left = left_pad
+	inset.offset_right = right_pad
+	inset.offset_top = 24
+	_page.add_child(inset)
+	return _folio(inset, P.PAPER_SOFT)
