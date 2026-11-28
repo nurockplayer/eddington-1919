@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Capture the Row 8h main and candidate under one heavy host reservation."""
+import json
+import os
+from pathlib import Path
+from statistics import median
+import struct
+import subprocess
+import sys
+import tempfile
+
+from run_faces import ROOT, SETTINGS, capture, stamp
+
+CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/row8h")
+VIEWS = ("day-approach", "day-doorway", "day-bench", "safelight-bench")
+SURVEY = "tools/row8_survey/darkroom_capture.gd"
+FACE_SURVEY = "tools/row8_survey/face_capture.gd"
+
+
+def isolated_project(scratch, label, sha):
+    project = scratch / label
+    project.mkdir()
+    with subprocess.Popen(
+        ["git", "archive", sha, "--", "project.godot", "icon.svg", "icon.svg.import",
+         "assets", "locale", "scenes", "scripts", "shaders", "tests", "art/palette.toml"],
+        cwd=ROOT, stdout=subprocess.PIPE,
+    ) as archive:
+        subprocess.run(["tar", "-x", "-C", project], stdin=archive.stdout, check=True)
+        archive.stdout.close()
+        if archive.wait():
+            raise RuntimeError(f"git archive failed for {sha}")
+    (project / SURVEY).parent.mkdir(parents=True)
+    for script in (SURVEY, FACE_SURVEY):
+        (project / script).write_bytes((ROOT / script).read_bytes())
+    return project
+
+
+def capture_darkroom(project, settings, folder, size):
+    command = [
+        sys.executable, str(ROOT / "tools/windowed_capture.py"),
+        "--project", str(project), "--settings", str(settings),
+        "--wall-seconds", "180", "--first-frame-seconds", "60",
+        "--engine-arg=--audio-driver", "--engine-arg=Dummy",
+        "--engine-arg=--resolution", f"--engine-arg={size}",
+        "--expect", "3:day-*.png", "--expect", "1:safelight-bench.png",
+        str(folder), f"res://{SURVEY}",
+    ]
+    attempt = Path(subprocess.check_output(command, env=dict(os.environ, EDD_LOCALE="en"),
+                                           text=True).strip())
+    for label in VIEWS:
+        with (attempt / f"{label}.png").open("rb") as png:
+            png.seek(16)
+            width, height = struct.unpack(">II", png.read(8))
+        if f"{width}x{height}" != size:
+            raise ValueError(f"{label} has size {width}x{height}, expected {size}")
+    return attempt
+
+
+def main(base, head):
+    out = CACHE / head
+    lines = [
+        "# Row 8h / F7 — daylight darkroom", "",
+        f"Main `{base}`. Candidate `{head}`.", "",
+        "Seed 7, locale en, text scale 1.0, reduced motion off, standard quality.",
+        "Matched first-person poses. The approach is 3 m west of the doorway plane.", "",
+        "| Build | State | Size | Capture time | Frame | Exact command |",
+        "|---|---|---|---|---|---|",
+    ]
+
+    def link(path):
+        return f"[{path.name}]({path.relative_to(out)})"
+
+    with tempfile.TemporaryDirectory(prefix="edd-row8h-") as temp:
+        scratch = Path(temp)
+        settings = scratch / "settings.cfg"
+        settings.write_text(SETTINGS)
+        projects = {label: isolated_project(scratch, label, sha)
+                    for label, sha in (("main", base), ("candidate", head))}
+        for size in ("1920x1080", "1280x720"):
+            for label, project in projects.items():
+                attempt = capture_darkroom(project, settings, out / label / size, size)
+                for state in VIEWS:
+                    png = attempt / f"{state}.png"
+                    lines.append(f"| {label} | {state} | {size} | {stamp(png)} | {link(png)} | "
+                                 f"{link(attempt / 'render.log')} |")
+
+        lines.extend([
+            "", "## Paired frame cost", "",
+            "Shelter at totality, 1280×720, vsync off. Six adjacent pairs in alternating "
+            "order, with 240 forced draws without present per run.", "",
+            "| Pair | Main p95 | Candidate p95 | Delta | Main run | Candidate run |",
+            "|---|---:|---:|---:|---|---|",
+        ])
+        deltas = []
+        for rep, order in enumerate([("main", "candidate"), ("candidate", "main")] * 3, 1):
+            samples = {}
+            receipts = {}
+            for label in order:
+                attempt = capture(projects[label], settings, out / label / f"perf-{rep}", "1280x720", True)
+                perf = attempt / "perf.json"
+                samples[label] = json.loads(perf.read_text())["p95_ms"]
+                frame = attempt / "shelter-totality.png"
+                receipts[label] = f"{link(perf)}, {link(frame)}, {stamp(frame)}, {link(attempt / 'render.log')}"
+            delta = samples["candidate"] - samples["main"]
+            deltas.append(delta)
+            lines.append(f"| {rep} | {samples['main']:.2f} ms | {samples['candidate']:.2f} ms | "
+                         f"{delta:+.2f} ms | {receipts['main']} | {receipts['candidate']} |")
+
+    typical = median(deltas)
+    passed = typical <= 0.30
+    lines.extend(["", f"Median paired delta {typical:+.3f} ms "
+                  f"({'PASS' if passed else 'FAIL'}, limit +0.30 ms). "
+                  f"Worst paired delta {max(deltas):+.2f} ms.", "", "Awaiting edd-art acceptance."])
+    index = out / "index.md"
+    index.write_text("\n".join(lines) + "\n")
+    print(index)
+    if not passed:
+        raise SystemExit(f"Median paired delta {typical:+.3f} ms exceeds +0.30 ms.")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

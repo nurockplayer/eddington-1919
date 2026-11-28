@@ -172,11 +172,14 @@ func _run() -> void:
 	_check_totality_visibility(shader_text, material, 1.0)
 	game._apply_light(0.62, 0.0, -150.0, 0.0, true)
 	check(material.get_shader_parameter("darkness") == 0.0, "daylight darkness")
+	var daylight_plate := game.get_node_or_null("DaylightPlate") as MeshInstance3D
+	check(daylight_plate != null and daylight_plate.visible, "the glass plate is staged in the daylight darkroom")
 	var day_cover: Variant = material.get_shader_parameter("day_cloud_cover")
 	check(day_cover is float and is_equal_approx(day_cover, game.sim.cloud_over_sun(-150.0)),
 		"daylight engraving receives the measured cloud cover")
 	game._apply_light(0.62, 0.0, -150.0, 1.0)
 	check(material.get_shader_parameter("night") == 1.0, "night follows lighting")
+	check(daylight_plate != null and not daylight_plate.visible, "the daylight plate stays out of the safelight scene")
 	for mesh in pilot:
 		for entry in mesh.get_meta(World.PILOT_MATERIALS):
 			var active: Material = mesh.material_override if entry[0] < 0 else mesh.get_surface_override_material(entry[0])

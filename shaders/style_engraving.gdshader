@@ -294,6 +294,7 @@ void fragment() {
 	float room_value = -1.0;
 	bool measuring_paper = false;
 	float paper_edge = 0.0;
+	float plate_reserve = 0.0;
 	float sky_white = 0.0;
 	float cloud_wash = 0.0;
 	float corona_white = 0.0;
@@ -545,6 +546,24 @@ void fragment() {
 			float shade_side = 1.0 - smoothstep(0.0, 0.35, dot(n_w, sun_dir));
 			day_ink = max(smoothstep(0.12, 0.72, dark), 0.88 * shade_side);
 			day_edge *= mix(1.0, far_outline, smoothstep(10.0, 45.0, z)) * (1.0 - dist_f);
+			// Key the ruling to the hut's surfaces, so the same boards print
+			// from the camp, through the doorway and from inside.
+			vec2 room_delta = abs(pw.xz - vec2(10.0, 3.0));
+			bool roof = pw.y > 2.28 && pw.y < 2.92 && all(lessThan(room_delta, vec2(2.31, 2.01)));
+			bool hut = pw.y > 0.025 && pw.y < 2.51 && all(lessThan(room_delta, vec2(2.07, 1.77)));
+			if (hut || roof) {
+				vec3 along = abs(n_w.x) > abs(n_w.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+				vec3 axis = abs(n_w.y) > flat_at ? vec3(0.50, 0.0, 0.866025) : vec3(0.0, 0.94, 0.0) + along * 0.342;
+				float g = grad_px((VIEW_MATRIX * vec4(axis, 0.0)).xyz, n_v, q, z, k);
+				float room_dark = smoothstep(0.10, 0.92, dark);
+				float ruling_ink = hatch(dot(pw, axis), g, mix(0.18, 0.53, room_dark), l_px, 99.0);
+				day_ink = mix(0.05, 0.34, room_dark) + ruling_ink * (0.95 - 0.29 * room_dark);
+				day_edge = outline_sample(uv, outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, false, n_v).x;
+				if (all(lessThan(abs(pw - vec3(10.6, 0.876, 4.1)), vec3(0.161, 0.007, 0.116)))) {
+					day_ink = 0.0;
+					plate_reserve = day_weight;
+				}
+			}
 			if (length(pw.xz) > 75.0 && pw.y > -0.39) {
 				day_ink = 0.16;
 				// Print the ridge's own boundary pixels wherever they touch sky.
@@ -689,6 +708,7 @@ void fragment() {
 	vec3 hue = c / max(max(c.r, max(c.g, c.b)), 0.0001);
 	vec3 page = paper * (1.0 - paper_grain * fibre) * mix(vec3(1.0), hue, wash * mix(1.0, wash_far, dist_f)) * mix(1.0, mix(wash_floor, 1.0, tone_raw), wash_depth);
 	page = mix(page, paper * (1.0 - paper_grain * fibre), day_weight);
+	page = mix(page, vec3(1.0), plate_reserve);
 	if (print_darkness < 0.001 && night > 0.5) {
 		page = paper * (1.0 - paper_grain * fibre) * mix(vec3(1.0), hue, wash * mix(1.0, wash_far, dist_f) * (sky ? 1.0 : max(print_darkness, night))) * mix(1.0, mix(wash_floor, 1.0, tone_raw), wash_depth);
 	}

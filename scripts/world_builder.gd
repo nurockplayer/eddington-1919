@@ -705,6 +705,12 @@ func _darkroom() -> Dictionary:
 	var mtable := box(Vector3(1.2, 0.06, 0.8), c + Vector3(0.6, 0.82, 1.1), shelf_wood)
 	var sheet := box(Vector3(0.5, 0.02, 0.4), c + Vector3(0.6, 0.86, 1.1), Color(0.85, 0.85, 0.8), null, false)
 	(sheet as MeshInstance3D).material_override = evidence_mat(Color(0.85, 0.85, 0.8))  # measuring sheet = evidence
+	var plate := box(Vector3(0.32, 0.012, 0.23), c + Vector3(0.6, 0.876, 1.1), P("plate_glass"), null, false) as MeshInstance3D
+	plate.name = "DaylightPlate"
+	plate.material_override = evidence_mat(P("plate_glass"), 0.1)
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plate.visible = engraving_pilot
+	out.daylight_plate = plate
 	interactable(mtable, "measure", L.t("測量桌"))
 	out.measure_pos = c + Vector3(0.6, 0.82, 1.1)
 	var lamp := OmniLight3D.new()

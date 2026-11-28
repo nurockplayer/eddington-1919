@@ -490,6 +490,7 @@ func _apply_light(contact: float, darkness: float, cloud_t: float, night: float,
 			lit = (1.0 - night) * (1.0 - clampf(1.08 * dens, 0.0, 1.0))
 		world.sun_crescents.set_eclipse(contact, lit)
 	world.doorway_daylight.light_energy = 16.0 * (1.0 - darkness) * (1.0 - night)
+	world.daylight_plate.visible = _style != null and night <= 0.5 and darkness < 1.0
 	world.oxford_lantern.visible = night > 0.5
 	world.oxford_lantern_light.light_energy = 8.0 * night
 	if world.has("fireflies"):
