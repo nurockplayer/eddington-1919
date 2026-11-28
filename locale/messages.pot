@@ -6946,6 +6946,7 @@ msgid "恆星的視位置"
 msgstr ""
 
 msgid "Einstein Archives ALS 9-260"
+msgstr ""
 
 msgid "%s・歷史重建"
 msgstr ""
