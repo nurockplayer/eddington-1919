@@ -79,7 +79,8 @@ func survey(state: String, region: Rect2i) -> void:
 		var npc: Node3D = game.world[id]
 		await capture_view(state, id, npc, 0.0, 90.0)
 		if id == "eddington":
-			await capture_view(state, "hat-front", npc, 0.0, 25.0)
+			# The measuring table occupies the straight-on approach at night.
+			await capture_view(state, "hat-front", npc, 0.0, 60.0 if state == "safelight" else 25.0)
 			await capture_view(state, "hat-side", npc, 90.0, 18.0)
 
 
@@ -101,6 +102,11 @@ func stand(xz: Vector2) -> Vector3:
 func capture_view(state: String, label: String, npc: Node3D, azimuth: float, spread: float) -> void:
 	var mesh := npc.find_child("*_irises", true, false) as MeshInstance3D
 	var face := mesh.to_global(mesh.mesh.get_aabb().get_center())
+	var target := face
+	if label.begins_with("hat-"):
+		var hat := npc.find_child("eddington_hat", true, false) as MeshInstance3D
+		target = hat.to_global(hat.mesh.get_aabb().get_center())
+	var excluded: Array[RID] = [player.get_rid(), (npc as CollisionObject3D).get_rid()]
 	var figure := npc.get_node("figure") as Node3D
 	var front := (face - figure.global_position).slide(Vector3.UP).normalized()
 	var candidates: Array[Vector3] = []
@@ -113,7 +119,7 @@ func capture_view(state: String, label: String, npc: Node3D, azimuth: float, spr
 			for radius in range(8, 121):
 				var point := face + direction * (radius * 0.025)
 				var eye := stand(Vector2(point.x, point.z))
-				if eye.is_finite() and ray(eye, face, [player.get_rid(), (npc as CollisionObject3D).get_rid()]).is_empty():
+				if eye.is_finite() and ray(eye, target, excluded).is_empty():
 					candidates.append(eye)
 					# Retain approach points behind the geometric limit for the route search.
 					if radius % 4 == 0:
@@ -135,14 +141,10 @@ func capture_view(state: String, label: String, npc: Node3D, azimuth: float, spr
 		if not complete:
 			continue
 		var camera: Camera3D = player.get("camera")
-		var target := face
-		if label.begins_with("hat-"):
-			var hat := npc.find_child("eddington_hat", true, false) as MeshInstance3D
-			target = hat.to_global(hat.mesh.get_aabb().get_center())
 		player.call("look_at_point", target)
 		for i in 6:
 			await physics_frame
-		if not ray(camera.global_position, target, [player.get_rid(), (npc as CollisionObject3D).get_rid()]).is_empty():
+		if not ray(camera.global_position, target, excluded).is_empty():
 			continue
 		await RenderingServer.frame_post_draw
 		var filename := "%s-%s.png" % [state, label]
