@@ -611,6 +611,48 @@ func _shelter_and_instrument() -> Dictionary:
 	return out
 
 
+func _plate_box(pos: Vector3) -> void:
+	var body := collider(Vector3(0.36, 0.3, 0.5), pos)
+	interactable(body, "plate_box", L.t("底片匣箱"))
+	var timber := [
+		[Vector3(0.35, 0.225, 0.49), Vector3(0, -0.0425, 0)],
+		[Vector3(0.36, 0.066, 0.50), Vector3(0, 0.117, 0)],
+	]
+	# A recessed seam and a hard contact mark at the shelf.
+	var ink := [
+		[Vector3(0.322, 0.014, 0.46), Vector3(0, 0.077, 0)],
+		[Vector3(0.394, 0.002, 0.526), Vector3(0, -0.154, 0)],
+	]
+	var iron := [[Vector3(0.026, 0.024, 0.154), Vector3(-0.205, -0.013, 0)]]
+	for z in [-0.066, 0.066]:
+		iron.append([Vector3(0.044, 0.057, 0.025), Vector3(-0.185, 0.005, z)])
+	for x in [-0.155, 0.155]:
+		for z in [-0.225, 0.225]:
+			iron.append([Vector3(0.062, 0.048, 0.062), Vector3(x, 0.132, z)])
+
+	var mesh := ArrayMesh.new()
+	var piece := BoxMesh.new()
+	var stocks := [Color("d9c2a0"), Color("3e3228"), Color("948168")]
+	var swatches := [Swatch.TIMBER, Swatch.PAPER, Swatch.PAPER]
+	var colours := [P("teak_dark"), Color("30251f"), P("iron")]
+	var index := 0
+	for parts in [timber, ink, iron]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(mat(colours[index]))
+		for part in parts:
+			piece.size = part[0]
+			surface.append_from(piece, 0, Transform3D(Basis.IDENTITY, part[1]))
+		surface.commit(mesh)
+		index += 1
+	var case_mesh := MeshInstance3D.new()
+	case_mesh.name = "PlateBoxCase"
+	case_mesh.mesh = mesh
+	body.add_child(case_mesh)
+	for i in stocks.size():
+		_pilot_surface(case_mesh, i, swatches[i], stocks[i])
+
+
 func _darkroom() -> Dictionary:
 	var out := {}
 	var wall := P("teak_dark") if look else P("teak")  # r05: darker boards so the lamp makes a pool
@@ -628,9 +670,8 @@ func _darkroom() -> Dictionary:
 	# Shelf with the plate box.
 	var shelf_wood := P("teak_dark")
 	box(Vector3(0.5, 0.05, 1.6), c + Vector3(1.65, 1.0, -0.6), shelf_wood)
-	var pbox := box(Vector3(0.36, 0.3, 0.5), c + Vector3(1.65, 1.18, -0.75), Color(0.22, 0.16, 0.1))
-	interactable(pbox, "plate_box", L.t("底片匣箱"))
 	out.plate_box_pos = c + Vector3(1.65, 1.18, -0.75)
+	_plate_box(out.plate_box_pos)
 	# Developing bench with trays.
 	box(Vector3(1.4, 0.06, 0.6), c + Vector3(0.2, 0.85, -1.3), shelf_wood)
 	var tray_positions := [-0.28, 0.17, 0.62]
