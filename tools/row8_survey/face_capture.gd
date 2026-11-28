@@ -91,8 +91,8 @@ func capture_safelight_front(npc: Node3D) -> void:
 	var face := mesh.to_global(mesh.mesh.get_aabb().get_center())
 	var head := mesh.get_parent() as Node3D
 	# Offset toward the room centre to keep the eye-height camera inside the south wall.
-	var front := head.global_basis.z.slide(Vector3.UP).normalized().rotated(Vector3.UP, deg_to_rad(-25.0))
-	var eye := face + front * 1.25
+	var front := head.global_basis.z.slide(Vector3.UP).normalized().rotated(Vector3.UP, deg_to_rad(-45.0))
+	var eye := face + front * 1.20
 	var look_at := face
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--safelight-front-pose="):
