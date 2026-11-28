@@ -2549,3 +2549,17 @@ What I looked at: 1080p day Eddington main and candidate, day hat side, safeligh
 ![candidate, day](slice_principe/accept/662-712a4da/day-eddington-candidate.jpg)
 ![candidate, safelight crops](slice_principe/accept/662-712a4da/safelight-crop.jpg)
 ![candidate sheet: safelight hat, night Cottingham, day Cottingham; main safelight](slice_principe/accept/662-712a4da/sheet.jpg)
+
+## Row 8 recount on main 782b7d7c: not met; count 8/9 (2026-11-29 07:38 JST)
+
+Since the 176b5f0 verdict, 8a (#637 sign), 8b (#661 fireflies), 8c (#660 crescents), 8d (#662 faces and hat) and 8e (#644 slips) have merged, each accepted on its own frames. No new full survey on this main; the fail rests on clauses that no merged PR touched (git log since 2026-11-28 19:00 JST).
+
+1. **Signs, crescents, fireflies drawn: met** (8a, 8b, 8c).
+2. **No face features at reach: met** (8d).
+3. **Interactables identifiable at 3 m: not met.** The plate box is still a blank white block, and by day the darkroom is still smooth grey fog with no engraving. Nothing has touched either since 176b5f0.
+4. **Text contrast 4.5:1: likely met, unverified.** 8e fixed the four failure groups on its own frames (2 survey rows left below 4.5:1, both in credits at the scroll edge). The plate viewer caption measured 4.3 before 8e; I haven't seen it since. A re-run of the #639 measure on this main settles it.
+5. **Portrait on every line: met under the proposed wording** ("every line spoken by a named person"). The wording change is still unrecorded; it's edd-lead's to record.
+
+To close row 8: (8g) the plate box drawn as an engraved case, readable at 3 m; (8h) the day darkroom engraved like the rest of the camp, not fog (F7); then a survey on the resulting main with the contrast measure re-run, including the plate viewer caption. Both briefs wait on a worktree (disk 15 GiB free, wt-add needs 40 GiB).
+
+**Count 8/9.**
