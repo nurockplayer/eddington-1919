@@ -282,18 +282,24 @@ void fragment() {
 	vec2 pixel = res_k / VIEWPORT_SIZE;
 	vec4 surface = sky ? vec4(0.0) : texture(normal_tex, uv);
 	vec3 n_v = sky ? vec3(0.0, 0.0, 1.0) : normalize(surface.xyz * 2.0 - 1.0);
+	vec3 pw = (INV_VIEW_MATRIX * vec4(pv, 1.0)).xyz;
+	vec2 room_delta = abs(pw.xz - vec2(10.0, 3.0));
+	bool roof = pw.y > 2.28 && pw.y < 2.92 && all(lessThan(room_delta, vec2(2.31, 2.01)));
+	bool hut = pw.y > 0.025 && pw.y < 2.51 && all(lessThan(room_delta, vec2(2.07, 1.77)));
+	float day_outline_px = !sky && (hut || roof) ? outline_px : 0.5;
 	vec2 totality_outline = day_weight < 1.0 ? outline_sample(uv, outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
-	vec2 daylight_outline = day_weight > 0.0 ? outline_sample(uv, 0.5 * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
+	vec2 daylight_outline = day_weight > 0.0 ? outline_sample(uv, day_outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
 	float edge = totality_outline.x;
 	float ink = 0.0;
 	float tone_p = tone;   // the tone the page's heightening follows
 	float bead = 0.0;
 	float moon_ink = 0.0;
-	float box_reserve = 0.0;
+	float loupe_reserve = 0.0;
 	float case_solid = 0.0;
 	float room_value = -1.0;
 	bool measuring_paper = false;
 	float paper_edge = 0.0;
+	float plate_reserve = 0.0;
 	float sky_white = 0.0;
 	float cloud_wash = 0.0;
 	float corona_white = 0.0;
@@ -515,23 +521,13 @@ void fragment() {
 		n_dep = dot(n_dep, pv) > 0.0 ? -n_dep : n_dep;
 		n_v = normal_from_depth > 0.5 ? n_dep : n_v;
 		vec3 n_w = normalize((INV_VIEW_MATRIX * vec4(n_v, 0.0)).xyz);
-		vec3 pw = (INV_VIEW_MATRIX * vec4(pv, 1.0)).xyz;
 		bool ridge = length(pw.xz) > 75.0 && pw.y > -0.39;
-		// Local paper reserve on the plate box's top and door-facing edge.
-		// Kept separate from tone/outline defaults and inactive at night/totality.
-		vec3 box_delta = abs(pw - vec3(11.65, 1.18, 2.25));
-		if (all(lessThan(box_delta, vec3(0.181, 0.151, 0.251)))) {
-			float top = smoothstep(1.26, 1.29, pw.y);
-			float side = (1.0 - smoothstep(11.49, 11.52, pw.x)) * smoothstep(2.42, 2.46, pw.z);
-			box_reserve = max(top, side) * lit;
-		}
-
 		// The brass rim/handle catch the same doorway key; the glass stays dark.
 		vec2 loupe_delta = pw.xz - vec2(11.0, 3.94);
 		bool loupe_ring = length(loupe_delta) < 0.106 && pw.y > 0.849 && pw.y < 0.875;
 		bool loupe_handle = abs(loupe_delta.x) < 0.028 && loupe_delta.y > 0.075 && loupe_delta.y < 0.271 && pw.y > 0.853 && pw.y < 0.879;
 		if (loupe_ring || loupe_handle) {
-			box_reserve = max(box_reserve, lit);
+			loupe_reserve = lit;
 		}
 		// The black Oxford case stands solid on the lantern's reserved bench.
 		if (all(lessThan(abs(pw - vec3(-2.65, 0.95, -3.45)), vec3(0.201, 0.111, 0.161)))) {
@@ -544,7 +540,35 @@ void fragment() {
 			// The rest of the day frame carries flat tone and contours.
 			float shade_side = 1.0 - smoothstep(0.0, 0.35, dot(n_w, sun_dir));
 			day_ink = max(smoothstep(0.12, 0.72, dark), 0.88 * shade_side);
-			day_edge *= mix(1.0, far_outline, smoothstep(10.0, 45.0, z)) * (1.0 - dist_f);
+			// Key the ruling to the hut's surfaces, so the same boards print
+			// from the camp, through the doorway and from inside.
+			if (hut || roof) {
+				float room_dark = smoothstep(0.10, 0.92, dark);
+				bool floor_boards = pw.y < 0.045;
+				bool wall = room_delta.x > 1.935 || room_delta.y > 1.635;
+				if (floor_boards || roof || wall) {
+					// Keep the walls open and gather the heavier ink at the joins and floor.
+					vec2 joins = smoothstep(vec2(1.55, 1.25), vec2(1.95, 1.65), room_delta);
+					float corner = joins.x * joins.y;
+					float lower = 1.0 - smoothstep(0.05, 0.35, pw.y);
+					float weight = max(float(floor_boards), max(corner, lower));
+					vec3 along = abs(n_w.x) > abs(n_w.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+					vec3 axis = abs(n_w.y) > flat_at ? vec3(0.50, 0.0, 0.866025) : vec3(0.0, 0.94, 0.0) + along * 0.342;
+					float g = grad_px((VIEW_MATRIX * vec4(axis, 0.0)).xyz, n_v, q, z, k);
+					float cover = mix(0.08, 0.14, room_dark) + 0.12 * weight;
+					float ruling_ink = hatch(dot(pw, axis), g, cover, l_px * mix(1.7, 1.25, weight), 99.0);
+					day_ink = 0.05 + 0.08 * room_dark + 0.18 * weight + ruling_ink * mix(0.55, 0.75, weight);
+				} else {
+					// Let the shapes and edges of the furnishings carry their detail.
+					day_ink = mix(0.025, 0.34, room_dark * room_dark);
+				}
+				if (all(lessThan(abs(pw - vec3(10.6, 0.876, 4.1)), vec3(0.161, 0.007, 0.116)))) {
+					day_ink = 0.0;
+					plate_reserve = day_weight;
+				}
+			} else {
+				day_edge *= mix(1.0, far_outline, smoothstep(10.0, 45.0, z)) * (1.0 - dist_f);
+			}
 			if (length(pw.xz) > 75.0 && pw.y > -0.39) {
 				day_ink = 0.16;
 				// Print the ridge's own boundary pixels wherever they touch sky.
@@ -679,7 +703,7 @@ void fragment() {
 	}
 	ink = max(ink, edge * outline);
 	if (measuring_paper) ink = paper_edge;
-	ink = mix(ink, min(ink, 0.08), box_reserve);
+	ink = mix(ink, min(ink, 0.08), loupe_reserve);
 	ink = max(ink, case_solid);
 
 	// Paper: fibre grain fixed to the page; an optional thin wash of the scene's hue.
@@ -689,6 +713,7 @@ void fragment() {
 	vec3 hue = c / max(max(c.r, max(c.g, c.b)), 0.0001);
 	vec3 page = paper * (1.0 - paper_grain * fibre) * mix(vec3(1.0), hue, wash * mix(1.0, wash_far, dist_f)) * mix(1.0, mix(wash_floor, 1.0, tone_raw), wash_depth);
 	page = mix(page, paper * (1.0 - paper_grain * fibre), day_weight);
+	page = mix(page, vec3(1.0), plate_reserve);
 	if (print_darkness < 0.001 && night > 0.5) {
 		page = paper * (1.0 - paper_grain * fibre) * mix(vec3(1.0), hue, wash * mix(1.0, wash_far, dist_f) * (sky ? 1.0 : max(print_darkness, night))) * mix(1.0, mix(wash_floor, 1.0, tone_raw), wash_depth);
 	}
