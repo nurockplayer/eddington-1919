@@ -41,6 +41,7 @@ var _opened_at := 0.0
 var _sampled_until := 0.0
 var _exposure := 0.0
 var _callout_tween: Tween
+var _contact_tween: Tween
 
 var _clock: Label
 var _holder_label: Label
@@ -79,7 +80,8 @@ func _ready() -> void:
 	status.add_child(_holder_label)
 	status.add_child(_shutter_status)
 
-	_callout.add_theme_stylebox_override("panel", P.panel_box(Color(P.NIGHT_SKY, 0.94), P.BRASS, 1, 18, 9, 6))
+	_callout.add_theme_stylebox_override("panel", P.panel_box(Color(P.NIGHT_SKY, 0.94), P.BRASS, 1, 24, 10, 6))
+	_callout.custom_minimum_size.x = 460
 	var lines := VBoxContainer.new()
 	lines.mouse_filter = MOUSE_FILTER_IGNORE
 	_callout.add_child(lines)
@@ -263,13 +265,15 @@ func _begin_hush() -> void:
 	_frame.queue_redraw()
 	_audio.set_mood("totality_hush")
 	_say(StoryZH.E, "第二接觸。全食開始，聽我的口令。")
-	var contact_tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	contact_tween.tween_method(_set_eclipse, 0.0, 1.0, 2.2)
-	contact_tween.parallel().tween_method(
+	if _contact_tween:
+		_contact_tween.kill()
+	_contact_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_contact_tween.tween_method(_set_eclipse, 0.0, 1.0, 2.2)
+	_contact_tween.parallel().tween_method(
 		func(t: float): _sky_material.set_shader_parameter("cloud_time", t),
 		_warmup_elapsed - WARMUP_S, 0.0, 2.2
 	)
-	contact_tween.tween_callback(_begin_totality)
+	_contact_tween.tween_callback(_begin_totality)
 
 
 func _set_eclipse(amount: float) -> void:
@@ -278,6 +282,10 @@ func _set_eclipse(amount: float) -> void:
 
 
 func _begin_totality() -> void:
+	if _contact_tween:
+		_contact_tween.kill()
+		_contact_tween = null
+	_set_eclipse(1.0)
 	_phase = Phase.TOTALITY
 	_audio.set_mood("totality_active")
 	_refresh_console()

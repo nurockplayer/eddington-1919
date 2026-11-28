@@ -58,18 +58,20 @@ func _ready() -> void:
 	_dim.gui_input.connect(_on_backdrop_input)
 	add_child(_dim)
 
-	# Bottom centered journal card.
+	# Bottom centered journal card (bottom-aligned, crisp height).
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	margin.anchor_left = 0.08
 	margin.anchor_right = 0.92
-	margin.offset_top = -270
+	margin.anchor_top = 1.0
+	margin.anchor_bottom = 1.0
+	margin.offset_top = -360
 	margin.offset_bottom = -22
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
 
 	_dock = PanelContainer.new()
-	_dock.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_SOFT, P.INK_SOFT, 2, 22, 18, 4, 16))
+	_dock.size_flags_vertical = Control.SIZE_SHRINK_END
+	_dock.add_theme_stylebox_override("panel", P.panel_box(Color(P.PAPER.r, P.PAPER.g, P.PAPER.b, 0.97), P.INK_SOFT, 2, 22, 16, 4, 18))
 	_dock.visible = false
 	_dock.gui_input.connect(_on_backdrop_input)
 	margin.add_child(_dock)
@@ -105,6 +107,8 @@ func _ready() -> void:
 	header.add_child(_speaker_lbl)
 
 	var log_hint := P.make_label("[Tab] 紀錄", 14, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	log_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	log_hint.size_flags_horizontal = Control.SIZE_SHRINK_END
 	header.add_child(log_hint)
 
 	_body_lbl = P.make_rich("", 21, P.INK, true)
@@ -214,7 +218,7 @@ func _show_next() -> void:
 	var portrait_key: String = str(_current.get("portrait", speaker))
 
 	_speaker_lbl.text = speaker
-	_speaker_lbl.visible = not speaker.is_empty()
+	_speaker_lbl.visible = true
 
 	if PORTRAITS.has(portrait_key):
 		_portrait_rect.texture = P.load_tex(PORTRAITS[portrait_key])

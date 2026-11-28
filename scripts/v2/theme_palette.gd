@@ -27,12 +27,23 @@ const ACCENT_WARN   := Color(0.765, 0.345, 0.180, 1.0)
 const ACCENT_ALERT  := Color(0.745, 0.185, 0.165, 1.0)
 
 
+static var _cached_serif: Font
+static var _cached_sans: Font
+
+
 static func serif_font() -> Font:
-	return Fonts.paper_serif(Fonts.cjk())
+	if _cached_serif == null:
+		var fv := FontVariation.new()
+		fv.base_font = Fonts.SERIF_FACES.get("zh_TW", Fonts.TC)
+		fv.fallbacks = [Fonts.TC, Fonts.JP, Fonts.KR]
+		_cached_serif = fv
+	return _cached_serif
 
 
 static func sans_font() -> Font:
-	return Fonts.cjk()
+	if _cached_sans == null:
+		_cached_sans = Fonts.cjk()
+	return _cached_sans
 
 
 static func panel_box(bg: Color = PAPER, border: Color = INK_SOFT, border_w: int = 2, pad_x: int = 20, pad_y: int = 16, radius: int = 3, shadow: int = 10) -> StyleBoxFlat:

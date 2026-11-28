@@ -32,13 +32,28 @@ func _ready() -> void:
 	_corona_glow.draw.connect(_draw_atmosphere_fx)
 	add_child(_corona_glow)
 
-	# Left-aligned editorial title column over a subtle gradient scrim.
-	var scrim := ColorRect.new()
+	# Left-aligned editorial title column over a soft horizontal gradient scrim.
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.58, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.045, 0.038, 0.034, 0.80),
+		Color(0.045, 0.038, 0.034, 0.54),
+		Color(0.045, 0.038, 0.034, 0.0),
+	])
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.width = 512
+	gtex.height = 4
+	gtex.fill_from = Vector2(0.0, 0.5)
+	gtex.fill_to = Vector2(1.0, 0.5)
+	var scrim := TextureRect.new()
 	scrim.anchor_left = 0.0
-	scrim.anchor_right = 0.44
+	scrim.anchor_right = 0.56
 	scrim.anchor_top = 0.0
 	scrim.anchor_bottom = 1.0
-	scrim.color = Color(0.055, 0.048, 0.044, 0.58)
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.texture = gtex
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scrim)
 
