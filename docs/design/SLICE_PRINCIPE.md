@@ -2486,3 +2486,16 @@ What I looked at: en 1.0 frames of both new plates, Madeira coelostat sheet, Sob
 ![darkroom bench figure](slice_principe/accept/636-406d8e4/sobral-darkroom-bench.jpg)
 ![headpiece on the border](slice_principe/accept/636-406d8e4/sobral-headpiece.jpg)
 ![tailpiece](slice_principe/accept/636-406d8e4/sundy-tailpiece.jpg)
+
+## #641 · row 2 daylight sky, follow-up 2: look accepted at 4249bb17, perf undecided (2026-11-29 06:30 JST)
+
+What I looked at: candidate stills thick 80°, thin 45°, thick at the camp; turn-slip table; paired perf table. Not looked at: the MP4s, the clear and totality stills.
+
+- **Technical regression:** none seen.
+- **The change: look accepted.** Looking up, the ruling is gently curved parallel arcs, with clear patches in cloud shapes; the rings round the zenith are gone. Thin cover has fewer lines and bigger gaps than thick. Turn slip p95 is 0.015–0.034 px/frame, down from 6 px on main.
+- **Perf: undecided.** Pooled p95 +0.362 ms against a +0.30 limit, but the four pair deltas run from −0.92 to +2.63 ms, so the noise is bigger than the limit. Follow-up 3: at least 6 pairs, gate on the median delta; cut shader cost only if still over, with no visible change.
+- **Readiness:** row 2 is judged once the perf receipt passes.
+
+![thick, 80°](slice_principe/accept/641-4249bb1/day_thick_80.jpg)
+![thin, 45°](slice_principe/accept/641-4249bb1/day_thin_45.jpg)
+![thick, camp](slice_principe/accept/641-4249bb1/day_thick.jpg)
