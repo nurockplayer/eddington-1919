@@ -282,8 +282,13 @@ void fragment() {
 	vec2 pixel = res_k / VIEWPORT_SIZE;
 	vec4 surface = sky ? vec4(0.0) : texture(normal_tex, uv);
 	vec3 n_v = sky ? vec3(0.0, 0.0, 1.0) : normalize(surface.xyz * 2.0 - 1.0);
+	vec3 pw = (INV_VIEW_MATRIX * vec4(pv, 1.0)).xyz;
+	vec2 room_delta = abs(pw.xz - vec2(10.0, 3.0));
+	bool roof = pw.y > 2.28 && pw.y < 2.92 && all(lessThan(room_delta, vec2(2.31, 2.01)));
+	bool hut = pw.y > 0.025 && pw.y < 2.51 && all(lessThan(room_delta, vec2(2.07, 1.77)));
+	float day_outline_px = !sky && (hut || roof) ? outline_px : 0.5;
 	vec2 totality_outline = day_weight < 1.0 ? outline_sample(uv, outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
-	vec2 daylight_outline = day_weight > 0.0 ? outline_sample(uv, 0.5 * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
+	vec2 daylight_outline = day_weight > 0.0 ? outline_sample(uv, day_outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
 	float edge = totality_outline.x;
 	float ink = 0.0;
 	float tone_p = tone;   // the tone the page's heightening follows
@@ -516,7 +521,6 @@ void fragment() {
 		n_dep = dot(n_dep, pv) > 0.0 ? -n_dep : n_dep;
 		n_v = normal_from_depth > 0.5 ? n_dep : n_v;
 		vec3 n_w = normalize((INV_VIEW_MATRIX * vec4(n_v, 0.0)).xyz);
-		vec3 pw = (INV_VIEW_MATRIX * vec4(pv, 1.0)).xyz;
 		bool ridge = length(pw.xz) > 75.0 && pw.y > -0.39;
 		// The brass rim/handle catch the same doorway key; the glass stays dark.
 		vec2 loupe_delta = pw.xz - vec2(11.0, 3.94);
@@ -536,12 +540,8 @@ void fragment() {
 			// The rest of the day frame carries flat tone and contours.
 			float shade_side = 1.0 - smoothstep(0.0, 0.35, dot(n_w, sun_dir));
 			day_ink = max(smoothstep(0.12, 0.72, dark), 0.88 * shade_side);
-			day_edge *= mix(1.0, far_outline, smoothstep(10.0, 45.0, z)) * (1.0 - dist_f);
 			// Key the ruling to the hut's surfaces, so the same boards print
 			// from the camp, through the doorway and from inside.
-			vec2 room_delta = abs(pw.xz - vec2(10.0, 3.0));
-			bool roof = pw.y > 2.28 && pw.y < 2.92 && all(lessThan(room_delta, vec2(2.31, 2.01)));
-			bool hut = pw.y > 0.025 && pw.y < 2.51 && all(lessThan(room_delta, vec2(2.07, 1.77)));
 			if (hut || roof) {
 				float room_dark = smoothstep(0.10, 0.92, dark);
 				bool floor_boards = pw.y < 0.045;
@@ -562,11 +562,12 @@ void fragment() {
 					// Let the shapes and edges of the furnishings carry their detail.
 					day_ink = mix(0.025, 0.34, room_dark * room_dark);
 				}
-				day_edge = outline_sample(uv, outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, false, n_v).x;
 				if (all(lessThan(abs(pw - vec3(10.6, 0.876, 4.1)), vec3(0.161, 0.007, 0.116)))) {
 					day_ink = 0.0;
 					plate_reserve = day_weight;
 				}
+			} else {
+				day_edge *= mix(1.0, far_outline, smoothstep(10.0, 45.0, z)) * (1.0 - dist_f);
 			}
 			if (length(pw.xz) > 75.0 && pw.y > -0.39) {
 				day_ink = 0.16;

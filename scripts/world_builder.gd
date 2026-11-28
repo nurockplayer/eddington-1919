@@ -738,7 +738,6 @@ func _darkroom() -> Dictionary:
 	doorway.spot_range = 4.0
 	doorway.spot_angle = 65.0
 	doorway.spot_attenuation = 1.0
-	doorway.shadow_enabled = true
 	root.add_child(doorway)
 	out.doorway_daylight = doorway
 	var safe := OmniLight3D.new()
