@@ -2472,3 +2472,17 @@ What I looked at: 1080p main and candidate, ground and sky, at clear day, early 
 ![candidate, 30 s](slice_principe/accept/660-97ce10f/pre30-ground-candidate.jpg)
 ![candidate sky, 30 s](slice_principe/accept/660-97ce10f/pre30-sky-candidate.jpg)
 ![candidate, early partial](slice_principe/accept/660-97ce10f/partial-ground-candidate.jpg)
+
+## #636 · F3 journey plates, follow-up 2: plates accepted, figures and marks not, at 406d8e47 (2026-11-29 06:19 JST)
+
+What I looked at: en 1.0 frames of both new plates, Madeira coelostat sheet, Sobral darkroom bench, Sobral headpiece, Cambridge following sheet, Sundy tailpiece. Not looked at: ja and 1.2 frames.
+
+- **Technical regression:** none seen.
+- **The change:** Cambridge v2 and Sundy arrival v3 plates now run the page width with the caption under them: accepted. Figures are small icons (~120 px) dropped in empty space (coelostat wedged in the top-right corner, darkroom bench floating under its caption): not accepted. Headpiece ornaments sit on the frame border, cut in half; the Sundy tailpiece is a tiny glyph at page centre, away from the column it closes: not accepted.
+- **Readiness:** not judged. Follow-up 3 sent (figures as book figures in the column, marks inside the page, Sobral square v2).
+
+![Sundy v3, accepted](slice_principe/accept/636-406d8e4/sundy-arrival-v3-plate.jpg)
+![coelostat figure](slice_principe/accept/636-406d8e4/madeira-coelostat.jpg)
+![darkroom bench figure](slice_principe/accept/636-406d8e4/sobral-darkroom-bench.jpg)
+![headpiece on the border](slice_principe/accept/636-406d8e4/sobral-headpiece.jpg)
+![tailpiece](slice_principe/accept/636-406d8e4/sundy-tailpiece.jpg)
