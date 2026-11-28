@@ -2589,3 +2589,16 @@ What I looked at: 1080p day doorway main and candidate, candidate day bench. Not
 ![main, doorway](slice_principe/accept/669-013be73/doorway-main.jpg)
 ![candidate, doorway](slice_principe/accept/669-013be73/doorway-candidate.jpg)
 ![candidate, bench](slice_principe/accept/669-013be73/bench-candidate.jpg)
+
+## #669 · row 8h day darkroom (F7), follow-up 1: accepted at 07488bd9 (2026-11-29 08:21 JST)
+
+What I looked at: 1080p candidate day doorway, day bench, safelight bench. Paired receipt: 6 pairs per view, median +0.265 ms (day doorway) and −0.015 ms (shelter totality), both under +0.30 (the doorway is close to the limit). Not looked at: approach, 720p.
+
+- **Technical regression:** none. The smear is gone; the room carries #668's inked case.
+- **The change: accepted; the darkroom clause is met.** The room now has tone like an engraving: open fine ruling on the walls and ceiling, darker ruling on the floor and into the corners, clean light props (trays, bottles, lamp, books, bucket), the case inked, and the plate the brightest thing. Under the safelight the room keeps its accepted look.
+- **Minor, not held:** the walls are still ruled edge to edge with no paper left, so the room reads "drawn" rather than "lit"; a later F7 pass could leave a lit patch by the lamp or door.
+- **Whole-scene readiness:** row 8 clause 3 is met on #668 and #669. Row 8 is re-judged on main after both merge, with the #639 contrast re-run.
+
+![day doorway](slice_principe/accept/669-07488bd/day-doorway.jpg)
+![day bench](slice_principe/accept/669-07488bd/day-bench.jpg)
+![safelight bench](slice_principe/accept/669-07488bd/safelight-bench.jpg)
