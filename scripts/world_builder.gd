@@ -349,7 +349,7 @@ static func print_pilot(source: MeshInstance3D, target: MeshInstance3D, day: boo
 			target.set_surface_override_material(entry[0], material)
 
 
-func _pilot_model(node: Node3D, swatches: Dictionary) -> void:
+func _pilot_model(node: Node3D, swatches: Dictionary, stocks := {}) -> void:
 	if not engraving_pilot:
 		return
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
@@ -357,7 +357,8 @@ func _pilot_model(node: Node3D, swatches: Dictionary) -> void:
 			var name_ := mi.mesh.surface_get_material(i).resource_name.trim_prefix("E1919_")
 			if swatches.has(name_):
 				var swatch: int = swatches[name_]
-				var stock := EARTH if swatch == Swatch.TIMBER or name_ == "brick" else Color("efe6d2")
+				var default_stock := EARTH if swatch == Swatch.TIMBER or name_ == "brick" else LAND
+				var stock: Color = stocks.get(name_, default_stock)
 				_pilot_surface(mi, i, swatch, stock)
 
 
@@ -539,7 +540,9 @@ func _shelter_and_instrument() -> Dictionary:
 	if coelostat:
 		_pilot_model(coelostat, {
 			"brick": Swatch.PAPER, "stone": Swatch.PAPER, "mirror": Swatch.PAPER,
-			"iron": Swatch.DENSE, "brass": Swatch.DENSE, "teak_dark": Swatch.TIMBER,
+			"iron": Swatch.DENSE, "brass": Swatch.PAPER, "teak_dark": Swatch.TIMBER,
+		}, {
+			"brass": Color("dfb879"), "mirror": Color("d7e2df"), "teak_dark": Color("ad8b67"),
 		})
 		# Production model (art/assets.toml: coelostat). Colliders stay simple boxes.
 		collider(Vector3(1.0, 1.06, 1.0), Vector3(0, 0.53, -6.6))
@@ -562,7 +565,12 @@ func _shelter_and_instrument() -> Dictionary:
 	var carrier: Node3D
 	var telescope := model("horizontal_tube", Vector3(0, 0, -3.75))
 	if telescope:
-		_pilot_model(telescope, {"iron": Swatch.TELESCOPE, "brass": Swatch.TELESCOPE, "ebonite": Swatch.TELESCOPE, "teak_dark": Swatch.TELESCOPE})
+		_pilot_model(telescope, {
+			"iron": Swatch.TELESCOPE, "brass": Swatch.PAPER, "ebonite": Swatch.DENSE,
+			"mirror": Swatch.PAPER, "teak": Swatch.TIMBER, "teak_dark": Swatch.TIMBER,
+		}, {
+			"brass": Color("dfb879"), "mirror": Color("bdcfcb"), "teak_dark": Color("b49a79"),
+		})
 		# Production model (art/assets.toml: horizontal_tube); the same box colliders.
 		collider(Vector3(0.46, 0.46, 3.5), Vector3(0, 1.35, -3.75))
 		for z in [-5.0, -2.5]:
@@ -1384,7 +1392,7 @@ func _person(id: String, body: Node3D) -> bool:
 		pose.name = "WorkingPose"
 		sk.add_child(pose)
 		pose.set_work_pose(EDDINGTON_DAY_POSE if observer else {
-			"spine_01": Vector3(5, 0, 0), "lowerarm_l": Vector3(37.9, -2.2, 2.2),
+			"spine_01": Vector3(5, 0, 0),
 		})
 		var look := LookAtModifier3D.new()
 		look.name = "look_at"
