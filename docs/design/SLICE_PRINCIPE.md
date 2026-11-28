@@ -2563,3 +2563,16 @@ Since the 176b5f0 verdict, 8a (#637 sign), 8b (#661 fireflies), 8c (#660 crescen
 To close row 8: (8g) the plate box drawn as an engraved case, readable at 3 m; (8h) the day darkroom engraved like the rest of the camp, not fog (F7); then a survey on the resulting main with the contrast measure re-run, including the plate viewer caption. Both briefs wait on a worktree (disk 15 GiB free, wt-add needs 40 GiB).
 
 **Count 8/9.**
+
+## #668 · row 8g plate box: accepted at 889214f4 (2026-11-29 07:55 JST)
+
+What I looked at: 1080p day at 3 m main and candidate, candidate closest (0.71 m). Paired receipt: 6 pairs, median +0.018 ms (plate box) and −0.108 ms (shelter totality), pass. Not looked at: pre-contact 30 s and 720p frames.
+
+- **Technical regression:** none seen.
+- **The change: accepted; the plate box clause is met.** The blank white block is now a wooden plate case with an ink outline, board hatching on each face, a lid seam, corner blocks, a handle and a hard contact shadow on the shelf. At 3 m it is the one object in the room you would reach for.
+- **Minor, not held:** the box's warm brown hatching sits a little apart from the grey room; the corner blocks are chunky up close.
+- **Whole-scene readiness:** this frame is also the day darkroom 8h is fixing: smooth grey walls and floor fog. Row 8 waits on 8h, then a survey and contrast re-run on main.
+
+![main, 3 m](slice_principe/accept/668-889214f/day-main.jpg)
+![candidate, 3 m](slice_principe/accept/668-889214f/day-candidate.jpg)
+![candidate, closest](slice_principe/accept/668-889214f/closest-candidate.jpg)
