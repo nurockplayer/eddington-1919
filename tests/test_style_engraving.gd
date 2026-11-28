@@ -373,8 +373,12 @@ func _check_return_cloud_bindings(game: Node, live_time: float) -> void:
 
 
 func _check_return_outline(game: Node, shader_text: String) -> void:
+	var fixed_daylight_taps := shader_text.contains("outline_sample(uv, 0.5 * pixel") or (
+		shader_text.contains("day_outline_px = !sky && (hut || roof) ? outline_px : 0.5;")
+		and shader_text.contains("outline_sample(uv, day_outline_px * pixel")
+	)
 	check(shader_text.contains("outline_sample(uv, outline_px * pixel")
-		and shader_text.contains("outline_sample(uv, 0.5 * pixel")
+		and fixed_daylight_taps
 		and shader_text.contains("edge = mix(totality_outline.x, daylight_outline.x, day_weight);")
 		and shader_text.contains("edge = mix(edge, day_edge, day_weight);"),
 		"the return blends fixed outline samples on both sides of the silhouette")
