@@ -101,7 +101,7 @@ def main(base, head, pr):
                     front = next(row for row in rows if row["state"] == "safelight" and row["view"] == "hat-front")
                     staged_pose = {key: front[key] for key in ("camera", "look_at")}
 
-        for rep, order in enumerate([("main", "candidate"), ("candidate", "main")] * 3, 1):
+        for rep, order in enumerate([("main", "candidate"), ("candidate", "main")] * 6, 1):
             pairs.append({label: capture(projects[label], settings, out / label / f"perf-{rep}", "1280x720", True)
                           for label in order})
 
