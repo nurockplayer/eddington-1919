@@ -97,6 +97,8 @@ func _run() -> void:
 	var receipt := FileAccess.open(out.path_join("receipt.json"), FileAccess.WRITE)
 	receipt.store_string(JSON.stringify({"rep": rep, "frames": shots, "forced_draw_p95_ms": perf}, "  "))
 	receipt.close()
+	game.queue_free()
+	await _frames(2)
 	print("CAPTURE done")
 	quit()
 
