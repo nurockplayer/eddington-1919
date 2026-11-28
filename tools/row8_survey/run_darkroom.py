@@ -15,6 +15,7 @@ CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/row8h")
 VIEWS = ("day-approach", "day-doorway", "day-bench", "safelight-bench")
 SURVEY = "tools/row8_survey/darkroom_capture.gd"
 FACE_SURVEY = "tools/row8_survey/face_capture.gd"
+STYLE_TEST = "tests/test_style_engraving.gd"
 
 
 def isolated_project(scratch, label, sha):
@@ -106,11 +107,27 @@ def main(base, head):
             lines.append(f"| {rep} | {samples['main']:.2f} ms | {samples['candidate']:.2f} ms | "
                          f"{delta:+.2f} ms | {receipts['main']} | {receipts['candidate']} |")
 
+        # The same new assertions must fail with the rendering and scene changes absent.
+        baseline = projects["main"]
+        (baseline / STYLE_TEST).write_bytes((projects["candidate"] / STYLE_TEST).read_bytes())
+        command = ["perl", "-e", "alarm shift; exec @ARGV", "1500",
+                   "godot", "--headless", "--path", str(baseline)]
+        script = ["--script", f"res://{STYLE_TEST}"]
+        env = dict(os.environ, EDD_SETTINGS_PATH=str(settings), EDD_LOCALE="en")
+        subprocess.run([*command, "--check-only", *script], env=env, check=True)
+        reverted = subprocess.run([*command, *script], env=env, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (out / "revert.log").write_text(reverted.stdout)
+        if reverted.returncode != 1 or "FAIL: the glass plate is staged in the daylight darkroom" not in reverted.stdout:
+            raise RuntimeError(f"Expected the daylight plate assertion to fail on main. See {out / 'revert.log'}")
+
     typical = median(deltas)
     passed = typical <= 0.30
     lines.extend(["", f"Median paired delta {typical:+.3f} ms "
                   f"({'PASS' if passed else 'FAIL'}, limit +0.30 ms). "
-                  f"Worst paired delta {max(deltas):+.2f} ms.", "", "Awaiting edd-art acceptance."])
+                  f"Worst paired delta {max(deltas):+.2f} ms.", "",
+                  "The new daylight plate assertion fails against main. " + link(out / "revert.log"),
+                  "", "Awaiting edd-art acceptance."])
     index = out / "index.md"
     index.write_text("\n".join(lines) + "\n")
     print(index)
