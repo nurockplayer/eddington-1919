@@ -54,8 +54,8 @@ func _make_player(bus_name: String) -> AudioStreamPlayer:
 
 
 func _load_beds() -> void:
-	for key in ["birds", "insects", "surf"]:
-		var path := SFX_DIR + "bed_" + key + ".ogg"
+	for key: String in ["birds", "insects", "surf"]:
+		var path: String = SFX_DIR + "bed_" + key + ".ogg"
 		var p := _make_player("SFX")
 		p.volume_db = -80.0
 		if ResourceLoader.exists(path):

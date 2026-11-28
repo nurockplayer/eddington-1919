@@ -12,7 +12,7 @@ signal notes_pressed
 signal settings_pressed
 signal quit_pressed
 
-var _stage: V2StageView
+var _stage: StageView
 var _corona_glow: Control
 var _time := 0.0
 

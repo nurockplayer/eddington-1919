@@ -337,7 +337,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if not _revealing and not _choice_buttons.is_empty():
-			var idx := event.keycode - KEY_1
+			var idx: int = int(event.keycode) - int(KEY_1)
 			if idx >= 0 and idx < _choice_buttons.size():
 				_pick_choice(idx)
 				get_viewport().set_input_as_handled()
