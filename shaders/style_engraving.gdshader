@@ -555,12 +555,12 @@ void fragment() {
 				// cuts as the study carry the cloth without a wash underneath.
 				day_ink = 0.0;
 				if (figure_tag != 18.0) {
-					float key = smoothstep(0.12, 0.46, dot(c, vec3(0.30, 0.59, 0.11)));
-					float shade = 1.0 - key * (1.0 - shade_side);
+					float key = smoothstep(0.102, 0.151, dot(c, vec3(0.30, 0.59, 0.11)));
+					float shade = 1.0 - key * (1.0 - 0.13 * shade_side);
 					float weight = figure_tag == 19.0 ? 0.0 : 1.0;
 					float scale = VIEWPORT_SIZE.y / 1080.0;
-					float pitch = scale * mix(mix(1.45, 1.08, weight), 0.91, shade);
-					float width = (mix(1.09, 1.35, weight) + 0.88 * shade) * scale;
+					float pitch = scale * mix(mix(1.60, 1.08, weight), 0.91, shade);
+					float width = (mix(1.02, 1.27, weight) + 0.88 * shade) * scale;
 					float gradient = grad_px(mat3(VIEW_MATRIX) * CLOTH_ACROSS, n_v, q, z, k);
 					day_ink = engraving_rule(dot(pw, CLOTH_ACROSS), gradient, pitch, width, shade);
 					float cross_weight = smoothstep(0.72, 1.0, shade) * mix(0.25, 0.78, weight);
