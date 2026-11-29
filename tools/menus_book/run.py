@@ -33,7 +33,8 @@ def capture(project, build, height, count):
         str(parent), "res://" + str(SCRIPT), "--", build, height,
     ]
     attempt = Path(subprocess.check_output(command, cwd=REPO, text=True).strip())
-    frames = json.loads((attempt / "frames.json").read_text())
+    (attempt / "frames.json").replace(parent / "frames.json")
+    frames = json.loads((parent / "frames.json").read_text())
     for file in attempt.glob("*.png"):
         file.replace(parent / file.name)
     (attempt / "render.log").replace(parent / "render.log")
@@ -87,7 +88,7 @@ def report(frames):
                     if sample is None:
                         missing.append((build, name, item["text"]))
                         continue
-                    ratio, ink, stock, _ = sample
+                    ratio, ink, stock, _, _ = sample
                     minima[build, item["state"]].append((ratio, relative))
                     writer.writerow([build, name, item["state"], item["text"], f"{ratio:.3f}", ink, stock])
     index += ["| Build | State | Minimum | Frame |", "|---|---|---:|---|"]
