@@ -539,11 +539,15 @@ func _run() -> void:
 	await scroll_stick(-1.0, 240)
 	check(ui.pause_scroll.scroll_vertical == 0 and root.gui_get_focus_owner() == pause_focus, "right stick returns pause to top without moving focus")
 	ScorePlayer.set_music_enabled(true)
+	var music_label: Label = ui.music_row.get_child(0)
+	var music_ink := music_label.get_theme_color("font_color")
 	ui.music_button.pressed.emit()
-	check(not ScorePlayer.music_enabled() and not ui.music_slider.editable and ui.music_slider.focus_mode == Control.FOCUS_NONE and is_equal_approx(ui.music_row.modulate.a, 0.4),
+	check(not ScorePlayer.music_enabled() and not ui.music_slider.editable and ui.music_slider.focus_mode == Control.FOCUS_NONE
+		and music_label.get_theme_color("font_color") != music_ink,
 		"music off dims and locks the music slider")
 	ui.music_button.pressed.emit()
-	check(ScorePlayer.music_enabled() and ui.music_slider.editable and is_equal_approx(ui.music_row.modulate.a, 1.0),
+	check(ScorePlayer.music_enabled() and ui.music_slider.editable and ui.music_slider.focus_mode == Control.FOCUS_ALL
+		and music_label.get_theme_color("font_color") == music_ink,
 		"music on restores the music slider")
 	var invert_button: Button = null
 	var motion_button: Button = null
