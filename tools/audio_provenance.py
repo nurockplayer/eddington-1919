@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Audit audio provenance: every sound the release ships against docs/audio/SOURCES.md.
+"""Audit shipped audio and fonts against docs/audio/SOURCES.md and docs/PROVENANCE.md.
 
-Shipped audio files are found the way Godot's export finds them for each preset
+Shipped files are found the way Godot's export finds them for each preset
 in export_presets.cfg (all resources, then include_filter, then exclude_filter).
 Runtime synthesis is found in the shipped GDScript: every function that turns
 computed samples into an AudioStreamWAV, or feeds an AudioStreamGenerator.
@@ -10,7 +10,7 @@ computed samples into an AudioStreamWAV, or feeds an AudioStreamGenerator.
 
 Prints the audit (one line per file and per synthesis entry point) and exits 1
 with a FAIL line for each file or entry point missing from SOURCES.md, each
-hash mismatch, and each SOURCES.md row with nothing shipped behind it.
+hash mismatch, and each provenance row with nothing shipped behind it.
 """
 
 import argparse
@@ -21,11 +21,13 @@ import sys
 from pathlib import Path
 
 AUDIO_EXTENSIONS = {".ogg", ".wav", ".mp3"}
+FONT_EXTENSIONS = {".ttf", ".ttc", ".otf", ".otc", ".woff", ".woff2", ".fnt"}
+MEDIA_EXTENSIONS = AUDIO_EXTENSIONS | FONT_EXTENSIONS
 FILE_COLUMNS = ["File", "Source", "Author", "Licence class", "SHA-256"]
 GENERATOR_COLUMNS = ["Generator", "Sounds", "Author", "Licence class"]
 CC0_CLASSES = {"CC0 1.0", "Original + CC0 1.0 samples"}
 NON_CC0 = "Public domain, not CC0"
-LICENCE_CLASSES = CC0_CLASSES | {"Original", NON_CC0}
+LICENCE_CLASSES = CC0_CLASSES | {"Original", NON_CC0, "SIL OFL 1.1"}
 
 
 def presets(root):
@@ -80,8 +82,7 @@ def shipped(root):
                           "all_resources; the audit only models that mode")
             continue
         for path in files:
-            # all_resources exports every resource; only audio and scripts matter here.
-            resource = Path(path).suffix.lower() in AUDIO_EXTENSIONS or path.endswith(".gd")
+            resource = Path(path).suffix.lower() in MEDIA_EXTENSIONS or path.endswith(".gd")
             if (resource or matches(path, preset.get("include_filter", ""))) \
                     and not matches(path, preset.get("exclude_filter", "")):
                 result.setdefault(path, []).append(name)
@@ -166,7 +167,7 @@ def generators(root, scripts):
 
 
 def records(text):
-    """File and Generator rows of SOURCES.md, each with its ## section."""
+    """File and Generator rows of a provenance document, each with its ## section."""
     rows, section, header = [], "", None
     for line in text.splitlines():
         if line.startswith("## "):
@@ -186,54 +187,60 @@ def records(text):
 
 
 def audit(root, sources):
-    """(report lines, error lines) for the project at root against the SOURCES.md at sources."""
+    """(report lines, error lines) for the project's audio and font records."""
     root = Path(root)
     report = []
     files, errors = shipped(root)
     audio = {path: names for path, names in files.items() if Path(path).suffix.lower() in AUDIO_EXTENSIONS}
+    fonts = {path: names for path, names in files.items()
+             if path.startswith("assets/") and Path(path).suffix.lower() in FONT_EXTENSIONS}
     synth = generators(root, [path for path in files if path.endswith(".gd")])
-    rows = records(Path(sources).read_text(encoding="utf-8"))
+    font_sources = root / "docs/PROVENANCE.md"
+    rows = [(row, document) for document in (Path(sources), font_sources)
+            for row in records(document.read_text(encoding="utf-8"))]
     recorded = {}
-    for row in rows:
+    for row, document in rows:
         key = row[row["kind"]].strip("`")
         if key in recorded:
-            errors.append(f"{key}: recorded twice in {sources}")
-        recorded[key] = row
+            errors.append(f"{key}: recorded twice in {document}")
+        recorded[key] = row, document
         columns = FILE_COLUMNS if row["kind"] == "File" else GENERATOR_COLUMNS
         for column in columns:
             if not row.get(column):
-                errors.append(f'{key}: empty or missing "{column}" in {sources}')
+                errors.append(f'{key}: empty or missing "{column}" in {document}')
         if row.get("Licence class") and row["Licence class"] not in LICENCE_CLASSES:
             errors.append(f'{key}: unknown licence class "{row["Licence class"]}" '
                           f"(one of: {', '.join(sorted(LICENCE_CLASSES))})")
     classes = {}
-    for row in rows:
-        classes.setdefault(row["section"], set()).add(row.get("Licence class"))
-    for section, found in classes.items():
+    for row, document in rows:
+        classes.setdefault((document, row["section"]), set()).add(row.get("Licence class"))
+    for (_, section), found in classes.items():
         if NON_CC0 in found and found & CC0_CLASSES:
             errors.append(f'section "{section}" lists CC0 and non-CC0 sounds together; keep them apart')
 
-    for path in sorted(audio):
-        row = recorded.get(path)
-        if row is None:
-            errors.append(f"{path}: shipped by {', '.join(audio[path])} but has no File row in {sources}")
+    media = audio | fonts
+    for path in sorted(media):
+        if path not in recorded:
+            document = font_sources if path in fonts else sources
+            errors.append(f"{path}: shipped by {', '.join(media[path])} but has no File row in {document}")
             continue
+        row, document = recorded[path]
         digest = hashlib.sha256((root / path).read_bytes()).hexdigest()
         if digest != row.get("SHA-256", "").strip("`"):
-            errors.append(f"{path}: SHA-256 is {digest}, {sources} records {row.get('SHA-256')}")
+            errors.append(f"{path}: SHA-256 is {digest}, {document} records {row.get('SHA-256')}")
         report.append(f"file   {path}  sha256 {digest}  [{row.get('Licence class')}]  {row.get('Author')}")
     for entry in synth:
-        row = recorded.get(entry)
-        if row is None:
+        if entry not in recorded:
             errors.append(f"{entry}: synthesises sound at runtime but has no Generator row in {sources}")
             continue
+        row, _ = recorded[entry]
         report.append(f"synth  {entry}  [{row.get('Licence class')}]  {row.get('Sounds')}")
-    for key, row in sorted(recorded.items()):
-        if row["kind"] == "File" and key not in audio:
-            errors.append(f"{key}: recorded in {sources} but no export preset ships it")
+    for key, (row, document) in sorted(recorded.items()):
+        if row["kind"] == "File" and key not in media:
+            errors.append(f"{key}: recorded in {document} but no export preset ships it")
         if row["kind"] == "Generator" and key not in synth:
-            errors.append(f"{key}: recorded in {sources} but no shipped script synthesises sound there")
-    report.append(f"{len(audio)} shipped audio files, {len(synth)} synthesis entry points")
+            errors.append(f"{key}: recorded in {document} but no shipped script synthesises sound there")
+    report.append(f"{len(audio)} shipped audio files, {len(fonts)} shipped fonts, {len(synth)} synthesis entry points")
     return report, errors
 
 
@@ -247,7 +254,7 @@ def main(argv):
     print("\n".join(report))
     for error in errors:
         print("FAIL: " + error, file=sys.stderr)
-    print("audio provenance: " + ("FAILED" if errors else "OK"))
+    print("asset provenance: " + ("FAILED" if errors else "OK"))
     return 1 if errors else 0
 
 

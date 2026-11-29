@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "docs/audio/SOURCES.md"
+FONTS = "docs/PROVENANCE.md"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "tools"))
 import audio_provenance
@@ -17,6 +18,13 @@ import audio_provenance
 
 def errors(root=ROOT, sources=SOURCES):
     return audio_provenance.audit(root, sources)[1]
+
+
+def without_row(text, key):
+    lines = text.splitlines(keepends=True)
+    kept = [line for line in lines if not line.startswith(f"| `{key}` |")]
+    assert len(kept) == len(lines) - 1, key
+    return "".join(kept)
 
 
 # Exercise the actual command on the head as well as the audit API below.
@@ -31,22 +39,29 @@ with tempfile.TemporaryDirectory() as folder:
 
     # A SOURCES.md without one File row, or without one Generator row, fails on that key.
     text = SOURCES.read_text(encoding="utf-8")
-    for key in ("assets/sfx/bed_surf.ogg", "scripts/player.gd::_synth_step"):
-        lines = text.splitlines(keepends=True)
-        kept = [line for line in lines if not line.startswith(f"| `{key}` |")]
-        assert len(kept) == len(lines) - 1, key
+    for key in ("assets/sfx/bed_surf.ogg", "scripts/v2/audio_director.gd::_synth_morse"):
         cut = scratch / "SOURCES.md"
-        cut.write_text("".join(kept), encoding="utf-8")
+        cut.write_text(without_row(text, key), encoding="utf-8")
         found = errors(sources=cut)
         assert len(found) == 1 and found[0].startswith(key + ":") and "has no" in found[0], found
+        print(f"Revert check (expected failure): {found[0]}")
 
     # A copy of every shipped file passes until one audio file's bytes change.
     project = scratch / "project"
     shipped, _ = audio_provenance.shipped(ROOT)
-    for path in [*shipped, "export_presets.cfg"]:
+    for path in [*shipped, "export_presets.cfg", FONTS]:
         (project / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / path, project / path)
-    assert errors(project) == [], errors(project)
+    found = errors(project)
+    assert found == [], found
+    font_doc = project / FONTS
+    font_text = font_doc.read_text(encoding="utf-8")
+    font = "assets/fonts/LXGWWenKaiTC-Regular.ttf"
+    font_doc.write_text(without_row(font_text, font), encoding="utf-8")
+    found = errors(project)
+    assert len(found) == 1 and found[0].startswith(font + ":") and "has no File row" in found[0], found
+    print(f"Revert check (expected failure): {found[0]}")
+    font_doc.write_text(font_text, encoding="utf-8")
     changed = project / "assets/music/departure_motif.ogg"
     data = bytearray(changed.read_bytes())
     data[len(data) // 2] ^= 1
@@ -80,4 +95,4 @@ with tempfile.TemporaryDirectory() as folder:
     found = errors(project)
     assert any(error.startswith("scripts/new_sound.gd::beep: synthesises sound at runtime") for error in found), found
 
-print(f"test_audio_provenance: OK (8 cases, {time.monotonic() - started:.2f}s)")
+print(f"test_audio_provenance: OK (9 cases, {time.monotonic() - started:.2f}s)")

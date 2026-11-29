@@ -1,9 +1,9 @@
 # Audio sources
 
-Provenance for every sound the release plays: the audio files it ships and the
-sounds the game synthesises while it runs.
+Provenance for v2's shipped audio files and GDScript synthesis.
 
-`tools/audio_provenance.py` checks this file against the release export. Every
+`tools/audio_provenance.py` checks this file against the release export and
+checks the [font records](../PROVENANCE.md#fonts) in the same run. Every
 audio file an `export_presets.cfg` preset ships needs one `File` row with its
 SHA-256, every function in a shipped script that synthesises sound needs one
 `Generator` row, and a row with nothing shipped behind it fails as well. Run
@@ -121,18 +121,21 @@ the KIOXIA cache, verifies the MD5 and rebuilds the OGG):
 
 ## Runtime synthesis
 
-No file ships for these sounds: the game computes their samples when it runs.
-One row per function that turns computed samples into a sound.
+The shipped GDScript generates these streams from computed samples.
+Each function is the source for its row.
 
 | Generator | Sounds | Author | Licence class |
 | --- | --- | --- | --- |
-| `scripts/main.gd::_build_audio` | Príncipe: metronome tick, prep-completion click, shutter open, plate change, third-contact chime; synthesised insect, surf and bird beds, replaced by the field recordings above whenever those files ship | Eddington 1919 project | Original |
-| `scripts/player.gd::_synth_step` | footsteps, wood and earth, three variants each | Eddington 1919 project | Original |
-| `scripts/ui.gd::_build_viewer_sfx` | darkroom plate viewer: plate select, mark (also the micrometer tick), measure | Eddington 1919 project | Original |
 | `scripts/audio/score.gd::stream` | score cues `totality_drone`, `totality_glass`, `totality_edge` (synthesised in `render`); synthesised stand-ins for the four rendered cues above, used only when their OGG is absent | Eddington 1919 project | Original |
 | `scripts/audio/score.gd::_envelope_resolution` | stereo PCM for `coda_resolution`, with attack and release applied to the shipped OGG listed above | Eddington 1919 project; samples by Versilian Studios | Original + CC0 1.0 samples |
-| `scripts/cambridge/director.gd::_build_audio` | Cambridge study: click, rain bed | Eddington 1919 project | Original |
-| `scripts/cambridge/director.gd::_build_foley` | Cambridge light box: paper flip, plate nudge, star fields settling, pencil mark | Eddington 1919 project | Original |
-| `scripts/cambridge/departure_director.gd::_build_audio` | departure: clock tick, street bed | Eddington 1919 project | Original |
-| `scripts/cambridge/epilogue_director.gd::_build_audio` | epilogue: clock tick, street bed | Eddington 1919 project | Original |
 | `tools/render_score.gd::_run` | none in play: a developer tool that writes the score cues to WAV for audition; it ships because the export presets do not exclude `tools/` | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_brass_click` | brass tick, blink | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_chime` | diamond ring, settle | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_gear_slip` | gear slip | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_morse` | Morse telegraph | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_paper` | paper flip | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_plate_slide` | plate slide | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_rain_loop` | Cambridge rain bed | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_shutter` | shutter open and close | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_slosh` | darkroom tray slosh | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_wood_click` | UI click, metronome | Eddington 1919 project | Original |
