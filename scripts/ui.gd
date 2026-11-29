@@ -1875,8 +1875,12 @@ func _build_title(root: Control) -> void:
 	imprint.add_theme_font_override("font", serif)
 	imprint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(imprint)
+	# Crop the lower sky to leave room for the epigraph's full leading.
+	var engraving := AtlasTexture.new()
+	engraving.atlas = preload("res://assets/textures/principe/title-totality.png")
+	engraving.region = Rect2(0, 0, 1280, 416)
 	var frontispiece := AspectRatioContainer.new()
-	frontispiece.ratio = 2.5
+	frontispiece.ratio = engraving.get_size().aspect()
 	frontispiece.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(frontispiece)
 	var mount := MarginContainer.new()
@@ -1887,14 +1891,13 @@ func _build_title(root: Control) -> void:
 		mount.draw_rect(frame, MenuPrint.INK)
 		mount.draw_rect(frame.grow(-2), MenuPrint.PAPER))
 	frontispiece.add_child(mount)
-	# The game's #589 clear-totality render, cropped above the gameplay HUD.
 	var plate := TextureRect.new()
-	plate.texture = preload("res://assets/textures/principe/title-totality.png")
+	plate.texture = engraving
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mount.add_child(plate)
 	var epigraph := _label(L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").trim_prefix("[center]").trim_suffix("[/center]\n"), 24)
-	epigraph.add_theme_constant_override("line_spacing", -15)
+	epigraph.name = "Epigraph"
 	v.add_child(epigraph)
 	var colophon := VBoxContainer.new()
 	colophon.custom_minimum_size.x = 650

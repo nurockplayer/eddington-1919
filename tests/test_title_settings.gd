@@ -57,6 +57,19 @@ func _run() -> void:
 	check(plates.size() == 1 and plates[0].texture != null and plates[0].is_visible_in_tree(), "title displays its totality plate")
 	check(plates.size() == 1 and plates[0].get_parent().get_parent() is AspectRatioContainer,
 		"the camp engraving uses the space left by the title copy")
+	var epigraph := ui.title_panel.find_child("Epigraph", true, false) as Label
+	var character := 0
+	var previous_line := Rect2()
+	var minimum_leading := epigraph.get_theme_font_size("font_size") * 1.15
+	for line in epigraph.text.split("\n"):
+		var bounds := epigraph.get_character_bounds(character)
+		check(bounds.has_area(), "the title epigraph line is visible")
+		if character > 0:
+			check(bounds.position.y >= previous_line.end.y
+				and bounds.position.y - previous_line.position.y >= minimum_leading,
+				"title epigraph line boxes are separate with at least 1.15× leading")
+		previous_line = bounds
+		character += line.length() + 1
 	var disclaimer_text := L.t(Credits.DISCLAIMER)
 	var colophon_copy: Array[Label] = [ui.title_note]
 	for label in ui.title_panel.find_children("*", "Label", true, false):
