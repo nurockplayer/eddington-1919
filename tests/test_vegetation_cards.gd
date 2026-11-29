@@ -126,7 +126,7 @@ func _check_fold(mesh: Mesh) -> void:
 func _check_shrubs(wb) -> void:
 	var nodes := get_nodes_in_group("veg_shrub")
 	check(nodes.size() == 2, "exactly two shrub MultiMeshes")
-	var expected := {"shrub_cocoa_multi": 45, "banana_clump_multi": 21}
+	var expected := {"shrub_cocoa_multi": 63, "banana_clump_multi": 21}
 	var found := {}
 	for node in nodes:
 		check(node is MultiMeshInstance3D and expected.has(String(node.name)), "named shrub MultiMesh")

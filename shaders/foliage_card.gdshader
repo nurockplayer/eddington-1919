@@ -15,7 +15,7 @@ varying flat float variant;
 
 void vertex() {
 	variant = use_custom_variant ? step(0.5, INSTANCE_CUSTOM.r) : pick;
-	if (sway > 0.0) {
+	if (sway > 0.0 && INSTANCE_CUSTOM.g < 0.5) {
 		vec3 w = MODEL_MATRIX[3].xyz;
 		VERTEX.xz += sway * max(VERTEX.y, 0.0) * vec2(
 			sin(TIME * 1.3 + w.x * 0.4 + w.z * 0.3),
