@@ -2474,11 +2474,7 @@ func lock_totality_pace() -> void:
 
 
 func _locked_pace_ink() -> Color:
-	return _pause_ink().lerp(_overlay_paper, 0.1)
-
-
-func _pause_ink() -> Color:
-	return Color("060402") if _overlay_paper == MenuPrint.PAPER else _overlay_ink
+	return _overlay_ink.lerp(_overlay_paper, 0.1)
 
 
 func _toggle_fullscreen() -> void:
@@ -2494,8 +2490,7 @@ func _sync_music_row() -> void:
 	music_slider.editable = on
 	music_slider.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
 	var label: Label = music_row.get_child(0)
-	var ink := _pause_ink()
-	label.add_theme_color_override("font_color", ink if on else ink.lerp(_overlay_paper, 0.1))
+	label.add_theme_color_override("font_color", _overlay_ink if on else _overlay_ink.lerp(_overlay_paper, 0.1))
 
 
 func open_settings() -> void:
@@ -2922,8 +2917,6 @@ func set_overlay_paper(paper_color: Color, ink_color: Color) -> void:
 func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPrint.INK) -> void:
 	if node == help_table:
 		return # The translated rows are built when help opens.
-	if node == pause_panel:
-		ink_color = _pause_ink()
 	if node is ColorRect:
 		node.color = Color.TRANSPARENT if node == pause_panel else paper_color
 	if node is FadeStars:
@@ -2960,6 +2953,8 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 			paper.border_width_bottom = 1
 		node.add_theme_stylebox_override("panel", paper)
 	if node is Button:
+		if pause_panel.is_ancestor_of(node) and paper_color == MenuPrint.PAPER:
+			ink_color = Color("060402")
 		var paper: StyleBoxFlat = node.get_theme_stylebox("normal").duplicate()
 		paper.bg_color = paper_color
 		paper.border_color = ink_color
