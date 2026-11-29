@@ -312,8 +312,8 @@ func _test_full_flow(story: Node) -> void:
 	var chapter = await _new_epilogue()
 	_finish(chapter)
 	check(chapter.beat == chapter.Beat.LETTER, "the opening releases the letter beat")
-	check(chapter.ui.objectives.text.contains("劍橋・1919 年 10 月") and chapter.ui.objectives.text.contains("Dyson"),
-		"the objective names the letter")
+	check(chapter.ui.pause_objectives.text.contains("劍橋・1919 年 10 月")
+		and chapter.ui.objectives.text == "讀桌上 Dyson 的信。", "the paper HUD names the letter and the pause panel keeps the chapter heading")
 	var letter_prop: MeshInstance3D = chapter.world.letter_prop
 	var letter_bounds: AABB = letter_prop.global_transform * letter_prop.get_aabb()
 	check(letter_bounds.position.y >= 0.83 - 0.00001, "letter rests above the tabletop")
