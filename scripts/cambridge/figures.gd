@@ -181,20 +181,8 @@ static func _add_spectacles(body: Node3D) -> void:
 
 
 static func _add_name_tag(body: Node3D, display_name: String, w) -> void:
-	var tag := Label3D.new()
+	var tag: Label3D = w._tag(body, L.t(display_name))
 	tag.set_meta("cambridge_name_tag", true)
-	tag.text = L.t(display_name)
-	tag.font_size = 30
-	tag.pixel_size = 0.0007
-	tag.fixed_size = true
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.position = Vector3(0, 2.05, 0)
-	tag.modulate = Color(1, 0.95, 0.8, 0.85)
-	tag.outline_size = 8
-	tag.visibility_range_end = 9.0 if w.look else 0.0
-	tag.visibility_range_end_margin = 3.0
-	tag.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	body.add_child(tag)
 
 
 static func _emit(parent: Node3D, parts: Array, color: Color, two_sided := false) -> void:

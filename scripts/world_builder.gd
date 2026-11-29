@@ -1488,22 +1488,25 @@ func npc(name: String, pos: Vector3, coat: Color, shirt: Color, id: String) -> N
 	return body
 
 
-func _tag(body: Node3D, name: String) -> void:
+func _tag(body: Node3D, name: String) -> Label3D:
 	var tag := Label3D.new()
+	tag.set_meta("printed_name_tag", true)
 	tag.text = name
-	tag.font = Fonts.cjk()
+	tag.font = Fonts.paper_serif(Fonts.cjk())
 	tag.font_size = 30
 	tag.pixel_size = 0.0007
 	tag.fixed_size = true
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.position = Vector3(0, 2.05, 0)
-	tag.modulate = Color(1, 0.95, 0.8, 0.85)
+	tag.modulate = Color("221c18")
+	tag.outline_modulate = Color("efe6d2")
 	tag.outline_size = 8
 	# r05: name tags fade out beyond conversation distance, so vistas carry no HUD text.
 	tag.visibility_range_end = 9.0 if look else 0.0
 	tag.visibility_range_end_margin = 3.0
 	tag.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	body.add_child(tag)
+	return tag
 
 
 # Bone-local axis times degrees, relative to the baked idle. The day hand

@@ -97,10 +97,6 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 	style.dress_dialogue(ui)
 	ui.dialogue_portrait.prints_override[Cast.KIT] = "res://assets/portraits/kit_neutral.jpg"
 	style.impl.hud_paper.light(0.0, 0.0, style.params)
-	for label: Label3D in root.find_children("*", "Label3D", true, false):
-		if label.has_meta("cambridge_name_tag"):
-			label.font = Fonts.paper_serif(ui.font)
-			style.print_label(label)
 
 
 static func _window_glass_material() -> StandardMaterial3D:

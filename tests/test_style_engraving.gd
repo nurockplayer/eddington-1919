@@ -207,6 +207,7 @@ func _run() -> void:
 	_check_totality_visibility(shader_text, material, 1.0)
 	game._apply_light(0.62, 0.0, -150.0, 0.0, true)
 	check(material.get_shader_parameter("darkness") == 0.0, "daylight darkness")
+	_check_name_tag(game.world.eddington, "Príncipe daylight")
 	var daylight_plate := game.get_node_or_null("DaylightPlate") as MeshInstance3D
 	check(daylight_plate != null and daylight_plate.visible, "the glass plate is staged in the daylight darkroom")
 	var day_cover: Variant = material.get_shader_parameter("day_cloud_cover")
@@ -214,6 +215,7 @@ func _run() -> void:
 		"daylight engraving receives the measured cloud cover")
 	game._apply_light(0.62, 0.0, -150.0, 1.0)
 	check(material.get_shader_parameter("night") == 1.0, "night follows lighting")
+	_check_name_tag(game.world.eddington, "darkroom at night")
 	check(daylight_plate != null and not daylight_plate.visible, "the daylight plate stays out of the safelight scene")
 	for mesh in pilot:
 		for entry in mesh.get_meta(World.PILOT_MATERIALS):
@@ -262,6 +264,8 @@ func _run() -> void:
 			chapter + " uses the study engraving pass")
 		check(room.ui.paper_hud and room.ui.cambridge_portraits,
 			chapter + " uses paper dialogue and portraits")
+		if chapter == "cambridge":
+			_check_name_tag(room.world.mentor, "Cambridge study")
 		var eyes := room.world.kit.find_child("kit_eyes", true, false) as MeshInstance3D
 		check(not eyes.visible, chapter + " hides the modelled eyes")
 		room.free()
@@ -595,6 +599,15 @@ func _test_choices_caption(game: Node) -> void:
 	ui.dialogue_portrait.hide()
 	ui.title_panel.visible = title_visible
 	game._apply_light(0.62, 0, -150, 0)
+
+
+func _check_name_tag(actor: Node3D, scene: String) -> void:
+	var tag := actor.find_children("*", "Label3D", false, false)[0] as Label3D
+	check(tag.font is SystemFont and tag.font.font_names == Fonts.paper_serif(Fonts.cjk()).font_names,
+		scene + " name tag uses the book serif")
+	check(tag.outline_size > 0 and tag.outline_modulate == Engraving.PAPER and tag.modulate == Engraving.INK,
+		scene + " name tag uses book ink and an opaque paper halo")
+	check(_contrast(tag.modulate, tag.outline_modulate) >= 4.5, scene + " name tag contrast >= 4.5")
 
 
 func _check_slip(slip: StyleBoxFlat, text: Color, paper: Color, minimum_contrast := 4.5) -> void:
