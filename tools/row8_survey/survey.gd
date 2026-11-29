@@ -442,6 +442,10 @@ func totality() -> void:
 	game._on_dialogue_done({})
 	
 func _run() -> void:
+	if OS.get_environment("EDD_SETTINGS_PATH").is_empty():
+		printerr("Set EDD_SETTINGS_PATH to an isolated survey settings file")
+		quit(1)
+		return
 	var args := OS.get_cmdline_user_args()
 	print("CAPTURE staging")
 	out = OS.get_environment("EDD_CAPTURE_DIR")
@@ -474,6 +478,7 @@ func _run() -> void:
 	load("res://scripts/main.gd").next_seed = 7
 	game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
+	current_scene = game
 	game.set_process(false)
 	game.player.set_physics_process(false)
 	var ui = game.ui
@@ -583,11 +588,16 @@ func _run() -> void:
 	ui._toggle_ending_history()
 	await shot("text", "ending-history", {"ending history":ui.ending_panel})
 	ui._toggle_ending_history()
-	ui.ending_panel.hide()
+	game._restart(true)
+	await scene_changed
+	game = current_scene
+	game.set_process(false)
+	game.player.set_physics_process(false)
+	game.ui.set_process(false)
 	game._start_game()
-	game.world.eddington.show()
-	game.world.cottingham.show()
-	game.prep_left = game.PREP_S
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	game.player.can_look = false
+	game.player.can_move = false
 	game._process_prep(0)
 	aim(Vector3(2.6, 1.67, 4.2), Vector3(0, 1.4, -1.0))
 	state = "replay-day"
