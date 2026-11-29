@@ -28,13 +28,17 @@ float pool(vec3 delta, float reach) {
 	return 1.0 - smoothstep(0.13, reach * reach, dot(delta, delta));
 }
 
-// A fixed family of cuts on the surface. Unresolved cuts merge into a wash
-// before reaching the pixel grid's limit, without changing phase or direction.
-float rule(float coordinate, float gradient, float pitch, float density) {
-	float distance_to_line = abs(fract(coordinate / pitch + 0.5) - 0.5);
-	float footprint = max(0.5 * gradient / pitch, 0.001);
-	return mix(line_cov(distance_to_line, 0.5 * density, footprint), density,
-		smoothstep(0.11, 0.23, footprint));
+// Surface-anchored octave ruling. Bring in halfway cuts before a projected
+// interval reaches 7.2 px at 1080p, then carry them forward as the next octave.
+float rule(float coordinate, float gradient, float scale, float width, float density) {
+	float g = max(gradient, 0.0000001);
+	float period = exp2(ceil(log2(g * 3.6 * scale)));
+	float pitch = period / g;
+	float phase = fract(coordinate / period);
+	float even = line_cov(min(phase, 1.0 - phase) * pitch, 0.5 * width, 0.5);
+	float odd = line_cov(abs(phase - 0.5) * pitch, 0.5 * width, 0.5);
+	float between = smoothstep(mix(6.35, 5.9, density) * scale, 7.2 * scale, pitch);
+	return max(even, odd * between);
 }
 
 void fragment() {
@@ -48,25 +52,20 @@ void fragment() {
 	float scale = VIEWPORT_SIZE.y / 720.0;
 	float k = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 
-	// An upright cut stays on the wall's own plane. Diagonal sections bend
-	// with the volume of clothed limbs instead of banding them at a fixed height.
+	// F9a's level wall cuts and plan ruling. Oblique cuts follow the cloth
+	// surfaces, with the baked folds darkening the cuts locally.
 	float figure = step(0.21, surface.a) * step(surface.a, 0.49);
 	float skin = step(0.425, surface.a) * step(surface.a, 0.455);
 	float fold = smoothstep(0.225, 0.40, surface.a) * (1.0 - step(0.415, surface.a));
 	vec3 along = abs(nw.x) > abs(nw.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-	vec3 a1 = along;
-	vec3 a2 = along * 0.55 + vec3(0.0, 0.835, 0.0);
-	float pitch = 0.057;
-	bool horizontal = abs(nw.y) > 0.92;
-	bool floor_plane = horizontal && pw.y < 0.08;
+	vec3 a1 = vec3(0.0, 1.0, 0.0);
+	vec3 a2 = a1 * 0.6 + along * 0.8;
 	if (figure > 0.5) {
-		a1 = vec3(0.62, 0.72, 0.31);
-		a2 = vec3(-0.72, 0.62, 0.31);
-		pitch = 0.032;
-	} else if (horizontal) {
-		a1 = floor_plane ? vec3(0.940, 0.0, 0.342) : vec3(0.707107, 0.0, -0.707107);
+		a1 = vec3(0.46, 0.89, 0.0);
+		a2 = vec3(-0.89, 0.46, 0.0);
+	} else if (abs(nw.y) > 0.92) {
+		a1 = pw.y > 0.1 && pw.y < 3.1 ? vec3(0.707107, 0.0, -0.707107) : vec3(0.940, 0.0, 0.342);
 		a2 = vec3(-a1.z, 0.0, a1.x);
-		pitch = 0.076;
 	}
 
 	float value = dot(c, vec3(0.30, 0.59, 0.11));
@@ -87,23 +86,27 @@ void fragment() {
 	shade = mix(shade, 0.23, glass);
 
 	mat3 view = mat3(VIEW_MATRIX);
-	float g1 = grad_px(view * a1, n, pv / z, z, k);
-	float primary = smoothstep(0.18, 0.94, shade) * 0.64;
-	if (floor_plane) primary = max(primary, 0.31);
-	float marks = rule(dot(pw, a1), g1, pitch, primary) * (1.0 - skin);
-	float crossed = smoothstep(0.87, 0.98, shade) * (1.0 - skin);
-	if (crossed > 0.0) {
-		float g2 = grad_px(view * a2, n, pv / z, z, k);
-		marks = max(marks, 0.38 * crossed * rule(dot(pw, a2), g2, pitch, 0.29));
+	float marks = 0.0;
+	if (skin < 0.5) {
+		float print_scale = VIEWPORT_SIZE.y / 1080.0;
+		float density = smoothstep(0.57, 0.95, shade);
+		float g1 = grad_px(view * a1, n, pv / z, z, k);
+		float width = (1.22 + 0.93 * density + 0.23 * fold) * print_scale;
+		marks = rule(dot(pw, a1), g1, print_scale, width, density);
+		float crossed = smoothstep(0.83, 0.98, shade);
+		if (crossed > 0.0) {
+			float g2 = grad_px(view * a2, n, pv / z, z, k);
+			float cross_ink = crossed * rule(dot(pw, a2), g2, print_scale, 1.1 * print_scale, 0.0);
+			marks = 1.0 - (1.0 - marks) * (1.0 - cross_ink);
+		}
 	}
-	marks += 0.46 * fold * (1.0 - marks);
+	marks *= 1.0 - glass;
 	float contour = smoothstep(0.09, 0.72, fwidth(value) / max(value, 0.035));
-	float deep = smoothstep(0.73, 1.0, shade) * 0.45;
 	float fibre = hash21(floor(FRAGCOORD.xy / scale));
-	vec3 stock = mix(mix(paper, lamp_paper, warmth), shadow_paper, shade * shade);
-	stock *= mix(1.0, 0.72 + 0.24 * lit, figure * (1.0 - 0.45 * day));
+	vec3 stock = mix(mix(paper, lamp_paper, warmth), shadow_paper, 0.72 * shade * shade);
+	stock *= mix(1.0, 0.88 + 0.12 * lit - 0.09 * fold, figure * (1.0 - 0.45 * day));
 	stock = mix(stock, blue_paper * mix(0.79, 1.07, value), glass);
 	vec3 ink = mix(ink_col, fire_ink, 0.25 * hearth);
 	ALBEDO = mix(stock * (1.0 - paper_grain * fibre), ink,
-			max(max(contour * mix(0.62, 0.42, skin), marks), deep) * ink_strength);
+			max(contour * mix(0.62, 0.42, skin), marks) * ink_strength);
 }
