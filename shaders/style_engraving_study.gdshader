@@ -89,7 +89,7 @@ void fragment() {
 	float marks = 0.0;
 	if (skin < 0.5) {
 		float print_scale = VIEWPORT_SIZE.y / 1080.0;
-		float density = smoothstep(0.57, 0.95, shade);
+		float density = smoothstep(0.75, 0.96, shade);
 		float g1 = grad_px(view * a1, n, pv / z, z, k);
 		float width = (1.22 + 0.93 * density + 0.23 * fold) * print_scale;
 		marks = rule(dot(pw, a1), g1, print_scale, width, density);
