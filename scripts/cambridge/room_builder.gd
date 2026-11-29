@@ -6,6 +6,7 @@ const WorldBuilder := preload("res://scripts/world_builder.gd")
 const Style := preload("res://scripts/style.gd")
 const Engraving := preload("res://scripts/styles/engraving.gd")
 const STUDY_PRINT := preload("res://shaders/style_engraving_study.gdshader")
+const WINDOW_CENTER := Vector3(0.55, 2.05, -2.82)
 const WINDOW_BLUE := Color(0.08, 0.17, 0.28)
 const Fonts := preload("res://scripts/fonts.gd")
 const Figures := preload("res://scripts/cambridge/figures.gd")
@@ -99,6 +100,7 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 		"lamp_paper": Color("ffe2b0"),
 		"lamp_pos": world.lamp.position, "lamp_reach": LAMP_REACH,
 		"gas_bracket": GAS_BRACKET,
+		"kit_pos": world.kit.position, "window_pos": WINDOW_CENTER,
 	})
 	style.impl.hud_paper.setup(ui, Engraving.PAGES)
 	style.dress_dialogue(ui)
@@ -344,7 +346,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 		w.box(Vector3(0.12, 0.2, 5.8), Vector3(x, 3.38, 0), wood, null, false)
 
 	# Tall sash window on the north wall: divided panes, wet dark glazing, half-drawn curtain.
-	var window_center := Vector3(0.55, 2.05, -2.82)
+	var window_center := WINDOW_CENTER
 	var glass_mat := _window_glass_material()
 	out.window_glass = glass_mat
 	for x in [-1.25, 0.0, 1.25]:

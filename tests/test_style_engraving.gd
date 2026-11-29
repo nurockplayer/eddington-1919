@@ -302,6 +302,10 @@ func _run() -> void:
 		var suit := room.world.kit.find_child("kit_suit", true, false) as MeshInstance3D
 		var cloth := suit.get_surface_override_material(0) as StandardMaterial3D
 		check(cloth != null and cloth.roughness_texture != null, chapter + " binds the suit fold mask")
+		var sash := room.find_child("WindowPane1", true, false) as MeshInstance3D
+		check(quad.material_override.get_shader_parameter("kit_pos") == room.world.kit.position
+			and quad.material_override.get_shader_parameter("window_pos") == sash.position,
+			chapter + " anchors Kit's rim to the sash and the staged figure")
 		var reach: Variant = quad.material_override.get_shader_parameter("lamp_reach")
 		check(reach == 1.5 and room.world.lamp.omni_range == 5.0 and room.world.lamp.get_meta("standard_shadow")
 			and room.world.lamp.shadow_blur == 0.0, chapter + " reserves paper at 1.5 metres and casts a crisp shadow")

@@ -14,12 +14,26 @@ uniform vec3 lamp_paper : source_color;
 uniform vec3 lamp_pos;
 uniform float lamp_reach;
 uniform vec3 gas_bracket;
+uniform vec3 kit_pos;
+uniform vec3 window_pos;
 uniform float daylight = 0.0;
 uniform float paper_grain = 0.05;
 uniform float ink_strength = 0.94;
 
+varying flat vec2 lamp_pixel;
+varying flat vec2 gas_pixel;
+varying flat vec2 ceiling_axis;
+
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+	mat4 clip = PROJECTION_MATRIX * VIEW_MATRIX;
+	vec4 lamp_clip = clip * vec4(lamp_pos, 1.0);
+	vec4 gas_clip = clip * vec4(gas_bracket, 1.0);
+	lamp_pixel = 0.5 * VIEWPORT_SIZE * lamp_clip.xy / max(lamp_clip.w, 0.5);
+	gas_pixel = 0.5 * VIEWPORT_SIZE * gas_clip.xy / max(gas_clip.w, 0.5);
+	vec4 ceiling = clip * vec4(0.0, 3.44, 0.0, 1.0);
+	vec2 beam = clip[2].xy * ceiling.w - ceiling.xy * clip[2].w;
+	ceiling_axis = normalize(vec2(-beam.y, beam.x));
 }
 
 // Surface-anchored octave ruling. Bring in halfway cuts before a projected
@@ -35,12 +49,27 @@ float rule(float coordinate, float gradient, float scale, float width, float den
 	return max(even, odd * between);
 }
 
-// Architectural planes use one projected direction and pitch across the plane.
-// Changing octaves point by point on a receding wall doubles the cuts in bands.
-float plane_rule(vec2 pixel, vec2 axis, float scale, float width) {
-	float pitch = 5.2 * scale;
-	float phase = fract(dot(pixel, axis) / pitch + 0.5);
-	return line_cov(abs(phase - 0.5) * pitch, 0.5 * width, 0.5);
+// Integrate the spacing across the cuts, from 0.8 of nominal pitch at the
+// light to 1.2 in the distance. A continuous phase leaves each cut intact.
+float plane_rule(vec2 pixel, vec2 axis, vec2 light_pixel, float scale, float width, float night) {
+	float t = dot(pixel - light_pixel * night, axis) / (160.0 * scale);
+	float ease = inversesqrt(1.0 + t * t);
+	float rate = mix(1.0, 5.0 / 6.0 + 5.0 / 12.0 * ease * ease * ease, night);
+	float pitch = 5.2 * scale / rate;
+	float phase = fract(t * (160.0 / 5.2) * mix(1.0, 5.0 / 6.0 + 5.0 / 12.0 * ease, night) + 0.5);
+	return line_cov(abs(phase - 0.5) * pitch, 0.5 * width / rate, 0.5);
+}
+
+// The Príncipe figure engraving's tapered, subpixel-resolved cut, using the
+// study's surface coordinates and Cambridge's baked fold mask.
+float figure_cut(float coordinate, float gradient, float target, float coverage) {
+	float g = max(gradient, 0.0000001);
+	float period = exp2(floor(log2(g * max(target, 1.0)) + 0.25));
+	float pitch = period / g;
+	float phase = abs(fract(coordinate / period + 0.5) - 0.5);
+	float width = min(1.5, pitch * coverage);
+	float cut = smoothstep(-0.38, 0.22, 0.5 * width - phase * pitch);
+	return mix(coverage, cut, smoothstep(1.0, 1.65, min(pitch, target)));
 }
 
 void fragment() {
@@ -59,6 +88,8 @@ void fragment() {
 	float figure = step(0.21, surface.a) * step(surface.a, 0.49);
 	float skin = step(0.425, surface.a) * step(surface.a, 0.455);
 	float fold = smoothstep(0.225, 0.40, surface.a) * (1.0 - step(0.415, surface.a));
+	vec2 kit_delta = pw.xz - kit_pos.xz;
+	bool kit = figure > 0.5 && dot(kit_delta, kit_delta) < 0.64;
 	vec3 along = abs(nw.x) > abs(nw.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 	vec3 a1 = vec3(0.0, 1.0, 0.0);
 	vec3 a2 = a1 * 0.6 + along * 0.8;
@@ -66,8 +97,13 @@ void fragment() {
 		a1 = vec3(0.46, 0.89, 0.0);
 		a2 = vec3(-0.89, 0.46, 0.0);
 	} else if (abs(nw.y) > 0.92) {
-		a1 = nw.y < 0.0 ? vec3(0.707107, 0.0, -0.707107) : vec3(0.940, 0.0, 0.342);
+		a1 = vec3(0.940, 0.0, 0.342);
 		a2 = vec3(-a1.z, 0.0, a1.x);
+	}
+	if (kit && day < 1.0) {
+		float window_facing = smoothstep(-0.04, 0.72, dot(nw, normalize(window_pos - pw)));
+		float grazing = 1.0 - smoothstep(0.16, 0.67, dot(n, normalize(-pv)));
+		lit += (1.0 - lit) * (1.0 - day) * window_facing * (0.22 + 0.48 * grazing);
 	}
 
 	float value = dot(c, vec3(0.30, 0.59, 0.11));
@@ -117,7 +153,9 @@ void fragment() {
 		float cross_width = (mix(0.65, 1.05, density) - 0.25 * wall_light) * print_scale;
 		float cross_ink = 0.0;
 		bool wall = abs(nw.y) < 0.08;
-		if (figure < 0.5 && (wall || (hall > 0.5 && abs(nw.y) > 0.92))) {
+		bool ceiling = nw.y < -0.92;
+		bool floor_plane = nw.y > 0.92 && (hall > 0.5 || (day < 1.0 && abs(pw.y) < 0.01));
+		if (figure < 0.5 && (wall || ceiling || floor_plane)) {
 			vec3 horizontal = view * along;
 			vec2 level = normalize(vec2(-horizontal.y, horizontal.x)
 					+ vec2(0.0, sign(horizontal.x) * 0.001 + 0.00001));
@@ -125,19 +163,31 @@ void fragment() {
 			// ceiling carry their own cuts at the same printable pitch.
 			if (hall > 0.5 && abs(nw.x) > 0.92) {
 				level = vec2(-0.38 * sign(nw.x), 0.925);
+			} else if (ceiling && hall < 0.5) {
+				level = ceiling_axis;
 			} else if (!wall) {
 				level = nw.y > 0.0 ? vec2(0.92, -0.392) : vec2(0.14, 0.99);
 			}
 			vec2 across = vec2(level.y, -level.x) * 0.8 + level * 0.6;
 			vec2 pixel = FRAGCOORD.xy - 0.5 * VIEWPORT_SIZE;
-			marks = plane_rule(pixel, level, print_scale, width);
-			if (crossed > 0.0) {
-				cross_ink = plane_rule(pixel, across, print_scale, cross_width);
+			vec2 light_pixel = mix(lamp_pixel, gas_pixel, hall);
+			marks = plane_rule(pixel, level, light_pixel, print_scale, width, 1.0 - day);
+			if (!ceiling && crossed > 0.0) {
+				cross_ink = plane_rule(pixel, across, light_pixel, print_scale, cross_width, 1.0 - day);
 			}
 		} else {
 			float g1 = grad_px(view * a1, n, pv / z, z, k);
-			marks = rule(dot(pw, a1), g1, print_scale, width, density);
-			if (crossed > 0.0) {
+			if (kit && day < 1.0) {
+				float turn = smoothstep(0.35, 0.92, shade);
+				float pitch = mix(4.1, 3.0, turn) * print_scale;
+				vec3 local = pw - kit_pos;
+				marks = figure_cut(dot(local, a1), g1, pitch, mix(0.06, 0.43, turn) + 0.17 * fold);
+				float g2 = grad_px(view * a2, n, pv / z, z, k);
+				cross_ink = figure_cut(dot(local, a2), g2, 0.79 * pitch, 0.37 * turn);
+			} else {
+				marks = rule(dot(pw, a1), g1, print_scale, width, density);
+			}
+			if ((!kit || day >= 1.0) && crossed > 0.0) {
 				float g2 = grad_px(view * a2, n, pv / z, z, k);
 				cross_ink = rule(dot(pw, a2), g2, print_scale, cross_width, density);
 			}

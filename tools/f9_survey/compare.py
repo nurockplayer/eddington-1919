@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture the F9c survey and paired study draws under one heavy host reservation."""
+"""Capture the F9d survey and paired study draws under one heavy host reservation."""
 from datetime import datetime
 import json
 from itertools import combinations
@@ -21,7 +21,7 @@ ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 from windowed_capture import GODOT, run_phase
 
-CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/f9c-cambridge")
+CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/f9d-cambridge")
 SCRIPT = "res://tools/f9_survey/capture.gd"
 JST = ZoneInfo("Asia/Tokyo")
 CROPS = [
@@ -35,6 +35,12 @@ CORRIDOR_PLANES = [
     ("Left wall", "corridor-left-wall", (684, 469, 66, 56)),
     ("Right wall", "corridor-right-wall", (1105, 313, 60, 47)),
     ("Floor", "corridor-floor", (883, 863, 67, 54)),
+]
+DETAILS = [
+    ("study-ceiling", "Study ceiling and rafters", "cambridge-ashby-wide", (720, 18, 620, 260)),
+    ("kit", "Kit and the sash edge", "cambridge-ashby-wide", (1210, 440, 250, 490)),
+    ("study-wall", "Study wall ruling", "cambridge-ashby-wide", (65, 265, 440, 220)),
+    ("corridor-wall", "Corridor wall ruling", "cambridge-corridor-wide", (1090, 275, 405, 264)),
 ]
 SETTINGS = """[ui]
 language="en"
@@ -119,14 +125,13 @@ def engraving_check(project, settings, output, baseline):
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     name = "revert-check.log" if baseline else "test-style-engraving.log"
     (output / name).write_text(run.stdout)
-    print(next(line for line in run.stdout.splitlines() if line.startswith("test_style_engraving:")))
+    print(next(line for line in run.stdout.splitlines() if line.startswith("test_style_engraving:")), flush=True)
     if not baseline:
         assert run.returncode == 0, f"Engraving test exited {run.returncode}. See {output / name}"
         return
-    assert run.returncode == 1, f"Expected the F9c checks to fail on main, got {run.returncode}"
+    assert run.returncode == 1, f"Expected the F9d checks to fail on main, got {run.returncode}"
     for chapter in ["cambridge", "departure", "epilogue"]:
-        assert f"FAIL: {chapter} reserves paper at 1.5 metres and casts a crisp shadow" in run.stdout
-        assert f"FAIL: {chapter} keeps the gas bracket pool within one metre" in run.stdout
+        assert f"FAIL: {chapter} anchors Kit's rim to the sash and the staged figure" in run.stdout
 
 
 def coverage(outputs):
@@ -198,16 +203,33 @@ def ruling_angles(outputs):
     return "\n".join(lines) + "\n", passed
 
 
+def visual_crops(output):
+    lines = [
+        "## Ruling and figure crops", "",
+        "| Detail | 1080p source | 1080p bounds (px) | 1080p crop | 720p crop |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for slug, label, frame, bounds in DETAILS:
+        x, y, width, height = bounds
+        for suffix, scale in [("", 1.0), ("-720p", 2 / 3)]:
+            with Image.open(output / f"{frame}{suffix}.png") as image:
+                box = tuple(round(v * scale) for v in (x, y, x + width, y + height))
+                image.crop(box).save(output / "crops" / f"{slug}{suffix}.png")
+        lines.append(f"| {label} | [{frame}]({frame}.png) | {x}, {y}, {width}, {height} "
+                     f"| [1080p](crops/{slug}.png) | [720p](crops/{slug}-720p.png) |")
+    return "\n".join(lines) + "\n"
+
+
 def compare(outputs, shas, pairs):
     lines = [
-        "# F9c paired Cambridge receipt",
+        "# F9d paired Cambridge receipt",
         "",
         f"{datetime.now(JST):%F %T %Z} · English · text scale 1.0 · reduced motion off · standard quality",
         "",
         f"- [Main survey]({os.path.relpath(outputs['main'] / 'index.md', outputs['candidate'])}) · `{shas['main']}`",
         f"- [Candidate survey](index.md) · `{shas['candidate']}`",
         "- [Candidate engraving tests](test-style-engraving.log)",
-        "- [Revert check](revert-check.log) · the six F9c assertions fail on main.",
+        "- [Revert check](revert-check.log) · the three Kit rim assertions fail on main.",
         "",
         "## Príncipe regression check",
         "",
@@ -254,7 +276,7 @@ def main(base, head, pr):
     for destination in destinations.values():
         if destination.exists():
             raise FileExistsError(destination)
-    with TemporaryDirectory(prefix=".edd-f9c-", dir=CACHE) as temp:
+    with TemporaryDirectory(prefix=".edd-f9d-", dir=CACHE) as temp:
         scratch = Path(temp)
         settings = scratch / "settings.cfg"
         settings.write_text(SETTINGS)
@@ -262,17 +284,19 @@ def main(base, head, pr):
         outputs = {}
         for label, sha in shas.items():
             snapshot(sha, projects[label])
+            subprocess.run([GODOT, "--headless", "--path", str(projects[label]),
+                            "--single-threaded-scene", "--import"], check=True)
             outputs[label] = survey(projects[label], sha, pr, settings, scratch, destinations[label])
         table, crops_passed = coverage(outputs)
         angles, angles_passed = ruling_angles(outputs)
         for output in outputs.values():
             with (output / "index.md").open("a") as index:
-                index.write("\n" + table + "\n" + angles)
+                index.write("\n" + table + "\n" + angles + "\n" + visual_crops(output))
         print(table + "\n" + angles, flush=True)
         engraving_check(projects["candidate"], settings, outputs["candidate"], baseline=False)
         engraving_check(projects["main"], settings, outputs["candidate"], baseline=True)
         if not (crops_passed and angles_passed):
-            raise SystemExit("F9c ink coverage or ruling-angle gate failed")
+            raise SystemExit("F9d ink coverage or ruling-angle gate failed")
         pairs = performance(projects, shas, settings, scratch, outputs["candidate"] / "perf.log")
         receipt, passed = compare(outputs, shas, pairs)
         candidate = outputs["candidate"]
@@ -284,7 +308,7 @@ def main(base, head, pr):
                 index.write(f"\n[Paired Príncipe and performance receipt]({link})\n")
         print(receipt)
         if not passed:
-            raise SystemExit("F9c paired gate failed")
+            raise SystemExit("F9d paired gate failed")
 
 
 if __name__ == "__main__":
