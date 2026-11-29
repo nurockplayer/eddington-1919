@@ -1,10 +1,7 @@
 name: visual-capture
 
-# Windowed frames of any commit, rendered on a hosted runner with lavapipe
+# The v2 title screen, rendered on a hosted runner with lavapipe
 # (software Vulkan) under Xvfb, so art frames need not wait for the Mac's GPU.
-# The bookmarks, lighting and cameras are the commit's own tests/benchmark.gd.
-# Frames are valid for judging the look, never for performance: lavapipe draws
-# on the CPU, so every timing in benchmark.json is meaningless here.
 # Dispatch and download with tools/ci_capture.sh.
 run-name: >-
   visual-capture ${{ inputs.ref || github.ref_name }} ${{ inputs.height || '720' }}p
@@ -17,19 +14,19 @@ on:
         description: Commit, branch or tag to render
         required: true
       views:
-        description: Benchmark bookmarks, comma-separated
-        default: arrival,coelostat_still,totality_sky,totality_wide,totality_horizon,dialogue,darkroom
+        description: v2 capture view (title)
+        default: title
       height:
         description: Window height; 16:9, rendered at that size
         type: choice
         options: ['720', '1080', '1440']
         default: '720'
       style_set:
-        description: Engraving overrides, key=value,key=value (passed as --style-set=)
+        description: Legacy benchmark input (leave empty for v2)
         default: ''
       cloud_t:
-        description: Cloud time of the totality lighting state (--bench-cloud-t)
-        default: '215'
+        description: Legacy benchmark input (leave empty for v2)
+        default: ''
       request_id:
         description: Set by tools/ci_capture.sh to find this run; leave empty
         default: ''
@@ -43,10 +40,10 @@ jobs:
     timeout-minutes: 30
     env:
       REF: ${{ inputs.ref }}
-      VIEWS: ${{ inputs.views || 'arrival,coelostat_still,totality_sky,totality_wide,totality_horizon,dialogue,darkroom' }}
+      VIEWS: ${{ inputs.views || 'title' }}
       HEIGHT: ${{ inputs.height || '720' }}
       STYLE_SET: ${{ inputs.style_set }}
-      CLOUD_T: ${{ inputs.cloud_t || '215' }}
+      CLOUD_T: ${{ inputs.cloud_t }}
     steps:
       - name: Check out the capture scripts
         uses: actions/checkout@v5
