@@ -48,3 +48,11 @@ Not judged yet: 2.5D depth *in motion* (VIS-01 asks for it). It needs a walkthro
 Outside art (passed to edd-lead): every locale run rendered zh-TW. The en, ja and zh-TW frames are identical. The telegram evidence lines mix English and Chinese.
 
 Dispatched 2026-11-30: V2-1, V2-2 and V2-3. Rows V2-5 and V2-6 wait until the scripts/v2 split is confirmed, because the captions and layout may live in files Antigravity is editing.
+
+## v02 — 2026-11-30 06:01 JST — V2-3 lightbox accepted (#714 at 5164981d)
+
+Round 1 (d880882d) put the study around the view and the view in a case, but it was not accepted. The heading was lost on the drawers, the wood was airbrushed, the glass was flat, and the room crop showed the lightbox twice. fu1 fixed all four. The heading now sits on a dark label, the wood is hatched, and the glass has a lit centre and a bevel. **desk_lightbox is accepted.** One minor item is left: the magnifier rim is still a smooth gradient.
+
+Images: `art_v2/v02-lightbox-01-unaligned.jpg`, `art_v2/v02-lightbox-04-magnifier.jpg`.
+
+Lesson for later briefs: any title or status text placed over an engraved backdrop needs its own ground (a label, a plate or a band). Text set straight on hatching is unreadable at 720.
