@@ -67,8 +67,23 @@ func _ready() -> void:
 	_hotspot_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_hotspot_layer)
 
-func set_stage_texture(path: String) -> void:
-	_bg_rect.texture = P.load_tex(path)
+
+func set_stage_texture(path: String, closeup := Rect2()) -> void:
+	var texture := P.load_tex(path)
+	var cropped := closeup.has_area()
+	if cropped:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = texture
+		atlas.region = closeup
+		texture = atlas
+		_cur_parallax = Vector2.ZERO
+		_bg_holder.position = Vector2.ZERO
+	_bg_rect.texture = texture
+	_bg_rect.stretch_mode = TextureRect.STRETCH_SCALE if cropped else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg_rect.offset_left = 0 if cropped else -24
+	_bg_rect.offset_top = 0 if cropped else -18
+	_bg_rect.offset_right = 0 if cropped else 24
+	_bg_rect.offset_bottom = 0 if cropped else 18
 
 
 func set_depth_layers(plates: Array[Texture2D]) -> void:
@@ -170,7 +185,7 @@ func _process(delta: float) -> void:
 	if not Settings.reduced_motion:
 		_time += delta
 		var vp := get_viewport_rect().size
-		if vp.x > 0.0 and vp.y > 0.0:
+		if not _bg_rect.texture is AtlasTexture and vp.x > 0.0 and vp.y > 0.0:
 			var mp := get_viewport().get_mouse_position()
 			var norm := (mp / vp).clamp(Vector2.ZERO, Vector2.ONE) - Vector2(0.5, 0.5)
 			var travel := Vector2(18.0, 12.0) if _depth_layers.is_empty() else Vector2(16.0, 10.0)

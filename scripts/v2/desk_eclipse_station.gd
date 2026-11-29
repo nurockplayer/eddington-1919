@@ -9,7 +9,12 @@ const StoryZH := preload("res://scripts/v2/story_script_zh.gd")
 const MAX_HOLDERS := 8
 const WARMUP_S := 20.0
 const SAMPLE_S := 0.25
-const WALNUT := Color(0.15, 0.102, 0.074)
+const WALNUT := Color("#805440")
+const END_GRAIN := Color("#50352a")
+const METAL := Color("#c5a276")
+const METAL_LIGHT := Color("#ecd4a1")
+const METAL_SHADE := Color("#765232")
+const OXIDE := Color("#843e24")
 const RECESS := Color(0.085, 0.066, 0.052)
 const GOLD_GREEN := Color(0.62, 0.70, 0.42)
 const AMBER := Color(1.0, 0.62, 0.23)
@@ -59,47 +64,50 @@ var _exposure_note: Label
 var _gauge: Control
 var _stopwatch: Control
 var _rack: Control
-var _rack_font: Font
+var _engraving_font: Font
 
 
 func _ready() -> void:
 	set_process(false)
 	var hud: PanelContainer = $SkyViewport/ObservationHUD
-	hud.add_theme_stylebox_override("panel", P.panel_box(Color(P.INK, 0.91), P.BRASS_DARK, 1, 16, 10, 12))
+	hud.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_CARD, P.INK_SOFT, 2, 16, 10, 3, 8))
 	var readouts := VBoxContainer.new()
 	hud.add_child(readouts)
-	_clock = P.make_label("定天鏡校準熱身", 23, P.PAPER)
+	_clock = P.make_label("定天鏡校準熱身", 23, P.INK)
 	readouts.add_child(_clock)
 	var status := HBoxContainer.new()
 	status.add_theme_constant_override("separation", 16)
 	readouts.add_child(status)
-	_holder_label = P.make_label("底片 1 / 8", 16, P.PAPER_DARK, false)
+	_holder_label = P.make_label("底片 1 / 8", 18, P.INK_SOFT)
 	_holder_label.custom_minimum_size.x = 94
-	_shutter_status = P.make_label("待機", 16, P.BRASS_BRIGHT, false)
+	_shutter_status = P.make_label("待機", 18, P.INK_SOFT)
 	_shutter_status.custom_minimum_size.x = 122
 	status.add_child(_holder_label)
 	status.add_child(_shutter_status)
 
-	_callout.add_theme_stylebox_override("panel", P.panel_box(Color(P.NIGHT_SKY, 0.94), P.BRASS, 1, 24, 10, 6))
+	_callout.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_CARD, P.INK_SOFT, 2, 24, 10, 3, 8))
 	_callout.custom_minimum_size.x = 460
 	var lines := VBoxContainer.new()
 	lines.mouse_filter = MOUSE_FILTER_IGNORE
 	_callout.add_child(lines)
-	_callout_speaker = P.make_label("", 15, P.BRASS_BRIGHT, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_callout_line = P.make_label("", 19, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_callout_speaker = P.make_label("", 17, OXIDE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_callout_line = P.make_label("", 19, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	lines.add_child(_callout_speaker)
 	lines.add_child(_callout_line)
 
-	_ready_button = P.make_button("✦ 全食即將開始 — 就位 [Enter/點擊]", "brass", 18)
+	_ready_button = _brass_button("✦ 全食即將開始 — 就位 [Enter/點擊]")
 	_ready_button.hide()
 	_ready_button.pressed.connect(_begin_hush)
 	_warmup_actions.add_child(_ready_button)
-	var skip := P.make_button("略過熱身，直接進入全食", "dark", 17)
+	var skip := _brass_button("略過熱身，直接進入全食")
 	skip.pressed.connect(_begin_hush)
 	_warmup_actions.add_child(skip)
 	_warmup_actions.hide()
 
-	_console.add_theme_stylebox_override("panel", P.panel_box(P.DEEP_BG, P.BRASS_DARK, 2, 22, 15, 0, 0))
+	_console.add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 27, 20, 0, 0))
+	_console.draw.connect(_draw_bench)
+	_console.resized.connect(_console.queue_redraw)
+	_engraving_font = P.serif_font()
 	_build_instruments()
 	_frame.draw.connect(_draw_shelter)
 	_sky.resized.connect(_size_sky)
@@ -109,24 +117,15 @@ func _ready() -> void:
 func _build_instruments() -> void:
 	var drive := _module("定天鏡微調儀")
 	_gauge = _instrument_face(drive)
-	_gauge.clip_contents = true
-	var engraving := TextureRect.new()
-	engraving.texture = P.load_tex("res://assets/art/vignettes/coelostat.jpg")
-	engraving.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	engraving.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	engraving.modulate.a = 0.22
-	engraving.mouse_filter = MOUSE_FILTER_IGNORE
-	engraving.show_behind_parent = true
-	_gauge.add_child(engraving)
-	engraving.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_gauge.draw.connect(_draw_drive)
-	_drive_note = P.make_label("A / D・方向鍵　Shift 微調", 16, P.PAPER_DARK, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_drive_note = P.make_label("A / D・方向鍵　Shift 微調", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_drive_note.add_theme_stylebox_override("normal", P.panel_box(P.PAPER_DARK, METAL_SHADE, 1, 4, 0, 1, 0))
 	drive.add_child(_drive_note)
 	var trims := HBoxContainer.new()
 	trims.add_theme_constant_override("separation", 8)
 	drive.add_child(trims)
-	_slower = P.make_button("◀ 減慢", "brass", 18)
-	_faster = P.make_button("加速 ▶", "brass", 18)
+	_slower = _brass_button("◀ 減慢")
+	_faster = _brass_button("加速 ▶")
 	for button: Button in [_slower, _faster]:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.disabled = true
@@ -137,16 +136,16 @@ func _build_instruments() -> void:
 	var shutter := _module("快門遮光板拉桿")
 	_stopwatch = _instrument_face(shutter)
 	_stopwatch.draw.connect(_draw_shutter)
-	_exposure_note = P.make_label("遮光板已闔上", 16, P.PAPER_DARK, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_exposure_note = P.make_label("遮光板已闔上", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_exposure_note.add_theme_stylebox_override("normal", P.panel_box(P.PAPER_DARK, METAL_SHADE, 1, 4, 0, 1, 0))
 	shutter.add_child(_exposure_note)
-	_lever = P.make_button("空白鍵 / 點擊：拉開遮光板", "brass", 18, Vector2(0, 46))
+	_lever = _brass_button("空白鍵 / 點擊：拉開遮光板")
 	_lever.pressed.connect(_toggle_shutter)
 	_lever.disabled = true
 	shutter.add_child(_lever)
 
 	var holders := _module("木質底片匣槽")
 	_rack = _instrument_face(holders)
-	_rack_font = P.sans_font()
 	_rack.draw.connect(_draw_holders)
 	_exchange_progress = ProgressBar.new()
 	_exchange_progress.max_value = EclipseSim.PLATE_CHANGE_S
@@ -155,7 +154,7 @@ func _build_instruments() -> void:
 	_exchange_progress.add_theme_stylebox_override("background", P.panel_box(RECESS, P.BRASS_DARK, 1, 0, 0, 3, 0))
 	_exchange_progress.add_theme_stylebox_override("fill", P.panel_box(P.BRASS_BRIGHT, P.BRASS, 0, 0, 0, 3, 0))
 	holders.add_child(_exchange_progress)
-	_exchange = P.make_button("換片 [R]", "brass", 18)
+	_exchange = _brass_button("換片 [R]")
 	_exchange.pressed.connect(_change_holder)
 	_exchange.disabled = true
 	holders.add_child(_exchange)
@@ -164,13 +163,16 @@ func _build_instruments() -> void:
 func _module(title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", P.panel_box(WALNUT, P.BRASS_DARK, 1, 13, 10, 6, 4))
+	panel.add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 15, 12, 0, 0))
+	panel.draw.connect(func(): _draw_wood(panel, Rect2(Vector2.ONE, panel.size - Vector2(3, 5)), END_GRAIN))
+	panel.resized.connect(panel.queue_redraw)
 	_modules.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
-	column.add_child(P.make_label(title, 20, P.BRASS_BRIGHT))
-	column.add_child(P.make_divider(P.BRASS_DARK))
+	var nameplate := P.make_label(title, 22, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	nameplate.add_theme_stylebox_override("normal", P.panel_box(METAL, METAL_SHADE, 2, 6, 3, 2, 0))
+	column.add_child(nameplate)
 	return column
 
 
@@ -178,7 +180,7 @@ func _instrument_face(column: VBoxContainer) -> Control:
 	var face := Control.new()
 	face.size_flags_vertical = SIZE_EXPAND_FILL
 	face.mouse_filter = MOUSE_FILTER_IGNORE
-	face.custom_minimum_size.y = 56
+	face.custom_minimum_size.y = 100
 	face.resized.connect(face.queue_redraw)
 	column.add_child(face)
 	return face
@@ -279,6 +281,7 @@ func _begin_hush() -> void:
 func _set_eclipse(amount: float) -> void:
 	_sky_material.set_shader_parameter("darkness", lerpf(0.22, 1.0, amount))
 	_sky_material.set_shader_parameter("contact", lerpf(0.72, 1.0, amount))
+	_sky_material.set_shader_parameter("returning_daylight", _phase == Phase.FLASH)
 
 
 func _begin_totality() -> void:
@@ -382,7 +385,7 @@ func _finish_observation() -> void:
 	_phase = Phase.FLASH
 	if _sim.is_exposing():
 		_close_shutter(true)
-	var peak := 0.28 if Settings.reduced_motion else 0.72
+	var peak := 0.16 if Settings.reduced_motion else 0.36
 	var flare := create_tween().set_trans(Tween.TRANS_SINE)
 	flare.tween_property(_sunlight, "color:a", peak, 0.20)
 	flare.tween_property(_sunlight, "color:a", 0.0, 1.0)
@@ -420,11 +423,11 @@ func _refresh_console() -> void:
 	_clock.text = "定天鏡校準熱身" if _phase == Phase.WARMUP else "全食剩餘 %02d:%02d" % [left / 60, left % 60]
 	_holder_label.text = "底片 %d / %d" % [_holder + 1, MAX_HOLDERS]
 	_shutter_status.text = "曝光中 %.1fs" % _exposure if open else ("換片中" if changing else "待機")
-	_shutter_status.modulate = AMBER if open else Color.WHITE
+	_shutter_status.add_theme_color_override("font_color", OXIDE if open else P.INK_SOFT)
 	_slower.disabled = not (active or _phase == Phase.WARMUP)
 	_faster.disabled = _slower.disabled
 	_drive_note.text = "齒輪打滑・立即微調" if _slip_left > 0.0 and not centered else "A / D・方向鍵　Shift 微調"
-	_drive_note.modulate = AMBER if _slip_left > 0.0 and not centered else Color.WHITE
+	_drive_note.add_theme_color_override("font_color", OXIDE if _slip_left > 0.0 and not centered else P.INK)
 	_lever.disabled = not active or _holder_spent or changing
 	_lever.text = "空白鍵 / 點擊：關閉快門" if open else "空白鍵 / 點擊：拉開遮光板"
 	if open:
@@ -436,11 +439,10 @@ func _refresh_console() -> void:
 		_exposure_note.text = "底片匣已用完" if _holder == MAX_HOLDERS - 1 else "%.1f s · 請換片" % _exposure
 	else:
 		_exposure_note.text = "遮光板已闔上"
-	_exposure_note.modulate = AMBER if open and _exposure >= 8.0 else Color.WHITE
+	_exposure_note.add_theme_color_override("font_color", OXIDE if open and _exposure >= 8.0 else P.INK)
 	_exchange.disabled = not active or not _holder_spent or changing or _holder == MAX_HOLDERS - 1
 	_exchange.text = "換片中 · %.1f s" % _change_left if changing else "換片 [R]"
 	_exchange_progress.value = EclipseSim.PLATE_CHANGE_S - _change_left if changing else 0.0
-	_sky_material.set_shader_parameter("exposing_glow", float(open))
 	_gauge.queue_redraw()
 	_stopwatch.queue_redraw()
 	_rack.queue_redraw()
@@ -472,69 +474,146 @@ func _draw_shelter() -> void:
 		_frame.draw_polyline(PackedVector2Array([wind_tip - Vector2(9, 5), wind_tip, wind_tip - Vector2(9, -5)]), reticle, 1.5, true)
 
 
+# Self-made procedural art. Brief: copperplate bench, brass vernier and clock,
+# pivoting shutter lever, and eight numbered double-dark slides in a timber rack.
+func _draw_bench() -> void:
+	var bounds := Rect2(Vector2.ZERO, _console.size)
+	_draw_wood(_console, bounds, WALNUT)
+	_console.draw_rect(Rect2(0, 0, bounds.size.x, 7), METAL_SHADE)
+	_console.draw_line(Vector2(0, 1), Vector2(bounds.size.x, 1), METAL_LIGHT, 2)
+	_console.draw_rect(Rect2(0, bounds.end.y - 13, bounds.size.x, 13), END_GRAIN)
+	_console.draw_line(Vector2(0, bounds.end.y - 14), Vector2(bounds.size.x, bounds.end.y - 14), P.INK, 2)
+
+
+func _draw_wood(canvas: Control, rect: Rect2, wood: Color) -> void:
+	canvas.draw_rect(rect, wood)
+	for y in range(4, int(rect.size.y) - 3, 4):
+		var grain := PackedVector2Array()
+		var segments := ceili(rect.size.x / 15.0)
+		for step in range(segments + 1):
+			var x := rect.size.x * step / segments
+			var bend := sin(x * 0.024 + y * 0.14) * 2.4 + sin(x * 0.009 + y * 0.31) * 1.4
+			grain.append(rect.position + Vector2(x, y + bend))
+		canvas.draw_polyline(grain, Color(P.INK, 0.48 if y % 12 == 0 else 0.25), 1.0, true)
+	canvas.draw_rect(rect, P.INK, false, 2)
+	canvas.draw_line(rect.position + Vector2(2, 2), Vector2(rect.end.x - 2, rect.position.y + 2), Color(METAL_LIGHT, 0.50), 1.5)
+
+
+func _brass_button(caption: String) -> Button:
+	var button := P.make_button(caption, "paper", 19)
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var face: Color = {"normal": METAL, "hover": METAL_LIGHT, "pressed": P.BRASS, "disabled": Color("#a68c70")}[state]
+		button.add_theme_stylebox_override(state, P.panel_box(face, P.INK_SOFT, 2, 12, 6, 3, 3))
+	button.add_theme_color_override("font_disabled_color", P.INK_SOFT)
+	return button
+
+
+func _brass_plate(canvas: Control, rect: Rect2) -> void:
+	canvas.draw_rect(Rect2(rect.position + Vector2(2, 5), rect.size), P.INK)
+	canvas.draw_rect(rect, METAL_SHADE)
+	canvas.draw_rect(rect.grow(-3), METAL)
+	var inner := rect.grow(-5)
+	for run in range(0, ceili(inner.size.x + inner.size.y), 6):
+		var from := Vector2(maxf(0.0, run - inner.size.y), minf(run, inner.size.y))
+		var to := Vector2(minf(run, inner.size.x), maxf(0.0, run - inner.size.x))
+		canvas.draw_line(inner.position + from, inner.position + to, Color(METAL_SHADE, 0.39), 1.0, true)
+	canvas.draw_rect(inner, Color(METAL_LIGHT, 0.72), false, 1.0)
+	for x: float in [rect.position.x + 13, rect.end.x - 13]:
+		for y: float in [rect.position.y + 13, rect.end.y - 13]:
+			var screw := Vector2(x, y)
+			canvas.draw_circle(screw, 4.5, P.INK_SOFT, true, -1, true)
+			canvas.draw_circle(screw - Vector2(0, 0.7), 3.4, METAL_LIGHT, true, -1, true)
+			canvas.draw_line(screw - Vector2(2, 2), screw + Vector2(2, 2), P.INK_SOFT, 1.4, true)
+
+
 func _draw_drive() -> void:
-	var center := _gauge.size * Vector2(0.5, 0.57)
-	var half_width := _gauge.size.x * 0.40
-	var strip := Rect2(center - Vector2(half_width + 9, 24), Vector2(2.0 * half_width + 18, 48))
-	_gauge.draw_rect(strip, Color(RECESS, 0.94))
-	var pulse := 0.0
-	if _slip_left > 0.0:
-		pulse = (_slip_left / 2.4) * (0.8 if Settings.reduced_motion else 0.7 + 0.3 * sin(_slip_left * 12.0))
-	_gauge.draw_rect(strip, P.BRASS_DARK.lerp(AMBER, pulse), false, 1.5)
+	var center := _gauge.size * 0.5
+	var half_width := _gauge.size.x * 0.38
+	var scale := Rect2(center - Vector2(half_width + 8, 31), Vector2(half_width * 2 + 16, 65))
+	_brass_plate(_gauge, Rect2(4, center.y - 48, _gauge.size.x - 8, 100))
+	_gauge.draw_rect(scale, METAL_LIGHT)
+	_gauge.draw_rect(scale, METAL_SHADE, false, 1.5)
 	var deadband := half_width * EclipseSim.DRIVE_DEADBAND / 0.5
-	_gauge.draw_rect(Rect2(center - Vector2(deadband, 21), Vector2(deadband * 2.0, 42)), Color(GOLD_GREEN, 0.36))
-	for i in range(-10, 11):
-		var x := center.x + half_width * i / 10.0
-		var length_px := 16.0 if i % 5 == 0 else 8.0
-		_gauge.draw_line(Vector2(x, center.y + 19), Vector2(x, center.y + 19 - length_px), P.BRASS)
+	_gauge.draw_rect(Rect2(center - Vector2(deadband, 30), Vector2(deadband * 2.0, 63)), Color(GOLD_GREEN, 0.46))
+	for i in range(-20, 21):
+		var x := center.x + half_width * i / 20.0
+		var length_px := 15.0 if i % 5 == 0 else 8.0
+		_gauge.draw_line(Vector2(x, center.y + 12), Vector2(x, center.y + 12 - length_px), P.INK, 1.4, true)
+	for i in range(-2, 3):
+		var numeral := str(i * 5) if i <= 0 else "+%d" % (i * 5)
+		var x := center.x + half_width * i / 2.0
+		_gauge.draw_string(_engraving_font, Vector2(x - 17, center.y + 29), numeral, HORIZONTAL_ALIGNMENT_CENTER, 34, 16, P.INK)
 	var error := _sim.drive_error if _sim else 0.0
-	var pip := center + Vector2(clampf(error / 0.5, -1.0, 1.0) * half_width, -8.0)
-	var glow := GOLD_GREEN if absf(error) <= EclipseSim.DRIVE_DEADBAND else P.BRASS_BRIGHT
-	_gauge.draw_circle(pip, 11.0, Color(glow, 0.16), true, -1.0, true)
-	_gauge.draw_circle(pip, 4.5, P.PAPER_SOFT, true, -1.0, true)
+	var index := center + Vector2(clampf(error / 0.5, -1.0, 1.0) * half_width, 0)
+	var cursor := Rect2(index - Vector2(14, 40), Vector2(28, 24))
+	var cursor_color := GOLD_GREEN if absf(error) <= EclipseSim.DRIVE_DEADBAND else METAL
+	if _slip_left > 0.0 and not Settings.reduced_motion:
+		cursor_color = cursor_color.lerp(AMBER, 0.35 + 0.25 * sin(_slip_left * 12.0))
+	_gauge.draw_rect(cursor, cursor_color)
+	_gauge.draw_rect(cursor, P.INK, false, 2)
+	for mark in range(-2, 3):
+		var tick := index + Vector2(mark * 5, -16)
+		_gauge.draw_line(tick, tick - Vector2(0, 6 if mark != 0 else 11), P.INK, 1.4, true)
+	_gauge.draw_colored_polygon(PackedVector2Array([index + Vector2(-5, -16), index + Vector2(5, -16), index + Vector2(0, 1)]), P.INK)
 
 
 func _draw_shutter() -> void:
-	var dial := _stopwatch.size * Vector2(0.33, 0.51)
-	var radius := minf(_stopwatch.size.y * 0.43, _stopwatch.size.x * 0.16)
-	_stopwatch.draw_circle(dial, radius, RECESS, true, -1.0, true)
-	_stopwatch.draw_arc(dial, radius, 0.0, TAU, 64, P.BRASS, 2.0, true)
-	for i in 12:
-		var tick := Vector2.from_angle(TAU * i / 12.0 - PI / 2.0)
-		_stopwatch.draw_line(dial + tick * (radius - 4.0), dial + tick * (radius - (11.0 if i % 3 == 0 else 8.0)), P.BRASS_BRIGHT, 1.3, true)
+	var dial := _stopwatch.size * Vector2(0.30, 0.50)
+	var radius := minf(79.0, _stopwatch.size.y * 0.45)
+	_brass_plate(_stopwatch, Rect2(4, dial.y - radius - 3, _stopwatch.size.x - 8, 2 * radius + 6))
+	_stopwatch.draw_circle(dial + Vector2(1, 3), radius, P.INK, true, -1, true)
+	_stopwatch.draw_circle(dial, radius, METAL_SHADE, true, -1, true)
+	_stopwatch.draw_circle(dial, radius - 5, METAL_LIGHT, true, -1, true)
+	_stopwatch.draw_arc(dial, radius - 9, 0.0, TAU, 64, P.INK_SOFT, 1.0, true)
+	for i in 60:
+		var tick := Vector2.from_angle(TAU * i / 60.0 - PI / 2.0)
+		_stopwatch.draw_line(dial + tick * (radius - 11), dial + tick * (radius - (19 if i % 5 == 0 else 14)), P.INK_SOFT, 1.3, true)
+		if i % 15 == 0:
+			var numeral := "12" if i == 0 else str(i / 5)
+			_stopwatch.draw_string(_engraving_font, dial + tick * (radius - 29) + Vector2(-14, 5), numeral, HORIZONTAL_ALIGNMENT_CENTER, 28, 16, P.INK)
 	var hand := Vector2.from_angle(TAU * _exposure / 12.0 - PI / 2.0)
-	_stopwatch.draw_line(dial, dial + hand * (radius - 11.0), P.BRASS_BRIGHT, 2.0, true)
-	_stopwatch.draw_circle(dial, 3.2, P.BRASS_BRIGHT, true, -1.0, true)
-	var center := _stopwatch.size * Vector2(0.72, 0.51)
-	var socket := Rect2(center - Vector2(29, 22), Vector2(58, 44))
-	_stopwatch.draw_rect(socket, RECESS)
-	_stopwatch.draw_rect(socket, P.BRASS, false, 2.0)
-	var blade := socket.grow(-5.0)
+	_stopwatch.draw_line(dial - hand * 10, dial + hand * (radius - 13), OXIDE, 3, true)
+	_stopwatch.draw_circle(dial, 4, P.INK, true, -1, true)
+
+	var pivot := _stopwatch.size * Vector2(0.74, 0.69)
+	var travel := radius * 0.92
+	_stopwatch.draw_arc(pivot, travel, -2.45, -0.70, 28, METAL_LIGHT, 18, true)
+	_stopwatch.draw_arc(pivot, travel, -2.45, -0.70, 28, RECESS, 12, true)
 	var open := _sim != null and _sim.is_exposing()
-	if open:
-		blade.size.x = 9.0
-		_stopwatch.draw_rect(socket.grow(-6.0), Color(AMBER, 0.30))
-	_stopwatch.draw_rect(blade, P.BRASS_DARK if not open else P.BRASS)
-	_stopwatch.draw_line(blade.position + Vector2(2, 1), Vector2(blade.end.x - 1, blade.position.y + 1), P.BRASS_BRIGHT)
+	var grip := pivot + Vector2.from_angle(-0.70 if open else -2.45) * travel
+	_stopwatch.draw_circle(pivot, 17, METAL_SHADE, true, -1, true)
+	_stopwatch.draw_circle(pivot, 12, METAL_LIGHT, true, -1, true)
+	_stopwatch.draw_line(pivot, grip, P.INK, 12, true)
+	_stopwatch.draw_line(pivot, grip, P.BRASS_BRIGHT, 8, true)
+	_stopwatch.draw_line(pivot - Vector2(1, 1), grip - Vector2(1, 1), METAL_LIGHT, 2, true)
+	_stopwatch.draw_circle(pivot, 4, METAL_SHADE, true, -1, true)
+	_stopwatch.draw_circle(grip, 11, P.INK, true, -1, true)
+	_stopwatch.draw_circle(grip, 8, OXIDE if open else END_GRAIN, true, -1, true)
+	_stopwatch.draw_arc(grip, 6, PI, PI * 1.8, 12, METAL_LIGHT, 1.6, true)
 
 
 func _draw_holders() -> void:
 	var pitch := _rack.size.x / MAX_HOLDERS
-	var height := minf(_rack.size.y - 10.0, 85.0)
-	var rack_top := (_rack.size.y - height) * 0.5
-	_rack.draw_rect(Rect2(0, rack_top, _rack.size.x, height), RECESS)
+	var height := minf(_rack.size.y - 8, 146)
+	var top := (_rack.size.y - height) * 0.5
+	_draw_wood(_rack, Rect2(0, top, _rack.size.x, height), WALNUT)
+	_rack.draw_rect(Rect2(4, top + 9, _rack.size.x - 8, height - 32), RECESS)
 	for i in MAX_HOLDERS:
 		var x := (i + 0.5) * pitch
-		var outline := P.BRASS_DARK
-		var fill := P.PAPER_DARK
-		var loaded := i == _holder and not _holder_spent
-		if i < _holder or (i == _holder and _holder_spent):
-			fill = Color.WHITE if _sim.plates[_first_plate + i].sunlit else Color(0.49, 0.31, 0.19)
-		elif loaded:
-			fill = P.BRASS_BRIGHT
-			outline = P.BRASS_BRIGHT
-		var face := Rect2(x - pitch * 0.37, rack_top + 7.0, pitch * 0.74, height - 14.0)
-		_rack.draw_rect(face, fill)
-		_rack.draw_rect(face, outline, false, 2.0 if loaded else 1.0)
-		_rack.draw_line(face.position + Vector2(4, 4), Vector2(face.end.x - 4, face.position.y + 4), Color(P.INK, 0.45))
-		_rack.draw_string(_rack_font, Vector2(face.position.x, face.get_center().y + 5), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 14, P.INK)
+		var spent := i < _holder or (i == _holder and _holder_spent)
+		var loaded := i == _holder and not spent
+		var inset := 25.0 if spent else (2.0 if loaded else 13.0)
+		var face := Rect2(x - pitch * 0.39, top + inset, pitch * 0.78, height - 14 - inset)
+		_draw_wood(_rack, face, END_GRAIN if spent else WALNUT.lightened(0.17))
+		_rack.draw_rect(face.grow(-5), METAL_LIGHT if loaded else P.INK_SOFT, false, 2)
+		var pull := Rect2(x - pitch * 0.24, face.position.y + 7, pitch * 0.48, 6)
+		_rack.draw_rect(pull, METAL if not spent else METAL_SHADE)
+		_rack.draw_line(pull.position, Vector2(pull.end.x, pull.position.y), METAL_LIGHT, 1)
+		var tag := Rect2(x - 13, face.get_center().y - 13, 26, 26)
+		var tag_color := METAL_LIGHT if loaded else METAL
+		if spent:
+			tag_color = P.PAPER if _sim.plates[_first_plate + i].sunlit else Color("#a78569")
+		_rack.draw_rect(tag, tag_color)
+		_rack.draw_rect(tag, P.INK_SOFT, false, 1)
+		_rack.draw_string(_engraving_font, Vector2(tag.position.x, tag.end.y - 6), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, 21, P.INK)
+	_draw_wood(_rack, Rect2(0, top + height - 26, _rack.size.x, 26), WALNUT)
