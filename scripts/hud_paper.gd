@@ -180,6 +180,8 @@ func _choices() -> void:
 		label.add_theme_color_override("font_outline_color", foreground)
 		label.add_theme_constant_override("outline_size", 1)
 	for button in ui._choice_buttons:
+		if button.theme_type_variation == &"TelegramChoice":
+			continue
 		if not button.focus_entered.is_connected(_choices):
 			button.focus_entered.connect(_choices)
 			button.focus_exited.connect(_choices)

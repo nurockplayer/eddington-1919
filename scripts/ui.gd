@@ -96,6 +96,7 @@ var log_text: RichTextLabel
 var log_scroll: ScrollContainer
 var log_title: Label
 var log_back: Button
+var _log_small_caps: FontVariation
 static var history: Array[String] = []
 var _log_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var ending_replay: Button
@@ -698,11 +699,15 @@ func _show_entry() -> void:
 		b.queue_free()
 	_choice_buttons.clear()
 	var choices: Array = e.get("choices", [])
+	var telegram_form: bool = e.get("key") in ["telegram", "reason"]
+	choice_box.add_theme_constant_override("separation", 0 if telegram_form else 6)
 	hint_label.text = L.t("［1–%d 或點擊］選擇") % choices.size() if choices.size() > 0 else L.t("［E／空白鍵／點擊］繼續")
 	for i in choices.size():
 		var b := _button("%d.  %s" % [i + 1, _paper_text(choices[i])])
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if telegram_form:
+			_style_telegram_choice(b)
 		b.pressed.connect(_choose.bind(i))
 		choice_box.add_child(b)
 		_choice_buttons.append(b)
@@ -711,6 +716,27 @@ func _show_entry() -> void:
 	_refresh_hints()
 	dialogue_entry.emit(str(e.get("s", "")))
 	_layout_dialogue_portrait.call_deferred()
+
+
+func _style_telegram_choice(button: Button) -> void:
+	button.theme_type_variation = &"TelegramChoice"
+	var line := StyleBoxFlat.new()
+	line.bg_color = MenuPrint.PAPER
+	line.border_color = MenuPrint.INK
+	line.border_width_bottom = 1
+	line.set_content_margin_all(10)
+	var box: StyleBoxFlat = line.duplicate()
+	box.set_border_width_all(2)
+	box.draw_center = false
+	button.add_theme_font_override("font", Fonts.paper_serif(font))
+	button.add_theme_stylebox_override("normal", line)
+	button.add_theme_stylebox_override("focus", box)
+	var marked: StyleBoxFlat = box.duplicate()
+	marked.draw_center = true
+	for state in ["hover", "pressed", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, marked)
+	for state in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(state, MenuPrint.INK)
 
 
 func _choose(i: int) -> void:
@@ -2557,28 +2583,57 @@ func _build_log(root: Control) -> void:
 	log_panel.offset_right = -150
 	log_panel.offset_top = 55
 	log_panel.offset_bottom = -55
-	log_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.04, 0.035, 0.03, 0.98), ACCENT))
+	log_panel.add_theme_stylebox_override("panel", _panel_style(MenuPrint.PAPER, MenuPrint.INK))
 	log_panel.visible = false
 	root.add_child(log_panel)
 	var v := VBoxContainer.new()
 	log_panel.add_child(v)
-	log_title = _label(L.t("對話紀錄　［%s 關閉］") % Prompts.key("toggle_log"), 28, ACCENT)
+	var serif := Fonts.paper_serif(font)
+	_log_small_caps = FontVariation.new()
+	_log_small_caps.base_font = serif
+	_log_small_caps.opentype_features = {"smcp": 1}
+	log_title = _label(L.t("對話紀錄　［%s 關閉］") % Prompts.key("toggle_log"), 28, MenuPrint.INK)
+	log_title.add_theme_font_override("font", serif)
 	v.add_child(log_title)
 	log_scroll = ScrollContainer.new()
 	log_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(log_scroll)
-	log_text = RichTextLabel.new()
-	log_text.bbcode_enabled = true
+	log_text = _rich(21)
 	log_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	log_text.fit_content = true
-	log_text.scroll_following = false
 	log_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	log_text.add_theme_color_override("default_color", PAPER)
+	log_text.add_theme_font_override("normal_font", serif)
+	for variant in ["bold_font", "italics_font", "bold_italics_font"]:
+		var emphasis: SystemFont = serif.duplicate()
+		emphasis.font_weight = 700 if "bold" in variant else 400
+		emphasis.font_italic = "italics" in variant
+		log_text.add_theme_font_override(variant, emphasis)
 	log_scroll.add_child(log_text)
 	log_back = _button(L.t("返回　%s") % Prompts.key("toggle_log"))
+	log_back.add_theme_font_override("font", serif)
+	log_back.size_flags_horizontal = Control.SIZE_SHRINK_END
 	log_back.pressed.connect(toggle_log)
 	v.add_child(log_back)
+
+
+func _fill_log() -> void:
+	log_text.clear()
+	var separator := L.t("%s：%s").split("%s")[1]
+	for i in history.size():
+		if i > 0:
+			log_text.newline()
+			log_text.newline()
+		var line := history[i]
+		var split := line.find(separator) if not line.begins_with(L.t("・")) else -1
+		if split > 0:
+			log_text.push_font(_log_small_caps)
+			log_text.add_text(line.left(split))
+			log_text.pop()
+			log_text.append_text(line.substr(split))
+		else:
+			log_text.push_italics()
+			log_text.append_text(line.trim_prefix(separator))
+			log_text.pop()
 
 
 func log_open() -> bool:
@@ -2593,7 +2648,7 @@ func toggle_log() -> void:
 		_log_focus = get_viewport().gui_get_focus_owner()
 		log_panel.find_children("*", "Button", true, false)[0].grab_focus()
 		_log_mouse_mode = Input.mouse_mode
-		log_text.text = "\n\n".join(history)
+		_fill_log()
 		_scroll_log_to_bottom()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
@@ -2886,7 +2941,7 @@ func set_overlay_paper(paper_color: Color, ink_color: Color) -> void:
 		return
 	_overlay_paper = paper_color
 	_overlay_ink = ink_color
-	for overlay in [pause_panel, help_panel, log_panel]:
+	for overlay in [pause_panel, help_panel]:
 		_print_menu(overlay, paper_color, ink_color)
 	if help_panel.visible:
 		_fill_help_table()
@@ -2909,7 +2964,7 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 		node.add_theme_stylebox_override("separator", rule)
 	if node is RichTextLabel:
 		node.add_theme_color_override("default_color", ink_color)
-		if node == pause_objectives or credits_panel.is_ancestor_of(node) or log_panel.is_ancestor_of(node):
+		if node == pause_objectives or credits_panel.is_ancestor_of(node):
 			node.add_theme_color_override("font_outline_color", ink_color)
 			node.add_theme_constant_override("outline_size", 1)
 		# Print existing BBCode colours in ink without altering any stored text.
