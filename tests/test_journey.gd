@@ -12,7 +12,7 @@ const London := preload("res://scripts/cambridge/content_london.gd")
 const Print := preload("res://scripts/cambridge/content_london_print.gd")
 const Sobral := preload("res://scripts/cambridge/content_sobral.gd")
 const Homeward := preload("res://scripts/cambridge/content_homeward.gd")
-const Report := preload("res://scripts/cambridge/report_sheet.gd")
+const PrintStyle := preload("res://scripts/styles/engraving.gd")
 const Settings := preload("res://scripts/settings.gd")
 
 const CAMBRIDGE := "res://scenes/cambridge.tscn"
@@ -108,8 +108,8 @@ func has_text(paper: Control, text: String) -> bool:
 
 func check_paper_focus(control: Button) -> void:
 	expect(control.has_focus(), "paper button has focus: " + control.text)
-	expect(control.get_theme_color("font_focus_color") == Report.INK,
-		"focused paper button uses ink: " + control.text)
+	expect(control.get_theme_color("font_focus_color") == PrintStyle.PAPER,
+		"focused paper button reverses the ink: " + control.text)
 
 
 func check_opening_plate(paper: Control, plate_file: String, onwards: String) -> void:
@@ -136,8 +136,11 @@ func check_opening_plate(paper: Control, plate_file: String, onwards: String) ->
 			await press(button(paper, onwards))
 	await frames(3)
 	sheet = paper.actions.get_parent().get_parent()
-	expect(sheet.get_global_rect().is_equal_approx(plate_page),
-		plate_file + " and the following text share the same page bounds")
+	var next_page := sheet.get_global_rect()
+	expect(is_equal_approx(next_page.size.x, plate_page.size.x) and next_page.size.y < plate_page.size.y,
+		plate_file + " keeps its width and gives way to a shorter text page")
+	expect(is_equal_approx(next_page.get_center().y, plate_page.get_center().y),
+		"the shorter page stays centered after " + plate_file)
 
 
 func check_paper_layout(paper: Control, state: String) -> void:

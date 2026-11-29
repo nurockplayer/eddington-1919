@@ -123,9 +123,9 @@ func _motion(seconds: float) -> float:
 	return 0.0 if Settings.reduced_motion else seconds
 
 
-func _show(id: String, heading := "") -> void:
+func _show(id: String, heading := "", full_height := false) -> void:
 	page_id = id
-	paper.begin(true)
+	paper.begin(true, false, full_height)
 	_scroll = paper.body.get_parent()
 	_layout = _scroll.get_parent()
 	paper.label(_layout, _text[id] if heading.is_empty() else heading, 32)
@@ -176,7 +176,7 @@ func _station() -> void:
 
 
 func _remember(speaker: String, ids: Array) -> void:
-	_show("S46")
+	_show("S46", "", true)
 	_picture("night", 245)
 	var lines: Array = []
 	var portrait := load(KIT_PRINT) as Texture2D if speaker == Cast.KIT else null
@@ -189,7 +189,7 @@ func _remember(speaker: String, ids: Array) -> void:
 
 
 func _rehearse(pair: Dictionary) -> void:
-	_show("S44")
+	_show("S44", "", true)
 	page_id = pair.label
 	_line(_layout, "S45", 18)
 	_layout.move_child(_layout.get_child(-1), 1)
@@ -371,7 +371,7 @@ func play_cables(ui: CanvasLayer, opens_sobral: bool) -> void:
 	for ids in [["I3-03", "I3-04"], ["I3-05", "I3-06"]]:
 		var cable: VBoxContainer = paper.column(telegrams)
 		paper.rule(cable)
-		_line(cable, ids[0], 19)
+		paper.label(cable, _text[ids[0]], 19, false, true)
 		if L.current() == "en":
 			_line(cable, ids[1], 28)
 		else:

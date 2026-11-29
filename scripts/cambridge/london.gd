@@ -78,7 +78,7 @@ func refresh_fonts() -> void:
 func _show_page() -> void:
 	var page: Dictionary = Content.PAGES[_step]
 	page_id = page.id
-	paper.begin(true)
+	paper.begin(true, false, page_id == "principal")
 	var scroll: ScrollContainer = paper.body.get_parent()
 	var layout: VBoxContainer = scroll.get_parent()
 	if page.has("chart"):

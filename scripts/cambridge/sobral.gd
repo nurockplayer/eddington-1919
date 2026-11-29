@@ -116,7 +116,7 @@ func _homeward() -> void:
 				if Homeward.EXCERPTS.has(id) and L.current() != "en":
 					paper.label(paper.body, Homeward.EXCERPTS[id], 22)
 				_lines(paper.body, [id])
-			paper.label(paper.body, section[1], 18)
+			paper.label(paper.body, section[1], 18, false, true)
 		await _next("I4-20" if index == Homeward.PAGES.size() - 1 else "next")
 
 

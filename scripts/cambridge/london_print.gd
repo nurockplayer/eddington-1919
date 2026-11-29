@@ -33,16 +33,11 @@ var _chart: Control
 
 
 func open() -> void:
-	resized.connect(queue_redraw)
 	begin_plate(preload("res://assets/journey/london-news-v2.png"), L.t("倫敦・1919 年 11 月 7 日"))
 	advance(_next)
 	await action
 	action.connect(_advance)
 	_show_page()
-
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("30271d"))
 
 
 func refresh_fonts() -> void:
@@ -67,16 +62,16 @@ func _show_page() -> void:
 	var layout: VBoxContainer = scroll.get_parent()
 	label(layout, _text[page[0]], 32)
 	layout.move_child(layout.get_child(-1), 0)
-	label(body, _text[page[1]], 19)
+	label(body, _text[page[1]], 19, false, true)
 	rule(body)
 	for id in lines:
 		label(body, _text[id], 30 if id in HEADLINES else 24)
 		if _readings.has(id):
-			label(body, _readings[id], 18)
+			label(body, _readings[id], 18, false, true)
 		if id == "I5-22":
 			_show_diagram()
 		if id == "I6-05":
-			label(body, L.t("Einstein Archives ALS 9-260"), 18)
+			label(body, L.t("Einstein Archives ALS 9-260"), 18, false, true)
 	advance(_text[page[3]] if page.size() == 4 else _next)
 
 

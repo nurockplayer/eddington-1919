@@ -50,7 +50,7 @@ func _show(id: String, label_id := "") -> void:
 	page_id = id
 	paper.begin(true)
 	if not label_id.is_empty():
-		_line(paper.body, label_id, 18)
+		paper.label(paper.body, _text[label_id], 18, false, true)
 	_line(paper.body, id, 36)
 
 
@@ -60,7 +60,7 @@ func _line(parent: Container, id: String, size := 23) -> void:
 
 func _archive(parent: Container, ids: Array) -> void:
 	paper.rule(parent)
-	paper.label(parent, L.t("檔案剪報・據史料編成"), 18)
+	paper.label(parent, L.t("檔案剪報・據史料編成"), 18, false, true)
 	for id in ids:
 		_line(parent, id)
 
@@ -68,7 +68,7 @@ func _archive(parent: Container, ids: Array) -> void:
 func _quote(parent: Container, id: String) -> void:
 	_line(parent, id)
 	if L.current() != "en":
-		paper.label(parent, Content.QUOTES[id], 19)
+		paper.label(parent, Content.QUOTES[id], 19, false, true)
 
 
 func _ink(parent: Container, subject: String, steps := 0, trace := false, height := 145) -> Control:
@@ -362,16 +362,16 @@ func _reveal_filing_controls(active: Button, first: Button, second: Button) -> v
 func _wait() -> void:
 	_show("M14")
 	_ink(paper.body, "hotel")
-	_line(paper.body, "M52", 18)
+	paper.label(paper.body, _text.M52, 18, false, true)
 	_line(paper.body, "M03", 18)
 	_line(paper.body, "M53")
 	_line(paper.body, "M54")
-	_line(paper.body, "M55", 18)
+	paper.label(paper.body, _text.M55, 18, false, true)
 	_quote(paper.body, "M56")
 	await _advance()
 	_show("M14")
 	_ink(paper.body, "hotel")
-	_line(paper.body, "M52", 18)
+	paper.label(paper.body, _text.M52, 18, false, true)
 	_line(paper.body, "M03", 18)
 	_line(paper.body, "M57")
 	await _advance()
@@ -382,16 +382,16 @@ func _wait() -> void:
 	await _advance()
 	_show("M60", "M03")
 	_ink(paper.body, "wait")
-	_line(paper.body, "M59", 18)
+	paper.label(paper.body, _text.M59, 18, false, true)
 	_line(paper.body, "M61")
 	await _advance()
 	_show("M60", "M03")
 	page_id = "M62"
 	_ink(paper.body, "wait")
-	_line(paper.body, "M59", 18)
+	paper.label(paper.body, _text.M59, 18, false, true)
 	_line(paper.body, "M61")
 	_line(paper.body, "M62")
-	_line(paper.body, "M55", 18)
+	paper.label(paper.body, _text.M55, 18, false, true)
 	_quote(paper.body, "M63")
 	await _advance("M64")
 

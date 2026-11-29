@@ -188,7 +188,7 @@ func _show_packet(extracts: Array, selected: String, filed_feedback: bool) -> La
 		paper.label(paper.body, _text.T60, 21, true)
 	# Keep the citation visible while the tray scrolls.
 	var layout: Container = paper.actions.get_parent()
-	paper.label(layout, _text[Content.EXTRACTS[selected].source], 18, true)
+	paper.label(layout, _text[Content.EXTRACTS[selected].source], 18, true, true)
 	var source: Label = layout.get_child(-1)
 	layout.move_child(source, paper.actions.get_index())
 	paper.actions.show()
