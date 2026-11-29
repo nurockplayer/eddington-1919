@@ -2825,3 +2825,23 @@ What I looked at: the 1080 candidate night-bench, night-entry and night-safeligh
 ![night bench](slice_principe/accept/681-0cc5899/night-bench.jpg)
 ![night entry](slice_principe/accept/681-0cc5899/night-entry.jpg)
 ![night safelight](slice_principe/accept/681-0cc5899/night-safelight.jpg)
+
+## #680 · Menus as book pages accepted as an improvement at 89dc6bb3 (2026-11-29 18:25 JST)
+
+What I looked at: the candidate frames 1080 en settings and pause at 1.0, controls at 1.2, and 720 ja pause at 1.2 against main. Every state clears 4.5:1 (the lowest is ja pause at 5.08:1). All 17 controls fit in four locales at 1.0 and 1.2.
+
+- **Technical regression:** none seen.
+- **The change:** accepted.
+  - All entries use one regular serif weight; the faux bold is gone.
+  - Focus is an ink bar spanning the page.
+  - The two columns end on the same row, with no orphan frame.
+  - Small-caps headings, ruled rows and engraved slider scales.
+  - Controls reads as a printed table.
+- **Readiness:** the menus are not yet a finished scene. Backlog:
+  1. At 720 ja 1.2 the working-notes panel is clipped at the bottom, and a stray scroll rule shows at its right edge. This is inherited, since main clips too.
+  2. The world name tag ("Eddington"/"エディントン") still shows through as a sans HUD label behind the pause page.
+
+![settings](slice_principe/accept/680-89dc6bb/1080-en-1.0-settings.jpg)
+![pause](slice_principe/accept/680-89dc6bb/1080-en-1.0-pause.jpg)
+![controls 1.2](slice_principe/accept/680-89dc6bb/1080-en-1.2-controls.jpg)
+![ja pause 720 1.2](slice_principe/accept/680-89dc6bb/720-ja-1.2-pause.jpg)
