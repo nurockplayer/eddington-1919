@@ -2953,3 +2953,18 @@ What I looked at: the 1080 candidate frames shelter-working, eddington-day, driv
 ![eddington day](slice_principe/accept/687-127452b/eddington-day.jpg)
 ![drive close](slice_principe/accept/687-127452b/drive-close.jpg)
 ![micrometer ja 1.2](slice_principe/accept/687-127452b/1920x1080-ja-1.2-micrometer.jpg)
+
+## #693 · Micrometer desk palette accepted as an improvement at 4e0562de (2026-11-29 22:40 JST)
+
+What I looked at: the 1080 candidate frames of the micrometer desk, en 1.0 and ja 1.2, with Record reading focused and a mark placed. All 20 text-state pairs are ≥6.42:1, and test_micrometer is 220/0.
+
+- **Technical regression:** none.
+- **The change:** accepted.
+  - The deflection chart is printed on the paper, with an ink frame and axes and the Einstein line in red ink. No blue box.
+  - The buttons are ink outlines and ink-filled bars, with no navy.
+  - The chosen mark is red ink.
+  - The desk reads as one printed page.
+- **Readiness:** not judged. Minor backlog: three buttons can be ink-filled at once (Loupe and Micrometer active, Record focused), so focus and toggled-on look the same. Focus could add an outer rule.
+
+![micrometer en](slice_principe/accept/693-4e0562d/1920x1080-en-1.0-micrometer.jpg)
+![micrometer ja 1.2](slice_principe/accept/693-4e0562d/1920x1080-ja-1.2-micrometer.jpg)
