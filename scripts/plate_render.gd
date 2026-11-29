@@ -1,5 +1,5 @@
 extends RefCounted
-## Draws a developed plate (as a positive print, for readability) from what the
+## Draws a developed glass negative from what the
 ## exposure actually recorded: field stars above the plate's limit, scattered
 ## cloud light as fog, and trailing from coelostat drift. ILLUSTRATIVE images,
 ## not reproductions of the (lost) Príncipe plates.
@@ -59,7 +59,7 @@ static func render(sim, plate) -> ImageTexture:
 			v += r.randf() * 0.035  # emulsion grain
 			buf[y * SIZE + x] = v
 	if not comparison and not blank:
-		# Eclipsed Sun: corona glow and the dark Moon.
+		# Exposure from the corona around the unexposed lunar disc.
 		var corona := 0.9 * (1.0 - 0.5 * fog)
 		if plate.sunlit:
 			corona = 2.5
@@ -84,8 +84,8 @@ static func render(sim, plate) -> ImageTexture:
 				_splat(buf, p + off, 1.6, bright / sqrt(steps) * (1.0 + 0.4 * minf(length, 3.0) / 3.0))
 	for y in SIZE:
 		for x in SIZE:
-			var v := clampf(buf[y * SIZE + x], 0.0, 1.0)
-			img.set_pixel(x, y, Color(v * 0.97, v * 0.95, v * 0.9))
+			var density := clampf(buf[y * SIZE + x], 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.81, 0.80, 0.76).lerp(Color(0.09, 0.085, 0.08), density))
 	return ImageTexture.create_from_image(img)
 
 

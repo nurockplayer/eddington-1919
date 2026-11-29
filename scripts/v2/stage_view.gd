@@ -76,8 +76,22 @@ func _ready() -> void:
 		})
 
 
-func set_stage_texture(path: String) -> void:
-	_bg_rect.texture = P.load_tex(path)
+func set_stage_texture(path: String, closeup := Rect2()) -> void:
+	var texture := P.load_tex(path)
+	var cropped := closeup.has_area()
+	if cropped:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = texture
+		atlas.region = closeup
+		texture = atlas
+		_cur_parallax = Vector2.ZERO
+		_bg_holder.position = Vector2.ZERO
+	_bg_rect.texture = texture
+	_bg_rect.stretch_mode = TextureRect.STRETCH_SCALE if cropped else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg_rect.offset_left = 0 if cropped else -24
+	_bg_rect.offset_top = 0 if cropped else -18
+	_bg_rect.offset_right = 0 if cropped else 24
+	_bg_rect.offset_bottom = 0 if cropped else 18
 
 
 func set_atmosphere(vignette: float, tint: Color, lamp_center := Vector2(0.5, 0.45), lamp_color := Color(1.0, 0.78, 0.42), lamp_intensity := 0.0, lamp_flicker := 0.0) -> void:
@@ -143,7 +157,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not Settings.reduced_motion:
 		var vp := get_viewport_rect().size
-		if vp.x > 0.0 and vp.y > 0.0:
+		if not _bg_rect.texture is AtlasTexture and vp.x > 0.0 and vp.y > 0.0:
 			var mp := get_viewport().get_mouse_position()
 			var norm := Vector2(mp.x / vp.x - 0.5, mp.y / vp.y - 0.5)
 			_target_parallax = -norm * Vector2(18.0, 12.0)
