@@ -57,6 +57,15 @@ func _run() -> void:
 	check(plates.size() == 1 and plates[0].texture != null and plates[0].is_visible_in_tree(), "title displays its totality plate")
 	check(plates.size() == 1 and plates[0].get_parent().get_parent() is AspectRatioContainer,
 		"the camp engraving uses the space left by the title copy")
+	var disclaimer_text := L.t(Credits.DISCLAIMER)
+	var colophon_copy: Array[Label] = [ui.title_note]
+	for label in ui.title_panel.find_children("*", "Label", true, false):
+		if label.text == disclaimer_text:
+			colophon_copy.append(label)
+	check(colophon_copy.size() == 2, "title shows both the historical note and the hint")
+	for label in colophon_copy:
+		check(label.get_theme_font_size("font_size") >= Settings.fs(23),
+			"title colophon text is large enough to read at 720p")
 	var settings := find_button(ui.title_panel, "設定")
 	check(settings != null, "title offers settings")
 	settings.grab_focus()

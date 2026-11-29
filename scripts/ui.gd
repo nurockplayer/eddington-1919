@@ -1847,13 +1847,13 @@ func _build_title(root: Control) -> void:
 	v.anchor_left = 0.05
 	v.anchor_right = 0.95
 	v.anchor_bottom = 1.0
-	v.offset_top = 22
-	v.offset_bottom = -50
-	v.add_theme_constant_override("separation", 8)
+	v.offset_top = 14
+	v.offset_bottom = -32
+	v.add_theme_constant_override("separation", 3)
 	title_panel.add_child(v)
 	var heading := VBoxContainer.new()
 	heading.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	heading.add_theme_constant_override("separation", 3)
+	heading.add_theme_constant_override("separation", -4)
 	v.add_child(heading)
 	var serif := Fonts.paper_serif(font)
 	var small_caps := FontVariation.new()
@@ -1893,14 +1893,24 @@ func _build_title(root: Control) -> void:
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mount.add_child(plate)
-	var epigraph := _label(L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").trim_prefix("[center]").trim_suffix("[/center]\n"), 20)
-	var disclaimer := _label(L.t(Credits.DISCLAIMER), 15)
-	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15)
+	var epigraph := _label(L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").trim_prefix("[center]").trim_suffix("[/center]\n"), 25)
+	epigraph.add_theme_constant_override("line_spacing", -15)
+	v.add_child(epigraph)
+	var colophon := VBoxContainer.new()
+	colophon.custom_minimum_size.x = 640
+	colophon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	colophon.add_theme_constant_override("separation", 5)
+	v.add_child(colophon)
+	var disclaimer := _label(L.t(Credits.DISCLAIMER), 23)
+	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 23)
 	for copy in [epigraph, disclaimer, title_note]:
 		copy.add_theme_font_override("font", serif)
 		copy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(copy)
+	for copy in [disclaimer, title_note]:
+		copy.add_theme_constant_override("line_spacing", -12)
+		copy.self_modulate.a = 0.74
+		colophon.add_child(copy)
 	# Steam Deck starts on the pad, so the first hints must already name its buttons.
 	Prompts.joypad = not Input.get_connected_joypads().is_empty()
 	_refresh_hints()
