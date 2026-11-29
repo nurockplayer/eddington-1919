@@ -16,7 +16,7 @@ reduced_motion=false
 fullscreen=false
 CFG
 
-command=("$HOME/.local/bin/python3" tools/windowed_capture.py
+command=(env EDD_LOCALE=en "$HOME/.local/bin/python3" tools/windowed_capture.py
   --settings "$scratch/en.cfg" --wall-seconds 150 --first-frame-seconds 25
   --engine-arg=--resolution --engine-arg="$size" --engine-arg=--language --engine-arg=en
   --expect 1:33-darkroom-measurement.png --expect 1:33b-darkroom-zoom.png

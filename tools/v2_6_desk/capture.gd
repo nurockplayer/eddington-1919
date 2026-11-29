@@ -46,6 +46,7 @@ func _run() -> void:
 	var game := preload("res://scenes/v2/game_root.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	assert(L.current() == "en", "Capture locale must match the English survey")
 	_receipt.store_line("Locale: %s · text scale: %s · reduced motion: %s · window: %s" % [
 		TranslationServer.get_locale(), GameSettings.text_scale, GameSettings.reduced_motion, _size])
 	_receipt.store_line("\n| Frame | State | Captured |\n| --- | --- | --- |")
