@@ -62,15 +62,18 @@ func _ready() -> void:
 	var epigraph := P.make_label("CAMBRIDGE 1917  —  PRÍNCIPE 1919", 15, P.BRASS_BRIGHT, false)
 	col.add_child(epigraph)
 
-	var title := P.make_label("雲層之後", 62, P.PAPER_SOFT, true)
+	var title := P.make_display_label("雲層之後", 68, P.PAPER_SOFT)
+	title.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.015, 0.65))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 3)
 	col.add_child(title)
 
-	var subtitle := P.make_label("EDDINGTON 1919", 24, P.BRASS_BRIGHT, true)
+	var subtitle := P.make_display_label("EDDINGTON 1919", 24, P.BRASS_BRIGHT)
 	col.add_child(subtitle)
 
 	col.add_child(P.make_divider(Color(P.BRASS.r, P.BRASS.g, P.BRASS.b, 0.55)))
 
-	var tagline := P.make_label("兩張對不上的星圖，一場戰火中的豪賭。\n在赤道的 302 秒黑暗裡，替世界量出星光是否彎曲。", 19, Color(0.94, 0.90, 0.82, 0.92), true)
+	var tagline := P.make_label("兩張對不上的星圖，一場戰火中的豪賭。\n在赤道的 302 秒黑暗裡，替世界量出星光是否彎曲。", 21, Color(0.94, 0.90, 0.82, 0.92), true)
 	col.add_child(tagline)
 
 	var spacer := Control.new()

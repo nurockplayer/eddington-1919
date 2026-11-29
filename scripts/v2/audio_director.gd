@@ -9,6 +9,7 @@ const Settings := preload("res://scripts/settings.gd")
 const MUSIC_DIR := "res://assets/music/"
 const SFX_DIR := "res://assets/sfx/"
 const GRAMOPHONE_PATH := "res://assets/audio/gramophone_home_fires_1915.ogg"
+const SAMPLE_RATE := 44100
 
 var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
@@ -223,13 +224,17 @@ func _fade_player(p: AudioStreamPlayer, target_db: float, fade_s: float) -> void
 # Crafted physical foley synthesis (warm, damped acoustic transients)
 
 func _build_foley_bank() -> void:
-	_foley_bank["ui_click"]     = _synth_wood_click(520.0, 0.045, 0.45)
-	_foley_bank["paper_flip"]   = _synth_paper(0.24, 0.55)
+	_foley_bank["dialogue_next"] = _synth_wood_click(245.0, 0.048, 0.55, 0.004, 82.0, 0.14)
+	_foley_bank["dialogue_tap"]  = _synth_wood_click(290.0, 0.028, 0.29, 0.004, 125.0)
+	_foley_bank["choice_select"] = _synth_choice_select()
+	_foley_bank["ui_hover"]     = _synth_wood_click(390.0, 0.024, 0.17, 0.004, 155.0)
+	_foley_bank["ui_click"]     = _synth_wood_click(285.0, 0.055, 0.48, 0.003, 84.0)
+	_foley_bank["paper_flip"]   = _synth_paper(0.22, 0.75)
 	_foley_bank["brass_tick"]   = _synth_brass_click(1450.0, 0.032, 0.48)
 	_foley_bank["shutter_open"] = _synth_shutter(true)
 	_foley_bank["shutter_close"] = _synth_shutter(false)
 	_foley_bank["plate_slide"]  = _synth_plate_slide()
-	_foley_bank["metronome"]    = _synth_wood_click(860.0, 0.055, 0.62)
+	_foley_bank["metronome"]    = _synth_wood_click(860.0, 0.055, 0.62, 0.004, 72.0)
 	_foley_bank["gear_slip"]    = _synth_gear_slip()
 	_foley_bank["slosh"]        = _synth_slosh()
 	_foley_bank["blink"]        = _synth_brass_click(980.0, 0.028, 0.42)
@@ -237,14 +242,18 @@ func _build_foley_bank() -> void:
 	_foley_bank["settle"]       = _synth_chime(440.0, 0.55)
 
 
-func _pack_wav(samples: PackedFloat32Array, rate: int = 22050, loop: bool = false) -> AudioStreamWAV:
+func _pack_wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
+	if not loop:
+		var end := samples.size() - 1
+		for i in range(end - int(0.008 * SAMPLE_RATE), end + 1):
+			samples[i] *= _attack(float(end - i) / SAMPLE_RATE, 0.008)
 	var data := PackedByteArray()
 	data.resize(samples.size() * 2)
 	for i in samples.size():
 		data.encode_s16(i * 2, clampi(int(samples[i] * 32000.0), -32767, 32767))
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
+	wav.mix_rate = SAMPLE_RATE
 	wav.stereo = false
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
 	wav.loop_end = samples.size()
@@ -252,138 +261,147 @@ func _pack_wav(samples: PackedFloat32Array, rate: int = 22050, loop: bool = fals
 	return wav
 
 
-func _synth_wood_click(freq: float, dur: float, gain: float) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(dur * rate)
+func _attack(t: float, dur: float) -> float:
+	var ramp := sin(PI * 0.5 * clampf(t / dur, 0.0, 1.0))
+	return ramp * ramp
+
+
+func _lowpass_noise(n: int, cutoff: float) -> PackedFloat32Array:
+	# Two-pole Butterworth lowpass, with cutoff at the -3 dB point.
+	var angle := TAU * cutoff / SAMPLE_RATE
+	var c := cos(angle)
+	var alpha := sin(angle) / sqrt(2.0)
+	var b := (1.0 - c) / (2.0 * (1.0 + alpha))
+	var a1 := -2.0 * c / (1.0 + alpha)
+	var a2 := (1.0 - alpha) / (1.0 + alpha)
+	var z1 := 0.0
+	var z2 := 0.0
+	var samples := PackedFloat32Array()
+	samples.resize(n)
+	for i in n:
+		var x := _rng.randf_range(-1.0, 1.0)
+		var y := b * x + z1
+		z1 = 2.0 * b * x - a1 * y + z2
+		z2 = b * x - a2 * y
+		samples[i] = y
+	return samples
+
+
+func _synth_wood_click(freq: float, dur: float, gain: float, attack: float, decay: float, thud_gain: float = 0.0) -> AudioStreamWAV:
+	var n := int(dur * SAMPLE_RATE)
 	var s := PackedFloat32Array()
 	s.resize(n)
-	var lp := 0.0
 	for i in n:
-		var t := float(i) / rate
-		var env := exp(-t * 72.0)
-		var wn := _rng.randf_range(-1.0, 1.0)
-		lp += 0.35 * (wn - lp)
-		s[i] = gain * env * (0.68 * sin(TAU * freq * t) + 0.32 * sin(TAU * freq * 1.48 * t) + 0.25 * lp)
-	return _pack_wav(s, rate)
+		var t := float(i) / SAMPLE_RATE
+		var body := 0.76 * sin(TAU * freq * t) * exp(-t * decay)
+		var harmonic := 0.16 * sin(TAU * 2.0 * freq * t) * exp(-t * decay * 1.6)
+		var thud := thud_gain * sin(TAU * 140.0 * t) * exp(-t * 135.0)
+		s[i] = gain * _attack(t, attack) * (body + harmonic + thud)
+	return _pack_wav(s)
+
+
+func _synth_choice_select() -> AudioStreamWAV:
+	var n := int(0.095 * SAMPLE_RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / SAMPLE_RATE
+		var fifth_t := maxf(t - 0.018, 0.0)
+		var root_tone := sin(TAU * 329.6 * t) + 0.12 * sin(TAU * 659.2 * t) * exp(-t * 75.0)
+		var fifth_tone := sin(TAU * 493.9 * fifth_t) + 0.08 * sin(TAU * 987.8 * fifth_t) * exp(-fifth_t * 90.0)
+		s[i] = 0.43 * _attack(t, 0.005) * exp(-t * 54.0) * root_tone
+		s[i] += 0.30 * _attack(fifth_t, 0.005) * exp(-fifth_t * 62.0) * fifth_tone
+	return _pack_wav(s)
 
 
 func _synth_brass_click(freq: float, dur: float, gain: float) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(dur * rate)
+	var n := int(dur * SAMPLE_RATE)
 	var s := PackedFloat32Array()
 	s.resize(n)
 	for i in n:
-		var t := float(i) / rate
-		var env := exp(-t * 110.0)
-		s[i] = gain * env * (0.55 * sin(TAU * freq * t) + 0.35 * sin(TAU * freq * 2.13 * t) + 0.15 * sin(TAU * freq * 3.7 * t))
-	return _pack_wav(s, rate)
+		var t := float(i) / SAMPLE_RATE
+		var env := _attack(t, 0.004) * exp(-t * 110.0)
+		s[i] = gain * env * (0.72 * sin(TAU * freq * t) + 0.24 * sin(TAU * freq * 1.62 * t))
+	return _pack_wav(s)
 
 
 func _synth_paper(dur: float, gain: float) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(dur * rate)
-	var s := PackedFloat32Array()
-	s.resize(n)
-	var prev := 0.0
-	var lp := 0.0
+	var n := int(dur * SAMPLE_RATE)
+	var s := _lowpass_noise(n, 1100.0)
 	for i in n:
 		var u := float(i) / n
-		var env := sin(PI * u) * (0.55 + 0.45 * sin(PI * clampf(u * 2.4, 0.0, 1.0)))
-		var wn := _rng.randf_range(-1.0, 1.0)
-		# Band-pass paper rustle.
-		var hp := wn - prev * 0.82
-		prev = wn
-		lp += 0.28 * (hp - lp)
-		s[i] = gain * env * lp
-	return _pack_wav(s, rate)
+		var bell := sin(PI * u)
+		s[i] *= gain * bell * bell
+	return _pack_wav(s)
 
 
 func _synth_shutter(opening: bool) -> AudioStreamWAV:
-	var rate := 22050
 	var dur := 0.14
-	var n := int(dur * rate)
-	var s := PackedFloat32Array()
-	s.resize(n)
+	var n := int(dur * SAMPLE_RATE)
+	var s := _lowpass_noise(n, 900.0)
 	var f0 := 340.0 if opening else 250.0
 	var f1 := 1120.0 if opening else 780.0
-	var lp := 0.0
 	for i in n:
-		var t := float(i) / rate
+		var t := float(i) / SAMPLE_RATE
 		var thump := exp(-t * 48.0) * sin(TAU * f0 * t)
 		var latch_t := maxf(t - 0.022, 0.0)
-		var latch := (1.0 if t >= 0.022 else 0.0) * exp(-latch_t * 95.0) * sin(TAU * f1 * latch_t)
-		var wn := _rng.randf_range(-1.0, 1.0)
-		lp += 0.22 * (wn - lp)
-		s[i] = 0.62 * (0.55 * thump + 0.45 * latch + 0.18 * lp * exp(-t * 36.0))
-	return _pack_wav(s, rate)
+		var latch := _attack(latch_t, 0.004) * exp(-latch_t * 95.0) * sin(TAU * f1 * latch_t)
+		var body := 0.55 * thump + 0.18 * s[i] * exp(-t * 36.0)
+		s[i] = 0.62 * (_attack(t, 0.004) * body + 0.45 * latch)
+	return _pack_wav(s)
 
 
 func _synth_plate_slide() -> AudioStreamWAV:
-	var rate := 22050
 	var dur := 0.42
-	var n := int(dur * rate)
-	var s := PackedFloat32Array()
-	s.resize(n)
-	var lp := 0.0
+	var n := int(dur * SAMPLE_RATE)
+	var s := _lowpass_noise(n, 650.0)
 	for i in n:
-		var t := float(i) / rate
+		var t := float(i) / SAMPLE_RATE
 		var u := t / dur
-		var wn := _rng.randf_range(-1.0, 1.0)
-		lp += 0.14 * (wn - lp)
-		var slide := sin(PI * clampf(u / 0.72, 0.0, 1.0)) * lp * 0.52
+		var slide := sin(PI * clampf(u / 0.72, 0.0, 1.0))
 		var clack_t := maxf(t - 0.30, 0.0)
-		var clack := (1.0 if t >= 0.30 else 0.0) * exp(-clack_t * 68.0) * (0.65 * sin(TAU * 420.0 * clack_t) + 0.35 * sin(TAU * 910.0 * clack_t))
-		s[i] = clampf(slide + 0.58 * clack, -0.9, 0.9)
-	return _pack_wav(s, rate)
+		var clack := _attack(clack_t, 0.004) * exp(-clack_t * 68.0) * (0.65 * sin(TAU * 420.0 * clack_t) + 0.35 * sin(TAU * 910.0 * clack_t))
+		s[i] = 0.52 * slide * slide * s[i] + 0.58 * clack
+	return _pack_wav(s)
 
 
 func _synth_gear_slip() -> AudioStreamWAV:
-	var rate := 22050
 	var dur := 0.32
-	var n := int(dur * rate)
+	var n := int(dur * SAMPLE_RATE)
 	var s := PackedFloat32Array()
 	s.resize(n)
 	for i in n:
-		var t := float(i) / rate
+		var t := float(i) / SAMPLE_RATE
 		var pulse := pow(maxf(sin(TAU * 18.0 * t), 0.0), 4.0)
 		var env := exp(-t * 7.5)
 		s[i] = 0.48 * env * pulse * (0.7 * sin(TAU * 620.0 * t) + 0.3 * sin(TAU * 1290.0 * t))
-	return _pack_wav(s, rate)
+	return _pack_wav(s)
 
 
 func _synth_slosh() -> AudioStreamWAV:
-	var rate := 22050
 	var dur := 0.35
-	var n := int(dur * rate)
-	var s := PackedFloat32Array()
-	s.resize(n)
-	var lp1 := 0.0
-	var lp2 := 0.0
+	var n := int(dur * SAMPLE_RATE)
+	var s := _lowpass_noise(n, 260.0)
 	for i in n:
 		var u := float(i) / n
 		var env := sin(PI * u)
-		var wn := _rng.randf_range(-1.0, 1.0)
-		lp1 += 0.07 * (wn - lp1)
-		lp2 += 0.16 * (lp1 - lp2)
-		s[i] = 0.55 * env * lp2
-	return _pack_wav(s, rate)
+		s[i] *= 0.55 * env * env
+	return _pack_wav(s)
 
 
 func _synth_chime(freq: float, dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(dur * rate)
+	var n := int(dur * SAMPLE_RATE)
 	var s := PackedFloat32Array()
 	s.resize(n)
 	for i in n:
-		var t := float(i) / rate
-		var atk := minf(t / 0.025, 1.0)
+		var t := float(i) / SAMPLE_RATE
+		var atk := _attack(t, 0.025)
 		var env := atk * exp(-t * (3.2 / dur))
 		s[i] = 0.35 * env * (0.7 * sin(TAU * freq * t) + 0.25 * sin(TAU * freq * 2.0 * t) + 0.08 * sin(TAU * freq * 3.0 * t))
-	return _pack_wav(s, rate)
+	return _pack_wav(s)
 
 
 func _synth_morse(pattern: String) -> AudioStreamWAV:
-	var rate := 22050
 	var unit := 0.065
 	var total := 0.1
 	for ch in pattern:
@@ -391,7 +409,7 @@ func _synth_morse(pattern: String) -> AudioStreamWAV:
 			".": total += unit * 2.0
 			"-": total += unit * 4.0
 			" ": total += unit * 2.5
-	var n := int(total * rate)
+	var n := int(total * SAMPLE_RATE)
 	var s := PackedFloat32Array()
 	s.resize(n)
 	var cursor := 0.04
@@ -404,20 +422,19 @@ func _synth_morse(pattern: String) -> AudioStreamWAV:
 		elif ch == " ":
 			cursor += unit * 2.2
 			continue
-		var i0 := int(cursor * rate)
-		var i1 := mini(int((cursor + dur) * rate), n)
+		var i0 := int(cursor * SAMPLE_RATE)
+		var i1 := mini(int((cursor + dur) * SAMPLE_RATE), n)
 		for i in range(i0, i1):
-			var lt := float(i - i0) / rate
-			var env := minf(lt / 0.008, 1.0) * minf((dur - lt) / 0.008, 1.0)
-			s[i] = 0.42 * clampf(env, 0.0, 1.0) * sin(TAU * 760.0 * lt)
+			var lt := float(i - i0) / SAMPLE_RATE
+			var env := _attack(lt, 0.008) * _attack(dur - lt, 0.008)
+			s[i] = 0.42 * env * sin(TAU * 760.0 * lt)
 		cursor += dur + unit * 0.9
-	return _pack_wav(s, rate)
+	return _pack_wav(s)
 
 
 func _synth_rain_loop() -> AudioStreamWAV:
-	var rate := 22050
 	var dur := 4.0
-	var n := int(dur * rate)
+	var n := int(dur * SAMPLE_RATE)
 	var s := PackedFloat32Array()
 	s.resize(n)
 	var lp := 0.0
@@ -426,15 +443,15 @@ func _synth_rain_loop() -> AudioStreamWAV:
 		var wn := _rng.randf_range(-1.0, 1.0)
 		var hp := wn - hp_prev * 0.65
 		hp_prev = wn
-		lp += 0.16 * (hp - lp)
+		lp += 0.0835 * (hp - lp)
 		# Soft raindrop taps scattered through the bed.
 		var drop := 0.0
-		if _rng.randf() < 0.0018:
+		if _rng.randf() < 0.0009:
 			drop = _rng.randf_range(0.08, 0.22)
 		s[i] = clampf(lp * 0.42 + drop, -0.6, 0.6)
 	# Crossfade loop seam cleanly.
-	var seam := int(0.15 * rate)
+	var seam := int(0.15 * SAMPLE_RATE)
 	for i in seam:
 		var k := float(i) / seam
 		s[i] = lerpf(s[n - seam + i], s[i], k)
-	return _pack_wav(s, rate, true)
+	return _pack_wav(s, true)
