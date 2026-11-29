@@ -2933,3 +2933,23 @@ What I looked at: the 1080 candidate frames camp-wide and eddington-day. Paired 
 
 ![camp wide](slice_principe/accept/688-74dc0c2/camp-wide.jpg)
 ![eddington day](slice_principe/accept/688-74dc0c2/eddington-day.jpg)
+
+## #687 · F5b instrument materials accepted as an improvement at 127452b2 (2026-11-29 22:02 JST)
+
+What I looked at: the 1080 candidate frames shelter-working, eddington-day, drive-close, and the micrometer in en 1.0 and ja 1.2. Paired over 10 pairs, shelter-working is −0.008 ms. The Row 9 frame is pixel-identical. All four micrometer layouts pass, and test_micrometer is 215/0.
+
+- **Technical regression:** none.
+- **The change:** accepted.
+  - The barrel is dark lacquer, with no saturated orange.
+  - The bands, mirror cell and drive fittings are aged brass with patina, with no chrome edges.
+  - The dark slide is ebonised and ruled, with a brass frame.
+  - The micrometer's "Night positions" caption sits above the plate, clear of the numerals, and the scale is ink-white.
+- **Readiness:** not judged. Backlog:
+  1. The figures are toned, not engraved. Next, carry #685's figure ruling to Príncipe.
+  2. The micrometer chart panel is a pale blue-grey box, and its focus buttons are navy fills. Bring both into the paper and ink palette.
+  3. The chosen-mark crosshair is still orange (allowed, but it could be red ink).
+
+![shelter working](slice_principe/accept/687-127452b/shelter-working.jpg)
+![eddington day](slice_principe/accept/687-127452b/eddington-day.jpg)
+![drive close](slice_principe/accept/687-127452b/drive-close.jpg)
+![micrometer ja 1.2](slice_principe/accept/687-127452b/1920x1080-ja-1.2-micrometer.jpg)
