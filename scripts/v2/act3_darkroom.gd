@@ -607,10 +607,10 @@ func _show_epilogue() -> void:
 	_backdrop.set_atmosphere(0.28, Color(0.95, 0.88, 0.72, 0.08))
 	_audio.set_mood("epilogue")
 
-	var news := _press_folio(0.0, 0.40, 24, -8)
-	news.add_child(P.make_label("倫敦 1919 年 11 月・世界聽見了什麼", 19, P.BRASS_DARK))
+	var news := _press_folio(0.0, 0.50, 18, -6)
+	news.add_child(P.make_label("倫敦 1919 年 11 月・世界聽見了什麼", 16, P.BRASS_DARK))
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label("光線在太陽旁彎曲——倫敦皇家學會聯席會議宣告廣義相對論勝出", 26))
+	news.add_child(P.make_label("光線在太陽旁彎曲——倫敦皇家學會聯席會議宣告廣義相對論勝出", 20))
 	var historical := HBoxContainer.new()
 	historical.add_theme_constant_override("separation", 12)
 	news.add_child(historical)
@@ -627,13 +627,13 @@ func _show_epilogue() -> void:
 	news.add_child(P.make_label("你的普林西比實測　" + _combined_text(), 18))
 	news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
 
-	var ledger := _press_folio(0.66, 1.0, 8, -24)
-	ledger.add_child(P.make_label("1917 的帳本與 Kit 的留頁", 21, P.BRASS_DARK))
+	var ledger := _press_folio(0.50, 1.0, 8, -18)
+	ledger.add_child(P.make_label("1917 的帳本與 Kit 的留頁", 18, P.BRASS_DARK))
 	ledger.add_child(P.make_divider())
 	var prediction: String = BET_NAMES[_bet] if _bet >= 0 else "留白未押"
-	ledger.add_child(P.make_label("1917 年的預測　%s\n1919 年的電文　%s" % [prediction, Judgment.TELEGRAM_GLOSS[_telegram.id]], 18))
+	ledger.add_child(P.make_label("1917 年的預測　%s\n1919 年的電文　%s" % [prediction, Judgment.TELEGRAM_GLOSS[_telegram.id]], 16))
 	ledger.add_child(P.make_divider())
-	ledger.add_child(P.make_label("Kit：「椅子還留在窗邊。等你坐下，我們再慢慢看那兩張底片。」", 20))
+	ledger.add_child(P.make_label("Kit：「椅子還留在窗邊。等你坐下，我們再慢慢看那兩張底片。」", 17))
 
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
