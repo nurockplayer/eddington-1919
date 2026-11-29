@@ -63,20 +63,19 @@ static func build_person(w, display_name: String, pos: Vector3, id: String, asse
 			mesh.hide()
 		for i in mesh.mesh.get_surface_count():
 			var material := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			var print_material := material.duplicate() as StandardMaterial3D
 			var suit := mesh.name.ends_with("_suit")
-			if suit or material.resource_name in ["E1919_wool_waistcoat", "E1919_wool_pullover"]:
-				var cloth := material.duplicate() as StandardMaterial3D
-				if material.resource_name == "E1919_wool_slate":
-					cloth.albedo_color = Color("625b50")
-				# The study plate reads the plain and folded cloth from its existing prepass.
-				cloth.roughness = 0.22
-				if suit:
-					cloth.roughness = 1.0
-					cloth.roughness_texture = ARMATURE_FOLDS[asset]
-					cloth.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-					cloth.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				cloth.metallic_specular = 0.0
-				mesh.set_surface_override_material(i, cloth)
+			if material.resource_name == "E1919_wool_slate":
+				print_material.albedo_color = Color("625b50")
+			# Reserve separate prepass values for skin, other figure surfaces and suit cuts.
+			print_material.roughness = 0.44 if material.resource_name == "E1919_skin" else 0.48
+			if suit:
+				print_material.roughness = 1.0
+				print_material.roughness_texture = ARMATURE_FOLDS[asset]
+				print_material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				print_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			print_material.metallic_specular = 0.0
+			mesh.set_surface_override_material(i, print_material)
 	# No look-at modifier may rotate the face independently of its spectacles
 	# or the authored head pose; breathing moves the spine and head together.
 	_add_name_tag(body, display_name, w)

@@ -39,6 +39,7 @@ const NIGHT_AMBIENT := 0.14
 const WINDOW_FILL := 0.38
 const WINDOW_BOUNCE := 0.24
 const LAMP_REACH := 2.0
+const LAMP_SHADOW_REACH := 5.0
 const FIRE_POOL := Vector3(3.76, 0.28, 1.35)
 const GAS_BRACKET := Vector3(-0.54, 2.04, 5.75)
 const PENDULUM_ROD := 0.55
@@ -95,7 +96,7 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 	world.book_style = style
 	style.add_quad(root, STUDY_PRINT, {
 		"paper": Engraving.PAPER, "ink_col": Engraving.INK,
-		"blue_paper": Engraving.PAGES.tot_paper, "shadow_paper": Color("786655"),
+		"blue_paper": Color("687787"), "shadow_paper": Color("786655"),
 		"lamp_paper": Color("ffe2b0"), "fire_ink": Color("563023"),
 		"lamp_pos": world.lamp.position, "lamp_reach": LAMP_REACH,
 		"fire_pool": FIRE_POOL, "gas_bracket": GAS_BRACKET,
@@ -184,17 +185,18 @@ static func _window_rain() -> MultiMeshInstance3D:
 	rain_mm.transform_format = MultiMesh.TRANSFORM_3D
 	rain_mm.use_custom_data = true
 	var rain_mesh := BoxMesh.new()
-	rain_mesh.size = Vector3(0.012, 0.16, 0.006)
+	rain_mesh.size = Vector3(0.012, 0.28, 0.006)
 	rain_mm.mesh = rain_mesh
 	rain_mm.instance_count = 36
+	var slant := Basis(Vector3.BACK, -0.29)
 	var spots: Array[Vector3] = []
 	var rates: Array[float] = []
 	for i in rain_mm.instance_count:
 		var x := -0.02 + float(i % 9) * 0.235
-		var y := 1.25 + RAIN_RUN + float((i * 7) % 17) * 0.098 * (1.66 - RAIN_RUN) / 1.66
+		var y := 1.32 + RAIN_RUN + float((i * 7) % 17) * 0.093 * (1.66 - RAIN_RUN) / 1.66
 		spots.append(Vector3(x, y, -2.79))
 		rates.append(rng.randf_range(0.12, 0.3))
-		rain_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, spots[i]))
+		rain_mm.set_instance_transform(i, Transform3D(slant, spots[i]))
 		rain_mm.set_instance_custom_data(i, Color(rng.randf(), rates[i], 0.0, 0.0))
 	var rain_streaks := MultiMeshInstance3D.new()
 	rain_streaks.name = "RainStreaks"
@@ -209,7 +211,7 @@ static func _window_rain() -> MultiMeshInstance3D:
 	rain_streaks.material_override = rain_mat
 	rain_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The shader moves the streaks down to RAIN_RUN below their rest points.
-	rain_streaks.custom_aabb = AABB(Vector3(-0.1, 1.1, -2.85), Vector3(2.15, 1.85, 0.12))
+	rain_streaks.custom_aabb = AABB(Vector3(-0.25, 1.10, -2.85), Vector3(2.35, 1.95, 0.12))
 	return rain_streaks
 
 
@@ -360,13 +362,13 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 		w.box(Vector3(3.9, 0.075, 0.11), Vector3(0.55, y, -2.77), wood, null, false)
 	w.box(Vector3(4.0, 0.08, 0.28), Vector3(0.55, 1.025, -2.66), wood, null, false)
 	if departure:
-		# A distant gas lamp, placed in the pane visible beside Kit on arrival.
+		# An ink ring and a paper reserve print the distant street lamp.
 		var halo := Gradient.new()
-		halo.offsets = PackedFloat32Array([0.0, 0.045, 0.13, 0.40, 1.0])
+		halo.offsets = PackedFloat32Array([0.0, 0.12, 0.18, 0.32, 0.39, 0.50, 1.0])
 		halo.colors = PackedColorArray([
-			Color(1.0, 0.94, 0.73, 1.0), Color(1.0, 0.85, 0.51, 0.95),
-			Color(1.0, 0.67, 0.30, 0.55), Color(1.0, 0.55, 0.22, 0.12),
-			Color(1.0, 0.48, 0.18, 0.0),
+			Color("b4b5ac"), Color("a8aba6"), Color(Engraving.INK, 0.87),
+			Color(Engraving.INK, 0.74), Color(Engraving.INK, 0.12),
+			Color(Engraving.INK, 0.32), Color(Engraving.INK, 0.0),
 		])
 		var halo_texture := GradientTexture2D.new()
 		halo_texture.width = 128
@@ -382,7 +384,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 		var lamp_point := MeshInstance3D.new()
 		lamp_point.name = "DepartureStreetLampPoint"
 		var quad := QuadMesh.new()
-		quad.size = Vector2(0.48, 0.48)
+		quad.size = Vector2(0.24, 0.24)
 		lamp_point.mesh = quad
 		lamp_point.material_override = halo_material
 		lamp_point.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -498,7 +500,8 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	lamp.position = Vector3(0.25, 1.14, -0.19) + lamp_shift
 	lamp.light_color = Color(1.0, 0.76, 0.49)
 	lamp.light_energy = LAMP_ENERGY
-	lamp.omni_range = LAMP_REACH
+	# The paper key stays local. Raking light still reaches the wall behind the figures.
+	lamp.omni_range = LAMP_SHADOW_REACH
 	lamp.omni_attenuation = 1.35
 	lamp.light_specular = 0.0
 	lamp.shadow_enabled = true

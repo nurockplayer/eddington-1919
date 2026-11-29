@@ -268,7 +268,8 @@ func _run() -> void:
 		var cloth := suit.get_surface_override_material(0) as StandardMaterial3D
 		check(cloth != null and cloth.roughness_texture != null, chapter + " binds the suit fold mask")
 		var reach: Variant = quad.material_override.get_shader_parameter("lamp_reach")
-		check(reach == 2.0 and room.world.lamp.omni_range == 2.0, chapter + " keys the desk at two metres")
+		check(reach == 2.0 and room.world.lamp.omni_range == 5.0 and room.world.lamp.get_meta("standard_shadow"),
+			chapter + " keys the desk at two metres")
 		check(room.get_node_or_null("CorridorGasLight") is OmniLight3D, chapter + " lights the corridor gas bracket")
 		room.free()
 
