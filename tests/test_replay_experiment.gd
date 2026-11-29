@@ -197,13 +197,18 @@ func ending_objects(game) -> void:
 	check(not ui.ending_text.text.contains("[center]"), "workbook and comparison are left aligned")
 	var candidates: Array = game.sim.included_usable() if game.sim.measured else []
 	candidates.sort_custom(func(a, b): return a.stars > b.stars or (a.stars == b.stars and a.number < b.number))
-	if candidates.is_empty():
-		check(ui.ending_plate.texture != null and ui.ending_plate.texture == game.comparison_tex
-			and ui.ending_plate_caption.text == "牛津比對底片", "unmeasured ending shows cached Oxford plate and caption")
+	if game.sim.plates.is_empty():
+		check(ui.ending_plate.texture == game.comparison_tex
+			and ui.ending_plate_caption.text == "牛津比對底片", "no exposure shows the Oxford comparison plate")
 	else:
-		var index: int = game.sim.plates.find(candidates[0])
+		if candidates.is_empty():
+			candidates = game.sim.plates.duplicate()
+			candidates.sort_custom(func(a, b): return a.stars > b.stars or (a.stars == b.stars and a.number < b.number))
+		var plate: Dictionary = candidates[0]
+		var index: int = game.sim.plates.find(plate)
 		check(ui.ending_plate.texture != null and ui.ending_plate.texture == game.plate_textures[index]
-			and ui.ending_plate_caption.text == "第 %d 號底片" % candidates[0].number, "best measured plate uses viewer texture, most stars then lowest number")
+			and ui.ending_plate_caption.text == "第 %d 號底片　曝光 %.1f 秒（全食第 %d 秒開始）" % [plate.number, plate.duration, int(plate.start)],
+			"ending mounts the run’s own developed plate and exposure, even without usable stars")
 	var old_size := root.size
 	var old_canvas := root.content_scale_size
 	var old_scale := Settings.text_scale
@@ -230,21 +235,14 @@ func ending_objects(game) -> void:
 				if objects[i] is Button:
 					objects[i].grab_focus()
 					check(root.gui_get_focus_owner() == objects[i], "ending button accepts focus: %d %s" % [i, context])
-			check(ui.ending_scroll.get_global_rect().encloses(ui.ending_slip.get_global_rect())
-				and ui.ending_scroll.get_global_rect().encloses(ui.ending_plate_card.get_global_rect()), "slip and card clear scroll clipping: " + context)
+			var scroll_rect: Rect2 = ui.ending_scroll.get_global_rect()
+			var mount_rect: Rect2 = ui.ending_plate_card.get_global_rect()
+			check(scroll_rect.encloses(ui.ending_slip.get_global_rect()), "telegram clears scroll clipping: " + context)
+			check(mount_rect.end.x <= scroll_rect.position.x and mount_rect.size.y >= scroll_rect.size.y * 0.85,
+				"the plate fills the height beside the text column: " + context)
 			check(ui.ending_telegram.get_content_height() <= ui.ending_telegram.size.y + 1, "telegram text fits paper: " + context)
-			check(ui.ending_objects.vertical == (canvas.x == 1280), "plate is left on wide canvas and above on narrow canvas: " + context)
-			if canvas == Vector2i(1600, 900) and is_equal_approx(scale, 1.0) and not ui.ending_text.text.contains(HEADING):
-				var content_rect := (ui.ending_center.get_child(0) as Control).get_global_rect()
-				var button_top: float = ui.ending_replay.get_parent().get_global_rect().position.y
-				var expected_center: float = (ui.ending_panel.get_global_rect().position.y + button_top) / 2.0
-				var actual_center: float = content_rect.position.y + content_rect.size.y / 2.0
-				check(ui.ending_scroll.get_v_scroll_bar().max_value <= ui.ending_scroll.size.y,
-					"first ending content fits without scrolling: " + context)
-				check(absf(actual_center - expected_center) <= 40.0, "short ending content is vertically centred: " + context)
-				check(content_rect.end.y <= button_top, "centred ending content clears buttons: " + context)
 			if canvas == Vector2i(1280, 720) and is_equal_approx(scale, 1.2) and ui.ending_text.text.contains(HEADING):
-				var content_top: float = (ui.ending_center.get_child(0) as Control).get_global_rect().position.y
+				var content_top: float = (ui.ending_scroll.get_child(0) as Control).get_global_rect().position.y
 				check(absf(content_top - ui.ending_scroll.get_global_rect().position.y) <= 2.0,
 					"tall comparison content starts at the scroll top: " + context)
 				check(ui.ending_scroll.get_v_scroll_bar().max_value > ui.ending_scroll.size.y,

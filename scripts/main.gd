@@ -2224,6 +2224,12 @@ func _ending_plate() -> Array:
 			var p: Dictionary = sim.plates[i]
 			if p.included and p.usable and (best < 0 or p.stars > sim.plates[best].stars or (p.stars == sim.plates[best].stars and p.number < sim.plates[best].number)):
 				best = i
+	# A failed exposure still belongs to this run. Use its strongest
+	# recorded field when no measured plate qualified for the verdict.
+	if best < 0:
+		for i in sim.plates.size():
+			if best < 0 or sim.plates[i].stars > sim.plates[best].stars:
+				best = i
 	var ending_texture: Texture2D
 	var plate_caption := L.t("牛津比對底片")
 	if best >= 0:
@@ -2231,7 +2237,8 @@ func _ending_plate() -> Array:
 			plate_textures.resize(sim.plates.size())
 			plate_textures[best] = PlateRender.render(sim, sim.plates[best])
 		ending_texture = plate_textures[best]
-		plate_caption = L.t("第 %d 號底片") % sim.plates[best].number
+		var plate: Dictionary = sim.plates[best]
+		plate_caption = L.t("[b]第 %d 號底片[/b]　曝光 %.1f 秒（全食第 %d 秒開始）").replace("[b]", "").replace("[/b]", "") % [plate.number, plate.duration, int(plate.start)]
 	else:
 		if comparison_tex == null:
 			comparison_tex = PlateRender.render(sim, null)
