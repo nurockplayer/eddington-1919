@@ -2602,3 +2602,14 @@ What I looked at: 1080p candidate day doorway, day bench, safelight bench. Paire
 ![day doorway](slice_principe/accept/669-07488bd/day-doorway.jpg)
 ![day bench](slice_principe/accept/669-07488bd/day-bench.jpg)
 ![safelight bench](slice_principe/accept/669-07488bd/safelight-bench.jpg)
+
+## #672 · after C3 the sky tells the truth: accepted at 3a4f95e2 (2026-11-29 09:06 JST)
+
+What I looked at: a sheet of candidate C3+6 s clear / thin / thick (top), candidate thick at C3+2 s and C3+10 s, and main thick at C3+6 s (bottom), 1280×720, seed 1551. Paired receipt: 6 pairs, median +0.065 ms (C3+6 s thick) and +0.058 ms (shelter totality), pass. The C2−6 s controls differ from main by < 0.02 per channel (Codex's measure; not looked at).
+
+- **Technical regression:** none seen.
+- **The change: accepted.** At C3+6 s the crescent is bright in clear sky, dim through thin cloud and gone under thick, as the sim says (cloud over the Sun 0.93). The cloud body stays drawn through the light return (main fades it to bare grey paper with the crescent outline floating over it). From C3+2 s blue paper to C3+10 s day ruling, the sky stays continuous.
+- **Minor, not held:** the cloud field itself is the same shape in all three states at C3+6 s (it comes from the sim's frozen C3 print); only the Sun's cover differs. The C3+6 s sky has a lavender cast mid-return.
+- **Readiness:** rows 4 and 5 hold; this closes the 07:17 JST diagnosis.
+
+![C3+6 s clear / thin / thick; thick at C3+2 s, C3+10 s; main thick C3+6 s](slice_principe/accept/672-3a4f95e/c3-sheet.jpg)
