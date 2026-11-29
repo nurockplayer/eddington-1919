@@ -2681,3 +2681,16 @@ What I looked at: 1080 candidate arrival, shelter→house, house→shelter, and 
 ![arrival](slice_principe/accept/675-2f9fead/arrival.jpg)
 ![shelter to house](slice_principe/accept/675-2f9fead/shelter-house.jpg)
 ![house to shelter](slice_principe/accept/675-2f9fead/house-shelter.jpg)
+
+## #674 · F2 poses: accepted at d3105b16 (2026-11-29 09:36 JST)
+
+What I looked at: 1080 English candidate frames at C2+5 s from the shelter, Eddington by day, and the shelter at work. Paired median +0.043 ms (working) and +0.029 ms (totality): pass. Not looked at: the other stills, the 60 fps sequences.
+
+- **Technical regression:** none seen.
+- **The change: accepted.** The folds now follow the drape: strokes gather at the elbow, lapel and knee, with clear cloth between, and no stripes. At C2+5 s both men stand as silhouettes with their heads raised against the sky band. The working poses are kept.
+- **Minor, not held:** the C2+5 s frame is taken from a low 0.74 m eye height. At standing height the look-up reads less strongly; F6 (totality staging) should frame it from the player's view. The review major on the test is for the gate.
+- **Readiness:** F2 met for the shelter. F6 is next.
+
+![C2+5 s](slice_principe/accept/674-d3105b1/shelter-c2-plus-5.jpg)
+![Eddington by day](slice_principe/accept/674-d3105b1/eddington-day.jpg)
+![shelter at work](slice_principe/accept/674-d3105b1/shelter-working.jpg)
