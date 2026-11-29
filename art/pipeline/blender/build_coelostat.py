@@ -99,6 +99,8 @@ def drive():
 
 def main():
     kit.reset()
+    # The mirror recess keeps its original iron material in totality.
+    kit.PALETTE["brass_patina"] = kit.PALETTE["iron"]
     # Four masonry courses, capped beneath the bolted rotating base.
     parts = []
     for i in range(4):

@@ -90,9 +90,10 @@ void fragment() {
 		float facing = abs(dot(normalize(NORMAL), VIEW));
 		float rim = 1.0 - smoothstep(0.14, swatch == 4 ? 0.55 : 0.31, facing);
 		float highlight = smoothstep(0.92, 0.99, facing);
-		shadow = mix(ink, paper, rim);
+		vec3 sheen = swatch == 4 ? stock_colour : paper;
+		shadow = mix(ink, sheen, rim);
 		middle = shadow;
-		lit = mix(shadow, paper, highlight);
+		lit = mix(shadow, sheen, highlight);
 	} else {
 		vec2 across_along;
 		float pitch;

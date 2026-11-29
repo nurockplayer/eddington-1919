@@ -76,19 +76,6 @@ hex = "#1C1B1A"
 role = "instrument"
 roughness = 0.4
 
-# Separate daylight print surfaces. Match the original teak and iron under
-# the night and totality lighting.
-[swatch.tube_lacquer]
-hex = "#463022"
-role = "instrument"
-roughness = 0.8
-
-[swatch.brass_patina]
-hex = "#2E2C2A"
-role = "instrument"
-roughness = 0.55
-metallic = 0.4
-
 [swatch.sea_slate]
 hex = "#3E5966"
 role = "far"

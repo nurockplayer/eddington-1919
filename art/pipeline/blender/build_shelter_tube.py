@@ -91,6 +91,9 @@ def trestle_leg(name, foot, head):
 def build_tube():
     kit.reset()
     kit._mats.clear()
+    # Separate print surfaces retain their original materials in totality.
+    kit.PALETTE["tube_lacquer"] = kit.PALETTE["teak_dark"]
+    kit.PALETTE["brass_patina"] = kit.PALETTE["iron"]
     along_tube = (90, 0, 0)
     parts = [
         kit.cyl("tube_barrel", 0.225, 3.45, (0, -0.04, 1.35),

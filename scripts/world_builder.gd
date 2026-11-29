@@ -674,7 +674,7 @@ func _shelter_and_instrument() -> Dictionary:
 			"brass": INSTRUMENT_BRASS, "mirror": Color("bdcfcb"),
 			"teak": CASE_TIMBER, "teak_dark": CASE_TIMBER,
 			"tube_lacquer": Color("60564c"), "brass_patina": BRASS_PATINA,
-			"ebonite": Color("665d54"),
+			"ebonite": Color("665d54"), "iron": Color("645a50"),
 		})
 		# Production model (art/assets.toml: horizontal_tube); the same box colliders.
 		collider(Vector3(0.46, 0.46, 3.5), Vector3(0, 1.35, -3.75))
