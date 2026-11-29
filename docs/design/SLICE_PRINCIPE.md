@@ -2867,3 +2867,14 @@ What I looked at: the 1080 candidate frames cambridge ashby wide and conversatio
 ![ashby conversation](slice_principe/accept/685-1d7efc6/cambridge-ashby-conversation.jpg)
 ![departure study](slice_principe/accept/685-1d7efc6/departure-study-wide.jpg)
 ![corridor](slice_principe/accept/685-1d7efc6/cambridge-corridor-wide.jpg)
+
+## #674 · F2 poses restored after the rebase at e4c2036f (2026-11-29 19:05 JST)
+
+What I looked at: the 1080 candidate frames shelter-working and eddington-day, against the accepted d3105b16. The paired perf receipt (+0.753 ms working FAIL, +0.279 ms totality) is pure host noise: pair differences run from −4.5 to +4.9 ms, and the baseline p95 runs from 6.9 to 15.3 ms. fu3 remeasures it on a quiet host.
+
+- **Technical regression:** the rebase loss is fixed. Perf is undecided until a clean remeasure.
+- **The change:** accepted. Eddington's hand is on the new #673 plate holder, and Cottingham faces the drive with his hand on the crank. This matches d3105b16 on the new geometry.
+- **Readiness:** not judged. Inherited: the dark slide is a flat black slab, and the figures are still toned rather than engraved (F9b's figure work should come back to Príncipe).
+
+![shelter working](slice_principe/accept/674-e4c2036/shelter-working.jpg)
+![eddington day](slice_principe/accept/674-e4c2036/eddington-day.jpg)
