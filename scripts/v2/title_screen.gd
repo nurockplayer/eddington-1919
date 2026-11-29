@@ -16,8 +16,14 @@ func _ready() -> void:
 
 	var stage := StageView.new()
 	add_child(stage)
-	stage.set_depth_plate("res://assets/art/plates/title_totality.jpg",
-		preload("res://assets/art/depth/title_depth.png"), true)
+	stage.set_depth_layers([
+		preload("res://assets/art/depth/title-back.png"),
+		preload("res://assets/art/depth/title-back-mid.png"),
+		preload("res://assets/art/depth/title-front-mid.png"),
+		preload("res://assets/art/depth/title-front.png"),
+	])
+	stage.set_eclipse_atmosphere(preload("res://assets/art/depth/title-corona.png"),
+		preload("res://assets/art/depth/title-haze.png"))
 	stage.set_atmosphere(0.46, Color(0.06, 0.08, 0.14, 0.24), Vector2(0.515, 0.205), Color(1.0, 0.92, 0.72), 0.34)
 
 	# Left-aligned editorial title column over a soft horizontal gradient scrim.

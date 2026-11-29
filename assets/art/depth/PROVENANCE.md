@@ -1,13 +1,18 @@
-# Engraving depth maps
+# Engraving depth plates
 
-Both maps are original, hand-traced masks made with Pillow from the project's
-existing plates. Red holds four depths with smooth transitions across the
-engraving. Green holds the Cambridge window glass mask.
+The cut plates are hand-authored from the game's existing engravings. Pillow
+rasterizes the traced outlines at twice the source resolution. OpenCV separates
+the dark title fronds and reflects nearby paper and ink under each cut. The
+filled bands cover the reveal at full pointer travel.
 
-| Asset | Prompt | Source |
+| Assets | Art prompt | Source |
 | --- | --- | --- |
-| `title_depth.png` | Trace the eclipsed sky, the distant treeline, the observing hut and figures, and the framing palms and grass at four depths. | `../plates/title_totality.jpg`. Hand-traced polygons at 900 × 506 px with an 11 px Gaussian transition. |
-| `cambridge_depth.png` | Trace the windows, the wall with the drawers and clock, the lightbox and lamp, and the gramophone and writing desk at four depths. Mask the uncovered glass panes for rain. | `../stages/cambridge_study_night.jpg`. Hand-traced polygons at 900 × 506 px with a 9 px depth transition and a 1.3 px glass transition. |
+| `title-back.png`, `title-back-mid.png` | Keep the eclipsed sky and distant treeline on separate plates. Extend the sky behind the landscape, palms, and hut. | `../plates/title_totality.jpg` |
+| `title-front-mid.png`, `title-front.png` | Cut the observing hut, telescope, and figures together. On the nearest plate keep the framing palms and grass. | `../plates/title_totality.jpg` |
+| `title-corona.png` | Isolate the bright engraved streamers in a warm transparent pass, clear of the lunar disc. | Original procedural alpha mask traced from the light in `../plates/title_totality.jpg` |
+| `title-haze.png` | Paint a thin drifting bank of dark diagonal hatching in the open sky. | Original procedural mask made with Pillow and NumPy |
+| `cambridge-back.png`, `cambridge-back-mid.png`, `cambridge-glass.png` | Separate the window glass from the rear wall, drawers, and clock. Preserve the grain behind the pane edges and mask the glass for rain. | `../stages/cambridge_study_night.jpg` |
+| `cambridge-front-mid.png`, `cambridge-front.png` | Cut the lit glass table and lamp as one plane. Keep the writing desk, chair, and gramophone in the foreground. | `../stages/cambridge_study_night.jpg` |
 
-The corona shimmer, moving hatched cloud, and rain streaks are original
-procedural effects authored in `shaders/v2/engraving_depth.gdshader`.
+The Cambridge rain is an original procedural effect in
+`shaders/v2/window_rain.gdshader`.

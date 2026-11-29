@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2m1jqkyelgy3"
-path="res://.godot/imported/cambridge_depth.png-47b7202e8ebdcc2792a4be955311e26d.ctex"
+uid="uid://bcfrl3sn68nq8"
+path="res://.godot/imported/cambridge-front.png-c3be1967a8a7a49959f01ec93cbb8a0a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/depth/cambridge_depth.png"
-dest_files=["res://.godot/imported/cambridge_depth.png-47b7202e8ebdcc2792a4be955311e26d.ctex"]
+source_file="res://assets/art/depth/cambridge-front.png"
+dest_files=["res://.godot/imported/cambridge-front.png-c3be1967a8a7a49959f01ec93cbb8a0a.ctex"]
 
 [params]
 

@@ -5,18 +5,22 @@ extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const VIGNETTE_SHADER := preload("res://shaders/v2/paper_vignette.gdshader")
-const DEPTH_SHADER := preload("res://shaders/v2/engraving_depth.gdshader")
+const WINDOW_RAIN := preload("res://shaders/v2/window_rain.gdshader")
 const Settings := preload("res://scripts/settings.gd")
 
-const MIDDLE_DEPTH := 0.5
+const MIDDLE_DEPTH := 0.58
 const FOREGROUND_DEPTH := 0.9
+const LAYER_DEPTHS := [-0.075, 0.23, MIDDLE_DEPTH, FOREGROUND_DEPTH]
 
 signal hotspot_clicked(id: String)
 
 var _bg_holder: Control
 var _bg_rect: TextureRect
-var _depth_plate: MeshInstance2D
-var _depth_mat: ShaderMaterial
+var _depth_layers: Array[Sprite2D] = []
+var _plate_origin := Vector2.ZERO
+var _rain_mat: ShaderMaterial
+var _corona: Sprite2D
+var _haze: Sprite2D
 var _atmosphere: ColorRect
 var _atmosphere_mat: ShaderMaterial
 var _lamp_center: Vector2
@@ -67,47 +71,42 @@ func set_stage_texture(path: String) -> void:
 	_bg_rect.texture = P.load_tex(path)
 
 
-func set_depth_plate(path: String, depth_map: Texture2D, eclipse: bool) -> void:
-	# The four depth planes share vertices through the etched transition bands.
-	# This keeps the original ink and paper continuous at maximum travel.
-	const COLUMNS := 112
-	const ROWS := 64
-	var vertices := PackedVector2Array()
-	var indices := PackedInt32Array()
-	for y in range(ROWS + 1):
-		for x in range(COLUMNS + 1):
-			vertices.append(Vector2(float(x) / COLUMNS, float(y) / ROWS))
-			if x < COLUMNS and y < ROWS:
-				var top := y * (COLUMNS + 1) + x
-				var bottom := top + COLUMNS + 1
-				indices.append_array([top, top + 1, bottom, top + 1, bottom + 1, bottom])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_TEX_UV] = vertices
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-
-	_depth_mat = ShaderMaterial.new()
-	_depth_mat.shader = DEPTH_SHADER
-	_depth_mat.set_shader_parameter("depth_map", depth_map)
-	_depth_mat.set_shader_parameter("eclipse", eclipse)
-	_depth_plate = MeshInstance2D.new()
-	_depth_plate.mesh = mesh
-	_depth_plate.texture = P.load_tex(path)
-	_depth_plate.material = _depth_mat
+func set_depth_layers(plates: Array[Texture2D]) -> void:
 	_bg_rect.hide()
-	_bg_holder.add_child(_depth_plate)
-	resized.connect(_layout_depth_plate)
-	_layout_depth_plate()
+	for plate in plates:
+		_depth_layers.append(_plate_sprite(_bg_holder, plate))
+	resized.connect(_layout_depth_layers)
+	_layout_depth_layers()
 
 
-func _layout_depth_plate() -> void:
-	var tex_size := _depth_plate.texture.get_size()
+func set_eclipse_atmosphere(corona: Texture2D, haze: Texture2D) -> void:
+	_corona = _plate_sprite(_depth_layers[0], corona)
+	_haze = _plate_sprite(_depth_layers[0], haze)
+
+
+func set_window_rain(glass: Texture2D) -> void:
+	var rain := _plate_sprite(_depth_layers[0], glass)
+	_rain_mat = ShaderMaterial.new()
+	_rain_mat.shader = WINDOW_RAIN
+	rain.material = _rain_mat
+
+
+func _plate_sprite(parent: Node, plate: Texture2D) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.centered = false
+	sprite.texture = plate
+	parent.add_child(sprite)
+	return sprite
+
+
+func _layout_depth_layers() -> void:
+	var tex_size := _depth_layers[0].texture.get_size()
 	var cover := (size + Vector2(48, 36)) / tex_size
-	_depth_plate.scale = tex_size * maxf(cover.x, cover.y)
-	_depth_plate.position = (size - _depth_plate.scale) * 0.5
+	var zoom := maxf(cover.x, cover.y)
+	_plate_origin = (size - tex_size * zoom) * 0.5
+	for layer in _depth_layers:
+		layer.scale = Vector2(zoom, zoom)
+		layer.position = _plate_origin
 
 
 func set_atmosphere(vignette: float, tint: Color, lamp_center := Vector2(0.5, 0.45), lamp_color := Color(1.0, 0.78, 0.42), lamp_intensity := 0.0, lamp_flicker := 0.0) -> void:
@@ -174,21 +173,27 @@ func _process(delta: float) -> void:
 		if vp.x > 0.0 and vp.y > 0.0:
 			var mp := get_viewport().get_mouse_position()
 			var norm := (mp / vp).clamp(Vector2.ZERO, Vector2.ONE) - Vector2(0.5, 0.5)
-			_target_parallax = -norm * Vector2(18.0, 12.0)
+			var travel := Vector2(18.0, 12.0) if _depth_layers.is_empty() else Vector2(16.0, 10.0)
+			_target_parallax = -norm * travel
 		_cur_parallax = _cur_parallax.lerp(_target_parallax, minf(delta * 4.5, 1.0))
 	else:
 		_cur_parallax = Vector2.ZERO
 
-	if _depth_plate == null:
+	if _depth_layers.is_empty():
 		_bg_holder.position = _cur_parallax
 	else:
-		_depth_mat.set_shader_parameter("pointer_shift", _cur_parallax / _depth_plate.scale)
-		_depth_mat.set_shader_parameter("motion_time", _time)
+		for i in _depth_layers.size():
+			_depth_layers[i].position = _plate_origin + _cur_parallax * LAYER_DEPTHS[i]
+		if _corona != null:
+			_corona.modulate.a = 0.12 + 0.76 * (0.5 - 0.5 * cos(_time * 1.48))
+			_haze.position.x = 56.0 * sin(_time * 0.34)
+		if _rain_mat != null:
+			_rain_mat.set_shader_parameter("motion_time", _time)
 		_atmosphere_mat.set_shader_parameter("lamp_center", _lamp_center + _cur_parallax * MIDDLE_DEPTH / size)
 		_atmosphere_mat.set_shader_parameter("lamp_flicker", 0.0 if Settings.reduced_motion else _lamp_flicker)
 
 	for btn: Button in _hotspots.values():
-		if _depth_plate != null:
+		if not _depth_layers.is_empty():
 			var anchor := Vector2(btn.anchor_left, btn.anchor_top) * _hotspot_layer.size
 			btn.position = anchor + _cur_parallax * float(btn.get_meta("depth"))
 		if btn.get_meta("emphasized", false):

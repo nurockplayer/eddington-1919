@@ -13,8 +13,13 @@ var _audio: Node
 
 
 func _ready() -> void:
-	_stage.set_depth_plate("res://assets/art/stages/cambridge_study_night.jpg",
-		preload("res://assets/art/depth/cambridge_depth.png"), false)
+	_stage.set_depth_layers([
+		preload("res://assets/art/depth/cambridge-back.png"),
+		preload("res://assets/art/depth/cambridge-back-mid.png"),
+		preload("res://assets/art/depth/cambridge-front-mid.png"),
+		preload("res://assets/art/depth/cambridge-front.png"),
+	])
+	_stage.set_window_rain(preload("res://assets/art/depth/cambridge-glass.png"))
 	_stage.set_atmosphere(0.45, Color(0.06, 0.05, 0.04, 0.25), Vector2(0.46, 0.45), Color(1.0, 0.78, 0.44), 0.42, 0.06)
 	_stage.add_hotspot("lightbox", Vector2(0.50, 0.56), "檢視 14 號星場光箱", "", true, V2StageView.MIDDLE_DEPTH)
 	_stage.add_hotspot("gramophone", Vector2(0.065, 0.62), "桌上型留聲機", "", false, V2StageView.FOREGROUND_DEPTH)
