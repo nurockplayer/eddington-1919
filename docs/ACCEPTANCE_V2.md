@@ -1,0 +1,65 @@
+# v2 acceptance
+
+Baseline: v2.0.0 2.5D copperplate at `0b7a03acc46cbb7ebd3c8fff7f1ee324ae41c495`, with [GameRoot as the entry point](../project.godot#L8-L15). Steam first, macOS and Windows required, Linux export tracked as an additional target, no consoles. Required languages are English (en), Japanese (ja), Traditional Chinese (zh-TW, `zh_TW` in Godot), and Korean (ko). Use the [Steam Hardware & Software Survey](https://store.steampowered.com/hwsurvey/) to choose baseline test machines.
+
+Use the row IDs in PRs. `pass` means the cited run or code establishes the stated check. `fail` means the evidence shows a missing or broken requirement. `unknown` means the check still needs evidence. Headless results below are from [all-suites on the baseline commit](https://github.com/nurockplayer/eddington-1919/actions/runs/46299156850).
+
+## Story/flow
+
+| ID | Acceptance check | Status | Evidence |
+| --- | --- | --- | --- |
+| STORY-01 | From Start Journey, play Cambridge → voyage → Príncipe → darkroom → London. A spoiled exposure can still end with the no-results telegram and the London epilogue. | pass | [`test_v2_e2e.gd`, title-to-London route](../tests/test_v2_e2e.gd#L22-L102), 38 checks, 0 failures. |
+| STORY-02 | The slice suite verifies Cambridge tracing alignment, a usable eclipse exposure, holder exchange, and inclusion of a plate reading in the combined result. | pass | [`test_v2_slice.gd::_test_full_scene_boot_and_flow`](../tests/test_v2_slice.gd#L70-L164), suite total 625 checks, 0 failures. |
+| STORY-03 | From London, both replay buttons lead back to Príncipe. Same Sky reuses the run seed and New Sky changes it. Return to Title opens the title screen. | pass | [Epilogue actions, `act3_darkroom.gd:645`](../scripts/v2/act3_darkroom.gd#L645-L648) and [connections, seed selection, and transitions, `game_root.gd:135`](../scripts/v2/game_root.gd#L135-L170). |
+
+## Visual
+
+| ID | Acceptance check and judge | Status |
+| --- | --- | --- |
+| VIS-01 | edd-art judges copperplate consistency and 2.5D depth in motion across the title, Cambridge, voyage, Príncipe, darkroom, and London. | unknown |
+| VIS-02 | edd-art judges whether eclipse contact and cloud changes, the instrument markings, and the darkroom's plate details are readable against the copperplate scenes during play. | unknown |
+
+## Audio
+
+| ID | Acceptance check | Status | Evidence |
+| --- | --- | --- | --- |
+| AUDIO-01 | Listen through Cambridge, second contact, active totality, and London. The rain and score give way to the second-contact hush, then the active-totality and London cues. Shutter, plate change, and telegraph sounds are distinct. | unknown | [Mood transitions, `audio_director.gd:80`](../scripts/v2/audio_director.gd#L80-L133), [shutter and plate foley, `desk_eclipse_station.gd:359`](../scripts/v2/desk_eclipse_station.gd#L359-L376), and [telegraph, `act3_darkroom.gd:598`](../scripts/v2/act3_darkroom.gd#L598-L601) are wired. Listening check pending. |
+| AUDIO-02 | Master, Music, and SFX sliders each change their own bus, mute it at zero, and retain their value after relaunch. | pass | [Slider callbacks, `game_root.gd:238`](../scripts/v2/game_root.gd#L238-L247), [settings load and save, `settings.gd:74`](../scripts/settings.gd#L74-L115), and [bus updates and persistence, `settings.gd:139`](../scripts/settings.gd#L139-L170). |
+
+## UX/settings
+
+| ID | Acceptance check | Status | Evidence |
+| --- | --- | --- | --- |
+| UX-01 | Open Settings and Historical Notes from the title and pause menu. Esc pauses an act, dismisses the open panel, and resumes play when the pause menu is open. The pause menu returns to title. | pass | [Title callbacks, `game_root.gd:67`](../scripts/v2/game_root.gd#L67-L79) and [pause and modal handlers, `game_root.gd:167`](../scripts/v2/game_root.gd#L167-L235). [`test_v2_slice.gd`](../tests/test_v2_slice.gd#L88-L101) also checks title Notes open and close. |
+| UX-02 | Quit from title, pause, or the window close button. Each path drains audio and exits. | pass | [Title Quit connection, `game_root.gd:79`](../scripts/v2/game_root.gd#L79), [window close and quit handler, `game_root.gd:173`](../scripts/v2/game_root.gd#L173-L180), and [pause Quit, `game_root.gd:235`](../scripts/v2/game_root.gd#L235). |
+| UX-03 | Reach Príncipe from Cambridge, quit and relaunch, then Continue at the checkpoint with the earlier prediction preserved. | fail | [`game_root.gd:67`](../scripts/v2/game_root.gd#L67-L141) wires two fresh starts and keeps the prediction in memory. [`checkpoint.gd:67`](../scripts/checkpoint.gd#L67-L125) has save/restore helpers with no call sites in `scripts/v2/`. |
+| UX-04 | From in-game Settings, choose a resolution and switch between windowed and fullscreen. Relaunch and verify the choices are retained. | fail | [`game_root.gd:238`](../scripts/v2/game_root.gd#L238-L259) exposes volume, text scale, slower totality, and reduced motion. [`settings.gd:150`](../scripts/settings.gd#L150-L176) has fullscreen support that the v2 settings menu never calls. |
+| UX-05 | Complete the route with a physical keyboard and mouse, including dialogue choices, lightbox manipulation, shutter, plate exchange, darkroom measurement, and telegram. | unknown | [`test_v2_e2e.gd:39`](../tests/test_v2_e2e.gd#L39-L96) drives key events and button callbacks on the no-results route. A physical-input run through a measurable plate is pending. |
+
+## Localization
+
+| ID | Acceptance check | Status | Evidence |
+| --- | --- | --- | --- |
+| LOC-01 | Select en, ja, zh-TW, and ko from in-game Settings and verify the selection survives relaunch. | fail | [`project.godot:35`](../project.godot#L35) registers all four catalogs and [`l10n.gd:84`](../scripts/l10n.gd#L84-L88) can persist a choice. The [v2 settings menu](../scripts/v2/game_root.gd#L238-L259) has no language control. |
+| LOC-02 | Play title to London in each required language. Menus, dialogue and choices, instruments, Notes, and epilogue use the selected language with no missing glyphs or clipped text. | fail | [`story_script_zh.gd:18`](../scripts/v2/story_script_zh.gd#L18-L31) supplies the Cambridge opening and choices in zh-TW. [`dialogue_bar.gd:215`](../scripts/v2/dialogue_bar.gd#L215-L258) uses those strings and builds numbered choices. The opening line and Start Journey caption have no matching `msgid` in en, ja, or ko. |
+
+## Steam/release
+
+| ID | Acceptance check | Status | Evidence |
+| --- | --- | --- | --- |
+| REL-01 | On each target OS, unpack the v2 release export, launch it, and reach the title and Cambridge without startup errors. Check macOS, Windows, and the additional Linux build. | unknown | [`tools/export_release.sh:5`](../tools/export_release.sh#L5-L35) exports and checks all three package types. [`package-smoke.yml:30`](../.github/workflows/package-smoke.yml#L30-L85) defines exports and smoke tests. No package-smoke run was found for the baseline commit. |
+| REL-02 | Install the macOS release from Steam on a clean Mac and reach the title with a 64-bit, Apple-notarized app and without a Gatekeeper bypass. | fail | The [current macOS preset, `export_presets.cfg:26`](../export_presets.cfg#L26-L27) disables notarization. [Valve's macOS requirements](https://partner.steamgames.com/doc/store/application/platforms#macos). |
+| REL-03 | Play Cambridge, active totality, and darkroom on Windows hardware selected from the Steam survey. Record frame rates and settings against the documented targets of 60 fps at 1080p on recommended hardware and 30 fps at 720p on minimum hardware. | unknown | [`SYSTEM_REQUIREMENTS.md:11`](SYSTEM_REQUIREMENTS.md#L11-L19) supplies the targets. The [headless package workflow](../.github/workflows/package-smoke.yml#L3-L6) has no GPU performance measurement. |
+| REL-04 | Run `python3 -I tools/audio_provenance.py`. It exits zero after matching shipped audio, fonts, and runtime synthesis to their provenance records. | pass | [`test_audio_provenance.py:30`](../tools/test_audio_provenance.py#L30-L35) ran the command in CI. The job reported 8 audio files, 9 fonts, and 13 synthesis entry points. |
+| REL-05 | Review the release build from title to London against the asset source and rights records. Confirm generated content that appears in play is accounted for in the Steam Content Survey. | unknown | [`THIRD_PARTY_NOTICES.md:12`](../THIRD_PARTY_NOTICES.md#L12) identifies AI-assisted portraits. The [provenance audit, `tools/audio_provenance.py:189`](../tools/audio_provenance.py#L189-L200) covers audio and fonts. A v2-wide art and disclosure check is pending. [Valve's Content Survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey). |
+| REL-06 | The Owner confirms Steam Direct onboarding and an App ID. On the Steam candidate, install and launch every listed OS depot from Steam and confirm the store and build reviews are approved and the Coming Soon requirement is met. The store lists the four required interface languages. | unknown | The [repo's depot instructions](store/STEAM_DEPOTS.md#2-depots-and-launch-options) describe configuration. The baseline provides no v2 Steam install or approval receipt. [Valve's onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding) and [release checklists](https://partner.steamgames.com/doc/store/releasing). |
+
+## Gaps
+
+1. **Steamworks and scheduling (REL-06).** Onboarding, App ID, store and build approvals, and the Coming Soon period still need Owner confirmation.
+2. **Required languages (LOC-01, LOC-02).** Settings has no language selector, and the opening dialogue and title start caption lack matching en, ja, and ko entries.
+3. **macOS distribution (REL-02).** The v2 export preset disables notarization for a required launch platform.
+4. **Asset rights and disclosure (REL-05).** Notices identify AI-assisted portraits, while the automated audit only covers audio and fonts.
+5. **Player settings and continuation (UX-03, UX-04).** GameRoot starts fresh from title and offers no in-game resolution or fullscreen control.
+6. **Release build and hardware checks (REL-01, REL-03, UX-05).** There is no baseline package-smoke run or survey-hardware v2 playthrough with physical input.
+7. **Art and audio sign-off (VIS-01, VIS-02, AUDIO-01).** The visual review belongs to edd-art and the audio mix still needs a listening pass.
