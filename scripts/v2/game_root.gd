@@ -51,7 +51,7 @@ func _smoke_title_to_cambridge() -> void:
 		while _transitioning:
 			await get_tree().process_frame
 		if _stage.scene_file_path == "res://scenes/v2/act1_cambridge.tscn":
-			print("PACKAGE_SMOKE cambridge-disabled")
+			print("PACKAGE_SMOKE cambridge")
 	_quit_game()
 
 
