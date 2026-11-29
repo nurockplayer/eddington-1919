@@ -164,7 +164,7 @@ func _module(title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 15, 12, 0, 0))
-	panel.draw.connect(func(): _draw_wood(panel, Rect2(Vector2.ONE, panel.size - Vector2(3, 5)), END_GRAIN))
+	panel.draw.connect(func(): _draw_engraved_walnut(panel, Rect2(Vector2.ONE, panel.size - Vector2(3, 5)), END_GRAIN))
 	panel.resized.connect(panel.queue_redraw)
 	_modules.add_child(panel)
 	var column := VBoxContainer.new()
@@ -478,11 +478,23 @@ func _draw_shelter() -> void:
 # pivoting shutter lever, and eight numbered double-dark slides in a timber rack.
 func _draw_bench() -> void:
 	var bounds := Rect2(Vector2.ZERO, _console.size)
-	_draw_wood(_console, bounds, WALNUT)
+	_draw_engraved_walnut(_console, bounds, WALNUT)
 	_console.draw_rect(Rect2(0, 0, bounds.size.x, 7), METAL_SHADE)
 	_console.draw_line(Vector2(0, 1), Vector2(bounds.size.x, 1), METAL_LIGHT, 2)
 	_console.draw_rect(Rect2(0, bounds.end.y - 13, bounds.size.x, 13), END_GRAIN)
 	_console.draw_line(Vector2(0, bounds.end.y - 14), Vector2(bounds.size.x, bounds.end.y - 14), P.INK, 2)
+
+
+# Self-made procedural art. Brief: dark walnut with close copperplate cross-cuts
+# at the lightbox case's pitch, beneath the brighter brass instruments.
+func _draw_engraved_walnut(canvas: Control, rect: Rect2, wood: Color) -> void:
+	_draw_wood(canvas, rect, wood)
+	var inner := rect.grow(-3)
+	# Six design units along the edge give a five-pixel perpendicular pitch at 1080p.
+	for run in range(0, ceili(inner.size.x + inner.size.y), 6):
+		var from := Vector2(maxf(0.0, run - inner.size.y), minf(run, inner.size.y))
+		var to := Vector2(minf(run, inner.size.x), maxf(0.0, run - inner.size.x))
+		canvas.draw_line(inner.position + from, inner.position + to, Color(0.07, 0.043, 0.029, 0.55), 1.15, true)
 
 
 func _draw_wood(canvas: Control, rect: Rect2, wood: Color) -> void:
@@ -602,13 +614,25 @@ func _draw_holders() -> void:
 		var x := (i + 0.5) * pitch
 		var spent := i < _holder or (i == _holder and _holder_spent)
 		var loaded := i == _holder and not spent
-		var inset := 25.0 if spent else (2.0 if loaded else 13.0)
+		var inset := 25.0 if spent else (-2.0 if loaded else 13.0)
 		var face := Rect2(x - pitch * 0.39, top + inset, pitch * 0.78, height - 14 - inset)
 		_draw_wood(_rack, face, END_GRAIN if spent else WALNUT.lightened(0.17))
 		_rack.draw_rect(face.grow(-5), METAL_LIGHT if loaded else P.INK_SOFT, false, 2)
 		var pull := Rect2(x - pitch * 0.24, face.position.y + 7, pitch * 0.48, 6)
 		_rack.draw_rect(pull, METAL if not spent else METAL_SHADE)
 		_rack.draw_line(pull.position, Vector2(pull.end.x, pull.position.y), METAL_LIGHT, 1)
+		if loaded:
+			# Self-made procedural brass index tab on the raised dark slide.
+			var tab_top := face.position.y - 3.0
+			var tab := PackedVector2Array([
+				Vector2(x - 12, tab_top), Vector2(x + 12, tab_top),
+				Vector2(x + 12, tab_top + 9), Vector2(x, tab_top + 16),
+				Vector2(x - 12, tab_top + 9),
+			])
+			_rack.draw_colored_polygon(tab, METAL_LIGHT)
+			_rack.draw_line(tab[4], tab[3], METAL_SHADE, 2.0, true)
+			_rack.draw_line(tab[3], tab[2], METAL_SHADE, 2.0, true)
+			_rack.draw_line(tab[0], tab[1], P.PAPER, 1.5, true)
 		var tag := Rect2(x - 13, face.get_center().y - 13, 26, 26)
 		var tag_color := METAL_LIGHT if loaded else METAL
 		if spent:
