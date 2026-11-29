@@ -49,7 +49,7 @@ def snapshot(sha, project):
     shutil.copyfile(TOOLS / "f9_survey/capture.gd", script)
 
 
-def survey(project, sha, pr, settings, scratch):
+def survey(project, sha, pr, settings, scratch, output):
     command = [
         sys.executable, str(TOOLS / "windowed_capture.py"), "--project", str(project),
         "--settings", str(settings), "--wall-seconds", "225", "--first-frame-seconds", "80",
@@ -59,7 +59,7 @@ def survey(project, sha, pr, settings, scratch):
         str(scratch / "surveys"), SCRIPT, "--", "--journey", sha,
     ]
     attempt = Path(subprocess.check_output(command, text=True).strip())
-    output = CACHE / sha
+    output.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(attempt), str(output))
     (output / ".archive-pr").write_text(pr + "\n")
     return output
@@ -92,7 +92,7 @@ def performance(projects, shas, settings, scratch, log_path):
     return pairs
 
 
-def revert_check(project, settings, output):
+def engraving_check(project, settings, output, baseline):
     script = "res://tests/test_style_engraving.gd"
     tests = project / "tests"
     tests.mkdir()
@@ -103,7 +103,12 @@ def revert_check(project, settings, output):
     subprocess.run([*command, "--check-only", "--script", script], env=env, check=True)
     run = subprocess.run([*command, "--script", script], env=env, text=True,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    (output / "revert-check.log").write_text(run.stdout)
+    name = "revert-check.log" if baseline else "test-style-engraving.log"
+    (output / name).write_text(run.stdout)
+    print(next(line for line in run.stdout.splitlines() if line.startswith("test_style_engraving:")))
+    if not baseline:
+        assert run.returncode == 0, f"Engraving test exited {run.returncode}. See {output / name}"
+        return
     assert run.returncode == 1, f"Expected the F9a checks to fail on main, got {run.returncode}"
     for chapter in ["cambridge", "departure", "epilogue"]:
         assert f"FAIL: {chapter} uses the study engraving pass" in run.stdout
@@ -119,6 +124,7 @@ def compare(outputs, shas, pairs):
         "",
         f"- [Main survey]({os.path.relpath(outputs['main'] / 'index.md', outputs['candidate'])}) · `{shas['main']}`",
         f"- [Candidate survey](index.md) · `{shas['candidate']}`",
+        "- [Candidate engraving tests](test-style-engraving.log)",
         "- [Revert check](revert-check.log) · the nine F9a assertions fail on main.",
         "",
         "## Príncipe regression check",
@@ -160,9 +166,12 @@ def compare(outputs, shas, pairs):
 def main(base, head, pr):
     CACHE.mkdir(parents=True, exist_ok=True)
     shas = {"main": base, "candidate": head}
-    for sha in shas.values():
-        if (CACHE / sha).exists():
-            raise FileExistsError(CACHE / sha)
+    destinations = {label: CACHE / sha for label, sha in shas.items()}
+    if destinations["main"].exists():
+        destinations["main"] /= f"pair-{head}"
+    for destination in destinations.values():
+        if destination.exists():
+            raise FileExistsError(destination)
     with TemporaryDirectory(prefix="edd-f9a-") as temp:
         scratch = Path(temp)
         settings = scratch / "settings.cfg"
@@ -171,8 +180,9 @@ def main(base, head, pr):
         outputs = {}
         for label, sha in shas.items():
             snapshot(sha, projects[label])
-            outputs[label] = survey(projects[label], sha, pr, settings, scratch)
-        revert_check(projects["main"], settings, outputs["candidate"])
+            outputs[label] = survey(projects[label], sha, pr, settings, scratch, destinations[label])
+        engraving_check(projects["candidate"], settings, outputs["candidate"], baseline=False)
+        engraving_check(projects["main"], settings, outputs["candidate"], baseline=True)
         pairs = performance(projects, shas, settings, scratch, outputs["candidate"] / "perf.log")
         receipt, passed = compare(outputs, shas, pairs)
         candidate = outputs["candidate"]

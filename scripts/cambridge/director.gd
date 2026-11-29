@@ -550,7 +550,7 @@ func _interlude() -> void:
 	world.floor_bounce.light_color = Color(0.73, 0.79, 0.85)
 	world.window_light.light_energy = 2.1
 	world.window_light.light_color = Color(0.72, 0.78, 0.82)
-	world.window_glass.albedo_color = Color(0.42, 0.47, 0.51)
+	world.window_glass.albedo_color = Color(0.29, 0.41, 0.53)
 	world.environment.environment.ambient_light_energy = 0.82
 	world.eddington.show()
 	player.look_at_point(world.targets.lightbox)
@@ -594,7 +594,7 @@ func _coda() -> void:
 	world.floor_bounce.light_color = Color(0.55, 0.69, 0.86)
 	world.window_light.light_energy = 1.1
 	world.window_light.light_color = Color(0.48, 0.65, 0.82)
-	world.window_glass.albedo_color = Color(0.12, 0.19, 0.23)
+	world.window_glass.albedo_color = Room.WINDOW_BLUE
 	world.environment.environment.ambient_light_energy = 0.62
 
 	await ui.fade_to(0.0).set_pause_mode(Tween.TWEEN_PAUSE_STOP).finished

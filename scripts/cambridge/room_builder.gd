@@ -5,6 +5,8 @@ extends RefCounted
 const WorldBuilder := preload("res://scripts/world_builder.gd")
 const Style := preload("res://scripts/style.gd")
 const Engraving := preload("res://scripts/styles/engraving.gd")
+const STUDY_PRINT := preload("res://shaders/style_engraving_study.gdshader")
+const WINDOW_BLUE := Color(0.08, 0.17, 0.28)
 const Fonts := preload("res://scripts/fonts.gd")
 const Figures := preload("res://scripts/cambridge/figures.gd")
 const Cast := preload("res://scripts/cambridge/cast.gd")
@@ -84,10 +86,10 @@ static func swing_pendulum(pendulum: Node3D, t: float) -> void:
 static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 	var style := Style.from_args({})
 	world.book_style = style
-	var pages := Engraving.PAGES.duplicate()
-	pages.merge({"study_print": true, "tot_paper": Color("8cabc7"),
-		"night_paper": Color("42372e")}, true)
-	style.add_quad(root, Engraving.SHADER, pages)
+	style.add_quad(root, STUDY_PRINT, {
+		"paper": Engraving.PAPER, "ink_col": Engraving.INK,
+		"blue_paper": Color("8cabc7"), "shadow_paper": Color("52453a"),
+	})
 	style.impl.hud_paper.setup(ui, Engraving.PAGES)
 	style.dress_dialogue(ui)
 	ui.dialogue_portrait.prints_override[Cast.KIT] = "res://assets/portraits/kit_neutral.jpg"
@@ -98,7 +100,7 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 			style.print_label(label)
 
 
-static func _window_glass_material(departure: bool) -> StandardMaterial3D:
+static func _window_glass_material() -> StandardMaterial3D:
 	# Glazing has a broad, faint room reflection, never the timber weathering.
 	var reflection := Gradient.new()
 	reflection.offsets = PackedFloat32Array([0.0, 0.42, 0.58, 1.0])
@@ -113,7 +115,7 @@ static func _window_glass_material(departure: bool) -> StandardMaterial3D:
 	texture.fill_from = Vector2.ZERO
 	texture.fill_to = Vector2.ONE
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.12, 0.19, 0.27) if departure else Color(0.12, 0.19, 0.23)
+	material.albedo_color = WINDOW_BLUE
 	material.albedo_texture = texture
 	material.roughness = 0.24
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -292,7 +294,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 
 	# Tall sash window on the north wall: divided panes, wet dark glazing, half-drawn curtain.
 	var window_center := Vector3(0.55, 2.05, -2.82)
-	var glass_mat := _window_glass_material(departure)
+	var glass_mat := _window_glass_material()
 	out.window_glass = glass_mat
 	for x in [-1.25, 0.0, 1.25]:
 		var pane := w.box(Vector3(1.15, 1.75, 0.025), window_center + Vector3(x, 0, 0), Color(0.16, 0.23, 0.27), null, false)
@@ -444,13 +446,11 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	lamp.light_energy = 1.5
 	lamp.omni_range = 5.0
 	lamp.omni_attenuation = 1.35
+	lamp.light_specular = 0.0
 	lamp.shadow_enabled = true
 	lamp.set_meta("standard_shadow", lamp.shadow_enabled)
 	lamp.add_to_group("quality_shadow")
 	if not departure:
-		lamp.light_size = 0.10
-		lamp.light_energy = 1.5
-		lamp.light_specular = 0.15
 		# The glass shade transmits the key instead of acting as an opaque
 		# lid. The source stays under it, so its top cannot outshine the paper.
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -241,7 +241,7 @@ func _run() -> void:
 		var room: Node = load("res://scenes/%s.tscn" % chapter).instantiate()
 		root.add_child(room)
 		var quad := room.get_node_or_null("StyleQuad") as MeshInstance3D
-		check(quad != null and quad.material_override.get_shader_parameter("study_print"),
+		check(quad != null and quad.material_override.shader.resource_path == "res://shaders/style_engraving_study.gdshader",
 			chapter + " uses the study engraving pass")
 		check(room.ui.paper_hud and room.ui.cambridge_portraits,
 			chapter + " uses paper dialogue and portraits")

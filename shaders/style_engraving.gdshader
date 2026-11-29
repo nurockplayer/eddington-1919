@@ -11,7 +11,6 @@ uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);   // world, toward the Sun
 uniform float sun_r = 0.02;                    // the Sun's angular radius in radians
 uniform float darkness = 0.0;                  // 0 day … 1 totality
 uniform float night = 0.0;
-uniform bool study_print = false;
 uniform float diamond_radius = 0.45; // core radius in solar radii
 uniform float diamond_spikes = 4.0; // longest spike in solar radii
 uniform float diamond_rays = 1.0; // corona lines reach the limb at peak
@@ -108,11 +107,7 @@ void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
 
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
+#include "res://shaders/engraving_marks.gdshaderinc"
 
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
@@ -139,12 +134,6 @@ float patch_n(vec2 p, float lod) {
 		nrm += w * w;
 	}
 	return 0.5 + acc / sqrt(max(nrm, 0.0001));
-}
-
-// Coverage of one line of half-width h at distance d from its centre, for a
-// pixel footprint aa (all in line-coordinate units). Hairlines fade, never alias.
-float line_cov(float d, float h, float aa) {
-	return clamp((h - d) / (2.0 * aa) + 0.5, 0.0, 1.0) * clamp(h / aa, 0.0, 1.0);
 }
 
 // One family of parallel lines. u: line coordinate. g: |du| per pixel.
@@ -243,32 +232,7 @@ vec2 outline_sample(vec2 uv, vec2 o, mat4 inv_proj, vec3 pv, float z, float dist
 	return vec2(edge, depth_edge);
 }
 
-// The study is lit by a few close sources. Keep the warm pool on its own
-// stock and use blue stock where the unshaded window supplies the colour.
-vec3 study_plate(vec2 uv, vec2 pixel, float scale) {
-	vec3 c = textureLod(screen_tex, uv, 0.0).rgb;
-	float depth = texture(depth_tex, uv).r;
-	float contour = smoothstep(0.025, 0.085, fwidth(depth) / max(depth, 0.0001));
-	float lamp = dot(c, vec3(0.30, 0.59, 0.11));
-	float shade = 1.0 - smoothstep(0.008, 0.34, lamp);
-	float glass = smoothstep(0.20, 0.46, (c.b - c.r) / max(c.b, 0.001));
-	shade = mix(shade, 0.38 + shade * 0.19, glass);
-	vec2 ruling = pixel / scale;
-	float fibre = hash21(floor(ruling));
-	float a = hatch(ruling.y + 0.55 * ruling.x + 0.22 * fibre, 1.15 / scale,
-			smoothstep(0.08, 0.88, shade) * 0.78, line_px, 99.0);
-	float b = hatch(ruling.y - 0.89 * ruling.x, 1.34 / scale,
-			smoothstep(0.45, 1.0, shade) * 0.68, line_px, 99.0);
-	float ink = max(contour * 0.75, max(a, b));
-	vec3 stock = mix(paper, night_paper, shade * shade * 0.76);
-	stock = mix(stock, tot_paper, glass);
-	return mix(stock * (1.0 - paper_grain * fibre), ink_col, ink * ink_strength);
-}
-
 void fragment() {
-	if (study_print) {
-		ALBEDO = study_plate(SCREEN_UV, FRAGCOORD.xy, VIEWPORT_SIZE.y / 720.0);
-	} else {
 	vec2 uv = SCREEN_UV;
 	float raw = texture(depth_tex, uv).r;
 	bool sky = raw < 0.00001;
@@ -817,5 +781,4 @@ void fragment() {
 		}
 	}
 	ALBEDO = mix(print_colour, paper, bead);
-	}
 }
