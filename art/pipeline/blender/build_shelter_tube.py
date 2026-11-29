@@ -93,7 +93,6 @@ def build_tube():
     kit._mats.clear()
     # Separate print surfaces retain their original materials in totality.
     kit.PALETTE["tube_lacquer"] = kit.PALETTE["teak_dark"]
-    kit.PALETTE["brass_patina"] = kit.PALETTE["iron"]
     along_tube = (90, 0, 0)
     parts = [
         kit.cyl("tube_barrel", 0.225, 3.45, (0, -0.04, 1.35),
@@ -110,7 +109,7 @@ def build_tube():
     for y in (-1.60, -1.25, 1.25, 1.60):
         parts.extend([
             kit.cyl("barrel_band", 0.244, 0.07, (0, y, 1.35),
-                    "brass_patina", rot=along_tube, verts=12, bevel=0.004),
+                    "iron", rot=along_tube, verts=12, bevel=0.004),
             kit.cyl("band_edge", 0.248, 0.016, (0, y - 0.036, 1.35),
                     "brass", rot=along_tube, verts=12, bevel=0.002),
         ])

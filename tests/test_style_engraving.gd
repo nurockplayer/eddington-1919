@@ -167,7 +167,6 @@ func _run() -> void:
 		["horizontal_tube/E1919_tube_lacquer", World.Swatch.TIMBER],
 		["horizontal_tube/E1919_ebonite", World.Swatch.TIMBER],
 		["horizontal_tube/E1919_brass", World.Swatch.BRASS],
-		["horizontal_tube/E1919_brass_patina", World.Swatch.BRASS],
 		["coelostat/E1919_brass", World.Swatch.BRASS],
 		["coelostat/E1919_brass_patina", World.Swatch.BRASS],
 		["coelostat/E1919_mirror", World.Swatch.PAPER],

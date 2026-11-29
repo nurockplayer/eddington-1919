@@ -669,12 +669,12 @@ func _shelter_and_instrument() -> Dictionary:
 		_pilot_model(telescope, {
 			"iron": Swatch.TELESCOPE, "brass": Swatch.BRASS, "ebonite": Swatch.TIMBER,
 			"mirror": Swatch.PAPER, "teak": Swatch.TIMBER, "teak_dark": Swatch.TIMBER,
-			"tube_lacquer": Swatch.TIMBER, "brass_patina": Swatch.BRASS,
+			"tube_lacquer": Swatch.TIMBER,
 		}, {
 			"brass": INSTRUMENT_BRASS, "mirror": Color("bdcfcb"),
 			"teak": CASE_TIMBER, "teak_dark": CASE_TIMBER,
-			"tube_lacquer": Color("60564c"), "brass_patina": BRASS_PATINA,
-			"ebonite": Color("665d54"), "iron": Color("645a50"),
+			"tube_lacquer": Color("60564c"), "ebonite": Color("665d54"),
+			"iron": BRASS_PATINA,
 		})
 		# Production model (art/assets.toml: horizontal_tube); the same box colliders.
 		collider(Vector3(0.46, 0.46, 3.5), Vector3(0, 1.35, -3.75))
