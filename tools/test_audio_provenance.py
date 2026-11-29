@@ -62,6 +62,13 @@ with tempfile.TemporaryDirectory() as folder:
     assert len(found) == 1 and found[0].startswith(font + ":") and "has no File row" in found[0], found
     print(f"Revert check (expected failure): {found[0]}")
     font_doc.write_text(font_text, encoding="utf-8")
+    elsewhere = project / "fonts/extra.ttf"
+    elsewhere.parent.mkdir(parents=True)
+    shutil.copyfile(project / font, elsewhere)
+    found = errors(project)
+    assert len(found) == 1 and found[0].startswith("fonts/extra.ttf:") and "has no File row" in found[0], found
+    print(f"Revert check (expected failure): {found[0]}")
+    elsewhere.unlink()
     changed = project / "assets/music/departure_motif.ogg"
     data = bytearray(changed.read_bytes())
     data[len(data) // 2] ^= 1
