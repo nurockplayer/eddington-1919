@@ -625,15 +625,20 @@ func _check_caption(label: Label3D, name: String) -> void:
 func _check_tag_fade(actor: Node3D, camera: Camera3D) -> void:
 	var tag := actor.find_children("*", "Label3D", false, false)[0] as Label3D
 	var saved := camera.global_position
-	camera.global_position = tag.global_position + Vector3.BACK * 6.0
-	await process_frame
-	await process_frame
-	check(is_zero_approx(tag.transparency), "near name tag stays opaque")
-	camera.global_position = tag.global_position + Vector3.BACK * 11.9
-	await process_frame
-	await process_frame
-	check(tag.transparency > 0.0 and tag.transparency <= 0.06 and tag.visibility_range_end == 12.0,
-		"name tag fades as a whole to a contrast-preserving opacity before its distance cutoff")
+	var previous_alpha := 2.0
+	for distance in [6.0, 7.5, 9.0, 10.5, 12.0]:
+		camera.global_position = tag.global_position + Vector3.BACK * distance
+		await process_frame
+		await process_frame
+		var alpha := 1.0 - tag.transparency
+		check(alpha < previous_alpha, "name tag alpha decreases at %s m" % distance)
+		check(tag.modulate == Engraving.INK and tag.outline_modulate == Engraving.PAPER,
+			"name tag ink and halo colours stay fixed at %s m" % distance)
+		if distance == 6.0:
+			check(is_equal_approx(alpha, 1.0), "name tag is opaque at the start of the fade")
+		previous_alpha = alpha
+	check(is_zero_approx(previous_alpha) and tag.visibility_range_end == 12.0,
+		"name tag alpha reaches zero at the 12 m cutoff")
 	camera.global_position = saved
 
 

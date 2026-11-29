@@ -1513,15 +1513,12 @@ func _tag(body: Node3D, name: String) -> Label3D:
 class NameTag extends Label3D:
 	const FADE_START := 6.0
 	const FADE_END := 12.0
-	const MAX_TRANSPARENCY := 0.06
 
 	func _process(_delta: float) -> void:
 		var camera := get_viewport().get_camera_3d()
 		if camera:
 			var distance := camera.global_position.distance_to(global_position)
-			# Fade ink and halo together, with enough opacity for pale skies
-			# until the existing far end of the distance band culls the tag.
-			transparency = MAX_TRANSPARENCY * smoothstep(FADE_START, FADE_END, distance)
+			transparency = smoothstep(FADE_START, FADE_END, distance)
 
 
 # Bone-local axis times degrees, relative to the baked idle. The day hand
