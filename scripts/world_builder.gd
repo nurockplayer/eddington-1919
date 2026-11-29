@@ -706,6 +706,9 @@ func _shelter_and_instrument() -> Dictionary:
 	var drive: Node3D
 	var coelostat := model("coelostat", Vector3(0, 0, -6.6))
 	if coelostat:
+		var coelostat_mesh := coelostat.get_node("coelostat") as Node3D
+		# The winding grip is baked into the static mesh.
+		out.winding_grip = coelostat_mesh.to_global(Vector3(0.901, 0.865, 0.099))
 		_pilot_model(coelostat, {
 			"brick": Swatch.PAPER, "stone": Swatch.PAPER, "mirror": Swatch.PAPER,
 			"iron": Swatch.DENSE, "brass": Swatch.BRASS, "teak_dark": Swatch.TIMBER,
@@ -735,6 +738,9 @@ func _shelter_and_instrument() -> Dictionary:
 	var carrier: Node3D
 	var telescope := model("horizontal_tube", Vector3(0, 0, -3.75))
 	if telescope:
+		var tube_mesh := telescope.get_node("horizontal_tube") as Node3D
+		# The observer works the near edge of the baked brass plate frame.
+		out.plate_grip = tube_mesh.to_global(Vector3(-0.233, 1.487, 1.891))
 		_pilot_model(telescope, {
 			"iron": Swatch.TELESCOPE, "brass": Swatch.BRASS, "ebonite": Swatch.TIMBER,
 			"mirror": Swatch.PAPER, "teak": Swatch.TIMBER, "teak_dark": Swatch.TIMBER,
@@ -1637,6 +1643,8 @@ class WorkingPose extends SkeletonModifier3D:
 	var _sky_yaw: float
 	var _sky_position: Vector3
 	var _in_dialogue := false
+	var _work_offset := Vector3.ZERO
+	var _work_turn := 0.0
 	var _work_rotations: Dictionary[int, Quaternion] = {}
 	var _finger_rotations: Dictionary[int, Quaternion] = {}
 	var _turn: Tween
@@ -1661,6 +1669,15 @@ class WorkingPose extends SkeletonModifier3D:
 		_work_rotations.clear()
 		for bone in turns:
 			_set_rotation(_work_rotations, bone, turns[bone])
+
+	func set_work_target(previous: Vector3, target: Vector3) -> void:
+		# Keep the baked reach and sightline together as the instrument moves.
+		var from_grip := figure.global_position - previous
+		var to_grip := figure.global_position - target
+		_work_turn = angle_difference(atan2(from_grip.x, from_grip.z), atan2(to_grip.x, to_grip.z))
+		var offset := target + from_grip.rotated(Vector3.UP, _work_turn) - figure.global_position
+		var body := figure.get_parent() as Node3D
+		_work_offset = body.global_basis.inverse() * offset.slide(Vector3.UP)
 
 	func set_sky_pose(sun_yaw: float, observer: bool) -> void:
 		# Turn toward the western sky in profile to the shelter entrance.
@@ -1699,6 +1716,8 @@ class WorkingPose extends SkeletonModifier3D:
 
 	func _restore_station(snap := false) -> void:
 		var yaw := _sky_yaw if station == Station.SKY else work_yaw
+		if station == Station.WORKING:
+			yaw += _work_turn
 		_turn_to(yaw, float(station == Station.WORKING), float(station == Station.SKY), snap)
 
 	func face_player(eye: Vector3) -> void:
@@ -1727,7 +1746,7 @@ class WorkingPose extends SkeletonModifier3D:
 	func _turn_to(yaw: float, work: float, sky: float, snap := false) -> void:
 		if _turn:
 			_turn.kill()
-		var position := _sky_position if sky > 0.0 else work_position
+		var position := _sky_position if sky > 0.0 else work_position + work * _work_offset
 		if snap or Settings.reduced_motion:
 			figure.rotation.y = yaw
 			figure.position = position

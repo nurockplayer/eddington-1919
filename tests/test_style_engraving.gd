@@ -52,6 +52,25 @@ func _test_station_poses(game: Node) -> void:
 	game._update_sky_prep()
 	for pose in poses:
 		check(pose.get("work_weight") == 1.0, "crew take their working poses during partial")
+	var grip_distances: Array[float] = []
+	var grips: Array[Vector3] = [game.world.plate_grip, game.world.winding_grip]
+	var fingers := ["middle_03_l", "middle_03_r"]
+	for i in poses.size():
+		var rig := poses[i].get_parent() as Skeleton3D
+		var finger := rig.find_bone(fingers[i])
+		var grip := grips[i]
+		poses[i].idle.seek(0.0, true)
+		rig.skeleton_updated.connect(func() -> void:
+			var tip := rig.to_global(rig.get_bone_global_pose(finger).origin)
+			grip_distances.append(tip.distance_to(grip)), CONNECT_ONE_SHOT)
+	await process_frame
+	await process_frame
+	check(grip_distances.size() == 2 and grip_distances.all(func(metres: float) -> bool: return metres <= 0.055),
+		"working fingers reach the plate frame and winding grip: " + str(grip_distances))
+	var cottingham: Node3D = poses[1].figure
+	var to_drive := (grips[1] - cottingham.global_position).slide(Vector3.UP).normalized()
+	check(cottingham.global_basis.z.dot(to_drive) >= cos(deg_to_rad(25.0)),
+		"Cottingham faces the winding grip when working")
 	game._apply_light(1.0, 1.0, 0.0, 0.0)
 	game._apply_light(1.0, 1.0, 215.0, 0.0)
 	var elevations: Array[float] = []

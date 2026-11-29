@@ -199,6 +199,10 @@ func _ready() -> void:
 		var pose := (world[id] as Node3D).find_child("WorkingPose", true, false) as World.WorkingPose
 		if pose:
 			pose.set_sky_pose(sun_yaw, id == "eddington")
+			if id == "eddington" and world.has("plate_grip"):
+				pose.set_work_target(Vector3(-0.30, 1.487, -1.92), world.plate_grip)
+			elif id == "cottingham" and world.has("winding_grip"):
+				pose.set_work_target(Vector3(0.885, 0.838, -6.588), world.winding_grip)
 			_station_poses.append(pose)
 	player = Player.new()
 	player.step_surface = "earth"
