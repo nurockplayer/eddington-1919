@@ -17,8 +17,6 @@ var checks := 0
 var failures := 0
 var context := ""
 var test_path := Settings.settings_path() + ".test_layout_bounds"
-## The viewer action button height on main at text scale 1.0 (zh-TW): one line.
-const VIEWER_BUTTON_HEIGHT := 50.0
 
 
 func _initialize() -> void:
@@ -305,9 +303,14 @@ func _run() -> void:
 				for j in range(i + 1, viewer_buttons.size()):
 					check(not viewer_buttons[i].get_global_rect().intersects(viewer_buttons[j].get_global_rect()), "viewer buttons overlap")
 			if L.current() == "zh_TW" and is_equal_approx(scale, 1.0):
-				for button in ui.measure_btn.get_parent().get_children():
-					check(is_equal_approx(button.size.y, VIEWER_BUTTON_HEIGHT),
-						"zh-TW viewer button stays one line high: " + button.text)
+				for button: Button in ui.measure_btn.get_parent().get_children():
+					var content_size := button.size - button.get_theme_stylebox("normal").get_minimum_size()
+					var paragraph := TextParagraph.new()
+					paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+					paragraph.width = content_size.x
+					paragraph.add_string(button.text, button.get_theme_font("font"), button.get_theme_font_size("font_size"))
+					check(paragraph.get_line_count() == 1 and paragraph.get_size().y <= content_size.y + 1.0,
+						"zh-TW viewer button text fits on one line: " + button.text)
 			if window == Vector2i(1280, 720):
 				check(is_equal_approx(ui.big_plate.size.y, 460.0), "720p plate remains 460 logical pixels")
 			if window == Vector2i(1920, 1080) and scale == 1.0:
