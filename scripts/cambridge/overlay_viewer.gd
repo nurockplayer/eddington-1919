@@ -590,7 +590,7 @@ func _draw_copy_layer() -> void:
 	_draw_copy_label()
 	var arrow := _copy_arrow_points()
 	_draw_arrow(_point_to_pixel(arrow[0]), _point_to_pixel(arrow[1]), Color(0.08, 0.20, 0.16, 0.78), 1.7)
-	draw_string(_font, _point_to_pixel(_copy_point(Vector2(0.26, 0.345))), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Evidence.GREEN_INK)
+	draw_string(_font, _point_to_pixel(_copy_point(Vector2(0.26, 0.345))), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Evidence.INK)
 
 
 func _draw_copy_mark(point: Vector2, index: int, zoom: float) -> void:
@@ -620,7 +620,7 @@ func _draw_copy_label() -> void:
 	var rotation := deg_to_rad(angle_deg + SOURCE_TILT if not flipped else angle_deg - SOURCE_TILT)
 	var x_scale := -1.0 if mirrored else 1.0
 	draw_set_transform(at, rotation, Vector2(x_scale, 1.0))
-	draw_string(_font, Vector2.ZERO, "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Evidence.GREEN_INK)
+	draw_string(_font, Vector2.ZERO, "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Evidence.INK)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
