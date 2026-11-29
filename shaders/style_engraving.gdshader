@@ -589,7 +589,11 @@ void fragment() {
 					float footprint = (10.0 + 8.0 * abs(glass.y)) / 0.075
 						* grad_px((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, n_v, q, z, k);
 					float cut = darkroom_rule(phase, footprint, mix(0.16, 0.48, rim));
-					vec3 ruby = mix(vec3(0.36, 0.022, 0.012), vec3(1.0, 0.245, 0.045), 1.0 - rim * rim);
+					vec3 ruby = mix(vec3(0.434, 0.014, 0.009), vec3(0.745, 0.065, 0.021), 1.0 - rim * rim);
+					// A short clear cut in the core holds the lamp's peak value.
+					float glint = (1.0 - smoothstep(0.11, 0.22, abs(glass.x)))
+						* line_cov(abs(phase - 0.5), 0.22, 0.5 * footprint);
+					ruby = mix(ruby, vec3(1.0, 0.46, 0.32), glint);
 					ruby_glass = mix(ruby, vec3(0.13, 0.008, 0.006), cut * 0.85);
 				}
 				if (measuring_paper) dark = 0.46;
@@ -643,17 +647,21 @@ void fragment() {
 			}
 			float weight = 1.0 - dist_f;
 			bool ruled_wall = wall_board && abs(n_w.y) < 0.15;
-			if (room_ceiling || ruled_wall) {
+			if (room_ceiling) {
 				// The roof falls along x, so constant z follows its boards.
-				float cuts_per_metre = abs(n_w.x) > abs(n_w.z) ? 49.0 : 58.0;
-				float slope = abs(n_w.x) > abs(n_w.z) ? 0.075 * n_w.x : -0.055 * n_w.z;
-				a1 = room_ceiling ? vec3(0.0, 0.0, 29.0)
-					: cuts_per_metre * (vec3(0.0, 1.0, 0.0) + slope * t_h);
-				float phase = dot(pw - vec3(10.2, 1.59, 2.05), a1);
+				a1 = vec3(0.0, 0.0, 29.0);
+				float phase = (pw.z - 2.05) * 29.0;
 				float gradient = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
-				float falloff = smoothstep(0.50, 2.50, length(pw - vec3(10.2, 1.59, 2.05)));
-				float cover = room_ceiling ? 0.42 : mix(0.19, 0.60, falloff);
-				ink = darkroom_rule(phase, gradient, cover) * weight;
+				ink = darkroom_rule(phase, gradient, 0.42) * weight;
+			} else if (ruled_wall) {
+				float slope = abs(n_w.x) > abs(n_w.z) ? 0.075 * n_w.x : -0.055 * n_w.z;
+				a1 = vec3(0.0, 1.0, 0.0) + slope * t_h;
+				vec3 from_lamp = pw - vec3(10.2, 1.59, 2.05);
+				float gradient = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
+				float falloff = smoothstep(0.50, 2.50, length(from_lamp));
+				// Keep the cuts fine. In shade, darken the ink and the stock between cuts.
+				ink = (hatch(dot(from_lamp, a1), gradient, 0.22, 4.0 * res_k, 99.0)
+					* mix(0.40, 0.79, falloff) + 0.27 * falloff) * weight;
 			} else {
 				float g1 = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
 				float g2 = grad_px((VIEW_MATRIX * vec4(a2, 0.0)).xyz, n_v, q, z, k);
