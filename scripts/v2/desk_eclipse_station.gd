@@ -279,6 +279,7 @@ func _begin_hush() -> void:
 func _set_eclipse(amount: float) -> void:
 	_sky_material.set_shader_parameter("darkness", lerpf(0.22, 1.0, amount))
 	_sky_material.set_shader_parameter("contact", lerpf(0.72, 1.0, amount))
+	_sky_material.set_shader_parameter("returning_daylight", _phase == Phase.FLASH)
 
 
 func _begin_totality() -> void:
@@ -382,7 +383,7 @@ func _finish_observation() -> void:
 	_phase = Phase.FLASH
 	if _sim.is_exposing():
 		_close_shutter(true)
-	var peak := 0.28 if Settings.reduced_motion else 0.72
+	var peak := 0.16 if Settings.reduced_motion else 0.36
 	var flare := create_tween().set_trans(Tween.TRANS_SINE)
 	flare.tween_property(_sunlight, "color:a", peak, 0.20)
 	flare.tween_property(_sunlight, "color:a", 0.0, 1.0)
@@ -440,7 +441,6 @@ func _refresh_console() -> void:
 	_exchange.disabled = not active or not _holder_spent or changing or _holder == MAX_HOLDERS - 1
 	_exchange.text = "換片中 · %.1f s" % _change_left if changing else "換片 [R]"
 	_exchange_progress.value = EclipseSim.PLATE_CHANGE_S - _change_left if changing else 0.0
-	_sky_material.set_shader_parameter("exposing_glow", float(open))
 	_gauge.queue_redraw()
 	_stopwatch.queue_redraw()
 	_rack.queue_redraw()
