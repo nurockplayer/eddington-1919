@@ -1808,7 +1808,7 @@ func _figure_cloth_mesh(source: ArrayMesh, wool: bool, suit: bool) -> ArrayMesh:
 			var top := lerpf(chest, sleeve, smoothstep(0.16, 0.32, absf(p.x))) if suit else chest
 			var knee_to_waist := smoothstep(1.02, 1.16, p.y) if wool else float(surface == 0)
 			var ruling := lerpf(leg, top, knee_to_waist) if suit else top
-			var crossing := lerpf(-0.65 * p.x, 0.72 * p.y, knee_to_waist) if suit else 0.72 * p.y
+			var crossing := lerpf(-0.65 * p.x, 1.24 * p.y, knee_to_waist) if suit else 1.24 * p.y
 			phase[i] = Vector2(ruling, ruling + crossing)
 		arrays[Mesh.ARRAY_TEX_UV2] = phase
 		var lods := {}
