@@ -84,6 +84,7 @@ var cambridge_portraits := false
 var fade: ColorRect
 var caption: Label
 var title_panel: Control
+var title_note: Label
 var control_hints: String
 var prologue_btn: Button
 ## Only built when a chapter checkpoint exists, so the row keeps its usual buttons.
@@ -1863,7 +1864,7 @@ func _build_title(root: Control) -> void:
 	mount.add_child(plate)
 	var epigraph := _label(L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").trim_prefix("[center]").trim_suffix("[/center]\n"), 20)
 	var disclaimer := _label(L.t(Credits.DISCLAIMER), 15)
-	var title_note := _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15)
+	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15)
 	for copy in [epigraph, disclaimer, title_note]:
 		copy.add_theme_font_override("font", serif)
 		copy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
