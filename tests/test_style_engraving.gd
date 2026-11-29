@@ -295,9 +295,10 @@ func _run() -> void:
 		var cloth := suit.get_surface_override_material(0) as StandardMaterial3D
 		check(cloth != null and cloth.roughness_texture != null, chapter + " binds the suit fold mask")
 		var reach: Variant = quad.material_override.get_shader_parameter("lamp_reach")
-		check(reach == 2.0 and room.world.lamp.omni_range == 5.0 and room.world.lamp.get_meta("standard_shadow"),
-			chapter + " keys the desk at two metres")
-		check(room.get_node_or_null("CorridorGasLight") is OmniLight3D, chapter + " lights the corridor gas bracket")
+		check(reach == 1.5 and room.world.lamp.omni_range == 5.0 and room.world.lamp.get_meta("standard_shadow")
+			and room.world.lamp.shadow_blur == 0.0, chapter + " reserves paper at 1.5 metres and casts a crisp shadow")
+		var gas := room.get_node_or_null("CorridorGasLight") as OmniLight3D
+		check(gas != null and gas.omni_range == 1.0, chapter + " keeps the gas bracket pool within one metre")
 		room.free()
 
 	var overridden := Style.from_args({"style-set": "wash=0.3,line_px=7,diamond_radius=0.4,diamond_spikes=3,diamond_rays=0.5,diamond_ray_floor=0.85"})

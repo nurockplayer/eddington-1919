@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture the F9b survey and paired study draws under one heavy host reservation."""
+"""Capture the F9c survey and paired study draws under one heavy host reservation."""
 from datetime import datetime
 import json
 import os
@@ -19,9 +19,16 @@ ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 from windowed_capture import GODOT, run_phase
 
-CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/f9b-cambridge")
+CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/f9c-cambridge")
 SCRIPT = "res://tools/f9_survey/capture.gd"
 JST = ZoneInfo("Asia/Tokyo")
+CROPS = [
+    ("lamp-pool", "Lamp pool", "cambridge-ashby-conversation", (786, 970, 144, 74), 0, 20),
+    ("near-wall", "Nearest study wall (about 2.4 m)", "cambridge-ashby-wide", (876, 428, 48, 28), 0, 100),
+    ("far-corner", "Far corner", "cambridge-ashby-wide", (480, 255, 100, 82), 70, 100),
+    ("corridor-middle", "Corridor middle", "cambridge-corridor-wide", (1105, 313, 60, 47), 55, 100),
+    ("corridor-far-end", "Corridor far end", "cambridge-corridor-wide", (1052, 261, 33, 51), 0, 100),
+]
 SETTINGS = """[ui]
 language="en"
 text_scale=1.0
@@ -55,7 +62,7 @@ def survey(project, sha, pr, settings, scratch, output):
         "--settings", str(settings), "--wall-seconds", "225", "--first-frame-seconds", "80",
         "--engine-arg=--audio-driver", "--engine-arg=Dummy",
         "--engine-arg=--resolution", "--engine-arg=1920x1080",
-        "--expect", "36:*.png", "--expect", "1:index.md",
+        "--expect", "37:*.png", "--expect", "1:index.md",
         str(scratch / "surveys"), SCRIPT, "--", "--journey", sha,
     ]
     attempt = Path(subprocess.check_output(command, text=True).strip())
@@ -109,23 +116,52 @@ def engraving_check(project, settings, output, baseline):
     if not baseline:
         assert run.returncode == 0, f"Engraving test exited {run.returncode}. See {output / name}"
         return
-    assert run.returncode == 1, f"Expected the F9b checks to fail on main, got {run.returncode}"
+    assert run.returncode == 1, f"Expected the F9c checks to fail on main, got {run.returncode}"
     for chapter in ["cambridge", "departure", "epilogue"]:
-        assert f"FAIL: {chapter} binds the suit fold mask" in run.stdout
-        assert f"FAIL: {chapter} keys the desk at two metres" in run.stdout
-        assert f"FAIL: {chapter} lights the corridor gas bracket" in run.stdout
+        assert f"FAIL: {chapter} reserves paper at 1.5 metres and casts a crisp shadow" in run.stdout
+        assert f"FAIL: {chapter} keeps the gas bracket pool within one metre" in run.stdout
+
+
+def coverage(outputs):
+    lines = [
+        "## 1080p ink coverage", "",
+        "Ink is Rec. 709 luma below 127.5 on the 8-bit PNG, as in F9b. Bounds are x, y, width and height.",
+        "The lamp has no structural wall within 1 m. The near-wall sample is on the closest wall.",
+        "", "| Crop | Source | Bounds (px) | Main ink | Candidate ink | Target |",
+        "| --- | --- | --- | ---: | ---: | --- |",
+    ]
+    passed = True
+    for slug, label, frame, bounds, minimum, maximum in CROPS:
+        x, y, width, height = bounds
+        inks = {}
+        for variant, output in outputs.items():
+            (output / "crops").mkdir(exist_ok=True)
+            with Image.open(output / f"{frame}.png") as image:
+                crop = image.convert("RGB").crop((x, y, x + width, y + height))
+                crop.save(output / "crops" / f"{slug}.png")
+                ink = sum(0.2126 * r + 0.7152 * g + 0.0722 * b < 127.5
+                          for r, g, b in crop.getdata())
+            inks[variant] = 100 * ink / (width * height)
+        ok = minimum <= inks["candidate"] <= maximum
+        passed &= ok
+        target = f"≥ {minimum}%" if minimum else f"≤ {maximum}%" if maximum < 100 else "Measure"
+        if target != "Measure":
+            target += " · PASS" if ok else " · FAIL"
+        lines.append(f"| [{label}](crops/{slug}.png) | [{frame}]({frame}.png) | {x}, {y}, {width}, {height} "
+                     f"| {inks['main']:.1f}% | {inks['candidate']:.1f}% | {target} |")
+    return "\n".join(lines) + "\n", passed
 
 
 def compare(outputs, shas, pairs):
     lines = [
-        "# F9b paired Cambridge receipt",
+        "# F9c paired Cambridge receipt",
         "",
         f"{datetime.now(JST):%F %T %Z} · English · text scale 1.0 · reduced motion off · standard quality",
         "",
         f"- [Main survey]({os.path.relpath(outputs['main'] / 'index.md', outputs['candidate'])}) · `{shas['main']}`",
         f"- [Candidate survey](index.md) · `{shas['candidate']}`",
         "- [Candidate engraving tests](test-style-engraving.log)",
-        "- [Revert check](revert-check.log) · the nine F9b assertions fail on main.",
+        "- [Revert check](revert-check.log) · the six F9c assertions fail on main.",
         "",
         "## Príncipe regression check",
         "",
@@ -172,7 +208,7 @@ def main(base, head, pr):
     for destination in destinations.values():
         if destination.exists():
             raise FileExistsError(destination)
-    with TemporaryDirectory(prefix="edd-f9b-") as temp:
+    with TemporaryDirectory(prefix=".edd-f9c-", dir=CACHE) as temp:
         scratch = Path(temp)
         settings = scratch / "settings.cfg"
         settings.write_text(SETTINGS)
@@ -181,8 +217,15 @@ def main(base, head, pr):
         for label, sha in shas.items():
             snapshot(sha, projects[label])
             outputs[label] = survey(projects[label], sha, pr, settings, scratch, destinations[label])
+        table, crops_passed = coverage(outputs)
+        for output in outputs.values():
+            with (output / "index.md").open("a") as index:
+                index.write("\n" + table)
+        print(table, flush=True)
         engraving_check(projects["candidate"], settings, outputs["candidate"], baseline=False)
         engraving_check(projects["main"], settings, outputs["candidate"], baseline=True)
+        if not crops_passed:
+            raise SystemExit("F9c ink coverage gate failed")
         pairs = performance(projects, shas, settings, scratch, outputs["candidate"] / "perf.log")
         receipt, passed = compare(outputs, shas, pairs)
         candidate = outputs["candidate"]
@@ -194,7 +237,7 @@ def main(base, head, pr):
                 index.write(f"\n[Paired Príncipe and performance receipt]({link})\n")
         print(receipt)
         if not passed:
-            raise SystemExit("F9b paired gate failed")
+            raise SystemExit("F9c paired gate failed")
 
 
 if __name__ == "__main__":

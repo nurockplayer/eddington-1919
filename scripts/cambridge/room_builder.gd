@@ -38,9 +38,8 @@ const LAMP_ENERGY := 3.4
 const NIGHT_AMBIENT := 0.14
 const WINDOW_FILL := 0.38
 const WINDOW_BOUNCE := 0.24
-const LAMP_REACH := 2.0
+const LAMP_REACH := 1.5
 const LAMP_SHADOW_REACH := 5.0
-const FIRE_POOL := Vector3(3.76, 0.28, 1.35)
 const GAS_BRACKET := Vector3(-0.54, 2.04, 5.75)
 const PENDULUM_ROD := 0.55
 const RAIN_RUN := 0.5
@@ -96,10 +95,10 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 	world.book_style = style
 	style.add_quad(root, STUDY_PRINT, {
 		"paper": Engraving.PAPER, "ink_col": Engraving.INK,
-		"blue_paper": Color("687787"), "shadow_paper": Color("786655"),
-		"lamp_paper": Color("ffe2b0"), "fire_ink": Color("563023"),
+		"blue_paper": Color("8a9aaa"), "shadow_paper": Color("665347"),
+		"lamp_paper": Color("ffe2b0"),
 		"lamp_pos": world.lamp.position, "lamp_reach": LAMP_REACH,
-		"fire_pool": FIRE_POOL, "gas_bracket": GAS_BRACKET,
+		"gas_bracket": GAS_BRACKET,
 	})
 	style.impl.hud_paper.setup(ui, Engraving.PAGES)
 	style.dress_dialogue(ui)
@@ -318,7 +317,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	hall_fill.position = GAS_BRACKET + Vector3(0.09, 0, 0)
 	hall_fill.light_color = Color(0.90, 0.78, 0.59)
 	hall_fill.light_energy = 1.4
-	hall_fill.omni_range = 2.35
+	hall_fill.omni_range = 1.0
 	hall_fill.omni_attenuation = 1.7
 	hall_fill.light_specular = 0.0
 	hall_fill.shadow_enabled = false
@@ -500,6 +499,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	lamp.omni_attenuation = 1.35
 	lamp.light_specular = 0.0
 	lamp.shadow_enabled = true
+	lamp.shadow_blur = 0.0
 	lamp.set_meta("standard_shadow", lamp.shadow_enabled)
 	lamp.add_to_group("quality_shadow")
 	if not departure:

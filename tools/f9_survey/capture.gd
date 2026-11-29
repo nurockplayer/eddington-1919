@@ -3,7 +3,9 @@ extends SceneTree
 
 const SIZE := Vector2i(1920, 1080)
 const WIDE_SIZE := Vector2i(1280, 720)
-const PITCH_VIEWS := ["cambridge-ashby-wide", "departure-study-wide", "october-study-wide"]
+const PITCH_VIEWS := [
+	"cambridge-ashby-wide", "cambridge-corridor-wide", "departure-study-wide", "october-study-wide",
+]
 const Settings := preload("res://scripts/settings.gd")
 const Cast := preload("res://scripts/cambridge/cast.gd")
 const STUDY_WIDE := Vector3(3.65, 0, 2.37)
