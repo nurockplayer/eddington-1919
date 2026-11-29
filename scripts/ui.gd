@@ -2720,6 +2720,9 @@ func _fill_help_table() -> void:
 		var value := _label(keys, 20, text_ink)
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		columns.add_child(value)
+		for cell: Label in [action, value]:
+			cell.add_theme_color_override("font_outline_color", text_ink)
+			cell.add_theme_constant_override("outline_size", 1)
 	var line := ColorRect.new()
 	line.color = _overlay_ink
 	line.custom_minimum_size.y = 1
