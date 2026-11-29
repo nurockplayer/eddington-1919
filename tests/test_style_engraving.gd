@@ -43,6 +43,12 @@ func _test_principe_faces(game: Node) -> void:
 func _run() -> void:
 	var shader_text := FileAccess.get_file_as_string("res://shaders/style_engraving.gdshader")
 	var cloud_shader := FileAccess.get_file_as_string("res://shaders/eclipse_cloud.gdshaderinc")
+	check(shader_text.contains("bool print_crescent = (before_second_contact || returning_sky) && front > 0.0 && r < 1.0;")
+		and shader_text.contains("returning_sky ? eclipse_cloud_density_from_sample(live_cloud) : eclipse_cloud_density(ray_w)")
+		and shader_text.contains("float crescent_transmission = 1.0 - clamp(crescent_density * 1.08, 0.0, 1.0);")
+		and shader_text.contains("sun_crescent = in_sun * outside_moon * crescent_transmission;")
+		and shader_text.contains("if (returning_sky) sun_rim *= crescent_transmission;"),
+		"the returning crescent and its rehearsal outline use the live per-ray transmission")
 	check(cloud_shader.contains("dens = mix(dens, rehearsal_density, near_practice_sun);"),
 		"the rehearsal solar override blends into the live field away from the Sun")
 	for name in Engraving.UNIFORMS:

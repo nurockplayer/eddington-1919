@@ -305,6 +305,7 @@ void fragment() {
 	float corona_white = 0.0;
 	float sun_rim = 0.0;
 	float sun_crescent = 0.0;
+	float return_cloud_ink = 0.0;
 	bool surface_print = false;
 	if (sky) {
 		dark *= sky_ink;
@@ -422,12 +423,6 @@ void fragment() {
 			float sun_pixel = max(fwidth(crescent), 0.00001);
 			sun_rim = front * (1.0 - smoothstep(0.2, 0.9, abs(crescent) / (sun_pixel * res_k)));
 		}
-		if (before_second_contact && front > 0.0 && r < 1.0) {
-			float in_sun = 1.0 - smoothstep(0.96, 1.0, r);
-			float outside_moon = smoothstep(1.0, 1.04, length(lp - moon_c));
-			float transmission = 1.0 - clamp(eclipse_cloud_density(ray_w) * 1.08, 0.0, 1.0);
-			sun_crescent = in_sun * outside_moon * transmission;
-		}
 		vec2 bead_c = -normalize(moon_c + vec2(0.0001, 0.0));
 		vec3 bead_dir = normalize(sun_dir + sun_r * (t1 * bead_c.x + t2 * bead_c.y));
 		float dens = eclipse_cloud_density(bead_dir);
@@ -460,6 +455,20 @@ void fragment() {
 		float solar_density = cloud_field.y;
 		if (returning_sky) {
 			live_cloud = eclipse_cloud_sample_at(ray_w, cloud_time);
+			float day_cloud = eclipse_cloud_density_from_sample(live_cloud);
+			float cloud_cover = 0.64 * smoothstep(0.10, 0.93, day_cloud);
+			return_cloud_ink = hatch(ruling.x, k, cloud_cover, l_px, 99.0) * band_lines;
+		}
+		bool print_crescent = (before_second_contact || returning_sky) && front > 0.0 && r < 1.0;
+		if (print_crescent || (returning_sky && sun_rim > 0.0)) {
+			float crescent_density = returning_sky ? eclipse_cloud_density_from_sample(live_cloud) : eclipse_cloud_density(ray_w);
+			float crescent_transmission = 1.0 - clamp(crescent_density * 1.08, 0.0, 1.0);
+			if (print_crescent) {
+				float in_sun = 1.0 - smoothstep(0.96, 1.0, r);
+				float outside_moon = smoothstep(1.0, 1.04, length(lp - moon_c));
+				sun_crescent = in_sun * outside_moon * crescent_transmission;
+			}
+			if (returning_sky) sun_rim *= crescent_transmission;
 		}
 		float cloud_cutoff = step(0.85, solar_density);
 		// Ease the thresholds across the passage as the pocket overlaps the solar drawing.
@@ -734,10 +743,9 @@ void fragment() {
 	}
 	vec3 print_colour = mix(page, ink_col, clamp(ink, 0.0, 1.0) * ink_strength);
 	if (returning_sky) {
-		// Fade the contact plate directly into day paper. Solar detail above it
-		// still samples the live field and recedes over the light front.
+		// Fade the contact plate into daylight ruling cut by the live clouds.
 		vec3 day_page = paper * (1.0 - paper_grain * paper_fibre);
-		vec3 day_sky = mix(day_page, ink_col, clamp(edge * outline, 0.0, 1.0) * ink_strength);
+		vec3 day_sky = mix(day_page, ink_col, clamp(max(edge * outline, return_cloud_ink), 0.0, 1.0) * ink_strength);
 		print_colour = mix(day_sky, print_colour, print_darkness);
 	}
 	if (surface_print) {
