@@ -3092,3 +3092,13 @@ What I looked at: 720 zh-TW 1.2 and ja 1.2, the tightest fits, with the fit tabl
 
 ![zh-TW 1.2](slice_principe/accept/694-54efa97/zh-TW-1.2-title.jpg)
 ![ja 1.2](slice_principe/accept/694-54efa97/ja-1.2-title.jpg)
+
+## #695 · F7b re-look after the rebase: acceptance holds at eafc906a (2026-11-30 00:25 JST)
+
+What I looked at: the 1080 candidate frame night-entry. edd-lead reports that night-bench and night-safelight are pixel-identical to the accepted 06ac7fb8, and that day matches main.
+
+- **Technical regression:** none. The only change is the "Eddington" tag, now main's #686 print serif with its paper halo, as expected from the rebase.
+- **The change:** still accepted. The ruby pane, the fine walls and the board ceiling are unchanged.
+- **Readiness:** not judged. The backlog stays the same: coarse near-floor bands, and the figure's low contrast at night.
+
+![night entry](slice_principe/accept/695-eafc906/night-entry.jpg)
