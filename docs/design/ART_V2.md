@@ -124,3 +124,16 @@ Backlog now: V2-6 (measurement desk and telegram, waiting on the split and on #7
 Image: `art_v2/v08-title-pointer-diff.jpg` (bright = moved: the foreground moves, the sky stays).
 
 Lesson: for parallax, ask for a measured travel per layer and judge it by a frame diff. A mesh deform can technically "move" while showing no depth.
+
+## v09 — 2026-11-30 08:39 JST — VIS-02 passes (motion on merged main 9f2d6fd2)
+
+Clips: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v2-motion2/9f2d6fd22b84f4cba3c128f3332fb1ddbb5dd6ca/index.md`.
+- **Station, seed 77:** the full eclipse in real time. The engraved crescent, the darkening at second contact and the corona all read. Through the 0.93 cloud bank the corona is faint, as the sim says. It opens to a bright line-work corona in the 0.12 gap where the exposure is taken. The instruments read throughout.
+- **Station with a clear third contact (capture-only gap, density 0.09):** the bead on the west limb and the returning crescent read clearly. Daylight returns as a paper-white engraved crescent, with the moon a hatched disc.
+- **Darkroom:** the negative emerges in the tray under the developer, then the measurement desk, the ×2 zoom and the blink comparison all read.
+
+**VIS-02 = pass.** It is set in docs/ACCEPTANCE_V2.md by the PR that carries this entry.
+
+New backlog row **V2-10, the diamond ring as a climax beat.** In a clear third contact the ring is correct but small, a single bead with a few rays. For the moment the totality ends, it should flare: a brief bright engraved burst with long rays and a wash of light across the hatched sky over about 1–2 s, then settle into the crescent. Do not change sim timing.
+
+Images: `art_v2/v09-05b-station-clear-third-contact.jpg`, `art_v2/v09-05b-station-clear-returning-daylight.jpg`.

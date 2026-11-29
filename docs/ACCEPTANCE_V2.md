@@ -17,7 +17,7 @@ Use the row IDs in PRs. `pass` means the cited run or code establishes the state
 | ID | Acceptance check and judge | Status |
 | --- | --- | --- |
 | VIS-01 | edd-art judges copperplate consistency and 2.5D depth in motion across the title, Cambridge, voyage, Príncipe, darkroom, and London. | unknown |
-| VIS-02 | edd-art judges whether eclipse contact and cloud changes, the instrument markings, and the darkroom's plate details are readable against the copperplate scenes during play. | unknown |
+| VIS-02 | edd-art judges whether eclipse contact and cloud changes, the instrument markings, and the darkroom's plate details are readable against the copperplate scenes during play. | pass ([art log v09](design/ART_V2.md), 2026-11-30 08:40 JST: station, instruments and darkroom judged on 1080p60 clips of merged main 9f2d6fd2; PRs 715, 716, 719) |
 
 ## Audio
 
