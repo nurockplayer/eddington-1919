@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Record matched F7 views and alternating forced-draw pairs."""
+import json
+import os
+from pathlib import Path
+from statistics import median
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "row8_survey"))
+from run_darkroom import isolated_project
+from run_faces import ROOT, SETTINGS, capture as capture_totality, stamp
+
+CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/f7-darkroom")
+SCRIPT = "tools/f7_darkroom/capture.gd"
+VIEWS = ("day", "night-entry", "night-bench", "night-safelight")
+SIZES = ("1920x1080", "1280x720")
+
+
+def capture(project, settings, folder, size, perf=False):
+    command = [
+        sys.executable, str(ROOT / "tools/windowed_capture.py"),
+        "--project", str(project), "--settings", str(settings),
+        "--wall-seconds", "180", "--first-frame-seconds", "60",
+        "--engine-arg=--audio-driver", "--engine-arg=Dummy",
+        "--engine-arg=--resolution", f"--engine-arg={size}",
+    ]
+    patterns = ("1:night-bench.png", "1:perf.json") if perf else [
+        f"1:{view}.png" for view in VIEWS
+    ]
+    for pattern in patterns:
+        command.extend(("--expect", pattern))
+    command.extend((str(folder), f"res://{SCRIPT}"))
+    if perf:
+        command.extend(("--", "--perf"))
+    return Path(subprocess.check_output(command, text=True, env=dict(os.environ, EDD_LOCALE="en")).strip())
+
+
+def link(root, file):
+    return f"[{file.name}]({os.path.relpath(file, root)})"
+
+
+def main(base, head=None, pr=None):
+    out = CACHE / (head or base)
+    lines = [
+        "# F7 · Night development", "",
+        f"Main `{base}`" + (f", candidate `{head}`." if head else "."), "",
+        "Seed 7, locale en, text scale 1.0, reduced motion off, standard quality.", "",
+        "| Build | State | Size | Time | Frame | Command log |",
+        "|---|---|---|---|---|---|",
+    ]
+    with tempfile.TemporaryDirectory(prefix="edd-f7-") as temp:
+        scratch = Path(temp)
+        settings = scratch / "settings.cfg"
+        settings.write_text(SETTINGS)
+        projects = {}
+        for label, sha in (("main", base), ("candidate", head)):
+            if sha is None:
+                continue
+            project = isolated_project(scratch, label, sha)
+            projects[label] = project
+            script = project / SCRIPT
+            script.parent.mkdir()
+            script.write_bytes((ROOT / SCRIPT).read_bytes())
+            for size in SIZES:
+                folder = out / label / size
+                if head and label == "main":
+                    folder = CACHE / base / label / size
+                    attempt, = (p for p in folder.glob("attempt-*") if all(
+                        (p / f"{view}.png").is_file() for view in VIEWS))
+                else:
+                    attempt = capture(project, settings, folder, size)
+                for view in VIEWS:
+                    frame = attempt / f"{view}.png"
+                    with frame.open("rb") as png:
+                        png.seek(16)
+                        dimensions = "x".join(str(int.from_bytes(png.read(4), "big")) for _ in range(2))
+                    if dimensions != size:
+                        raise ValueError(f"{frame}: expected {size}, got {dimensions}")
+                    lines.append(f"| {label} | {view} | {size} | {stamp(frame)} | "
+                                 f"{link(out, frame)} | {link(out, attempt / 'render.log')} |")
+        (out / "index.md").write_text("\n".join(lines) + "\n")
+        if head:
+            (out / ".archive-pr").write_text(f"{pr}\n")
+            paired(out, projects, settings)
+
+
+def paired(out, projects, settings):
+    lines = [
+        "# F7 · Paired forced-draw p95", "",
+        "1280×720, seed 7, locale en, text scale 1.0, reduced motion off, standard quality.",
+        "Fixed 60 fps, vsync disabled, 20 settle frames and 240 forced draws without swap.",
+        "Six adjacent alternating pairs per view. Shelter totality uses cloud time 215.",
+        "Gate is median candidate minus main ≤ +0.30 ms.", "",
+        "| View | Pair | Main p95 (ms) | Candidate p95 (ms) | Delta (ms) | Receipts |",
+        "|---|---:|---:|---:|---:|---|",
+    ]
+    failed = []
+    for view, run in (("night-bench", capture), ("shelter-totality", capture_totality)):
+        deltas = []
+        for pair, order in enumerate((("main", "candidate"), ("candidate", "main")) * 3, 1):
+            samples = {}
+            receipts = []
+            for label in order:
+                attempt = run(projects[label], settings, out / label / f"perf-{view}-{pair}", SIZES[1], perf=True)
+                perf = attempt / "perf.json"
+                samples[label] = json.loads(perf.read_text())["p95_ms"]
+                receipts.append(f"{label} {link(out, perf)}, {link(out, attempt / 'render.log')}")
+            delta = samples["candidate"] - samples["main"]
+            deltas.append(delta)
+            lines.append(f"| {view} | {pair} | {samples['main']:.3f} | {samples['candidate']:.3f} | "
+                         f"{delta:+.3f} | {' · '.join(receipts)} |")
+        result = median(deltas)
+        passed = result <= 0.30
+        lines.append(f"| **{view} median** | | | | **{result:+.3f}** | {'PASS' if passed else 'FAIL'} |")
+        if not passed:
+            failed.append(view)
+    (out / "paired-perf.md").write_text("\n".join(lines) + "\n")
+    with (out / "index.md").open("a") as index:
+        index.write("\n[Paired frame cost](paired-perf.md)\n")
+    if failed:
+        raise SystemExit(f"Median paired delta exceeds +0.30 ms: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
