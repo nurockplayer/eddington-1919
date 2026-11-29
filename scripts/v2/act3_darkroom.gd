@@ -12,11 +12,11 @@ const Plate := preload("res://scripts/plate_render.gd")
 const Judgment := preload("res://scripts/judgment.gd")
 const DevelopShader := preload("res://shaders/v2/plate_develop.gdshader")
 const BENCH := "res://assets/art/stages/darkroom_bench.jpg"
-# Crop and glass corners measured in the existing engraving's source pixels.
-const TRAY_CLOSEUP := Rect2(287, 260, 528, 297)
-const GLASS_ORIGIN := Vector2(462, 370)
-const GLASS_RIGHT := Vector2(117, -9)
-const GLASS_DOWN := Vector2(44, 33)
+# Crop and developer surface measured in the existing engraving's source pixels.
+const TRAY_CLOSEUP := Rect2(417, 312, 256, 144)
+const LIQUID_ORIGIN := Vector2(430, 358)
+const LIQUID_RIGHT := Vector2(143, -12)
+const LIQUID_DOWN := Vector2(78, 52)
 const TRAY_BASIN := [Vector2(430, 356), Vector2(566, 346), Vector2(651, 397), Vector2(470, 411)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
@@ -171,17 +171,15 @@ func _show_develop() -> void:
 	_page.resized.connect(_position_tray)
 	_position_tray()
 
-	var heading := P.make_label("紅燈顯影", 28, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_page.add_child(heading)
-	heading.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	heading.offset_top = 24
-
-	var controls := _box(_page)
-	controls.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	controls.offset_top = -124
-	controls.offset_bottom = -24
-	_develop_label = P.make_label("", 17, P.INK, false, HORIZONTAL_ALIGNMENT_CENTER)
+	var footer := CenterContainer.new()
+	_page.add_child(footer)
+	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	footer.offset_top = -181
+	footer.offset_bottom = -12
+	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var controls := _folio(footer, P.SAFELIGHT_BG, P.SAFELIGHT_RED, 8)
+	controls.add_child(P.make_label("紅燈顯影", 28, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+	_develop_label = P.make_label("", 17, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
 	controls.add_child(_develop_label)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -199,12 +197,13 @@ func _show_develop() -> void:
 
 func _position_tray() -> void:
 	var scale := _page.size / TRAY_CLOSEUP.size
-	_tray.transform = Transform2D(GLASS_RIGHT * scale / Plate.SIZE, GLASS_DOWN * scale / Plate.SIZE,
-		(GLASS_ORIGIN - TRAY_CLOSEUP.position) * scale)
+	_tray.transform = Transform2D(LIQUID_RIGHT * scale / Plate.SIZE, LIQUID_DOWN * scale / Plate.SIZE,
+		(LIQUID_ORIGIN - TRAY_CLOSEUP.position) * scale)
 
 
 func _load_tray() -> void:
 	_tray_print.texture = _print(_develop_index)
+	_developer.set_shader_parameter("plate_fog", _sim.plates[_develop_index].fog)
 	_progress = 0.0
 	_energy = 0.0
 	_phase = 0.0
@@ -450,13 +449,12 @@ func _draw_viewer() -> void:
 	var zero := plate_rect.get_center() + offset * Plate.SUN_PX
 	var crop := plate_rect
 	if _zoom.button_pressed:
-		crop = Rect2(zero - plate_rect.size / 4.0, plate_rect.size / 2.0)
+		var zoom_size := plate_rect.size / 2.0
+		var pan := (zero - zoom_size / 2.0).clamp(plate_rect.position, plate_rect.end - zoom_size)
+		crop = Rect2(pan, zoom_size)
 	var scale := side / crop.size.x
-	var source := crop.intersection(plate_rect)
-	var dest := Rect2(square.position + (source.position - crop.position) * scale, source.size * scale)
 	_viewer.draw_rect(square.grow(3), P.BRASS_DARK)
-	_viewer.draw_rect(square, P.DEEP_BG)
-	_viewer.draw_texture_rect_region(_oxford if _blink.button_pressed else _print(_selected), dest, source)
+	_viewer.draw_texture_rect_region(_oxford if _blink.button_pressed else _print(_selected), square, crop)
 
 	var origin := square.position + (zero - crop.position) * scale
 	var needle: Vector2 = origin + radial * _sim.reading_for_value(_dial.value) * scale
