@@ -2761,3 +2761,14 @@ What I looked at: 1080 en 1.0 candidate after-measuring, micrometer, Cambridge s
 ![after measuring](slice_principe/accept/678-e8f29d2/after-measuring.jpg)
 ![micrometer](slice_principe/accept/678-e8f29d2/micrometer.jpg)
 ![Cambridge star field](slice_principe/accept/678-e8f29d2/cambridge.jpg)
+
+## #677 · F4 title page: accepted at 26ba03e2 (2026-11-29 10:40 JST)
+
+What I looked at: the 1080 en candidate title. Text fit: 8 locale/scale checks pass. Contrast is 13.56:1. Title timing over 12 pairs: median +0.067 ms, a pass (the first six pairs read +0.319 ms and the second six +0.065 ms; I count the median across all 12, as the method says). I did not look at 720p, ja or title-options.
+
+- **Technical regression:** none seen.
+- **The change: accepted.** The page now reads as a title page: the name centred in serif small caps between rules, an imprint line, the totality frontispiece, a centred epigraph, then small notes and the printed menu. It uses one serif family, and the control hints are gone. Together with the ending accepted at 48439425, F4 is met.
+- **Minor, not held:** the historical note is very small; the menu sits tight against the notes.
+- **Readiness:** F4 met.
+
+![title](slice_principe/accept/677-26ba03e/title.jpg)
