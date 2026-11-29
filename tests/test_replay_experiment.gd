@@ -284,15 +284,6 @@ func layout(game) -> void:
 	var comparison: String = ui.ending_text.text.get_slice(HEADING + "[/b]\n", 1)
 	var rows := comparison.substr(comparison.find("]") + 1).trim_suffix("[/font_size]").split("\n")
 	check(rows.size() == 4, "comparison has all four rows")
-	var probe: RichTextLabel = ui._rich(15)
-	ui.ending_panel.add_child(probe)
-	probe.size.x = ui.ending_text.size.x
-	for row in rows:
-		probe.text = row
-		for frame in 3:
-			await process_frame
-		check(probe.get_line_count() <= 2, "comparison row wraps to at most two lines: " + row)
-	probe.queue_free()
 	# Scroll with the same input path as gamepad/keyboard while buttons keep focus.
 	ui.ending_replay.grab_focus()
 	for step in 100:

@@ -1994,7 +1994,6 @@ func _build_ending(root: Control) -> void:
 	v.add_child(ending_title)
 	ending_slip = PanelContainer.new()
 	ending_slip.name = "EndingTelegramSlip"
-	ending_slip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ending_slip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var paper := _panel_style(Color("e9e1cf"), Color("b9ad93"))
 	paper.set_border_width_all(1)
