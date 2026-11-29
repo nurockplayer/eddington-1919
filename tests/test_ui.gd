@@ -152,8 +152,11 @@ func _settings_route(locale: String, use_pad: bool, settings_path: String) -> vo
 	for step in 2:
 		await press(use_pad, KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
 	await press(use_pad, KEY_ENTER, JOY_BUTTON_A)
-	await create_timer(0.5).timeout
-	check(not ui.title_panel.visible and ui.pause_enabled, route + " enters play from the title")
+	var title_deadline := create_timer(2.0)
+	while game.phase == game.Phase.TITLE and title_deadline.time_left > 0.0:
+		await process_frame
+	check(game.phase == game.Phase.PREP and not ui.title_panel.visible and ui.pause_enabled,
+		route + " enters play from the title")
 	Settings.load_settings()
 	check(_settings_retained(), route + " values persist on disk")
 	game.stop_all_audio()
