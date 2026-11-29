@@ -62,12 +62,41 @@ static func holder(canvas: Control, glass: Rect2) -> void:
 			brass(canvas, Rect2(x, y - 9, 12, 18))
 
 
-static func stationery(canvas: Control, padding: int, ink: Color) -> void:
-	var sheet := Rect2(Vector2.ZERO, canvas.size).grow(padding)
-	canvas.draw_rect(Rect2(sheet.position + Vector2(0, 4), sheet.size), Color(P.INK, 0.5))
-	canvas.draw_rect(sheet, P.PAPER)
-	canvas.draw_rect(sheet, ink, false, 1.0)
-	canvas.draw_rect(sheet.grow(-3), Color(ink, 0.48), false, 1.0)
+static func paper(canvas: Control, sheet: Rect2, stock: Color) -> void:
+	canvas.draw_rect(Rect2(sheet.position + Vector2(5, 8), sheet.size), Color(P.INK, 0.24))
+	canvas.draw_rect(Rect2(sheet.position + Vector2(2, 4), sheet.size), Color(P.INK, 0.44))
+	canvas.draw_rect(Rect2(sheet.position + Vector2(0, 3), sheet.size), stock.darkened(0.30))
+	canvas.draw_rect(sheet, stock)
+	canvas.draw_line(sheet.position, Vector2(sheet.end.x, sheet.position.y), stock.lightened(0.30))
+
+
+static func plate_envelope(canvas: Control) -> void:
+	var sheet := Rect2(Vector2.ZERO, canvas.size).grow(6)
+	var stock := Color("#debf8b")
+	paper(canvas, sheet, stock)
+	var left := Vector2(sheet.position.x, sheet.end.y - 150)
+	var tip := Vector2(sheet.get_center().x, sheet.end.y - 65)
+	var right := Vector2(sheet.end.x, sheet.end.y - 150)
+	var flap := PackedVector2Array([left, tip + Vector2(0, 2), right])
+	canvas.draw_colored_polygon(flap, stock.lightened(0.22))
+	canvas.draw_polyline(flap, Color(METAL_SHADE, 0.65), 1.0, true)
+	canvas.draw_line(left, Vector2(sheet.position.x + 36, sheet.end.y), Color(METAL_SHADE, 0.35))
+	canvas.draw_line(right, sheet.end - Vector2(36, 0), Color(METAL_SHADE, 0.35))
+
+
+static func graph_sheet(canvas: Control) -> void:
+	var sheet := Rect2(Vector2.ZERO, canvas.size).grow(6)
+	paper(canvas, sheet, Color("#f4ead4"))
+	canvas.draw_line(sheet.position + Vector2(3, 0), Vector2(sheet.position.x + 3, sheet.end.y), Color(REFERENCE, 0.42))
+	var clip := Rect2(sheet.end.x - 52, sheet.position.y - 5, 39, 14)
+	brass(canvas, clip)
+	canvas.draw_line(clip.position + Vector2(7, 7), clip.position + Vector2(32, 7), METAL_SHADE, 2.0)
+
+
+static func telegraph_form(canvas: Control) -> void:
+	var sheet := Rect2(Vector2.ZERO, canvas.size).grow(23)
+	paper(canvas, sheet, Color("#eaddbf"))
+	canvas.draw_rect(sheet.grow(-12), OXIDE, false, 1.0)
 
 
 static func rule(label: Label, ink: Color) -> void:
@@ -78,20 +107,49 @@ static func rule(label: Label, ink: Color) -> void:
 	)
 
 
-static func face(button: Button, metal: bool) -> void:
-	var colors := [METAL, METAL_LIGHT, P.BRASS, Color("#a68c70")] if metal else [
-		Color("#f7edda"), Color("#fff6e3"), Color("#e6c68e"), P.PAPER_DARK
-	]
-	var ink := P.INK_SOFT if metal else OXIDE
-	var pad := 12 if metal else 16
+static func face(button: Button) -> void:
+	var colors := [METAL, METAL_LIGHT, P.BRASS, Color("#a68c70")]
 	var states := ["normal", "hover", "pressed", "disabled"]
 	for i in states.size():
-		button.add_theme_stylebox_override(states[i], P.panel_box(colors[i], ink, 1, pad, 6, 1, 3 if metal else 0))
+		button.add_theme_stylebox_override(states[i], P.panel_box(colors[i], P.INK_SOFT, 1, 12, 6, 1, 3))
 	for state in ["", "_hover", "_focus", "_pressed", "_hover_pressed", "_disabled"]:
 		button.add_theme_color_override("font" + state + "_color", P.INK_SOFT)
-	var focus := P.panel_box(Color.TRANSPARENT, REFERENCE, 2, pad, 6, 1, 0)
+	var focus := P.panel_box(Color.TRANSPARENT, REFERENCE, 2, 12, 6, 1, 0)
 	focus.draw_center = false
 	button.add_theme_stylebox_override("focus", focus)
+
+
+static func form_choice(button: Button, line_number := 0) -> void:
+	var slip := line_number == 0
+	var base := P.panel_box(Color("#f5ead0") if slip else Color.TRANSPARENT, OXIDE, 0, 8, 4, 0, 0)
+	base.content_margin_left = 36
+	if slip:
+		base.border_color = Color("#ae8b64")
+		base.border_width_bottom = 2
+		base.border_width_right = 1
+		button.add_theme_font_override("font", P.serif_font())
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		button.add_theme_stylebox_override(state, base)
+	var focus := P.panel_box(Color.TRANSPARENT, REFERENCE, 1, 0, 0, 0, 0)
+	focus.draw_center = false
+	button.add_theme_stylebox_override("focus", focus)
+	button.draw.connect(func():
+		var y := button.size.y * 0.5
+		var mark := Vector2(17, y)
+		var pencil := Color("#354750")
+		if slip:
+			button.draw_rect(Rect2(mark - Vector2(7, 7), Vector2(14, 14)), Color(OXIDE, 0.65), false, 1.0)
+			if button.button_pressed:
+				button.draw_polyline(PackedVector2Array([mark + Vector2(-7, -1), mark + Vector2(-2, 5), mark + Vector2(9, -8)]), pencil, 2.4, true)
+		else:
+			button.draw_line(Vector2(0, button.size.y - 1), button.size - Vector2(0, 1), OXIDE)
+			button.draw_line(Vector2(31, 0), Vector2(31, button.size.y), Color(OXIDE, 0.55))
+			var font := button.get_theme_font("font")
+			var px := button.get_theme_font_size("font_size")
+			button.draw_string(font, Vector2(0, y + (font.get_ascent(px) - font.get_descent(px)) * 0.5), str(line_number), HORIZONTAL_ALIGNMENT_CENTER, 32, px, OXIDE)
+			if button.button_pressed:
+				button.draw_arc(mark, 12, -0.5, TAU - 0.35, 24, pencil, 2.0, true)
+	)
 
 
 static func vernier(dial: HSlider) -> void:
@@ -122,11 +180,18 @@ static func vernier(dial: HSlider) -> void:
 
 
 static func telegraph_key(button: Button) -> void:
-	face(button, true)
+	face(button)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var plate := button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		plate.content_margin_left = 120
+		plate.content_margin_right = 24
+		plate.set_corner_radius_all(0)
+		button.add_theme_stylebox_override(state, plate)
 	button.draw.connect(func():
 		var y := button.size.y * 0.5 + (2 if button.button_pressed else 0)
 		var ink := Color(P.INK_SOFT, 0.55 if button.disabled else 1.0)
-		button.draw_rect(Rect2(15, y + 7, 83, 6), END_GRAIN)
+		brass(button, Rect2(12, y - 18, 91, 32))
+		button.draw_rect(Rect2(16, y + 7, 83, 6), END_GRAIN)
 		button.draw_rect(Rect2(20, y + 4, 73, 4), METAL_SHADE)
 		button.draw_rect(Rect2(73, y - 5, 10, 12), ink)
 		button.draw_line(Vector2(28, y - 8), Vector2(89, y - 3), ink, 4.0, true)
