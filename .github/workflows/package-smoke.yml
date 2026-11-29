@@ -9,6 +9,9 @@ on:
   pull_request:
     paths:
       - assets/**
+      - scenes/v2/**
+      - scripts/v2/**
+      - scripts/settings.gd
       - export_presets.cfg
       - project.godot
       - tools/export_release.sh
