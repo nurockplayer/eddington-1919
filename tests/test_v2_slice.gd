@@ -31,11 +31,15 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
-		await _run_quit_case(args[0])
+		if args[0] == "drain timing":
+			await _run_drain_timing_case()
+		else:
+			await _run_quit_case(args[0])
 		return
 
 	_test_zero_fourth_wall_breaks()
 	await _test_full_scene_boot_and_flow()
+	_test_quit_drain_wait()
 	_test_quit_paths()
 	print("v2 slice suite: %d checks, %d failures" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -45,15 +49,36 @@ func _test_quit_paths() -> void:
 	# Each request can terminate its own game process while this suite records the result.
 	for entry in ["title menu", "pause menu", "window close"]:
 		var output: Array = []
-		var started := Time.get_ticks_msec()
 		var status := OS.execute(OS.get_executable_path(), [
 			"--headless", "--path", ProjectSettings.globalize_path("res://"),
 			"--script", "res://tests/test_v2_slice.gd", "--", entry,
 		], output, true)
-		var elapsed_ms := Time.get_ticks_msec() - started
 		var transcript := str(output)
-		_check(status == 0 and elapsed_ms >= 250 and "Audio drained before exit" in transcript,
-			"%s must drain audio for at least 250 ms and exit (child exit %d, %d ms)\n%s" % [entry, status, elapsed_ms, transcript])
+		_check(status == 0 and "Audio drained before exit" in transcript,
+			"%s must stop every audio player and wait for the mixer before exit (child exit %d)\n%s" % [entry, status, transcript])
+
+
+func _test_quit_drain_wait() -> void:
+	var output: Array = []
+	var status := OS.execute(OS.get_executable_path(), [
+		"--headless", "--fixed-fps", "60", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", "res://tests/test_v2_slice.gd", "--", "drain timing",
+	], output, true)
+	_check(status == 0, "Drain duration regression:\n%s" % str(output))
+
+
+func _run_drain_timing_case() -> void:
+	var audio := preload("res://scripts/v2/audio_director.gd").new()
+	root.add_child(audio)
+	await process_frame
+	var started_frame := Engine.get_process_frames()
+	await audio.stop_and_drain()
+	var elapsed_frames := Engine.get_process_frames() - started_frame
+	_check(elapsed_frames >= 15,
+		"Drain must span at least 250 ms at 60 FPS (got %d frames)" % elapsed_frames)
+	audio.queue_free()
+	await process_frame
+	quit(0 if failed == 0 else 1)
 
 
 func _run_quit_case(entry: String) -> void:
