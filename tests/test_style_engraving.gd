@@ -264,6 +264,12 @@ func _run() -> void:
 			chapter + " uses paper dialogue and portraits")
 		var eyes := room.world.kit.find_child("kit_eyes", true, false) as MeshInstance3D
 		check(not eyes.visible, chapter + " hides the modelled eyes")
+		var suit := room.world.kit.find_child("kit_suit", true, false) as MeshInstance3D
+		var cloth := suit.get_surface_override_material(0) as StandardMaterial3D
+		check(cloth != null and cloth.roughness_texture != null, chapter + " binds the suit fold mask")
+		var reach: Variant = quad.material_override.get_shader_parameter("lamp_reach")
+		check(reach == 2.0 and room.world.lamp.omni_range == 2.0, chapter + " keys the desk at two metres")
+		check(room.get_node_or_null("CorridorGasLight") is OmniLight3D, chapter + " lights the corridor gas bracket")
 		room.free()
 
 	var overridden := Style.from_args({"style-set": "wash=0.3,line_px=7,diamond_radius=0.4,diamond_spikes=3,diamond_rays=0.5,diamond_ray_floor=0.85"})

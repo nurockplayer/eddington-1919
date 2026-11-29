@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture F9a's survey and paired study draws under one heavy host reservation."""
+"""Capture the F9b survey and paired study draws under one heavy host reservation."""
 from datetime import datetime
 import json
 import os
@@ -19,7 +19,7 @@ ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 from windowed_capture import GODOT, run_phase
 
-CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/f9a-cambridge")
+CACHE = Path("/Volumes/KIOXIA/eddington-1919-cache/director/accept/f9b-cambridge")
 SCRIPT = "res://tools/f9_survey/capture.gd"
 JST = ZoneInfo("Asia/Tokyo")
 SETTINGS = """[ui]
@@ -55,7 +55,7 @@ def survey(project, sha, pr, settings, scratch, output):
         "--settings", str(settings), "--wall-seconds", "225", "--first-frame-seconds", "80",
         "--engine-arg=--audio-driver", "--engine-arg=Dummy",
         "--engine-arg=--resolution", "--engine-arg=1920x1080",
-        "--expect", "33:*.png", "--expect", "1:index.md",
+        "--expect", "36:*.png", "--expect", "1:index.md",
         str(scratch / "surveys"), SCRIPT, "--", "--journey", sha,
     ]
     attempt = Path(subprocess.check_output(command, text=True).strip())
@@ -109,27 +109,27 @@ def engraving_check(project, settings, output, baseline):
     if not baseline:
         assert run.returncode == 0, f"Engraving test exited {run.returncode}. See {output / name}"
         return
-    assert run.returncode == 1, f"Expected the F9a checks to fail on main, got {run.returncode}"
+    assert run.returncode == 1, f"Expected the F9b checks to fail on main, got {run.returncode}"
     for chapter in ["cambridge", "departure", "epilogue"]:
-        assert f"FAIL: {chapter} uses the study engraving pass" in run.stdout
-        assert f"FAIL: {chapter} uses paper dialogue and portraits" in run.stdout
-        assert f"FAIL: {chapter} hides the modelled eyes" in run.stdout
+        assert f"FAIL: {chapter} binds the suit fold mask" in run.stdout
+        assert f"FAIL: {chapter} keys the desk at two metres" in run.stdout
+        assert f"FAIL: {chapter} lights the corridor gas bracket" in run.stdout
 
 
 def compare(outputs, shas, pairs):
     lines = [
-        "# F9a paired Cambridge receipt",
+        "# F9b paired Cambridge receipt",
         "",
         f"{datetime.now(JST):%F %T %Z} · English · text scale 1.0 · reduced motion off · standard quality",
         "",
         f"- [Main survey]({os.path.relpath(outputs['main'] / 'index.md', outputs['candidate'])}) · `{shas['main']}`",
         f"- [Candidate survey](index.md) · `{shas['candidate']}`",
         "- [Candidate engraving tests](test-style-engraving.log)",
-        "- [Revert check](revert-check.log) · the nine F9a assertions fail on main.",
+        "- [Revert check](revert-check.log) · the nine F9b assertions fail on main.",
         "",
         "## Príncipe regression check",
         "",
-        "Mean absolute difference on 8-bit RGB channels. Each channel must be below 0.02.",
+        "Mean absolute difference on 8-bit RGB channels. Each channel must be zero.",
         "",
         "| Frame | Red | Green | Blue | Gate |",
         "| --- | ---: | ---: | ---: | --- |",
@@ -138,7 +138,7 @@ def compare(outputs, shas, pairs):
     for frame in ["principe-day-arrival.png", "principe-totality.png"]:
         with Image.open(outputs["main"] / frame) as before, Image.open(outputs["candidate"] / frame) as after:
             rgb = ImageStat.Stat(ImageChops.difference(before.convert("RGB"), after.convert("RGB"))).mean
-        ok = max(rgb) < 0.02
+        ok = max(rgb) == 0.0
         passed &= ok
         lines.append(f"| {frame} | {rgb[0]:.6f} | {rgb[1]:.6f} | {rgb[2]:.6f} | {'PASS' if ok else 'FAIL'} |")
 
@@ -172,7 +172,7 @@ def main(base, head, pr):
     for destination in destinations.values():
         if destination.exists():
             raise FileExistsError(destination)
-    with TemporaryDirectory(prefix="edd-f9a-") as temp:
+    with TemporaryDirectory(prefix="edd-f9b-") as temp:
         scratch = Path(temp)
         settings = scratch / "settings.cfg"
         settings.write_text(SETTINGS)
@@ -194,7 +194,7 @@ def main(base, head, pr):
                 index.write(f"\n[Paired Príncipe and performance receipt]({link})\n")
         print(receipt)
         if not passed:
-            raise SystemExit("F9a paired gate failed")
+            raise SystemExit("F9b paired gate failed")
 
 
 if __name__ == "__main__":

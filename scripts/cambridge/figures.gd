@@ -9,6 +9,12 @@ const DARK_HAIR := Color(0.12, 0.115, 0.11)
 const GREY_HAIR := Color(0.34, 0.34, 0.32)
 const WAISTCOAT := Color(0.34, 0.29, 0.23)
 const BRASS := Color(0.48, 0.39, 0.25)
+const ARMATURE_FOLDS := {
+	"ashby": preload("res://assets/models/ashby_folds.png"),
+	"ashby_standing": preload("res://assets/models/ashby_folds.png"),
+	"eddington_cambridge": preload("res://assets/models/eddington_cambridge_folds.png"),
+	"kit": preload("res://assets/models/kit_folds.png"),
+}
 
 
 ## Returns a StaticBody3D compatible with WorldBuilder.npc(): same 1.8 m
@@ -57,9 +63,19 @@ static func build_person(w, display_name: String, pos: Vector3, id: String, asse
 			mesh.hide()
 		for i in mesh.mesh.get_surface_count():
 			var material := mesh.mesh.surface_get_material(i) as StandardMaterial3D
-			if material.resource_name == "E1919_wool_slate":
+			var suit := mesh.name.ends_with("_suit")
+			if suit or material.resource_name in ["E1919_wool_waistcoat", "E1919_wool_pullover"]:
 				var cloth := material.duplicate() as StandardMaterial3D
-				cloth.albedo_color = Color("625b50")
+				if material.resource_name == "E1919_wool_slate":
+					cloth.albedo_color = Color("625b50")
+				# The study plate reads the plain and folded cloth from its existing prepass.
+				cloth.roughness = 0.22
+				if suit:
+					cloth.roughness = 1.0
+					cloth.roughness_texture = ARMATURE_FOLDS[asset]
+					cloth.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+					cloth.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				cloth.metallic_specular = 0.0
 				mesh.set_surface_override_material(i, cloth)
 	# No look-at modifier may rotate the face independently of its spectacles
 	# or the authored head pose; breathing moves the spine and head together.

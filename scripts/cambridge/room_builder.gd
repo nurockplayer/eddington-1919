@@ -35,7 +35,12 @@ const FILLER_STARS := 10
 const WINDOW_STARS := 24  # NORTH_SKY + FILLER_STARS
 const EMBER_GLOW := 0.48
 const LAMP_ENERGY := 3.4
-const NIGHT_AMBIENT := 0.34
+const NIGHT_AMBIENT := 0.14
+const WINDOW_FILL := 0.38
+const WINDOW_BOUNCE := 0.24
+const LAMP_REACH := 2.0
+const FIRE_POOL := Vector3(3.76, 0.28, 1.35)
+const GAS_BRACKET := Vector3(-0.54, 2.04, 5.75)
 const PENDULUM_ROD := 0.55
 const RAIN_RUN := 0.5
 const PENDULUM_SWING := 4.0  # degrees either side
@@ -92,6 +97,8 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 		"paper": Engraving.PAPER, "ink_col": Engraving.INK,
 		"blue_paper": Engraving.PAGES.tot_paper, "shadow_paper": Color("786655"),
 		"lamp_paper": Color("ffe2b0"), "fire_ink": Color("563023"),
+		"lamp_pos": world.lamp.position, "lamp_reach": LAMP_REACH,
+		"fire_pool": FIRE_POOL, "gas_bracket": GAS_BRACKET,
 	})
 	style.impl.hud_paper.setup(ui, Engraving.PAGES)
 	style.dress_dialogue(ui)
@@ -101,6 +108,49 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 		if label.has_meta("cambridge_name_tag"):
 			label.font = Fonts.paper_serif(ui.font)
 			style.print_label(label)
+
+
+static func _dress_corridor(w: WorldBuilder, wood: Color, dark_wood: Color, brass: Color) -> void:
+	for side in [-1.0, 1.0]:
+		w.box(Vector3(0.045, 0.97, 4.57), Vector3(side * 0.73, 0.485, 5.30), dark_wood, null, false)
+		for y in [0.10, 0.99, 2.57]:
+			w.box(Vector3(0.063, 0.055, 4.57), Vector3(side * 0.71, y, 5.30), wood, null, false)
+		for z in [3.49, 4.39, 5.29, 6.19, 7.09]:
+			w.box(Vector3(0.03, 0.72, 0.76), Vector3(side * 0.70, 0.52, z), wood, null, false)
+
+	var notice := w.box(Vector3(0.04, 0.66, 0.83), Vector3(0.72, 1.67, 5.35), wood, null, false)
+	w.box(Vector3(0.018, 0.55, 0.72), Vector3(-0.025, 0, 0), dark_wood, notice, false)
+	for z in [-0.16, 0.14]:
+		var sheet := w.box(Vector3(0.008, 0.38, 0.25), Vector3(-0.038, 0.035, z),
+				Color("c8ba9d"), notice, false, Vector3(deg_to_rad(4.0 if z > 0 else -2.0), 0, 0))
+		for y in [0.105, 0.052, -0.006, -0.060, -0.111]:
+			w.box(Vector3(0.003, 0.008, 0.16), Vector3(-0.005, y, 0.01), dark_wood, sheet, false)
+
+	var runner := w.box(Vector3(0.88, 0.012, 4.06), Vector3(0, 0.006, 5.25), Color("47313a"), null, false)
+	for x in [-0.40, 0.40]:
+		w.box(Vector3(0.027, 0.003, 3.98), Vector3(x, 0.007, 0), Color("997557"), runner, false)
+
+	var stand := w.cyl(0.13, 0.43, Vector3(-0.58, 0.215, 6.42), dark_wood)
+	for y in [-0.16, 0.17]:
+		w.cyl(0.138, 0.032, Vector3(0, y, 0), brass, stand)
+	for z in [-0.06, 0.05]:
+		var closed := w.cyl(0.038, 0.49, Vector3(0, 0.28, z), Color("292d35"), stand, false,
+				Vector3(0.16 if z > 0 else -0.22, 0, 0.11), 0.02)
+		w.cyl(0.013, 0.23, Vector3(0, 0.30, 0), wood, closed)
+		w.cyl(0.012, 0.082, Vector3(0, 0.41, 0.029), wood, closed, false, Vector3(PI * 0.5, 0, 0))
+	for offset in [Vector2(0.08, -0.15), Vector2(0.14, 0.08), Vector2(0.095, 0.19)]:
+		w.cyl(0.035, 0.003, Vector3(-0.58 + offset.x, 0.003, 6.42 + offset.y), Color("202129"))
+
+	w.cyl(0.089, 0.037, GAS_BRACKET + Vector3(-0.192, -0.20, 0), brass, null, false, Vector3(0, 0, PI * 0.5))
+	w.cyl(0.018, 0.18, GAS_BRACKET + Vector3(-0.097, -0.20, 0), brass, null, false, Vector3(0, 0, PI * 0.5))
+	w.cyl(0.027, 0.18, GAS_BRACKET + Vector3(0, -0.15, 0), brass)
+	w.cyl(0.067, 0.04, GAS_BRACKET + Vector3(0, -0.077, 0), brass, null, false, Vector3.ZERO, 0.044)
+	var chimney := w.cyl(0.045, 0.14, GAS_BRACKET, Color("ffd588"), null, false, Vector3.ZERO, 0.035) as MeshInstance3D
+	var mantle := StandardMaterial3D.new()
+	mantle.albedo_color = Color("ffe0a3")
+	mantle.emission_enabled = true
+	mantle.emission = mantle.albedo_color
+	chimney.material_override = mantle
 
 
 static func _window_glass_material() -> StandardMaterial3D:
@@ -264,12 +314,13 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	for y in [0.75, 2.0]:
 		w.box(Vector3(1.05, 0.95, 0.04), Vector3(0, y, 7.55), dark_wood, null, false)
 	w.cyl(0.04, 0.07, Vector3(0.45, 1.2, 7.48), brass, null, false, Vector3(deg_to_rad(90), 0, 0))
+	_dress_corridor(w, wood, dark_wood, brass)
 	var hall_fill := OmniLight3D.new()
-	hall_fill.name = "CorridorBounce"
-	hall_fill.position = Vector3(0, 2.4, 5.6)
+	hall_fill.name = "CorridorGasLight"
+	hall_fill.position = GAS_BRACKET + Vector3(0.09, 0, 0)
 	hall_fill.light_color = Color(0.90, 0.78, 0.59)
-	hall_fill.light_energy = 0.8
-	hall_fill.omni_range = 4.2
+	hall_fill.light_energy = 1.4
+	hall_fill.omni_range = 2.35
 	hall_fill.omni_attenuation = 1.7
 	hall_fill.light_specular = 0.0
 	hall_fill.shadow_enabled = false
@@ -350,8 +401,8 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	window_light.name = "DepartureStreetLampGlow" if departure else "ColdWindowFill"
 	window_light.position = Vector3(-0.70, 2.35, -2.45) if departure else Vector3(0.5, 2.35, -2.45)
 	window_light.light_color = Color(1.0, 0.64, 0.34) if departure else Color(0.48, 0.65, 0.82)
-	window_light.light_energy = 0.85 if departure else 1.25
-	window_light.omni_range = 8.0
+	window_light.light_energy = WINDOW_FILL
+	window_light.omni_range = 4.4
 	window_light.omni_attenuation = 1.25
 	window_light.shadow_enabled = false
 	window_light.light_specular = 0.0
@@ -360,7 +411,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	floor_bounce.name = "WindowFloorBounce"
 	floor_bounce.position = Vector3(0.65, 1.35, -2.4)
 	floor_bounce.light_color = Color(1.0, 0.68, 0.39) if departure else Color(0.55, 0.69, 0.86)
-	floor_bounce.light_energy = 0.4 if departure else 0.65
+	floor_bounce.light_energy = WINDOW_BOUNCE
 	floor_bounce.spot_range = 6.0
 	floor_bounce.spot_angle = 48.0
 	floor_bounce.spot_attenuation = 0.7
@@ -447,7 +498,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	lamp.position = Vector3(0.25, 1.14, -0.19) + lamp_shift
 	lamp.light_color = Color(1.0, 0.76, 0.49)
 	lamp.light_energy = LAMP_ENERGY
-	lamp.omni_range = 5.0
+	lamp.omni_range = LAMP_REACH
 	lamp.omni_attenuation = 1.35
 	lamp.light_specular = 0.0
 	lamp.shadow_enabled = true
@@ -525,7 +576,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	fire_light.position = Vector3(3.92, 0.48, 1.35)
 	fire_light.light_color = Color(1.0, 0.85, 0.64)
 	fire_light.light_energy = 1.0
-	fire_light.omni_range = 5.2
+	fire_light.omni_range = 1.9
 	fire_light.omni_attenuation = 1.3
 	fire_light.light_specular = 0.0
 	fire_light.shadow_enabled = false
