@@ -12,12 +12,14 @@ const Plate := preload("res://scripts/plate_render.gd")
 const Judgment := preload("res://scripts/judgment.gd")
 const DevelopShader := preload("res://shaders/v2/plate_develop.gdshader")
 const BENCH := "res://assets/art/stages/darkroom_bench.jpg"
-# Crop and developer surface measured in the existing engraving's source pixels.
-const TRAY_CLOSEUP := Rect2(417, 312, 256, 144)
-const LIQUID_ORIGIN := Vector2(430, 358)
-const LIQUID_RIGHT := Vector2(143, -12)
-const LIQUID_DOWN := Vector2(78, 52)
-const TRAY_BASIN := [Vector2(430, 356), Vector2(566, 346), Vector2(651, 397), Vector2(470, 411)]
+const TRAY_ART := "res://assets/art/stages/darkroom_tray.jpg"
+# The full engraving is pinned to the viewport. Plate and hit area use 256 × 144 design coordinates.
+const TRAY_CLOSEUP := Rect2(0, 0, 1672, 941)
+const TRAY_LAYOUT := Vector2(256, 144)
+const PLATE_ORIGIN := Vector2(13, 63)
+const PLATE_RIGHT := Vector2(143, -12)
+const PLATE_DOWN := Vector2(78, 52)
+const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2(87, 100)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const BET_NAMES := ["0″（無偏折）", "0.87″（牛頓式）", "1.75″（愛因斯坦）", "留白未押"]
@@ -98,7 +100,7 @@ func _open_page(stage: Stage) -> void:
 		_page.queue_free()
 	_stage = stage
 	if stage == Stage.DEVELOP:
-		_backdrop.set_stage_texture(BENCH, TRAY_CLOSEUP)
+		_backdrop.set_stage_texture(TRAY_ART, TRAY_CLOSEUP)
 	elif stage == Stage.MEASURE or stage == Stage.TELEGRAPH:
 		_backdrop.set_stage_texture(BENCH)
 	_page = Control.new()
@@ -196,9 +198,9 @@ func _show_develop() -> void:
 
 
 func _position_tray() -> void:
-	var scale := _page.size / TRAY_CLOSEUP.size
-	_tray.transform = Transform2D(LIQUID_RIGHT * scale / Plate.SIZE, LIQUID_DOWN * scale / Plate.SIZE,
-		(LIQUID_ORIGIN - TRAY_CLOSEUP.position) * scale)
+	var scale := _page.size / TRAY_LAYOUT
+	_tray.transform = Transform2D(PLATE_RIGHT * scale / Plate.SIZE, PLATE_DOWN * scale / Plate.SIZE,
+		PLATE_ORIGIN * scale)
 
 
 func _load_tray() -> void:
@@ -419,7 +421,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if _stage == Stage.DEVELOP and event is InputEventMouseMotion:
 		var motion := _page.make_input_local(event) as InputEventMouseMotion
-		var point := motion.position / _page.size * TRAY_CLOSEUP.size + TRAY_CLOSEUP.position
+		var point := motion.position / _page.size * TRAY_LAYOUT
 		if absf(event.relative.x) >= 1.0 and Geometry2D.is_point_in_polygon(point, PackedVector2Array(TRAY_BASIN)):
 			_motion_time = 0.18
 	if _stage != Stage.MEASURE or not event is InputEventKey or not event.pressed:
