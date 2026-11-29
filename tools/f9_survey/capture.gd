@@ -148,8 +148,16 @@ func principe() -> void:
 	await load_chapter("main")
 	await create_timer(3.7).timeout
 	assert(game.sim.run_seed == 7)
-	await frame("principe-day-arrival", "Journey arrival spawn in daylight, after the location caption")
 	game.set_process(false)
+	# The surveys are separate processes. Pin the two breathing cycles and
+	# cloud time so identical renderers can be compared over the whole frame.
+	for actor: Node in [game.world.eddington, game.world.cottingham]:
+		for animation: AnimationPlayer in actor.find_children("*", "AnimationPlayer", true, false):
+			animation.pause()
+			animation.seek(0.5, true)
+	game.prep_left = game.PREP_S - 3.7
+	game._update_sky_prep()
+	await frame("principe-day-arrival", "Journey arrival after the location caption, with both idle poses and cloud time pinned")
 	game.phase = game.Phase.TOTALITY
 	game.world.roof.hide()
 	game._apply_light(1.0, 1.0, 215.0, 0.0)
