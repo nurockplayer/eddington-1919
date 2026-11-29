@@ -143,14 +143,13 @@ func _press(scope: Node, caption: String) -> bool:
 	if not _check(button != null, "Available button: " + caption):
 		return false
 	var click := InputEventMouseButton.new()
-	click.position = button.get_viewport().get_screen_transform() \
-			* button.get_global_transform_with_canvas() * button.size / 2.0
+	click.position = button.get_global_rect().get_center()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	Input.parse_input_event(click)
+	button.get_viewport().push_input(click, true)
 	click = click.duplicate()
 	click.pressed = false
-	Input.parse_input_event(click)
+	button.get_viewport().push_input(click, true)
 	return true
 
 
