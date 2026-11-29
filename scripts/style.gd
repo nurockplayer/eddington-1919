@@ -59,6 +59,8 @@ func _node_added(node: Node, main: Node) -> void:
 
 
 func print_label(label: Label3D) -> void:
+	if label.has_meta("printed_world_caption"):
+		return
 	label.modulate = Engraving.INK.lerp(Color(0.16, 0.13, 0.11), maxf(label_darkness, label_night))
 	label.outline_modulate = Engraving.PAPER.lerp(Color(0.17, 0.21, 0.40), label_darkness).lerp(Color(0.07, 0.08, 0.16), label_night)
 	label.outline_size = maxi(label.outline_size, 4)

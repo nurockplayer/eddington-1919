@@ -1366,7 +1366,7 @@ func _props() -> Dictionary:
 	label.font_size = 40
 	label.pixel_size = 0.004
 	label.position = Vector3(3.2, 0.3, -5.24)
-	label.modulate = Color(0.12, 0.08, 0.05)
+	print_caption(label)
 	root.add_child(label)
 	# Comparison-plate case from Oxford.
 	var case_node := box(Vector3(0.4, 0.22, 0.32), Vector3(-2.65, 0.95, -3.45), Color(0.15, 0.18, 0.22))
@@ -1488,22 +1488,37 @@ func npc(name: String, pos: Vector3, coat: Color, shirt: Color, id: String) -> N
 	return body
 
 
-func _tag(body: Node3D, name: String) -> void:
-	var tag := Label3D.new()
+static func print_caption(label: Label3D) -> void:
+	label.set_meta("printed_world_caption", true)
+	label.font = Fonts.paper_serif(Fonts.cjk())
+	label.modulate = Color("221c18")
+	label.outline_modulate = Color("efe6d2")
+	label.outline_size = 8
+
+
+func _tag(body: Node3D, name: String) -> Label3D:
+	var tag: Label3D = NameTag.new() if look else Label3D.new()
 	tag.text = name
-	tag.font = Fonts.cjk()
 	tag.font_size = 30
 	tag.pixel_size = 0.0007
 	tag.fixed_size = true
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.position = Vector3(0, 2.05, 0)
-	tag.modulate = Color(1, 0.95, 0.8, 0.85)
-	tag.outline_size = 8
-	# r05: name tags fade out beyond conversation distance, so vistas carry no HUD text.
-	tag.visibility_range_end = 9.0 if look else 0.0
-	tag.visibility_range_end_margin = 3.0
-	tag.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	print_caption(tag)
+	tag.visibility_range_end = NameTag.FADE_END if look else 0.0
 	body.add_child(tag)
+	return tag
+
+
+class NameTag extends Label3D:
+	const FADE_START := 6.0
+	const FADE_END := 12.0
+
+	func _process(_delta: float) -> void:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			var distance := camera.global_position.distance_to(global_position)
+			transparency = smoothstep(FADE_START, FADE_END, distance)
 
 
 # Bone-local axis times degrees, relative to the baked idle. The day hand
