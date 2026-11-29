@@ -241,7 +241,8 @@ void fragment() {
 	vec2 room_delta = abs(pw.xz - vec2(10.0, 3.0));
 	bool roof = pw.y > 2.28 && pw.y < 2.92 && all(lessThan(room_delta, vec2(2.31, 2.01)));
 	bool hut = pw.y > 0.025 && pw.y < 2.51 && all(lessThan(room_delta, vec2(2.07, 1.77)));
-	float day_outline_px = !sky && (hut || roof || figure) ? outline_px : 0.5;
+	float day_outline_px = !sky && (hut || roof) ? outline_px : 0.5;
+	if (figure) day_outline_px = outline_px;
 	vec2 totality_outline = day_weight < 1.0 ? outline_sample(uv, outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
 	vec2 daylight_outline = day_weight > 0.0 ? outline_sample(uv, day_outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
 	float edge = totality_outline.x;
