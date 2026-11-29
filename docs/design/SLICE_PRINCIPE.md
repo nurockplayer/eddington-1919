@@ -2613,3 +2613,15 @@ What I looked at: a sheet of candidate C3+6 s clear / thin / thick (top), candid
 - **Readiness:** rows 4 and 5 hold; this closes the 07:17 JST diagnosis.
 
 ![C3+6 s clear / thin / thick; thick at C3+2 s, C3+10 s; main thick C3+6 s](slice_principe/accept/672-3a4f95e/c3-sheet.jpg)
+
+## #673 · F5 instruments: readability accepted, palette and period not, at 112132e0 (2026-11-29 09:12 JST)
+
+What I looked at: 1080p candidate coelostat at 3 m, drive close-up and tube-along, and main coelostat at 3 m. Paired median +0.075 ms (drive) and +0.009 ms (shelter): pass. Not looked at: lens cell, camp at 10 m, 720p.
+
+- **Technical regression:** none.
+- **The change:** readability accepted. The black boxes are gone; at 3 m you can name the tube, lens cell, plate end, mirror, fork, drive case, crank, weights and governor. Not accepted: saturated yellow brass and orange wood read as a coloured toy in a sepia engraving; the two gears bolted to the outside of the drive read as steampunk; the plate-holder face is a flat black hole. Follow-up 1 sent (camp tint level, a plain side plate or inspection window, an edged plate face).
+- **Readiness:** not judged.
+
+![main](slice_principe/accept/673-112132e/coelostat-3m-main.jpg)
+![candidate](slice_principe/accept/673-112132e/coelostat-3m.jpg)
+![drive](slice_principe/accept/673-112132e/drive-close.jpg)
