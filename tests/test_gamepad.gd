@@ -831,21 +831,23 @@ func _run() -> void:
 	ui.loupe_btn.grab_focus()
 	await button(JOY_BUTTON_DPAD_RIGHT)
 	check(ui.blink_btn.has_focus(), "D-pad reaches blink next to loupe")
+	# Step the blink clock explicitly so input frames cannot consume its first phase.
+	ui.set_process(false)
 	await button(JOY_BUTTON_A)
 	check(ui.blink_btn.button_pressed and ui.loupe_btn.button_pressed, "gamepad A starts blink and loupe")
+	check(ui.big_plate.texture.atlas == eclipse, "gamepad blink starts on the eclipse plate")
 	var crop: Rect2 = ui.big_plate.texture.region
 	await button(JOY_BUTTON_DPAD_RIGHT)
 	check(ui.blink_btn.has_focus() and ui.big_plate.texture.region.position.x > crop.position.x, "D-pad pans while blink retains focus")
 	crop = ui.big_plate.texture.region
+	var blink_interval := 1.0 if Settings.reduced_motion else 0.5
 	for phase in 2:
-		var current: Texture2D = ui.big_plate.texture.atlas
-		var deadline := Time.get_ticks_msec() + 2000
-		while ui.big_plate.texture.atlas == current and Time.get_ticks_msec() < deadline:
-			await process_frame
+		ui._process(blink_interval)
 		var expected: Texture2D = oxford if phase == 0 else eclipse
 		check(ui.big_plate.texture.atlas == expected and ui.big_plate.texture.region == crop, "gamepad blink alternates atlas with same crop: %d" % phase)
 		check(ui.blink_label.text == ("牛津（無日）" if phase == 0 else "第 1 號（全食）・位移已放大（示意）"), "gamepad blink label follows atlas: %d" % phase)
 	await button(JOY_BUTTON_A)
+	ui.set_process(true)
 	check(not ui.blink_btn.button_pressed and ui.big_plate.texture == eclipse, "gamepad A stops blink and restores full plate")
 	ui.loupe_btn.grab_focus()
 	await key(KEY_RIGHT, true)
