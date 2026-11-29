@@ -315,10 +315,11 @@ func build() -> Dictionary:
 
 
 const ENGRAVING_SURFACE := preload("res://shaders/engraving_surface.gdshader")
+const FIGURE_ENGRAVING := preload("res://shaders/figure_engraving.gdshader")
 const PILOT_MATERIALS := "engraving_pilot_materials"
 const FIGURE_MATERIALS := "engraving_figure_materials"
 ## Daylight figure tags in the Forward+ normal/roughness prepass.
-enum FigurePrint { SKIN = 18, SHIRT, JACKET, ACCESSORY }
+enum FigurePrint { SKIN = 18, SHIRT, JACKET, ACCESSORY, STRAW }
 const EARTH := Color("e2d1b3")
 const LAND := Color("efe6d2")
 const INSTRUMENT_BRASS := Color("ab9066")
@@ -1736,20 +1737,24 @@ func _person(id: String, body: Node3D) -> bool:
 		if mi.name.ends_with("_eyes") or mi.name.ends_with("_irises") or mi.name.ends_with("_eyebrows"):
 			mi.hide()
 		elif engraving_pilot:
+			if mi.name.ends_with("_suit") or mi.name.ends_with("_waistcoat_v_front"):
+				mi.mesh = _figure_cloth_mesh(mi.mesh, observer, mi.name.ends_with("_suit"))
 			var surfaces: Array = []
 			for i in mi.mesh.get_surface_count():
 				var source := mi.mesh.surface_get_material(i) as StandardMaterial3D
+				if source.resource_name == "E1919_linen" or (mi.name.ends_with("_suit") and not observer):
+					var cloth := ShaderMaterial.new()
+					cloth.shader = FIGURE_ENGRAVING
+					cloth.set_shader_parameter("figure_tag", float(FigurePrint.JACKET if observer else FigurePrint.SHIRT))
+					surfaces.append([i, null, cloth])
+					continue
 				var material := source.duplicate() as StandardMaterial3D
 				var tag := FigurePrint.ACCESSORY
 				match source.resource_name:
 					"E1919_skin":
 						tag = FigurePrint.SKIN
-					"E1919_linen":
-						tag = FigurePrint.JACKET if observer else FigurePrint.SHIRT
-						# Both garments receive the same lighting key. Ink carries their relative value.
-						material.albedo_color = Color("c2c2c2")
 					"E1919_straw":
-						tag = FigurePrint.SHIRT
+						tag = FigurePrint.STRAW
 				material.roughness = float(tag) / 127.0
 				material.metallic_specular = 0.0
 				surfaces.append([i, null, material])
@@ -1782,3 +1787,36 @@ func _person(id: String, body: Node3D) -> bool:
 		if observer:
 			pose.seat_hat(fig.find_child("eddington_hat", true, false) as Node3D)
 	return true
+
+
+## UV2 carries a ruling coordinate cut into the bind mesh, so the cuts bend with
+## the sleeves and trousers when the skeleton moves. Keep the imported LODs.
+func _figure_cloth_mesh(source: ArrayMesh, wool: bool, suit: bool) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var phase := PackedVector2Array()
+		phase.resize(vertices.size())
+		for i in vertices.size():
+			var p := vertices[i]
+			var chest := p.x + 0.38 * p.z + 0.10 * p.y + 0.35 * p.x * (p.y - 1.4)
+			var sleeve := signf(p.x) * (0.76 * absf(p.x) - 0.46 * (p.y - 1.4) + 0.38 * p.z)
+			var leg := p.y + 0.32 * p.z + 0.35 * absf(p.x)
+			var top := lerpf(chest, sleeve, smoothstep(0.16, 0.32, absf(p.x))) if suit else chest
+			var knee_to_waist := smoothstep(1.02, 1.16, p.y) if wool else float(surface == 0)
+			phase[i] = Vector2(lerpf(leg, top, knee_to_waist) if suit else top, 0.0)
+		arrays[Mesh.ARRAY_TEX_UV2] = phase
+		var lods := {}
+		var packed := RenderingServer.mesh_get_surface(source.get_rid(), surface)
+		for lod: Dictionary in packed.get("lods", []):
+			var indices := PackedInt32Array()
+			var bytes: PackedByteArray = lod.index_data
+			for offset in range(0, bytes.size(), 2):
+				indices.append(bytes.decode_u16(offset))
+			lods[lod.edge_length] = indices
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [], lods)
+		mesh.surface_set_material(surface, source.surface_get_material(surface))
+		mesh.surface_set_name(surface, source.surface_get_name(surface))
+	mesh.shadow_mesh = source.shadow_mesh
+	return mesh

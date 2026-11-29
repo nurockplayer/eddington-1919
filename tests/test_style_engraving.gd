@@ -25,12 +25,13 @@ func _test_principe_faces(game: Node) -> void:
 		var skin := body.get_active_material(0) as StandardMaterial3D
 		check(is_equal_approx(skin.roughness, 18.0 / 127.0), id + " reserves open paper for skin")
 		var garment_tag := 20.0 if id == "eddington" else 19.0
-		var garment_tagged := false
-		for piece: MeshInstance3D in game.world[id].find_children("*", "MeshInstance3D", true, false):
-			for i in piece.mesh.get_surface_count():
-				var material := piece.get_active_material(i) as StandardMaterial3D
-				if piece.mesh.surface_get_material(i).resource_name == "E1919_linen":
-					garment_tagged = garment_tagged or is_equal_approx(material.roughness, garment_tag / 127.0)
+		var suit := game.world[id].find_child(id + "_suit", true, false) as MeshInstance3D
+		var garment_tagged := true
+		for i in suit.mesh.get_surface_count():
+			var cloth := suit.get_active_material(i) as ShaderMaterial
+			var phase: Variant = suit.mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV2]
+			garment_tagged = (garment_tagged and cloth != null and phase is PackedVector2Array
+				and not phase.is_empty() and is_equal_approx(cloth.get_shader_parameter("figure_tag"), garment_tag))
 		check(garment_tagged, id + " uses its daylight garment ruling")
 		var triangles := body.mesh.get_faces()
 		var offset := 0.0 if id == "eddington" else 0.056

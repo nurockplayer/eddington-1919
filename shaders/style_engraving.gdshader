@@ -11,6 +11,7 @@ uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);   // world, toward the Sun
 uniform float sun_r = 0.02;                    // the Sun's angular radius in radians
 uniform float darkness = 0.0;                  // 0 day … 1 totality
 uniform float night = 0.0;
+uniform bool shelter_canvas = true;
 uniform float diamond_radius = 0.45; // core radius in solar radii
 uniform float diamond_spikes = 4.0; // longest spike in solar radii
 uniform float diamond_rays = 1.0; // corona lines reach the limb at peak
@@ -235,7 +236,7 @@ void fragment() {
 	vec4 surface = sky ? vec4(0.0) : texture(normal_tex, uv);
 	// Daylight character surfaces, using the reserved prepass tags in WorldBuilder.
 	float figure_tag = round(surface.w * 127.0);
-	bool figure = day_weight > 0.0 && figure_tag >= 18.0 && figure_tag <= 21.0;
+	bool figure = day_weight > 0.0 && figure_tag >= 18.0 && figure_tag <= 22.0;
 	vec3 n_v = sky ? vec3(0.0, 0.0, 1.0) : normalize(surface.xyz * 2.0 - 1.0);
 	vec3 pw = (INV_VIEW_MATRIX * vec4(pv, 1.0)).xyz;
 	vec2 room_delta = abs(pw.xz - vec2(10.0, 3.0));
@@ -551,13 +552,24 @@ void fragment() {
 				if (border_depth < 0.00001) day_edge = 1.0;
 			}
 			if (figure) {
-				// The scene value includes the roof's cast shadow. The same ruled
-				// cuts as the study carry the cloth without a wash underneath.
 				day_ink = 0.0;
-				if (figure_tag != 18.0) {
+				if (figure_tag == 19.0 || figure_tag == 20.0) {
+					// Intersect the sun ray with the pitched canvas over the tube.
+					float rise = (3.03 - 0.044 * (pw.z + 3.75) - pw.y)
+						/ (sun_dir.y + 0.044 * sun_dir.z);
+					vec2 hit = abs(pw.xz + sun_dir.xz * rise - vec2(0.0, -3.75));
+					vec2 margin = vec2(2.6, 3.5) - hit;
+					float cast_shade = shelter_canvas
+						? smoothstep(-0.06, 0.06, min(margin.x, margin.y)) : 0.0;
+					float open_side = smoothstep(0.15, 0.75, dot(n_w.xz, normalize(sun_dir.xz)));
+					float rim = 1.0 - smoothstep(0.08, 0.33, abs(dot(n_v, normalize(pv))));
+					float shade = max(0.10 * shade_side, cast_shade * (1.0 - rim * open_side));
+					day_ink = mix(c.r, c.g, shade);
+				} else if (figure_tag != 18.0) {
+					// Hats, hair and shoes keep their original daylight cuts.
 					float key = smoothstep(0.102, 0.151, dot(c, vec3(0.30, 0.59, 0.11)));
 					float shade = 1.0 - key * (1.0 - 0.13 * shade_side);
-					float weight = figure_tag == 19.0 ? 0.0 : 1.0;
+					float weight = figure_tag == 22.0 ? 0.0 : 1.0;
 					float scale = VIEWPORT_SIZE.y / 1080.0;
 					float pitch = scale * mix(mix(1.60, 1.08, weight), 0.91, shade);
 					float width = (mix(1.02, 1.27, weight) + 0.88 * shade) * scale;

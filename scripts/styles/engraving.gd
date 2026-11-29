@@ -84,7 +84,11 @@ func apply(main: Node, style: RefCounted) -> void:
 	main.player.camera.fov = p.fov
 	var uniforms := PAGES.duplicate()
 	uniforms.merge({"sun_dir": main.sim.sun_dir, "sun_r": main.sim.SUN_R, "star_pos": main.sim.star_offsets})
-	style.add_quad(main, SHADER, uniforms)
+	var plate: ShaderMaterial = style.add_quad(main, SHADER, uniforms)
+	var roof: Node3D = main.world.roof
+	var update_roof := func(): plate.set_shader_parameter("shelter_canvas", roof.visible)
+	roof.visibility_changed.connect(update_roof)
+	update_roof.call()
 	for mesh: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
 		if mesh.has_meta(World.PILOT_MATERIALS):
 			pilot_meshes.append(mesh)
