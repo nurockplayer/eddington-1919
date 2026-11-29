@@ -2783,3 +2783,15 @@ What I looked at: Ashby conversation at native 1080, and a 640-px sheet of nine 
 
 ![sheet](slice_principe/accept/679-a82e4aa/sheet.jpg)
 ![Ashby at native size](slice_principe/accept/679-a82e4aa/ashby.jpg)
+
+## #679 · F9a Cambridge engraving: accepted as an improvement at 16d5c7dd; scene not yet accepted (2026-11-29 11:42 JST)
+
+What I looked at: Ashby conversation at native 1080, and a 640-px sheet of nine views (Ashby arrival and wide, lightbox, star field, corridor, exam, departure, October). Príncipe is pixel-identical (Codex's measure). Paired median +0.014 ms (wide) and −0.165 ms (desk): pass. Four suites pass. Not looked at: the other 22 views and the main survey.
+
+- **Technical regression:** none seen. Príncipe is held.
+- **The change: accepted as an improvement.** The ruling now follows the form, as in Príncipe: walls along their planes, the floor in perspective, curved surfaces around their axis. The lamp gives a warm pool, the window is deep blue paper with ink rain, faces show no features, and the dialogue is in the book. Moving from Cambridge to Príncipe now stays inside one book.
+- **Not yet (scene readiness, follow-up F9b):** (1) the figures' clothes are ruled in even horizontal bands, the striped-costume problem fixed for Eddington and Cottingham in #674; the Cambridge figures need the same drape-led folds. (2) The rooms read as a pale daytime page rather than a rainy night by lamplight: the paper is light right into the corners. (3) The fine ruling pitch shimmers in the wide views. (4) The corridors are still bare.
+- **Readiness:** not accepted. Next is F9b.
+
+![sheet](slice_principe/accept/679-16d5c7d/sheet.jpg)
+![Ashby at native size](slice_principe/accept/679-16d5c7d/ashby.jpg)
