@@ -141,7 +141,7 @@ func _run() -> void:
 			check(ui.prologue_btn.text == L.t("開始遊戲：序章・劍橋，1917") and ui.start_btn.text == L.t("只玩尾章：普林西比，1919"),
 				"title buttons say which game each one starts")
 			check(ui.title_note != null and ui.title_note.is_visible_in_tree()
-				and ui.title_note.text == L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"),
+				and ui.title_note.text == L.t("第一次玩請從序章開始；只玩尾章會略過\n劍橋的調查、出發前的準備與結尾的後續。"),
 				"title warns that the tail chapter skips Cambridge")
 			bounds(ui.title_panel)
 			var title_buttons: Array = ui.prologue_btn.get_parent().get_children()

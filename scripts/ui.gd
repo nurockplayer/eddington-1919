@@ -1904,7 +1904,7 @@ func _build_title(root: Control) -> void:
 	colophon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	colophon.add_theme_constant_override("separation", 5)
 	v.add_child(colophon)
-	var disclaimer := _label(L.t("Dyson、Eddington、Cottingham 與 1919 年的\n日食遠征為史實；你、Kit、Ashby 先生、\n劍橋的那一夜與所有對白為虛構，場景為推測重建。"), 23)
+	var disclaimer := _label(L.t(Credits.DISCLAIMER), 23)
 	disclaimer.name = "HistoricalNote"
 	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過\n劍橋的調查、出發前的準備與結尾的後續。"), 23)
 	for copy in [epigraph, disclaimer, title_note]:
