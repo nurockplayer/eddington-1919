@@ -194,6 +194,14 @@ vec2 outline_sample(vec2 uv, vec2 o, mat4 inv_proj, vec3 pv, float z, float dist
 	return vec2(edge, depth_edge);
 }
 
+// Keep the spacing on the surface and blend unresolved cuts into their ink tone.
+float darkroom_rule(float phase, float footprint, float cover) {
+	float aa = max(0.5 * footprint, 0.00001);
+	float distance = abs(fract(phase + 0.5) - 0.5);
+	float cut = line_cov(distance, 0.5 * cover, aa);
+	return mix(cut, cover, smoothstep(0.24, 0.45, footprint));
+}
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	float raw = texture(depth_tex, uv).r;
@@ -251,7 +259,8 @@ void fragment() {
 	float safelight_wash = -1.0;
 	bool floor_board = false;
 	bool room_ceiling = false;
-	float lamp_glow = 0.0;
+	bool lamp_pane = false;
+	vec3 ruby_glass = vec3(0.0);
 	bool wet_glass = false;
 	bool measuring_paper = false;
 	float paper_edge = 0.0;
@@ -571,10 +580,17 @@ void fragment() {
 					dark = mix(0.76, 0.96, joins.x * joins.y);
 					safelight_wash = 0.0;
 				}
-				vec3 pane = abs(pw - vec3(10.2, 1.59, 2.127));
-				if (pane.z < 0.002) {
-					float rim = max(pane.x / 0.055, pane.y / 0.075);
-					lamp_glow = 1.0 - smoothstep(0.35, 1.0, rim);
+				vec3 pane = pw - vec3(10.2, 1.59, 2.127);
+				lamp_pane = abs(pane.z) < 0.002 && all(lessThanEqual(abs(pane.xy), vec2(0.055, 0.075)));
+				if (lamp_pane) {
+					vec2 glass = pane.xy / vec2(0.055, 0.075);
+					float rim = max(abs(glass.x), abs(glass.y));
+					float phase = 10.0 * glass.y + 4.0 * glass.y * abs(glass.y);
+					float footprint = (10.0 + 8.0 * abs(glass.y)) / 0.075
+						* grad_px((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, n_v, q, z, k);
+					float cut = darkroom_rule(phase, footprint, mix(0.16, 0.48, rim));
+					vec3 ruby = mix(vec3(0.36, 0.022, 0.012), vec3(1.0, 0.245, 0.045), 1.0 - rim * rim);
+					ruby_glass = mix(ruby, vec3(0.13, 0.008, 0.006), cut * 0.85);
 				}
 				if (measuring_paper) dark = 0.46;
 			}
@@ -612,34 +628,48 @@ void fragment() {
 					&& abs(pw.z - 1.47) < 0.056 && pw.y > 0.88 && pw.y < 1.13;
 				bool shelf_bottle = length(pw.xz - vec2(11.70, 1.78)) < 0.06 && pw.y > 1.025 && pw.y < 1.27;
 				bool pail = length(pw.xz - vec2(9.75, 1.70)) < 0.15 && pw.y < 0.30;
-				if (floor_board || room_ceiling || abs(n_w.y) > flat_at) {
-					a1 = floor_board ? vec3(1.0, 0.0, 0.0) : (room_ceiling ? vec3(0.0, 0.0, 1.0) : vec3(0.36, 0.0, 0.933));
+				if (floor_board || abs(n_w.y) > flat_at) {
+					a1 = floor_board ? vec3(1.0, 0.0, 0.0) : vec3(0.36, 0.0, 0.933);
 					a2 = vec3(-a1.z, 0.0, a1.x);
-					spacing = l_px * (floor_board ? 1.95 : (room_ceiling ? 1.50 : 1.35));
-				} else if (wall_board || bottle || shelf_bottle || pail) {
+					spacing = l_px * (floor_board ? 1.95 : 1.35);
+				} else if (bottle || shelf_bottle || pail) {
 					a1 = vec3(0.0, 1.0, 0.0);
 					a2 = a1 * 0.6 + t_h * 0.8;
-					spacing = l_px * (wall_board ? 1.55 : 0.88);
+					spacing = l_px * 0.88;
 				}
 				// Broad open ruling under the lamp; a second family only in deep shade.
 				first = mix(0.10, 0.75, smoothstep(0.2, 0.96, dark));
 				crossed = 0.45 * smoothstep(0.82, 0.99, dark);
 			}
 			float weight = 1.0 - dist_f;
-			float g1 = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
-			float g2 = grad_px((VIEW_MATRIX * vec4(a2, 0.0)).xyz, n_v, q, z, k);
-			float u1 = dot(pw, a1);
-			if (foliage && safelight_wash < 0.0) {
-				g1 = length(vec2(dFdx(u1), dFdy(u1)));
-				first *= smoothstep(0.3, 0.6, vnoise(pw.xz * 5.0 + vec2(pw.y * 3.0)));
+			bool ruled_wall = wall_board && abs(n_w.y) < 0.15;
+			if (room_ceiling || ruled_wall) {
+				// The roof falls along x, so constant z follows its boards.
+				float cuts_per_metre = abs(n_w.x) > abs(n_w.z) ? 49.0 : 58.0;
+				float slope = abs(n_w.x) > abs(n_w.z) ? 0.075 * n_w.x : -0.055 * n_w.z;
+				a1 = room_ceiling ? vec3(0.0, 0.0, 29.0)
+					: cuts_per_metre * (vec3(0.0, 1.0, 0.0) + slope * t_h);
+				float phase = dot(pw - vec3(10.2, 1.59, 2.05), a1);
+				float gradient = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
+				float falloff = smoothstep(0.50, 2.50, length(pw - vec3(10.2, 1.59, 2.05)));
+				float cover = room_ceiling ? 0.42 : mix(0.19, 0.60, falloff);
+				ink = darkroom_rule(phase, gradient, cover) * weight;
+			} else {
+				float g1 = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
+				float g2 = grad_px((VIEW_MATRIX * vec4(a2, 0.0)).xyz, n_v, q, z, k);
+				float u1 = dot(pw, a1);
+				if (foliage && safelight_wash < 0.0) {
+					g1 = length(vec2(dFdx(u1), dFdy(u1)));
+					first *= smoothstep(0.3, 0.6, vnoise(pw.xz * 5.0 + vec2(pw.y * 3.0)));
+				}
+				float i1 = hatch(u1, g1, first * weight, spacing, 99.0);
+				float i2 = crossed > 0.0 ? hatch(dot(pw, a2), g2, crossed * weight, spacing, 99.0) : 0.0;
+				// At grazing angles only the better-resolved family remains.
+				float grazing = smoothstep(0.15, 0.4, abs(dot(n_v, normalize(pv))));
+				if (g1 > g2) i1 *= grazing;
+				else i2 *= grazing;
+				ink = 1.0 - (1.0 - i1) * (1.0 - i2);
 			}
-			float i1 = hatch(u1, g1, first * weight, spacing, 99.0);
-			float i2 = crossed > 0.0 ? hatch(dot(pw, a2), g2, crossed * weight, spacing, 99.0) : 0.0;
-			// At grazing angles only the better-resolved family remains.
-			float grazing = smoothstep(0.15, 0.4, abs(dot(n_v, normalize(pv))));
-			if (g1 > g2) i1 *= grazing;
-			else i2 *= grazing;
-			ink = 1.0 - (1.0 - i1) * (1.0 - i2);
 			if (safelight_wash < 0.0) ink = max(ink, smoothstep(0.84, 0.98, dark) * weight);
 			tone_p = mix(tone_p, tone_raw, night);
 			if (measuring_paper) {
@@ -748,8 +778,7 @@ void fragment() {
 		if (measuring_paper) stock = vec3(0.35, 0.245, 0.164);
 		vec3 room_ink = vec3(0.016, 0.011, 0.009);
 		print_colour = mix(print_colour, mix(stock * (1.0 - paper_grain * fibre), room_ink, clamp(ink, 0.0, 1.0) * ink_strength), nw);
-		// The brightest part of the ruby glass is recessed behind its iron frame.
-		print_colour = mix(print_colour, vec3(1.0, 0.28, 0.135), lamp_glow * nw);
+		if (lamp_pane) print_colour = mix(print_colour, ruby_glass, nw);
 	}
 	if (night > 0.5 && wet_glass) print_colour = mix(vec3(1.0, 0.88, 0.69), ink_col, edge * outline * 0.28);
 	if (returning_sky) {
