@@ -1432,8 +1432,7 @@ func _draw_micrometer() -> void:
 		mic_overlay.draw_line(tick - across * half_length, tick + across * half_length,
 			Color(ACCENT, 0.35), 1.0, true)
 		if major:
-			mic_overlay.draw_string(font, tick + across * 11.0 + Vector2(0, 6), str(unit),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, Settings.fs(18), Color(ACCENT, 0.95))
+			_draw_micrometer_text(tick + across * 11.0 + Vector2(0, 6), str(unit), 18)
 	var comparing := not is_nan(_mic_second)
 	mic_overlay.draw_arc(night, 5.0, 0.0, TAU, 20, Color(0.74, 0.84, 0.96, 0.85), 1.0, true)
 	var cross := _plate_to_local(star + dir * micrometer_px)
@@ -1454,8 +1453,15 @@ func _draw_micrometer() -> void:
 		mic_overlay.draw_polyline(PackedVector2Array([index - across * 3.0 - along * 3.0,
 			index, index - across * 3.0 + along * 3.0]), ACCENT, 1.5, true)
 	var label_pos := night - along * 34.0 + across * 12.0
-	mic_overlay.draw_string(font, label_pos, L.t("夜裡的位置"), HORIZONTAL_ALIGNMENT_LEFT, -1,
-		Settings.fs(13), Color(0.74, 0.84, 0.96, 0.9))
+	_draw_micrometer_text(label_pos, L.t("夜裡的位置"), 13)
+
+
+func _draw_micrometer_text(origin: Vector2, text: String, points: int) -> void:
+	var serif := viewer.get_theme_default_font()
+	var px := Settings.fs(points)
+	# The ruler can pass over a bright star on the photograph.
+	mic_overlay.draw_string_outline(serif, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 3, Evidence.INK)
+	mic_overlay.draw_string(serif, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Evidence.CREAM)
 
 
 func _plate_gui_input(event: InputEvent) -> void:
