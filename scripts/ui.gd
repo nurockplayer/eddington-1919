@@ -84,12 +84,11 @@ var cambridge_portraits := false
 var fade: ColorRect
 var caption: Label
 var title_panel: Control
-var title_controls: Label
+var control_hints: String
 var prologue_btn: Button
 ## Only built when a chapter checkpoint exists, so the row keeps its usual buttons.
 var continue_btn: Button
 var start_btn: Button
-var title_note: Label
 var log_panel: PanelContainer
 var log_text: RichTextLabel
 var log_scroll: ScrollContainer
@@ -1818,31 +1817,32 @@ func _build_title(root: Control) -> void:
 	v.anchor_bottom = 1.0
 	v.offset_top = 22
 	v.offset_bottom = -50
-	v.add_theme_constant_override("separation", 5)
+	v.add_theme_constant_override("separation", 8)
 	title_panel.add_child(v)
-	var heading := HBoxContainer.new()
-	heading.add_theme_constant_override("separation", 22)
+	var heading := VBoxContainer.new()
+	heading.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	heading.add_theme_constant_override("separation", 3)
 	v.add_child(heading)
 	var serif := Fonts.paper_serif(font)
 	var small_caps := FontVariation.new()
 	small_caps.base_font = serif
 	small_caps.opentype_features = {"smcp": 1}
-	var t := _label(L.t("雲層之後"), 48)
+	var t := _label(L.t("雲層之後"), 64)
 	t.add_theme_font_override("font", small_caps)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ink := StyleBoxLine.new()
+	ink.color = MenuPrint.INK
+	ink.thickness = 1
+	for i in 2:
+		var rule := HSeparator.new()
+		rule.add_theme_stylebox_override("separator", ink)
+		heading.add_child(rule)
 	heading.add_child(t)
-	var imprint := VBoxContainer.new()
-	imprint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	imprint.add_theme_constant_override("separation", 0)
-	heading.add_child(imprint)
-	var st := _label(L.t("劍橋，1917 → 普林西比，1919"), 20)
-	st.add_theme_font_override("font", serif)
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	imprint.add_child(st)
-	var date := _label(L.t("普林西比 · 1919 年 5 月 29 日"), 18)
-	date.add_theme_font_override("font", serif)
-	date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	imprint.add_child(date)
+	heading.move_child(t, 1)
+	var imprint := _label("%s · %s" % [L.t("劍橋，1917 → 普林西比，1919"), L.t("1919 年 5 月 29 日")], 20)
+	imprint.add_theme_font_override("font", serif)
+	imprint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(imprint)
 	var frontispiece := AspectRatioContainer.new()
 	frontispiece.ratio = 2.5
 	frontispiece.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1861,22 +1861,17 @@ func _build_title(root: Control) -> void:
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mount.add_child(plate)
-	var body := _rich(19)
-	body.text = L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").replace("[center]", "").replace("[/center]", "")
-	body.add_theme_font_override("normal_font", serif)
-	v.add_child(body)
-	var disclaimer := _rich(15)
-	disclaimer.text = "[color=#8f8676]" + L.t(Credits.DISCLAIMER) + "[/color]"
-	v.add_child(disclaimer)
-	title_controls = _label("", 18, DIM)
-	title_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(title_controls)
+	var epigraph := _label(L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").trim_prefix("[center]").trim_suffix("[/center]\n"), 20)
+	var disclaimer := _label(L.t(Credits.DISCLAIMER), 15)
+	var title_note := _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15)
+	for copy in [epigraph, disclaimer, title_note]:
+		copy.add_theme_font_override("font", serif)
+		copy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(copy)
 	# Steam Deck starts on the pad, so the first hints must already name its buttons.
 	Prompts.joypad = not Input.get_connected_joypads().is_empty()
 	_refresh_hints()
-	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15, Color("8f8676"))
-	title_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(title_note)
 	# A flow row, not a box: the buttons move to a second row when a longer
 	# language cannot fit them across, and stay on one row in zh-TW.
 	var hb := HFlowContainer.new()
@@ -1915,6 +1910,7 @@ func _build_title(root: Control) -> void:
 			b.focus_neighbor_left = b.get_path_to(previous)
 		previous = b
 	var version := _label("v" + str(ProjectSettings.get_setting("application/config/version")), 15, Color("8f8676"))
+	version.add_theme_font_override("font", serif)
 	version.name = "Version"
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	title_panel.add_child(version)
@@ -2634,7 +2630,7 @@ func _build_help(root: Control) -> void:
 
 
 func _help_text() -> String:
-	var text: String = title_controls.text
+	var text := control_hints
 	# The opener line is already part of the live control text unless a future layout drops it.
 	if not text.contains(Prompts.key("shutter")):
 		text += L.t("\n全食時：空白鍵（或 RB／X）喊開始與停。")
@@ -2645,7 +2641,7 @@ func _fill_help_table() -> void:
 	for child in help_table.get_children():
 		child.free()
 	var text_ink := INK if _overlay_paper == MenuPrint.PAPER else _overlay_ink
-	var entries := title_controls.text.replace("\n", " · ").split(" · ")
+	var entries := control_hints.replace("\n", " · ").split(" · ")
 	var pad := ["", "", "", L.t("A 鍵"), "Back", L.t("RB／X 鍵"), "Start"]
 	var keyboard := ["", "", "", "E", "Tab", L.t("空白鍵"), "Esc"]
 	for i in entries.size():
@@ -2709,8 +2705,7 @@ func _refresh_totality_hint() -> void:
 
 
 func _refresh_hints() -> void:
-	if title_controls:
-		title_controls.text = L.t("WASD／左搖桿 移動 · 滑鼠／方向鍵／右搖桿 觀看 · Shift／L3 跑\n%s 互動 · %s 紀錄 · %s 開始與停 · %s 暫停") % [Prompts.key("interact"), Prompts.key("toggle_log"), Prompts.key("shutter"), Prompts.key("pause")]
+	control_hints = L.t("WASD／左搖桿 移動 · 滑鼠／方向鍵／右搖桿 觀看 · Shift／L3 跑\n%s 互動 · %s 紀錄 · %s 開始與停 · %s 暫停") % [Prompts.key("interact"), Prompts.key("toggle_log"), Prompts.key("shutter"), Prompts.key("pause")]
 	if help_panel and help_panel.visible:
 		help_content.text = _help_text()
 		_fill_help_table()
