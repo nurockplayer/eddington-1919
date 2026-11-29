@@ -2996,3 +2996,21 @@ What I looked at: the 720p candidate frames en 1.0 and ko 1.2 (the tightest fit)
 
 ![title en](slice_principe/accept/694-245a5c0/en-1.0-title.jpg)
 ![title ko 1.2](slice_principe/accept/694-245a5c0/ko-1.2-title.jpg)
+
+## #695 · F7b darkroom accepted as an improvement at 06ac7fb8, stacked on #681 (2026-11-29 23:36 JST)
+
+What I looked at: the 1080 candidate frames night-entry, night-safelight and night-bench. Luma: the plate 242, the ruby pane 200. Paired night-bench median is −0.260 ms. The day frames are byte-identical, and the figures are unchanged (≤1/255).
+
+- **Technical regression:** none. The preflight's coarse walls (880da6c1) are back to fine lines of about 5 px.
+- **The change:** accepted.
+  - The safelight is deep ruby glass behind a hard black frame, ruled across, and the glow is carried by the bench pool. No blur and no orange.
+  - The walls are fine and quiet at 1080, with no corner moiré.
+  - The ceiling reads as parallel boards. No sunburst.
+- **Readiness:** the darkroom scene is not yet accepted. Backlog:
+  1. The floor near the camera in night-entry still carries coarse bands of about 12–15 px.
+  2. The figure is still a striped silhouette (#692 is working on it).
+  3. The "Eddington" tag here is the pre-#686 sans, because of the stack base. It clears on the rebase onto main.
+
+![night entry](slice_principe/accept/695-06ac7fb/night-entry.jpg)
+![night safelight](slice_principe/accept/695-06ac7fb/night-safelight.jpg)
+![night bench](slice_principe/accept/695-06ac7fb/night-bench.jpg)
