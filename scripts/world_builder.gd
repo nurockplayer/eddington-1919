@@ -1026,7 +1026,10 @@ func _vegetation() -> void:
 		if id == "banana_clump":
 			multimesh(id, kit[id], "veg_shrub")
 		else:
-			card_multimesh(id + "_multi", _cocoa_card_mesh(), kit[id], "veg_shrub")
+			var cocoa := card_multimesh(id + "_multi", _cocoa_card_mesh(), kit[id], "veg_shrub").multimesh
+			for i in planting.size():
+				# The planted yard and rows are static in either motion setting.
+				cocoa.set_instance_custom_data(i, Color(float(i % 2), 1, 0, 1))
 
 
 func card_multimesh(name: String, mesh: Mesh, xforms: Array, group: String) -> MultiMeshInstance3D:
