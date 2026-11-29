@@ -3030,3 +3030,19 @@ What I looked at: the 1080 candidate frames shelter-working, eddington-day and c
 ![shelter working](slice_principe/accept/692-ea75031/shelter-working.jpg)
 ![eddington day](slice_principe/accept/692-ea75031/eddington-day.jpg)
 ![camp wide](slice_principe/accept/692-ea75031/camp-wide.jpg)
+
+## #696 · Camp flat props engraved, accepted as an improvement at 939a0446 (2026-11-29 23:55 JST)
+
+What I looked at: the 1080 candidate frames shelter-working and eddington-day. Paired: shelter-working −0.029 ms, camp-wide +0.024 ms.
+
+- **Technical regression:** none. The figures are main's (#692 is separate).
+- **The change:** accepted.
+  - The foreground work table is a planked wooden top with grain and edge, and ruled legs.
+  - The shelter posts and beams are ruled wood.
+  - The palm trunk has wrapped ring scars.
+  - The roof underside is ruled boards.
+  - No flat grey placeholders remain in these views.
+- **Readiness:** not judged. Minor: the posts in the shelter's shade are as pale as posts in sun, so they could take the shade tone.
+
+![shelter working](slice_principe/accept/696-939a044/shelter-working.jpg)
+![eddington day](slice_principe/accept/696-939a044/eddington-day.jpg)
