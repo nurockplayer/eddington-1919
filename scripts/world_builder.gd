@@ -318,6 +318,7 @@ const ENGRAVING_SURFACE := preload("res://shaders/engraving_surface.gdshader")
 const FIGURE_ENGRAVING := preload("res://shaders/figure_engraving.gdshader")
 const PILOT_MATERIALS := "engraving_pilot_materials"
 const FIGURE_MATERIALS := "engraving_figure_materials"
+const FIGURE_CLOTH_MESHES := "engraving_figure_cloth_meshes"
 ## Daylight figure tags in the Forward+ normal/roughness prepass.
 enum FigurePrint { SKIN = 18, SHIRT, JACKET, ACCESSORY, STRAW }
 const EARTH := Color("e2d1b3")
@@ -1738,7 +1739,8 @@ func _person(id: String, body: Node3D) -> bool:
 			mi.hide()
 		elif engraving_pilot:
 			if mi.name.ends_with("_suit") or mi.name.ends_with("_waistcoat_v_front"):
-				mi.mesh = _figure_cloth_mesh(mi.mesh, observer, mi.name.ends_with("_suit"))
+				mi.set_meta(FIGURE_CLOTH_MESHES,
+					[mi.mesh, _figure_cloth_mesh(mi.mesh, observer, mi.name.ends_with("_suit"))])
 			var surfaces: Array = []
 			for i in mi.mesh.get_surface_count():
 				var source := mi.mesh.surface_get_material(i) as StandardMaterial3D
@@ -1801,8 +1803,8 @@ func _figure_cloth_mesh(source: ArrayMesh, wool: bool, suit: bool) -> ArrayMesh:
 		for i in vertices.size():
 			var p := vertices[i]
 			var chest := p.x + 0.38 * p.z + 0.10 * p.y + 0.35 * p.x * (p.y - 1.4)
-			var sleeve := signf(p.x) * (0.76 * absf(p.x) - 0.46 * (p.y - 1.4) + 0.38 * p.z)
-			var leg := p.y + 0.32 * p.z + 0.35 * absf(p.x)
+			var sleeve := signf(p.x) * (0.76 * absf(p.x) - 0.46 * (p.y - 1.4) + 0.06) + 0.38 * p.z + 0.14
+			var leg := p.y - 0.98 + 0.32 * p.z + 0.55 * p.x
 			var top := lerpf(chest, sleeve, smoothstep(0.16, 0.32, absf(p.x))) if suit else chest
 			var knee_to_waist := smoothstep(1.02, 1.16, p.y) if wool else float(surface == 0)
 			phase[i] = Vector2(lerpf(leg, top, knee_to_waist) if suit else top, 0.0)

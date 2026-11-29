@@ -128,6 +128,8 @@ func print_figures(day: bool) -> void:
 	if day != figure_day:
 		figure_day = day
 		for mesh in figure_meshes:
+			if mesh.has_meta(World.FIGURE_CLOTH_MESHES):
+				mesh.mesh = mesh.get_meta(World.FIGURE_CLOTH_MESHES)[int(day)]
 			World.print_pilot(mesh, mesh, day, World.FIGURE_MATERIALS)
 
 

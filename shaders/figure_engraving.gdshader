@@ -11,12 +11,12 @@ void fragment() {
 	float scale = VIEWPORT_SIZE.y / 1080.0;
 	float phase = UV2.x;
 	float gradient = max(length(vec2(dFdx(phase), dFdy(phase))), 0.0000001);
-	// Keep the cuts 3.125 cm apart on the cloth. The projected pitch contracts
-	// toward turning edges. Bring in the next octave before it can alias.
-	float spacing = max(0.03125 / (5.8 * gradient), 0.73 * scale);
+	// Start with fine cuts on the cloth and let the projected pitch contract on
+	// turning edges. Change octave when the cuts would spread or alias.
+	float spacing = clamp(0.015625 / (5.8 * gradient), 0.73 * scale, 0.99 * scale);
 	float pitch = exp2(ceil(log2(gradient * 3.6 * spacing))) / gradient;
-	float sun_width = mix(0.17, 0.39, wool);
-	float shade_width = mix(0.41, 0.68, wool);
+	float sun_width = mix(0.135, 0.38, wool);
+	float shade_width = mix(0.37, 0.68, wool);
 	float between = smoothstep(5.9 * spacing, 7.2 * spacing, pitch);
 	float whole_pitch = pitch / (1.0 + between);
 	// The post pass chooses between the two impressions using the canvas shadow.
