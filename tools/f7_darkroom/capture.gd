@@ -1,10 +1,10 @@
 extends SceneTree
 ## Matched day and night views for F7.
 
-const ENTRY := Vector3(7.9, 0.05, 3.0)
-const ENTRY_TARGET := Vector3(10.2, 1.38, 1.72)
+const ENTRY := Vector3(7.65, 0.05, 3.32)
+const ENTRY_TARGET := Vector3(10.2, 1.35, 1.72)
 const BENCH := Vector3(10.1, 0.05, 3.2)
-const BENCH_TARGET := Vector3(10.20, 1.34, 1.70)
+const BENCH_TARGET := Vector3(10.20, 1.44, 1.70)
 
 var game: Node
 var player: CharacterBody3D
@@ -49,7 +49,7 @@ func _run() -> void:
 		await capture("night-entry", ENTRY, ENTRY_TARGET)
 		await capture("night-bench", BENCH, BENCH_TARGET)
 		var lamp: Vector3 = game.world.safelight.position
-		await capture("night-safelight", lamp + Vector3(-0.30, -0.44, 0.65), lamp)
+		await capture("night-safelight", lamp + Vector3(-0.16, -1.68, 0.52), lamp)
 
 	game.stop_all_audio()
 	game.queue_free()
@@ -62,12 +62,19 @@ func _run() -> void:
 func capture(label: String, position: Vector3, target: Vector3) -> void:
 	player.global_position = position
 	player.velocity = Vector3.ZERO
-	player.look_at_point(target)
+	aim(player, target)
 	for i in 12:
 		await physics_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	assert(image.save_png(out.path_join(label + ".png")) == OK)
+
+
+static func aim(actor: CharacterBody3D, target: Vector3) -> void:
+	actor.look_at_point(target)
+	# Captures hold physics still, so apply the requested angles here.
+	actor.rotation.y = actor.yaw
+	actor.camera.rotation.x = actor.pitch
 
 
 class BenchBenchmark extends "res://tests/benchmark.gd":
@@ -76,7 +83,7 @@ class BenchBenchmark extends "res://tests/benchmark.gd":
 	func _run() -> void:
 		main.player.global_position = BENCH
 		main.player.velocity = Vector3.ZERO
-		main.player.look_at_point(BENCH_TARGET)
+		aim(main.player, BENCH_TARGET)
 		print("CAPTURE draw expected")
 		for i in 12:
 			await get_tree().physics_frame

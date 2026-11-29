@@ -7,6 +7,7 @@ from statistics import median
 import subprocess
 import sys
 import tempfile
+from filecmp import cmp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "row8_survey"))
 from run_darkroom import isolated_project
@@ -55,6 +56,7 @@ def main(base, head=None, pr=None):
         settings = scratch / "settings.cfg"
         settings.write_text(SETTINGS)
         projects = {}
+        daylight = {}
         for label, sha in (("main", base), ("candidate", head)):
             if sha is None:
                 continue
@@ -64,13 +66,9 @@ def main(base, head=None, pr=None):
             script.parent.mkdir()
             script.write_bytes((ROOT / SCRIPT).read_bytes())
             for size in SIZES:
-                folder = out / label / size
-                if head and label == "main":
-                    folder = CACHE / base / label / size
-                    attempt, = (p for p in folder.glob("attempt-*") if all(
-                        (p / f"{view}.png").is_file() for view in VIEWS))
-                else:
-                    attempt = capture(project, settings, folder, size)
+                folder = out / f"{label}-framed" / size
+                attempt = capture(project, settings, folder, size)
+                daylight[label, size] = attempt / "day.png"
                 for view in VIEWS:
                     frame = attempt / f"{view}.png"
                     with frame.open("rb") as png:
@@ -80,10 +78,34 @@ def main(base, head=None, pr=None):
                         raise ValueError(f"{frame}: expected {size}, got {dimensions}")
                     lines.append(f"| {label} | {view} | {size} | {stamp(frame)} | "
                                  f"{link(out, frame)} | {link(out, attempt / 'render.log')} |")
+        if head:
+            for size in SIZES:
+                same = cmp(daylight["main", size], daylight["candidate", size], shallow=False)
+                lines.append(f"\nDay frame at {size} is {'PNG-identical' if same else 'different'} from main.")
         (out / "index.md").write_text("\n".join(lines) + "\n")
         if head:
             (out / ".archive-pr").write_text(f"{pr}\n")
+            revert(out, projects, settings)
             paired(out, projects, settings)
+
+
+def revert(out, projects, settings):
+    test = "tests/test_principe_story.gd"
+    baseline = projects["main"]
+    (baseline / test).write_bytes((projects["candidate"] / test).read_bytes())
+    command = ["perl", "-e", "alarm shift; exec @ARGV", "1500", "godot",
+               "--headless", "--path", str(baseline)]
+    script = ["--script", f"res://{test}"]
+    env = dict(os.environ, EDD_SETTINGS_PATH=str(settings))
+    subprocess.run([*command, "--check-only", *script], env=env, check=True)
+    result = subprocess.run([*command, *script], env=env, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    receipt = out / "revert.log"
+    receipt.write_text(result.stdout)
+    if result.returncode != 1 or "FAIL: the developing tray shows a plate only after an exposure" not in result.stdout:
+        raise RuntimeError(f"Expected the new developing tray check to reject main. See {receipt}")
+    with (out / "index.md").open("a") as index:
+        index.write("\n[Revert check](revert.log)\n")
 
 
 def paired(out, projects, settings):

@@ -784,11 +784,13 @@ func _darkroom() -> Dictionary:
 	var tray_positions := [-0.28, 0.17, 0.62]
 	var tray_yaws := [4.0, -3.0, 2.0]
 	var fallback_positions := [-0.35, 0.15, 0.6]
+	out.developing_trays = []
 	for i in 3:
 		var tray := model("dr_tray", c + Vector3(tray_positions[i], 0.88, -1.3), tray_yaws[i])
 		if tray:
 			tray.name = "DrTray%d" % i
 			tray.add_to_group("darkroom_props")
+			out.developing_trays.append(tray)
 		else:
 			box(Vector3(0.36, 0.06, 0.3), c + Vector3(fallback_positions[i], 0.9, -1.3), Color(0.75, 0.73, 0.68), null, false)
 	var props := [
@@ -803,11 +805,30 @@ func _darkroom() -> Dictionary:
 		["DrPlateBox0", "dr_plate_box", Vector3(0.72, 0.04, -1.3), 0.0],
 		["DrPlateBox1", "dr_plate_box", Vector3(0.72, 0.11, -1.3), 12.0],
 	]
+	out.developing_bottles = []
 	for spec in props:
 		var prop := model(spec[1], c + spec[2], spec[3])
 		if prop:
 			prop.name = spec[0]
 			prop.add_to_group("darkroom_props")
+			if prop.name in [&"DrBottle0", &"DrBottle1", &"DrBottle2"]:
+				out.developing_bottles.append(prop)
+			elif prop.name == &"DrPlateRack":
+				out.drying_rack = prop
+	var rack_shelf := box(Vector3(0.39, 0.04, 0.31), c + Vector3(0.68, 1.24, -1.47), shelf_wood, null, false)
+	rack_shelf.hide()
+	out.drying_shelf = rack_shelf
+	var wet_plate := box(Vector3(0.23, 0.007, 0.16), c + Vector3(0.17, 0.913, -1.29),
+		Color("f4dfb7"), null, false, Vector3(0, deg_to_rad(9.0), 0)) as MeshInstance3D
+	wet_plate.name = "DevelopingPlate"
+	wet_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var silver := evidence_mat(Color("f4dfb7"), 0.18)
+	silver.emission_enabled = true
+	silver.emission = Color("f4dfb7")
+	silver.emission_energy_multiplier = 0.85
+	wet_plate.material_override = silver
+	wet_plate.hide()
+	out.developing_plate = wet_plate
 	# Measuring table (used the night after).
 	var mtable := box(Vector3(1.2, 0.06, 0.8), c + Vector3(0.6, 0.82, 1.1), shelf_wood)
 	var sheet := box(Vector3(0.5, 0.02, 0.4), c + Vector3(0.6, 0.86, 1.1), Color(0.85, 0.85, 0.8), null, false)
@@ -864,23 +885,46 @@ func _darkroom() -> Dictionary:
 ## the roof, its red pane facing the room (RECONSTRUCTION, a generic period lamp).
 func _safelight_lantern(safe: OmniLight3D) -> MeshInstance3D:
 	var iron := Color(0.12, 0.11, 0.1)
-	var p := safe.position
-	box(Vector3(0.16, 0.22, 0.14), p, iron, null, false)
-	cyl(0.035, 0.06, p + Vector3(0, 0.14, 0), iron)  # chimney
-	cyl(0.004, 0.36, p + Vector3(0, 0.35, 0), iron)  # wire to the roof
+	box(Vector3(0.16, 0.22, 0.14), Vector3.ZERO, iron, safe, false)
+	cyl(0.035, 0.06, Vector3(0, 0.14, 0), iron, safe)  # chimney
+	cyl(0.004, 0.36, Vector3(0, 0.35, 0), iron, safe)  # wire to the roof
 	var glass := SafelightGlass.new()
 	var pane := BoxMesh.new()
 	pane.size = Vector3(0.11, 0.15, 0.01)
 	glass.mesh = pane
 	glass.name = "SafelightGlass"
-	glass.position = p + Vector3(0, 0, 0.072)
+	glass.position.z = 0.072
 	glass.light = safe
-	root.add_child(glass)
+	safe.add_child(glass)
 	return glass
 
 
 static func _sundy_point(x: float, y: float, z: float) -> Vector3:
 	return SUNDY_ORIGIN + Vector3(x, y, z).rotated(Vector3.UP, deg_to_rad(SUNDY_YAW))
+
+
+func stage_development(room: Dictionary, has_plate: bool) -> void:
+	room.drying_shelf.show()
+	room.drying_rack.position = Vector3(10.68, 1.26, 1.53)
+	room.drying_rack.rotation_degrees.y = -26.0
+	room.developing_plate.visible = has_plate
+	for i in room.developing_bottles.size():
+		room.developing_bottles[i].rotation_degrees.y = [25.0, 12.0, -18.0][i]
+	var baths := [Color("766357"), Color("aa8f68"), Color("9b9385")]
+	for i in room.developing_trays.size():
+		for mesh: MeshInstance3D in room.developing_trays[i].find_children("*", "MeshInstance3D", true, false):
+			for surface in mesh.mesh.get_surface_count():
+				if mesh.mesh.surface_get_material(surface).resource_name == "E1919_tray_liquid":
+					var liquid := StandardMaterial3D.new()
+					liquid.albedo_color = baths[i]
+					liquid.roughness = 0.19
+					mesh.set_surface_override_material(surface, liquid)
+	var safe: OmniLight3D = room.safelight
+	safe.position.z = 2.13
+	safe.light_color = Color(1.0, 0.44, 0.24)
+	safe.light_energy = 1.5
+	safe.omni_range = 1.8
+	room.safelight_glass.emission_per_energy = 0.19
 
 
 func _plantation_house() -> void:

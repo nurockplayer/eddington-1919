@@ -249,6 +249,7 @@ void fragment() {
 	float loupe_reserve = 0.0;
 	float case_solid = 0.0;
 	float room_value = -1.0;
+	float darkroom_tint = 0.0;
 	bool measuring_paper = false;
 	float paper_edge = 0.0;
 	float plate_reserve = 0.0;
@@ -549,6 +550,11 @@ void fragment() {
 			bool wall_board = room && (abs(pw.x - 8.0) < 0.07 || abs(pw.x - 12.0) < 0.07 || abs(pw.z - 1.3) < 0.07 || abs(pw.z - 4.7) < 0.07);
 			bool floor_board = room && pw.y < 0.06;
 			bool table_wood = room && abs(n_w.y) > flat_at && (abs(pw.y - 0.85) < 0.002 || abs(pw.y - 0.88) < 0.002 || abs(pw.y - 1.025) < 0.002);
+			if (room && pw.z < 2.55) {
+				// Local ink washes follow the lamp and the stock in distinct tones.
+				darkroom_tint = 0.24 + 0.28 * step(0.45, tone_raw) + 0.36 * step(0.64, tone_raw);
+				if (wall_board) darkroom_tint *= 0.50;
+			}
 			measuring_paper = all(lessThan(abs(pw - vec3(10.6, 0.86, 4.1)), vec3(0.251, 0.011, 0.201)));
 			vec3 t_h = abs(n_w.x) > abs(n_w.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 			vec3 a1 = abs(n_w.y) > flat_at ? vec3(0.707107, 0.0, 0.707107) : t_h * 0.8 + vec3(0.0, 0.6, 0.0);
@@ -564,7 +570,7 @@ void fragment() {
 				a1 = vec3(0.0, 1.0, 0.0);
 				if (floor_board) a1 = vec3(0.940, 0.0, 0.342);
 				if (table_wood) a1 = vec3(0.707107, 0.0, -0.707107);
-				room_value = floor_board ? 0.14 : (table_wood ? 0.52 : 0.22);
+				room_value = floor_board ? 0.14 : (table_wood ? 0.20 + darkroom_tint * 0.45 : 0.13);
 			}
 			if (foliage) {
 				// One leaf-stroke field crosses the mesh facets, with short broken strokes.
@@ -685,6 +691,7 @@ void fragment() {
 	page = mix(page, tot_paper * vec3(2.35, 2.0, 1.45), cloud_wash);
 	float nw = night * night_wash;
 	float red = smoothstep(0.15, 0.5, clamp((c.r - max(c.g, c.b)) / max(c.r, 0.0001), 0.0, 1.0));
+	if (night > 0.5 && darkroom_tint > 0.0) red *= darkroom_tint;
 	page = mix(page, mix(night_paper, safe_paper, red) * (1.0 - paper_grain * fibre), nw);
 	if (print_darkness < 0.001 && night > 0.5) {
 		float night_value = sky ? smoothstep(heighten_lo, heighten_hi, tone_p) : smoothstep(0.25, 0.96, tone_raw);
