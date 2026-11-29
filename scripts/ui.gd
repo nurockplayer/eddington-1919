@@ -2224,18 +2224,6 @@ func _book_rule() -> HSeparator:
 func _build_pause(root: Control) -> void:
 	pause_panel = ColorRect.new()
 	pause_panel.theme = _book_theme()
-	var button_ink := FontVariation.new()
-	button_ink.base_font = pause_panel.theme.default_font
-	button_ink.variation_embolden = 1.0
-	var button_fallbacks: Array[Font] = []
-	for face in button_ink.base_font.fallbacks:
-		var fallback_ink := FontVariation.new()
-		fallback_ink.base_font = face
-		fallback_ink.variation_embolden = button_ink.variation_embolden
-		fallback_ink.fallbacks = face.fallbacks
-		button_fallbacks.append(fallback_ink)
-	button_ink.fallbacks = button_fallbacks
-	pause_panel.theme.set_font("font", "Button", button_ink)
 	(pause_panel as ColorRect).color = Color(0, 0, 0, 0.6)
 	pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_panel.visible = false
@@ -2273,11 +2261,6 @@ func _build_pause(root: Control) -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 0)
 	scroll.add_child(v)
-	var rows := GridContainer.new()
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("h_separation", 12)
-	rows.add_theme_constant_override("v_separation", 0)
-	v.add_child(rows)
 	var r := _button(L.t("繼續"))
 	_resume_button = r
 	r.pressed.connect(func():
@@ -2285,7 +2268,13 @@ func _build_pause(root: Control) -> void:
 			close_settings()
 		else:
 			toggle_pause())
-	rows.add_child(r)
+	v.add_child(r)
+	var rows := GridContainer.new()
+	rows.columns = 2
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("h_separation", 12)
+	rows.add_theme_constant_override("v_separation", 0)
+	v.add_child(rows)
 	music_button = _button(L.t("音樂靜音：關") if ScorePlayer.music_enabled() else L.t("音樂靜音：開"))
 	music_button.pressed.connect(func():
 		ScorePlayer.set_music_enabled(not ScorePlayer.music_enabled())
@@ -2371,6 +2360,8 @@ func _build_pause(root: Control) -> void:
 	totality_pace_button.pressed.connect(func():
 		Settings.toggle_totality_pace()
 		totality_pace_button.text = pace_caption.call())
+	rows.add_child(totality_pace_button)
+	rows.add_child(language_button)
 	var help := _button(L.t("操作說明"))
 	help.pressed.connect(_open_help)
 	rows.add_child(help)
@@ -2412,21 +2403,16 @@ func _build_pause(root: Control) -> void:
 			return
 		quit_pressed.emit())
 	rows.add_child(quit_button)
-	# Fill the two visual columns in reading order, keeping each group together.
+	# The language entry fills the last Settings cell. Pause fills that cell
+	# and the following row with the three game actions.
 	var volume_cards := [first_slider.get_parent().get_parent(), music_row.get_parent(), last_slider.get_parent().get_parent()]
-	var left := [r, volume_cards[0], volume_cards[1], volume_cards[2], music_button, fullscreen_button, text_size_button, quality_button, look]
-	var right := [invert, motion, hold_button, help, mic_step, mic_cross, restart_button, pause_title, quit_button]
-	for button in [restart_button, pause_title, quit_button]:
-		var cell := MarginContainer.new()
-		rows.add_child(cell)
-		button.reparent(cell)
-		right[right.find(button)] = cell
-	rows.columns = 2
+	var left := [volume_cards[0], volume_cards[1], volume_cards[2], music_button, fullscreen_button, text_size_button, quality_button, look]
+	var right := [invert, motion, hold_button, help, mic_step, mic_cross, totality_pace_button, language_button]
 	for i in left.size():
 		rows.move_child(left[i], i * 2)
 		rows.move_child(right[i], i * 2 + 1)
-	v.add_child(totality_pace_button)
-	v.add_child(language_button)
+	for action in [restart_button, pause_title, quit_button]:
+		rows.move_child(action, -1)
 	var focus_order := [r, first_slider, music_slider, last_slider, music_button, fullscreen_button, text_size_button, quality_button, look, totality_pace_button, language_button, invert, motion, hold_button, help, mic_step, mic_cross, restart_button, pause_title, quit_button]
 	for i in focus_order.size():
 		var button: Control = focus_order[i]
@@ -2488,7 +2474,11 @@ func lock_totality_pace() -> void:
 
 
 func _locked_pace_ink() -> Color:
-	return _overlay_ink.lerp(_overlay_paper, 0.1)
+	return _pause_ink().lerp(_overlay_paper, 0.1)
+
+
+func _pause_ink() -> Color:
+	return Color("060402") if _overlay_paper == MenuPrint.PAPER else _overlay_ink
 
 
 func _toggle_fullscreen() -> void:
@@ -2504,7 +2494,8 @@ func _sync_music_row() -> void:
 	music_slider.editable = on
 	music_slider.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
 	var label: Label = music_row.get_child(0)
-	label.add_theme_color_override("font_color", _overlay_ink if on else _overlay_ink.lerp(_overlay_paper, 0.1))
+	var ink := _pause_ink()
+	label.add_theme_color_override("font_color", ink if on else ink.lerp(_overlay_paper, 0.1))
 
 
 func open_settings() -> void:
@@ -2931,6 +2922,8 @@ func set_overlay_paper(paper_color: Color, ink_color: Color) -> void:
 func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPrint.INK) -> void:
 	if node == help_table:
 		return # The translated rows are built when help opens.
+	if node == pause_panel:
+		ink_color = _pause_ink()
 	if node is ColorRect:
 		node.color = Color.TRANSPARENT if node == pause_panel else paper_color
 	if node is FadeStars:
