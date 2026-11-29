@@ -326,10 +326,10 @@ var _pilot_materials := {}
 
 
 func _pilot_surface(mesh: MeshInstance3D, surface: int, swatch: int, stock: Color,
-		earth := false, daylight_stock := Color.WHITE, daylight_pitch := 0.0) -> void:
+		earth := false, daylight_stock := Color.WHITE, daylight_pitch := 0.0, trodden := false) -> void:
 	if not engraving_pilot:
 		return
-	var key := [swatch, stock, earth, daylight_stock, daylight_pitch]
+	var key := [swatch, stock, earth, daylight_stock, daylight_pitch, trodden]
 	if not _pilot_materials.has(key):
 		var material := ShaderMaterial.new()
 		material.shader = ENGRAVING_SURFACE
@@ -338,6 +338,7 @@ func _pilot_surface(mesh: MeshInstance3D, surface: int, swatch: int, stock: Colo
 		material.set_shader_parameter("earth", earth)
 		material.set_shader_parameter("daylight_stock", daylight_stock)
 		material.set_shader_parameter("daylight_pitch", daylight_pitch)
+		material.set_shader_parameter("trodden", trodden)
 		_pilot_materials[key] = material
 	var original := mesh.material_override if surface < 0 else mesh.get_surface_override_material(surface)
 	var materials: Array = mesh.get_meta(PILOT_MATERIALS, [])
@@ -440,19 +441,16 @@ func _paths() -> void:
 	dirt_mat.uv1_scale = Vector3(0.1, 0.1, 0.1)
 	dirt_mat.roughness = 0.75
 	dirt_mat.roughness_texture = _noise_tex(0.02, 2, [Color(0.3, 0.3, 0.3), Color(1.0, 1.0, 1.0)])
-	# Keep the darkroom spur. The shelter apron and winding house track use the
-	# same continuous outline, so the forks have no overlapping edges.
-	var spur := box(Vector3(10, 0.02, 1.6), Vector3(4.5, 0.012, 1.8), P("laterite_wet"),
-		null, false, Vector3(0, deg_to_rad(-12), 0)) as MeshInstance3D
-	if look:
-		spur.material_override = dirt_mat
-	_pilot_surface(spur, -1, Swatch.PAPER, EARTH, true)
+	var spur := PackedVector2Array()
+	for corner in [Vector2(-5, -0.8), Vector2(5, -0.8), Vector2(5, 0.8), Vector2(-5, 0.8)]:
+		spur.append(Vector2(4.5, 1.8) + corner.rotated(deg_to_rad(12.0)))
 	var track := PackedVector2Array([
 		Vector2(3.75, 5.3), Vector2(2.21, 5.7), Vector2(0.99, 3.94), Vector2(-0.77, 2.03),
 		Vector2(-1.92, 0.74), Vector2(-2.69, 0.46), Vector2(-2.91, -2.12),
 		Vector2(-4.46, -3.28), Vector2(-5.88, -5.09), Vector2(-8.05, -7.25),
-		Vector2(-9.93, -9.31), Vector2(-13.3, -12.66), Vector2(-11.95, -14.28),
-		Vector2(-8.38, -10.65), Vector2(-6.76, -8.27), Vector2(-4.74, -6.41),
+		Vector2(-9.93, -9.31), Vector2(-11.47, -11.03), Vector2(-12.52, -12.57),
+		Vector2(-11.92, -13.72), Vector2(-10.89, -11.78), Vector2(-8.38, -10.65),
+		Vector2(-6.76, -8.27), Vector2(-4.74, -6.41),
 		Vector2(-2.94, -4.71), Vector2(-3.02, -7.61), Vector2(-1.58, -7.92),
 		Vector2(0.53, -7.81), Vector2(2.89, -7.56), Vector2(3.06, -4.87),
 		Vector2(2.76, -2.91), Vector2(2.92, -0.56), Vector2(2.52, 0.12),
@@ -466,22 +464,85 @@ func _paths() -> void:
 		yard.append(Vector2(p.x, p.z))
 	var ground_print := SurfaceTool.new()
 	ground_print.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for polygon in Geometry2D.merge_polygons(track, yard):
-		for i in Geometry2D.triangulate_polygon(polygon):
-			ground_print.set_normal(Vector3.UP)
-			ground_print.add_vertex(Vector3(polygon[i].x, 0.013, polygon[i].y))
+	var weeds := SurfaceTool.new()
+	weeds.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var paths := Geometry2D.merge_polygons(track, spur)[0]
+	for polygon in Geometry2D.merge_polygons(paths, yard):
+		_print_worn_ground(ground_print, weeds, polygon)
+	ground_print.set_material(dirt_mat)
+	var mesh := ground_print.commit()
+	weeds.generate_normals()
+	weeds.set_material(mat(P("foliage_deep")))
+	weeds.commit(mesh)
 	var worn := MeshInstance3D.new()
 	worn.name = "SundyWornGround"
-	worn.mesh = ground_print.commit()
+	worn.mesh = mesh
 	worn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	worn.material_override = dirt_mat
-	_pilot_surface(worn, -1, Swatch.TIMBER, Color("d7be98"), true)
+	_pilot_surface(worn, 0, Swatch.PAPER, Color("e2d7bd"), true, Color.WHITE, 0.0, true)
+	_pilot_surface(worn, 1, Swatch.PAPER, Color("8a8775"))
 	root.add_child(worn)
 	# Preserve the random sequence used by the remaining scene.
 	randf_range(0.4, 0.9)
 	for p in [Vector3(-2.8, 0.03, -6.8), Vector3(5.2, 0.03, 2.4), Vector3(0.6, 0.03, 3.0)]:
 		var puddle := cyl(randf_range(0.4, 0.9), 0.01, p, Color(0.16, 0.17, 0.2))
 		(puddle as MeshInstance3D).material_override = mat(Color(0.12, 0.14, 0.18), 0.05, 0.3)
+
+
+static func _print_worn_ground(ground: SurfaceTool, weeds: SurfaceTool, polygon: PackedVector2Array) -> void:
+	if Geometry2D.is_polygon_clockwise(polygon):
+		polygon.reverse()
+	var outline := PackedVector2Array()
+	for i in polygon.size():
+		var p := polygon[i]
+		var before := polygon[i - 1] - p
+		var after := polygon[(i + 1) % polygon.size()] - p
+		var a := p + before.limit_length(minf(0.62, before.length() * 0.3))
+		var b := p + after.limit_length(minf(0.62, after.length() * 0.3))
+		for j in 4:
+			var t := j / 3.0
+			outline.append(a.lerp(p, t).lerp(p.lerp(b, t), t))
+		var end := p + after - (b - p)
+		var segments := ceili((end - b).length() / 1.25)
+		var shoulder := Vector2(-after.y, after.x).normalized()
+		for j in range(1, segments):
+			var drift := sin(i * 2.4 + j * 1.67) * 0.16
+			outline.append(b.lerp(end, float(j) / segments) + shoulder * drift)
+	var inner := PackedVector2Array()
+	for i in outline.size():
+		var p := outline[i]
+		var tangent := ((p - outline[i - 1]).normalized()
+			+ (outline[(i + 1) % outline.size()] - p).normalized()).normalized()
+		inner.append(p + Vector2(-tangent.y, tangent.x) * 0.28)
+	for i in Geometry2D.triangulate_polygon(inner):
+		_worn_vertex(ground, inner[i], 1.0)
+	for i in outline.size():
+		var j := (i + 1) % outline.size()
+		_worn_vertex(ground, outline[i], 0.0)
+		_worn_vertex(ground, outline[j], 0.0)
+		_worn_vertex(ground, inner[j], 1.0)
+		_worn_vertex(ground, outline[i], 0.0)
+		_worn_vertex(ground, inner[j], 1.0)
+		_worn_vertex(ground, inner[i], 1.0)
+		# Low blades sit in clumps where less-trampled earth meets the clearing.
+		var edge := outline[j] - outline[i]
+		var tangent := edge.normalized()
+		for clump in floori(edge.length() / 0.72):
+			var f := fposmod(i * 0.618 + clump * 0.371, 1.0)
+			var p := outline[i] + tangent * ((clump + 0.2 + f * 0.5) * 0.72)
+			p = p.lerp(p + Vector2(-tangent.y, tangent.x) * 0.24, f)
+			for blade in 3:
+				var axis := Vector3(tangent.x, 0, tangent.y).rotated(Vector3.UP, blade * 1.65)
+				var foot := Vector3(p.x, 0.017, p.y) + axis * (blade - 1) * 0.035
+				var tip := foot + Vector3.UP * (0.09 + f * 0.12) + axis * 0.046
+				for vertex in [foot - axis * 0.017, tip, foot + axis * 0.017,
+						foot + axis * 0.017, tip, foot - axis * 0.017]:
+					weeds.add_vertex(vertex)
+
+
+static func _worn_vertex(surface: SurfaceTool, point: Vector2, coverage: float) -> void:
+	surface.set_normal(Vector3.UP)
+	surface.set_uv(Vector2(coverage, 0))
+	surface.add_vertex(Vector3(point.x, 0.013, point.y))
 
 
 ## Seamless noise texture through a colour ramp (evenly spaced stops).
@@ -1015,11 +1076,20 @@ func _vegetation() -> void:
 		# Bring existing plants to the yard margins and leave the central
 		# stair approach open. The eastern row leads out toward the hills.
 		var planting: Array[Vector3] = [_sundy_point(-8.5, 0, 5.5), _sundy_point(8.8, 0, 5.3)]
+		var field_start: int = kit[id].size()
 		if id == "shrub_cocoa":
 			planting.assign([_sundy_point(-7.0, 0, 10.8), _sundy_point(-4.3, 0, 10.8),
 				_sundy_point(4.5, 0, 11.2), _sundy_point(7.2, 0, 10.8),
 				Vector3(5.5, 0, -16), Vector3(8.4, 0, -17.5), Vector3(11.2, 0, -19),
 				Vector3(14.0, 0, -20.5), Vector3(17.0, 0, -22)])
+			# Beyond the shelter the lanes climb toward the drying rack.
+			for row in 3:
+				for column in 6:
+					var x := 12.2 + column * 4.6 + row * 0.72
+					var z := 8.6 + row * 6.4 + column * 3.2
+					var size := 0.96 + 0.1 * ((row + column) % 3)
+					kit[id].append(Transform3D(Basis(Vector3.UP, column * 2.4 + row).scaled(Vector3.ONE * size),
+						Vector3(x, 0, z)))
 		for i in planting.size():
 			kit[id][i] = Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * (0.82 + (i % 3) * 0.10)),
 				planting[i])
@@ -1027,7 +1097,9 @@ func _vegetation() -> void:
 			multimesh(id, kit[id], "veg_shrub")
 		else:
 			var cocoa := card_multimesh(id + "_multi", _cocoa_card_mesh(), kit[id], "veg_shrub").multimesh
-			for i in planting.size():
+			for i in range(cocoa.instance_count):
+				if i >= planting.size() and i < field_start:
+					continue
 				# The planted yard and rows are static in either motion setting.
 				cocoa.set_instance_custom_data(i, Color(float(i % 2), 1, 0, 1))
 
@@ -1159,19 +1231,20 @@ func _camp_dressing() -> void:
 		var plate_case := model("dr_plate_box", c[0], c[1])
 		_pilot_model(plate_case, {"pine": Swatch.TIMBER, "canvas": Swatch.CANVAS})
 
-	# Keep the decorative geometry in three surfaces. No physics or interaction
+	# Batch the decorative surfaces. No physics or interaction
 	# bodies are needed along these edges of the working area.
 	var timber := SurfaceTool.new()
 	var metal := SurfaceTool.new()
 	var canvas := SurfaceTool.new()
-	for surface in [timber, metal, canvas]:
+	var fence := SurfaceTool.new()
+	for surface in [timber, metal, canvas, fence]:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var yard_yaw := deg_to_rad(SUNDY_YAW)
 	for side in [-1.0, 1.0]:
 		for x in [2.75, 4.45, 6.15, 7.85]:
-			_camp_box(timber, Vector3(0.11, 0.72, 0.12), _sundy_point(side * x, 0.36, 10.05), yard_yaw)
+			_camp_box(fence, Vector3(0.11, 0.72, 0.12), _sundy_point(side * x, 0.36, 10.05), yard_yaw)
 		for y in [0.24, 0.52]:
-			_camp_box(timber, Vector3(5.24, 0.096, 0.075), _sundy_point(side * 5.30, y, 10.05), yard_yaw)
+			_camp_box(fence, Vector3(5.24, 0.096, 0.075), _sundy_point(side * 5.30, y, 10.05), yard_yaw)
 	# Low field fence beside the cacao row, with a gap for the working track.
 	for segment in [[Vector3(-2.5, 0, -14.3), Vector3(2.0, 0, -15.6)],
 			[Vector3(4.1, 0, -16.2), Vector3(17.9, 0, -23.3)]]:
@@ -1180,10 +1253,20 @@ func _camp_dressing() -> void:
 		var span := b - a
 		var posts := ceili(span.length() / 2.3)
 		for i in posts + 1:
-			_camp_box(timber, Vector3(0.13, 0.81, 0.13), a.lerp(b, float(i) / posts) + Vector3.UP * 0.405)
+			_camp_box(fence, Vector3(0.13, 0.81, 0.13), a.lerp(b, float(i) / posts) + Vector3.UP * 0.405)
 		for y in [0.27, 0.57]:
-			_camp_box(timber, Vector3(span.length() + 0.12, 0.10, 0.07), (a + b) * 0.5 + Vector3.UP * y,
+			_camp_box(fence, Vector3(span.length() + 0.12, 0.10, 0.07), (a + b) * 0.5 + Vector3.UP * y,
 				atan2(-span.z, span.x))
+	# Raised slats and crosspieces silhouette the cacao drying rack past the rows.
+	var rack := Vector3(30.0, 0, 37.7)
+	for x in [-2.7, 0.0, 2.7]:
+		for z in [-1.4, 1.4]:
+			_camp_box(fence, Vector3(0.21, 1.32, 0.21), rack + Vector3(x, 0.66, z))
+		_camp_box(fence, Vector3(0.18, 0.21, 3.0), rack + Vector3(x, 1.10, 0))
+	for i in 10:
+		_camp_box(fence, Vector3(5.85, 0.092, 0.22), rack + Vector3(0, 1.24, -1.43 + 0.315 * i))
+	for z in [-1.51, 1.51]:
+		_camp_box(fence, Vector3(6.0, 0.24, 0.11), rack + Vector3(0, 1.21, z))
 
 	for p in [Vector3(-3.52, 0, -0.52), _sundy_point(3.35, 0, 6.95)]:
 		_camp_cylinder(timber, p + Vector3.UP * 0.25, 0.252, 0.29, 0.50)
@@ -1229,16 +1312,17 @@ func _camp_dressing() -> void:
 	var kit := MeshInstance3D.new()
 	kit.name = "SundyCampDressing"
 	var mesh := ArrayMesh.new()
-	var colours := [Color("987c5e"), Color("534536"), Color("b8ac8d")]
-	for i in 3:
-		var surface: SurfaceTool = [timber, metal, canvas][i]
-		surface.set_material(mat(colours[i]))
+	var colours := [Color("987c5e"), Color("534536"), Color("b8ac8d"), Color("777367")]
+	for i in 4:
+		var surface: SurfaceTool = [timber, metal, canvas, fence][i]
+		surface.set_material(mat(P("teak") if i == 3 else colours[i]))
 		surface.commit(mesh)
 	kit.mesh = mesh
 	root.add_child(kit)
 	_pilot_surface(kit, 0, Swatch.TIMBER, colours[0])
 	_pilot_surface(kit, 1, Swatch.PAPER, colours[1])
 	_pilot_surface(kit, 2, Swatch.CANVAS, colours[2])
+	_pilot_surface(kit, 3, Swatch.PAPER, colours[3])
 
 
 static func _camp_box(surface: SurfaceTool, size: Vector3, pos: Vector3, yaw := 0.0) -> void:

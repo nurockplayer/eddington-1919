@@ -7,6 +7,7 @@ uniform vec3 stock : source_color = vec3(0.937255, 0.901961, 0.823529);
 uniform vec3 paper : source_color = vec3(0.937255, 0.901961, 0.823529);
 uniform vec3 ink : source_color = vec3(0.133333, 0.109804, 0.094118);
 uniform bool earth = false;
+uniform bool trodden = false;
 uniform vec3 daylight_stock : source_color = vec3(0.937255, 0.901961, 0.823529);
 uniform float daylight_pitch = 0.0;
 instance uniform float sundy_daylight = 0.0;
@@ -42,6 +43,10 @@ float stroke(float phase, float along, float duty, float viewport_height) {
 	return mix(duty, line, resolved);
 }
 
+float ground_seed(vec2 cell) {
+	return fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715))));
+}
+
 void fragment() {
 	// Tag this opaque print in the existing normal/roughness buffer (17/127).
 	// The compositor uses its colour directly, adding the edge and paper grain.
@@ -49,10 +54,39 @@ void fragment() {
 	ALBEDO = vec3(1.0);
 	vec3 n = normalize(axis);
 	vec3 stock_colour = mix(stock, daylight_stock, sundy_daylight);
+	bool packed_earth = trodden;
+	if (trodden && UV.x < 0.99) {
+		float edge = ground_seed(floor(origin.xz * vec2(12.3, 9.7)));
+		packed_earth = edge <= UV.x * UV.x;
+		if (!packed_earth) {
+			stock_colour = paper;
+		}
+	}
 	vec3 lit = stock_colour;
 	vec3 middle = stock_colour;
 	vec3 shadow = stock_colour;
-	if (swatch == 3 || swatch == 4) {
+	if (packed_earth) {
+		// Stipple breaks the shoulder into the surrounding paper. The marks
+		// stay on the ground as the camera moves, even in the shelter shadow.
+		vec2 print_cell = vec2(dot(origin.xz, vec2(0.74, -0.67)) * 9.4,
+			dot(origin.xz, vec2(0.67, 0.74)) * 3.8);
+		float seed = ground_seed(floor(print_cell));
+		vec2 centre = vec2(mix(0.19, 0.81, seed), mix(0.24, 0.76, fract(seed * 73.19)));
+		vec2 offset = fract(print_cell) - centre;
+		offset.x += offset.y * (seed - 0.49) * 0.52;
+		float footprint = max(length(dFdx(origin.xz)), length(dFdy(origin.xz))) * 8.1;
+		float resolved = 1.0 - smoothstep(0.30, 1.1, footprint);
+		vec2 radius = vec2(mix(0.055, 0.20, seed),
+			mix(0.035, 0.34, fract(seed * 9.75)));
+		float shape = length(offset / radius);
+		float mark = (1.0 - smoothstep(0.65, 1.14, shape)) * resolved;
+		float packed = 0.43 + 0.26 * sin(origin.x * 2.8 + origin.z * 2.1)
+			* sin(origin.z * 4.7 - origin.x * 1.2);
+		vec3 clay = mix(stock_colour, paper, packed);
+		lit = mix(clay, ink, mark * (0.18 + seed * 0.32));
+		middle = mix(clay, ink, 0.10 + mark * 0.53);
+		shadow = mix(clay, ink, 0.48 + mark * 0.31);
+	} else if (swatch == 3 || swatch == 4) {
 		float facing = abs(dot(normalize(NORMAL), VIEW));
 		float rim = 1.0 - smoothstep(0.14, swatch == 4 ? 0.55 : 0.31, facing);
 		float highlight = smoothstep(0.92, 0.99, facing);
