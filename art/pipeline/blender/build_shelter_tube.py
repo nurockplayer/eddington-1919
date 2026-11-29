@@ -128,6 +128,10 @@ def build_tube():
         kit.box("camera_back", (0.60, 0.14, 0.58), (0, -1.81, 1.35), "teak_dark"),
         kit.box("plate_holder_frame", (0.54, 0.068, 0.47), (0.037, -1.891, 1.35), "brass"),
         kit.box("dark_slide", (0.49, 0.043, 0.405), (0.063, -1.928, 1.35), "ebonite"),
+        kit.box("slide_top_rule", (0.459, 0.003, 0.007), (0.063, -1.950, 1.536),
+                "brass", bevel=0),
+        kit.box("slide_side_rule", (0.007, 0.003, 0.366), (0.289, -1.950, 1.3495),
+                "brass", bevel=0),
         kit.box("slide_pull", (0.036, 0.035, 0.215), (0.352, -1.943, 1.35), "brass"),
     ])
     for z in (1.12, 1.58):

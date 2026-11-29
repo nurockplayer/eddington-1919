@@ -85,7 +85,15 @@ void fragment() {
 		middle = mix(stock_colour, ink, 0.08 + 0.67 * first);
 		shadow = mix(middle, ink, 0.52 + 0.22 * extra);
 		float lit_ruling = mix(swatch == 1 ? 0.18 : 0.0, 0.32, daylight_ruling);
+		if (swatch == 5) {
+			lit_ruling = 0.34;
+		}
 		lit = mix(stock_colour, ink, lit_ruling * first);
+		if (swatch == 5) {
+			float facing = abs(dot(normalize(NORMAL), VIEW));
+			float glint = 1.0 - step(0.055, abs(facing - 0.64));
+			lit = mix(lit, paper, glint);
+		}
 	}
 	EMISSION = shadow;
 	to_middle = middle - shadow;

@@ -14,9 +14,9 @@ from mathutils import Vector
 
 
 def wheel(x, z, radius, teeth, phase):
-    """Open spoke wheel with teeth and a boss on the face of the drive."""
+    """Spoke wheel in the enclosed drive train."""
     face = (90, 0, 0)
-    y = -0.169
+    y = -0.110
     parts = [
         kit.ring("gear_rim", radius, radius * 0.73, 0.023, (x, y, z), "brass", rot=face),
         kit.cyl("gear_hub", radius * 0.30, 0.042, (x, y, z), "brass", rot=face, verts=12),
@@ -37,10 +37,18 @@ def wheel(x, z, radius, teeth, phase):
 
 
 def drive():
-    # Open timber frame and two meshing wheels, with a single side crank.
+    # The timber case encloses the train. Only the index and winding gear are accessible.
     parts = [
         kit.box("drive_bracket", (0.23, 0.13, 0.043), (0.475, 0.045, 0.787), "iron"),
         kit.box("drive_back", (0.42, 0.05, 0.36), (0.62, 0.12, 0.92), "teak_dark"),
+        kit.box("drive_side_plate", (0.405, 0.031, 0.291), (0.62, -0.157, 0.921),
+                "iron", bevel=0.006),
+        kit.cyl("index_bezel", 0.052, 0.016, (0.602, -0.176, 0.932),
+                "brass", rot=(90, 0, 0), verts=20, bevel=0.003),
+        kit.cyl("index_face", 0.043, 0.008, (0.602, -0.184, 0.932),
+                "stone", rot=(90, 0, 0), verts=20, bevel=0.002),
+        kit.box("index_needle", (0.006, 0.006, 0.032), (0.608, -0.190, 0.941),
+                "iron", rot=(0, 34, 0), bevel=0),
         kit.cyl("winding_hub", 0.055, 0.04, (0.84, -0.025, 0.95),
                 "brass", rot=(0, 90, 0), verts=12),
         kit.box("winding_arm", (0.027, 0.031, 0.117), (0.867, -0.061, 0.908),
@@ -58,6 +66,16 @@ def drive():
     for x in (0.434, 0.806):
         parts.append(kit.box("drive_post", (0.047, 0.34, 0.28),
                              (x, -0.005, 0.924), "teak_dark", bevel=0.004))
+    for x in (0.455, 0.785):
+        for z in (0.802, 1.041):
+            parts.append(kit.cyl("plate_screw", 0.011, 0.008, (x, -0.175, z),
+                                 "brass", rot=(90, 0, 0), verts=10, bevel=0.001))
+    for degrees in (-60, -30, 0, 30, 60):
+        angle = math.radians(degrees)
+        parts.append(kit.box("index_mark", (0.004, 0.004, 0.008),
+                             (0.602 + 0.034 * math.sin(angle), -0.189,
+                              0.932 + 0.034 * math.cos(angle)),
+                             "iron", rot=(0, degrees, 0), bevel=0))
     parts.extend(wheel(0.537, 0.896, 0.084, 14, 0.10))
     parts.extend(wheel(0.696, 0.955, 0.066, 11, 0.24))
 

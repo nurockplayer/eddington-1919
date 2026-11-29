@@ -157,7 +157,8 @@ func _run() -> void:
 		["horizontal_tube/E1919_iron", World.Swatch.TELESCOPE],
 		["horizontal_tube/E1919_mirror", World.Swatch.PAPER],
 		["horizontal_tube/E1919_teak_dark", World.Swatch.TIMBER],
-		["coelostat/E1919_brass", World.Swatch.PAPER],
+		["horizontal_tube/E1919_brass", 5],
+		["coelostat/E1919_brass", 5],
 		["coelostat/E1919_mirror", World.Swatch.PAPER],
 	]:
 		var print_material: ShaderMaterial = instrument_prints.get(spec[0])
@@ -165,7 +166,7 @@ func _run() -> void:
 			and print_material.get_shader_parameter("swatch") == spec[1],
 			"instrument print binds its swatch: " + spec[0])
 	check(plate_box_timber, "the plate case uses the face-aligned timber print")
-	check(swatches.size() == 5, "ground, timber, canvas, dense ink and telescope are bound in the scene")
+	check(swatches.size() == 6, "the scene binds all six engraving swatches")
 	check(material.get_shader_parameter("star_keyline_px") == 1.0 and material.get_shader_parameter("star_keyline_all") == 1.0, "one pixel keyline around every visible star")
 	check(material.get_shader_parameter("diamond_radius") == 0.45 and material.get_shader_parameter("diamond_spikes") == 4.0 and material.get_shader_parameter("diamond_ray_floor") == 0.70, "diamond defaults")
 	check(material.get_shader_parameter("sun_r") == game.sim.SUN_R, "solar radius")
