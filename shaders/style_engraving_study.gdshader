@@ -75,18 +75,24 @@ void fragment() {
 	float hall = step(2.98, pw.z);
 	float day = daylight * (1.0 - hall);
 	vec3 lamp_delta = pw - lamp_pos;
-	float lamp = (1.0 - smoothstep(lamp_reach * lamp_reach, 9.0, dot(lamp_delta, lamp_delta)))
+	float lamp_distance_sq = dot(lamp_delta, lamp_delta);
+	float lamp = (1.0 - smoothstep(lamp_reach * lamp_reach, 9.0, lamp_distance_sq))
 			* (1.0 - hall) * (1.0 - day);
 	vec3 gas_delta = pw - gas_bracket;
 	float gas = (1.0 - smoothstep(0.06, 1.0, dot(gas_delta, gas_delta))) * hall;
 	float door = (1.0 - smoothstep(0.18, 0.48, abs(pw.z - 2.91)))
-			* (1.0 - smoothstep(0.77, 0.85, abs(pw.x)));
+			* (1.0 - smoothstep(0.77, 0.85, abs(pw.x))) * step(0.45, nw.z);
 	// The shadow map supplies the cast edge. Distance sets the reserve and
 	// the scene light cuts into it where the key is occluded.
 	float warmth = max(lamp, max(0.74 * gas, 0.46 * door));
 	float raking_light = smoothstep(0.012, 0.13, value);
 	float lit = max(mix(0.025, 0.12, raking_light) * (1.0 - 0.65 * hall),
 			max(lamp * mix(0.35, 0.98, raking_light), max(0.75 * gas, 0.48 * door)));
+	// Raking light picks out the shadow edge on distant plaster. Keep the
+	// dense wall cuts on both sides and let the exposed paper carry the edge.
+	float wall_light = smoothstep(0.017, 0.041, value)
+			* (1.0 - smoothstep(10.0, 21.0, lamp_distance_sq))
+			* (1.0 - max(max(lamp, day), hall)) * (1.0 - figure) * step(abs(nw.y), 0.08);
 	lit = mix(lit, relief, day);
 	lit = mix(lit, 0.91 * lit, figure * (1.0 - 0.60 * day));
 	float shade = 1.0 - lit;
@@ -100,7 +106,7 @@ void fragment() {
 		float density = smoothstep(0.35, 0.87, shade);
 		float width = (mix(0.68, 3.0, density) + 0.23 * fold) * print_scale;
 		float crossed = smoothstep(0.58, 0.86, shade);
-		float cross_width = mix(1.2, 2.8, density) * print_scale;
+		float cross_width = (mix(1.2, 2.8, density) - 0.5 * wall_light) * print_scale;
 		float cross_ink = 0.0;
 		if (figure < 0.5 && abs(nw.y) < 0.08) {
 			vec3 horizontal = view * along;
@@ -126,7 +132,8 @@ void fragment() {
 	marks *= 1.0 - glass;
 	float contour = smoothstep(0.09, 0.72, fwidth(value) / max(value, 0.035));
 	float fibre = hash21(floor(FRAGCOORD.xy / scale));
-	vec3 stock = mix(mix(paper, lamp_paper, warmth), shadow_paper, 0.96 * shade * shade);
+	vec3 stock = mix(mix(paper, lamp_paper, warmth), shadow_paper,
+			0.96 * shade * shade * (1.0 - 0.32 * wall_light));
 	stock *= mix(1.0, 0.88 + 0.12 * lit - 0.09 * fold, figure * (1.0 - 0.45 * day));
 	stock = mix(stock, blue_paper * mix(0.79, 1.07, value), glass);
 	ALBEDO = mix(stock * (1.0 - paper_grain * fibre), ink_col,
