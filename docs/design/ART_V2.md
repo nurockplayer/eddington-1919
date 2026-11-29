@@ -66,3 +66,16 @@ Frames 24 and 27 look dim because the sim has 0.93 and 0.96 cloud at those momen
 Images: `art_v2/v03-sky-21-before.jpg`, `art_v2/v03-sky-31-clear.jpg`.
 
 Lesson: line-based engraving in a shader needs distance-based AA. Per-pixel sine stripes alias into moiré at every resolution.
+
+## v04 — 2026-11-30 06:17 JST — V2-2 darkroom plate accepted (#715 at d569ee55)
+
+There were three rounds:
+- **Round 1 (ad380a57):** the plate was a correct negative on the desk, but in the tray it was a small pink sticker, and the ×2 zoom showed a black band.
+- **fu1 (cea90dad):** the zoom, the heading and the plate size were fixed, but zooming the bench crop upscaled the engraving into pixel blocks, and the plate floated above the tray.
+- **fu2:** a new tray engraving at native resolution (generated, with provenance in `assets/art/stages/darkroom_tray.md`). The plate lies under the developer, behind the near rim.
+
+**act3_darkroom is accepted.** One minor item is left: coarser emulsion grain at 720.
+
+Images: `art_v2/v04-tray-32-developed.jpg`, `art_v2/v04-desk-34-reading.jpg`.
+
+Lesson: never zoom into a crop of an existing engraving to frame closer. Ask for a new plate at native resolution.
