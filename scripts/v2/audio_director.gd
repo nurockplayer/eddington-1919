@@ -56,8 +56,8 @@ func _make_player(bus_name: String) -> AudioStreamPlayer:
 func stop_and_drain() -> void:
 	for player: AudioStreamPlayer in get_children():
 		player.stop()
-	# Godot releases stopped playbacks on the mixer thread (GH-76745).
-	await get_tree().create_timer(0.1).timeout
+	# Leave two mix callbacks for Godot's 4,096-frame Dummy buffers (GH-76745).
+	await get_tree().create_timer(0.25, true, false, true).timeout
 
 
 func _load_beds() -> void:
