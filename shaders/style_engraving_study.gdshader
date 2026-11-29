@@ -100,12 +100,6 @@ void fragment() {
 		a1 = vec3(0.940, 0.0, 0.342);
 		a2 = vec3(-a1.z, 0.0, a1.x);
 	}
-	if (kit && day < 1.0) {
-		float window_facing = smoothstep(-0.04, 0.72, dot(nw, normalize(window_pos - pw)));
-		float grazing = 1.0 - smoothstep(0.16, 0.67, dot(n, normalize(-pv)));
-		lit += (1.0 - lit) * (1.0 - day) * window_facing * (0.22 + 0.48 * grazing);
-	}
-
 	float value = dot(c, vec3(0.30, 0.59, 0.11));
 	float relief = sqrt(clamp((value - 0.004) / 0.246, 0.0, 1.0));
 	float hall = step(2.98, pw.z);
@@ -137,6 +131,11 @@ void fragment() {
 		float facing = max(dot(nw, -lamp_delta) * inversesqrt(max(lamp_distance_sq, 0.01)), 0.0);
 		lit += (1.0 - lit) * 0.34 * mix(relief, facing, 0.65)
 				* smoothstep(2.25, 6.25, lamp_distance_sq) * (1.0 - max(day, hall));
+	}
+	if (kit && day < 1.0) {
+		float window_facing = smoothstep(-0.04, 0.72, dot(nw, normalize(window_pos - pw)));
+		float grazing = 1.0 - smoothstep(0.16, 0.67, dot(n, normalize(-pv)));
+		lit += (1.0 - lit) * (1.0 - day) * window_facing * (0.22 + 0.48 * grazing);
 	}
 	float shade = 1.0 - lit;
 	float glass = step(abs(pw.z + 2.8075), 0.009) * smoothstep(0.12, 0.40, (c.b - c.r) / max(c.b, 0.001));
