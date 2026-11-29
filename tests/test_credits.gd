@@ -67,8 +67,8 @@ func _run() -> void:
 	var ui = current_scene.ui
 	check(not ui.credits_panel.visible, "credits start hidden")
 	var title_has_disclaimer := false
-	for label in ui.title_panel.find_children("*", "RichTextLabel", true, false):
-		if label.text.contains(Credits.DISCLAIMER):
+	for label: Label in ui.title_panel.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and label.text == L.t(Credits.DISCLAIMER):
 			title_has_disclaimer = true
 	check(title_has_disclaimer, "title uses the identical historical disclaimer")
 	var back := _button(ui.credits_panel, "返回")

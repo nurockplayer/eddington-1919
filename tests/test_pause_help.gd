@@ -88,7 +88,8 @@ func _run() -> void:
 	help.pressed.emit()
 	await settle()
 	check(ui.help_panel.visible, "操作說明 opens its panel")
-	check(ui.help_content.text.contains(ui.title_controls.text), "help repeats the live control text")
+	check(not ui.control_hints.is_empty() and ui.help_content.text.contains(ui.control_hints),
+		"help repeats the live control text")
 	var back := find_button(ui.help_panel, "返回")
 	check(back != null and root.gui_get_focus_owner() == back, "help focuses 返回")
 	check(ui.blocks_world_input(), "help blocks world input")

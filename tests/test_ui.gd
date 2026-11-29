@@ -39,7 +39,7 @@ func press(use_pad: bool, key: Key, button: JoyButton) -> void:
 
 
 func _open_title_settings(ui: UI, use_pad: bool, route: String) -> int:
-	var steps := ui._title_row.get_children().find(ui._settings_button)
+	var steps := ui._settings_button.get_index()
 	for step in steps:
 		await press(use_pad, KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
 	check(ui._settings_button.has_focus(), route + " reaches Settings")
