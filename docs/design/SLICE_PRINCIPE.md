@@ -2968,3 +2968,20 @@ What I looked at: the 1080 candidate frames of the micrometer desk, en 1.0 and j
 
 ![micrometer en](slice_principe/accept/693-4e0562d/1920x1080-en-1.0-micrometer.jpg)
 ![micrometer ja 1.2](slice_principe/accept/693-4e0562d/1920x1080-ja-1.2-micrometer.jpg)
+
+## #691 · F9c Cambridge night key accepted as an improvement at f7d11709 (2026-11-29 22:50 JST)
+
+What I looked at: the 1080 candidate frames ashby-wide and corridor-wide (round 1 was 8cf9ce7b). Paired: wide −0.052 ms, desk −0.006 ms. The Príncipe hold is pixel-identical. Corridor plane angles: left wall 26°, right wall 152°, floor 61°.
+
+- **Technical regression:** none.
+- **The change:** accepted.
+  - At a glance it is night: one warm desk pool, the rainy window as the second light, and the lit study door at the end of the corridor.
+  - The gas bracket's pool now fades softly, with no disc.
+  - The darks are dense ruling, not a 100% mesh, and the walls, floor and ceiling run in different directions.
+- **Readiness:** the Cambridge scene is still not accepted. Backlog:
+  1. A herringbone seam (chevron) runs across the study ceiling where two ruling directions meet.
+  2. The dark ruling is still one mechanical pitch everywhere and close to moiré in the wide view. An engraver would vary it with the form.
+  3. Kit in the foreground is a dark ruled shape with little modelling.
+
+![ashby wide](slice_principe/accept/691-f7d1170/cambridge-ashby-wide.jpg)
+![corridor](slice_principe/accept/691-f7d1170/cambridge-corridor-wide.jpg)
