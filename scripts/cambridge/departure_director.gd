@@ -26,7 +26,6 @@ var _busy := true
 var _clock_t := 0.0
 var _light_t := 0.0
 var _camera_turn: Tween
-var _speaker_fill: OmniLight3D
 var _last_speaker := ""
 var score: Node
 var tick: AudioStreamPlayer
@@ -86,14 +85,6 @@ func _ready() -> void:
 	layer.add_child(box_sketch)
 	box_sketch.hide()
 	box_sketch.finished.connect(func(): _say(Content.mentor_farewell_after(), "gift"))
-	_speaker_fill = OmniLight3D.new()
-	_speaker_fill.name = "DepartureDialogueBounce"
-	_speaker_fill.light_color = Color(1.0, 0.86, 0.69)
-	_speaker_fill.omni_range = 4.0
-	_speaker_fill.omni_attenuation = 1.3
-	_speaker_fill.light_specular = 0.0
-	_speaker_fill.light_energy = 0.0
-	add_child(_speaker_fill)
 	_build_keepsake()
 	Room.apply_book(self, world, ui)
 	Settings.apply_quality(get_tree())
@@ -189,7 +180,6 @@ func _say(seq: Array, purpose: String) -> void:
 func _dialogue_done(results: Dictionary) -> void:
 	if _camera_turn:
 		_camera_turn.kill()
-	_speaker_fill.light_energy = 0.0
 	var purpose := _pending
 	_pending = ""
 	match purpose:
@@ -251,9 +241,6 @@ func _frame_speaker(speaker: String) -> void:
 	var distance := Vector2(to_actor.x, to_actor.z).length()
 	var focus_height := lerpf(1.5, 0.85, smoothstep(1.0, 2.5, distance))
 	_frame_point(actor.global_position + Vector3(0, focus_height, 0))
-	var toward_camera: Vector3 = (player.global_position - actor.global_position).normalized()
-	_speaker_fill.position = actor.global_position + toward_camera * 1.0 + Vector3(0, 1.5, 0)
-	_speaker_fill.light_energy = 0.85
 
 
 func _frame_point(target: Vector3) -> void:

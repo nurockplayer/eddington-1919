@@ -51,7 +51,6 @@ var _light_t := 0.0
 var _daylight := false
 var _orrery_camera: Camera3D
 var _camera_turn: Tween
-var _speaker_fill: SpotLight3D
 var _lens_tween: Tween
 var _conversation_active := false
 var _last_speaker := ""
@@ -99,19 +98,6 @@ func _ready() -> void:
 	ui.dialog_panel.offset_top = -214
 	ui.dialog_panel.offset_bottom = -18
 	ui.dialog_panel.custom_minimum_size.y = 196
-	_speaker_fill = SpotLight3D.new()
-	_speaker_fill.name = "DialogueBounce"
-	_speaker_fill.light_color = Color(1.0, 0.86, 0.69)
-	_speaker_fill.spot_range = 4.0
-	_speaker_fill.spot_angle = 52.0
-	_speaker_fill.spot_attenuation = 1.3
-	_speaker_fill.light_specular = 0.0
-	_speaker_fill.shadow_enabled = true
-	_speaker_fill.set_meta("standard_shadow", _speaker_fill.shadow_enabled)
-	_speaker_fill.add_to_group("quality_shadow")
-	_speaker_fill.light_size = 0.1
-	_speaker_fill.light_energy = 0.0
-	add_child(_speaker_fill)
 	ui.log_toggled.connect(func(_open): _sync_player())
 	ui.pause_toggled.connect(func(_paused): _sync_player())
 	var layer := CanvasLayer.new()
@@ -403,12 +389,6 @@ func _frame_speaker(speaker: String) -> void:
 	_camera_turn = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_camera_turn.tween_property(player, "yaw", yaw, 0.4)
 	_camera_turn.tween_property(player, "pitch", pitch, 0.4)
-	# A low-energy side bounce preserves the nose/cheek shadow; the desk lamp
-	# and window carry the scene, rather than a camera-mounted face wash.
-	_speaker_fill.position = actor.global_position + Vector3(1.15, 2.05, 0.7)
-	_speaker_fill.look_at(actor.global_position + Vector3(0, 1.4, 0))
-	_speaker_fill.light_color = Color(0.78, 0.85, 0.93) if _daylight else Color(1.0, 0.86, 0.69)
-	_speaker_fill.light_energy = 0.28
 
 
 func _set_conversation(active: bool) -> void:
@@ -426,7 +406,6 @@ func _dialogue_done(results: Dictionary) -> void:
 	_set_conversation(false)
 	if _camera_turn:
 		_camera_turn.kill()
-	_speaker_fill.light_energy = 0.0
 	var purpose := _pending
 	_pending = ""
 	if purpose in ["orrery_check", "orrery_summary"]:
@@ -589,13 +568,13 @@ func _coda() -> void:
 	_stop_rain()
 	world.mentor.hide()
 	_daylight = false
-	world.lamp.light_energy = 1.5
+	world.lamp.light_energy = Room.LAMP_ENERGY
 	world.floor_bounce.light_energy = 0.65
 	world.floor_bounce.light_color = Color(0.55, 0.69, 0.86)
 	world.window_light.light_energy = 1.1
 	world.window_light.light_color = Color(0.48, 0.65, 0.82)
 	world.window_glass.albedo_color = Room.WINDOW_BLUE
-	world.environment.environment.ambient_light_energy = 0.62
+	world.environment.environment.ambient_light_energy = Room.NIGHT_AMBIENT
 
 	await ui.fade_to(0.0).set_pause_mode(Tween.TWEEN_PAUSE_STOP).finished
 	_busy = false

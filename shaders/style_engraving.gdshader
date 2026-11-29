@@ -136,23 +136,6 @@ float patch_n(vec2 p, float lod) {
 	return 0.5 + acc / sqrt(max(nrm, 0.0001));
 }
 
-// One family of parallel lines. u: line coordinate. g: |du| per pixel.
-// cover: share of ink wanted, 0..1. px: spacing in pixels. max_lod: cap on
-// log2(spacing) for periodic coordinates (99.0 for none).
-float hatch(float u, float g, float cover, float px, float max_lod) {
-	float lod = min(log2(max(g, 0.0000001) * px), max_lod + 0.999);
-	float s0 = exp2(floor(lod));
-	float f = lod - floor(lod);
-	float w_odd = 1.0 - smoothstep(0.15, 0.85, f);   // every second line tapers out toward the next octave
-	float v = u / (2.0 * s0);
-	float aa = 0.6 * g / (2.0 * s0);
-	float h_even = 0.5 * cover / (1.0 + w_odd);
-	float h_odd = h_even * w_odd;
-	float d_even = abs(fract(v + 0.5) - 0.5);
-	float d_odd = abs(fract(v) - 0.5);
-	return max(line_cov(d_even, h_even, aa), line_cov(d_odd, h_odd, aa));
-}
-
 // Page ruling shared by sky, distant land and ridges. Each constant coordinate
 // is a straight line in the perspective image. Pitch moves the phase; yaw does
 // not. hatch receives the same k everywhere, so its octave never varies by pixel
@@ -185,27 +168,6 @@ vec2 print_cloud(vec2 cloud, float print_darkness) {
 	float density = eclipse_cloud_density_from_sample(cloud);
 	float contour_density = mix(0.10, 0.35, print_darkness);
 	return vec2(contour_density - density, density);
-}
-
-// |d(dot(P, a))| per pixel on the surface through the view-space point z * q
-// (q.z = -1) with view-space normal n. k: view units per pixel at depth 1.
-float grad_px(vec3 a_v, vec3 n_v, vec3 q, float z, float k) {
-	float nq = dot(n_v, q);
-	nq = (nq < 0.0 ? -1.0 : 1.0) * max(abs(nq), 0.06);
-	float aq = dot(a_v, q);
-	vec2 d = vec2(a_v.x - aq * n_v.x / nq, a_v.y - aq * n_v.y / nq);
-	return z * k * length(d);
-}
-
-vec3 view_pos(sampler2D depth, vec2 uv, mat4 inv_proj) {
-	float raw = texture(depth, uv).r;
-	if (raw < 0.00001) {
-		// Sky: a point far along the ray, so differences against it read as an edge.
-		vec4 far4 = inv_proj * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
-		return normalize(far4.xyz / far4.w) * 4000.0;
-	}
-	vec4 p = inv_proj * vec4(uv * 2.0 - 1.0, raw, 1.0);
-	return p.xyz / p.w;
 }
 
 vec2 outline_sample(vec2 uv, vec2 o, mat4 inv_proj, vec3 pv, float z, float dist_f, bool sky, vec3 n_v) {

@@ -33,7 +33,9 @@ const NORTH_SKY_SCALE := 1.06
 const NORTH_SKY_OFFSET := Vector2(0.94, 2.18)
 const FILLER_STARS := 10
 const WINDOW_STARS := 24  # NORTH_SKY + FILLER_STARS
-const EMBER_GLOW := 0.75
+const EMBER_GLOW := 0.48
+const LAMP_ENERGY := 3.4
+const NIGHT_AMBIENT := 0.34
 const PENDULUM_ROD := 0.55
 const RAIN_RUN := 0.5
 const PENDULUM_SWING := 4.0  # degrees either side
@@ -88,7 +90,8 @@ static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
 	world.book_style = style
 	style.add_quad(root, STUDY_PRINT, {
 		"paper": Engraving.PAPER, "ink_col": Engraving.INK,
-		"blue_paper": Color("8cabc7"), "shadow_paper": Color("52453a"),
+		"blue_paper": Engraving.PAGES.tot_paper, "shadow_paper": Color("786655"),
+		"lamp_paper": Color("ffe2b0"), "fire_ink": Color("563023"),
 	})
 	style.impl.hud_paper.setup(ui, Engraving.PAGES)
 	style.dress_dialogue(ui)
@@ -152,7 +155,7 @@ static func _window_rain() -> MultiMeshInstance3D:
 	var rain_mat := ShaderMaterial.new()
 	rain_mat.shader = preload("res://shaders/window_rain.gdshader")
 	rain_mat.set_shader_parameter("run", RAIN_RUN)
-	rain_mat.set_shader_parameter("tint", Color(0.12, 0.20, 0.29, 0.74))
+	rain_mat.set_shader_parameter("tint", Color(Engraving.INK, 0.66))
 	rain_streaks.material_override = rain_mat
 	rain_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The shader moves the streaks down to RAIN_RUN below their rest points.
@@ -442,8 +445,8 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	var lamp := OmniLight3D.new()
 	lamp.name = "GreenShadeLamp"
 	lamp.position = Vector3(0.25, 1.14, -0.19) + lamp_shift
-	lamp.light_color = Color(1.0, 0.73, 0.43)
-	lamp.light_energy = 1.5
+	lamp.light_color = Color(1.0, 0.76, 0.49)
+	lamp.light_energy = LAMP_ENERGY
 	lamp.omni_range = 5.0
 	lamp.omni_attenuation = 1.35
 	lamp.light_specular = 0.0
@@ -512,7 +515,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	var embers := w.box(Vector3(0.035, 0.19, 0.65), Vector3(4.07, 0.3, 1.35), Color(0.37, 0.29, 0.20), null, false)
 	var ember_mat := w.mat(Color(0.37, 0.29, 0.20)).duplicate() as StandardMaterial3D
 	ember_mat.emission_enabled = true
-	ember_mat.emission = Color(0.53, 0.43, 0.30)
+	ember_mat.emission = Color(0.63, 0.33, 0.17)
 	ember_mat.emission_energy_multiplier = EMBER_GLOW
 	(embers as MeshInstance3D).material_override = ember_mat
 	for z in [1.12, 1.35, 1.58]:
@@ -702,7 +705,7 @@ static func _environment(root: Node3D) -> WorldEnvironment:
 	env.background_color = Color(0.035, 0.045, 0.06)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.68, 0.71, 0.76)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_energy = NIGHT_AMBIENT
 	# The room plate maps the linear light to ink and paper.
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var node := WorldEnvironment.new()

@@ -186,7 +186,7 @@ func _run() -> void:
 	check(Settings.quality == "low", "pause choice saves immediately")
 	ui.toggle_pause()
 	game.free()
-	# Enter each real chapter with low already saved, including the fill built after UI startup.
+	# Enter each real chapter with low already saved.
 	for scene in ["cambridge", "departure"]:
 		var chapter = load("res://scenes/" + scene + ".tscn").instantiate()
 		root.add_child(chapter)
@@ -194,8 +194,6 @@ func _run() -> void:
 		_check_quality(true)
 		check(not chapter.world.environment.environment.ssao_enabled and not chapter.world.lamp.shadow_enabled,
 			scene + " builds with low SSAO and lamp shadows")
-		if scene == "cambridge":
-			check(not chapter._speaker_fill.shadow_enabled, "low disables Cambridge speaker fill shadow")
 		var env: Environment = chapter.world.environment.environment
 		var glow := env.glow_enabled
 		var fog := env.fog_enabled
@@ -204,8 +202,6 @@ func _run() -> void:
 		_check_quality(false)
 		check(env.ssao_enabled and chapter.world.lamp.shadow_enabled, scene + " revert restores SSAO and lamp shadow")
 		check(env.glow_enabled == glow and env.fog_enabled == fog, "revert preserves glow and fog")
-		if scene == "cambridge":
-			check(chapter._speaker_fill.shadow_enabled, "revert restores Cambridge speaker fill shadow")
 		chapter.free()
 		Settings.quality = "low"
 	if had_settings:
