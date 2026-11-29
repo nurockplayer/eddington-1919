@@ -58,6 +58,7 @@ var objectives: RichTextLabel
 var pause_objectives: RichTextLabel
 var pause_scroll: ScrollContainer
 var _pause_rows: GridContainer
+var _pause_columns: Array[Array]
 var _pause_tasks: MarginContainer
 var _objectives_bb := ""
 var _portrait_source: Texture2D
