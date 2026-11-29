@@ -28,4 +28,4 @@ func _capture() -> void:
 		"viewport": [image.get_width(), image.get_height()],
 		"bookmarks": [{"bookmark": "title"}],
 	}))
-	quit()
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

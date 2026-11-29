@@ -53,6 +53,13 @@ func _make_player(bus_name: String) -> AudioStreamPlayer:
 	return p
 
 
+func stop_and_drain() -> void:
+	for player: AudioStreamPlayer in get_children():
+		player.stop()
+	# Godot releases stopped playbacks on the mixer thread (GH-76745).
+	await get_tree().create_timer(0.1).timeout
+
+
 func _load_beds() -> void:
 	for key: String in ["birds", "insects", "surf"]:
 		var path: String = SFX_DIR + "bed_" + key + ".ogg"
