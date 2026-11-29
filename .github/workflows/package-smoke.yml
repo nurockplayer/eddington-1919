@@ -3,12 +3,15 @@ name: package-smoke
 # Starts the exported release package on Windows, macOS and Linux after changes
 # that affect packaging. Hosted runners have no real GPU (Linux uses lavapipe),
 # so this proves the shipped game boots, logs cleanly and loads a non-default
-# engine locale. It says nothing about frame rate or GPU performance.
+# locale. It says nothing about frame rate or GPU performance.
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - assets/**
+      - scenes/v2/**
+      - scripts/v2/**
+      - scripts/settings.gd
       - export_presets.cfg
       - project.godot
       - tools/export_release.sh
@@ -108,7 +111,14 @@ jobs:
 
           Invoke-Smoke 'headless' @('--headless', '--quit-after', '300', '--log-file', 'smoke.log') 'smoke.log'
 
-          Invoke-Smoke 'ko engine locale, headless' @('--headless', '--language', 'ko', '--quit-after', '120', '--log-file', 'smoke-ko.log') 'smoke-ko.log'
+          $env:EDD_LOCALE = 'ko'
+          Invoke-Smoke 'ko locale, headless' @('--headless', '--quit-after', '120', '--log-file', 'smoke-ko.log') 'smoke-ko.log'
+          Remove-Item Env:EDD_LOCALE
+
+          # EDD_LOCALE must be what picked Korean: the ko run reports it, the default run does not.
+          if (-not (Select-String -Path smoke-ko.log -Pattern '^locale=ko$' -Quiet)) { throw 'smoke-ko.log has no locale=ko line' }
+          if (-not (Select-String -Path smoke.log -Pattern '^locale=' -Quiet)) { throw 'smoke.log has no locale= line' }
+          if (Select-String -Path smoke.log -Pattern '^locale=ko$' -Quiet) { throw 'the default run reports locale=ko too' }
       # Best effort: a hosted runner may have no usable GPU or desktop, so a
       # failure here says something about the runner, not the package.
       - name: Best effort — windowed on d3d12
@@ -190,10 +200,15 @@ jobs:
           fi
           grep -m1 'Vulkan ' smoke.log
 
-          timeout --kill-after=10 180 \
-            ./Eddington1919.x86_64 --headless --language ko --quit-after 120 --log-file smoke-ko.log || status=$?
+          EDD_LOCALE=ko timeout --kill-after=10 180 \
+            ./Eddington1919.x86_64 --headless --quit-after 120 --log-file smoke-ko.log || status=$?
           [ "$status" -eq 0 ] || { echo "::error::ko locale run exited $status"; cat smoke-ko.log || true; exit 1; }
           check smoke-ko.log || exit 1
+
+          # EDD_LOCALE must be what picked Korean: the ko run reports it, the default run does not.
+          grep -qx 'locale=ko' smoke-ko.log || { echo "::error::smoke-ko.log has no locale=ko line"; exit 1; }
+          grep -q '^locale=' smoke.log || { echo "::error::smoke.log has no locale= line"; exit 1; }
+          if grep -qx 'locale=ko' smoke.log; then echo "::error::the default run reports locale=ko too"; exit 1; fi
 
   smoke-macos:
     name: smoke — macOS
@@ -256,11 +271,17 @@ jobs:
           check "$RUNNER_TEMP/smoke.log" || exit 1
 
           status=0
-          run_capped 180 "$BIN" --headless --language ko --quit-after 120 --log-file "$RUNNER_TEMP/smoke-ko.log" || status=$?
+          export EDD_LOCALE=ko
+          run_capped 180 "$BIN" --headless --quit-after 120 --log-file "$RUNNER_TEMP/smoke-ko.log" || status=$?
+          unset EDD_LOCALE
           echo "ko locale exit code: $status"
           [ "$status" -eq 0 ] || { echo "::error::ko locale run exited $status"; tail -n 50 "$RUNNER_TEMP/smoke-ko.log" || true; exit 1; }
           check "$RUNNER_TEMP/smoke-ko.log" || exit 1
 
+          # EDD_LOCALE must be what picked Korean: the ko run reports it, the default run does not.
+          grep -qx 'locale=ko' "$RUNNER_TEMP/smoke-ko.log" || { echo "::error::smoke-ko.log has no locale=ko line"; exit 1; }
+          grep -q '^locale=' "$RUNNER_TEMP/smoke.log" || { echo "::error::smoke.log has no locale= line"; exit 1; }
+          if grep -qx 'locale=ko' "$RUNNER_TEMP/smoke.log"; then echo "::error::the default run reports locale=ko too"; exit 1; fi
       # Best effort: the runner may have no window server session.
       - name: Best effort — windowed
         continue-on-error: true
