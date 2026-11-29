@@ -426,11 +426,10 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	if departure:
 		var plate_label := Label3D.new()
 		plate_label.text = L.t("KIT 的變星底片")
-		plate_label.font = preload("res://scripts/fonts.gd").cjk()
 		plate_label.font_size = 24
 		plate_label.pixel_size = 0.0025
-		plate_label.modulate = Color(0.72, 0.65, 0.52)
 		plate_label.position = Vector3(1.43, 1.02, -0.02)
+		WorldBuilder.print_caption(plate_label)
 		root.add_child(plate_label)
 
 	# Shaded oil lamp, the warm key and light pool.
@@ -578,11 +577,10 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 			var crate := w.box(Vector3(0.95, crate_height, 0.78), crate_spec, Color(0.36, 0.27, 0.18), null, true)
 			var stencil := Label3D.new()
 			stencil.text = "R.A.S. ECLIPSE"
-			stencil.font = Fonts.cjk()
 			stencil.font_size = 26
 			stencil.pixel_size = 0.003
-			stencil.modulate = Color(0.76, 0.67, 0.49)
 			stencil.position = Vector3(0, 0, 0.397)
+			WorldBuilder.print_caption(stencil)
 			crate.add_child(stencil)
 		# Finished comparison list and Kit's variable-star plate stack on the bench.
 		w.box(Vector3(0.48, 0.012, 0.34), Vector3(-0.45, 0.83, 0.28), Color(0.79, 0.73, 0.61), null, false)

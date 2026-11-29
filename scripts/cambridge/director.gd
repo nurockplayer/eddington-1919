@@ -7,6 +7,7 @@ const ScorePlayer := preload("res://scripts/audio/score_player.gd")
 const Score := preload("res://scripts/audio/score.gd")
 const ExistingDirector := preload("res://scripts/main.gd")
 const Room := preload("res://scripts/cambridge/room_builder.gd")
+const WorldBuilder := preload("res://scripts/world_builder.gd")
 const Figures := preload("res://scripts/cambridge/figures.gd")
 const Player := preload("res://scripts/player.gd")
 const UI := preload("res://scripts/ui.gd")
@@ -69,11 +70,11 @@ func _ready() -> void:
 	world = Room.build(self)
 	_trial_marker = Label3D.new()
 	_trial_marker.text = L.t("▼ 底片櫃")
-	_trial_marker.font = preload("res://scripts/fonts.gd").cjk()
 	_trial_marker.font_size = 30
 	_trial_marker.pixel_size = 0.003
 	_trial_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_trial_marker.position = world.targets.cabinet + Vector3(0, 1.0, 0)
+	WorldBuilder.print_caption(_trial_marker)
 	_trial_marker.hide()
 	add_child(_trial_marker)
 	player = Player.new()

@@ -208,6 +208,8 @@ func _run() -> void:
 	game._apply_light(0.62, 0.0, -150.0, 0.0, true)
 	check(material.get_shader_parameter("darkness") == 0.0, "daylight darkness")
 	_check_name_tag(game.world.eddington, "Príncipe daylight")
+	_check_caption(game.world.crate_label, "Príncipe crate")
+	await _check_tag_fade(game.world.cottingham, game.player.camera)
 	var daylight_plate := game.get_node_or_null("DaylightPlate") as MeshInstance3D
 	check(daylight_plate != null and daylight_plate.visible, "the glass plate is staged in the daylight darkroom")
 	var day_cover: Variant = material.get_shader_parameter("day_cloud_cover")
@@ -266,6 +268,12 @@ func _run() -> void:
 			chapter + " uses paper dialogue and portraits")
 		if chapter == "cambridge":
 			_check_name_tag(room.world.mentor, "Cambridge study")
+			_check_caption(room._trial_marker, "Cambridge cabinet marker")
+			check(room._trial_marker.text.begins_with("▼"), "cabinet caption keeps its pointer")
+		elif chapter == "departure":
+			var captions := room.find_children("*", "Label3D", true, false)
+			var plates := captions.filter(func(tag: Label3D): return tag.text == L.t("KIT 的變星底片"))
+			_check_caption(plates[0], "Departure plate stack")
 		var eyes := room.world.kit.find_child("kit_eyes", true, false) as MeshInstance3D
 		check(not eyes.visible, chapter + " hides the modelled eyes")
 		room.free()
@@ -603,11 +611,30 @@ func _test_choices_caption(game: Node) -> void:
 
 func _check_name_tag(actor: Node3D, scene: String) -> void:
 	var tag := actor.find_children("*", "Label3D", false, false)[0] as Label3D
-	check(tag.font is SystemFont and tag.font.font_names == Fonts.paper_serif(Fonts.cjk()).font_names,
-		scene + " name tag uses the book serif")
-	check(tag.outline_size > 0 and tag.outline_modulate == Engraving.PAPER and tag.modulate == Engraving.INK,
-		scene + " name tag uses book ink and an opaque paper halo")
-	check(_contrast(tag.modulate, tag.outline_modulate) >= 4.5, scene + " name tag contrast >= 4.5")
+	_check_caption(tag, scene + " name tag")
+
+
+func _check_caption(label: Label3D, name: String) -> void:
+	check(label.font is SystemFont and label.font.font_names == Fonts.paper_serif(Fonts.cjk()).font_names,
+		name + " uses the book serif")
+	check(label.outline_size > 0 and label.outline_modulate == Engraving.PAPER and label.modulate == Engraving.INK,
+		name + " uses book ink and an opaque paper halo")
+	check(_contrast(label.modulate, label.outline_modulate) >= 4.5, name + " contrast >= 4.5")
+
+
+func _check_tag_fade(actor: Node3D, camera: Camera3D) -> void:
+	var tag := actor.find_children("*", "Label3D", false, false)[0] as Label3D
+	var saved := camera.global_position
+	camera.global_position = tag.global_position + Vector3.BACK * 6.0
+	await process_frame
+	await process_frame
+	check(is_zero_approx(tag.transparency), "near name tag stays opaque")
+	camera.global_position = tag.global_position + Vector3.BACK * 11.9
+	await process_frame
+	await process_frame
+	check(tag.transparency > 0.0 and tag.transparency <= 0.06 and tag.visibility_range_end == 12.0,
+		"name tag fades as a whole to a contrast-preserving opacity before its distance cutoff")
+	camera.global_position = saved
 
 
 func _check_slip(slip: StyleBoxFlat, text: Color, paper: Color, minimum_contrast := 4.5) -> void:
