@@ -63,7 +63,7 @@ class RowCanvas extends Control:
 			var baseline := Vector2(8 if chart.engraved else 4, y + 5.0 * Settings.text_scale)
 			if chart.engraved:
 				var label_size := font.get_string_size(r.label, HORIZONTAL_ALIGNMENT_LEFT, -1, chart._label_px)
-				draw_rect(Rect2(baseline - Vector2(0, font.get_ascent(chart._label_px)), label_size), Evidence.BLUE)
+				draw_rect(Rect2(baseline - Vector2(0, font.get_ascent(chart._label_px)), label_size), Evidence.CREAM)
 			draw_string(font, baseline, r.label, HORIZONTAL_ALIGNMENT_LEFT, -1, chart._label_px, col)
 
 
@@ -214,18 +214,17 @@ func _draw() -> void:
 	var scroll := float(viewport.scroll_vertical) if viewport else 0.0
 	var h := viewport.size.y if viewport and revealed and not rows.is_empty() else size.y
 	var font := get_theme_default_font()
-	var paper := Evidence.BLUE if engraved else Color(0.09, 0.08, 0.07, 0.95)
+	var paper := Evidence.CREAM if engraved else Color(0.09, 0.08, 0.07, 0.95)
 	draw_rect(Rect2(Vector2.ZERO, size), paper)
 	if engraved:
 		var frame := Rect2(0, scroll, w, h)
-		draw_rect(frame.grow(-1.0), Evidence.BLUE_INK, false, 1.0)
-		draw_rect(frame.grow(-4.0), Evidence.BLUE_INK, false, 1.0)
+		draw_rect(frame.grow(-1.0), Evidence.INK, false, 1.0)
 	var top := scroll + 28.0
 	var axis_px := Settings.fs(15)
 	var refs := [[0.0, L.t("無偏折 0″"), Color(0.6, 0.6, 0.6)], [0.87, L.t("牛頓式 0.87″"), Color(0.55, 0.75, 0.95)], [1.75, L.t("愛因斯坦 1.75″"), Color(0.98, 0.72, 0.4)]]
 	if engraved:
 		refs[0][2] = Evidence.MUTED
-		refs[1][2] = Evidence.BLUE_INK
+		refs[1][2] = Evidence.INK
 		refs[2][2] = Evidence.RED_INK
 	var axis_height := font.get_height(axis_px)
 	for ref in refs:
@@ -343,7 +342,7 @@ func _paint_axis(font: Font, refs: Array, w: float, bottom: float, axis_px: int,
 	var margin := 8.0 if engraved else 4.0
 	var compact_x := margin
 	if engraved:
-		draw_line(Vector2(_x(0.0, w), bottom), Vector2(_x(X_MAX, w), bottom), Evidence.BLUE_INK, 1.4)
+		draw_line(Vector2(_x(0.0, w), bottom), Vector2(_x(X_MAX, w), bottom), Evidence.INK, 1.4)
 	for i in refs.size():
 		var ref: Array = refs[i]
 		var x := _x(ref[0], w)
@@ -358,7 +357,7 @@ func _paint_axis(font: Font, refs: Array, w: float, bottom: float, axis_px: int,
 		draw_string(font, origin, ref[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Settings.fs(15), ref[2])
 	for t in range(0, int(X_MAX) + 1):
 		var x := _x(t, w)
-		draw_line(Vector2(x, bottom), Vector2(x, bottom + 5), Evidence.BLUE_INK if engraved else Color(0.5, 0.5, 0.5), 1.0)
+		draw_line(Vector2(x, bottom), Vector2(x, bottom + 5), Evidence.INK if engraved else Color(0.5, 0.5, 0.5), 1.0)
 
 
 func _paint_hint(font: Font, text: String, color: Color) -> void:
@@ -368,6 +367,6 @@ func _paint_hint(font: Font, text: String, color: Color) -> void:
 	var origin := Vector2(70, size.y * 0.45)
 	_drawn_hint_bounds.append(Rect2(origin - Vector2(0, font.get_ascent(px)), text_size))
 	if engraved:
-		draw_rect(_drawn_hint_bounds.back().grow(3.0), Evidence.BLUE)
+		draw_rect(_drawn_hint_bounds.back().grow(3.0), Evidence.CREAM)
 		color = Evidence.INK
 	draw_multiline_string(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, width, px, -1, color)
