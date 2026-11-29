@@ -96,11 +96,15 @@ func check_london_landings() -> void:
 	var accept := InputEventAction.new()
 	accept.action = &"ui_accept"
 	accept.pressed = true
+	var existing_tweens := get_processed_tweens()
 	meeting._unhandled_input(accept)
 	var advance: Button = meeting.paper.actions.get_child(0)
 	check(not advance.disabled and sobral != null and audio.stream == sobral,
 		"skip unlocks Continue immediately without playing the pending Príncipe excerpt")
-	await create_timer(0.2).timeout
+	# Step the tweens created by skip so the assertion samples after they run.
+	for tween in get_processed_tweens():
+		if not existing_tweens.has(tween):
+			tween.custom_step(0.2)
 	check(audio != null and audio.volume_linear < 0.001, "skip fades the active excerpt to silence")
 	meeting.free()
 
@@ -179,6 +183,6 @@ func _run() -> void:
 	game.stop_all_audio()
 	game.queue_free()
 	await process_frame
-	await check_london_landings()
+	check_london_landings()
 	print("test_mix: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
