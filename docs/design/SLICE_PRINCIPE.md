@@ -2772,3 +2772,14 @@ What I looked at: the 1080 en candidate title. Text fit: 8 locale/scale checks p
 - **Readiness:** F4 met.
 
 ![title](slice_principe/accept/677-26ba03e/title.jpg)
+
+## #679 · F9a Cambridge engraving: direction accepted, line system and light not, at a82e4aa2 (2026-11-29 10:46 JST)
+
+What I looked at: Ashby conversation at native 1080, and a 640-px sheet of nine views (Ashby, lightbox, star-field conversation, corridor, exam, October). Príncipe frames are pixel-identical (Codex's measure). Paired median −0.363 ms (wide) and −0.272 ms (desk): pass. Not looked at: the other 23 views, main frames.
+
+- **Technical regression:** none seen. Príncipe is held.
+- **The change:** the direction is accepted. Cambridge is now in the same book, no face shows features, and the dialogue is paper and serif. Not accepted: (1) the hatching is a uniform 45° screen tone on every surface, with moiré, instead of form-following engraving; (2) the figures glow near-white against a dark room; (3) the lamp gives no warm pool or hierarchy, and the rooms are one even dark grey. Minor: the window is a flat sky-blue. fu1 sent.
+- **Readiness:** not judged.
+
+![sheet](slice_principe/accept/679-a82e4aa/sheet.jpg)
+![Ashby at native size](slice_principe/accept/679-a82e4aa/ashby.jpg)
