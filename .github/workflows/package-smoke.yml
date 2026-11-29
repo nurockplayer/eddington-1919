@@ -2,7 +2,7 @@ name: package-smoke
 
 # Starts the exported release package on Windows, macOS and Linux after changes
 # that affect packaging. Hosted runners have no real GPU (Linux uses lavapipe),
-# so this proves the shipped game boots, logs cleanly and loads a non-default
+# so this checks title → Cambridge, clean startup logs and a non-default
 # locale. It says nothing about frame rate or GPU performance.
 on:
   workflow_dispatch:
@@ -109,7 +109,10 @@ jobs:
             }
           }
 
-          Invoke-Smoke 'headless' @('--headless', '--quit-after', '300', '--log-file', 'smoke.log') 'smoke.log'
+          Invoke-Smoke 'title to Cambridge, headless' @('--headless', '--log-file', 'smoke.log', '--', '--package-smoke') 'smoke.log'
+          foreach ($scene in @('title', 'cambridge')) {
+            if (-not (Select-String -Path smoke.log -Pattern "^PACKAGE_SMOKE ${scene}$" -Quiet)) { throw "smoke.log did not reach $scene" }
+          }
 
           $env:EDD_LOCALE = 'ko'
           Invoke-Smoke 'ko locale, headless' @('--headless', '--quit-after', '120', '--log-file', 'smoke-ko.log') 'smoke-ko.log'
@@ -182,11 +185,11 @@ jobs:
           }
 
           # No sound card on a runner: ask for the dummy driver so ALSA does not
-          # log a benign ERROR:. Software Forward+ is slow, hence few frames.
+          # log a benign ERROR:.
           status=0
           timeout --kill-after=10 240 xvfb-run -a -s "-screen 0 1280x720x24" \
             ./Eddington1919.x86_64 --rendering-driver vulkan --audio-driver Dummy \
-            --quit-after 60 --log-file smoke.log || status=$?
+            --log-file smoke.log -- --package-smoke || status=$?
           if [ "$status" -eq 137 ] || [ "$status" -eq 124 ]; then
             echo "::error::windowed run timed out after 240 s"
             cat smoke.log || true
@@ -194,6 +197,9 @@ jobs:
           fi
           check smoke.log || exit 1
           [ "$status" -eq 0 ] || { echo "::error::windowed run exited $status"; exit 1; }
+          for scene in title cambridge; do
+            grep -Fxq "PACKAGE_SMOKE $scene" smoke.log || { echo "::error::smoke.log did not reach $scene"; exit 1; }
+          done
           if ! grep -qE 'Vulkan [0-9.]+ - Forward\+ - Using Device #0:' smoke.log; then
             echo "::error::no 'Vulkan <version> - Forward+ - Using Device #0:' line in smoke.log"
             exit 1
@@ -264,11 +270,14 @@ jobs:
           }
 
           status=0
-          run_capped 180 "$BIN" --headless --quit-after 300 --log-file "$RUNNER_TEMP/smoke.log" || status=$?
+          run_capped 180 "$BIN" --headless --log-file "$RUNNER_TEMP/smoke.log" -- --package-smoke || status=$?
           echo "headless exit code: $status"
           if [ "$status" -eq 137 ]; then echo "::error::headless run timed out after 180 s"; tail -n 50 "$RUNNER_TEMP/smoke.log" || true; exit 1; fi
           [ "$status" -eq 0 ] || { echo "::error::headless run exited $status"; tail -n 50 "$RUNNER_TEMP/smoke.log" || true; exit 1; }
           check "$RUNNER_TEMP/smoke.log" || exit 1
+          for scene in title cambridge; do
+            grep -Fxq "PACKAGE_SMOKE $scene" "$RUNNER_TEMP/smoke.log" || { echo "::error::smoke.log did not reach $scene"; exit 1; }
+          done
 
           status=0
           export EDD_LOCALE=ko

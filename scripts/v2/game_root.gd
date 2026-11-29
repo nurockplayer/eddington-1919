@@ -39,6 +39,20 @@ func _ready() -> void:
 	_build_pause()
 	_build_settings()
 	_show_title()
+	if "--package-smoke" in OS.get_cmdline_user_args():
+		_smoke_title_to_cambridge()
+
+
+func _smoke_title_to_cambridge() -> void:
+	await get_tree().process_frame
+	if _stage.scene_file_path == "res://scenes/v2/title_screen.tscn":
+		print("PACKAGE_SMOKE title")
+		_stage.start_full_pressed.emit()
+		while _transitioning:
+			await get_tree().process_frame
+		if _stage.scene_file_path == "res://scenes/v2/act1_cambridge.tscn":
+			print("PACKAGE_SMOKE cambridge")
+	_quit_game()
 
 
 func _mount(scene: PackedScene) -> Node:
