@@ -17,13 +17,13 @@ float cut(float phase) {
 }
 
 vec3 walnut(vec2 wood, float light) {
-	float flow = wood.y + 2.2 * sin(wood.x * 0.017 + wood.y * 0.12)
-		+ 0.8 * sin(wood.x * 0.047 + wood.y * 0.28);
-	float long_cuts = cut(flow / 3.6) * (0.48 + 0.52 * sin(wood.x * 0.031 + flow) * sin(wood.x * 0.031 + flow));
-	float cross_cuts = cut((wood.x + wood.y * 1.5) / 4.6 + 0.12 * sin(flow));
-	float tone = 0.52 + 0.21 * sin(flow * 0.42) + 0.13 * sin(flow * 0.15)
-		- 0.25 * long_cuts - 0.12 * cross_cuts;
-	return mix(vec3(0.124, 0.071, 0.039), vec3(0.565, 0.374, 0.203), clamp(tone * light, 0.0, 1.0));
+	float flow = wood.y + 0.85 * sin(wood.x * 0.023 + wood.y * 0.16);
+	// A 4.2-unit pitch on the design canvas makes 5-pixel cuts at 1080p.
+	float long_cuts = cut(flow / 4.2);
+	float cross_cuts = cut(dot(wood, vec2(0.60, 0.80)) / 4.2 + 0.07 * sin(flow));
+	float highlight = 0.64 + 0.07 * sin(flow * 0.31) + 0.04 * sin(flow * 0.095);
+	float tone = highlight * light - 0.29 * long_cuts - 0.23 * cross_cuts;
+	return mix(vec3(0.105, 0.071, 0.041), vec3(0.62, 0.46, 0.29), clamp(tone, 0.0, 1.0));
 }
 
 void fragment() {
@@ -32,8 +32,9 @@ void fragment() {
 	// The pane follows DeskLightbox._glass() on the 1600 × 900 design canvas.
 	vec2 plate = abs(p - vec2(800.0, 414.0)) - vec2(576.0, 306.0);
 	float edge = max(plate.x, plate.y);
-	vec3 room = texture(study, vec2(0.395, 0.21) + uv * vec2(0.605, 0.72)).rgb;
-	vec2 lamp = uv - vec2(0.17, 0.29);
+	// The inset case covers the original lightbox in this crop, below the lamp.
+	vec3 room = texture(study, vec2(0.30, 0.32) + uv * vec2(0.70, 0.60)).rgb;
+	vec2 lamp = uv - vec2(0.18, 0.21);
 	float pool = exp(-dot(lamp * vec2(2.3, 2.7), lamp * vec2(2.3, 2.7)));
 	vec3 surface = room * (0.50 + 0.34 * pool);
 
@@ -41,7 +42,7 @@ void fragment() {
 	if (p.y > 748.0) {
 		float falloff = (uv.x - 0.32) * 3.6;
 		float spill = exp(-falloff * falloff);
-		surface = walnut(vec2(p.x + p.y * 0.18, p.y * 1.3), 0.42 + 0.36 * spill);
+		surface = walnut(vec2(p.x + p.y * 0.18, p.y), 0.70 + 0.26 * spill);
 		surface *= 0.72 + 0.28 * smoothstep(748.0, 769.0, p.y);
 		surface -= vec3(0.036) * cut(1.0 + (p.y - 748.0) / 48.0);
 	}
@@ -72,17 +73,19 @@ void fragment() {
 	}
 	if (edge <= 0.0) {
 		vec2 pane = (p - vec2(742.0, 375.0)) / vec2(576.0, 306.0);
-		float light = exp(-0.49 * dot(pane, pane));
+		float light = exp(-0.91 * dot(pane, pane));
 		float fog = 0.5 + 0.26 * sin(p.x * 0.018 + sin(p.y * 0.031))
 			+ 0.24 * sin(p.y * 0.023 + p.x * 0.024);
 		float silver = 0.022 * (grain(p) - 0.5) + 0.019 * fog;
 		float stipple = 0.016 * cut((p.x - 2.1 * p.y) / 6.4) * (1.0 - light);
-		surface = mix(vec3(0.67, 0.55, 0.40), vec3(0.978, 0.916, 0.77), light) + silver - stipple;
-		// Polished glass edge surrounding the slightly denser silver emulsion.
-		float emulsion = smoothstep(9.0, 12.0, -edge);
-		surface += vec3(0.075, 0.071, 0.065) * (1.0 - emulsion);
-		surface -= vec3(0.14, 0.11, 0.077) * (1.0 - smoothstep(1.0, 6.0, -edge));
-		surface -= vec3(0.058, 0.041, 0.025) * (1.0 - smoothstep(0.0, 1.4, abs(edge + 11.0)));
+		surface = mix(vec3(0.57, 0.46, 0.33), vec3(1.0, 0.98, 0.89), light) + silver - stipple;
+		// The rebate is dark. The polished bevel catches the light inside it.
+		float depth = -edge;
+		surface -= vec3(0.17, 0.13, 0.088) * (1.0 - smoothstep(1.0, 3.8, depth));
+		float bevel = smoothstep(2.0, 4.0, depth) * (1.0 - smoothstep(6.0, 10.0, depth));
+		float reflection = mix(0.50, 0.85, 1.0 - uv.x * uv.y);
+		surface = mix(surface, vec3(1.0, 0.93, 0.76), bevel * reflection);
+		surface -= vec3(0.065, 0.052, 0.035) * (1.0 - smoothstep(0.4, 1.9, abs(depth - 12.0)));
 	}
 	COLOR = vec4(surface, 1.0);
 }

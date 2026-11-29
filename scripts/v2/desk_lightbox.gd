@@ -36,13 +36,22 @@ var _leave_button: Button
 
 
 func _ready() -> void:
+	var plaque := PanelContainer.new()
+	plaque.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	plaque.offset_left = -165
+	plaque.offset_right = 165
+	plaque.offset_top = 7
+	plaque.offset_bottom = 7
+	plaque.mouse_filter = MOUSE_FILTER_IGNORE
+	plaque.add_theme_stylebox_override("panel", P.panel_box(Color("#241912"), P.BRASS, 1, 12, 3, 2, 4))
+	add_child(plaque)
+
 	var heading := VBoxContainer.new()
-	heading.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	heading.offset_top = 14
+	heading.add_theme_constant_override("separation", 0)
 	heading.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(heading)
-	heading.add_child(P.make_label("14 號星場", 28, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
-	_status = P.make_label("", 17, P.BRASS_BRIGHT, true, HORIZONTAL_ALIGNMENT_CENTER)
+	plaque.add_child(heading)
+	heading.add_child(P.make_label("14 號星場", 26, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
+	_status = P.make_label("", 19, P.BRASS_BRIGHT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	heading.add_child(_status)
 
 	_log = P.make_label("", 16, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
