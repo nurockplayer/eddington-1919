@@ -1843,8 +1843,11 @@ func _setup_darkroom() -> void:
 	for p in sim.plates:
 		plate_textures.append(PlateRender.render(sim, p))
 	_apply_light(0.0, 0.0, 400.0, 1.0)
-	world.lamp.light_energy = 1.1
-	world.safelight.light_energy = Look.NIGHT_SAFELIGHT if _look_ambient < 1.0 else 0.25
+	if _style != null:
+		World.stage_development(world, not sim.plates.is_empty())
+	else:
+		world.lamp.light_energy = 1.1
+		world.safelight.light_energy = Look.NIGHT_SAFELIGHT if _look_ambient < 1.0 else 0.25
 	if Story.departure_done or _came_from_departure:
 		_add_night_workbook()
 	world.eddington.position = world.eddington_night

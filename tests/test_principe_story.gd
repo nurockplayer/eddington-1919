@@ -196,6 +196,9 @@ func _run() -> void:
 			finish_dialogue(game)
 		await create_timer(1.5).timeout
 		check(game.phase == game.Phase.NIGHT, "dialogue completion reaches NIGHT")
+		var wet_plate := game.get_node_or_null("DevelopingPlate") as MeshInstance3D
+		check(wet_plate != null and wet_plate.visible == bool(exposed),
+			"the developing tray shows a plate only after an exposure")
 		game.stop_all_audio()
 		game.queue_free()
 		await process_frame

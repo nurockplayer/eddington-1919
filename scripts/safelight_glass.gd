@@ -5,6 +5,7 @@ extends MeshInstance3D
 const GLOW := 2.4  # emission per unit of light_energy
 
 var light: OmniLight3D
+var emission_per_energy := GLOW
 var glass_colour := Color(0.35, 0.03, 0.02)
 var glow_colour := Color(1.0, 0.12, 0.05)
 
@@ -25,4 +26,4 @@ func _process(_delta: float) -> void:
 
 func _sync() -> void:
 	if light:
-		(material_override as StandardMaterial3D).emission_energy_multiplier = light.light_energy * GLOW
+		(material_override as StandardMaterial3D).emission_energy_multiplier = light.light_energy * emission_per_energy
