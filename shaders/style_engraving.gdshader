@@ -656,6 +656,7 @@ void fragment() {
 			} else if (ruled_wall) {
 				float slope = abs(n_w.x) > abs(n_w.z) ? 0.075 * n_w.x : -0.055 * n_w.z;
 				a1 = vec3(0.0, 1.0, 0.0) + slope * t_h;
+				if (n_w.x < -0.5) a1 *= 1.34; // Back wall opposite the west doorway.
 				vec3 from_lamp = pw - vec3(10.2, 1.59, 2.05);
 				float gradient = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
 				float falloff = smoothstep(0.50, 2.50, length(from_lamp));
