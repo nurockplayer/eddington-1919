@@ -11,11 +11,21 @@ const Sim := preload("res://scripts/eclipse_sim.gd")
 const Plate := preload("res://scripts/plate_render.gd")
 const Judgment := preload("res://scripts/judgment.gd")
 const DevelopShader := preload("res://shaders/v2/plate_develop.gdshader")
+const BENCH := "res://assets/art/stages/darkroom_bench.jpg"
+const TRAY_ART := "res://assets/art/stages/darkroom_tray.jpg"
+# The full engraving is pinned to the viewport. Plate and hit area use 256 × 144 design coordinates.
+const TRAY_CLOSEUP := Rect2(0, 0, 1672, 941)
+const TRAY_LAYOUT := Vector2(256, 144)
+const PLATE_ORIGIN := Vector2(13, 63)
+const PLATE_RIGHT := Vector2(143, -12)
+const PLATE_DOWN := Vector2(78, 52)
+const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2(87, 100)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const BET_NAMES := ["0″（無偏折）", "0.87″（牛頓式）", "1.75″（愛因斯坦）", "留白未押"]
 const AXIS_END := 2.6
-const IVORY_BLUE := Color(0.76, 0.85, 0.91)
+const REFERENCE_INK := Color("#274451")
+const MICROMETER_INK := Color("#6d331c")
 
 enum Stage { DEVELOP, MEASURE, TELEGRAPH, EPILOGUE }
 
@@ -31,7 +41,7 @@ var _prints: Dictionary = {}
 
 var _develop_index := 0
 var _developer: ShaderMaterial
-var _tray: PanelContainer
+var _tray: Node2D
 var _tray_print: TextureRect
 var _develop_label: Label
 var _agitate: Button
@@ -75,7 +85,6 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1) -> 
 	_audio = p_audio
 	_bet = p_bet_1917
 	_prints.clear()
-	_backdrop.set_stage_texture("res://assets/art/stages/darkroom_bench.jpg")
 	_backdrop.set_atmosphere(0.55, Color(0.18, 0.03, 0.025, 0.56), Vector2(0.28, 0.35), Color(0.95, 0.32, 0.22), 0.55, 0.08)
 	_audio.set_mood("darkroom")
 	if _sim.plates.is_empty():
@@ -90,6 +99,10 @@ func _open_page(stage: Stage) -> void:
 		remove_child(_page)
 		_page.queue_free()
 	_stage = stage
+	if stage == Stage.DEVELOP:
+		_backdrop.set_stage_texture(TRAY_ART, TRAY_CLOSEUP)
+	elif stage == Stage.MEASURE or stage == Stage.TELEGRAPH:
+		_backdrop.set_stage_texture(BENCH)
 	_page = Control.new()
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_page)
@@ -147,42 +160,52 @@ func _print(index: int) -> Texture2D:
 
 func _show_develop() -> void:
 	_open_page(Stage.DEVELOP)
-	var folio := _folio(_centered(), P.SAFELIGHT_BG, P.SAFELIGHT_RED, 18)
-	folio.add_child(P.make_label("紅燈顯影", 28, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
-
-	_tray = PanelContainer.new()
-	_tray.add_theme_stylebox_override("panel", P.panel_box(Color("#281713"), Color("#a56650"), 3, 94, 14, 12, 3))
-	folio.add_child(_tray)
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tray.add_child(center)
+	_tray = Node2D.new()
+	_page.add_child(_tray)
 	_tray_print = TextureRect.new()
-	_tray_print.custom_minimum_size = Vector2(344, 344)
+	_tray_print.size = Vector2.ONE * Plate.SIZE
 	_tray_print.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tray_print.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_developer = ShaderMaterial.new()
 	_developer.shader = DevelopShader
 	_tray_print.material = _developer
-	center.add_child(_tray_print)
+	_tray.add_child(_tray_print)
+	_page.resized.connect(_position_tray)
+	_position_tray()
 
+	var footer := CenterContainer.new()
+	_page.add_child(footer)
+	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	footer.offset_top = -181
+	footer.offset_bottom = -12
+	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var controls := _folio(footer, P.SAFELIGHT_BG, P.SAFELIGHT_RED, 8)
+	controls.add_child(P.make_label("紅燈顯影", 28, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
 	_develop_label = P.make_label("", 17, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
-	folio.add_child(_develop_label)
+	controls.add_child(_develop_label)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 8)
-	folio.add_child(buttons)
+	controls.add_child(buttons)
 	_agitate = _button(buttons, "輕晃顯影盤", Callable(), "safelight")
 	_agitate.button_down.connect(func(): _agitate_held = true)
 	_agitate.button_up.connect(func(): _agitate_held = false)
 	_next_plate = _button(buttons, "", _advance_plate, "safelight")
-	var shortcut := _button(folio, "一次顯影其餘底片", _skip_develop, "safelight", 15)
+	var shortcut := _button(controls, "一次顯影其餘底片", _skip_develop, "safelight", 15)
 	shortcut.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_develop_index = 0
 	_load_tray()
 
 
+func _position_tray() -> void:
+	var scale := _page.size / TRAY_LAYOUT
+	_tray.transform = Transform2D(PLATE_RIGHT * scale / Plate.SIZE, PLATE_DOWN * scale / Plate.SIZE,
+		PLATE_ORIGIN * scale)
+
+
 func _load_tray() -> void:
 	_tray_print.texture = _print(_develop_index)
+	_developer.set_shader_parameter("plate_fog", _sim.plates[_develop_index].fog)
 	_progress = 0.0
 	_energy = 0.0
 	_phase = 0.0
@@ -397,8 +420,9 @@ func _input(event: InputEvent) -> void:
 	if _locked:
 		return
 	if _stage == Stage.DEVELOP and event is InputEventMouseMotion:
-		var motion := _tray.make_input_local(event) as InputEventMouseMotion
-		if Rect2(Vector2.ZERO, _tray.size).has_point(motion.position) and absf(motion.relative.x) >= 1.0:
+		var motion := _page.make_input_local(event) as InputEventMouseMotion
+		var point := motion.position / _page.size * TRAY_LAYOUT
+		if absf(event.relative.x) >= 1.0 and Geometry2D.is_point_in_polygon(point, PackedVector2Array(TRAY_BASIN)):
 			_motion_time = 0.18
 	if _stage != Stage.MEASURE or not event is InputEventKey or not event.pressed:
 		return
@@ -427,21 +451,22 @@ func _draw_viewer() -> void:
 	var zero := plate_rect.get_center() + offset * Plate.SUN_PX
 	var crop := plate_rect
 	if _zoom.button_pressed:
-		crop = Rect2(zero - plate_rect.size / 4.0, plate_rect.size / 2.0)
+		var zoom_size := plate_rect.size / 2.0
+		var pan := (zero - zoom_size / 2.0).clamp(plate_rect.position, plate_rect.end - zoom_size)
+		crop = Rect2(pan, zoom_size)
 	var scale := side / crop.size.x
-	var source := crop.intersection(plate_rect)
-	var dest := Rect2(square.position + (source.position - crop.position) * scale, source.size * scale)
 	_viewer.draw_rect(square.grow(3), P.BRASS_DARK)
-	_viewer.draw_rect(square, P.DEEP_BG)
-	_viewer.draw_texture_rect_region(_oxford if _blink.button_pressed else _print(_selected), dest, source)
+	_viewer.draw_texture_rect_region(_oxford if _blink.button_pressed else _print(_selected), square, crop)
 
 	var origin := square.position + (zero - crop.position) * scale
 	var needle: Vector2 = origin + radial * _sim.reading_for_value(_dial.value) * scale
 	var tangent := radial.orthogonal()
-	_viewer.draw_dashed_line(origin - tangent * 31, origin + tangent * 31, IVORY_BLUE, 1.3, 4.0, true, true)
-	_viewer.draw_line(needle - tangent * 22, needle - tangent * 3, P.BRASS_BRIGHT, 1.5, true)
-	_viewer.draw_line(needle + tangent * 3, needle + tangent * 22, P.BRASS_BRIGHT, 1.5, true)
-	_viewer.draw_line(needle - radial * 5, needle + radial * 5, P.BRASS_BRIGHT, 1.5, true)
+	_viewer.draw_dashed_line(origin - tangent * 31, origin + tangent * 31, REFERENCE_INK, 1.5, 4.0, true, true)
+	for ink in [P.PAPER, MICROMETER_INK]:
+		var width := 3.5 if ink == P.PAPER else 1.5
+		_viewer.draw_line(needle - tangent * 22, needle - tangent * 3, ink, width, true)
+		_viewer.draw_line(needle + tangent * 3, needle + tangent * 22, ink, width, true)
+		_viewer.draw_line(needle - radial * 5, needle + radial * 5, ink, width, true)
 
 
 func _build_chart(columns: HBoxContainer) -> void:
