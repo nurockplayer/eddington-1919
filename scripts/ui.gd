@@ -57,6 +57,7 @@ var clock_label: Label
 var objectives: RichTextLabel
 var pause_objectives: RichTextLabel
 var pause_scroll: ScrollContainer
+var _pause_rows: GridContainer
 var _pause_tasks: MarginContainer
 var _objectives_bb := ""
 var _portrait_source: Texture2D
@@ -2270,6 +2271,7 @@ func _build_pause(root: Control) -> void:
 			toggle_pause())
 	v.add_child(r)
 	var rows := GridContainer.new()
+	_pause_rows = rows
 	rows.columns = 2
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("h_separation", 12)
@@ -2496,6 +2498,7 @@ func _sync_music_row() -> void:
 func open_settings() -> void:
 	_pause_focus = get_viewport().gui_get_focus_owner()
 	_settings_only = true
+	_pause_rows.columns = 1
 	_pause_tasks.hide()
 	(pause_panel as ColorRect).color = preload("res://scripts/styles/engraving.gd").PAPER
 	_title_focus_modes.clear()
@@ -2525,6 +2528,7 @@ func close_settings() -> void:
 	restart_button.show()
 	quit_button.show()
 	_settings_only = false
+	_pause_rows.columns = 2
 	_pause_tasks.visible = not _objectives_bb.is_empty()
 	(pause_panel as ColorRect).color = Color.TRANSPARENT
 	var buttons := prologue_btn.get_parent().get_children()
