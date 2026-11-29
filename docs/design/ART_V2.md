@@ -56,3 +56,13 @@ Round 1 (d880882d) put the study around the view and the view in a case, but it 
 Images: `art_v2/v02-lightbox-01-unaligned.jpg`, `art_v2/v02-lightbox-04-magnifier.jpg`.
 
 Lesson for later briefs: any title or status text placed over an engraved backdrop needs its own ground (a label, a plate or a band). Text set straight on hatching is unreadable at 720.
+
+## v03 — 2026-11-30 06:14 JST — V2-1 station sky accepted (#716 at b6b8a993)
+
+Round 1 (1e4a415/14fd4c01) got the corona right, with line-work streamers at title-plate quality. It failed on moiré (per-pixel stripes beating against the grid), on a daylight crescent that nearly vanished, and on capture gaps. fu1 fixed all of them. The ruling is anti-aliased, at about 5.3 px pitch at 1080 and 3.5 px at 720, and the crescent is now paper-white with a crisp limb. **The station sky is accepted.** The station as a whole is not, because its console is still flat app panels (V2-4).
+
+Frames 24 and 27 look dim because the sim has 0.93 and 0.96 cloud at those moments. Judge sky frames against the index's cloud column, not by eye alone. Still to judge: a diamond ring seen through a clear gap, in the motion clips.
+
+Images: `art_v2/v03-sky-21-before.jpg`, `art_v2/v03-sky-31-clear.jpg`.
+
+Lesson: line-based engraving in a shader needs distance-based AA. Per-pixel sine stripes alias into moiré at every resolution.
