@@ -5,9 +5,8 @@ signal closed_early
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
-const GLASS := Color("#eae4d2")
 const PENCIL := Color(0.28, 0.23, 0.18, 0.84)
-const COPY_INK := Color(0.18, 0.15, 0.12, 0.82)
+const COPY_INK := Color(0.21, 0.16, 0.12, 0.92)
 const COPY_NUMBER := Vector2(0.42, -0.41)
 const NORTH_TAIL := Vector2(-0.13, -0.28)
 const NORTH_TIP := Vector2(-0.13, -0.41)
@@ -37,13 +36,22 @@ var _leave_button: Button
 
 
 func _ready() -> void:
+	var plaque := PanelContainer.new()
+	plaque.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	plaque.offset_left = -165
+	plaque.offset_right = 165
+	plaque.offset_top = 7
+	plaque.offset_bottom = 7
+	plaque.mouse_filter = MOUSE_FILTER_IGNORE
+	plaque.add_theme_stylebox_override("panel", P.panel_box(Color("#241912"), P.BRASS, 1, 12, 3, 2, 4))
+	add_child(plaque)
+
 	var heading := VBoxContainer.new()
-	heading.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	heading.offset_top = 14
+	heading.add_theme_constant_override("separation", 0)
 	heading.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(heading)
-	heading.add_child(P.make_label("14 號星場", 28, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
-	_status = P.make_label("", 17, P.BRASS_BRIGHT, false, HORIZONTAL_ALIGNMENT_CENTER)
+	plaque.add_child(heading)
+	heading.add_child(P.make_label("14 號星場", 26, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
+	_status = P.make_label("", 19, P.BRASS_BRIGHT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	heading.add_child(_status)
 
 	_log = P.make_label("", 16, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -80,7 +88,7 @@ func open_desk(p_audio: Node) -> void:
 	show()
 
 
-func _add_action(row: HBoxContainer, title: String, action: Callable, variant := "compact") -> Button:
+func _add_action(row: HBoxContainer, title: String, action: Callable, variant := "paper") -> Button:
 	var button := P.make_button(title, variant, 17)
 	button.pressed.connect(action)
 	row.add_child(button)
@@ -103,20 +111,8 @@ func _paper_point(point: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), P.DEEP_BG)
-	for i in 34:
-		var y := size.y * (i + 0.5) / 34.0
-		draw_line(Vector2(0, y), Vector2(size.x, y + sin(i * 1.4) * 8.0),
-			Color(0.35, 0.21, 0.12, 0.07 + 0.03 * sin(i)), 1.0, true)
-
 	var plate := _glass()
-	draw_style_box(P.panel_box(Color("#382519"), Color("#523823"), 2, 0, 0, 5, 10), plate.grow(19))
-	draw_rect(plate.grow(4), Color("#1e140e"))
-	draw_rect(plate, GLASS)
-	for i in range(12, 0, -1):
-		draw_rect(plate.grow(-i), Color(0.35, 0.26, 0.16, 0.027), false, 1.0)
-
-	var line_ink := Color(0.29, 0.24, 0.19, 0.14)
+	var line_ink := Color(0.29, 0.24, 0.19, 0.095)
 	for i in range(1, 100):
 		var along := Vector2(i, i) * plate.size / 100.0
 		var tick := 9.0 if i % 10 == 0 else (6.0 if i % 5 == 0 else 3.0)
@@ -130,8 +126,13 @@ func _draw() -> void:
 			draw_line(plate.position + Vector2(along.x, 10), Vector2(plate.position.x + along.x, plate.end.y - 10), line_ink)
 			draw_line(plate.position + Vector2(10, along.y), Vector2(plate.end.x - 10, plate.position.y + along.y), line_ink)
 
-	for star in _stars:
-		draw_circle(_plate_point(star), 2.7, P.INK, true, -1.0, true)
+	# A silver image has a soft skirt and a dense core. Keep every centroid on the plate data.
+	for i in _stars.size():
+		var center := _plate_point(_stars[i])
+		var radius := 2.7 + 0.28 * (i % 5)
+		draw_circle(center, radius + 2.6, Color(0.29, 0.19, 0.12, 0.12), true, -1.0, true)
+		draw_circle(center, radius + 1.2, Color(0.24, 0.16, 0.11, 0.26), true, -1.0, true)
+		draw_circle(center, radius, P.INK, true, -1.0, true)
 
 	var speck := _plate_point(OverlayMath.speck_point())
 	draw_circle(speck, 2.4, Color(1.0, 0.99, 0.94, 0.48), true, -1.0, true)
@@ -142,7 +143,7 @@ func _draw() -> void:
 	_draw_paper()
 	if aligned:
 		for star in _stars:
-			draw_arc(_plate_point(star), 9.0, 0.0, TAU, 32, Color(0.65, 0.44, 0.20, 0.52), 1.4, true)
+			draw_arc(_plate_point(star), 9.0, 0.0, TAU, 32, Color(0.45, 0.25, 0.09, 0.79), 1.65, true)
 
 
 func _draw_paper() -> void:
@@ -151,15 +152,24 @@ func _draw_paper() -> void:
 		outline.append(_paper_point(corner))
 	# Godot cannot triangulate the edge-on sheet.
 	if absf(_paper_width) > 0.002:
-		draw_colored_polygon(outline, Color(0.97, 0.88, 0.70, 0.25))
+		var shadow := Transform2D(0.0, Vector2(2, 3)) * outline
+		draw_colored_polygon(shadow, Color(0.25, 0.16, 0.08, 0.14))
+		draw_colored_polygon(outline, Color(1.0, 0.95, 0.81, 0.32))
+		# Short laid-paper fibres travel with the tracing through the flip and rotation.
+		for i in 132:
+			var fibre := Vector2(fposmod(i * 0.618034, 0.88), fposmod(i * 0.414214, 0.86))
+			fibre -= Vector2(0.445, 0.43)
+			var tip := fibre + Vector2(0.009 + 0.008 * (i % 3), 0.0016 * sin(i))
+			draw_line(_paper_point(fibre), _paper_point(tip), Color(0.50, 0.36, 0.20, 0.14), 1, true)
 	outline.append(outline[0])
-	draw_polyline(outline, Color(0.54, 0.40, 0.24, 0.47), 1.6, true)
+	draw_polyline(outline, Color(0.47, 0.34, 0.19, 0.68), 1.4, true)
+	draw_line(outline[0], outline[1], Color(1.0, 0.97, 0.84, 0.75), 1.2, true)
 
 	var angle := deg_to_rad(angle_deg)
 	var dots := OverlayMath.transformed_copy(flipped, angle_deg, offset)
 	for i in dots.size():
 		var point := (dots[i] - offset).rotated(-angle)
-		draw_circle(_paper_point(point), 1.2 if i == dots.size() - 1 else 2.0, COPY_INK, true, -1.0, true)
+		draw_circle(_paper_point(point), 1.2 if i == dots.size() - 1 else 2.35, COPY_INK, true, -1.0, true)
 
 	var facing := 1.0 if flipped else -1.0
 	var arrow_x := -0.04 * facing
