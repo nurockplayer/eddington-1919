@@ -1,0 +1,50 @@
+# Eddington 1919 v2: art-direction log
+
+Owner: edd-art. v2.0.0 (the 2.5D copperplate rewrite) became main on 2026-11-30. The legacy log, docs/design/SLICE_PRINCIPE.md, survives only in tag `legacy-v1`. Only the principles below carry over.
+
+## Carried-over principles
+
+- Judge whole real-rendered frames at native resolution. Each visual PR records three verdicts: technical regression, the change, and whole-scene readiness.
+- An engraved line has a pitch of about 4–6 px at 1080p. Hatching gives tone; flat fills and soft airbrush gradients do not belong in an engraved plate.
+- Briefs give ranges, not lower bounds, and name the frames that will be judged.
+- Any PR that touches the sky pass captures clear, thin-cloud and thick-cloud frames in its first capture list.
+- Judge a transition from before its trigger, not only from its end state.
+
+## v01 — 2026-11-30 04:35 JST — first v2 survey (origin/main 4944f814)
+
+Frames: 82 windowed GPU frames: en 1920×1080 and 1280×720, 39 each; zh-TW and ja title and dialogue at 1080. Index at `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v2-survey/4944f81452aadee35b30c40f5fe4bdc7a3b35612/index.md`.
+
+### Verdict
+
+v2 is a real step up. The illustrated scenes look like one copperplate book: the title, the Cambridge study, the Príncipe camp, the darkroom bench and the London desk. Their engraved backdrops are strong, and the portraits and the cream dialogue bar sit well over them. The look falls apart at the moments the game is about, though. The eclipse station, the lightbox and the darkroom plate are drawn as flat app UI or soft photographic gradients, not engravings. The totality frame, the game's climax, is nearly blank. **VIS-01 fails and VIS-02 fails.**
+
+| Scene | Readiness | Why |
+|---|---|---|
+| Title | accepted | Engraved totality, the hut and the observers in one plate; typography balanced. |
+| Cambridge study | accepted | Rain, lamp pool and drawers are all engraved. Minor: Kit is talked to but never seen in the room. |
+| Historical notes | accepted | Paper card with an engraved vignette. |
+| Lightbox (desk_lightbox) | not accepted | Vector dots on a flat cream rectangle in a black void. No glass, no light table, no engraved frame. |
+| Voyage cards | not accepted | Good engravings, but they float on pure black. Frame size changes between cards, and the card-1 image is an observatory dome under a caption about the tribunal at the Cambridge Guildhall. |
+| Príncipe camp | accepted | Hut, coelostat and plantation in one consistent plate. |
+| Eclipse station | **not accepted** | The sky is a soft grey or blue airbrush gradient with a smooth vector crescent. At totality (frame 24) the moon and corona are almost invisible. The corona while exposing is a white glow, and the diamond ring is a four-point lens-flare cross. The console is dark app panels. Nothing here is engraved, and it is the climax. |
+| Darkroom tray | partial | The engraved red-light bench is good. The plate floats in a UI box above it and shows a positive (bright stars, black moon). A developed glass negative is the reverse. |
+| Measurement desk / telegram | partial | Plain cream app layout. The plate is again a positive. Usable, but not of the same book. |
+| London epilogue | accepted (minor) | Warm engraved desk with the plate, cup and two chairs. The info cards cover the top third of the art. |
+
+Images (1280 px JPEG): `art_v2/v01-*.jpg`, covering the title, Cambridge, lightbox, voyage 1, camp, the station before, at totality, exposing and at the diamond ring, the darkroom developed plate, the measurement desk, and London.
+
+Not judged yet: 2.5D depth *in motion* (VIS-01 asks for it). It needs a walkthrough clip, not stills.
+
+### Ranked visual backlog
+
+1. **V2-1 Eclipse station sky (VIS-02, VIS-01).** Engrave the station sky through the whole eclipse: hatched sky tone, an engraved crescent and limb, corona streamers in line work as good as the title plate, readable stars, Baily's beads and the diamond ring as engraved rays (no lens-flare cross), and cloud as hatched masses. Totality must read at a glance.
+2. **V2-2 Developed plate reads as a glass negative (VIS-02).** The darkroom tray, the measurement desk and the plate thumbnails show the plate as a negative: dark star images and a dark corona on clear grey glass. The plate sits in the tray as an object, not in a floating UI box.
+3. **V2-3 Lightbox as an object (VIS-01).** The tracing and the plate lie on a lit glass table with an engraved wooden frame, inside the study rather than on a black void.
+4. **V2-4 Station console in the engraved idiom (VIS-01).** The three instrument panels read as brass and wood instruments: engraved plates, dial faces and slot rails, not flat app rectangles.
+5. **V2-5 Voyage card ground (VIS-01).** Lay the cards on an engraved ground (a chart table or paper) instead of black, keep one card frame size, and match the card-1 image to its caption.
+6. **V2-6 Measurement desk and telegram form (VIS-01).** Paper-and-brass instrument layout consistent with the notes card.
+7. **V2-7 Minor.** Kit seen in the study, and the London info cards not covering a third of the art.
+
+Outside art (passed to edd-lead): every locale run rendered zh-TW. The en, ja and zh-TW frames are identical. The telegram evidence lines mix English and Chinese.
+
+Dispatched 2026-11-30: V2-1, V2-2 and V2-3. Rows V2-5 and V2-6 wait until the scripts/v2 split is confirmed, because the captions and layout may live in files Antigravity is editing.
