@@ -45,13 +45,15 @@ func _test_quit_paths() -> void:
 	# Each request can terminate its own game process while this suite records the result.
 	for entry in ["title menu", "pause menu", "window close"]:
 		var output: Array = []
+		var started := Time.get_ticks_msec()
 		var status := OS.execute(OS.get_executable_path(), [
 			"--headless", "--path", ProjectSettings.globalize_path("res://"),
 			"--script", "res://tests/test_v2_slice.gd", "--", entry,
 		], output, true)
+		var elapsed_ms := Time.get_ticks_msec() - started
 		var transcript := str(output)
-		_check(status == 0 and "Audio drained before exit" in transcript,
-			"%s must drain audio and exit (child exit %d)\n%s" % [entry, status, transcript])
+		_check(status == 0 and elapsed_ms >= 250 and "Audio drained before exit" in transcript,
+			"%s must drain audio for at least 250 ms and exit (child exit %d, %d ms)\n%s" % [entry, status, elapsed_ms, transcript])
 
 
 func _run_quit_case(entry: String) -> void:
@@ -63,20 +65,25 @@ func _run_quit_case(entry: String) -> void:
 	root.add_child(game)
 	await process_frame
 
-	var player: AudioStreamPlayer = game._audio._rain_player
-	player.play()
+	var players: Array[AudioStreamPlayer] = []
+	for child in game._audio.get_children():
+		if child is AudioStreamPlayer:
+			var player := child as AudioStreamPlayer
+			player.stream = game._audio._rain_player.stream
+			players.append(player)
+			player.play()
 	var expect_paused := entry != "title menu"
 	if expect_paused:
 		game._toggle_pause()
 	# Pausing suspends playback but keeps the stream until it is stopped.
-	if paused != expect_paused or not player.has_stream_playback():
+	if paused != expect_paused or players.any(func(player: AudioStreamPlayer) -> bool: return not player.has_stream_playback()):
 		printerr("Quit case needs the expected pause state and active audio: " + entry)
 		quit(1)
 		return
 
-	# The real drain stops playback and leaves 250 ms for the audio mixer.
+	# Check every music and SFX player before the 250 ms drain finishes.
 	create_timer(0.20, true, false, true).timeout.connect(func():
-		if not player.has_stream_playback():
+		if players.all(func(player: AudioStreamPlayer) -> bool: return not player.has_stream_playback()):
 			print("Audio drained before exit")
 	)
 	match entry:
