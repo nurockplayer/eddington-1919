@@ -2669,3 +2669,15 @@ What I looked at: 1080 candidate coelostat at 3 m, drive close-up, tube-along. P
 ![coelostat at 3 m](slice_principe/accept/673-e8b7836/coelostat-3m.jpg)
 ![drive](slice_principe/accept/673-e8b7836/drive-close.jpg)
 ![tube](slice_principe/accept/673-e8b7836/tube-along.jpg)
+
+## #675 · F1 ground: props and yard accepted, paths not, at 2f9fead6 (2026-11-29 09:33 JST)
+
+What I looked at: 1080 candidate arrival, shelter→house, house→shelter, and main arrival. Paired median −0.033 ms (arrival) and +0.062 ms (shelter totality): pass. The Sun crop is pixel-identical (Codex's measure). Not looked at: shelter totality, 720p.
+
+- **Technical regression:** none seen.
+- **The change:** accepted: the yard fence, planting to the house walls, and the barrel, lantern, crates and tarp by the shelter. Not accepted: the worn paths are flat tan bands with polygon edges and even ruling, so they read as plank boardwalks; the fences are saturated brown; the middle distance toward the hills is still mostly bare. fu1 asks for stippled beaten earth with ragged edges, fences at the camp timber tint, and receding rows or a field hut.
+- **Readiness:** not judged.
+
+![arrival](slice_principe/accept/675-2f9fead/arrival.jpg)
+![shelter to house](slice_principe/accept/675-2f9fead/shelter-house.jpg)
+![house to shelter](slice_principe/accept/675-2f9fead/house-shelter.jpg)
