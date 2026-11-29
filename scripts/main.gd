@@ -194,6 +194,12 @@ func _ready() -> void:
 	if Story.departure_done or _came_from_departure:
 		_add_departure_loupe(wb)
 	world.eddington.rotation.y = PI
+	var sun_yaw := atan2(sim.sun_dir.x, sim.sun_dir.z)
+	for id in ["eddington", "cottingham"]:
+		var pose := (world[id] as Node3D).find_child("WorkingPose", true, false) as World.WorkingPose
+		if pose:
+			pose.set_sky_pose(sun_yaw, id == "eddington")
+			_station_poses.append(pose)
 	player = Player.new()
 	player.step_surface = "earth"
 	player.position = Vector3(2.6, 0.05, 4.2)
@@ -431,7 +437,9 @@ func _build_environment() -> void:
 
 ## r06: characters turn their heads toward the player at conversation distance
 ## (LookAtModifier3D added by world_builder._person). Purely presentational.
-var _npc_looks := []   # [[body, LookAtModifier3D], ...], found once
+var _station_poses: Array[World.WorkingPose] = []
+var _station_pose := World.WorkingPose.Station.WAITING
+var _npc_looks := []   # [[body, LookAtModifier3D, WorkingPose], ...], found once
 
 
 func _update_npc_look() -> void:
@@ -441,7 +449,7 @@ func _update_npc_look() -> void:
 		for npc_body in [world.eddington, world.cottingham]:
 			for m in (npc_body as Node).find_children("look_at", "LookAtModifier3D", true, false):
 				(m as LookAtModifier3D).target_node = (m as Node).get_path_to(player.camera)
-				_npc_looks.append([npc_body, m])
+				_npc_looks.append([npc_body, m, m.get_parent().get_node("WorkingPose")])
 		if _npc_looks.is_empty():
 			_npc_looks.append(null)  # primitive figures: nothing to drive
 	var eye: Vector3 = player.camera.global_position
@@ -449,7 +457,9 @@ func _update_npc_look() -> void:
 		if pair == null:
 			continue
 		var d: float = (pair[0] as Node3D).global_position.distance_to(eye)
-		(pair[1] as LookAtModifier3D).influence = clampf((4.5 - d) / 2.0, 0.0, 0.25)
+		var pose: World.WorkingPose = pair[2]
+		(pair[1] as LookAtModifier3D).influence = 0.0 if pose.station == World.WorkingPose.Station.SKY else (
+			clampf((4.5 - d) / 2.0, 0.0, 0.25) * (1.0 - pose.work_weight))
 
 
 ## Fraction of the solar disc not covered by the Moon for a contact value.
@@ -462,6 +472,19 @@ func _crescent(contact: float) -> float:
 
 
 func _apply_light(contact: float, darkness: float, cloud_t: float, night: float, before_second_contact := false, day_return := false) -> void:
+	if night <= 0.5:
+		var station := World.WorkingPose.Station.WAITING
+		if day_return or contact >= 0.65:
+			station = World.WorkingPose.Station.WORKING
+		if not day_return and not before_second_contact and contact == 1.0:
+			station = World.WorkingPose.Station.SKY
+		if station != _station_pose:
+			_station_pose = station
+			for pose in _station_poses:
+				pose.set_station_pose(station)
+				var body := pose.figure.get_parent()
+				for tag: Label3D in body.find_children("*", "Label3D", false, false):
+					tag.visible = station != World.WorkingPose.Station.SKY
 	# Distant cards print only as the inked totality/night tree line, never a day wash.
 	var forest_ink := maxf(smoothstep(0.85, 1.0, darkness) if _style != null else float(darkness > 0.95), night)
 	for layer in $ForestEdge.get_children():
@@ -1552,12 +1575,6 @@ func _begin_totality() -> void:
 	else:
 		player.global_position = world.station_pos + Vector3(0, 0.05, 0)
 		player.look_at_point(_totality_aim_point())
-	world.eddington.position = Vector3(-0.75, 0, -1.55)
-	world.eddington.rotation.y = deg_to_rad(-90)
-	world.cottingham.position = Vector3(0.75, 0, -1.3)
-	world.cottingham.rotation.y = deg_to_rad(110)
-	world.eddington.visible = false
-	world.cottingham.visible = false
 	world.roof.visible = false
 	t_game = 0.0
 	_holder_spent = false

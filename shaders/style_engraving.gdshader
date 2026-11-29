@@ -700,6 +700,11 @@ void fragment() {
 		vec3 day_sky = mix(day_page, ink_col, clamp(max(edge * outline, return_cloud_ink), 0.0, 1.0) * ink_strength);
 		print_colour = mix(day_sky, print_colour, print_darkness);
 	}
+	// Figure strokes print on day and blue paper.
+	if (!sky && night <= 0.5 && abs(surface.w - 29.0 / 127.0) < 0.003) {
+		float figure_ink = mix(0.98, 0.44, smoothstep(0.01, 0.48, c.r));
+		print_colour = mix(page, ink_col, max(figure_ink, edge * outline) * ink_strength);
+	}
 	if (surface_print) {
 		vec3 stock = mix(c, c * tot_paper / paper, blue);
 		vec3 surface_colour = mix(stock * (1.0 - paper_grain * fibre), ink_col, edge * outline * ink_strength);

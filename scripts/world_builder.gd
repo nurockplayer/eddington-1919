@@ -13,6 +13,7 @@ const Fonts := preload("res://scripts/fonts.gd")
 const MODELS := "res://assets/models/"
 const FOLIAGE := "res://assets/textures/principe/foliage/"
 const FoliageCard := preload("res://shaders/foliage_card.gdshader")
+const FigureInk := preload("res://shaders/figure_ink.gdshader")
 const SUNDY_ORIGIN := Vector3(-15, 0, -20)
 const SUNDY_YAW := 24.0
 
@@ -203,8 +204,15 @@ static func night_dress(n: Node3D, heading: float, offset: Vector3) -> void:
 	collision.position = figure.position + Vector3.UP * 0.9
 	var pose := figure.find_child("WorkingPose", true, false) as WorkingPose
 	pose.work_yaw = figure.rotation.y
-	if n.get_meta("interact_id") == "eddington":
-		pose.set_work_pose(EDDINGTON_NIGHT_POSE)
+	var id: String = n.get_meta("interact_id")
+	pose.set_work_pose(EDDINGTON_NIGHT_POSE if id == "eddington" else {
+		"spine_01": Vector3(5, 0, 0), "lowerarm_l": Vector3(37.9, -2.2, 2.2),
+	})
+	pose.set_station_pose(WorkingPose.Station.WORKING, true)
+	for part in ["body", "suit"]:
+		var mesh := figure.find_child(id + "_" + part, true, false) as MeshInstance3D
+		for surface in mesh.mesh.get_surface_count():
+			mesh.set_surface_override_material(surface, null)
 	_tone_linen(figure, Look.NIGHT_LINEN_DIM, true)
 
 
@@ -226,6 +234,27 @@ static func _tone_linen(n: Node3D, value: float, night: bool) -> void:
 				mi.set_surface_override_material(i, cloth)
 			else:
 				mesh.surface_set_material(i, cloth)
+
+
+func _figure_ink(figure: Node3D, id: String) -> void:
+	for part in ["body", "suit"]:
+		var mesh := figure.find_child(id + "_" + part, true, false) as MeshInstance3D
+		var strokes := load(MODELS + id + "_" + part + "_ink.png") as Texture2D
+		for surface in mesh.mesh.get_surface_count():
+			var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+			var material := ShaderMaterial.new()
+			material.shader = FigureInk
+			material.set_shader_parameter("strokes", strokes)
+			material.set_shader_parameter("stock", source.albedo_color)
+			material.set_shader_parameter("roughness", source.roughness)
+			material.set_shader_parameter("skin", part == "body")
+			var reserve := 0.23 if id == "eddington" else 0.31
+			if part == "body":
+				reserve = 0.41
+			elif source.resource_name == "E1919_felt":
+				reserve = 0.16
+			material.set_shader_parameter("paper_reserve", reserve)
+			mesh.set_surface_override_material(surface, material)
 
 
 func box(size: Vector3, pos: Vector3, color: Color, parent: Node3D = null, collide := true, rot := Vector3.ZERO) -> Node3D:
@@ -1573,6 +1602,12 @@ const EDDINGTON_DAY_POSE := {
 	"upperarm_l": Vector3(76.5, 0, 1.7), "lowerarm_l": Vector3(64.7, 0, -4.1),
 	"hand_l": Vector3(-81.5, 41.9, -40.5),
 }
+# Crank reach solved on the shipped rig by build_station_figures.py.
+const COTTINGHAM_DAY_POSE := {
+	"spine_01": Vector3(28, 0, 0), "neck_01": Vector3(9, 0, 0),
+	"upperarm_r": Vector3(46.66, 0, 7.7), "lowerarm_r": Vector3(13.29, 0, 26.13),
+	"hand_r": Vector3(-27.18, -4.45, -30.1),
+}
 const EDDINGTON_NIGHT_POSE := {
 	"spine_01": Vector3(22, 0, 0), "neck_01": Vector3(20, 0, 0),
 	"upperarm_l": Vector3(9, 0, 5.7), "lowerarm_l": Vector3(40, 0, -9.6),
@@ -1583,6 +1618,7 @@ const EDDINGTON_NIGHT_POSE := {
 
 
 class WorkingPose extends SkeletonModifier3D:
+	enum Station { WAITING, WORKING, SKY }
 	const RELAXED_FINGERS := {
 		"index_01": Vector3(1.1, 0, 10.6), "middle_01": Vector3(-2.5, 0, 25.5),
 		"ring_01": Vector3(0.2, 0, 35.5), "pinky_01": Vector3(3.3, 0, 41.3),
@@ -1591,7 +1627,13 @@ class WorkingPose extends SkeletonModifier3D:
 
 	var figure: Node3D
 	var work_yaw: float
-	var work_weight := 1.0
+	var work_weight := 0.0
+	var sky_weight := 0.0
+	var station := Station.WAITING
+	var idle: AnimationPlayer
+	var _sky_rotations: Dictionary[int, Quaternion] = {}
+	var _sky_yaw: float
+	var _in_dialogue := false
 	var _work_rotations: Dictionary[int, Quaternion] = {}
 	var _finger_rotations: Dictionary[int, Quaternion] = {}
 	var _turn: Tween
@@ -1616,13 +1658,40 @@ class WorkingPose extends SkeletonModifier3D:
 		for bone in turns:
 			_set_rotation(_work_rotations, bone, turns[bone])
 
+	func set_sky_pose(sun_yaw: float, observer: bool) -> void:
+		# Eddington pivots away from the holder. Cottingham is already
+		# facing the sky side of the drive.
+		var delta_yaw := angle_difference(figure.global_rotation.y, sun_yaw)
+		var pivot := deg_to_rad(55.0) if observer else 0.0
+		_sky_yaw = work_yaw + pivot
+		_set_rotation(_sky_rotations, "neck_01", Vector3(-22, 0, 0))
+		var head := get_skeleton().find_bone("head")
+		var lift := Quaternion(Vector3.RIGHT, deg_to_rad(-31.0))
+		var turn := Quaternion(Vector3.UP, delta_yaw - pivot)
+		_sky_rotations[head] = turn * lift
+
+	func set_station_pose(state: Station, snap := false) -> void:
+		station = state
+		if state == Station.SKY or Settings.reduced_motion:
+			idle.pause()
+		else:
+			idle.play("idle")
+		if not _in_dialogue:
+			_restore_station(snap)
+
+	func _restore_station(snap := false) -> void:
+		var yaw := _sky_yaw if station == Station.SKY else work_yaw
+		_turn_to(yaw, float(station == Station.WORKING), float(station == Station.SKY), snap)
+
 	func face_player(eye: Vector3) -> void:
+		_in_dialogue = true
 		var body := figure.get_parent() as Node3D
 		var direction := body.to_local(eye) - figure.position
-		_turn_to(atan2(direction.x, direction.z), 0.0)
+		_turn_to(atan2(direction.x, direction.z), 0.0, 0.0)
 
 	func restore_work() -> void:
-		_turn_to(work_yaw, 1.0)
+		_in_dialogue = false
+		_restore_station()
 
 	func seat_hat(hat: Node3D) -> void:
 		_hat = hat
@@ -1636,28 +1705,33 @@ class WorkingPose extends SkeletonModifier3D:
 		var centre := posed.origin + Vector3.UP * (0.08 * (1.0 - up.y)) - up.slide(Vector3.UP) * 0.058
 		_hat.global_transform = Transform3D(Basis.looking_at(-posed.basis.z.slide(Vector3.UP)), centre)
 
-	func _turn_to(yaw: float, weight: float) -> void:
+	func _turn_to(yaw: float, work: float, sky: float, snap := false) -> void:
 		if _turn:
 			_turn.kill()
-		if Settings.reduced_motion:
+		if snap or Settings.reduced_motion:
 			figure.rotation.y = yaw
-			work_weight = weight
+			work_weight = work
+			sky_weight = sky
 			return
 		var target := lerp_angle(figure.rotation.y, yaw, 1.0)
+		var seconds := 0.68 if station == Station.SKY else 0.32
 		_turn = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-		_turn.tween_property(figure, "rotation:y", target, 0.32)
-		_turn.tween_property(self, "work_weight", weight, 0.32)
+		_turn.tween_property(figure, "rotation:y", target, seconds)
+		_turn.tween_property(self, "work_weight", work, seconds)
+		_turn.tween_property(self, "sky_weight", sky, seconds)
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		var rig := get_skeleton()
 		for index in _finger_rotations:
 			rig.set_bone_pose_rotation(index, rig.get_bone_pose_rotation(index) * _finger_rotations[index])
-		if work_weight == 0.0:
-			return
-		for index in _work_rotations:
-			var turn: Quaternion = _work_rotations[index]
-			if work_weight < 1.0:
-				turn = Quaternion.IDENTITY.slerp(turn, work_weight)
+		if work_weight > 0.0:
+			_apply_pose(rig, _work_rotations, work_weight)
+		if sky_weight > 0.0:
+			_apply_pose(rig, _sky_rotations, sky_weight)
+
+	func _apply_pose(rig: Skeleton3D, rotations: Dictionary[int, Quaternion], weight: float) -> void:
+		for index in rotations:
+			var turn := Quaternion.IDENTITY.slerp(rotations[index], weight) if weight < 1.0 else rotations[index]
 			rig.set_bone_pose_rotation(index, rig.get_bone_pose_rotation(index) * turn)
 
 
@@ -1676,29 +1750,33 @@ func _person(id: String, body: Node3D) -> bool:
 	fig.name = "figure"
 	var observer := id == "eddington"
 	# Headings relative to the unchanged interaction bodies: tube and drive.
-	fig.rotation_degrees.y = -53.0 if observer else -35.0
+	fig.rotation_degrees.y = -53.0 if observer else -66.0
 	if observer:
 		# Eddington's prep body heads south (PI) once the world is built.
 		fig.position = Vector3(-0.44, 0, 0.43)
+	else:
+		# Express the crank approach offset in Cottingham's -60 degree body frame.
+		fig.position = Basis(Vector3.UP, deg_to_rad(60)) * Vector3(-0.09, 0, -0.12)
 	body.add_child(fig)
 	_tone_linen(fig, 0.48 if observer else 0.61, false)
+	if engraving_pilot:
+		_figure_ink(fig, id)
 	# The brim and faired skin carry the face contour.
 	for mi in fig.find_children("*", "MeshInstance3D", true, false):
 		if mi.name.ends_with("_eyes") or mi.name.ends_with("_irises") or mi.name.ends_with("_eyebrows"):
 			mi.hide()
-	for ap in fig.find_children("*", "AnimationPlayer", true, false):
-		var player := ap as AnimationPlayer
-		if player.has_animation("idle"):
-			player.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
-			player.play("idle")
-			player.seek(randf() * 3.0, true)  # the two men do not breathe in sync
+	var player := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	player.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+	player.play("idle")
+	player.seek(randf() * 3.0, true)
+	if Settings.reduced_motion:
+		player.pause()
 	for sk in fig.find_children("*", "Skeleton3D", true, false):
 		var pose := WorkingPose.new()
 		pose.name = "WorkingPose"
+		pose.idle = player
 		sk.add_child(pose)
-		pose.set_work_pose(EDDINGTON_DAY_POSE if observer else {
-			"spine_01": Vector3(5, 0, 0),
-		})
+		pose.set_work_pose(EDDINGTON_DAY_POSE if observer else COTTINGHAM_DAY_POSE)
 		var look := LookAtModifier3D.new()
 		look.name = "look_at"
 		look.bone_name = "head"

@@ -40,6 +40,32 @@ func _test_principe_faces(game: Node) -> void:
 	check(hat.global_basis.y.is_equal_approx(Vector3.UP), "Eddington's brim stays level in the working pose")
 
 
+func _test_station_poses(game: Node) -> void:
+	var motion := Settings.reduced_motion
+	Settings.reduced_motion = true
+	var poses: Array[Node] = []
+	for actor: Node3D in [game.world.eddington, game.world.cottingham]:
+		poses.append(actor.find_child("WorkingPose", true, false))
+	for pose in poses:
+		check(pose.get("work_weight") == 0.0, "crew wait at the opening of prep")
+	game.prep_left = 60.0
+	game._update_sky_prep()
+	for pose in poses:
+		check(pose.get("work_weight") == 1.0, "crew take their working poses during partial")
+	game._apply_light(1.0, 1.0, 0.0, 0.0)
+	game._apply_light(1.0, 1.0, 215.0, 0.0)
+	for pose in poses:
+		check(pose.get("work_weight") == 0.0 and pose.get("sky_weight") == 1.0,
+			"crew hold their look-up through totality with reduced motion")
+	game._apply_light(1.0, 1.0, 215.0, 0.0, false, true)
+	for pose in poses:
+		check(pose.get("work_weight") == 1.0 and pose.get("sky_weight") == 0.0,
+			"crew resume work on third contact")
+	Settings.reduced_motion = motion
+	game.prep_left = game.PREP_S
+	game._update_sky_prep()
+
+
 func _run() -> void:
 	var shader_text := FileAccess.get_file_as_string("res://shaders/style_engraving.gdshader")
 	var cloud_shader := FileAccess.get_file_as_string("res://shaders/eclipse_cloud.gdshaderinc")
@@ -108,6 +134,7 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	_test_principe_faces(game)
+	_test_station_poses(game)
 	var post_puddles: Array = game.find_children("*", "MeshInstance3D", true, false).filter(
 		func(mesh): return mesh.mesh is CylinderMesh and mesh.position.is_equal_approx(Vector3(2.6, 0.03, -0.4)))
 	check(post_puddles.is_empty(), "no placeholder puddle at the front shelter post")
