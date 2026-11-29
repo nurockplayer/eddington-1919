@@ -17,7 +17,7 @@ const TRAY_CLOSEUP := Rect2(287, 260, 528, 297)
 const GLASS_ORIGIN := Vector2(462, 370)
 const GLASS_RIGHT := Vector2(117, -9)
 const GLASS_DOWN := Vector2(44, 33)
-const TRAY_BASIN := PackedVector2Array([Vector2(430, 356), Vector2(566, 346), Vector2(651, 397), Vector2(470, 411)])
+const TRAY_BASIN := [Vector2(430, 356), Vector2(566, 346), Vector2(651, 397), Vector2(470, 411)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const BET_NAMES := ["0″（無偏折）", "0.87″（牛頓式）", "1.75″（愛因斯坦）", "留白未押"]
@@ -421,7 +421,7 @@ func _input(event: InputEvent) -> void:
 	if _stage == Stage.DEVELOP and event is InputEventMouseMotion:
 		var motion := _page.make_input_local(event) as InputEventMouseMotion
 		var point := motion.position / _page.size * TRAY_CLOSEUP.size + TRAY_CLOSEUP.position
-		if absf(event.relative.x) >= 1.0 and Geometry2D.is_point_in_polygon(point, TRAY_BASIN):
+		if absf(event.relative.x) >= 1.0 and Geometry2D.is_point_in_polygon(point, PackedVector2Array(TRAY_BASIN)):
 			_motion_time = 0.18
 	if _stage != Stage.MEASURE or not event is InputEventKey or not event.pressed:
 		return
