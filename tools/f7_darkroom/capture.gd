@@ -83,7 +83,9 @@ class BenchBenchmark extends "res://tests/benchmark.gd":
 	func _run() -> void:
 		main.player.global_position = BENCH
 		main.player.velocity = Vector3.ZERO
-		aim(main.player, BENCH_TARGET)
+		main.player.look_at_point(BENCH_TARGET)
+		main.player.rotation.y = main.player.yaw
+		main.player.camera.rotation.x = main.player.pitch
 		print("CAPTURE draw expected")
 		for i in 12:
 			await get_tree().physics_frame

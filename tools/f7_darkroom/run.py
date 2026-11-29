@@ -89,19 +89,34 @@ def main(base, head=None, pr=None):
             paired(out, projects, settings)
 
 
-def revert(out, projects, settings):
-    test = "tests/test_principe_story.gd"
-    baseline = projects["main"]
-    (baseline / test).write_bytes((projects["candidate"] / test).read_bytes())
+def check_script(project, test, settings, receipt):
     command = ["perl", "-e", "alarm shift; exec @ARGV", "1500", "godot",
-               "--headless", "--path", str(baseline)]
-    script = ["--script", f"res://{test}"]
+               "--headless", "--path", str(project)]
+    script = ["--script", f"res://tests/{test}.gd"]
     env = dict(os.environ, EDD_SETTINGS_PATH=str(settings))
     subprocess.run([*command, "--check-only", *script], env=env, check=True)
     result = subprocess.run([*command, *script], env=env, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT)
-    receipt = out / "revert.log"
     receipt.write_text(result.stdout)
+    return result
+
+
+def revert(out, projects, settings):
+    candidate = projects["candidate"]
+    baseline = projects["main"]
+    tests = ("test_style_engraving", "test_principe_story", "test_darkroom_lantern")
+    for test in tests:
+        receipt = out / f"{test}.log"
+        result = check_script(candidate, test, settings, receipt)
+        print(result.stdout, end="", flush=True)
+        result.check_returncode()
+        with (out / "index.md").open("a") as index:
+            index.write(f"\n{link(out, receipt)}\n")
+    test = "test_principe_story"
+    path = f"tests/{test}.gd"
+    (baseline / path).write_bytes((candidate / path).read_bytes())
+    receipt = out / "revert.log"
+    result = check_script(baseline, test, settings, receipt)
     if result.returncode != 1 or "FAIL: the developing tray shows a plate only after an exposure" not in result.stdout:
         raise RuntimeError(f"Expected the new developing tray check to reject main. See {receipt}")
     with (out / "index.md").open("a") as index:
