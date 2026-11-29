@@ -321,7 +321,7 @@ const LAND := Color("efe6d2")
 const INSTRUMENT_BRASS := Color("ab9066")
 const BRASS_PATINA := Color("76654c")
 const CASE_TIMBER := Color("d9c2a0")
-enum Swatch { PAPER, TIMBER, CANVAS, DENSE, TELESCOPE, BRASS }
+enum Swatch { PAPER, TIMBER, CANVAS, DENSE, TELESCOPE, BRASS, WORKTOP, LEG, POST, PALM, ROOF }
 var engraving_pilot := false
 var _pilot_materials := {}
 
@@ -648,13 +648,13 @@ func _shelter_and_instrument() -> Dictionary:
 	out.roof = roof
 	var shelter := model("sun_shelter", Vector3(0, 0, -3.75))
 	if shelter:
-		_pilot_model(shelter, {"canvas": Swatch.CANVAS})
 		# Production model (art/assets.toml: sun_shelter). The canvas moves under `roof`
 		# so the game's existing roof toggle hides it; the rolled canvas on the rear
 		# beam shows exactly while the roof is hidden.
 		var canvas: Node3D = shelter.find_child("sun_shelter_roof", true, false)
 		var roll: Node3D = shelter.find_child("sun_shelter_roll", true, false)
 		if canvas:  # re-home under `roof` (at the origin), keeping its placement
+			_pilot_surface(canvas as MeshInstance3D, 0, Swatch.ROOF, LAND)
 			var xf := shelter.transform * canvas.transform
 			canvas.get_parent().remove_child(canvas)
 			roof.add_child(canvas)
@@ -662,6 +662,8 @@ func _shelter_and_instrument() -> Dictionary:
 		if roll:
 			roll.visible = not roof.visible
 			roof.visibility_changed.connect(func(): roll.visible = not roof.visible)
+		_pilot_model(shelter, {"teak": Swatch.POST, "teak_dark": Swatch.TIMBER,
+			"canvas": Swatch.CANVAS}, {"teak": CASE_TIMBER})
 		for x in [-2.3, 2.3]:
 			for z in [-0.6, -6.9]:
 				cyl_collider(0.07, 2.9, Vector3(x, 1.45, z))
@@ -731,19 +733,25 @@ func _shelter_and_instrument() -> Dictionary:
 	out.station_look = Vector3(0, 1.35, -1.92)
 	out.station_pos = Vector3(0.0, 0.0, -0.9)
 	# Rack where delivered plate holders accumulate.
-	box(Vector3(0.8, 0.06, 0.5), Vector3(0.95, 0.9, -1.9), wood)
+	var rack_top := box(Vector3(0.8, 0.06, 0.5), Vector3(0.95, 0.9, -1.9), wood)
+	_pilot_surface(rack_top.get_child(1) as MeshInstance3D, -1, Swatch.WORKTOP, CASE_TIMBER)
 	for x in [0.62, 1.28]:
-		box(Vector3(0.05, 0.9, 0.05), Vector3(x, 0.45, -1.9), wood, null, false)
+		var leg := box(Vector3(0.05, 0.9, 0.05), Vector3(x, 0.45, -1.9), wood, null, false)
+		_pilot_surface(leg as MeshInstance3D, -1, Swatch.LEG, CASE_TIMBER)
 	var rack := Node3D.new()
 	rack.position = Vector3(0.95, 0.93, -1.9)
 	root.add_child(rack)
 	out.rack = rack
 	# Observing table: exposure plan, chronometer, metronome.
 	# Layer 2 receives the Oxford lantern; the floor, legs and roof do not.
-	box(Vector3(1.3, 0.06, 0.75), Vector3(-1.9, 0.8, -3.4), wood).find_children("*", "MeshInstance3D", true, false)[0].layers = 3
+	var table := box(Vector3(1.3, 0.06, 0.75), Vector3(-1.9, 0.8, -3.4), wood)
+	var table_top := table.get_child(1) as MeshInstance3D
+	table_top.layers = 3
+	_pilot_surface(table_top, -1, Swatch.WORKTOP, CASE_TIMBER)
 	for dx in [-0.58, 0.58]:
 		for dz in [-0.3, 0.3]:
-			box(Vector3(0.06, 0.8, 0.06), Vector3(-1.9 + dx, 0.4, -3.4 + dz), wood, null, false)
+			var leg := box(Vector3(0.06, 0.8, 0.06), Vector3(-1.9 + dx, 0.4, -3.4 + dz), wood, null, false)
+			_pilot_surface(leg as MeshInstance3D, -1, Swatch.LEG, CASE_TIMBER)
 	var plan := box(Vector3(0.34, 0.03, 0.26), Vector3(-2.2, 0.845, -3.35), P("canvas"))
 	plan.find_children("*", "MeshInstance3D", true, false)[0].layers = 3
 	interactable(plan, "plan", L.t("曝光計畫"))
@@ -1055,7 +1063,8 @@ func palm(pos: Vector3, h: float) -> void:
 		palm_sway = PalmSway.new()
 		palm_sway.name = "PalmSway"
 		root.add_child(palm_sway)
-	cyl(0.16, h, Vector3(0, h * 0.5, 0), Color(0.42, 0.34, 0.24), p, false, Vector3.ZERO, 0.11)
+	var trunk := cyl(0.16, h, Vector3(0, h * 0.5, 0), Color(0.42, 0.34, 0.24), p, false, Vector3.ZERO, 0.11)
+	_pilot_surface(trunk as MeshInstance3D, -1, Swatch.PALM, Color("cbb491"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(pos)
 	var dead_count := rng.randi_range(2, 3) if rng.randf() < 0.4 else 0

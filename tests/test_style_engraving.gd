@@ -152,7 +152,8 @@ func _run() -> void:
 		for entry in mesh.get_meta(World.PILOT_MATERIALS):
 			var active: Material = mesh.material_override if entry[0] < 0 else mesh.get_surface_override_material(entry[0])
 			check(active == entry[2], "daylight installs the opaque surface print")
-			swatches[active.get_shader_parameter("swatch")] = true
+			var swatch: int = active.get_shader_parameter("swatch")
+			swatches[swatch] = swatches.get(swatch, 0) + 1
 			if mesh.name == &"PlateBoxCase" and active.shader == World.ENGRAVING_SURFACE:
 				plate_box_timber = plate_box_timber or active.get_shader_parameter("swatch") == World.Swatch.TIMBER
 			var mesh_path := str(mesh.get_path())
@@ -176,7 +177,11 @@ func _run() -> void:
 			and print_material.get_shader_parameter("swatch") == spec[1],
 			"instrument print binds its swatch: " + spec[0])
 	check(plate_box_timber, "the plate case uses the face-aligned timber print")
-	check(swatches.size() == 6, "the scene binds all six engraving swatches")
+	for spec in [["WORKTOP", 2], ["LEG", 6], ["POST", 1],
+			["PALM", get_nodes_in_group("veg_palm").size()], ["ROOF", 1]]:
+		check(swatches.get(World.Swatch.get(spec[0], -1), 0) == spec[1],
+			"camp print binds every surface for " + spec[0])
+	check(swatches.size() == 11, "the scene binds all engraving swatches")
 	var worn := game.get_node_or_null("SundyWornGround") as MeshInstance3D
 	check(worn != null, "the camp has an engraved worn-ground mesh")
 	if worn != null:
