@@ -2845,3 +2845,25 @@ What I looked at: the candidate frames 1080 en settings and pause at 1.0, contro
 ![pause](slice_principe/accept/680-89dc6bb/1080-en-1.0-pause.jpg)
 ![controls 1.2](slice_principe/accept/680-89dc6bb/1080-en-1.2-controls.jpg)
 ![ja pause 720 1.2](slice_principe/accept/680-89dc6bb/720-ja-1.2-pause.jpg)
+
+## #685 · F9b Cambridge at night, first round at 1d7efc6c (2026-11-29 18:58 JST)
+
+What I looked at: the 1080 candidate frames cambridge ashby wide and conversation, departure study wide and corridor wide, against main 4548b2b8. Paired perf passes and the Príncipe hold is pixel-identical.
+
+- **Technical regression:**
+  - The cast shadows main had are lost (Ashby's shadow on the wall).
+  - The wall ruling went from continuous lines to broken dashes.
+- **The change:**
+  - Accepted: the night key, with the room dark and the lamp pool warm, and the corridor dressing (wainscot, gas bracket, print).
+  - Not accepted:
+    - The figures are flat unshaded cream with a few strokes, plaster mannequins that are brighter than the lamp.
+    - The walls are a knitted dash texture, and the near walls have radial lines.
+    - The window is a saturated navy fill.
+    - The departure rug is a flat red-brown slab.
+  - fu1 sent.
+- **Readiness:** not judged.
+
+![ashby wide](slice_principe/accept/685-1d7efc6/cambridge-ashby-wide.jpg)
+![ashby conversation](slice_principe/accept/685-1d7efc6/cambridge-ashby-conversation.jpg)
+![departure study](slice_principe/accept/685-1d7efc6/departure-study-wide.jpg)
+![corridor](slice_principe/accept/685-1d7efc6/cambridge-corridor-wide.jpg)
