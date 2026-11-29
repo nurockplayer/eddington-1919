@@ -30,6 +30,7 @@ var _settings_done: Button
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	GameSettings.load_settings()
 	GameSettings.apply_startup()
 	_dialogue.audio_director = _audio
@@ -75,7 +76,7 @@ func _show_title() -> void:
 	title.start_principe_pressed.connect(_start_game.bind(false))
 	title.notes_pressed.connect(_open_notes)
 	title.settings_pressed.connect(_open_settings)
-	title.quit_pressed.connect(get_tree().quit)
+	title.quit_pressed.connect(_quit_game)
 
 
 func _show_dialogue(_entry: Dictionary) -> void:
@@ -169,6 +170,16 @@ func _return_to_title() -> void:
 	_transition(_show_title)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_quit_game()
+
+
+func _quit_game() -> void:
+	await _audio.stop_and_drain()
+	get_tree().quit()
+
+
 func _input(event: InputEvent) -> void:
 	if _transitioning:
 		get_viewport().set_input_as_handled()
@@ -221,7 +232,7 @@ func _build_pause() -> void:
 	_menu_button(menu, "史料與考據手記", _open_notes)
 	_menu_button(menu, "設定", _open_settings)
 	_menu_button(menu, "返回主選單", _return_to_title)
-	_menu_button(menu, "離開遊戲", get_tree().quit)
+	_menu_button(menu, "離開遊戲", _quit_game)
 
 
 func _build_settings() -> void:
