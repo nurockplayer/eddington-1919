@@ -13,6 +13,7 @@ func _run() -> void:
 	await process_frame
 	var act = game._mount(load("res://scenes/v2/act3_darkroom.tscn"))
 	act.notes_requested.connect(game._open_notes)
+	act._audio = game._audio
 	act._sim = Sim.new(77)
 	act._bet = 1
 	var plate: Dictionary = act._sim.develop({"duration": 40.0, "clear": 28.0, "cloudy": 12.0, "sunlit": false}, 0)
