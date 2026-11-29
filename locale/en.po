@@ -413,6 +413,9 @@ msgid "Dyson 的信（推測重建，非原文）"
 msgstr "Dyson's letter (speculative reconstruction, not a quotation)"
 
 msgid "Dyson、Eddington、Cottingham 與 1919 年的日食遠征為史實；你、Kit、Ashby 先生、劍橋的那一夜與所有對白為虛構，場景為推測重建。"
+msgstr "Dyson, Eddington, Cottingham and the 1919 eclipse expedition are historical; you, Kit, Mr Ashby, that night in Cambridge and all dialogue are fiction, and the scenes are a speculative reconstruction."
+
+msgid "Dyson、Eddington、Cottingham 與 1919 年的\n日食遠征為史實；你、Kit、Ashby 先生、\n劍橋的那一夜與所有對白為虛構，場景為推測重建。"
 msgstr "Dyson, Eddington, Cottingham and the 1919\neclipse expedition are historical; you, Kit, Mr Ashby,\nthat night in Cambridge and all dialogue are fiction,\nand the scenes are a speculative reconstruction."
 
 msgid "Eddington"
@@ -3739,7 +3742,7 @@ msgstr "Plate %d"
 msgid "第一助理在先鋒號戰艦的爆炸中身亡。第二助理在法國陣亡。委員會記載，天文台的科研人員只剩愛丁頓一人。"
 msgstr "The first assistant died in the explosion aboard HMS Vanguard. The second was killed in action in France. The Syndicate recorded Eddington as the sole remaining member of its scientific staff."
 
-msgid "第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"
+msgid "第一次玩請從序章開始；只玩尾章會略過\n劍橋的調查、出發前的準備與結尾的後續。"
 msgstr "For a first play, begin with the prologue; the finale\nalone skips the Cambridge investigation, the\npreparation for departure and what follows the ending."
 
 msgid "第一次的數字不合我的預期"

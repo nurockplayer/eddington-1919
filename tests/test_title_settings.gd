@@ -60,7 +60,7 @@ func _run() -> void:
 	var disclaimer_text := L.t(Credits.DISCLAIMER)
 	var colophon_copy: Array[Label] = [ui.title_note]
 	for label in ui.title_panel.find_children("*", "Label", true, false):
-		if label.text == disclaimer_text:
+		if label.name == &"HistoricalNote" or label.text == disclaimer_text:
 			colophon_copy.append(label)
 	check(colophon_copy.size() == 2, "title shows both the historical note and the hint")
 	for label in colophon_copy:

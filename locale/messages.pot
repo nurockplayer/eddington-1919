@@ -504,6 +504,9 @@ msgstr ""
 msgid "Dyson、Eddington、Cottingham 與 1919 年的日食遠征為史實；你、Kit、Ashby 先生、劍橋的那一夜與所有對白為虛構，場景為推測重建。"
 msgstr ""
 
+msgid "Dyson、Eddington、Cottingham 與 1919 年的\n日食遠征為史實；你、Kit、Ashby 先生、\n劍橋的那一夜與所有對白為虛構，場景為推測重建。"
+msgstr ""
+
 #: scripts/world_builder.gd
 msgid "Eddington"
 msgstr ""
@@ -4699,7 +4702,7 @@ msgid "第一助理在先鋒號戰艦的爆炸中身亡。第二助理在法國�
 msgstr ""
 
 #: scripts/ui.gd:1707
-msgid "第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"
+msgid "第一次玩請從序章開始；只玩尾章會略過\n劍橋的調查、出發前的準備與結尾的後續。"
 msgstr ""
 
 #: scripts/main.gd:1915
