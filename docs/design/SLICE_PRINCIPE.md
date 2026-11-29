@@ -2645,3 +2645,14 @@ The row's other judge, a play-through by the art director, is replaced here by t
 **Row 8 met. Count 9/9** (rows 1–9 met on main 923f83ae).
 
 ![sheet: plate box, darkroom by day / plate viewer, sign / Eddington, Cottingham](slice_principe/accept/main-row8/923f83a/sheet.jpg)
+
+## #674 · F2 poses: work poses accepted, folds and look-up not, at 68c15bff (2026-11-29 09:22 JST)
+
+What I looked at: 1080 candidate shelter working, Eddington by day, open totality, Cottingham on blue paper, and C2 sequence frames 0/120/200/299. Paired median +0.105 ms working, −0.009 ms totality: pass. Not looked at: main stills, Cottingham by day, Eddington on blue paper, shelter totality. The capture was in zh_TW, not English.
+
+- **Technical regression:** none seen.
+- **The change:** the working poses are accepted: Eddington's hand is on the plate holder and Cottingham turns the drive crank. Not accepted: the cloth folds are even horizontal bands that read as a striped costume, and the look-up at C2 does not read, because the heads stay dark on dark and are cut by the frame top. fu1 sent: drape-led folds, a clear 30–40° head lift against the sky band, and an added C2+5 s frame.
+- **Readiness:** not judged.
+
+![shelter working](slice_principe/accept/674-68c15bf/shelter-working.jpg)
+![C2 sequence 0/120/200/299](slice_principe/accept/674-68c15bf/c2-seq.jpg)
