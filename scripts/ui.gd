@@ -1912,6 +1912,8 @@ func _build_title(root: Control) -> void:
 		copy.add_theme_constant_override("line_spacing", -7)
 		copy.self_modulate.a = 0.74
 		colophon.add_child(copy)
+	if L.current() == "zh_TW":
+		disclaimer.add_theme_constant_override("line_spacing", -3)
 	# Steam Deck starts on the pad, so the first hints must already name its buttons.
 	Prompts.joypad = not Input.get_connected_joypads().is_empty()
 	_refresh_hints()
