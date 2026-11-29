@@ -55,10 +55,14 @@ func _run() -> void:
 	for figure in figures:
 		var linens := _surfaces(figure, "E1919_linen")
 		var skins := _surfaces(figure, "E1919_skin")
+		var garment_tag := 20.0 if figure.get_meta("interact_id") == "eddington" else 19.0
 		check(not linens.is_empty(), "%s has E1919_linen" % figure.name)
 		check(not skins.is_empty(), "%s has E1919_skin" % figure.name)
 		for item in linens:
-			check(item.active == item.source, "%s linen initially uses its mesh material" % figure.name)
+			var print_material := item.active as ShaderMaterial
+			check(print_material != null and print_material.shader == preload("res://shaders/figure_engraving.gdshader")
+				and is_equal_approx(print_material.get_shader_parameter("figure_tag"), garment_tag),
+				"%s daylight linen uses its engraved garment material" % figure.name)
 			item["color"] = item.source.albedo_color
 		for item in skins:
 			item["color"] = item.active.albedo_color
@@ -80,7 +84,8 @@ func _run() -> void:
 			check(item.source.albedo_color == item.color, "%s source linen material is unchanged" % figure.name)
 		for item in skin_by_figure[figure_index]:
 			var active := item.instance.get_active_material(item.index) as BaseMaterial3D
-			check(active == item.active and active.albedo_color == item.color, "%s skin surface is unchanged" % figure.name)
+			check(active == item.source and active.albedo_color == item.color,
+				"%s night skin restores its unchanged mesh material" % figure.name)
 	print("%d night dress checks, %d failures" % [checks, failures])
 	main.queue_free()
 	await process_frame
