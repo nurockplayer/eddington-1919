@@ -50,9 +50,11 @@ float cut(float dist, float width, float aa) {
 	return 1.0 - smoothstep(max(0.0, width - aa), width + aa, abs(dist));
 }
 
-float ruled_hatch(float coord, float pitch, float width, float aa) {
+float ruled_hatch(float coord, float pitch, float width, float footprint) {
+	// Coverage is the difference between the two filtered edges of the cut.
 	float dist = (fract(coord / pitch + 0.5) - 0.5) * pitch;
-	return cut(dist, width, aa);
+	return clamp(0.5 + (dist + width) / footprint, 0.0, 1.0)
+		- clamp(0.5 + (dist - width) / footprint, 0.0, 1.0);
 }
 
 // Each cut has its own curvature, length and taper. Wider bundles on both
@@ -92,24 +94,18 @@ void fragment() {
 	vec2 c_uv = sun_uv - wind * cloud_time + (along * delta_px.x + across * delta_px.y) * 0.00025;
 	float density = sample_cloud_with_seam(c_uv, cloud_time);
 
-	// Flat paper and ink tints shift at contact. Stroke weight, cross-hatching
-	// and the curved cloud banks supply the spatial tones.
+	// The sky and clouds share the same parallel cuts. Density changes their
+	// weight without overlaying a second ruling.
 	vec3 paper = mix(vec3(0.77, 0.68, 0.54), vec3(0.245, 0.208, 0.173), darkness);
 	vec3 ink = mix(vec3(0.27, 0.207, 0.151), vec3(0.081, 0.066, 0.056), darkness);
-	float wander = 0.65 * sin(px.x * 0.022 + px.y * 0.011) + 0.34 * sin(px.x * 0.061 - px.y * 0.027);
-	float sky_hatch = ruled_hatch(0.87 * px.y - 0.49 * px.x + wander, 4.2, mix(0.49, 0.93, darkness), aa);
-	float cross_hatch = ruled_hatch(0.57 * px.y + 0.82 * px.x - wander, 4.6, 0.54, aa);
-	vec3 col = mix(paper, ink, sky_hatch * 0.65 + cross_hatch * 0.17 * darkness);
-
 	float cloud_mass = smoothstep(0.21, 0.48, density);
 	float cloud_shadow = smoothstep(0.43, 0.93, density);
-	float cloud_cut = ruled_hatch(0.98 * px.y + 0.20 * px.x + wander + density * 18.0,
-		4.4, mix(0.53, 1.35, cloud_shadow), aa);
-	float cloud_cross = ruled_hatch(0.72 * px.y - 0.69 * px.x - wander - density * 8.0, 4.7, 0.76, aa);
 	vec3 cloud_paper = mix(vec3(0.86, 0.77, 0.62), vec3(0.32, 0.27, 0.213), darkness);
 	cloud_paper = mix(cloud_paper, paper, cloud_shadow * 0.7);
-	vec3 bank = mix(cloud_paper, ink, cloud_cut * 0.69 + cloud_cross * 0.29 * cloud_shadow);
-	col = mix(col, bank, cloud_mass);
+	float stroke_width = mix(mix(0.55, 1.01, darkness), mix(0.63, 1.40, cloud_shadow), cloud_mass);
+	float sky_ruling = dot(px, vec2(-0.30, 0.954));
+	float sky_hatch = ruled_hatch(sky_ruling, 4.4, stroke_width, fwidth(sky_ruling));
+	vec3 col = mix(mix(paper, cloud_paper, cloud_mass), ink, sky_hatch * 0.67);
 
 	float night = smoothstep(0.39, 1.0, darkness);
 	// Match the simulation's clear fraction for stars and faint streamers.
@@ -142,9 +138,9 @@ void fragment() {
 	float sun_disc = 1.0 - smoothstep(-aa, aa, sun_edge);
 	float moon_disc = 1.0 - smoothstep(-aa, aa, moon_edge);
 	float crescent = sun_disc * (1.0 - moon_disc) * (1.0 - night);
-	float sun_rules = ruled_hatch(sun_edge + wander * 0.44, 4.4, 0.70, aa);
-	vec3 sun_paper = mix(highlight, vec3(0.60, 0.39, 0.22), sun_rules * 0.62);
-	col = mix(col, sun_paper, crescent * limb_visibility);
+	float sun_rules = ruled_hatch(sun_edge, 4.4, 0.48, aa * 2.0);
+	vec3 sun_paper = mix(vec3(1.0, 0.985, 0.95), vec3(0.89, 0.83, 0.73), sun_rules);
+	col = mix(col, sun_paper, crescent * pow(transmittance, 0.12));
 
 	// Two interleaved families of tapered cuts and an engraved inner rim.
 	if (night > 0.0 && r > 0.97 && r < 4.4) {
@@ -158,7 +154,9 @@ void fragment() {
 
 	float lunar_rule = cut(moon_edge + 2.7, 0.6, aa) * (0.65 + 0.35 * sin(angle * 11.0));
 	vec3 moon_paper = mix(paper, vec3(0.073, 0.053, 0.041), mix(0.38, 1.0, night));
-	moon_paper = mix(moon_paper, vec3(0.048, 0.035, 0.027), cross_hatch * mix(0.29, 0.56, night));
+	float moon_ruling = dot(px, vec2(0.82, 0.57));
+	float moon_hatch = ruled_hatch(moon_ruling, 4.6, 0.54, fwidth(moon_ruling));
+	moon_paper = mix(moon_paper, vec3(0.048, 0.035, 0.027), moon_hatch * mix(0.29, 0.56, night));
 	moon_paper += vec3(0.145, 0.112, 0.077) * lunar_rule;
 	col = mix(col, moon_paper, moon_disc * mix(0.75, 1.0, night) * limb_visibility);
 
@@ -188,7 +186,7 @@ void fragment() {
 		float fan = cut(side - ray * fan_width, taper * 0.96, aa) * taper;
 		float diamond_core = engraved_star(p, 3.0, aa);
 		float contact_ink = max(beads * bead_cuts, diamond * max(fan, diamond_core));
-		col = mix(col, highlight, contact_ink * limb_visibility);
+		col = mix(col, highlight, contact_ink * sqrt(limb_visibility));
 	}
 
 	COLOR = vec4(col, 1.0);
