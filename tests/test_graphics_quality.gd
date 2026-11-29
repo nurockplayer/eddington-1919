@@ -200,7 +200,8 @@ func _run() -> void:
 		Settings.quality = "standard"
 		Settings.apply_quality(self)
 		_check_quality(false)
-		check(env.ssao_enabled and chapter.world.lamp.shadow_enabled, scene + " revert restores SSAO and lamp shadow")
+		check(not env.ssao_enabled and chapter.world.lamp.shadow_enabled,
+			scene + " standard restores the lamp shadow and keeps engraving SSAO off")
 		check(env.glow_enabled == glow and env.fog_enabled == fog, "revert preserves glow and fog")
 		chapter.free()
 		Settings.quality = "low"

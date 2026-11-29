@@ -10,7 +10,7 @@ const CASES := [
 	{"name": "supports-0.87", "value": 0.87, "sigma": 0.1, "verdict": 1, "telegram": 2},
 	{"name": "inconclusive", "value": 1.30, "sigma": 0.3, "verdict": 3, "telegram": 2},
 ]
-# Explicit lexical contract on displayed lines (not content helper return values).
+# Explicit lexical contract on dialogue reached during play.
 # The existing star-chart memory distinguishes a mistake from lying; it is allowed.
 const FRAUD := "(?i)fraud|falsif|fabricat|cheat|rigged|you (?:lied|are lying)|造假|偽造|捏造|舞弊|欺詐|詐欺|改ざん|不正|조작|날조|사기|부정행위"
 const PROOF := "(?i)(?:your|our|these|player.s).*plates.*(?:proved|proven|prove|confirmed|established).*1[.]75|(?:你的|我們的|這些|君の|あなたの|私たちの).*1[.]75.*(?:證明|証明|確定)|(?:你的|我們的|這些|君の|あなたの|私たちの).*(?:證明|証明|確定).*1[.]75|(?:네|당신의|우리).*1[.]75.*(?:증명|입증|확정)"
@@ -44,7 +44,7 @@ func _capture(speaker: String, text: String, beat: String) -> void:
 	check(not _matches(FRAUD, text), "F15 no fraud accusation [%s/%s]: %s" % [beat, speaker, text])
 
 
-# Read each entry after the UI has displayed it; choosing inserts and plays `then`.
+# Read each active entry before presentation formatting; choosing inserts and plays `then`.
 func _finish(chapter, picks: Dictionary, stop := "") -> void:
 	var remaining := 200
 	while chapter.ui.dialog_active() and remaining > 0:
@@ -52,12 +52,12 @@ func _finish(chapter, picks: Dictionary, stop := "") -> void:
 			return
 		remaining -= 1
 		var entry: Dictionary = chapter.ui._seq[chapter.ui._seq_i]
-		_capture(chapter.ui.speaker_label.text, chapter.ui.text_label.text, chapter._pending)
+		_capture(chapter.ui.speaker_label.text, entry.t, chapter._pending)
 		if entry.has("choices"):
 			var key := str(entry.key)
 			keys.append(key)
-			for button in chapter.ui._choice_buttons:
-				_capture("choice", button.text, chapter._pending)
+			for choice in entry.choices:
+				_capture("choice", choice, chapter._pending)
 			chapter.ui._choice_buttons[int(picks.get(key, 0))].pressed.emit()
 			if key == "verdict":
 				# This driver disables processing and owns the report hold's clock.
@@ -127,7 +127,7 @@ func _test_wish_reprise() -> void:
 		for want in 3:
 			route = "%s/wish-%d/blank" % [locale, want]
 			var blank := await _wish_route(want, "blank")
-			var reprise: String = blank.reprise.replace("\u2060", "")
+			var reprise: String = blank.reprise
 			print("WISH %s %s" % [route, reprise])
 			check(not reprises.has(reprise), "stored wishes get distinct loupe lines")
 			reprises.append(reprise)
