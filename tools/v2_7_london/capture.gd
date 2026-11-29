@@ -38,5 +38,4 @@ func _run() -> void:
 	receipt.store_string("state: London epilogue and Historical Notes opened from London\nlocale: " + TranslationServer.get_locale() + "\ntext_scale: " + str(GameSettings.text_scale) + "\nreduced_motion: " + str(GameSettings.reduced_motion) + "\nsize: " + str(root.get_viewport().get_visible_rect().size) + "\ntime: " + Time.get_datetime_string_from_system(false, true) + " JST\n")
 	receipt.close()
 	print("CAPTURE done")
-	game._audio.stop_all_audio()
 	quit()
