@@ -3014,3 +3014,19 @@ What I looked at: the 1080 candidate frames night-entry, night-safelight and nig
 ![night entry](slice_principe/accept/695-06ac7fb/night-entry.jpg)
 ![night safelight](slice_principe/accept/695-06ac7fb/night-safelight.jpg)
 ![night bench](slice_principe/accept/695-06ac7fb/night-bench.jpg)
+
+## #692 · Príncipe figures engraved, accepted as an improvement at ea75031c (2026-11-29 23:42 JST)
+
+What I looked at: the 1080 candidate frames shelter-working, eddington-day and camp-wide, against round 1 (c6926396, white figures with horizontal stripes) and round 2 (2857dc37, pinstripe pyjamas). Paired: shelter-working −0.46 ms, camp-wide +0.20 ms. The night, Cambridge and Row 9 holds have 0 differing pixels.
+
+- **Technical regression:** none.
+- **The change:** accepted.
+  - The figures are engraved in fine lines with crosshatch for tone. They no longer read as stripes.
+  - Eddington's suit reads dark and Cottingham's shirt light.
+  - Both take the shelter's shade, and faces and hands are open paper with a contour.
+  - At 8 m in camp-wide they read as two men in work clothes.
+- **Readiness:** not judged. Backlog: the figure pitch (about 2.5–4 px) is finer than the props' (about 5 px), so the figures read slightly as a texture in close views. The modelling of form (shoulder, sleeve and knee turning) is weak; the tone reads mostly flat.
+
+![shelter working](slice_principe/accept/692-ea75031/shelter-working.jpg)
+![eddington day](slice_principe/accept/692-ea75031/eddington-day.jpg)
+![camp wide](slice_principe/accept/692-ea75031/camp-wide.jpg)
