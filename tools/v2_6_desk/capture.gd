@@ -21,7 +21,10 @@ func _key(code: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
 	event.pressed = true
-	Input.parse_input_event(event)
+	root.push_input(event)
+	var release := InputEventKey.new()
+	release.keycode = code
+	root.push_input(release)
 
 
 func _frame(name: String, state: String) -> void:
@@ -60,7 +63,7 @@ func _run() -> void:
 	for i in 36:
 		station._advance_totality(0.1)
 	station._toggle_shutter()
-	assert(sim.plates.size() == 1 and sim.plates[0].usable)
+	assert(sim.plates.size() == 1 and sim.plates[0].usable, "Late-gap exposure must produce one usable plate")
 
 	game._sim = sim
 	game._bet_1917 = 0
@@ -74,7 +77,7 @@ func _run() -> void:
 	await _frame("33-darkroom-measurement", "Comparator after development dialogue")
 	print("CAPTURE first frame saved")
 	_key(KEY_Z)
-	assert(act._zoom.button_pressed)
+	assert(act._zoom.button_pressed, "Z must engage the comparator's ×2 zoom")
 	await _frame("33b-darkroom-zoom", "Comparator at ×2 via Z")
 	_key(KEY_Z)
 	act._dial.value = sim.plates[0].value
@@ -91,7 +94,8 @@ func _run() -> void:
 		if button.text.begins_with(telegram) or button.text == reason:
 			button.button_pressed = true
 			button.pressed.emit()
-	assert(act._telegram.id == "hopeful" and act._reason_id == "uncertain" and not act._send.disabled)
+	assert(act._telegram.get("id") == "hopeful" and act._reason_id == "uncertain" and not act._send.disabled,
+		"Selecting the hopeful wire and uncertainty reason must enable the send key")
 	await _frame("36-darkroom-telegram-ready", "Through Cloud, Hopeful and uncertainty reason selected")
 	_receipt.close()
 	print("CAPTURE done")
