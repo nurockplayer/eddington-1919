@@ -8,6 +8,23 @@ var checks := 0
 var failures := 0
 
 
+class LayoutWorld extends World:
+	var shrub_layouts := {}
+
+	func _init(camp: Node3D) -> void:
+		super(camp)
+
+	func multimesh(id: String, xforms: Array, group := "") -> Array:
+		if group == "veg_shrub":
+			shrub_layouts[id + "_multi"] = xforms
+		return super(id, xforms, group)
+
+	func card_multimesh(name: String, mesh: Mesh, xforms: Array, group: String) -> MultiMeshInstance3D:
+		if group == "veg_shrub":
+			shrub_layouts[name] = xforms
+		return super(name, mesh, xforms, group)
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -23,7 +40,7 @@ func _run() -> void:
 	var sim := Sim.new(1919)
 	var root3d := Node3D.new()
 	root.add_child(root3d)
-	var wb = World.new(root3d)
+	var wb := LayoutWorld.new(root3d)
 	wb.build()
 	check(wb.palm_crowns.size() == 15, "every palm reports its crown: %d" % wb.palm_crowns.size())
 	# Crowns are where the fronds really hang, lean included.
@@ -56,7 +73,7 @@ func _run() -> void:
 			check(mesh.mesh == shared_mesh and mesh.material_override == shared_material, "all fronds share mesh and material")
 	check(dead_palms > 0 and dead_palms < 15, "dead fronds hang under some crowns")
 	check(sway != null and sway.fronds.size() == frond_count, "every living and dead frond sways")
-	_check_vegetation_layout()
+	_check_vegetation_layout(wb.shrub_layouts)
 	if sway != null and not sway.fronds.is_empty():
 		var frond: Node3D = sway.fronds[5]
 		var rest := frond.rotation
@@ -122,20 +139,22 @@ func _run() -> void:
 	quit(0 if failures == 0 else 1)
 
 
-func _check_vegetation_layout() -> void:
-	# Captured from origin/main 8c36f1cb1c6120bace96f7ba408b6ecfa9b33289 after _vegetation().
-	# Include every basis and origin, not just positions: scale/yaw must stay put too.
+func _check_vegetation_layout(layouts: Dictionary) -> void:
+	# F1's accepted Sundy layout at d0ce4978. Headless MultiMesh readback
+	# does not preserve transforms, so record the inputs to instancing.
 	var expected := {
-		"shrub_cocoa_multi": [45, "78ca2f98ca2140ad51f80d6215e8839c1201b9b21b8db597d13a16938f86f491"],
-		"banana_clump_multi": [21, "ecb50a45da965e510a20d513955f8186ca18aef2ef806f02cdf95c92928011c1"],
+		"shrub_cocoa_multi": [63, "f5cd942c3a15d020871d3d2e149a83120ca503b7f4025857090fa59810c66e0a"],
+		"banana_clump_multi": [21, "43724a84e65c6be5ded470152d0a6f550ff0afbd7138b1b102db0d69287bf070"],
 	}
-	var found := {}
-	for node in get_nodes_in_group("veg_shrub"):
-		if node is MultiMeshInstance3D:
-			var transforms := []
-			for i in node.multimesh.instance_count:
-				transforms.append(node.multimesh.get_instance_transform(i))
-			var signature := [transforms.size(), var_to_bytes(transforms).hex_encode().sha256_text()]
-			check(expected.has(String(node.name)) and signature == expected.get(String(node.name)), "main shrub/banana transforms preserved: %s" % node.name)
-			found[String(node.name)] = true
-	check(found.size() == expected.size(), "both production vegetation models checked")
+	for name in layouts:
+		var transforms: Array = layouts[name]
+		var components := PackedInt32Array()
+		for xf: Transform3D in transforms:
+			# Keep position, yaw and scale while tolerating platform float noise.
+			for v: Vector3 in [xf.basis.x, xf.basis.y, xf.basis.z, xf.origin]:
+				components.append(roundi(v.x * 1000))
+				components.append(roundi(v.y * 1000))
+				components.append(roundi(v.z * 1000))
+		var signature := [transforms.size(), var_to_bytes(components).hex_encode().sha256_text()]
+		check(signature == expected.get(name), "Sundy transforms for %s: %s" % [name, signature])
+	check(layouts.size() == expected.size(), "both production vegetation models checked")
