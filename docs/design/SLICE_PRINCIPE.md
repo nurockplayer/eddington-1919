@@ -2736,3 +2736,14 @@ What I looked at: 1080 en candidate title, title with settings open, and good-pl
 
 ![title](slice_principe/accept/677-4843942/title.jpg)
 ![ending](slice_principe/accept/677-4843942/ending-good.jpg)
+
+## #674 rebased d49334bc onto #673: NOT accepted, working poses lost (2026-11-29 10:28 JST)
+
+What I looked at: 1080 en shelter-working, eddington-day and shelter-c2-plus-5 (attempt-11xagmy7).
+
+- **Technical regression: yes.** The rebase lost the working poses accepted at d3105b16. In shelter-working and eddington-day, Eddington stands with both arms at his sides beside the plate holder; at d3105b16 his hand was on it. Cottingham at the drive faces away with his hands down instead of turning the crank. The likely cause is the #673 plate-end and drive geometry: the pose targets or attach points still point at the old parts, or the conflict resolution took main's crew setup. The C2+5 s look-up and the folds are unchanged and fine. The #673 instruments render correctly.
+- **The change:** accepted at d3105b16 still stands; the rebase has to restore it on the new instruments (hand on the new plate holder's frame, hand on the new drive crank).
+- **Readiness:** not judged.
+
+![rebased: arms down](slice_principe/accept/674-d49334b/shelter-working.jpg)
+![rebased: Eddington by day](slice_principe/accept/674-d49334b/eddington-day.jpg)
