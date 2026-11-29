@@ -3079,3 +3079,16 @@ What I looked at: the 1080 frames darkroom-night (crop beside ea75031c), cambrid
 
 ![darkroom before/after](slice_principe/accept/692-a1ae7aa/darkroom-before-after.jpg)
 ![ashby](slice_principe/accept/692-a1ae7aa/ashby.jpg)
+
+## #694 · Re-look at 54efa97b (edd-lead's CI fix): acceptance holds (2026-11-30 00:20 JST)
+
+What I looked at: 720 zh-TW 1.2 and ja 1.2, the tightest fits, with the fit table for all 16 frames. Nothing overlaps, and the hint clears the buttons by 2.4 px at 720p and 3.6 px at 1080p.
+
+- **Technical regression:** none.
+- **The change:** still accepted. The zh-TW epigraph is translated and sits in the book serif with normal leading. The shared disclaimer reads as a lighter colophon in all four locales.
+- **Readiness:** not judged. Minor backlog:
+  - The disclaimer lines break inside words: zh-TW 「與所/有」, ja 「虚/構」. Balance the breaks by phrase.
+  - The hint clears the buttons by only about 2 px at 720p.
+
+![zh-TW 1.2](slice_principe/accept/694-54efa97/zh-TW-1.2-title.jpg)
+![ja 1.2](slice_principe/accept/694-54efa97/ja-1.2-title.jpg)
