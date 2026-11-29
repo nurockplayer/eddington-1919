@@ -2707,3 +2707,21 @@ What I looked at: 1080 candidate arrival, shelter→house, house→shelter. Pair
 ![arrival](slice_principe/accept/675-0e9e7ba/arrival.jpg)
 ![shelter to house](slice_principe/accept/675-0e9e7ba/shelter-house.jpg)
 ![house to shelter](slice_principe/accept/675-0e9e7ba/house-shelter.jpg)
+
+## F9 survey on main 3257f7db: Cambridge, departure and October are a different game (2026-11-29 10:22 JST)
+
+Survey: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/f9-survey/3257f7dba16a8cff1d6174fba90af06f33f70734/index.md` (32 frames at 1080; the voyage and London are 2D). I looked at 18 frames in two contact sheets (640 px tiles): Ashby, the lightbox, the star field, the corridors, the exam, the departure, October, and Príncipe arrival for comparison. I did not look at the other 14 frames or anything at native size.
+
+Ranked problems:
+1. **No engraving.** Every 3D room is plain lit 3D: glossy brown wood, a green banker's lamp, a saturated orange fire, smooth-shaded figures. Príncipe, the next act, is an engraved book. The cut from Cambridge to Príncipe reads as two games.
+2. **3D faces with features at speaking distance** (Ashby, Kit and Eddington, the last in a saturated blue suit). This breaks the rule the slice met in #662. The portrait card beside the face then shows a second, different face.
+3. **The dialogue box is a dark sans panel**, not the book's cream serif box.
+4. **The corridors are bare**: walls, a ceiling, a door.
+5. The star-field overlay is F8 (#678, running).
+
+Dispatched F9a (brief vis-f9a-cambridge-engraving.md): engraving pass on all three rooms with a lamp-lit night variant, blank faces, book dialogue styling, toned clothes, and Príncipe pixel-held. Corridors come after F9a.
+
+This is the biggest visual gap left before the journey part of the completion gate.
+
+![Cambridge sheet](slice_principe/accept/f9-survey-3257f7d/f9-a.jpg)
+![corridors, departure, October, Príncipe](slice_principe/accept/f9-survey-3257f7d/f9-b.jpg)
