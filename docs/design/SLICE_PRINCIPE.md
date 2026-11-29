@@ -2902,3 +2902,23 @@ What I looked at: the 1080 candidate frames daylight-ja, cambridge-cabinet and n
 ![daylight ja](slice_principe/accept/686-98f0cca/daylight-ja.jpg)
 ![cambridge cabinet](slice_principe/accept/686-98f0cca/cambridge-cabinet.jpg)
 ![night entry](slice_principe/accept/686-98f0cca/night-entry.jpg)
+
+## #685 · F9b Cambridge accepted as an improvement at ce06eee8 (2026-11-29 20:14 JST)
+
+What I looked at: the 1080 candidate frames ashby conversation, ashby wide, departure study wide and corridor wide, against main and the two earlier rounds. Codex's crop table: lit wall 27% ink at 4.7 px, shadow wall 64%, Ashby's jacket 17%, desk 14%. Paired: wide +0.081 ms, desk −0.090 ms. The Príncipe hold is pixel-identical.
+
+- **Technical regression:** none. The round-2 zebra blow-up is gone.
+- **The change:** accepted.
+  - The ruling is fine thin ink on paper again.
+  - The figures carry form-following cloth lines with open-paper faces and hands, instead of horizontal stripes. This is the look Príncipe's figures should get next.
+  - The lamp throws Ashby's shadow, the window is grey-blue paper with rain, and the corridor is dressed (wainscot, gas bracket, print, runner lines).
+- **Readiness:** the Cambridge scene is not yet accepted. F9c backlog:
+  1. The night key has flattened. The rooms read as an even mid-grey hatch, closer to dusk than a lamplit rainy night. Walls and corners beyond about 2 m from the lamp should go to deep hatching; only the desk pool and the window stay light. The corridor's gas-bracket pool lights the whole wall.
+  2. A moiré wave on the near-left wall in ashby-wide and departure-study-wide.
+  3. The cast shadow on the back wall is a soft blur. An engraved shadow should be a hatched area with a crisp edge.
+  4. Next step: carry the figure ruling to Eddington and Cottingham in Príncipe (they are still toned, not engraved).
+
+![ashby conversation](slice_principe/accept/685-ce06eee/cambridge-ashby-conversation.jpg)
+![ashby wide](slice_principe/accept/685-ce06eee/cambridge-ashby-wide.jpg)
+![departure study](slice_principe/accept/685-ce06eee/departure-study-wide.jpg)
+![corridor](slice_principe/accept/685-ce06eee/cambridge-corridor-wide.jpg)
