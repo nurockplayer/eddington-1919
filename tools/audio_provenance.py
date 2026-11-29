@@ -193,7 +193,7 @@ def audit(root, sources):
     files, errors = shipped(root)
     audio = {path: names for path, names in files.items() if Path(path).suffix.lower() in AUDIO_EXTENSIONS}
     fonts = {path: names for path, names in files.items()
-             if path.startswith("assets/") and Path(path).suffix.lower() in FONT_EXTENSIONS}
+             if Path(path).suffix.lower() in FONT_EXTENSIONS}
     synth = generators(root, [path for path in files if path.endswith(".gd")])
     font_sources = root / "docs/PROVENANCE.md"
     rows = [(row, document) for document in (Path(sources), font_sources)
