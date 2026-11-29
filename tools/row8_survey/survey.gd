@@ -588,7 +588,8 @@ func _run() -> void:
 	ui._toggle_ending_history()
 	await shot("text", "ending-history", {"ending history":ui.ending_panel})
 	ui._toggle_ending_history()
-	game._restart(true)
+	# The last shot resumes inside frame_post_draw. Reload outside that callback.
+	game._restart.call_deferred(true)
 	await scene_changed
 	game = current_scene
 	game.set_process(false)
