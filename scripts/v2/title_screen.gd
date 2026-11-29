@@ -4,7 +4,6 @@ extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const StageView := preload("res://scripts/v2/stage_view.gd")
-const Settings := preload("res://scripts/settings.gd")
 
 signal start_full_pressed
 signal start_principe_pressed
@@ -12,25 +11,14 @@ signal notes_pressed
 signal settings_pressed
 signal quit_pressed
 
-var _stage: StageView
-var _corona_glow: Control
-var _time := 0.0
-
-
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	_stage = StageView.new()
-	add_child(_stage)
-	_stage.set_stage_texture("res://assets/art/plates/title_totality.jpg")
-	_stage.set_atmosphere(0.46, Color(0.06, 0.08, 0.14, 0.24), Vector2(0.515, 0.205), Color(1.0, 0.92, 0.72), 0.34, 0.04)
-
-	# Soft pulsing coronal halo + drifting wispy clouds over the engraved eclipse.
-	_corona_glow = Control.new()
-	_corona_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_corona_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_corona_glow.draw.connect(_draw_atmosphere_fx)
-	add_child(_corona_glow)
+	var stage := StageView.new()
+	add_child(stage)
+	stage.set_depth_plate("res://assets/art/plates/title_totality.jpg",
+		preload("res://assets/art/depth/title_depth.png"), true)
+	stage.set_atmosphere(0.46, Color(0.06, 0.08, 0.14, 0.24), Vector2(0.515, 0.205), Color(1.0, 0.92, 0.72), 0.34)
 
 	# Left-aligned editorial title column over a soft horizontal gradient scrim.
 	var grad := Gradient.new()
@@ -124,26 +112,3 @@ func _ready() -> void:
 	add_child(ver)
 
 	start_btn.grab_focus()
-
-
-func _process(delta: float) -> void:
-	if Settings.reduced_motion:
-		return
-	_time += delta
-	_corona_glow.queue_redraw()
-
-
-func _draw_atmosphere_fx() -> void:
-	var sz := size
-	var sun_c := Vector2(sz.x * 0.522, sz.y * 0.195)
-	var pulse := 0.88 + 0.12 * sin(_time * 1.45)
-	for i in 5:
-		var r := (48.0 + i * 38.0) * pulse
-		var a := (0.095 - i * 0.017) * pulse
-		_corona_glow.draw_circle(sun_c, r, Color(0.98, 0.93, 0.80, maxf(a, 0.0)))
-
-	# Gentle drifting mist veil across the upper sky.
-	for j in 3:
-		var cx := fmod(_time * (14.0 + j * 6.0) + j * 420.0, sz.x + 500.0) - 250.0
-		var cy := sz.y * (0.14 + j * 0.11)
-		_corona_glow.draw_circle(Vector2(cx, cy), 190.0 + j * 40.0, Color(0.12, 0.15, 0.24, 0.06))
