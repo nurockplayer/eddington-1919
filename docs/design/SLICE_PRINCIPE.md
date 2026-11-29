@@ -2985,3 +2985,14 @@ What I looked at: the 1080 candidate frames ashby-wide and corridor-wide (round 
 
 ![ashby wide](slice_principe/accept/691-f7d1170/cambridge-ashby-wide.jpg)
 ![corridor](slice_principe/accept/691-f7d1170/cambridge-corridor-wide.jpg)
+
+## #694 · Title colophon accepted as an improvement at 245a5c0f (2026-11-29 23:30 JST)
+
+What I looked at: the 720p candidate frames en 1.0 and ko 1.2 (the tightest fit). Round 1 (b18d86b9) overprinted the epigraph lines. Here the epigraph has normal leading, and a test asserts that the lines don't overlap.
+
+- **Technical regression:** none.
+- **The change:** accepted. The historical note and the first-play hint are a readable, centred colophon with even breaks, set lighter than the epigraph. The plate is a little shorter, and the epigraph no longer overprints. Everything fits above the button row at 720p in ko 1.2.
+- **Readiness:** not judged. Minor: in ko 1.2 the colophon sits tight against the epigraph, with almost no gap.
+
+![title en](slice_principe/accept/694-245a5c0/en-1.0-title.jpg)
+![title ko 1.2](slice_principe/accept/694-245a5c0/ko-1.2-title.jpg)
