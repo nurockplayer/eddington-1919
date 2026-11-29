@@ -53,7 +53,7 @@ func _ready() -> void:
 
 	var col := VBoxContainer.new()
 	col.anchor_left = 0.055
-	col.anchor_right = 0.40
+	col.anchor_right = 0.465
 	col.anchor_top = 0.14
 	col.anchor_bottom = 0.88
 	col.add_theme_constant_override("separation", 14)
