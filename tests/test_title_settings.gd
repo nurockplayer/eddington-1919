@@ -55,8 +55,8 @@ func _run() -> void:
 	ui.pause_toggled.connect(func(_p): pause_events += 1)
 	var plates: Array[Node] = ui.title_panel.find_children("*", "TextureRect", true, false)
 	check(plates.size() == 1 and plates[0].texture != null and plates[0].is_visible_in_tree(), "title displays its totality plate")
-	check(plates.size() == 1 and plates[0].get_global_rect().size.x >= 1050,
-		"the camp engraving spans the title page as its frontispiece")
+	check(plates.size() == 1 and plates[0].get_parent().get_parent() is AspectRatioContainer,
+		"the camp engraving uses the space left by the title copy")
 	var settings := find_button(ui.title_panel, "設定")
 	check(settings != null, "title offers settings")
 	settings.grab_focus()

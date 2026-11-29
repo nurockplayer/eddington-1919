@@ -90,7 +90,6 @@ var prologue_btn: Button
 var continue_btn: Button
 var start_btn: Button
 var title_note: Label
-var _title_row: HFlowContainer
 var log_panel: PanelContainer
 var log_text: RichTextLabel
 var log_scroll: ScrollContainer
@@ -1813,46 +1812,55 @@ func _build_title(root: Control) -> void:
 	title_panel = ColorRect.new()
 	title_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(title_panel)
-	var page := CenterContainer.new()
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_panel.add_child(page)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(1252, 0)
-	v.add_theme_constant_override("separation", 8)
-	page.add_child(v)
+	v.anchor_left = 0.05
+	v.anchor_right = 0.95
+	v.anchor_bottom = 1.0
+	v.offset_top = 22
+	v.offset_bottom = -50
+	v.add_theme_constant_override("separation", 5)
+	title_panel.add_child(v)
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 22)
+	v.add_child(heading)
 	var serif := Fonts.paper_serif(font)
 	var small_caps := FontVariation.new()
 	small_caps.base_font = serif
 	small_caps.opentype_features = {"smcp": 1}
 	var t := _label(L.t("雲層之後"), 48)
 	t.add_theme_font_override("font", small_caps)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(t)
+	var imprint := VBoxContainer.new()
+	imprint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	imprint.add_theme_constant_override("separation", 0)
+	heading.add_child(imprint)
 	var st := _label(L.t("劍橋，1917 → 普林西比，1919"), 20)
 	st.add_theme_font_override("font", serif)
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(st)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	imprint.add_child(st)
+	var date := _label(L.t("普林西比 · 1919 年 5 月 29 日"), 18)
+	date.add_theme_font_override("font", serif)
+	date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	imprint.add_child(date)
+	var frontispiece := AspectRatioContainer.new()
+	frontispiece.ratio = 2.5
+	frontispiece.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(frontispiece)
 	var mount := MarginContainer.new()
-	mount.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	for side in ["left", "top", "right", "bottom"]:
 		mount.add_theme_constant_override("margin_" + side, 8)
 	mount.draw.connect(func():
 		var frame := Rect2(Vector2.ZERO, mount.size)
 		mount.draw_rect(frame, MenuPrint.INK)
 		mount.draw_rect(frame.grow(-2), MenuPrint.PAPER))
-	v.add_child(mount)
+	frontispiece.add_child(mount)
 	# The game's #589 clear-totality render, cropped above the gameplay HUD.
 	var plate := TextureRect.new()
 	plate.texture = preload("res://assets/textures/principe/title-totality.png")
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	plate.custom_minimum_size = Vector2(1090, 436)
 	mount.add_child(plate)
-	var imprint := _label(L.t("普林西比 · 1919 年 5 月 29 日"), 18)
-	imprint.add_theme_font_override("font", serif)
-	imprint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(imprint)
 	var body := _rich(19)
 	body.text = L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").replace("[center]", "").replace("[/center]", "")
 	body.add_theme_font_override("normal_font", serif)
@@ -1868,7 +1876,6 @@ func _build_title(root: Control) -> void:
 	_refresh_hints()
 	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15, Color("8f8676"))
 	title_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_note.custom_minimum_size.x = 920
 	v.add_child(title_note)
 	# A flow row, not a box: the buttons move to a second row when a longer
 	# language cannot fit them across, and stay on one row in zh-TW.
@@ -1876,11 +1883,7 @@ func _build_title(root: Control) -> void:
 	hb.alignment = FlowContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("h_separation", 20)
 	hb.add_theme_constant_override("v_separation", 8)
-	var menu := CenterContainer.new()
-	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(menu)
-	menu.add_child(hb)
-	_title_row = hb
+	v.add_child(hb)
 	var chapter := Checkpoint.peek()
 	if chapter != "":
 		continue_btn = _button(L.t(Checkpoint.label(chapter)))
@@ -1903,12 +1906,9 @@ func _build_title(root: Control) -> void:
 	var q := _button(L.t("　離開　"))
 	q.pressed.connect(func(): quit_pressed.emit())
 	hb.add_child(q)
-	_fit_title_row()
-	get_viewport().size_changed.connect(_fit_title_row)
 	var previous: Control
 	for b: Control in hb.get_children():
 		b.add_theme_font_override("font", serif)
-		b.minimum_size_changed.connect(_fit_title_row)
 		# Follow reading order even when the title row wraps.
 		if previous:
 			previous.focus_neighbor_right = previous.get_path_to(b)
@@ -1922,26 +1922,6 @@ func _build_title(root: Control) -> void:
 	version.position -= version.get_minimum_size() + Vector2(24, 18)
 	version.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(continue_btn if continue_btn != null else prologue_btn).grab_focus()
-
-
-## As wide as the buttons on one line, up to the room this row has on screen: one
-## row whenever they fit, as the box it replaced did; the flow wraps only when a
-## language cannot fit.
-func _fit_title_row() -> void:
-	if _title_row == null:
-		return
-	var one_line := 0.0
-	var shown := 0
-	for b: Control in _title_row.get_children():
-		if not b.visible:
-			continue
-		one_line += b.get_combined_minimum_size().x
-		shown += 1
-	one_line += 20.0 * maxi(shown - 1, 0)
-	# Keep the existing wrap threshold while centering the whole page.
-	var screen := get_viewport().get_visible_rect().size.x
-	var room := screen - (screen * 0.5 - 460.0) - 8.0
-	_title_row.custom_minimum_size.x = maxf(920.0, minf(ceilf(one_line), room))
 
 
 func hide_title() -> void:
