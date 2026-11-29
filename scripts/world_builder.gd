@@ -900,7 +900,7 @@ static func _sundy_point(x: float, y: float, z: float) -> Vector3:
 	return SUNDY_ORIGIN + Vector3(x, y, z).rotated(Vector3.UP, deg_to_rad(SUNDY_YAW))
 
 
-func stage_development(room: Dictionary, has_plate: bool) -> void:
+static func stage_development(room: Dictionary, has_plate: bool) -> void:
 	room.drying_shelf.show()
 	room.drying_rack.position = Vector3(10.68, 1.26, 1.53)
 	room.drying_rack.rotation_degrees.y = -95.0
