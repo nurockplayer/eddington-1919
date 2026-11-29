@@ -50,15 +50,21 @@ def bench_brightness(attempt):
     regions = json.loads((attempt / "brightness-regions.json").read_text())
     with Image.open(attempt / "night-bench.png") as frame:
         luma = frame.convert("L")
+    width, height = regions["logical_size"]
+    scale_x, scale_y = luma.width / width, luma.height / height
     masks = {}
-    for name, corners in regions.items():
+    for name in ("plate", "pane"):
         mask = Image.new("L", luma.size)
-        ImageDraw.Draw(mask).polygon([tuple(point) for point in corners], fill=255)
+        ImageDraw.Draw(mask).polygon(
+            [(x * scale_x, y * scale_y) for x, y in regions[name]], fill=255
+        )
         masks[name] = mask
     plate = ImageChops.multiply(luma, masks["plate"]).getextrema()[1]
     pane = ImageChops.multiply(luma, masks["pane"]).getextrema()[1]
     rest = ImageChops.multiply(luma, ImageOps.invert(masks["plate"])).getextrema()[1]
-    return plate, pane, rest
+    other_mask = ImageOps.invert(ImageChops.lighter(masks["plate"], masks["pane"]))
+    other = ImageChops.multiply(luma, other_mask).getextrema()[1]
+    return plate, pane, rest, other
 
 
 def main(base, head=None, pr=None):
@@ -104,17 +110,17 @@ def main(base, head=None, pr=None):
             for size in SIZES:
                 same = cmp(daylight["main", size], daylight["candidate", size], shallow=False)
                 lines.append(f"\nDay frame at {size} is {'PNG-identical' if same else 'different'} from main.")
-                plate, pane, rest = brightness[size]
+                plate, pane, rest, other = brightness[size]
                 lines.append(f"\nNight bench {size} peak luma (0–255): wet plate {plate}, "
-                             f"lamp face {pane}, every pixel outside the plate {rest}. "
-                             f"{'PASS' if plate > rest else 'FAIL'}.")
+                             f"lamp face {pane}, every pixel outside the plate {rest}, "
+                             f"outside both {other}. {'PASS' if plate > rest and pane > other else 'FAIL'}.")
         (out / "index.md").write_text("\n".join(lines) + "\n")
         if head:
             (out / ".archive-pr").write_text(f"{pr}\n")
             revert(out, projects, settings)
             paired(out, projects, settings)
-            if any(plate <= rest for plate, _, rest in brightness.values()):
-                raise SystemExit("The wet plate must have the highest luma in both night-bench frames.")
+            if any(plate <= rest or pane <= other for plate, pane, rest, other in brightness.values()):
+                raise SystemExit("The wet plate and lamp must rank first and second in both night-bench frames.")
 
 
 def check_script(project, test, settings, receipt):

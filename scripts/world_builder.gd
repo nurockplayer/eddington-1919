@@ -924,7 +924,7 @@ func stage_development(room: Dictionary, has_plate: bool) -> void:
 	wire.position.y = 0.555
 	wire.scale.y = 0.77 / 0.36
 	safe.light_color = Color(1.0, 0.44, 0.24)
-	safe.light_energy = 0.62
+	safe.light_energy = 0.88
 	room.safelight_glass.emission_per_energy = 0.19
 
 

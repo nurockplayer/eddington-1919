@@ -77,18 +77,20 @@ func record_brightness_regions() -> void:
 	var pane: MeshInstance3D = game.world.safelight_glass
 	var plate_half := (plate.mesh as BoxMesh).size * 0.5
 	var pane_half := (pane.mesh as BoxMesh).size * 0.5
-	# Camera projection uses logical viewport coordinates under canvas_items stretch.
-	var image_scale := root.get_texture().get_size() / root.get_visible_rect().size
 	var plate_corners: Array = []
 	var pane_corners: Array = []
 	for sign_pair in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var plate_point := plate.to_global(Vector3(sign_pair.x * plate_half.x, plate_half.y, sign_pair.y * plate_half.z))
 		var pane_point := pane.to_global(Vector3(sign_pair.x * pane_half.x, sign_pair.y * pane_half.y, pane_half.z))
 		for region in [[plate_corners, plate_point], [pane_corners, pane_point]]:
-			var pixel: Vector2 = player.camera.unproject_position(region[1]) * image_scale
-			region[0].append([pixel.x, pixel.y])
+			var logical: Vector2 = player.camera.unproject_position(region[1])
+			region[0].append([logical.x, logical.y])
 	var receipt := FileAccess.open(out.path_join("brightness-regions.json"), FileAccess.WRITE)
-	receipt.store_string(JSON.stringify({"plate": plate_corners, "pane": pane_corners}))
+	var logical_size := root.content_scale_size
+	receipt.store_string(JSON.stringify({
+		"logical_size": [logical_size.x, logical_size.y],
+		"plate": plate_corners, "pane": pane_corners,
+	}))
 
 
 static func aim(actor: CharacterBody3D, target: Vector3) -> void:
