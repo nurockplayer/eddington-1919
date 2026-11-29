@@ -12,12 +12,9 @@ signal sound(kind: String)  # flip / nudge / settle / mark, for the director's f
 const MathModel = preload("res://scripts/cambridge/overlay_math.gd")
 const Fonts := preload("res://scripts/fonts.gd")
 const Prompts := preload("res://scripts/prompts.gd")
-const PAPER := Color(0.79, 0.785, 0.75)
-const PAPER_LIGHT := Color(0.88, 0.875, 0.84)
+const Evidence := preload("res://scripts/evidence_paper.gd")
 const GLASS := Color(0.66, 0.74, 0.76)
 const INK := Color(0.10, 0.105, 0.10)
-const GOLD := Color(0.83, 0.67, 0.40)
-const MUTED := Color(0.71, 0.69, 0.63)
 const SOURCE_TILT := 3.2
 const LOUPE_RADIUS := 44.0
 const LOUPE_GLASS_RADIUS := 41.0
@@ -30,7 +27,7 @@ var offset := Vector2.ZERO
 var buttons: Dictionary = {}
 
 var ui
-var _font: Font
+var _font: SystemFont
 var _dragging := false
 var _pointer_pressed := false
 var _pointer_moved := false
@@ -45,17 +42,17 @@ var _hint_sent := false
 var _alignment_progress_recorded := false
 var _status_label: Label
 var _subtitle: Label
-var _root_panel: PanelContainer
 var _toast_top := 0.0
 var _toast_bottom := 0.0
 var _toast_moved := false
-var _toast_backing: StyleBoxFlat
+var _toast_ink: Color
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_font = Fonts.cjk()
+	_font = Fonts.paper_serif(Fonts.cjk())
+	theme = Evidence.theme_for(_font)
 	_loupe_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_loupe_clip.clip_contents = true
 	add_child(_loupe_clip)
@@ -75,14 +72,13 @@ func open() -> void:
 		_toast_moved = ui.toast.get_parent() == ui.hud
 		if _toast_moved:
 			ui.toast.reparent(ui.hud.get_parent())
-		_toast_backing = StyleBoxFlat.new()
-		_toast_backing.bg_color = Color(0.04, 0.035, 0.03, 0.88)
-		_toast_backing.set_corner_radius_all(6)
-		_toast_backing.content_margin_left = 18
-		_toast_backing.content_margin_right = 18
-		_toast_backing.content_margin_top = 6
-		_toast_backing.content_margin_bottom = 6
-		ui.toast.add_theme_stylebox_override("normal", _toast_backing)
+		_toast_ink = ui.toast.get_theme_color("font_color")
+		var backing := Evidence.frame(Evidence.CREAM, Evidence.BLUE_INK, 6)
+		backing.content_margin_left = 18
+		backing.content_margin_right = 18
+		ui.toast.add_theme_stylebox_override("normal", backing)
+		ui.toast.add_theme_color_override("font_color", Evidence.INK)
+		ui.toast.add_theme_font_override("font", _font)
 	buttons.flip.grab_focus()
 	_update_alignment()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -99,7 +95,8 @@ func close() -> void:
 		ui.toast.offset_top = _toast_top
 		ui.toast.offset_bottom = _toast_bottom
 		ui.toast.remove_theme_stylebox_override("normal")
-		_toast_backing = null
+		ui.toast.add_theme_color_override("font_color", _toast_ink)
+		ui.toast.remove_theme_font_override("font")
 	_dragging = false
 	_loupe_open = false
 	closed.emit()
@@ -116,28 +113,21 @@ func canvas_rect() -> Rect2:
 
 
 func _build_ui() -> void:
-	_root_panel = PanelContainer.new()
-	_root_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0, 0, 0, 0)
-	panel_style.set_content_margin_all(0)
-	_root_panel.add_theme_stylebox_override("panel", panel_style)
-	_root_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root_panel)
-	var title := _label(L.t("14 號星場　／　玻璃與描圖紙"), 28, PAPER_LIGHT)
+	var title := _label(L.t("14 號星場　／　玻璃與描圖紙"), 28, Evidence.BLUE_INK)
+	title.theme_type_variation = "EvidenceHeading"
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	title.position = Vector2(-360, 22)
 	title.size = Vector2(720, 42)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
-	_subtitle = _label("", 16, MUTED)
+	_subtitle = _label("", 16, Evidence.MUTED)
 	_subtitle.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_subtitle.position = Vector2(-440, 66)
 	_subtitle.size = Vector2(880, 30)
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_subtitle)
 	refresh_prompts()
-	_status_label = _label(L.t("找出描圖與底片之間的差異。"), 20, PAPER_LIGHT)
+	_status_label = _label(L.t("找出描圖與底片之間的差異。"), 20, Evidence.INK)
 	_status_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_status_label.position = Vector2(-500, -123)
 	_status_label.size = Vector2(1000, 34)
@@ -167,7 +157,9 @@ func _build_ui() -> void:
 
 	var details := HBoxContainer.new()
 	details.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	details.position = Vector2(-230, 100)
+	details.position = Vector2(-470, 100)
+	details.size = Vector2(940, 48)
+	details.alignment = BoxContainer.ALIGNMENT_CENTER
 	details.add_theme_constant_override("separation", 12)
 	add_child(details)
 	for id in ["label_mirrored", "arrow_tilted"]:
@@ -196,7 +188,6 @@ func refresh_prompts() -> void:
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", _font)
 	Settings.track_font(label, size)
 	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -204,33 +195,8 @@ func _label(text: String, size: int, color: Color) -> Label:
 
 
 func _button(text: String) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.add_theme_font_override("font", _font)
-	Settings.track_font(button, 18)
-	button.focus_mode = Control.FOCUS_ALL
+	var button := Evidence.button(text, 18)
 	button.custom_minimum_size = Vector2(142, 48)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.13, 0.125, 0.11, 0.97)
-	normal.set_border_width_all(1)
-	normal.border_color = Color(0.52, 0.46, 0.34)
-	normal.set_corner_radius_all(3)
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(0.24, 0.21, 0.16, 1.0)
-	hover.set_border_width_all(1)
-	hover.border_color = normal.border_color
-	hover.set_corner_radius_all(3)
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.set_border_width_all(2)
-	focus.border_color = GOLD
-	focus.set_corner_radius_all(3)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("focus", focus)
-	button.add_theme_stylebox_override("pressed", hover)
-	button.add_theme_color_override("font_color", PAPER_LIGHT)
-	button.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.80))
 	return button
 
 
@@ -243,8 +209,6 @@ func _process(delta: float) -> void:
 			var centre := get_global_transform() * _loupe_position
 			if toast.get_global_rect().grow(LOUPE_RADIUS).has_point(centre):
 				toast.global_position.y = centre.y - LOUPE_RADIUS - 10.0 - toast.size.y
-		if _toast_backing:
-			_toast_backing.bg_color.a = 0.88 if toast.text != "" else 0.0
 	if not visible or (is_instance_valid(ui) and ui.blocks_world_input()):
 		return
 	var movement := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -523,16 +487,20 @@ func _point_to_pixel(point: Vector2) -> Vector2:
 
 func _draw() -> void:
 	var viewport_size := get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.025, 0.028, 0.031, 0.995), true)
+	var page := Rect2(Vector2.ZERO, viewport_size)
+	draw_rect(page, Evidence.CREAM)
+	draw_rect(page.grow(-1.0), Evidence.BLUE_INK, false, 1.0)
+	Evidence.rule(self, Evidence.BLUE_INK)
 	var rect := canvas_rect()
-	draw_glass(self, rect)
+	draw_glass(self, rect, Evidence.CREAM)
+	draw_rect(rect.grow(5.0), Evidence.BLUE_INK, false, 1.0)
 	_draw_difference_arrows()
 	_draw_plate_stars()
 	_draw_speck(_point_to_pixel(MathModel.speck_point()), 1.0)
 	_draw_plate_marks()
 	_draw_copy_layer()
 	if aligned:
-		draw_rect(rect.grow(-5), GOLD, false, 2.0)
+		draw_rect(rect.grow(-5), Evidence.BLUE_INK, false, 2.0)
 	var glass := rect.grow(-9)
 	_loupe_clip.position = glass.position
 	_loupe_clip.size = glass.size
@@ -541,9 +509,9 @@ func _draw() -> void:
 	_loupe_canvas.queue_redraw()
 
 
-static func draw_glass(canvas: CanvasItem, rect: Rect2) -> void:
+static func draw_glass(canvas: CanvasItem, rect: Rect2, mount := Color(0.12, 0.115, 0.10, 0.92)) -> void:
 	# The fixed glass plate has a cool body, raised edge, and a restrained emulsion grain.
-	canvas.draw_rect(Rect2(rect.position - Vector2(20, 18), rect.size + Vector2(40, 36)), Color(0.12, 0.115, 0.10, 0.92), true)
+	canvas.draw_rect(Rect2(rect.position - Vector2(20, 18), rect.size + Vector2(40, 36)), mount, true)
 	canvas.draw_rect(rect, Color(0.29, 0.37, 0.39), true)
 	canvas.draw_rect(rect.grow(-4), Color(0.80, 0.85, 0.84), true)
 	canvas.draw_rect(rect.grow(-9), GLASS, true)
@@ -582,10 +550,10 @@ func _draw_plate_marks() -> void:
 	var rect := canvas_rect()
 	var font := _font
 	var base := Vector2(-0.285, -0.315)
-	draw_string(font, _point_to_pixel(base), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.27, 0.26, 0.23, 0.75))
+	draw_string(font, _point_to_pixel(base), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Evidence.INK)
 	var arrow := _source_arrow_points()
 	_draw_arrow(_point_to_pixel(arrow[0]), _point_to_pixel(arrow[1]), Color(0.26, 0.25, 0.22, 0.8), 1.5)
-	draw_string(font, _point_to_pixel(arrow[0] + Vector2(-0.015, 0.045)), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.28, 0.27, 0.24, 0.78))
+	draw_string(font, _point_to_pixel(arrow[0] + Vector2(-0.015, 0.045)), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Evidence.INK)
 	# Plate edge and registration ticks.
 	draw_rect(rect.grow(-8), Color(0.36, 0.345, 0.31, 0.62), false, 1.0)
 	for i in 9:
@@ -622,7 +590,7 @@ func _draw_copy_layer() -> void:
 	_draw_copy_label()
 	var arrow := _copy_arrow_points()
 	_draw_arrow(_point_to_pixel(arrow[0]), _point_to_pixel(arrow[1]), Color(0.08, 0.20, 0.16, 0.78), 1.7)
-	draw_string(_font, _point_to_pixel(_copy_point(Vector2(0.26, 0.345))), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.08, 0.20, 0.16, 0.82))
+	draw_string(_font, _point_to_pixel(_copy_point(Vector2(0.26, 0.345))), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Evidence.INK)
 
 
 func _draw_copy_mark(point: Vector2, index: int, zoom: float) -> void:
@@ -652,7 +620,7 @@ func _draw_copy_label() -> void:
 	var rotation := deg_to_rad(angle_deg + SOURCE_TILT if not flipped else angle_deg - SOURCE_TILT)
 	var x_scale := -1.0 if mirrored else 1.0
 	draw_set_transform(at, rotation, Vector2(x_scale, 1.0))
-	draw_string(_font, Vector2.ZERO, "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.055, 0.16, 0.12, 0.88))
+	draw_string(_font, Vector2.ZERO, "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Evidence.INK)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

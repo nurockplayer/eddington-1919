@@ -10,6 +10,7 @@ const Judgment := preload("res://scripts/judgment.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Prompts := preload("res://scripts/prompts.gd")
 const Settings := preload("res://scripts/settings.gd")
+const Evidence := preload("res://scripts/evidence_paper.gd")
 
 const STEP := 0.1                      # real seconds per scripted frame
 const GAME_STEP := STEP * Sim.TIME_SCALE   # 0.25 game-seconds per frame
@@ -1681,7 +1682,8 @@ func _test_night_viewer() -> void:
 	ui._select_plate(3, null)
 	ui.plate_notes_btn.button_pressed = true
 	check(not ui.plate_notes.text.contains("拍攝時："), "plate without a band has no read")
-	check(ui.plate_notes.text.contains("[color=#e88]可辨識的星點：3 顆[/color]"), "night viewer warns about three visible stars")
+	check(ui.plate_notes.text.contains("[color=#%s]可辨識的星點：3 顆[/color]" % Evidence.RED_INK.to_html(false)),
+		"night viewer warns about three visible stars in red ink")
 	check(not ui.plate_notes.text.contains("星像清楚"), "night viewer does not label an unusable plate clear")
 	ui._select_plate(4, null)
 	ui.plate_notes_btn.button_pressed = true

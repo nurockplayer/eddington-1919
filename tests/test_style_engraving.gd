@@ -112,6 +112,7 @@ func _run() -> void:
 		func(mesh): return mesh.mesh is CylinderMesh and mesh.position.is_equal_approx(Vector3(2.6, 0.03, -0.4)))
 	check(post_puddles.is_empty(), "no placeholder puddle at the front shelter post")
 	_test_hud_paper(game)
+	_test_evidence_paper(game)
 	await _test_choices_caption(game)
 	check(game._style != null and game._style.id == "engraving", "engraving by default")
 	check(Style.from_args({"no-grade": ""}) == null, "existing no-grade comparison preserved")
@@ -481,6 +482,22 @@ func _check_original_pilot_binding(mesh: MeshInstance3D, message: String) -> voi
 		var surface: int = entry[0]
 		var active: Material = mesh.material_override if surface < 0 else mesh.get_surface_override_material(surface)
 		check(active == entry[1], "%s (%s, surface %d)" % [message, mesh.get_path(), surface])
+
+
+func _test_evidence_paper(game: Node) -> void:
+	var ui = game.ui
+	var page: StyleBoxFlat = ui.viewer.get_theme_stylebox("panel")
+	var action: StyleBoxFlat = ui.measure_btn.get_theme_stylebox("normal")
+	check(page.bg_color == Engraving.PAPER and page.get_border_width(SIDE_LEFT) == 1,
+		"the measuring table uses ruled book paper")
+	check(action.bg_color == Engraving.PAPER and ui.measure_btn.get_theme_default_font() is SystemFont,
+		"measuring actions use printed serif labels")
+	var overlay: Control = load("res://scripts/cambridge/overlay_viewer.gd").new()
+	root.add_child(overlay)
+	var flip: Button = overlay.buttons.flip
+	check(flip.get_theme_stylebox("normal").bg_color == Engraving.PAPER and
+		flip.get_theme_default_font() is SystemFont, "Cambridge controls use the same printed labels")
+	overlay.free()
 
 
 func _test_hud_paper(game: Node) -> void:

@@ -8,6 +8,7 @@ const Settings := preload("res://scripts/settings.gd")
 const Sim := preload("res://scripts/eclipse_sim.gd")
 const Render := preload("res://scripts/plate_render.gd")
 const Judgment := preload("res://scripts/judgment.gd")
+const Evidence := preload("res://scripts/evidence_paper.gd")
 
 var failures := 0
 var checks := 0
@@ -425,19 +426,21 @@ func _run() -> void:
 	check(ui.micrometer_on and ui.mic_row.is_visible_in_tree() and ui.mic_note.is_visible_in_tree(),
 		"micrometer toggle shows the record row and the shared note")
 	check(ui.mic_note.text == "把十字線對準參考星，再按「記下讀數」。"
-		and ui.mic_note.get_theme_color("font_color") == ui.ACCENT,
-		"unread plate shows the alignment hint in accent in the shared note")
+		and ui.mic_note.get_theme_color("font_color") == Evidence.BLUE_INK,
+		"unread plate shows the alignment hint in blue ink in the shared note")
 	_read_plate(game, 0, 1.75)
 	check(ui.mic_note.text == "位移為示意放大；真實的位移比一個星點還小得多。"
-		and ui.mic_note.get_theme_color("font_color") == ui.DIM,
-		"recording restores the exaggeration note in dim")
+		and ui.mic_note.get_theme_color("font_color") == Evidence.MUTED,
+		"recording restores the exaggeration note in muted ink")
 	check(game.sim.plates[0].read and is_equal_approx(float(game.sim.plates[0].reading), game.sim.reading_for_value(1.75)),
 		"recording stores the crosshair position as the plate's reading")
 	check(ui.mic_readout.text == "讀數：%.2f 格" % ui.micrometer_px, "readout shows the setting in 格")
 	_read_plate(game, 1, 1.60)
 	ui.measure_btn.pressed.emit()
 	await process_frame
-	check(ui.viewer_steps.text.contains("② 測微器讀數 2/2") and ui.viewer_steps.text.contains("[b][color=#e5bd7d]③"), "all readings highlight the report step")
+	var step_ink := Evidence.BLUE_INK.to_html(false)
+	check(ui.viewer_steps.text.contains("② 測微器讀數 2/2 → [b][color=#%s]③ 向 Eddington 報告[/color][/b]" % step_ink),
+		"all readings highlight the report step")
 	check(game.sim.measured and game.sim.included_usable().size() == 2, "both read plates are measured")
 	check(ui.chart.rows.size() == 2, "chart gets one row per read plate (%d)" % ui.chart.rows.size())
 	check(absf(ui.chart.rows[0].value - 1.75) <= 0.01, "true reading reproduces plate 1 value (%.4f)" % ui.chart.rows[0].value)
@@ -496,7 +499,7 @@ func _run() -> void:
 		"a measurement with no readings completes with no value")
 	check(ui4.viewer_note.text.contains("第1號還沒讀數") and ui4.viewer_note.text.contains("第2號還沒讀數"),
 		"the no-value note names every unread plate")
-	check(ui4.viewer_steps.text.contains("② 測微器讀數 0/2") and ui4.viewer_steps.text.contains("[b][color=#e5bd7d]②"),
+	check(ui4.viewer_steps.text.contains("[b][color=#%s]② 測微器讀數 0/2[/color][/b]" % step_ink),
 		"locking shows 0/2 and highlights reading")
 	check(not ui4.report_btn.disabled, "zero readings keep Report enabled for gamepad focus")
 	var sounds_before: Array = ui4.viewer_sfx_log.duplicate()
