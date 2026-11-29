@@ -54,9 +54,21 @@ func _test_station_poses(game: Node) -> void:
 		check(pose.get("work_weight") == 1.0, "crew take their working poses during partial")
 	game._apply_light(1.0, 1.0, 0.0, 0.0)
 	game._apply_light(1.0, 1.0, 215.0, 0.0)
+	var elevations: Array[float] = []
 	for pose in poses:
 		check(pose.get("work_weight") == 0.0 and pose.get("sky_weight") == 1.0,
 			"crew hold their look-up through totality with reduced motion")
+		var rig := pose.get_parent() as Skeleton3D
+		var figure: Node3D = pose.get("figure")
+		var head := rig.find_bone("head")
+		var forward := rig.get_bone_global_rest(head).basis.inverse() * rig.global_basis.inverse() * figure.global_basis.z
+		rig.skeleton_updated.connect(func() -> void:
+			var sight := (rig.global_basis * rig.get_bone_global_pose(head).basis * forward).normalized()
+			elevations.append(rad_to_deg(asin(sight.y))), CONNECT_ONE_SHOT)
+	await process_frame
+	await process_frame
+	check(elevations.size() == 2 and elevations.all(func(angle: float) -> bool: return angle >= 30.0 and angle <= 40.0),
+		"both faces pitch 30–40 degrees above the horizon at totality: " + str(elevations))
 	game._apply_light(1.0, 1.0, 215.0, 0.0, false, true)
 	for pose in poses:
 		check(pose.get("work_weight") == 1.0 and pose.get("sky_weight") == 0.0,
@@ -134,7 +146,7 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	_test_principe_faces(game)
-	_test_station_poses(game)
+	await _test_station_poses(game)
 	var post_puddles: Array = game.find_children("*", "MeshInstance3D", true, false).filter(
 		func(mesh): return mesh.mesh is CylinderMesh and mesh.position.is_equal_approx(Vector3(2.6, 0.03, -0.4)))
 	check(post_puddles.is_empty(), "no placeholder puddle at the front shelter post")

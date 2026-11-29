@@ -81,6 +81,13 @@ def crank_pose(path):
     return pose
 
 
+def crease(along, across, start, end, centre, slope, curve, width):
+    t = (along - start) / (end - start)
+    path = centre + t * (slope + curve * t)
+    taper = np.maximum(0, 1 - np.abs(2 * t - 1)) ** 0.55
+    return np.abs(across - path) < width * taper
+
+
 def strokes(x, y, z, skin):
     side = np.abs(x)
     if skin:
@@ -89,15 +96,19 @@ def strokes(x, y, z, skin):
         phase = (z + 0.26 * y + 1.6 * (side - 0.40)**2) / 0.019
         return mask, np.abs(phase - np.rint(phase)) < 0.095
 
-    # Short families of folds at the elbows, waist and knees. The shoulder
-    # and chest strokes turn with the cut of the jacket.
-    sleeve = side > 0.245 + np.maximum(z - 1.40, 0)
-    phase = np.where(sleeve, (z + y * 0.58 + side * 0.14) / 0.035,
-                     (z + y * 0.36 + 1.3 * x**2) / 0.046)
-    ends = np.where(sleeve, (z > 1.08) & (z < 1.42),
-                    ((z > 0.86) & (z < 1.19)) | ((z > 0.34) & (z < 0.65)))
-    lapel = (z > 1.11) & (z < 1.50) & (y < -0.04) & (np.abs(side - 0.42 * (z - 1.09)) < 0.005)
-    return np.ones_like(x, dtype=bool), (ends & (np.abs(phase - np.rint(phase)) < 0.073)) | lapel
+    # Leave the broad panels clear. A second short cut sits on the shadow
+    # side of a few folds, and the long trouser falls open toward the ankle.
+    elbow_plane = z + 0.55 * y
+    elbows = (crease(side, elbow_plane, .28, .43, 1.27, -.095, .02, .0038)
+              | ((y > -.045) & crease(side, elbow_plane, .34, .42, 1.23, -.045, -.01, .0027)))
+    underarm = (side < .31) & crease(z, side + .24 * y, 1.23, 1.46, .157, .127, -.021, .0035)
+    waist = (y < -.03) & crease(side, z, .025, .225, 1.08, -.14, .045, .004)
+    hem = (y > -.13) & crease(side, z + .14 * y, .04, .243, .90, .05, -.024, .0035)
+    knee = (y > .035) & crease(side, z + .33 * y, .05, .19, .48, .068, -.01, .0035)
+    fall = (crease(z, side + .29 * y, .17, .80, .119, -.006, .026, .0038)
+            | ((y < -.035) & crease(z, side - .19 * y, .26, .59, .075, .021, -.009, .0026)))
+    lapel = (y < -.04) & crease(z, side, 1.11, 1.50, .008, .175, -.018, .0035)
+    return np.ones_like(x, dtype=bool), elbows | underarm | waist | hem | knee | fall | lapel
 
 
 def bake(who, part):

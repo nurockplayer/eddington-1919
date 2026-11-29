@@ -204,6 +204,7 @@ static func night_dress(n: Node3D, heading: float, offset: Vector3) -> void:
 	collision.position = figure.position + Vector3.UP * 0.9
 	var pose := figure.find_child("WorkingPose", true, false) as WorkingPose
 	pose.work_yaw = figure.rotation.y
+	pose.work_position = figure.position
 	var id: String = n.get_meta("interact_id")
 	pose.set_work_pose(EDDINGTON_NIGHT_POSE if id == "eddington" else {
 		"spine_01": Vector3(5, 0, 0), "lowerarm_l": Vector3(37.9, -2.2, 2.2),
@@ -1627,12 +1628,14 @@ class WorkingPose extends SkeletonModifier3D:
 
 	var figure: Node3D
 	var work_yaw: float
+	var work_position: Vector3
 	var work_weight := 0.0
 	var sky_weight := 0.0
 	var station := Station.WAITING
 	var idle: AnimationPlayer
 	var _sky_rotations: Dictionary[int, Quaternion] = {}
 	var _sky_yaw: float
+	var _sky_position: Vector3
 	var _in_dialogue := false
 	var _work_rotations: Dictionary[int, Quaternion] = {}
 	var _finger_rotations: Dictionary[int, Quaternion] = {}
@@ -1643,6 +1646,7 @@ class WorkingPose extends SkeletonModifier3D:
 	func _ready() -> void:
 		figure = get_skeleton().find_parent("figure") as Node3D
 		work_yaw = figure.rotation.y
+		work_position = figure.position
 		for finger in RELAXED_FINGERS:
 			var left: Vector3 = RELAXED_FINGERS[finger]
 			_set_rotation(_finger_rotations, finger + "_l", left)
@@ -1659,16 +1663,30 @@ class WorkingPose extends SkeletonModifier3D:
 			_set_rotation(_work_rotations, bone, turns[bone])
 
 	func set_sky_pose(sun_yaw: float, observer: bool) -> void:
-		# Eddington pivots away from the holder. Cottingham is already
-		# facing the sky side of the drive.
-		var delta_yaw := angle_difference(figure.global_rotation.y, sun_yaw)
-		var pivot := deg_to_rad(55.0) if observer else 0.0
+		# Turn toward the western sky in profile to the shelter entrance.
+		var delta_yaw := angle_difference(figure.global_rotation.y, sun_yaw + deg_to_rad(32.0))
+		var pivot := deg_to_rad(102.0) if observer else delta_yaw
 		_sky_yaw = work_yaw + pivot
-		_set_rotation(_sky_rotations, "neck_01", Vector3(-22, 0, 0))
-		var head := get_skeleton().find_bone("head")
-		var lift := Quaternion(Vector3.RIGHT, deg_to_rad(-31.0))
-		var turn := Quaternion(Vector3.UP, delta_yaw - pivot)
-		_sky_rotations[head] = turn * lift
+		_sky_position = work_position
+		if observer:
+			# Step back from the plate so the two heads do not overlap at the entrance.
+			var body := figure.get_parent() as Node3D
+			_sky_position += body.global_basis.inverse() * Vector3(-0.63, 0, 0.08)
+
+		# Solve the lift from the neutral face direction, in the imported bone frames.
+		var rig := get_skeleton()
+		var neck := rig.find_bone("neck_01")
+		var head := rig.find_bone("head")
+		var figure_to_rig := rig.global_basis.inverse() * figure.global_basis
+		var neck_pose := rig.get_bone_global_pose(neck).basis
+		var neck_axis := (neck_pose.inverse() * figure_to_rig * Vector3.RIGHT).normalized()
+		var neck_lift := Quaternion(neck_axis, deg_to_rad(-14.0))
+		_sky_rotations[neck] = neck_lift
+		var head_pose := neck_pose * Basis(neck_lift) * neck_pose.inverse() * rig.get_bone_global_pose(head).basis
+		var forward := (rig.get_bone_global_rest(head).basis.inverse() * figure_to_rig * Vector3.BACK).normalized()
+		var gaze := Basis(Vector3.UP, delta_yaw - pivot) * Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(-38.0))
+		var local_gaze := (head_pose.inverse() * figure_to_rig * gaze).normalized()
+		_sky_rotations[head] = Quaternion(forward, local_gaze)
 
 	func set_station_pose(state: Station, snap := false) -> void:
 		station = state
@@ -1703,13 +1721,16 @@ class WorkingPose extends SkeletonModifier3D:
 		var posed := (_hat.get_parent() as Node3D).global_transform * _hat_seat
 		var up := posed.basis.y.normalized()
 		var centre := posed.origin + Vector3.UP * (0.08 * (1.0 - up.y)) - up.slide(Vector3.UP) * 0.058
-		_hat.global_transform = Transform3D(Basis.looking_at(-posed.basis.z.slide(Vector3.UP)), centre)
+		var level := Transform3D(Basis.looking_at(-posed.basis.z.slide(Vector3.UP)), centre)
+		_hat.global_transform = level.interpolate_with(posed, 0.75 * sky_weight)
 
 	func _turn_to(yaw: float, work: float, sky: float, snap := false) -> void:
 		if _turn:
 			_turn.kill()
+		var position := _sky_position if sky > 0.0 else work_position
 		if snap or Settings.reduced_motion:
 			figure.rotation.y = yaw
+			figure.position = position
 			work_weight = work
 			sky_weight = sky
 			return
@@ -1717,6 +1738,7 @@ class WorkingPose extends SkeletonModifier3D:
 		var seconds := 0.68 if station == Station.SKY else 0.32
 		_turn = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		_turn.tween_property(figure, "rotation:y", target, seconds)
+		_turn.tween_property(figure, "position", position, seconds)
 		_turn.tween_property(self, "work_weight", work, seconds)
 		_turn.tween_property(self, "sky_weight", sky, seconds)
 
