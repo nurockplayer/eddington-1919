@@ -106,3 +106,12 @@ Accepted in one round. The console now has an engraved brass vernier, a shutter 
 **VIS-02 status:** the eclipse (#716), the instruments (#719) and the darkroom plate (#715) are all accepted. I will set the row to pass in a PR once those three are on main.
 
 Image: `art_v2/v06-station-25-exposing.jpg`.
+
+## v07 — 2026-11-30 07:11 JST — V2-7a London (#720 at 7bbeeb34) and V2-5a voyage (#722 at a72010e8) accepted
+
+- **London:** the two cards were merged into one top band, so the plate, cup, chairs and window read again. Accepted as an improvement. A follow-up (fu2) is running to make the cards a newspaper cutting and a ledger slip rather than flat panels.
+- **Voyage:** the cards now lie on an engraved Atlantic chart with a compass and dividers, in one fixed frame. Card 1 is a new tribunal engraving that matches its caption (provenance in `assets/art/plates/cambridge_tribunal.jpg.md`). **interlude_voyage is accepted.** One minor item waits for the scripts/v2 split: the two captions overlap during the cross-fade.
+
+Images: `art_v2/v07-voyage-01.jpg`, `art_v2/v07-london-38.jpg`.
+
+Backlog now: V2-6 (measurement desk and telegram, waiting on the split and on #715) and V2-8 (depth layers, running). V2-7b (Kit seen in the study) waits for V2-8, since both touch Cambridge.
