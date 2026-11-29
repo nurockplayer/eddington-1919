@@ -2725,3 +2725,14 @@ This is the biggest visual gap left before the journey part of the completion ga
 
 ![Cambridge sheet](slice_principe/accept/f9-survey-3257f7d/f9-a.jpg)
 ![corridors, departure, October, Príncipe](slice_principe/accept/f9-survey-3257f7d/f9-b.jpg)
+
+## #677 · F4 title and ending: ending accepted, title layout not, at 48439425 (2026-11-29 10:25 JST)
+
+What I looked at: 1080 en candidate title, title with settings open, and good-plate ending. Paired title −0.002 ms: pass. Not looked at: clouded ending, 720p, ja, main frames.
+
+- **Technical regression:** none seen.
+- **The change:** accepted: the ending opens on the player's own plate in a mount with an engraved caption, followed by the telegram, all in book type. The frontispiece image (totality, palm, shelter beam on blue paper) is also accepted. Not accepted: the title layout. The name sits small in a corner, and four type styles (serif intro, sans disclaimer, large sans control hints, sans note) form a ragged column. fu2 asks for a centred name in small caps with rules, an imprint line, one serif family, no control hints, and a centred epigraph.
+- **Minor, backlog:** the Settings page is all sans; the muted-music label is 2.38:1.
+
+![title](slice_principe/accept/677-4843942/title.jpg)
+![ending](slice_principe/accept/677-4843942/ending-good.jpg)
