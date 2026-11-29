@@ -2625,3 +2625,23 @@ What I looked at: 1080p candidate coelostat at 3 m, drive close-up and tube-alon
 ![main](slice_principe/accept/673-112132e/coelostat-3m-main.jpg)
 ![candidate](slice_principe/accept/673-112132e/coelostat-3m.jpg)
 ![drive](slice_principe/accept/673-112132e/drive-close.jpg)
+
+## Row 8 on main 923f83ae: MET; slice count 9/9 (2026-11-29 09:16 JST)
+
+Survey: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/main-row8/923f83ae83c675001bbd0fe21060f00a8f6c5e37/index.md` (258 frames, 1080/720, text 1.0/1.2, English, seed 7; contrast by the #639 measure). The 15 replay-day frames reuse the coda world and are excluded (tool issue, PR #671).
+
+What I looked at, whole: plate box at 3 m by day, darkroom by day (measuring table), plate viewer at 1080 native, Roça Sundy sign, Eddington's closest face at pre-contact 30 s, Cottingham's closest face by day. Read: the contrast list, the 3 m table, the portrait audit. Not looked at singly: the other ~250 frames, ja, 1.2 frames.
+
+1. **Signs, crescents, fireflies drawn: met** (8a #637, 8b #661, 8c #660; each judged on its own frames).
+2. **No face features at reach: met.** Eddington is blank with his spectacles; Cottingham is blank with his moustache (8d #662).
+3. **Interactables identifiable at 3 m: met.** No measured case falls outside the threshold. The plate box is an inked wooden case (8g #668), and the darkroom is engraved by day with the bench readable (8h #669).
+4. **Dialogue and HUD text 4.5:1: met.** One row below 4.5:1 remains: the credits at 720 / text 1.2 (2.76:1), which is neither dialogue nor HUD. Backlog. The plate viewer caption now passes.
+5. **Portrait on every named speaker's line: met** under the recorded wording. The 31 lines without a portrait are narration, the player's thoughts and documents.
+
+Also seen, not a row 8 clause: "[E] The magnifying glass Ashby gave you." sits mid-screen in the sign and face frames, where the player is looking at something else. It was flagged on 176b5f0 and is still there. If it's live, it tells the player the wrong thing; a read-only check has been sent.
+
+The row's other judge, a play-through by the art director, is replaced here by the survey, as for 176b5f0; the Owner's own play is still the real test.
+
+**Row 8 met. Count 9/9** (rows 1–9 met on main 923f83ae).
+
+![sheet: plate box, darkroom by day / plate viewer, sign / Eddington, Cottingham](slice_principe/accept/main-row8/923f83a/sheet.jpg)
