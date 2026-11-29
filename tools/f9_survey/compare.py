@@ -2,6 +2,8 @@
 """Capture the F9c survey and paired study draws under one heavy host reservation."""
 from datetime import datetime
 import json
+from itertools import combinations
+from math import atan2, degrees, hypot
 import os
 from pathlib import Path
 import shutil
@@ -25,9 +27,14 @@ JST = ZoneInfo("Asia/Tokyo")
 CROPS = [
     ("lamp-pool", "Lamp pool", "cambridge-ashby-conversation", (786, 970, 144, 74), 0, 20),
     ("near-wall", "Nearest study wall (about 2.4 m)", "cambridge-ashby-wide", (876, 428, 48, 28), 0, 100),
-    ("far-corner", "Far corner", "cambridge-ashby-wide", (480, 255, 100, 82), 70, 100),
-    ("corridor-middle", "Corridor middle", "cambridge-corridor-wide", (1105, 313, 60, 47), 55, 100),
+    ("far-corner", "Far corner", "cambridge-ashby-wide", (480, 255, 100, 82), 75, 88),
+    ("corridor-middle", "Corridor middle", "cambridge-corridor-wide", (1105, 313, 60, 47), 60, 85),
     ("corridor-far-end", "Corridor far end", "cambridge-corridor-wide", (1052, 261, 33, 51), 0, 100),
+]
+CORRIDOR_PLANES = [
+    ("Left wall", "corridor-left-wall", (684, 469, 66, 56)),
+    ("Right wall", "corridor-right-wall", (1105, 313, 60, 47)),
+    ("Floor", "corridor-floor", (883, 863, 67, 54)),
 ]
 SETTINGS = """[ui]
 language="en"
@@ -144,11 +151,50 @@ def coverage(outputs):
             inks[variant] = 100 * ink / (width * height)
         ok = minimum <= inks["candidate"] <= maximum
         passed &= ok
-        target = f"≥ {minimum}%" if minimum else f"≤ {maximum}%" if maximum < 100 else "Measure"
+        target = f"{minimum}–{maximum}%" if minimum else f"≤ {maximum}%" if maximum < 100 else "Measure"
         if target != "Measure":
             target += " · PASS" if ok else " · FAIL"
         lines.append(f"| [{label}](crops/{slug}.png) | [{frame}]({frame}.png) | {x}, {y}, {width}, {height} "
                      f"| {inks['main']:.1f}% | {inks['candidate']:.1f}% | {target} |")
+    return "\n".join(lines) + "\n", passed
+
+
+def ruling_angles(outputs):
+    lines = [
+        "## Corridor ruling angles at 1080p", "",
+        "Angles are clockwise from horizontal, modulo 180°. Central-difference luma gradients give "
+        "the principal gradient axis, rotated 90° to report the ruling direction. "
+        "The candidate must separate all three directions by at least 12°.", "",
+        "| Plane | Bounds (px) | Main angle | Candidate angle |",
+        "| --- | --- | ---: | ---: |",
+    ]
+    candidate_angles = []
+    directional = True
+    for label, slug, bounds in CORRIDOR_PLANES:
+        x, y, width, height = bounds
+        angles = {}
+        for variant, output in outputs.items():
+            with Image.open(output / "cambridge-corridor-wide.png") as image:
+                crop = image.crop((x, y, x + width, y + height))
+                crop.save(output / "crops" / f"{slug}.png")
+            luma = crop.convert("L").load()
+            xx, yy, xy = 0, 0, 0
+            for row in range(1, height - 1):
+                for col in range(1, width - 1):
+                    dx = luma[col + 1, row] - luma[col - 1, row]
+                    dy = luma[col, row + 1] - luma[col, row - 1]
+                    xx += dx * dx
+                    yy += dy * dy
+                    xy += dx * dy
+            angles[variant] = (degrees(atan2(2 * xy, xx - yy)) / 2 + 90) % 180
+            if variant == "candidate":
+                directional &= hypot(xx - yy, 2 * xy) > 0.20 * (xx + yy)
+        candidate_angles.append(angles["candidate"])
+        lines.append(f"| [{label}](crops/{slug}.png) | {x}, {y}, {width}, {height} "
+                     f"| {angles['main']:.1f}° | {angles['candidate']:.1f}° |")
+    separation = min(abs((a - b + 90) % 180 - 90) for a, b in combinations(candidate_angles, 2))
+    passed = directional and separation >= 12
+    lines.extend(["", f"Minimum separation **{separation:.1f}°** · {'PASS' if passed else 'FAIL'}"])
     return "\n".join(lines) + "\n", passed
 
 
@@ -218,14 +264,15 @@ def main(base, head, pr):
             snapshot(sha, projects[label])
             outputs[label] = survey(projects[label], sha, pr, settings, scratch, destinations[label])
         table, crops_passed = coverage(outputs)
+        angles, angles_passed = ruling_angles(outputs)
         for output in outputs.values():
             with (output / "index.md").open("a") as index:
-                index.write("\n" + table)
-        print(table, flush=True)
+                index.write("\n" + table + "\n" + angles)
+        print(table + "\n" + angles, flush=True)
         engraving_check(projects["candidate"], settings, outputs["candidate"], baseline=False)
         engraving_check(projects["main"], settings, outputs["candidate"], baseline=True)
-        if not crops_passed:
-            raise SystemExit("F9c ink coverage gate failed")
+        if not (crops_passed and angles_passed):
+            raise SystemExit("F9c ink coverage or ruling-angle gate failed")
         pairs = performance(projects, shas, settings, scratch, outputs["candidate"] / "perf.log")
         receipt, passed = compare(outputs, shas, pairs)
         candidate = outputs["candidate"]

@@ -35,9 +35,9 @@ float rule(float coordinate, float gradient, float scale, float width, float den
 	return max(even, odd * between);
 }
 
-// Flat walls use one projected direction and pitch across the plane. Changing
-// octaves point by point on a receding wall makes visible bands of doubled cuts.
-float wall_rule(vec2 pixel, vec2 axis, float scale, float width) {
+// Architectural planes use one projected direction and pitch across the plane.
+// Changing octaves point by point on a receding wall doubles the cuts in bands.
+float plane_rule(vec2 pixel, vec2 axis, float scale, float width) {
 	float pitch = 5.2 * scale;
 	float phase = fract(dot(pixel, axis) / pitch + 0.5);
 	return line_cov(abs(phase - 0.5) * pitch, 0.5 * width, 0.5);
@@ -66,7 +66,7 @@ void fragment() {
 		a1 = vec3(0.46, 0.89, 0.0);
 		a2 = vec3(-0.89, 0.46, 0.0);
 	} else if (abs(nw.y) > 0.92) {
-		a1 = pw.y > 0.1 && pw.y < 3.1 ? vec3(0.707107, 0.0, -0.707107) : vec3(0.940, 0.0, 0.342);
+		a1 = nw.y < 0.0 ? vec3(0.707107, 0.0, -0.707107) : vec3(0.940, 0.0, 0.342);
 		a2 = vec3(-a1.z, 0.0, a1.x);
 	}
 
@@ -78,16 +78,18 @@ void fragment() {
 	float lamp_distance_sq = dot(lamp_delta, lamp_delta);
 	float lamp = (1.0 - smoothstep(lamp_reach * lamp_reach, 9.0, lamp_distance_sq))
 			* (1.0 - hall) * (1.0 - day);
-	vec3 gas_delta = pw - gas_bracket;
-	float gas = (1.0 - smoothstep(0.06, 1.0, dot(gas_delta, gas_delta))) * hall;
+	// The open bracket spills vertically onto the floor and ceiling. The
+	// tail keeps tapering past the key so the cuts never meet a pool boundary.
+	vec3 gas_delta = (pw - gas_bracket) * vec3(1.0, 0.53, 1.0);
+	float gas = exp2(-3.7 * dot(gas_delta, gas_delta)) * hall;
 	float door = (1.0 - smoothstep(0.18, 0.48, abs(pw.z - 2.91)))
 			* (1.0 - smoothstep(0.77, 0.85, abs(pw.x))) * step(0.45, nw.z);
 	// The shadow map supplies the cast edge. Distance sets the reserve and
 	// the scene light cuts into it where the key is occluded.
-	float warmth = max(lamp, max(0.74 * gas, 0.46 * door));
+	float warmth = max(lamp, max(0.56 * gas, 0.46 * door));
 	float raking_light = smoothstep(0.012, 0.13, value);
-	float lit = max(mix(0.025, 0.12, raking_light) * (1.0 - 0.65 * hall),
-			max(lamp * mix(0.35, 0.98, raking_light), max(0.75 * gas, 0.48 * door)));
+	float room_light = max(mix(0.025, 0.12, raking_light), lamp * mix(0.35, 0.98, raking_light));
+	float lit = max(mix(room_light, 0.026 + 0.66 * gas, hall), 0.48 * door);
 	// Raking light picks out the shadow edge on distant plaster. Keep the
 	// dense wall cuts on both sides and let the exposed paper carry the edge.
 	float wall_light = smoothstep(0.017, 0.041, value)
@@ -95,28 +97,42 @@ void fragment() {
 			* (1.0 - max(max(lamp, day), hall)) * (1.0 - figure) * step(abs(nw.y), 0.08);
 	lit = mix(lit, relief, day);
 	lit = mix(lit, 0.91 * lit, figure * (1.0 - 0.60 * day));
+	if (figure > 0.5) {
+		float facing = max(dot(nw, -lamp_delta) * inversesqrt(max(lamp_distance_sq, 0.01)), 0.0);
+		lit += (1.0 - lit) * 0.34 * mix(relief, facing, 0.65)
+				* smoothstep(2.25, 6.25, lamp_distance_sq) * (1.0 - max(day, hall));
+	}
 	float shade = 1.0 - lit;
 	float glass = step(abs(pw.z + 2.8075), 0.009) * smoothstep(0.12, 0.40, (c.b - c.r) / max(c.b, 0.001));
 	shade = mix(shade, 0.23, glass);
 
 	mat3 view = mat3(VIEW_MATRIX);
+	float deep = smoothstep(0.64, 0.94, shade) * (1.0 - day);
 	float marks = 0.0;
 	if (skin < 0.5 || shade > 0.38) {
 		float print_scale = VIEWPORT_SIZE.y / 1080.0;
 		float density = smoothstep(0.35, 0.87, shade);
-		float width = (mix(0.68, 3.0, density) + 0.23 * fold) * print_scale;
-		float crossed = smoothstep(0.58, 0.86, shade);
-		float cross_width = (mix(1.2, 2.8, density) - 0.5 * wall_light) * print_scale;
+		float width = (mix(0.68, 3.32, density) + 0.35 * fold) * print_scale;
+		float crossed = 0.77 * smoothstep(0.56, 0.86, shade);
+		float cross_width = (mix(0.65, 1.05, density) - 0.25 * wall_light) * print_scale;
 		float cross_ink = 0.0;
-		if (figure < 0.5 && abs(nw.y) < 0.08) {
+		bool wall = abs(nw.y) < 0.08;
+		if (figure < 0.5 && (wall || (hall > 0.5 && abs(nw.y) > 0.92))) {
 			vec3 horizontal = view * along;
 			vec2 level = normalize(vec2(-horizontal.y, horizontal.x)
 					+ vec2(0.0, sign(horizontal.x) * 0.001 + 0.00001));
+			// Opposite wall slopes converge into the hall. The floor and
+			// ceiling carry their own cuts at the same printable pitch.
+			if (hall > 0.5 && abs(nw.x) > 0.92) {
+				level = vec2(-0.38 * sign(nw.x), 0.925);
+			} else if (!wall) {
+				level = nw.y > 0.0 ? vec2(0.92, -0.392) : vec2(0.14, 0.99);
+			}
 			vec2 across = vec2(level.y, -level.x) * 0.8 + level * 0.6;
 			vec2 pixel = FRAGCOORD.xy - 0.5 * VIEWPORT_SIZE;
-			marks = wall_rule(pixel, level, print_scale, width);
+			marks = plane_rule(pixel, level, print_scale, width);
 			if (crossed > 0.0) {
-				cross_ink = wall_rule(pixel, across, print_scale, cross_width);
+				cross_ink = plane_rule(pixel, across, print_scale, cross_width);
 			}
 		} else {
 			float g1 = grad_px(view * a1, n, pv / z, z, k);
@@ -132,8 +148,9 @@ void fragment() {
 	marks *= 1.0 - glass;
 	float contour = smoothstep(0.09, 0.72, fwidth(value) / max(value, 0.035));
 	float fibre = hash21(floor(FRAGCOORD.xy / scale));
+	float plane_paper = 0.035 * step(0.92, nw.y) - 0.018 * step(0.92, -nw.y);
 	vec3 stock = mix(mix(paper, lamp_paper, warmth), shadow_paper,
-			0.96 * shade * shade * (1.0 - 0.32 * wall_light));
+			0.96 * shade * shade * (1.0 - 0.32 * wall_light) * (1.0 - deep * (0.20 + plane_paper)));
 	stock *= mix(1.0, 0.88 + 0.12 * lit - 0.09 * fold, figure * (1.0 - 0.45 * day));
 	stock = mix(stock, blue_paper * mix(0.79, 1.07, value), glass);
 	ALBEDO = mix(stock * (1.0 - paper_grain * fibre), ink_col,
