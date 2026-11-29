@@ -1,6 +1,6 @@
 #!/bin/bash
-# Runner side of .github/workflows/visual-capture.yml: renders the benchmark
-# bookmarks of an imported checkout windowed on lavapipe (software Vulkan)
+# Runner side of .github/workflows/visual-capture.yml: renders the v2 title
+# screen of an imported checkout windowed on lavapipe (software Vulkan)
 # under Xvfb, then writes manifest.jsonl. Not for the Mac: the host rules keep
 # windowed Godot off it, and tools/ci_capture.sh dispatches this instead.
 #
@@ -20,9 +20,8 @@ case "${HEIGHT:-720}" in
   *) fail "height must be 720, 1080 or 1440, not '$HEIGHT'" ;;
 esac
 height=${HEIGHT:-720}
-[[ $VIEWS =~ ^[a-z0-9_]+(,[a-z0-9_]+)*$ ]] || fail "views must be comma-separated bookmark names, not '$VIEWS'"
-user_args=(--bench-cloud-t="$CLOUD_T" --seed=7)
-[ -z "$STYLE_SET" ] || user_args+=(--style-set="$STYLE_SET")
+[ "$VIEWS" = title ] || fail "v2 supports the title view"
+[ -z "$STYLE_SET$CLOUD_T" ] || fail "v2 does not support style_set or cloud_t"
 
 # lavapipe is the only Vulkan driver on a hosted runner; pin it as package-smoke does.
 for icd in lvp_icd.x86_64.json lvp_icd.json; do
@@ -34,8 +33,7 @@ done
 [ -n "${VK_ICD_FILENAMES:-}" ] || fail "no lavapipe ICD in /usr/share/vulkan/icd.d"
 echo "VK_ICD_FILENAMES=$VK_ICD_FILENAMES"
 
-# One windowed Godot run of the game at the capture size. $1 is the log name,
-# the rest are the arguments after the game's own ones.
+# One windowed Godot run of the game at the capture size.
 render() {
   local log=$1; shift
   local status=0
@@ -52,7 +50,9 @@ render() {
 }
 
 date +%s.%N > "$out/.started"
-render godot.log -- --benchmark="$out/frames" --bench-only="$VIEWS" "${user_args[@]}"
+mkdir -p "$out/frames"
+EDD_SETTINGS_PATH="$out/settings.cfg" render godot.log \
+  --script "$here/capture_title.gd" -- "$out/frames"
 date +%s.%N > "$out/.finished"
 grep -m1 -E 'Vulkan [0-9.]+ - Forward\+ - Using Device' "$out/godot.log" || fail "godot.log names no Vulkan Forward+ device"
 
