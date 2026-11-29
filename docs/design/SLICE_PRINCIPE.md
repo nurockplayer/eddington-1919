@@ -2806,3 +2806,22 @@ What I looked at: the 1080 candidate night-bench and night-entry frames. Plate p
 
 ![night bench](slice_principe/accept/681-7ad8900/night-bench.jpg)
 ![night entry](slice_principe/accept/681-7ad8900/night-entry.jpg)
+
+## #681 · F7 darkroom accepted as an improvement at 0cc58990 (2026-11-29 18:10 JST)
+
+What I looked at: the 1080 candidate night-bench, night-entry and night-safelight frames. Peak luma: the plate 242, the ruby pane 173, everything else ≤152. Paired medians are +0.145 ms (bench) and −0.010 ms (totality). The day frames are byte-identical. The automated luma check now passes.
+
+- **Technical regression:** none seen.
+- **The change:** accepted.
+  - The uniform screen-tone is gone. Walls are ruled along their planes, the floor in perspective, and the bottles and bin around their axis.
+  - The bench has a warm lamp pool with open paper. The plate is brightest and the lamp second.
+  - The light table and Eddington are engraved.
+- **Readiness:** the darkroom scene is not yet accepted. Backlog for F7b:
+  1. The ruby pane is a soft blurred salmon gradient, a digital glow in an engraved world. It should be ruby glass with a hard frame edge and fine ruling, deeper red, with the glow carried by the bench pool and not by blur.
+  2. The wall ruling is one even horizontal pitch, and a moiré beat shows in the right-hand corner (bench and safelight views). Add a slight pitch or angle change per wall plane, and a density ramp away from the lamp.
+  3. The ceiling in night-entry is radial lines converging to a point. It reads as a sunburst. Rule it along the rafters instead.
+  4. Inherited: the "Eddington" name tag is a navy sans HUD label.
+
+![night bench](slice_principe/accept/681-0cc5899/night-bench.jpg)
+![night entry](slice_principe/accept/681-0cc5899/night-entry.jpg)
+![night safelight](slice_principe/accept/681-0cc5899/night-safelight.jpg)
