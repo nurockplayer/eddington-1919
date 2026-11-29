@@ -163,5 +163,6 @@ func _test_full_scene_boot_and_flow() -> void:
 	var grade := Judgment.grade(sim, "hopeful", "measured")
 	_check(grade.has("fit"), "Judgment grades player's telegraph wire")
 	darkroom.queue_free()
+	await root_scene._audio.stop_and_drain()
 	root_scene.queue_free()
 	await process_frame
