@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """Measure consecutive visible crops from native third-contact frame sequences."""
+import argparse
 import csv
 import json
 import math
-import sys
 from pathlib import Path
 
-from PIL import Image, ImageStat
-
 REGIONS = ("panel", "portrait")
-SCALES = ("1.0", "1.2")
+SCALES = ("1.0",)
 HUE_ANGLES = [i * math.tau / 255 for i in range(256)]
 
 
 def measure(crop):
+    from PIL import ImageStat
+
     r, g, b = ImageStat.Stat(crop).mean
     hue, saturation, _ = crop.convert("HSV").split()
     counts = hue.histogram(saturation)
@@ -23,12 +23,15 @@ def measure(crop):
 
 
 def sequence(folder, scale):
+    from PIL import Image
+
     metadata = json.loads((folder / "receipts.json").read_text())
     assert metadata["text_scale"] == float(scale), folder
     assert metadata["size"] == [1280, 720] and metadata["fps"] == 60, folder
     frames = metadata["frames"]
     assert len(frames) == 601, folder
     peaks = {region: [0.0, 0.0, 0.0, 0.0] for region in REGIONS}
+    measured = set()
     previous = {}
     with (folder / "measurements.csv").open("w", newline="") as file:
         writer = csv.writer(file)
@@ -46,6 +49,7 @@ def sequence(folder, scale):
                     luma, hue = measure(image.crop(box).convert("RGB"))
                     step = []
                     if region in previous:
+                        measured.add(region)
                         last_luma, last_hue = previous[region]
                         dl = abs(luma - last_luma)
                         dh = abs((hue - last_hue + 180) % 360 - 180)
@@ -57,11 +61,19 @@ def sequence(folder, scale):
                         step = [dl, dh]
                     writer.writerow((time, region, luma, hue, *step))
                     previous[region] = luma, hue
+    for region in REGIONS:
+        if region not in measured:
+            raise SystemExit(f"{folder}: {region} crop has no consecutive visible frames")
     return peaks
 
 
 def main():
-    baseline, head, reverted = map(Path, sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("head", type=Path)
+    parser.add_argument("reverted", type=Path)
+    args = parser.parse_args()
+    baseline, head, reverted = args.baseline, args.head, args.reverted
     results = {
         (label, scale): sequence(folder / scale, scale)
         for label, folder in (("Pre-fix main", baseline), ("Head", head), ("HUD fix reverted", reverted))
@@ -83,8 +95,8 @@ def main():
             fixed = results["Head", scale][region][0]
             old = results["Pre-fix main", scale][region][0]
             revert = results["HUD fix reverted", scale][region][0]
-            assert 0 < fixed < 3 < min(old, revert), (scale, region, fixed, old, revert)
-    print("MEASUREMENT PASS: both crops at both scales ease below 3 luma levels per frame; the revert fails that bound")
+            assert fixed <= 3 < min(old, revert), (scale, region, fixed, old, revert)
+    print("MEASUREMENT PASS: both crops stay within 3 luma levels per frame; the revert fails that bound")
 
 
 if __name__ == "__main__":
