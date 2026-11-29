@@ -423,6 +423,11 @@ func _run() -> void:
 	print("mic: 1 opened")
 	var ui = game.ui
 	ui.mic_btn.button_pressed = true
+	await process_frame
+	var mic_caption := ui.get("mic_caption") as Label
+	check(mic_caption != null and mic_caption.is_visible_in_tree()
+		and mic_caption.get_global_rect().end.y <= ui.mic_overlay.get_global_rect().position.y
+		and ui.mic_overlay.clip_contents, "micrometer caption sits outside the clipped ruler")
 	check(ui.micrometer_on and ui.mic_row.is_visible_in_tree() and ui.mic_note.is_visible_in_tree(),
 		"micrometer toggle shows the record row and the shared note")
 	check(ui.mic_note.text == "把十字線對準參考星，再按「記下讀數」。"

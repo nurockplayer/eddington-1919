@@ -126,7 +126,7 @@ void fragment() {
 		if (swatch == 5) {
 			float facing = abs(dot(normalize(NORMAL), VIEW));
 			float glint = 1.0 - step(0.055, abs(facing - 0.64));
-			lit = mix(lit, paper, glint);
+			lit = mix(lit, mix(stock_colour, paper, 0.24), glint);
 		}
 	}
 	EMISSION = shadow;

@@ -164,8 +164,12 @@ func _run() -> void:
 		["horizontal_tube/E1919_iron", World.Swatch.TELESCOPE],
 		["horizontal_tube/E1919_mirror", World.Swatch.PAPER],
 		["horizontal_tube/E1919_teak_dark", World.Swatch.TIMBER],
-		["horizontal_tube/E1919_brass", 5],
-		["coelostat/E1919_brass", 5],
+		["horizontal_tube/E1919_tube_lacquer", World.Swatch.TIMBER],
+		["horizontal_tube/E1919_ebonite", World.Swatch.TIMBER],
+		["horizontal_tube/E1919_brass", World.Swatch.BRASS],
+		["horizontal_tube/E1919_brass_patina", World.Swatch.BRASS],
+		["coelostat/E1919_brass", World.Swatch.BRASS],
+		["coelostat/E1919_brass_patina", World.Swatch.BRASS],
 		["coelostat/E1919_mirror", World.Swatch.PAPER],
 	]:
 		var print_material: ShaderMaterial = instrument_prints.get(spec[0])

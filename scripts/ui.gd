@@ -167,6 +167,7 @@ var mic_note: Label
 var viewer_steps: RichTextLabel
 var mic_overlay: Control
 var micrometer_on := false
+var mic_caption: Label
 ## Current crosshair setting for the selected plate, in plate pixels, radial.
 var micrometer_px := 0.0
 var _mic_first := NAN
@@ -861,6 +862,10 @@ func _build_viewer(root: Control) -> void:
 	viewer_mid = mid
 	mid.custom_minimum_size = Vector2(470, 0)
 	h.add_child(mid)
+	mic_caption = _label(L.t("夜裡的位置"), 13, Evidence.INK)
+	mic_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mic_caption.hide()
+	mid.add_child(mic_caption)
 	plate_stage = Control.new()
 	plate_stage.custom_minimum_size = Vector2(470, 460)
 	mid.add_child(plate_stage)
@@ -873,6 +878,7 @@ func _build_viewer(root: Control) -> void:
 	big_plate.gui_input.connect(_plate_gui_input)
 	mic_overlay = Control.new()
 	mic_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mic_overlay.clip_contents = true
 	mic_overlay.visible = false
 	plate_stage.add_child(mic_overlay)
 	mic_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1053,6 +1059,8 @@ func _layout_viewer() -> void:
 	viewer_mid.custom_minimum_size.x = 470.0 + extra
 	# Give the two reading choices, Record, and the note room below the plate.
 	var plate_height := (340.0 if not is_nan(_mic_second) else 460.0) + extra
+	if mic_caption.visible:
+		plate_height -= mic_caption.get_combined_minimum_size().y + viewer_mid.get_theme_constant("separation")
 	if plate_notes_btn.visible:
 		var available := get_viewport().get_visible_rect().size.y - viewer.get_theme_stylebox("panel").get_minimum_size().y
 		for control: Control in viewer_mid.get_children():
@@ -1254,6 +1262,7 @@ func _set_micrometer(on: bool) -> void:
 		if not _mic_had_loupe and loupe_btn.button_pressed:
 			_set_loupe(false)
 	mic_overlay.visible = micrometer_on
+	mic_caption.visible = micrometer_on
 	mic_row.visible = micrometer_on
 	mic_note.visible = micrometer_on
 	_sync_micrometer_controls()
@@ -1418,7 +1427,7 @@ func _draw_micrometer() -> void:
 	var ruler_zero := night + across * 24.0
 	const MAJOR_TICK_LENGTH := 16.0
 	mic_overlay.draw_line(ruler_zero - one_px * 14.0, ruler_zero + one_px * 70.0,
-		Color(ACCENT, 0.22), 1.0, true)
+		Color(Evidence.CREAM, 0.35), 1.0, true)
 	# Thin out graduations in screen space, including the window's canvas stretch.
 	for unit in range(-14, 71):
 		if unit % step != 0:
@@ -1427,7 +1436,7 @@ func _draw_micrometer() -> void:
 		var major := unit % label_step == 0
 		var half_length := MAJOR_TICK_LENGTH * 0.5 if major else 3.0
 		mic_overlay.draw_line(tick - across * half_length, tick + across * half_length,
-			Color(ACCENT, 0.35), 1.0, true)
+			Color(Evidence.CREAM, 0.60), 1.0, true)
 		if major:
 			_draw_micrometer_text(tick + across * 11.0 + Vector2(0, 6), str(unit), 18)
 	var comparing := not is_nan(_mic_second)
@@ -1444,13 +1453,11 @@ func _draw_micrometer() -> void:
 		mic_overlay.draw_line(first, first - across * MAJOR_TICK_LENGTH,
 			MIC_FIRST_COLOR, 3.5 if mic_first_btn.button_pressed else 2.0, true)
 		mic_overlay.draw_line(second, second - across * MAJOR_TICK_LENGTH,
-			ACCENT, 3.5 if mic_second_btn.button_pressed else 2.0, true)
+			Evidence.CREAM, 3.5 if mic_second_btn.button_pressed else 2.0, true)
 	else:
 		var index := cross + across * 14.0
 		mic_overlay.draw_polyline(PackedVector2Array([index - across * 3.0 - along * 3.0,
-			index, index - across * 3.0 + along * 3.0]), ACCENT, 1.5, true)
-	var label_pos := night - along * 34.0 + across * 12.0
-	_draw_micrometer_text(label_pos, L.t("夜裡的位置"), 13)
+			index, index - across * 3.0 + along * 3.0]), Evidence.CREAM, 1.5, true)
 
 
 func _draw_micrometer_text(origin: Vector2, text: String, points: int) -> void:

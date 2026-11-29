@@ -94,7 +94,7 @@ def build_tube():
     along_tube = (90, 0, 0)
     parts = [
         kit.cyl("tube_barrel", 0.225, 3.45, (0, -0.04, 1.35),
-                "teak_dark", rot=along_tube, verts=12),
+                "tube_lacquer", rot=along_tube, verts=12),
         kit.ring("dew_cap", 0.254, 0.226, 0.22, (0, 1.78, 1.35),
                  "iron", rot=along_tube),
         kit.ring("dew_cap_lip", 0.262, 0.224, 0.022, (0, 1.885, 1.35),
@@ -107,7 +107,7 @@ def build_tube():
     for y in (-1.60, -1.25, 1.25, 1.60):
         parts.extend([
             kit.cyl("barrel_band", 0.244, 0.07, (0, y, 1.35),
-                    "iron", rot=along_tube, verts=12, bevel=0.004),
+                    "brass_patina", rot=along_tube, verts=12, bevel=0.004),
             kit.cyl("band_edge", 0.248, 0.016, (0, y - 0.036, 1.35),
                     "brass", rot=along_tube, verts=12, bevel=0.002),
         ])

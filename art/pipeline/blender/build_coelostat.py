@@ -129,11 +129,11 @@ def main():
     normal = Vector((0, -0.5, math.sqrt(3) / 2))
     tilt = (30, 0, 0)
     moving = [
-        kit.cyl("cell_back", 0.227, 0.028, pivot - normal * 0.023, "iron",
+        kit.cyl("cell_back", 0.227, 0.028, pivot - normal * 0.023, "brass_patina",
                 rot=tilt, verts=24, bevel=0.004),
         kit.ring("mirror_cell", 0.237, 0.199, 0.060, pivot, "brass", rot=tilt),
         kit.ring("retaining_lip", 0.220, 0.199, 0.013, pivot + normal * 0.033,
-                 "iron", rot=tilt),
+                 "brass_patina", rot=tilt),
         kit.cyl("silvered_face", 0.201, 0.020, pivot + normal * 0.020, "mirror",
                 rot=tilt, verts=24, bevel=0.003),
     ]
