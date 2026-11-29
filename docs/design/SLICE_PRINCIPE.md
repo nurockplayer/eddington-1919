@@ -3046,3 +3046,25 @@ What I looked at: the 1080 candidate frames shelter-working and eddington-day. P
 
 ![shelter working](slice_principe/accept/696-939a044/shelter-working.jpg)
 ![eddington day](slice_principe/accept/696-939a044/eddington-day.jpg)
+
+## G1 survey: the journey, archive and ending screens, ranked (2026-11-30 00:05 JST)
+
+What I looked at: 176 frames (1080, en) from main 399ed6e1, as six 3×3 contact sheets, one per chapter: tribunal, Madeira, Sundy, Sobral, London, and menus with the telegraph and the dialogue log. Not looked at: each frame at native size. These verdicts are about direction, not readiness.
+
+About two-thirds of the game's screens are archive and journey cards, not 3D. The engraved plates (Funchal, Santo António, forest path, Burlington House, Cambridge Observatory) are the best images in the game. The cards around them were never brought into the book.
+
+| Rank | Row | What is wrong | Where |
+|---|---|---|---|
+| G1a | **Archive card typography and layout** | Every card body and button is Noto Sans on a flat tan panel. The book serif of #677, #678, #680 and #694 stops here. Most cards are a fixed tall panel with three lines at the top and empty paper below. The surround is a flat near-black void. | Madeira, Sundy, Sobral, London, homeward, tribunal records, "Two cables" (about 120 frames) |
+| G1b | **Flat vector diagrams in the cards** | Clip-art shapes sit beside engraved plates: the equipment-move trees and porters, the Roça Sundy schematic, the Sobral station strips, the "Cambridge · Remembered" desk and night strip, the Mailhat telescope, the corona diagram and the sites map. | Same chapters |
+| G1c | **Off-palette UI** | The dialogue log is a dark red panel with sans text and a pink Back bar. The telegram choices are dark brown sans bars. The objective tag sits over cards. | Misc sheet |
+| G1d | Plate views in the drive check and Sobral | Pale sky-blue squares in dark mounts. Minor. They could read as glass plates on paper. | Sundy, Sobral |
+
+Next: G1a and G1c (UI only, cheap) once disk allows worktrees. Then G1b (engrave the diagrams, image-gen on a small batch first).
+
+![Madeira](slice_principe/accept/g1-399ed6e/madeira.jpg)
+![Sundy](slice_principe/accept/g1-399ed6e/sundy.jpg)
+![Sobral](slice_principe/accept/g1-399ed6e/sobral.jpg)
+![London](slice_principe/accept/g1-399ed6e/london.jpg)
+![Menus, telegraph, log](slice_principe/accept/g1-399ed6e/misc.jpg)
+![Tribunal](slice_principe/accept/g1-399ed6e/tribunal.jpg)
