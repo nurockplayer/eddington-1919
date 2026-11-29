@@ -2747,3 +2747,17 @@ What I looked at: 1080 en shelter-working, eddington-day and shelter-c2-plus-5 (
 
 ![rebased: arms down](slice_principe/accept/674-d49334b/shelter-working.jpg)
 ![rebased: Eddington by day](slice_principe/accept/674-d49334b/eddington-day.jpg)
+
+## #678 · F8 evidence UI: accepted at e8f29d2b (2026-11-29 10:31 JST)
+
+What I looked at: 1080 en 1.0 candidate after-measuring, micrometer, Cambridge star field. Contrast: 25 checks, min 6.14:1, and text fit passing (both Codex's measures). Not looked at: 1.2, 720, ja, blink, before-selection, main frames.
+
+- **Technical regression:** none seen. The plate photographs stay dark and photographic (row 7).
+- **The change: accepted.** The table is a book plate: a cream ground, a ruled frame, small-caps serif headings, printed-label buttons, and a chart drawn as an engraved diagram on pale blue paper with plate rows, error bars and the three theory lines distinguished by dash style. The Cambridge star field is in the same book, and the tracing over the glass reads well. The photograph is the only dark thing on the screen.
+- **Minor, not held:** in the micrometer, the "Night positions" label overprints the −10 tick; the micrometer scale is orange, the one colour on the page; the left column is empty below the plate list.
+- **Readiness:** F8 met for both screens.
+
+![main](slice_principe/accept/678-e8f29d2/after-measuring-main.jpg)
+![after measuring](slice_principe/accept/678-e8f29d2/after-measuring.jpg)
+![micrometer](slice_principe/accept/678-e8f29d2/micrometer.jpg)
+![Cambridge star field](slice_principe/accept/678-e8f29d2/cambridge.jpg)
