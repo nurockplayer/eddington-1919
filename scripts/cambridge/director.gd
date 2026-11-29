@@ -524,6 +524,7 @@ func _interlude() -> void:
 	_sync_player()
 	await ui.fade_to(1.0).set_pause_mode(Tween.TWEEN_PAUSE_STOP).finished
 	_daylight = true
+	world.book_style.quad_material.set_shader_parameter("daylight", 1.0)
 	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).tween_property(rain, "volume_db", -30.0, 2.0)
 	world.lamp.light_energy = 0.0
 	world.floor_bounce.light_energy = 1.0
@@ -569,10 +570,11 @@ func _coda() -> void:
 	_stop_rain()
 	world.mentor.hide()
 	_daylight = false
+	world.book_style.quad_material.set_shader_parameter("daylight", 0.0)
 	world.lamp.light_energy = Room.LAMP_ENERGY
-	world.floor_bounce.light_energy = 0.65
+	world.floor_bounce.light_energy = Room.WINDOW_BOUNCE
 	world.floor_bounce.light_color = Color(0.55, 0.69, 0.86)
-	world.window_light.light_energy = 1.1
+	world.window_light.light_energy = Room.WINDOW_FILL
 	world.window_light.light_color = Color(0.48, 0.65, 0.82)
 	world.window_glass.albedo_color = Room.WINDOW_BLUE
 	world.environment.environment.ambient_light_energy = Room.NIGHT_AMBIENT

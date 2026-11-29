@@ -2,6 +2,8 @@ extends SceneTree
 ## Render the shipped chapters with survey-only player and camera placements.
 
 const SIZE := Vector2i(1920, 1080)
+const WIDE_SIZE := Vector2i(1280, 720)
+const PITCH_VIEWS := ["cambridge-ashby-wide", "departure-study-wide", "october-study-wide"]
 const Settings := preload("res://scripts/settings.gd")
 const Cast := preload("res://scripts/cambridge/cast.gd")
 const STUDY_WIDE := Vector3(3.65, 0, 2.37)
@@ -304,15 +306,23 @@ func section(title: String, description: String) -> void:
 
 
 func frame(name: String, state: String) -> void:
+	await save_frame(name, state, SIZE)
+	if name in PITCH_VIEWS:
+		root.size = WIDE_SIZE
+		await save_frame(name + "-720p", state, WIDE_SIZE)
+		root.size = SIZE
+
+
+func save_frame(name: String, state: String, size: Vector2i) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	assert(image.get_size() == SIZE, "Viewport size: %s" % image.get_size())
+	assert(image.get_size() == size, "Viewport size: %s" % image.get_size())
 	var file := name + ".png"
 	assert(image.save_png(output.path_join(file)) == OK, file)
 	var local_time := Time.get_datetime_string_from_system(false, true)
-	index.store_line("- [%s](%s) · %s · 1920×1080 · en · text 1.0 · reduced motion off · %s JST" %
-		[name, file, state, local_time])
+	index.store_line("- [%s](%s) · %s · %d×%d · en · text 1.0 · reduced motion off · %s JST" %
+		[name, file, state, size.x, size.y, local_time])
 	print("Saved " + file)
 	if first_frame:
 		print("CAPTURE first frame saved")
