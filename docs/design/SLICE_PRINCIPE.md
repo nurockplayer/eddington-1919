@@ -2845,3 +2845,36 @@ What I looked at: the candidate frames 1080 en settings and pause at 1.0, contro
 ![pause](slice_principe/accept/680-89dc6bb/1080-en-1.0-pause.jpg)
 ![controls 1.2](slice_principe/accept/680-89dc6bb/1080-en-1.2-controls.jpg)
 ![ja pause 720 1.2](slice_principe/accept/680-89dc6bb/720-ja-1.2-pause.jpg)
+
+## #685 · F9b Cambridge at night, first round at 1d7efc6c (2026-11-29 18:58 JST)
+
+What I looked at: the 1080 candidate frames cambridge ashby wide and conversation, departure study wide and corridor wide, against main 4548b2b8. Paired perf passes and the Príncipe hold is pixel-identical.
+
+- **Technical regression:**
+  - The cast shadows main had are lost (Ashby's shadow on the wall).
+  - The wall ruling went from continuous lines to broken dashes.
+- **The change:**
+  - Accepted: the night key, with the room dark and the lamp pool warm, and the corridor dressing (wainscot, gas bracket, print).
+  - Not accepted:
+    - The figures are flat unshaded cream with a few strokes, plaster mannequins that are brighter than the lamp.
+    - The walls are a knitted dash texture, and the near walls have radial lines.
+    - The window is a saturated navy fill.
+    - The departure rug is a flat red-brown slab.
+  - fu1 sent.
+- **Readiness:** not judged.
+
+![ashby wide](slice_principe/accept/685-1d7efc6/cambridge-ashby-wide.jpg)
+![ashby conversation](slice_principe/accept/685-1d7efc6/cambridge-ashby-conversation.jpg)
+![departure study](slice_principe/accept/685-1d7efc6/departure-study-wide.jpg)
+![corridor](slice_principe/accept/685-1d7efc6/cambridge-corridor-wide.jpg)
+
+## #674 · F2 poses restored after the rebase at e4c2036f (2026-11-29 19:05 JST)
+
+What I looked at: the 1080 candidate frames shelter-working and eddington-day, against the accepted d3105b16. The paired perf receipt (+0.753 ms working FAIL, +0.279 ms totality) is pure host noise: pair differences run from −4.5 to +4.9 ms, and the baseline p95 runs from 6.9 to 15.3 ms. fu3 remeasures it on a quiet host.
+
+- **Technical regression:** the rebase loss is fixed. Perf is undecided until a clean remeasure.
+- **The change:** accepted. Eddington's hand is on the new #673 plate holder, and Cottingham faces the drive with his hand on the crank. This matches d3105b16 on the new geometry.
+- **Readiness:** not judged. Inherited: the dark slide is a flat black slab, and the figures are still toned rather than engraved (F9b's figure work should come back to Príncipe).
+
+![shelter working](slice_principe/accept/674-e4c2036/shelter-working.jpg)
+![eddington day](slice_principe/accept/674-e4c2036/eddington-day.jpg)
