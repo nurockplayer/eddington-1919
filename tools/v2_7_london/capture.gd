@@ -15,7 +15,7 @@ func _run() -> void:
 	act.notes_requested.connect(game._open_notes)
 	act._sim = Sim.new(77)
 	act._bet = 1
-	var plate := act._sim.develop({"duration": 40.0, "clear": 28.0, "cloudy": 12.0, "sunlit": false}, 0)
+	var plate: Dictionary = act._sim.develop({"duration": 40.0, "clear": 28.0, "cloudy": 12.0, "sunlit": false}, 0)
 	plate.read = true
 	plate.included = true
 	plate.reading = act._sim.reading_for_value(1.42)
