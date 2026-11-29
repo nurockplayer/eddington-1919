@@ -79,3 +79,22 @@ There were three rounds:
 Images: `art_v2/v04-tray-32-developed.jpg`, `art_v2/v04-desk-34-reading.jpg`.
 
 Lesson: never zoom into a crop of an existing engraving to frame closer. Ask for a new plate at native resolution.
+
+## v05 — 2026-11-30 06:30 JST — 2.5D depth in motion (VIS-01), from the v2-motion clips (dd30d52d)
+
+Clips: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v2-motion/dd30d52db1c25f22bf7202671a4d0a1989249ace/index.md` (seven scenes, 1080p60). To judge depth I took absolute-difference images between two moments of the same clip, a few seconds apart while the pointer swept the scene. Bright edges mean that part of the image moved.
+
+| Scene | Motion | Verdict |
+|---|---|---|
+| Title | Nothing moves in 7 s: the difference image is empty. | **Static.** It reads as a still poster, not a 2.5D plate. |
+| Cambridge | Only the lamp, the lightbox top and the hotspot labels move while the pointer sweeps. The room, window and drawers are fixed. Rain animates. | Weak. Depth is barely felt. |
+| Voyage | Page turns only. | Expected for cards. |
+| Príncipe | The foreground foliage band moves clearly against the hut and the palms: real layered parallax. | **Good.** This is the target. |
+| London | The whole image drifts slightly, with the desk a little more than the window. | Mild, but present. |
+| Station, darkroom | Recorded on main before #716 and #715, so not judged here. | Re-record after merge. |
+
+**VIS-01 depth in motion fails for now.** Príncipe proves the technique works. The title and Cambridge need the same treatment.
+
+New backlog row **V2-8: depth layers for the title and Cambridge.** Split each engraving into 3–4 depth layers (foreground, mid, back, sky or window), add subtle pointer parallax like Príncipe's, and add slow idle life on the title: corona shimmer and drifting cloud.
+
+Images: `art_v2/v05-diff-principe.jpg`, `art_v2/v05-diff-cambridge.jpg`, `art_v2/v05-diff-title.jpg`.
