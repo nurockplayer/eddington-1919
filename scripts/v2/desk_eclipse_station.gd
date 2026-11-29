@@ -326,8 +326,11 @@ func _advance_totality(delta: float) -> void:
 	if previous < 272.0 and _t_game >= 272.0:
 		_say(StoryZH.E, "還有三十秒！手上這一匣別浪費。")
 	if _t_game >= 290.0:
-		_sky_material.set_shader_parameter("beads", smoothstep(290.0, 299.0, _t_game))
-		_sky_material.set_shader_parameter("diamond", smoothstep(290.0, 302.0, _t_game))
+		var seconds_to_contact := (EclipseSim.TOTALITY_S - _t_game) / speed
+		var bead_light := smoothstep(290.0, 298.0, _t_game)
+		_sky_material.set_shader_parameter("beads", bead_light * smoothstep(0.0, 0.85, seconds_to_contact))
+		var lead_in := 0.85 if Settings.reduced_motion else 0.45
+		_set_diamond(_diamond_at_contact() * (1.0 - smoothstep(0.0, lead_in, seconds_to_contact)))
 		if previous < 292.0 and _t_game >= 292.0:
 			_say(StoryZH.C, "十秒就到第三接觸！陽光回來前闔上快門！")
 		if previous < 298.5 and _t_game >= 298.5:
@@ -385,21 +388,28 @@ func _finish_observation() -> void:
 	_phase = Phase.FLASH
 	if _sim.is_exposing():
 		_close_shutter(true)
-	var peak := 0.16 if Settings.reduced_motion else 0.36
+	var peak := 0.0 if Settings.reduced_motion else 0.24 * (1.0 - _sim.cloud_over_sun(_t_game))
+	var diamond_peak := _diamond_at_contact() if Settings.reduced_motion else 1.0
 	var flare := create_tween().set_trans(Tween.TRANS_SINE)
 	flare.tween_property(_sunlight, "color:a", peak, 0.20)
+	flare.parallel().tween_method(_set_diamond, _diamond_at_contact(), diamond_peak, 0.20).set_ease(Tween.EASE_IN_OUT)
 	flare.tween_property(_sunlight, "color:a", 0.0, 1.0)
 	flare.parallel().tween_method(_set_eclipse, 1.0, 0.0, 1.0)
-	flare.parallel().tween_method(func(amount: float):
-		_sky_material.set_shader_parameter("beads", amount)
-		_sky_material.set_shader_parameter("diamond", amount)
-	, 1.0, 0.0, 1.0)
+	flare.parallel().tween_method(_set_diamond, diamond_peak, 0.0, 1.0).set_ease(Tween.EASE_IN_OUT)
 	flare.tween_callback(func():
 		_phase = Phase.IDLE
 		set_process(false)
 		_audio.set_mood("principe_prep")
 		totality_finished.emit(_sim)
 	)
+
+
+func _diamond_at_contact() -> float:
+	return 0.30 if Settings.reduced_motion else 0.18
+
+
+func _set_diamond(amount: float) -> void:
+	_sky_material.set_shader_parameter("diamond", amount)
 
 
 func _say(speaker: String, line: String) -> void:
