@@ -57,8 +57,6 @@ var clock_label: Label
 var objectives: RichTextLabel
 var pause_objectives: RichTextLabel
 var pause_scroll: ScrollContainer
-var _pause_rows: GridContainer
-var _pause_columns: Array[Array]
 var _pause_tasks: MarginContainer
 var _objectives_bb := ""
 var _portrait_source: Texture2D
@@ -244,6 +242,7 @@ func _ready() -> void:
 	_build_log(root)
 	for menu in [title_panel, ending_panel, pause_panel, help_panel, credits_panel, log_panel]:
 		_print_menu(menu)
+	_sync_music_row()
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2096,7 +2095,7 @@ func _build_ending(root: Control) -> void:
 func _build_credits(root: Control) -> void:
 	credits_panel = ColorRect.new()
 	credits_panel.name = "Credits"
-	(credits_panel as ColorRect).color = Color(0.03, 0.03, 0.04, 0.97)
+	credits_panel.theme = _book_theme()
 	credits_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	credits_panel.visible = false
 	credits_panel.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -2104,17 +2103,23 @@ func _build_credits(root: Control) -> void:
 	root.add_child(credits_panel)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 80
-	v.offset_right = -80
+	v.anchor_left = 0.17
+	v.anchor_right = 0.83
 	v.offset_top = 40
 	v.offset_bottom = -40
 	v.add_theme_constant_override("separation", 16)
 	credits_panel.add_child(v)
+	v.add_child(_book_rule())
 	var scroll := ScrollContainer.new()
 	credits_scroll = scroll
 	scroll.follow_focus = true
 	scroll.name = "Scroll"
 	scroll.focus_mode = Control.FOCUS_ALL
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.border_color = MenuPrint.INK
+	focus.set_border_width_all(2)
+	scroll.add_theme_stylebox_override("focus", focus)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
@@ -2127,6 +2132,7 @@ func _build_credits(root: Control) -> void:
 	back.focus_mode = Control.FOCUS_ALL
 	back.add_theme_stylebox_override("focus", back.get_theme_stylebox("hover"))
 	back.pressed.connect(_close_credits)
+	v.add_child(_book_rule())
 	v.add_child(back)
 	var hint := _label(L.t("↑↓ 或右搖桿：捲動"), 16, DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2184,11 +2190,40 @@ func _toggle_ending_history() -> void:
 	ending_history_toggle.text = L.t("收起歷史") if ending_history.visible else L.t("歷史上發生了什麼")
 
 
+func _book_theme() -> Theme:
+	var theme := Theme.new()
+	var serif := Fonts.paper_serif(font)
+	theme.default_font = serif
+	var caps := FontVariation.new()
+	caps.base_font = serif
+	caps.opentype_features = {"smcp": 1}
+	theme.set_type_variation("BookHeading", "Label")
+	theme.set_font("font", "BookHeading", caps)
+	for style in ["bold_font", "italics_font", "bold_italics_font"]:
+		var emphasis: SystemFont = serif.duplicate()
+		emphasis.font_weight = 700 if "bold" in style else 400
+		emphasis.font_italic = "italics" in style
+		theme.set_font(style, "RichTextLabel", emphasis)
+	var section := FontVariation.new()
+	section.base_font = theme.get_font("bold_font", "RichTextLabel")
+	section.opentype_features = {"smcp": 1}
+	theme.set_font("bold_font", "RichTextLabel", section)
+	return theme
+
+
+func _book_rule() -> HSeparator:
+	var ink := StyleBoxLine.new()
+	ink.color = MenuPrint.INK
+	ink.thickness = 1
+	var rule := HSeparator.new()
+	rule.add_theme_stylebox_override("separator", ink)
+	rule.add_theme_constant_override("separation", ink.thickness)
+	return rule
+
+
 func _build_pause(root: Control) -> void:
 	pause_panel = ColorRect.new()
-	if Fonts.SERIF_FACES.has(L.current()):
-		pause_panel.theme = Theme.new()
-		pause_panel.theme.default_font = Fonts.SERIF_FACES[L.current()]
+	pause_panel.theme = _book_theme()
 	(pause_panel as ColorRect).color = Color(0, 0, 0, 0.6)
 	pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_panel.visible = false
@@ -2200,8 +2235,8 @@ func _build_pause(root: Control) -> void:
 	slip.set_anchors_preset(Control.PRESET_FULL_RECT)
 	slip.anchor_left = 0.5
 	slip.anchor_right = 0.5
-	slip.offset_left = -360
-	slip.offset_right = 360
+	slip.offset_left = -520
+	slip.offset_right = 520
 	slip.anchor_top = 0.5
 	slip.anchor_bottom = 0.5
 	slip.offset_top = 0
@@ -2210,14 +2245,10 @@ func _build_pause(root: Control) -> void:
 	page.add_theme_constant_override("separation", 0)
 	slip.add_child(page)
 	_pause_heading = _label(L.t("暫停"), 36)
+	_pause_heading.theme_type_variation = "BookHeading"
 	_pause_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(_pause_heading)
-	var title_rule := HSeparator.new()
-	var ink := StyleBoxLine.new()
-	ink.color = preload("res://scripts/styles/engraving.gd").INK
-	ink.thickness = 1
-	title_rule.add_theme_stylebox_override("separator", ink)
-	title_rule.add_theme_constant_override("separation", ink.thickness)
+	var title_rule := _book_rule()
 	page.add_child(title_rule)
 	var scroll := ScrollContainer.new()
 	pause_scroll = scroll
@@ -2231,7 +2262,6 @@ func _build_pause(root: Control) -> void:
 	v.add_theme_constant_override("separation", 0)
 	scroll.add_child(v)
 	var rows := GridContainer.new()
-	_pause_rows = rows
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("h_separation", 12)
 	rows.add_theme_constant_override("v_separation", 0)
@@ -2258,11 +2288,14 @@ func _build_pause(root: Control) -> void:
 		row.add_theme_constant_override("separation", 12)
 		card.add_child(row)
 		var label := _label({"Master": L.t("主音量"), "Music": L.t("音樂"), "SFX": L.t("音效")}[bus], 20)
-		label.custom_minimum_size.x = 80
+		label.custom_minimum_size.x = 132
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(label)
 		var slider := HSlider.new()
 		slider.max_value = 1.0
 		slider.step = 0.05
+		slider.tick_count = 11
+		slider.ticks_on_borders = true
 		slider.value = Settings.volumes[bus]
 		slider.focus_mode = Control.FOCUS_ALL
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2369,11 +2402,17 @@ func _build_pause(root: Control) -> void:
 	rows.add_child(quit_button)
 	# Fill the two visual columns in reading order, keeping each group together.
 	var volume_cards := [first_slider.get_parent().get_parent(), music_row.get_parent(), last_slider.get_parent().get_parent()]
-	_pause_columns = [
-		[r, volume_cards[0], volume_cards[1], volume_cards[2], music_button, fullscreen_button, text_size_button, quality_button, look],
-		[invert, motion, hold_button, help, mic_step, mic_cross, restart_button, pause_title, quit_button],
-	]
-	_layout_pause_rows()
+	var left := [r, volume_cards[0], volume_cards[1], volume_cards[2], music_button, fullscreen_button, text_size_button, quality_button, look]
+	var right := [invert, motion, hold_button, help, mic_step, mic_cross, restart_button, pause_title, quit_button]
+	for button in [restart_button, pause_title, quit_button]:
+		var cell := MarginContainer.new()
+		rows.add_child(cell)
+		button.reparent(cell)
+		right[right.find(button)] = cell
+	rows.columns = 2
+	for i in left.size():
+		rows.move_child(left[i], i * 2)
+		rows.move_child(right[i], i * 2 + 1)
 	v.add_child(totality_pace_button)
 	v.add_child(language_button)
 	var focus_order := [r, first_slider, music_slider, last_slider, music_button, fullscreen_button, text_size_button, quality_button, look, totality_pace_button, language_button, invert, motion, hold_button, help, mic_step, mic_cross, restart_button, pause_title, quit_button]
@@ -2388,6 +2427,7 @@ func _build_pause(root: Control) -> void:
 	# Long confirmation labels wrap within their column.
 	for button in [r, music_button, fullscreen_button, text_size_button, quality_button, language_button, look, invert, mic_step, mic_cross, motion, hold_button, totality_pace_button, help, pause_title, restart_button, quit_button]:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = Settings.fs(46)
 	for button: Button in [music_button, fullscreen_button, text_size_button, quality_button, look, invert, mic_step, mic_cross, motion, hold_button, totality_pace_button]:
 		button.pressed.connect(_keep_setting_visible.bind(button))
@@ -2398,10 +2438,10 @@ func _build_pause(root: Control) -> void:
 	var tasks := VBoxContainer.new()
 	tasks.add_theme_constant_override("separation", 10)
 	_pause_tasks.add_child(tasks)
-	var rule := HSeparator.new()
-	rule.add_theme_stylebox_override("separator", ink)
-	tasks.add_child(rule)
-	tasks.add_child(_label(L.t("你的工作筆記"), 22))
+	tasks.add_child(_book_rule())
+	var tasks_heading := _label(L.t("你的工作筆記"), 22)
+	tasks_heading.theme_type_variation = "BookHeading"
+	tasks.add_child(tasks_heading)
 	pause_objectives = _rich(18)
 	pause_objectives.autowrap_mode = TextServer.AUTOWRAP_WORD
 	tasks.add_child(pause_objectives)
@@ -2412,19 +2452,6 @@ func _build_pause(root: Control) -> void:
 	_pause_heading.minimum_size_changed.connect(fit_slip)
 	root.resized.connect(fit_slip)
 	fit_slip.call_deferred()
-
-
-func _layout_pause_rows() -> void:
-	var left := _pause_columns[0]
-	var right := _pause_columns[1]
-	_pause_rows.columns = 1 if _settings_only else 2
-	var order := left + right
-	if not _settings_only:
-		for i in left.size():
-			order[i * 2] = left[i]
-			order[i * 2 + 1] = right[i]
-	for i in order.size():
-		_pause_rows.move_child(order[i], i)
 
 
 func _keep_setting_visible(button: Button) -> void:
@@ -2457,22 +2484,20 @@ func _toggle_fullscreen() -> void:
 	fullscreen_button.text = L.t("全螢幕：開") if Settings.fullscreen else L.t("全螢幕：關")
 
 
-# A muted bus makes its slider dead weight; dim it instead of leaving it live.
+# The disabled slider uses a lighter ink with full text opacity.
 func _sync_music_row() -> void:
 	if music_slider == null:
 		return
 	var on := ScorePlayer.music_enabled()
 	music_slider.editable = on
 	music_slider.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
-	var daylight := _overlay_paper == MenuPrint.PAPER
-	music_row.modulate.a = 1.0 if on or not daylight else 0.4
-	music_slider.modulate.a = 1.0 if on or daylight else 0.4
+	var label: Label = music_row.get_child(0)
+	label.add_theme_color_override("font_color", _overlay_ink if on else _overlay_ink.lerp(_overlay_paper, 0.22))
 
 
 func open_settings() -> void:
 	_pause_focus = get_viewport().gui_get_focus_owner()
 	_settings_only = true
-	_layout_pause_rows()
 	_pause_tasks.hide()
 	(pause_panel as ColorRect).color = preload("res://scripts/styles/engraving.gd").PAPER
 	_title_focus_modes.clear()
@@ -2502,7 +2527,6 @@ func close_settings() -> void:
 	restart_button.show()
 	quit_button.show()
 	_settings_only = false
-	_layout_pause_rows()
 	_pause_tasks.visible = not _objectives_bb.is_empty()
 	(pause_panel as ColorRect).color = Color.TRANSPARENT
 	var buttons := prologue_btn.get_parent().get_children()
@@ -2627,7 +2651,7 @@ func _close_credits() -> void:
 func _build_help(root: Control) -> void:
 	help_panel = ColorRect.new()
 	help_panel.name = "Help"
-	(help_panel as ColorRect).color = Color(0.03, 0.03, 0.04, 0.97)
+	help_panel.theme = _book_theme()
 	help_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	help_panel.visible = false
 	help_panel.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -2640,6 +2664,7 @@ func _build_help(root: Control) -> void:
 	v.add_theme_constant_override("separation", 14)
 	help_panel.add_child(v)
 	var heading := _label(L.t("操作說明"), 36)
+	heading.theme_type_variation = "BookHeading"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(heading)
 	help_content = _rich(18)
@@ -2880,6 +2905,8 @@ func set_overlay_paper(paper_color: Color, ink_color: Color) -> void:
 	_overlay_ink = ink_color
 	for overlay in [pause_panel, help_panel, log_panel]:
 		_print_menu(overlay, paper_color, ink_color)
+	if _settings_only:
+		(pause_panel as ColorRect).color = MenuPrint.PAPER
 	if help_panel.visible:
 		_fill_help_table()
 	_sync_music_row()
@@ -2952,7 +2979,7 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 			node.add_theme_color_override("font_disabled_color", _locked_pace_ink())
 		for state in ["font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 			node.add_theme_color_override(state, paper_color)
-		if title_panel.is_ancestor_of(node) or ending_panel.is_ancestor_of(node) or pause_panel.is_ancestor_of(node) or help_panel.is_ancestor_of(node) or log_panel.is_ancestor_of(node):
+		if title_panel.is_ancestor_of(node) or ending_panel.is_ancestor_of(node) or pause_panel.is_ancestor_of(node) or help_panel.is_ancestor_of(node) or credits_panel.is_ancestor_of(node) or log_panel.is_ancestor_of(node):
 			# Godot still draws the focus fill when it uses the hover text color.
 			node.add_theme_stylebox_override("hover", focus)
 			node.add_theme_color_override("font_hover_color", paper_color)
@@ -2966,6 +2993,10 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 		for state in (["slider", "grabber_area", "grabber_area_highlight"] if node is HSlider else ["scroll", "scroll_focus"]):
 			node.add_theme_stylebox_override(state, rule)
 		if node is HSlider:
+			rule.set_content_margin_all(2)
+			var tick := Image.create_empty(1, 10, false, Image.FORMAT_RGBA8)
+			tick.fill(ink_color)
+			node.add_theme_icon_override("tick", ImageTexture.create_from_image(tick))
 			var image := Image.create(8, 18, false, Image.FORMAT_RGBA8)
 			image.fill(ink_color)
 			var focused := Image.create(12, 22, false, Image.FORMAT_RGBA8)
@@ -2973,6 +3004,8 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 			focused.fill_rect(Rect2i(3, 3, 6, 16), paper_color)
 			node.add_theme_icon_override("grabber", ImageTexture.create_from_image(image))
 			node.add_theme_icon_override("grabber_highlight", ImageTexture.create_from_image(focused))
+			image = Image.create_empty(8, 18, false, Image.FORMAT_RGBA8)
+			image.fill(ink_color.lerp(paper_color, 0.22))
 			node.add_theme_icon_override("grabber_disabled", ImageTexture.create_from_image(image))
 		else:
 			rule.expand_margin_left = -4

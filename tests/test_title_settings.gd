@@ -64,6 +64,17 @@ func _run() -> void:
 	await settle()
 	check(ui.pause_panel.visible and not paused and pause_events == 0, "settings opens without pausing or emitting")
 	check(find_button(ui.pause_panel, "返回").is_visible_in_tree(), "return replaces continue")
+	var score := preload("res://scripts/audio/score_player.gd")
+	if not score.music_enabled():
+		ui.music_button.pressed.emit()
+	ui.music_button.pressed.emit()
+	var music_label: Label = ui.music_row.get_child(0)
+	var paper: Color = ui.music_row.get_parent().get_theme_stylebox("panel").bg_color
+	var ink := music_label.get_theme_color("font_color")
+	ink.a *= ui.music_row.modulate.a
+	var ratio := (paper.srgb_to_linear().get_luminance() + 0.05) / (paper.blend(ink).srgb_to_linear().get_luminance() + 0.05)
+	check(not ui.music_slider.editable and ratio >= 4.5, "muted Music label keeps 4.5:1 contrast on paper")
+	ui.music_button.pressed.emit()
 	for control in ui.pause_panel.find_children("*", "Control", true, false):
 		if control.is_visible_in_tree() and control.focus_mode == Control.FOCUS_ALL:
 			for action in ["ui_left", "ui_right", "ui_up", "ui_down"]:

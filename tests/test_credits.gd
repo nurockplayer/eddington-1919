@@ -77,7 +77,7 @@ func _run() -> void:
 	check(scroll != null, "credits have a scroll container")
 	var label := scroll.get_child(0) as RichTextLabel
 	check(label != null and label.text == text, "scroll panel displays all credits")
-	check(label.get_theme_font("normal_font") == ui.font, "credits inherit the theme font")
+	check(label.get_theme_font("normal_font") is SystemFont, "credits use the book serif")
 	check(label.get_parsed_text().contains(Engine.get_license_text()), "BBCode parsing preserves engine licence verbatim")
 	check(label.get_parsed_text().contains("audio sources") and not label.get_parsed_text().contains("docs/audio/SOURCES.md"), "notice links show labels without targets")
 	check(label.get_parsed_text().contains("・ Godot Engine"), "notice list and emphasis render as text")
