@@ -464,13 +464,14 @@ func _paths() -> void:
 		yard.append(Vector2(p.x, p.z))
 	var ground_print := SurfaceTool.new()
 	ground_print.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var weeds := SurfaceTool.new()
-	weeds.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var paths := Geometry2D.merge_polygons(track, spur)[0]
 	for polygon in Geometry2D.merge_polygons(paths, yard):
-		_print_worn_ground(ground_print, weeds, polygon)
+		_print_worn_ground(ground_print, polygon)
 	ground_print.set_material(dirt_mat)
 	var mesh := ground_print.commit()
+	var weeds := SurfaceTool.new()
+	weeds.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_print_ground_tufts(weeds, paths)
 	weeds.generate_normals()
 	weeds.set_material(mat(P("foliage_deep")))
 	weeds.commit(mesh)
@@ -488,7 +489,7 @@ func _paths() -> void:
 		(puddle as MeshInstance3D).material_override = mat(Color(0.12, 0.14, 0.18), 0.05, 0.3)
 
 
-static func _print_worn_ground(ground: SurfaceTool, weeds: SurfaceTool, polygon: PackedVector2Array) -> void:
+static func _print_worn_ground(ground: SurfaceTool, polygon: PackedVector2Array) -> void:
 	if Geometry2D.is_polygon_clockwise(polygon):
 		polygon.reverse()
 	var outline := PackedVector2Array()
@@ -523,20 +524,58 @@ static func _print_worn_ground(ground: SurfaceTool, weeds: SurfaceTool, polygon:
 		_worn_vertex(ground, outline[i], 0.0)
 		_worn_vertex(ground, inner[j], 1.0)
 		_worn_vertex(ground, inner[i], 1.0)
-		# Low blades sit in clumps where less-trampled earth meets the clearing.
-		var edge := outline[j] - outline[i]
-		var tangent := edge.normalized()
-		for clump in floori(edge.length() / 0.72):
-			var f := fposmod(i * 0.618 + clump * 0.371, 1.0)
-			var p := outline[i] + tangent * ((clump + 0.2 + f * 0.5) * 0.72)
-			p = p.lerp(p + Vector2(-tangent.y, tangent.x) * 0.24, f)
-			for blade in 3:
-				var axis := Vector3(tangent.x, 0, tangent.y).rotated(Vector3.UP, blade * 1.65)
-				var foot := Vector3(p.x, 0.017, p.y) + axis * (blade - 1) * 0.035
-				var tip := foot + Vector3.UP * (0.09 + f * 0.12) + axis * 0.046
-				for vertex in [foot - axis * 0.017, tip, foot + axis * 0.017,
-						foot + axis * 0.017, tip, foot - axis * 0.017]:
-					weeds.add_vertex(vertex)
+
+
+static func _print_ground_tufts(weeds: SurfaceTool, paths: PackedVector2Array) -> void:
+	# Patches sit against the posts, outside the canvas and around the crate stacks.
+	var patches: Array[Vector3] = [
+		Vector3(-2.48, 0, -0.65), Vector3(2.48, 0, -0.72),
+		Vector3(-2.52, 0, -6.87), Vector3(2.57, 0, -7.12),
+		Vector3(-3.19, 0, -2.55), Vector3(-3.28, 0, -4.63),
+		Vector3(3.18, 0, -3.25), Vector3(3.62, 0, -4.97),
+		Vector3(-3.51, 0, -0.9), Vector3(6.08, 0, 4.52),
+		# Along the field fence and into the first cacao row.
+		Vector3(-2.3, 0, -14.42), Vector3(-0.15, 0, -15.1), Vector3(1.77, 0, -15.62),
+		Vector3(4.23, 0, -16.35), Vector3(6.15, 0, -17.42), Vector3(9.1, 0, -18.64),
+		Vector3(11.6, 0, -20.55), Vector3(14.35, 0, -21.78), Vector3(17.3, 0, -23.06),
+	]
+	for side in [-1.0, 1.0]:
+		for x in [2.75, 4.45, 6.15, 7.85]:
+			patches.append(_sundy_point(side * x, 0, 9.85))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 675
+	for patch_index in patches.size():
+		var patch := patches[patch_index]
+		for clump in rng.randi_range(2, 4):
+			var base := patch + Vector3(rng.randf_range(-0.19, 0.19), 0.017, rng.randf_range(-0.22, 0.22))
+			# The posts protect their immediate footing even inside the clearing.
+			if patch_index >= 4 and Geometry2D.is_point_in_polygon(Vector2(base.x, base.z), paths):
+				continue
+			var axis := Vector3(0.707, 0, -0.707).rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
+			var across := axis.cross(Vector3.UP)
+			var scale := rng.randf_range(0.7, 1.25)
+			var half_length := axis * 0.11 * scale
+			var half_width := across * 0.018 * scale
+			for vertex in [base - half_length, base - half_width, base + half_length,
+					base - half_length, base + half_length, base + half_width]:
+				weeds.add_vertex(vertex)
+			var count := rng.randi_range(3, 7)
+			for blade in count:
+				var splay := 2.0 * blade / (count - 1) - 1.0
+				var root := base + axis * splay * 0.026 * scale + across * rng.randf_range(-0.025, 0.025)
+				var height := rng.randf_range(0.16, 0.25) * scale * (1.0 - absf(splay) * 0.35)
+				var bend := axis * splay * 0.115 * scale + across * rng.randf_range(-0.055, 0.055)
+				var knee := root + Vector3.UP * height * 0.62 + bend * 0.36
+				var tip := root + Vector3.UP * height + bend
+				var foot_width := axis * rng.randf_range(0.012, 0.022) * scale
+				var knee_width := foot_width * 0.58
+				var triangles := [root - foot_width, knee - knee_width, root + foot_width,
+					root + foot_width, knee - knee_width, knee + knee_width,
+					knee - knee_width, tip, knee + knee_width]
+				for i in range(0, triangles.size(), 3):
+					for vertex in [triangles[i], triangles[i + 1], triangles[i + 2],
+							triangles[i + 2], triangles[i + 1], triangles[i]]:
+						weeds.add_vertex(vertex)
 
 
 static func _worn_vertex(surface: SurfaceTool, point: Vector2, coverage: float) -> void:
