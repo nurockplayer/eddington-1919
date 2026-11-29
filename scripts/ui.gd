@@ -2492,7 +2492,7 @@ func _sync_music_row() -> void:
 	music_slider.editable = on
 	music_slider.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
 	var label: Label = music_row.get_child(0)
-	label.add_theme_color_override("font_color", _overlay_ink if on else _overlay_ink.lerp(_overlay_paper, 0.22))
+	label.add_theme_color_override("font_color", _overlay_ink if on else _overlay_ink.lerp(_overlay_paper, 0.1))
 
 
 func open_settings() -> void:

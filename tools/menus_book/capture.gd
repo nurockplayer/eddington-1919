@@ -103,6 +103,8 @@ func menu_frame(id: String, panel: Control) -> void:
 	var focus := root.gui_get_focus_owner()
 	assert(focus != null and panel.is_ancestor_of(focus), "focus belongs to " + id)
 	var items := []
+	var fit_clipped: Array[String] = []
+	var fit_checked := 0
 	var viewport := root.get_visible_rect()
 	for node: Control in panel.find_children("*", "Control", true, false):
 		if not node.is_visible_in_tree():
@@ -114,10 +116,21 @@ func menu_frame(id: String, panel: Control) -> void:
 			if parent.clip_contents:
 				clip = clip.intersection(parent.get_global_rect())
 			parent = parent.get_parent_control()
-		if build == "candidate" and id.ends_with("-settings") and (node is Button or node is HSlider):
-			assert(clip.grow(1).encloses(bounds), "%s clips %s" % [id, node])
+		if id.ends_with("-settings") and (node is Button or node is HSlider):
+			fit_checked += 1
+			if not clip.grow(1).encloses(bounds):
+				fit_clipped.append(node.text if node is Button else str(node.get_path()))
 		if not (node is Label or node is RichTextLabel or node is Button) or node.text.is_empty():
 			continue
+		if node is RichTextLabel and bounds.end.y > clip.end.y:
+			# A partially visible line can expose only the antialiasing at its edge.
+			var bottom := bounds.position.y
+			for line in node.get_line_count():
+				var line_end: float = bounds.position.y + node.get_line_offset(line) + node.get_line_height(line)
+				if line_end > clip.end.y:
+					break
+				bottom = line_end
+			bounds.end.y = bottom
 		bounds = bounds.intersection(clip)
 		if not bounds.has_area():
 			continue
@@ -141,4 +154,5 @@ func menu_frame(id: String, panel: Control) -> void:
 		reset.call()
 	records.append({"frame": id, "items": items, "locale": L.current(), "text_scale": Settings.text_scale,
 		"reduced_motion": Settings.reduced_motion, "size": [image.get_width(), image.get_height()],
+		"fit_checked": fit_checked, "fit_clipped": fit_clipped,
 		"time": Time.get_datetime_string_from_system() + " JST"})
