@@ -115,3 +115,12 @@ Image: `art_v2/v06-station-25-exposing.jpg`.
 Images: `art_v2/v07-voyage-01.jpg`, `art_v2/v07-london-38.jpg`.
 
 Backlog now: V2-6 (measurement desk and telegram, waiting on the split and on #715) and V2-8 (depth layers, running). V2-7b (Kit seen in the study) waits for V2-8, since both touch Cambridge.
+
+## v08 — 2026-11-30 08:11 JST — V2-8 depth in motion accepted (#721 at 3d2032f6); London paper follow-up dropped
+
+- **#721:** round 1 (fd97bffe) used one continuous mesh, which gave about 2 px of travel and no idle life, and it left Cambridge uncaptured. fu1 cut the scenes into real layers, filled the revealed edges with the neighbouring engraving, gave the nearest layer about 20 px of travel at 1080, and added corona shimmer and drifting haze on the title. Cambridge hotspots move with their objects. Reduced motion is static. **The title and Cambridge are accepted for depth in motion.**
+- **London fu2 (b4860e3):** dropped and never PR'd. The ledger rules ran through the card text, so the change made the cards worse. The paper look for the London cards stays a minor item.
+
+Image: `art_v2/v08-title-pointer-diff.jpg` (bright = moved: the foreground moves, the sky stays).
+
+Lesson: for parallax, ask for a measured travel per layer and judge it by a frame diff. A mesh deform can technically "move" while showing no depth.
