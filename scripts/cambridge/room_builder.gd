@@ -3,7 +3,9 @@ extends RefCounted
 ## All dimensions and staging are invented for the prologue; see M1 spec.
 
 const WorldBuilder := preload("res://scripts/world_builder.gd")
-const Look := preload("res://scripts/look.gd")
+const Style := preload("res://scripts/style.gd")
+const Engraving := preload("res://scripts/styles/engraving.gd")
+const Fonts := preload("res://scripts/fonts.gd")
 const Figures := preload("res://scripts/cambridge/figures.gd")
 const Cast := preload("res://scripts/cambridge/cast.gd")
 const DepartureProps := preload("res://scripts/cambridge/departure_props.gd")
@@ -79,6 +81,23 @@ static func swing_pendulum(pendulum: Node3D, t: float) -> void:
 	pendulum.rotation.x = deg_to_rad(PENDULUM_SWING) * sin(PI * t)
 
 
+static func apply_book(root: Node3D, world: Dictionary, ui: Node) -> void:
+	var style := Style.from_args({})
+	world.book_style = style
+	var pages := Engraving.PAGES.duplicate()
+	pages.merge({"study_print": true, "tot_paper": Color("8cabc7"),
+		"night_paper": Color("42372e")}, true)
+	style.add_quad(root, Engraving.SHADER, pages)
+	style.impl.hud_paper.setup(ui, Engraving.PAGES)
+	style.dress_dialogue(ui)
+	ui.dialogue_portrait.prints_override[Cast.KIT] = "res://assets/portraits/kit_neutral.jpg"
+	style.impl.hud_paper.light(0.0, 0.0, style.params)
+	for label: Label3D in root.find_children("*", "Label3D", true, false):
+		if label.has_meta("cambridge_name_tag"):
+			label.font = Fonts.paper_serif(ui.font)
+			style.print_label(label)
+
+
 static func _window_glass_material(departure: bool) -> StandardMaterial3D:
 	# Glazing has a broad, faint room reflection, never the timber weathering.
 	var reflection := Gradient.new()
@@ -131,6 +150,7 @@ static func _window_rain() -> MultiMeshInstance3D:
 	var rain_mat := ShaderMaterial.new()
 	rain_mat.shader = preload("res://shaders/window_rain.gdshader")
 	rain_mat.set_shader_parameter("run", RAIN_RUN)
+	rain_mat.set_shader_parameter("tint", Color(0.12, 0.20, 0.29, 0.74))
 	rain_streaks.material_override = rain_mat
 	rain_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The shader moves the streaks down to RAIN_RUN below their rest points.
@@ -412,11 +432,11 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 		plate_label.position = Vector3(1.43, 1.02, -0.02)
 		root.add_child(plate_label)
 
-	# Green-shaded oil lamp, the warm key and light pool.
+	# Shaded oil lamp, the warm key and light pool.
 	var lamp_shift := Vector3.ZERO if departure else Vector3(-2.45, 0, 0.1)
 	w.cyl(0.07, 0.18, Vector3(0.25, 0.92, -0.19) + lamp_shift, brass, null, false)
 	w.cyl(0.025, 0.25, Vector3(0.25, 1.12, -0.19) + lamp_shift, iron, null, false)
-	var shade := w.cyl(0.28, 0.16, Vector3(0.25, 1.31, -0.19) + lamp_shift, Color(0.15, 0.34, 0.19), null, false, Vector3.ZERO, 0.15)
+	var shade := w.cyl(0.28, 0.16, Vector3(0.25, 1.31, -0.19) + lamp_shift, Color(0.24, 0.22, 0.17), null, false, Vector3.ZERO, 0.15)
 	var lamp := OmniLight3D.new()
 	lamp.name = "GreenShadeLamp"
 	lamp.position = Vector3(0.25, 1.14, -0.19) + lamp_shift
@@ -431,7 +451,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 		lamp.light_size = 0.10
 		lamp.light_energy = 1.5
 		lamp.light_specular = 0.15
-		# The green glass shade transmits the key instead of acting as an opaque
+		# The glass shade transmits the key instead of acting as an opaque
 		# lid. The source stays under it, so its top cannot outshine the paper.
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(lamp)
@@ -489,10 +509,10 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	w.box(Vector3(0.18, 1.45, 1.35), Vector3(4.32, 0.73, 1.35), dark_wood)
 	w.box(Vector3(0.20, 0.13, 1.55), Vector3(4.22, 1.5, 1.35), wood, null, false)
 	w.box(Vector3(0.10, 0.72, 0.92), Vector3(4.14, 0.68, 1.35), iron, null, false)
-	var embers := w.box(Vector3(0.035, 0.19, 0.65), Vector3(4.07, 0.3, 1.35), Color(0.44, 0.15, 0.05), null, false)
-	var ember_mat := w.mat(Color(0.44, 0.15, 0.05)).duplicate() as StandardMaterial3D
+	var embers := w.box(Vector3(0.035, 0.19, 0.65), Vector3(4.07, 0.3, 1.35), Color(0.37, 0.29, 0.20), null, false)
+	var ember_mat := w.mat(Color(0.37, 0.29, 0.20)).duplicate() as StandardMaterial3D
 	ember_mat.emission_enabled = true
-	ember_mat.emission = Color(0.68, 0.19, 0.045)
+	ember_mat.emission = Color(0.53, 0.43, 0.30)
 	ember_mat.emission_energy_multiplier = EMBER_GLOW
 	(embers as MeshInstance3D).material_override = ember_mat
 	for z in [1.12, 1.35, 1.58]:
@@ -500,7 +520,7 @@ static func build(root: Node3D, departure := false) -> Dictionary:
 	var fire_light := OmniLight3D.new()
 	fire_light.name = "CoalFireBounce"
 	fire_light.position = Vector3(3.92, 0.48, 1.35)
-	fire_light.light_color = Color(1.0, 0.57, 0.29)
+	fire_light.light_color = Color(1.0, 0.85, 0.64)
 	fire_light.light_energy = 1.0
 	fire_light.omni_range = 5.2
 	fire_light.omni_attenuation = 1.3
@@ -683,16 +703,8 @@ static func _environment(root: Node3D) -> WorldEnvironment:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.68, 0.71, 0.76)
 	env.ambient_light_energy = 0.62
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
-	env.ssao_enabled = true
-	env.ssao_radius = 1.1
-	env.ssao_intensity = 1.25
-	env.ssao_power = 1.2
-	env.ssao_detail = 0.6
-	Look.apply_grade(env)
-	# Preserve the plate grade, with less contrast crush in this unlit interior.
-	env.adjustment_contrast = 1.035
+	# The room plate maps the linear light to ink and paper.
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var node := WorldEnvironment.new()
 	node.name = "CambridgeRoomEnvironment"
 	node.environment = env

@@ -95,7 +95,6 @@ func _ready() -> void:
 	ui.title_pressed.connect(func(): Story.reset(); get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	ui.dialogue_done.connect(_dialogue_done)
 	ui.dialogue_entry.connect(_frame_speaker)
-	ui.cambridge_portraits = true
 	# Cambridge dialogue stays below the standing figures, including at 720p.
 	ui.dialog_panel.offset_top = -214
 	ui.dialog_panel.offset_bottom = -18
@@ -142,6 +141,7 @@ func _ready() -> void:
 	plan_board.blocked.connect(func(card): plan_board.hide(); _say(C17.plan_blocked(card), "board_reaction"))
 	plan_board.finished.connect(_finish_plan)
 	box_sketch.finished.connect(_box_finished)
+	Room.apply_book(self, world, ui)
 	Settings.apply_quality(get_tree())
 	_build_audio()
 	ui.fade.color.a = 1.0

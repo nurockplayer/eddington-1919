@@ -96,6 +96,7 @@ func _ready() -> void:
 	add_child(_speaker_fill)
 	_set_prompt_meta("letter", L.t("讀 Dyson 的信"))
 	_set_prompt_meta("orrery", L.t("看太陽系儀"))
+	Room.apply_book(self, world, ui)
 	Settings.apply_quality(get_tree())
 	_build_audio()
 	ui.fade.color.a = 1.0

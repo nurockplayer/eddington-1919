@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refit the Príncipe heads after build_person.py, using the unmodified exports."""
+"""Refit the engraved heads after build_person.py, using the unmodified exports."""
 import argparse
 import collections
 import json
@@ -8,6 +8,15 @@ from pathlib import Path
 import struct
 
 ROOT = Path(__file__).resolve().parents[2]
+# Lower rim, upper rim, patch centre and front in each export's bind pose.
+FACES = {
+    'eddington': (1.54, 1.75, 1.67, .151),
+    'cottingham': (1.54 - .056, 1.72 - .056, 1.594, .145),
+    'eddington_cambridge': (1.54, 1.75, 1.67, .151),
+    'ashby': (1.50, 1.71, 1.63, .148),
+    'ashby_standing': (1.50, 1.71, 1.63, .148),
+    'kit': (1.44, 1.65, 1.57, .138),
+}
 
 
 def smooth(name, source):
@@ -50,11 +59,7 @@ def smooth(name, source):
 
     # Take out the folded front completely. Capping individual holes leaves
     # doubled lip and eyelid surfaces that show through under grazing light.
-    observer = name == 'eddington'
-    offset = 0 if observer else .056
-    centre = 1.67 if observer else 1.594
-    front = .151 if observer else .145
-    top = 1.75 if observer else 1.72
+    bottom, top, centre, front = FACES[name]
     representatives = {}
     welded = [representatives.setdefault(v, i) for i, v in enumerate(positions)]
     edges = collections.Counter()
@@ -63,7 +68,7 @@ def smooth(name, source):
     for i in range(0, len(source_indices), 3):
         a, b, c = source_indices[i:i + 3]
         x, y, z = (sum(positions[j][axis] for j in (a, b, c)) / 3 for axis in range(3))
-        if not (abs(x) < .065 and 1.54 - offset < y < top - offset and z > .10):
+        if not (abs(x) < .065 and bottom < y < top and z > .10):
             indices.extend((a, b, c))
             continue
         for u, v in ((a, b), (b, c), (c, a)):
@@ -122,7 +127,7 @@ def smooth(name, source):
         prim['attributes'][key] = append([values[i] for i in used], accessor['type'], accessor['componentType'])
     prim['indices'] = append([(remap[i],) for i in indices], 'SCALAR', 5125)
 
-    if observer:
+    if name == 'eddington':
         hat = next(n for n in doc['nodes'] if n.get('name') == 'eddington_hat')
         # Put the attachment origin at the brim so leveling the hat keeps its seat.
         hat['translation'][1] -= .043
@@ -158,6 +163,7 @@ def smooth(name, source):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=ROOT / 'assets/models')
+    parser.add_argument('people', nargs='*', default=['eddington', 'cottingham'])
     args = parser.parse_args()
-    for person in ['eddington', 'cottingham']:
+    for person in args.people:
         smooth(person, args.source)
