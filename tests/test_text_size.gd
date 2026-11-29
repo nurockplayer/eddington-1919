@@ -115,7 +115,7 @@ func _run() -> void:
 	check(ui.clock_label.get_theme_font_size("font_size") == 29, "HUD clock scales from 24 to 29 px")
 	check(ui.log_text.get_theme_font_size("normal_font_size") == 25, "history inherits scaled theme")
 	check(ui.viewer_note.get_theme_font_size("normal_font_size") == 18, "viewer note scales")
-	check(ui.ending_title.get_theme_font_size("font_size") == 53
+	check(ui.ending_title.get_theme_font_size("font_size") == 46
 		and ui.ending_text.get_theme_font_size("normal_font_size") == 23
 		and ui.ending_telegram.get_theme_font_size("normal_font_size") == 23
 		and ui.ending_plate_caption.get_theme_font_size("font_size") == 20, "ending scales")

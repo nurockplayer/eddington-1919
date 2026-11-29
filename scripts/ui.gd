@@ -84,13 +84,12 @@ var cambridge_portraits := false
 var fade: ColorRect
 var caption: Label
 var title_panel: Control
-var title_controls: Label
+var title_note: Label
+var control_hints: String
 var prologue_btn: Button
 ## Only built when a chapter checkpoint exists, so the row keeps its usual buttons.
 var continue_btn: Button
 var start_btn: Button
-var title_note: Label
-var _title_row: HFlowContainer
 var log_panel: PanelContainer
 var log_text: RichTextLabel
 var log_scroll: ScrollContainer
@@ -101,7 +100,6 @@ var _log_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var ending_replay: Button
 var ending_replay_hint: Label
 var ending_scroll: ScrollContainer
-var ending_center: CenterContainer
 var credits_scroll: ScrollContainer
 var _menu_scroll_remainder := 0.0
 var ending_panel: Control
@@ -110,7 +108,6 @@ var ending_text: RichTextLabel
 var ending_objects: BoxContainer
 var ending_slip: PanelContainer
 var ending_telegram: RichTextLabel
-var ending_plate_content: BoxContainer
 var ending_plate_card: PanelContainer
 var ending_plate: TextureRect
 var ending_plate_caption: Label
@@ -1815,77 +1812,74 @@ func _build_title(root: Control) -> void:
 	title_panel = ColorRect.new()
 	title_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(title_panel)
-	var page := CenterContainer.new()
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_panel.add_child(page)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(1252, 0)
-	v.add_theme_constant_override("separation", 6)
-	page.add_child(v)
-	var frontispiece := HBoxContainer.new()
-	frontispiece.add_theme_constant_override("separation", 32)
-	v.add_child(frontispiece)
+	v.anchor_left = 0.05
+	v.anchor_right = 0.95
+	v.anchor_bottom = 1.0
+	v.offset_top = 22
+	v.offset_bottom = -50
+	v.add_theme_constant_override("separation", 8)
+	title_panel.add_child(v)
 	var heading := VBoxContainer.new()
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	frontispiece.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	heading.add_theme_constant_override("separation", 3)
+	v.add_child(heading)
 	var serif := Fonts.paper_serif(font)
-	var t := _label(L.t("雲層之後"), 56, PAPER)
-	t.add_theme_font_override("font", serif)
+	var small_caps := FontVariation.new()
+	small_caps.base_font = serif
+	small_caps.opentype_features = {"smcp": 1}
+	var t := _label(L.t("雲層之後"), 64)
+	t.add_theme_font_override("font", small_caps)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ink := StyleBoxLine.new()
+	ink.color = MenuPrint.INK
+	ink.thickness = 1
+	for i in 2:
+		var rule := HSeparator.new()
+		rule.add_theme_stylebox_override("separator", ink)
+		heading.add_child(rule)
 	heading.add_child(t)
-	var st := _label(L.t("劍橋，1917 → 普林西比，1919"), 24, ACCENT)
-	st.add_theme_font_override("font", serif)
-	heading.add_child(st)
+	heading.move_child(t, 1)
+	var imprint := _label("%s · %s" % [L.t("劍橋，1917 → 普林西比，1919"), L.t("1919 年 5 月 29 日")], 20)
+	imprint.add_theme_font_override("font", serif)
+	imprint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(imprint)
+	var frontispiece := AspectRatioContainer.new()
+	frontispiece.ratio = 2.5
+	frontispiece.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(frontispiece)
 	var mount := MarginContainer.new()
-	mount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for side in ["left", "top", "right", "bottom"]:
-		mount.add_theme_constant_override("margin_" + side, 10)
-	# At 720p the rule is two pixels and the paper inset is six pixels.
+		mount.add_theme_constant_override("margin_" + side, 8)
 	mount.draw.connect(func():
 		var frame := Rect2(Vector2.ZERO, mount.size)
 		mount.draw_rect(frame, MenuPrint.INK)
-		mount.draw_rect(frame.grow(-2.5), MenuPrint.PAPER))
+		mount.draw_rect(frame.grow(-2), MenuPrint.PAPER))
 	frontispiece.add_child(mount)
-	# Totality frame from the #589 clear capture, cropped above the gameplay HUD.
+	# The game's #589 clear-totality render, cropped above the gameplay HUD.
 	var plate := TextureRect.new()
 	plate.texture = preload("res://assets/textures/principe/title-totality.png")
 	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	plate.custom_minimum_size = Vector2(800, 320)
 	mount.add_child(plate)
-	var gutter := Control.new()
-	gutter.custom_minimum_size.y = 32
-	v.add_child(gutter)
-	var body := _rich(19)
-	body.text = L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").replace("[center]", "").replace("[/center]", "")
-	v.add_child(body)
-	var disclaimer := _rich(15)
-	disclaimer.text = "[color=#8f8676]" + L.t(Credits.DISCLAIMER) + "[/color]"
-	v.add_child(disclaimer)
-	title_controls = _label("", 18, DIM)
-	title_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(title_controls)
+	var epigraph := _label(L.t("[center]1917 年，劍橋的雨夜。記錄同一片星空的兩張圖，對不上。\n有人會說，對不上的東西就是假的。\n兩年後，在赤道的雲層底下，你只有 302 秒——去量星光經過太陽時，有沒有彎。[/center]\n").trim_prefix("[center]").trim_suffix("[/center]\n"), 20)
+	var disclaimer := _label(L.t(Credits.DISCLAIMER), 15)
+	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15)
+	for copy in [epigraph, disclaimer, title_note]:
+		copy.add_theme_font_override("font", serif)
+		copy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(copy)
 	# Steam Deck starts on the pad, so the first hints must already name its buttons.
 	Prompts.joypad = not Input.get_connected_joypads().is_empty()
 	_refresh_hints()
-	title_note = _label(L.t("第一次玩請從序章開始；只玩尾章會略過劍橋的調查、出發前的準備與結尾的後續。"), 15, Color("8f8676"))
-	title_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_note.custom_minimum_size.x = 920
-	v.add_child(title_note)
 	# A flow row, not a box: the buttons move to a second row when a longer
 	# language cannot fit them across, and stay on one row in zh-TW.
 	var hb := HFlowContainer.new()
 	hb.alignment = FlowContainer.ALIGNMENT_CENTER
-	# A flow reads h_separation/v_separation, not the box's separation: 20 on both
-	# axes keeps the single row exactly where the box had it.
 	hb.add_theme_constant_override("h_separation", 20)
-	hb.add_theme_constant_override("v_separation", 20)
-	var menu := CenterContainer.new()
-	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(menu)
-	menu.add_child(hb)
-	_title_row = hb
+	hb.add_theme_constant_override("v_separation", 8)
+	v.add_child(hb)
 	var chapter := Checkpoint.peek()
 	if chapter != "":
 		continue_btn = _button(L.t(Checkpoint.label(chapter)))
@@ -1908,17 +1902,16 @@ func _build_title(root: Control) -> void:
 	var q := _button(L.t("　離開　"))
 	q.pressed.connect(func(): quit_pressed.emit())
 	hb.add_child(q)
-	_fit_title_row()
-	get_viewport().size_changed.connect(_fit_title_row)
 	var previous: Control
 	for b: Control in hb.get_children():
-		b.minimum_size_changed.connect(_fit_title_row)
+		b.add_theme_font_override("font", serif)
 		# Follow reading order even when the title row wraps.
 		if previous:
 			previous.focus_neighbor_right = previous.get_path_to(b)
 			b.focus_neighbor_left = b.get_path_to(previous)
 		previous = b
 	var version := _label("v" + str(ProjectSettings.get_setting("application/config/version")), 15, Color("8f8676"))
+	version.add_theme_font_override("font", serif)
 	version.name = "Version"
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	title_panel.add_child(version)
@@ -1928,82 +1921,32 @@ func _build_title(root: Control) -> void:
 	(continue_btn if continue_btn != null else prologue_btn).grab_focus()
 
 
-## As wide as the buttons on one line, up to the room this row has on screen: one
-## row whenever they fit, as the box it replaced did; the flow wraps only when a
-## language cannot fit.
-func _fit_title_row() -> void:
-	if _title_row == null:
-		return
-	var one_line := 0.0
-	var shown := 0
-	for b: Control in _title_row.get_children():
-		if not b.visible:
-			continue
-		one_line += b.get_combined_minimum_size().x
-		shown += 1
-	one_line += 20.0 * maxi(shown - 1, 0)
-	# Keep the existing wrap threshold while centering the whole page.
-	var screen := get_viewport().get_visible_rect().size.x
-	var room := screen - (screen * 0.5 - 460.0) - 8.0
-	_title_row.custom_minimum_size.x = maxf(920.0, minf(ceilf(one_line), room))
-
-
 func hide_title() -> void:
 	title_panel.visible = false
 
 
 func _build_ending(root: Control) -> void:
 	ending_panel = ColorRect.new()
-	(ending_panel as ColorRect).color = Color("0d0b09")
-	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color("0d0b09"), Color("17120d")])
-	var background := TextureRect.new()
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2(0, 0)
-	texture.fill_to = Vector2(0, 1)
-	background.texture = texture
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ending_panel.add_child(background)
 	ending_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ending_panel.visible = false
+	ending_panel.theme = Theme.new()
+	ending_panel.theme.default_font = Fonts.paper_serif(font)
 	root.add_child(ending_panel)
-	var scroll := ScrollContainer.new()
-	scroll.follow_focus = false
-	ending_scroll = scroll
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 100
-	scroll.offset_right = -100
-	scroll.offset_top = 24
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.offset_bottom = -110
-	ending_panel.add_child(scroll)
-	ending_center = CenterContainer.new()
-	ending_center.name = "EndingContentCenter"
-	ending_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ending_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(ending_center)
-	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 12)
-	ending_center.add_child(v)
-	ending_title = _label("", 44, PAPER)
-	ending_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(ending_title)
-	ending_objects = BoxContainer.new()
-	ending_objects.add_theme_constant_override("separation", 24)
-	ending_objects.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(ending_objects)
+	ending_objects = HBoxContainer.new()
+	ending_objects.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ending_objects.offset_left = 60
+	ending_objects.offset_right = -60
+	ending_objects.offset_top = 32
+	ending_objects.offset_bottom = -110
+	ending_objects.add_theme_constant_override("separation", 44)
+	ending_panel.add_child(ending_objects)
 	ending_plate_card = PanelContainer.new()
 	ending_plate_card.name = "EndingPlateCard"
-	ending_plate_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ending_plate_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ending_plate_card.add_theme_stylebox_override("panel", _panel_style(Color("211b15"), Color("493c2c")))
+	ending_plate_card.add_theme_stylebox_override("panel", _panel_style(MenuPrint.PAPER, MenuPrint.INK))
 	ending_objects.add_child(ending_plate_card)
-	ending_plate_content = BoxContainer.new()
-	ending_plate_content.vertical = true
-	ending_plate_content.add_theme_constant_override("separation", 8)
+	var ending_plate_content := VBoxContainer.new()
+	ending_plate_content.add_theme_constant_override("separation", 12)
 	ending_plate_card.add_child(ending_plate_content)
 	ending_plate = TextureRect.new()
 	ending_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2011,11 +1954,23 @@ func _build_ending(root: Control) -> void:
 	ending_plate_content.add_child(ending_plate)
 	ending_plate_caption = _label("", 17)
 	ending_plate_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ending_plate_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ending_plate_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ending_plate_content.add_child(ending_plate_caption)
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = false
+	ending_scroll = scroll
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ending_objects.add_child(scroll)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 16)
+	scroll.add_child(v)
+	ending_title = _label("", 38)
+	ending_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(ending_title)
 	ending_slip = PanelContainer.new()
 	ending_slip.name = "EndingTelegramSlip"
-	ending_slip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ending_slip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var paper := _panel_style(Color("e9e1cf"), Color("b9ad93"))
 	paper.set_border_width_all(1)
@@ -2025,12 +1980,11 @@ func _build_ending(root: Control) -> void:
 	paper.content_margin_top = 22
 	paper.content_margin_bottom = 22
 	ending_slip.add_theme_stylebox_override("panel", paper)
-	ending_objects.add_child(ending_slip)
+	v.add_child(ending_slip)
 	ending_telegram = _rich(19)
 	ending_telegram.add_theme_color_override("default_color", Color("2b2620"))
 	ending_slip.add_child(ending_telegram)
-	scroll.resized.connect(_layout_ending_objects)
-	ending_telegram.theme_changed.connect(_layout_ending_objects)
+	get_viewport().size_changed.connect(_layout_ending_objects)
 	ending_text = _rich(19)
 	ending_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(ending_text)
@@ -2074,7 +2028,8 @@ func _build_ending(root: Control) -> void:
 		var hint_height := replay_hint.get_combined_minimum_size().y
 		replay_hint.offset_bottom = hb.offset_top - 4
 		replay_hint.offset_top = replay_hint.offset_bottom - hint_height
-		scroll.offset_bottom = replay_hint.offset_top - 4
+		ending_objects.offset_bottom = replay_hint.offset_top - 16
+		_layout_ending_objects()
 	hb.minimum_size_changed.connect(place_row)
 	replay_hint.minimum_size_changed.connect(place_row)
 	hb.resized.connect(place_row)
@@ -2164,11 +2119,10 @@ func _open_credits() -> void:
 
 
 func _layout_ending_objects() -> void:
-	var narrow := ending_scroll.size.x < 1100
-	ending_objects.vertical = narrow
-	ending_slip.custom_minimum_size.x = minf(620 * Settings.text_scale, ending_scroll.size.x)
-	ending_plate_content.vertical = not narrow
-	var side := 96.0 if narrow else 260.0
+	var view := get_viewport().get_visible_rect().size
+	var available_width := view.x + ending_objects.offset_right - ending_objects.offset_left
+	var available_height := view.y + ending_objects.offset_bottom - ending_objects.offset_top
+	var side := maxf(0.0, minf(available_width * 0.46, available_height - 96.0))
 	ending_plate.custom_minimum_size = Vector2(side, side)
 
 
@@ -2176,7 +2130,8 @@ func show_ending(title: String, bb: String, history_bb := "", review_bb := "", t
 	ending_title.text = title
 	ending_text.text = bb
 	ending_telegram.text = telegram_bb
-	ending_objects.visible = not telegram_bb.is_empty()
+	ending_slip.visible = not telegram_bb.is_empty()
+	ending_plate_card.visible = plate != null
 	ending_plate.texture = plate
 	ending_plate_caption.text = plate_caption
 	_layout_ending_objects()
@@ -2676,7 +2631,7 @@ func _build_help(root: Control) -> void:
 
 
 func _help_text() -> String:
-	var text: String = title_controls.text
+	var text := control_hints
 	# The opener line is already part of the live control text unless a future layout drops it.
 	if not text.contains(Prompts.key("shutter")):
 		text += L.t("\n全食時：空白鍵（或 RB／X）喊開始與停。")
@@ -2687,7 +2642,7 @@ func _fill_help_table() -> void:
 	for child in help_table.get_children():
 		child.free()
 	var text_ink := INK if _overlay_paper == MenuPrint.PAPER else _overlay_ink
-	var entries := title_controls.text.replace("\n", " · ").split(" · ")
+	var entries := control_hints.replace("\n", " · ").split(" · ")
 	var pad := ["", "", "", L.t("A 鍵"), "Back", L.t("RB／X 鍵"), "Start"]
 	var keyboard := ["", "", "", "E", "Tab", L.t("空白鍵"), "Esc"]
 	for i in entries.size():
@@ -2751,8 +2706,7 @@ func _refresh_totality_hint() -> void:
 
 
 func _refresh_hints() -> void:
-	if title_controls:
-		title_controls.text = L.t("WASD／左搖桿 移動 · 滑鼠／方向鍵／右搖桿 觀看 · Shift／L3 跑\n%s 互動 · %s 紀錄 · %s 開始與停 · %s 暫停") % [Prompts.key("interact"), Prompts.key("toggle_log"), Prompts.key("shutter"), Prompts.key("pause")]
+	control_hints = L.t("WASD／左搖桿 移動 · 滑鼠／方向鍵／右搖桿 觀看 · Shift／L3 跑\n%s 互動 · %s 紀錄 · %s 開始與停 · %s 暫停") % [Prompts.key("interact"), Prompts.key("toggle_log"), Prompts.key("shutter"), Prompts.key("pause")]
 	if help_panel and help_panel.visible:
 		help_content.text = _help_text()
 		_fill_help_table()
@@ -2913,7 +2867,7 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 		return # The translated rows are built when help opens.
 	if node is ColorRect:
 		node.color = Color.TRANSPARENT if node == pause_panel else paper_color
-	if node is FadeStars or (node is TextureRect and node.get_parent() == ending_panel):
+	if node is FadeStars:
 		node.hide()
 	if node is Label:
 		node.add_theme_color_override("font_color", ink_color)
@@ -2957,8 +2911,9 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 		if pause_panel.is_ancestor_of(node):
 			paper.set_border_width_all(0)
 			paper.border_width_bottom = 1
-		elif title_panel.is_ancestor_of(node):
-			paper.set_border_width_all(2)
+		elif title_panel.is_ancestor_of(node) or ending_panel.is_ancestor_of(node):
+			paper.set_border_width_all(0)
+			paper.border_width_bottom = 1
 		var focus: StyleBoxFlat = paper.duplicate()
 		focus.bg_color = ink_color
 		# A heavier rule as well as reversed ink makes focus readable without colour.
@@ -2973,7 +2928,7 @@ func _print_menu(node: Node, paper_color := MenuPrint.PAPER, ink_color := MenuPr
 			node.add_theme_color_override("font_disabled_color", _locked_pace_ink())
 		for state in ["font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 			node.add_theme_color_override(state, paper_color)
-		if title_panel.is_ancestor_of(node) or pause_panel.is_ancestor_of(node) or help_panel.is_ancestor_of(node) or log_panel.is_ancestor_of(node):
+		if title_panel.is_ancestor_of(node) or ending_panel.is_ancestor_of(node) or pause_panel.is_ancestor_of(node) or help_panel.is_ancestor_of(node) or log_panel.is_ancestor_of(node):
 			# Godot still draws the focus fill when it uses the hover text color.
 			node.add_theme_stylebox_override("hover", focus)
 			node.add_theme_color_override("font_hover_color", paper_color)

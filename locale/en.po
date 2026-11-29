@@ -5670,3 +5670,6 @@ msgstr "Cambridge Observatory"
 
 msgid "桑迪莊園・1919 年 4 月 28 日"
 msgstr "Roça Sundy · 28 April 1919"
+
+msgid "普林西比 · 1919 年 5 月 29 日"
+msgstr "Príncipe · 29 May 1919"
