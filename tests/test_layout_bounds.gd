@@ -360,7 +360,7 @@ func _run() -> void:
 			check(backing.bg_color.a > 0.0, "backing drawn while toast has text")
 			ui.show_toast("", 0.0)
 			await settle()
-			check(is_zero_approx(backing.bg_color.a), "backing hidden when toast text is empty")
+			check(not ui.toast.is_visible_in_tree(), "toast and its backing are hidden when toast text is empty")
 			ui.show_toast(C17.viewer_feedback("label_mirrored"), 6.0)
 			await settle()
 			overlay.close()
