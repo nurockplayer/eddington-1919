@@ -2878,3 +2878,15 @@ What I looked at: the 1080 candidate frames shelter-working and eddington-day, a
 
 ![shelter working](slice_principe/accept/674-e4c2036/shelter-working.jpg)
 ![eddington day](slice_principe/accept/674-e4c2036/eddington-day.jpg)
+
+## #685 · F9b round 2 at 188b0387: zebra stripes, not engraving (2026-11-29 19:50 JST)
+
+What I looked at: the 1080 candidate frames ashby wide, ashby conversation, departure study and corridor.
+
+- **Technical regression:** yes, a severe one. The line pitch and width blew up 5–10×. Every surface and both figures are bold 50/50 stripes about 15–30 px wide (op-art or prison-suit), and the figures have target rings. This is worse than main and worse than round 1.
+- **The change:** accepted, and kept: the cast shadows are back, and the window is grey-blue paper with long rain. fu2 runs at high effort. It names the reference look (#681 0cc58990: thin lines on open paper, pitch about 4–7 px), and the worker must measure ink coverage and pitch in crops before it reports.
+- **Readiness:** not judged.
+
+![ashby wide](slice_principe/accept/685-188b038/cambridge-ashby-wide.jpg)
+![ashby conversation](slice_principe/accept/685-188b038/cambridge-ashby-conversation.jpg)
+![corridor](slice_principe/accept/685-188b038/cambridge-corridor-wide.jpg)
