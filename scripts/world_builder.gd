@@ -1791,7 +1791,7 @@ func _person(id: String, body: Node3D) -> bool:
 	return true
 
 
-## UV2 carries a ruling coordinate cut into the bind mesh, so the cuts bend with
+## UV2 carries ruling coordinates cut into the bind mesh, so the cuts bend with
 ## the sleeves and trousers when the skeleton moves. Keep the imported LODs.
 func _figure_cloth_mesh(source: ArrayMesh, wool: bool, suit: bool) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -1807,7 +1807,9 @@ func _figure_cloth_mesh(source: ArrayMesh, wool: bool, suit: bool) -> ArrayMesh:
 			var leg := p.y - 0.98 + 0.32 * p.z + 0.55 * p.x
 			var top := lerpf(chest, sleeve, smoothstep(0.16, 0.32, absf(p.x))) if suit else chest
 			var knee_to_waist := smoothstep(1.02, 1.16, p.y) if wool else float(surface == 0)
-			phase[i] = Vector2(lerpf(leg, top, knee_to_waist) if suit else top, 0.0)
+			var ruling := lerpf(leg, top, knee_to_waist) if suit else top
+			var crossing := lerpf(-0.65 * p.x, 0.72 * p.y, knee_to_waist) if suit else 0.72 * p.y
+			phase[i] = Vector2(ruling, ruling + crossing)
 		arrays[Mesh.ARRAY_TEX_UV2] = phase
 		var lods := {}
 		var packed := RenderingServer.mesh_get_surface(source.get_rid(), surface)
