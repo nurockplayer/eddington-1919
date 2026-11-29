@@ -153,46 +153,29 @@ dark centre and bright bead, then removes it.
 
 ## Fonts
 
-The Traditional Chinese UI uses the existing system-font preference order
-(PingFang TC first) with bundled Noto Sans TC, JP and KR fallbacks; English,
-Japanese and Korean use the bundled faces only, so layout gates see the same
-glyphs on every OS. All three faces are licensed under the SIL Open Font
-License 1.1 (`assets/fonts/OFL.txt`).
+The v2 export presets package all nine fonts under `assets/fonts/`. The Sans
+faces are upstream regional releases. The Serif CJK Game faces were generated
+by FontTools from the linked regional OTFs. The LXGW WenKai TC faces and Noto
+Serif TC variable face match the linked Google Fonts blobs.
 
-- Official release: [Noto Sans CJK 2.004](https://github.com/notofonts/noto-cjk/releases/tag/Sans2.004).
-- Font download: https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/TC/NotoSansTC-Regular.otf
-- Bundled path: `assets/fonts/NotoSansTC-Regular.otf`; upstream version 2.004,
-  unchanged official static TC regional subset, 5,683,368 bytes (below 10 MB).
-- Font SHA-256: `5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537`.
-- Font download (Japanese): https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf
-- Bundled path: `assets/fonts/NotoSansJP-Regular.otf`; upstream version 2.004,
-  unchanged official static JP regional subset, 4,533,028 bytes.
-- Font SHA-256: `dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073`.
-- Font download (Korean): https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf
-- Bundled path: `assets/fonts/NotoSansKR-Regular.otf`; upstream version 2.004,
-  unchanged official static KR regional subset, 4,644,748 bytes.
-- Font SHA-256: `69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68`.
-- Licence download: https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/LICENSE
-- Licence SHA-256: `6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2`.
+| File | Source | Author | Licence class | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `assets/fonts/LXGWWenKaiTC-Bold.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/lxgwwenkaitc/LXGWWenKaiTC-Bold.ttf) | LXGW WenKai Project Authors | SIL OFL 1.1 | `5c9feadfd928f3ae3860e7d001ad3d0d0c55b0157fff08cd4d51b51aca677f23` |
+| `assets/fonts/LXGWWenKaiTC-Regular.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf) | LXGW WenKai Project Authors | SIL OFL 1.1 | `4fcc5aec11cbbf737b0cfab7b63796f7f280087a7a656b2f13342cd5e5318d95` |
+| `assets/fonts/NotoSansJP-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073` |
+| `assets/fonts/NotoSansKR-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68` |
+| `assets/fonts/NotoSansTC-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/TC/NotoSansTC-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537` |
+| `assets/fonts/NotoSerifJP-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Japanese/NotoSerifCJKjp-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `c980290e348e9ffe0abf4dc2b4f597cf270d8399f11dd631cb16abfd33b57eed` |
+| `assets/fonts/NotoSerifKR-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Korean/NotoSerifCJKkr-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `1aa74979a89f1136760545e84215e7960b9c3fba050e66836d74395663d8d051` |
+| `assets/fonts/NotoSerifTC-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/TraditionalChinese/NotoSerifCJKtc-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `353e2e48a863ad2dbc935646ed685f4c62097c35ac395217dddfd7a831a1936f` |
+| `assets/fonts/NotoSerifTC-Variable.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf) | Adobe and Google | SIL OFL 1.1 | `0077e18f57c6908f4a000969880940bdb0dad057c0e8d98b49dc364c3d1b09c6` |
 
-The Sans assets use the upstream regional subsets. `tests/test_fonts.gd` checks the bundled
-FontFiles directly for every non-ASCII character in `scripts/**/*.gd`, so new
-text outside their combined coverage fails even on machines with Chinese system
-fonts; `tests/test_i18n.gd` checks that each locale's font can draw 한, の and 繁
-through its fallbacks.
+The release includes the [Noto CJK licence](../assets/fonts/OFL.txt),
+[LXGW WenKai TC licence](../assets/fonts/LXGWWenKaiTC-OFL.txt), and
+[Noto Serif TC Variable licence](../assets/fonts/NotoSerifTC-Variable-OFL.txt).
 
-The engraved HUD, dialogue and pause panel use game subsets of [Noto Serif
-CJK Regular 2.003](https://github.com/notofonts/noto-cjk/releases/tag/Serif2.003).
-The subsets retain the locale's original glyph forms, using FontTools 4.68.0
-with characters from the locale's PO source and translations, printable ASCII,
-and GDScript string literals. Traditional Chinese uses `locale/messages.pot`
-as its source catalogue. The three faces add 3,931,248 bytes.
+## Audio
 
-- `assets/fonts/NotoSerifJP-Game.otf`, 1,397,352 bytes. [Japanese source OTF](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Japanese/NotoSerifCJKjp-Regular.otf).
-- `assets/fonts/NotoSerifKR-Game.otf`, 1,412,404 bytes. [Korean source OTF](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Korean/NotoSerifCJKkr-Regular.otf).
-- `assets/fonts/NotoSerifTC-Game.otf`, 1,121,492 bytes. [Traditional Chinese source OTF](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/TraditionalChinese/NotoSerifCJKtc-Regular.otf).
-- SIL Open Font License 1.1, bundled at `assets/fonts/OFL.txt`. [Upstream licence](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/LICENSE).
-
-## Score (M4)
-
-The in-engine score (`scripts/audio/score.gd`) is procedural. Three cues are rendered from CC0 sample libraries, and one historical recording is used; see [audio sources](audio/SOURCES.md) for details. The score is a fictional dramatic composition, not a reconstruction of music performed by the historical expedition.
+The v2 audio director plays four rendered cues, three field recordings and
+one historical recording alongside synthesised score cues and foley. See
+[audio sources](audio/SOURCES.md) for the file and generator records.
