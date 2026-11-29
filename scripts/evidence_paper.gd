@@ -26,7 +26,7 @@ static func rule(control: Control, ink: Color) -> void:
 	control.draw_rect(Rect2(Vector2.ZERO, control.size).grow(-4.0), ink, false, 1.0)
 
 
-static func theme_for(serif: SystemFont) -> Theme:
+static func theme_for(serif: SystemFont, measuring_desk := false) -> Theme:
 	var theme := Theme.new()
 	theme.default_font = serif
 	for font_name in ["bold_font", "italics_font", "bold_italics_font"]:
@@ -40,16 +40,17 @@ static func theme_for(serif: SystemFont) -> Theme:
 	theme.set_type_variation("EvidenceHeading", "Label")
 	theme.set_font("font", "EvidenceHeading", caps)
 
-	var normal := frame(CREAM, BLUE_INK, 8)
+	var ink := INK if measuring_desk else BLUE_INK
+	var normal := frame(CREAM, ink, 8)
 	normal.content_margin_left = 10
 	normal.content_margin_right = 10
 	var hover: StyleBoxFlat = normal.duplicate()
-	hover.bg_color = BLUE
+	hover.bg_color = ink if measuring_desk else BLUE
 	var pressed: StyleBoxFlat = normal.duplicate()
-	pressed.bg_color = BLUE_INK
+	pressed.bg_color = ink
 	var disabled: StyleBoxFlat = normal.duplicate()
 	disabled.border_color = MUTED
-	var focus := frame(CREAM, BLUE_INK, 0)
+	var focus := frame(CREAM, ink, 0)
 	focus.draw_center = false
 	focus.set_border_width_all(2)
 	focus.set_expand_margin_all(2)
@@ -58,22 +59,25 @@ static func theme_for(serif: SystemFont) -> Theme:
 	theme.set_stylebox("pressed", "Button", pressed)
 	theme.set_stylebox("hover_pressed", "Button", pressed)
 	theme.set_stylebox("disabled", "Button", disabled)
-	theme.set_stylebox("focus", "Button", focus)
+	theme.set_stylebox("focus", "Button", pressed if measuring_desk else focus)
 	for type in ["Button", "CheckBox"]:
 		for state in ["font_color", "font_hover_color", "font_focus_color"]:
-			theme.set_color(state, type, BLUE_INK)
+			theme.set_color(state, type, ink)
 		theme.set_color("font_disabled_color", type, MUTED)
+	if measuring_desk:
+		for state in ["font_hover_color", "font_focus_color"]:
+			theme.set_color(state, "Button", CREAM)
 	for state in ["font_pressed_color", "font_hover_pressed_color"]:
 		theme.set_color(state, "Button", CREAM)
-		theme.set_color(state, "CheckBox", BLUE_INK)
+		theme.set_color(state, "CheckBox", ink)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
 	theme.set_stylebox("focus", "CheckBox", focus)
 	for state in ["checked", "unchecked", "checked_disabled", "unchecked_disabled"]:
 		theme.set_icon(state, "CheckBox", _check_mark(state.begins_with("checked"),
-			MUTED if state.ends_with("disabled") else BLUE_INK))
+			MUTED if state.ends_with("disabled") else ink))
 
-	theme.set_stylebox("panel", "TooltipPanel", frame(CREAM, BLUE_INK, 8))
+	theme.set_stylebox("panel", "TooltipPanel", frame(CREAM, ink, 8))
 	theme.set_color("font_color", "TooltipLabel", INK)
 	return theme
 

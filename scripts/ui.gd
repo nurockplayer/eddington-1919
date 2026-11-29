@@ -816,9 +816,9 @@ func set_clock(text: String) -> void:
 
 func _build_viewer(root: Control) -> void:
 	viewer = PanelContainer.new()
-	viewer.theme = Evidence.theme_for(Fonts.paper_serif(font))
-	var viewer_style := Evidence.frame(Evidence.CREAM, Evidence.BLUE_INK, 16)
-	viewer.draw.connect(Evidence.rule.bind(viewer, Evidence.BLUE_INK))
+	viewer.theme = Evidence.theme_for(Fonts.paper_serif(font), true)
+	var viewer_style := Evidence.frame(Evidence.CREAM, Evidence.INK, 16)
+	viewer.draw.connect(Evidence.rule.bind(viewer, Evidence.INK))
 	# Two of the sixteen bottom margin pixels go back to the content: the left
 	# column needs 870 px of the 900 at text scale 1.2 with the longest language,
 	# and the columns are laid out from the top, so nothing else moves.
@@ -834,7 +834,7 @@ func _build_viewer(root: Control) -> void:
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(458, 0)
 	h.add_child(left)
-	var plate_heading := _label(L.t("已沖洗的底片"), 24, Evidence.BLUE_INK)
+	var plate_heading := _label(L.t("已沖洗的底片"), 24, Evidence.INK)
 	plate_heading.theme_type_variation = "EvidenceHeading"
 	left.add_child(plate_heading)
 	left.add_child(_label(L.t("點選檢視；勾選要量測的底片。\n先依星像品質決定，再按「量測」。"), 16, Evidence.MUTED))
@@ -885,8 +885,8 @@ func _build_viewer(root: Control) -> void:
 	mic_overlay.draw.connect(_draw_micrometer)
 	plate_stage.add_child(reference_panel)
 	reference_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	reference_panel.add_theme_stylebox_override("panel", Evidence.frame(Evidence.BLUE, Evidence.BLUE_INK, 8))
-	reference_panel.draw.connect(Evidence.rule.bind(reference_panel, Evidence.BLUE_INK))
+	reference_panel.add_theme_stylebox_override("panel", Evidence.frame(Evidence.BLUE, Evidence.INK, 8))
+	reference_panel.draw.connect(Evidence.rule.bind(reference_panel, Evidence.INK))
 	blink_label = _label("", 15, Evidence.MUTED)
 	blink_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blink_label.hide()
@@ -944,7 +944,7 @@ func _build_viewer(root: Control) -> void:
 	var dial_row := HFlowContainer.new()
 	dial_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mic_bar.add_child(dial_row)
-	mic_readout = _label(L.t("讀數：0.00 格"), 16, Evidence.BLUE_INK)
+	mic_readout = _label(L.t("讀數：0.00 格"), 16, Evidence.INK)
 	mic_readout.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	dial_row.add_child(mic_readout)
 	mic_compare_btn = Evidence.button(L.t("Measure again"))
@@ -960,10 +960,8 @@ func _build_viewer(root: Control) -> void:
 		button.toggle_mode = true
 		button.button_group = choices
 		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		var color: Color = Evidence.GREEN_INK if button == mic_first_btn else Evidence.BLUE_INK
-		for theme_color in ["font_color", "font_hover_color", "font_focus_color"]:
-			button.add_theme_color_override(theme_color, color)
 		mic_row.add_child(button)
+	mic_first_btn.add_theme_color_override("font_color", Evidence.GREEN_INK)
 	mic_record_btn = Evidence.button(L.t("記下讀數"))
 	mic_record_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	mic_record_btn.pressed.connect(_record_micrometer)
@@ -983,7 +981,7 @@ func _build_viewer(root: Control) -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
 	h.add_child(right)
-	var deflection_header := _label(L.t("星光偏折（太陽邊緣，角秒）"), 22, Evidence.BLUE_INK)
+	var deflection_header := _label(L.t("星光偏折（太陽邊緣，角秒）"), 22, Evidence.INK)
 	deflection_header.theme_type_variation = "EvidenceHeading"
 	deflection_header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(deflection_header)
@@ -1131,7 +1129,7 @@ func _build_reference_plates() -> void:
 		var caption_label := _label(captions[i], 15, Evidence.INK)
 		caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(caption_label)
-	card.add_child(_label(L.t("示意圖，不是你的底片。"), 15, Evidence.BLUE_INK))
+	card.add_child(_label(L.t("示意圖，不是你的底片。"), 15, Evidence.INK))
 	reference_close_btn = Evidence.button(L.t("收起參考"))
 	reference_close_btn.pressed.connect(func(): reference_btn.button_pressed = false)
 	card.add_child(reference_close_btn)
@@ -1307,7 +1305,7 @@ func _sync_micrometer_controls() -> void:
 	mic_compare_btn.focus_neighbor_bottom = NodePath() if second_pass else mic_compare_btn.get_path_to(mic_record_btn)
 	if micrometer_on and has_plate and not _viewer_reporting and is_nan(_mic_first) and not _viewer_plates[_viewer_sel].get("read", false):
 		mic_note.text = L.t("把十字線對準參考星，再按「記下讀數」。")
-		mic_note.add_theme_color_override("font_color", Evidence.BLUE_INK)
+		mic_note.add_theme_color_override("font_color", Evidence.INK)
 	else:
 		mic_note.text = L.t("位移為示意放大；真實的位移比一個星點還小得多。")
 		mic_note.add_theme_color_override("font_color", Evidence.MUTED)
@@ -1444,8 +1442,10 @@ func _draw_micrometer() -> void:
 	var cross := _plate_to_local(star + dir * micrometer_px)
 	var arm := 16.0 if Settings.mic_large_cross else 9.0
 	var width := 2.5 if Settings.mic_large_cross else 1.5
-	mic_overlay.draw_line(cross - across * arm, cross + across * arm, ACCENT, width, true)
-	mic_overlay.draw_line(cross - along * arm, cross + along * arm, ACCENT, width, true)
+	for axis in [across, along]:
+		mic_overlay.draw_line(cross - axis * arm, cross + axis * arm, Evidence.CREAM, width + 2.0, true)
+	for axis in [across, along]:
+		mic_overlay.draw_line(cross - axis * arm, cross + axis * arm, Evidence.RED_INK, width, true)
 	if comparing:
 		# Keep the lanes on the star side, with the outer lane beyond the crosshair.
 		var first := ruler_zero + one_px * _mic_first - across * 2.0
@@ -1605,9 +1605,10 @@ func _thumb(tex: Texture2D, text: String) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(100, 122)
 	b.accessibility_name = text
-	# A thumbnail's caption is part of the paper mount, including while clicked.
-	for state in ["pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(state, viewer.theme.get_stylebox("hover", "Button"))
+	# Keep the image and caption on their paper mount, with an ink focus ring.
+	for state in ["hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, viewer.theme.get_stylebox("normal", "Button"))
+	b.add_theme_stylebox_override("focus", viewer.theme.get_stylebox("focus", "CheckBox"))
 	b.focus_mode = Control.FOCUS_ALL
 	var card := VBoxContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1686,7 +1687,7 @@ func _refresh_viewer_steps() -> void:
 	if _viewer_reporting or (_viewer_locked and total > 0 and read == total):
 		current = 2
 	var steps := [L.t("① 選片"), L.t("② 測微器讀數 %d/%d") % [read, total], L.t("③ 向 Eddington 報告")]
-	steps[current] = "[b][color=#%s]%s[/color][/b]" % [Evidence.BLUE_INK.to_html(false), steps[current]]
+	steps[current] = "[b][color=#%s]%s[/color][/b]" % [Evidence.INK.to_html(false), steps[current]]
 	viewer_steps.text = " → ".join(steps)
 
 
@@ -1818,7 +1819,7 @@ func set_viewer_note(bb: String) -> void:
 # Translation keys carry the old BBCode palette. Re-ink the translated text.
 func _evidence_ink(bb: String) -> String:
 	return bb.replace("[color=#e88]", "[color=#%s]" % Evidence.RED_INK.to_html(false)).replace(
-		"[color=#fd8]", "[color=#%s]" % Evidence.BLUE_INK.to_html(false))
+		"[color=#fd8]", "[color=#%s]" % Evidence.INK.to_html(false))
 
 
 func close_viewer() -> void:

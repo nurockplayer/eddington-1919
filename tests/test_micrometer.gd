@@ -424,6 +424,13 @@ func _run() -> void:
 	var ui = game.ui
 	ui.mic_btn.button_pressed = true
 	await process_frame
+	var mic_button: Button = ui.mic_btn
+	check(mic_button.get_theme_stylebox("normal").border_color == Evidence.INK,
+		"micrometer button has an ink outline at rest")
+	for state in ["hover", "pressed", "hover_pressed", "focus"]:
+		check(mic_button.get_theme_stylebox(state).bg_color == Evidence.INK
+			and mic_button.get_theme_color("font_%s_color" % state) == Evidence.CREAM,
+			"micrometer button reverses paper and ink in " + state)
 	var mic_caption := ui.get("mic_caption") as Label
 	check(mic_caption != null and mic_caption.is_visible_in_tree()
 		and mic_caption.get_global_rect().end.y <= ui.mic_overlay.get_global_rect().position.y
@@ -431,8 +438,8 @@ func _run() -> void:
 	check(ui.micrometer_on and ui.mic_row.is_visible_in_tree() and ui.mic_note.is_visible_in_tree(),
 		"micrometer toggle shows the record row and the shared note")
 	check(ui.mic_note.text == "把十字線對準參考星，再按「記下讀數」。"
-		and ui.mic_note.get_theme_color("font_color") == Evidence.BLUE_INK,
-		"unread plate shows the alignment hint in blue ink in the shared note")
+		and ui.mic_note.get_theme_color("font_color") == Evidence.INK,
+		"unread plate shows the alignment hint in ink in the shared note")
 	_read_plate(game, 0, 1.75)
 	check(ui.mic_note.text == "位移為示意放大；真實的位移比一個星點還小得多。"
 		and ui.mic_note.get_theme_color("font_color") == Evidence.MUTED,
@@ -443,7 +450,7 @@ func _run() -> void:
 	_read_plate(game, 1, 1.60)
 	ui.measure_btn.pressed.emit()
 	await process_frame
-	var step_ink := Evidence.BLUE_INK.to_html(false)
+	var step_ink := Evidence.INK.to_html(false)
 	check(ui.viewer_steps.text.contains("② 測微器讀數 2/2 → [b][color=#%s]③ 向 Eddington 報告[/color][/b]" % step_ink),
 		"all readings highlight the report step")
 	check(game.sim.measured and game.sim.included_usable().size() == 2, "both read plates are measured")
