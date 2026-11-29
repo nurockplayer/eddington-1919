@@ -190,6 +190,21 @@ func _run() -> void:
 					covered = true
 					break
 			check(covered, "the worn ground reaches the " + stop[1])
+		var blades: PackedVector3Array = worn.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+		var shadow_positions: Array[Vector2] = []
+		var shelter_centre_clear := true
+		for i in range(0, blades.size(), 3):
+			var a := blades[i]
+			var b := blades[i + 1]
+			var c := blades[i + 2]
+			if is_equal_approx(a.y, b.y) and is_equal_approx(a.y, c.y):
+				shadow_positions.append(Vector2(a.x, a.z))
+			if absf(a.x) < 1.9 and a.z > -6.5 and a.z < -1.0:
+				shelter_centre_clear = false
+		for patch in [Vector2(2.48, -0.72), Vector2(-3.51, -0.9), Vector2(6.15, -17.42)]:
+			check(shadow_positions.any(func(p: Vector2) -> bool: return p.distance_to(patch) < 0.4),
+				"tufts have ground shadows at the shelter post, crates and field fence")
+		check(shelter_centre_clear, "tufts leave the shelter floor clear")
 	check(material.get_shader_parameter("star_keyline_px") == 1.0 and material.get_shader_parameter("star_keyline_all") == 1.0, "one pixel keyline around every visible star")
 	check(material.get_shader_parameter("diamond_radius") == 0.45 and material.get_shader_parameter("diamond_spikes") == 4.0 and material.get_shader_parameter("diamond_ray_floor") == 0.70, "diamond defaults")
 	check(material.get_shader_parameter("sun_r") == game.sim.SUN_R, "solar radius")
