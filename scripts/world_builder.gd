@@ -13,6 +13,8 @@ const Fonts := preload("res://scripts/fonts.gd")
 const MODELS := "res://assets/models/"
 const FOLIAGE := "res://assets/textures/principe/foliage/"
 const FoliageCard := preload("res://shaders/foliage_card.gdshader")
+const SUNDY_ORIGIN := Vector3(-15, 0, -20)
+const SUNDY_YAW := 24.0
 
 var root: Node3D
 var _mats := {}
@@ -300,6 +302,7 @@ func build() -> Dictionary:
 	out.merge(_shelter_and_instrument())
 	out.merge(_darkroom())
 	_plantation_house()
+	_camp_dressing()
 	_vegetation()
 	_forest_edge()
 	out.merge(_props())
@@ -437,11 +440,43 @@ func _paths() -> void:
 	dirt_mat.uv1_scale = Vector3(0.1, 0.1, 0.1)
 	dirt_mat.roughness = 0.75
 	dirt_mat.roughness_texture = _noise_tex(0.02, 2, [Color(0.3, 0.3, 0.3), Color(1.0, 1.0, 1.0)])
-	for d in [[Vector3(7.5, 0.02, 9.5), Vector3(0, 0.01, -3.6), 0.0], [Vector3(10, 0.02, 1.6), Vector3(4.5, 0.012, 1.8), -12.0], [Vector3(1.6, 0.02, 16), Vector3(-6, 0.012, -10), 35.0]]:
-		var path := box(d[0], d[1], P("laterite_wet"), null, false, Vector3(0, deg_to_rad(d[2]), 0))
-		if look:
-			(path as MeshInstance3D).material_override = dirt_mat
-		_pilot_surface(path as MeshInstance3D, -1, Swatch.PAPER, EARTH, true)
+	# Keep the darkroom spur. The shelter apron and winding house track use the
+	# same continuous outline, so the forks have no overlapping edges.
+	var spur := box(Vector3(10, 0.02, 1.6), Vector3(4.5, 0.012, 1.8), P("laterite_wet"),
+		null, false, Vector3(0, deg_to_rad(-12), 0)) as MeshInstance3D
+	if look:
+		spur.material_override = dirt_mat
+	_pilot_surface(spur, -1, Swatch.PAPER, EARTH, true)
+	var track := PackedVector2Array([
+		Vector2(3.75, 5.3), Vector2(2.21, 5.7), Vector2(0.99, 3.94), Vector2(-0.77, 2.03),
+		Vector2(-1.92, 0.74), Vector2(-2.69, 0.46), Vector2(-2.91, -2.12),
+		Vector2(-4.46, -3.28), Vector2(-5.88, -5.09), Vector2(-8.05, -7.25),
+		Vector2(-9.93, -9.31), Vector2(-13.3, -12.66), Vector2(-11.95, -14.28),
+		Vector2(-8.38, -10.65), Vector2(-6.76, -8.27), Vector2(-4.74, -6.41),
+		Vector2(-2.94, -4.71), Vector2(-3.02, -7.61), Vector2(-1.58, -7.92),
+		Vector2(0.53, -7.81), Vector2(2.89, -7.56), Vector2(3.06, -4.87),
+		Vector2(2.76, -2.91), Vector2(2.92, -0.56), Vector2(2.52, 0.12),
+		Vector2(1.06, 0.44), Vector2(1.42, 1.75), Vector2(2.81, 3.35),
+	])
+	var yard := PackedVector2Array()
+	for xz in [Vector2(-8.1, 4), Vector2(8.1, 4.1), Vector2(8.76, 8.4),
+			Vector2(7.9, 10.15), Vector2(4.8, 10.53), Vector2(1.4, 10.82),
+			Vector2(-0.5, 11.06), Vector2(-4.15, 10.41), Vector2(-8.3, 9.85)]:
+		var p := _sundy_point(xz.x, 0, xz.y)
+		yard.append(Vector2(p.x, p.z))
+	var ground_print := SurfaceTool.new()
+	ground_print.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for polygon in Geometry2D.merge_polygons(track, yard):
+		for i in Geometry2D.triangulate_polygon(polygon):
+			ground_print.set_normal(Vector3.UP)
+			ground_print.add_vertex(Vector3(polygon[i].x, 0.013, polygon[i].y))
+	var worn := MeshInstance3D.new()
+	worn.name = "SundyWornGround"
+	worn.mesh = ground_print.commit()
+	worn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	worn.material_override = dirt_mat
+	_pilot_surface(worn, -1, Swatch.TIMBER, Color("d7be98"), true)
+	root.add_child(worn)
 	# Preserve the random sequence used by the remaining scene.
 	randf_range(0.4, 0.9)
 	for p in [Vector3(-2.8, 0.03, -6.8), Vector3(5.2, 0.03, 2.4), Vector3(0.6, 0.03, 3.0)]:
@@ -783,11 +818,15 @@ func _safelight_lantern(safe: OmniLight3D) -> MeshInstance3D:
 	return glass
 
 
+static func _sundy_point(x: float, y: float, z: float) -> Vector3:
+	return SUNDY_ORIGIN + Vector3(x, y, z).rotated(Vector3.UP, deg_to_rad(SUNDY_YAW))
+
+
 func _plantation_house() -> void:
 	var house := (preload("res://assets/models/sundy_house.glb") as PackedScene).instantiate() as Node3D
 	house.name = "SundyHouse"
-	house.position = Vector3(-15, 0, -20)
-	house.rotation_degrees.y = 24.0
+	house.position = SUNDY_ORIGIN
+	house.rotation_degrees.y = SUNDY_YAW
 	root.add_child(house)
 
 	if engraving_pilot:
@@ -973,6 +1012,17 @@ func _vegetation() -> void:
 			kit[id] = []
 		kit[id].append(xf)
 	for id in kit:
+		# Bring existing plants to the yard margins and leave the central
+		# stair approach open. The eastern row leads out toward the hills.
+		var planting: Array[Vector3] = [_sundy_point(-8.5, 0, 5.5), _sundy_point(8.8, 0, 5.3)]
+		if id == "shrub_cocoa":
+			planting.assign([_sundy_point(-7.0, 0, 10.8), _sundy_point(-4.3, 0, 10.8),
+				_sundy_point(4.5, 0, 11.2), _sundy_point(7.2, 0, 10.8),
+				Vector3(5.5, 0, -16), Vector3(8.4, 0, -17.5), Vector3(11.2, 0, -19),
+				Vector3(14.0, 0, -20.5), Vector3(17.0, 0, -22)])
+		for i in planting.size():
+			kit[id][i] = Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * (0.82 + (i % 3) * 0.10)),
+				planting[i])
 		if id == "banana_clump":
 			multimesh(id, kit[id], "veg_shrub")
 		else:
@@ -1097,6 +1147,111 @@ static func _forest_loop(half_side: float, radius: float, bottom: float, top: fl
 			st.set_normal(normals[col])
 			st.add_vertex(points[col] + Vector3.UP * ((top if corner.y == 0 else bottom) - shifts[col]))
 	return st.commit()
+
+
+func _camp_dressing() -> void:
+	# Store the spare cases on the existing crate outside the west shelter post.
+	var cases := [[Vector3(-3.44, 0.343, -1.2), 25.0], [Vector3(-3.45, 0.413, -1.18), 37.0]]
+	for c in cases:
+		var plate_case := model("dr_plate_box", c[0], c[1])
+		_pilot_model(plate_case, {"pine": Swatch.TIMBER, "canvas": Swatch.CANVAS})
+
+	# Keep the decorative geometry in three surfaces. No physics or interaction
+	# bodies are needed along these edges of the working area.
+	var timber := SurfaceTool.new()
+	var metal := SurfaceTool.new()
+	var canvas := SurfaceTool.new()
+	for surface in [timber, metal, canvas]:
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var yard_yaw := deg_to_rad(SUNDY_YAW)
+	for side in [-1.0, 1.0]:
+		for x in [2.75, 4.45, 6.15, 7.85]:
+			_camp_box(timber, Vector3(0.11, 0.72, 0.12), _sundy_point(side * x, 0.36, 10.05), yard_yaw)
+		for y in [0.24, 0.52]:
+			_camp_box(timber, Vector3(5.24, 0.096, 0.075), _sundy_point(side * 5.30, y, 10.05), yard_yaw)
+	# Low field fence beside the cacao row, with a gap for the working track.
+	for segment in [[Vector3(-2.5, 0, -14.3), Vector3(2.0, 0, -15.6)],
+			[Vector3(4.1, 0, -16.2), Vector3(17.9, 0, -23.3)]]:
+		var a: Vector3 = segment[0]
+		var b: Vector3 = segment[1]
+		var span := b - a
+		var posts := ceili(span.length() / 2.3)
+		for i in posts + 1:
+			_camp_box(timber, Vector3(0.13, 0.81, 0.13), a.lerp(b, float(i) / posts) + Vector3.UP * 0.405)
+		for y in [0.27, 0.57]:
+			_camp_box(timber, Vector3(span.length() + 0.12, 0.10, 0.07), (a + b) * 0.5 + Vector3.UP * y,
+				atan2(-span.z, span.x))
+
+	for p in [Vector3(-3.52, 0, -0.52), _sundy_point(3.35, 0, 6.95)]:
+		_camp_cylinder(timber, p + Vector3.UP * 0.25, 0.252, 0.29, 0.50)
+		_camp_cylinder(timber, p + Vector3.UP * 0.54, 0.29, 0.253, 0.08)
+		for band in [[0.11, 0.266], [0.44, 0.294], [0.56, 0.283]]:
+			_camp_cylinder(metal, p + Vector3.UP * band[0], band[1], band[1], 0.031)
+		_camp_box(timber, Vector3(0.22, 0.042, 0.055), p + Vector3.UP * 0.59, 0.6)
+	# Unlit lantern on the shelter barrel, beside the spare plate cases.
+	var lamp := Vector3(-3.52, 0.58, -0.52)
+	_camp_cylinder(metal, lamp + Vector3.UP * 0.042, 0.094, 0.077, 0.084)
+	_camp_cylinder(canvas, lamp + Vector3.UP * 0.158, 0.056, 0.042, 0.163)
+	_camp_cylinder(metal, lamp + Vector3.UP * 0.25, 0.069, 0.037, 0.05)
+	for x in [-0.071, 0.071]:
+		_camp_box(metal, Vector3(0.012, 0.185, 0.017), lamp + Vector3(x, 0.157, 0))
+		_camp_box(metal, Vector3(0.009, 0.068, 0.009), lamp + Vector3(x * 0.68, 0.301, 0))
+	_camp_box(metal, Vector3(0.104, 0.010, 0.010), lamp + Vector3.UP * 0.337)
+	# Winding key and screwdriver at the edge of the observing bench.
+	_camp_box(metal, Vector3(0.19, 0.017, 0.022), Vector3(-2.27, 0.843, -3.11), -0.4)
+	_camp_box(metal, Vector3(0.035, 0.018, 0.073), Vector3(-2.35, 0.843, -3.15), -0.4)
+	_camp_box(metal, Vector3(0.156, 0.015, 0.018), Vector3(-2.24, 0.843, -3.02), 0.23)
+	_camp_box(timber, Vector3(0.087, 0.034, 0.035), Vector3(-2.13, 0.851, -3.048), 0.23)
+	# The removed mirror cover is laid on a low timber rest behind the pier.
+	_camp_box(timber, Vector3(0.61, 0.13, 0.49), Vector3(1.15, 0.07, -7.47), -0.28)
+	_camp_cylinder(canvas, Vector3(1.15, 0.18, -7.47), 0.26, 0.25, 0.107)
+	_camp_box(metal, Vector3(0.16, 0.04, 0.035), Vector3(1.15, 0.247, -7.47), -0.28)
+
+	# The tarp creases over the existing stack, with the stencilled crate face exposed.
+	var top := [Vector3(2.94, 0.92, -5.69), Vector3(3.61, 0.94, -5.66),
+		Vector3(3.67, 0.925, -5.18), Vector3(2.98, 0.93, -5.14)]
+	var hem := [Vector3(2.73, 0.54, -5.83), Vector3(3.81, 0.51, -5.86),
+		Vector3(3.77, 0.50, -5.10), Vector3(2.83, 0.70, -5.08)]
+	var tarp := SurfaceTool.new()
+	tarp.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 4:
+		var next := (i + 1) % 4
+		for v in [Vector3(3.28, 0.97, -5.43), top[i], top[next],
+				top[i], hem[i], hem[next], top[i], hem[next], top[next]]:
+			tarp.set_uv(Vector2(v.x, v.z))
+			tarp.add_vertex(v)
+	tarp.generate_normals()
+	tarp.index()
+	canvas.append_from(tarp.commit(), 0, Transform3D.IDENTITY)
+	var kit := MeshInstance3D.new()
+	kit.name = "SundyCampDressing"
+	var mesh := ArrayMesh.new()
+	var colours := [Color("987c5e"), Color("534536"), Color("b8ac8d")]
+	for i in 3:
+		var surface: SurfaceTool = [timber, metal, canvas][i]
+		surface.set_material(mat(colours[i]))
+		surface.commit(mesh)
+	kit.mesh = mesh
+	root.add_child(kit)
+	_pilot_surface(kit, 0, Swatch.TIMBER, colours[0])
+	_pilot_surface(kit, 1, Swatch.PAPER, colours[1])
+	_pilot_surface(kit, 2, Swatch.CANVAS, colours[2])
+
+
+static func _camp_box(surface: SurfaceTool, size: Vector3, pos: Vector3, yaw := 0.0) -> void:
+	var part := BoxMesh.new()
+	part.size = size
+	surface.append_from(part, 0, Transform3D(Basis(Vector3.UP, yaw), pos))
+
+
+static func _camp_cylinder(surface: SurfaceTool, pos: Vector3, bottom: float, top: float, height: float) -> void:
+	var part := CylinderMesh.new()
+	part.bottom_radius = bottom
+	part.top_radius = top
+	part.height = height
+	part.radial_segments = 12
+	part.rings = 0
+	surface.append_from(part, 0, Transform3D(Basis.IDENTITY, pos))
 
 
 func _props() -> Dictionary:

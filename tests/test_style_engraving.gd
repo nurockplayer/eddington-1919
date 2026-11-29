@@ -173,6 +173,22 @@ func _run() -> void:
 			"instrument print binds its swatch: " + spec[0])
 	check(plate_box_timber, "the plate case uses the face-aligned timber print")
 	check(swatches.size() == 6, "the scene binds all six engraving swatches")
+	var worn := game.get_node_or_null("SundyWornGround") as MeshInstance3D
+	check(worn != null, "the camp has an engraved worn-ground mesh")
+	if worn != null:
+		var faces := worn.mesh.get_faces()
+		for stop in [[Vector2(2.6, 4.2), "arrival"], [Vector2(-1.5, -3.7), "shelter"],
+				[Vector2(-11.73, -12.65), "house steps"]]:
+			var covered := false
+			for i in range(0, faces.size(), 3):
+				var a := faces[i]
+				var b := faces[i + 1]
+				var c := faces[i + 2]
+				if (b - a).cross(c - a).y < 0 and Geometry2D.point_is_inside_triangle(stop[0],
+						Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z)):
+					covered = true
+					break
+			check(covered, "the worn ground reaches the " + stop[1])
 	check(material.get_shader_parameter("star_keyline_px") == 1.0 and material.get_shader_parameter("star_keyline_all") == 1.0, "one pixel keyline around every visible star")
 	check(material.get_shader_parameter("diamond_radius") == 0.45 and material.get_shader_parameter("diamond_spikes") == 4.0 and material.get_shader_parameter("diamond_ray_floor") == 0.70, "diamond defaults")
 	check(material.get_shader_parameter("sun_r") == game.sim.SUN_R, "solar radius")
