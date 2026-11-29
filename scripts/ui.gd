@@ -2224,6 +2224,10 @@ func _book_rule() -> HSeparator:
 func _build_pause(root: Control) -> void:
 	pause_panel = ColorRect.new()
 	pause_panel.theme = _book_theme()
+	var button_ink := FontVariation.new()
+	button_ink.base_font = pause_panel.theme.default_font
+	button_ink.variation_embolden = 1.0
+	pause_panel.theme.set_font("font", "Button", button_ink)
 	(pause_panel as ColorRect).color = Color(0, 0, 0, 0.6)
 	pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_panel.visible = false
