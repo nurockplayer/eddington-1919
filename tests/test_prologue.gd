@@ -709,15 +709,15 @@ func _test_device_switch_refreshes_1917() -> void:
 	await process_frame
 	check(chapter.overlay.visible, "the 1917 light-box opens for the device-switch check")
 	check(chapter.overlay._subtitle.text.contains("Q／E"), "keyboard subtitle names Q／E")
-	check(chapter.ui.objectives.text.contains("Tab 對話紀錄"), "keyboard objectives name Tab")
+	check(chapter.ui.pause_objectives.text.contains("Tab 對話紀錄"), "keyboard pause objectives name Tab")
 	await _send_pad_button(JOY_BUTTON_MISC1)
 	check(Prompts.joypad, "a pad button switches the prompt set")
 	check(chapter.overlay._subtitle.text.contains("LB／RB"), "pad subtitle names LB／RB after the switch")
-	check(chapter.ui.objectives.text.contains("Back 對話紀錄"), "pad objectives name Back after the switch")
+	check(chapter.ui.pause_objectives.text.contains("Back 對話紀錄"), "pad pause objectives name Back after the switch")
 	await _send_key(KEY_F13)
 	check(not Prompts.joypad, "a key switches the prompt set back")
 	check(chapter.overlay._subtitle.text.contains("Q／E"), "subtitle returns to Q／E")
-	check(chapter.ui.objectives.text.contains("Tab 對話紀錄"), "objectives return to Tab")
+	check(chapter.ui.pause_objectives.text.contains("Tab 對話紀錄"), "pause objectives return to Tab")
 	Prompts.joypad = false
 	await _drain_chapter_audio(chapter)
 	chapter.free()

@@ -88,7 +88,8 @@ func _run() -> void:
 	root.add_child(chapter)
 	await process_frame
 	var cambridge_env: Environment = chapter.world.environment.environment
-	check(is_equal_approx(cambridge_env.adjustment_saturation, Look.SATURATION), "Cambridge grade")
+	check(not cambridge_env.adjustment_enabled and cambridge_env.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
+		"Cambridge engraving receives linear light without an environment grade")
 	check(not cambridge_env.sdfgi_enabled, "Cambridge GI unchanged")
 	check(get_nodes_in_group("look_post").is_empty(), "no Cambridge post")
 	chapter.free()

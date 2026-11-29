@@ -52,6 +52,15 @@ static func build_person(w, display_name: String, pos: Vector3, id: String, asse
 	figure.name = "figure"
 	figure.rotation.y = PI # glTF faces +Z; the room's people face -Z.
 	body.add_child(figure)
+	for mesh: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name.ends_with("_eyes") or mesh.name.ends_with("_irises") or mesh.name.ends_with("_eyebrows"):
+			mesh.hide()
+		for i in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if material.resource_name == "E1919_wool_slate":
+				var cloth := material.duplicate() as StandardMaterial3D
+				cloth.albedo_color = Color("625b50")
+				mesh.set_surface_override_material(i, cloth)
 	# No look-at modifier may rotate the face independently of its spectacles
 	# or the authored head pose; breathing moves the spine and head together.
 	_add_name_tag(body, display_name, w)
@@ -111,16 +120,12 @@ static func _build_clothes(body: Node3D, id: String, coat: Color, shirt: Color) 
 	# Neck, head and simple hair mass. Kit keeps the same neutral short silhouette.
 	skin_parts.append(_part(_cylinder(0.085, 0.15), Transform3D(Basis.IDENTITY, Vector3(0, 1.56, 0))))
 	skin_parts.append(_part(_sphere(0.13, 0.29), Transform3D(Basis.IDENTITY, Vector3(0, 1.69, -0.036))))
-	skin_parts.append(_part(_sphere(0.026, 0.075), Transform3D(Basis.IDENTITY, Vector3(0, 1.68, -0.162))))
 	var hair_color := GREY_HAIR if id == "mentor" or id == "ashby" else DARK_HAIR
 	# A close-cropped mass follows the scalp and sits slightly behind the face,
 	# avoiding the detached flat-cap shape of a small sphere perched on top.
 	hair.append(_part(_sphere(0.135, 0.30), Transform3D(Basis.IDENTITY, Vector3(0, 1.72, -0.01))))
 	for side in [-1.0, 1.0]:
 		hair.append(_part(_sphere(0.027, 0.095), Transform3D(Basis.IDENTITY, Vector3(side * 0.118, 1.675, 0.002))))
-		# Restrained brows and eyes: tiny dark shapes set into the upper face.
-		hair.append(_part(_box(Vector3(0.043, 0.009, 0.009)), Transform3D(Basis.IDENTITY, Vector3(side * 0.047, 1.723, -0.165))))
-		hair.append(_part(_sphere(0.011, 0.023), Transform3D(Basis.IDENTITY, Vector3(side * 0.047, 1.697, -0.17))))
 
 	if id == "mentor" or id == "ashby":
 		# A shallow overlay panel and buttons let the waistcoat read below the lapels.

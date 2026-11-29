@@ -237,6 +237,17 @@ func _run() -> void:
 		and is_equal_approx(game.prep_left, game.PREP_S), "rehearsal drifts the live cloud without advancing the observation countdown")
 	game.free()
 	_test_eclipse_pilot_bindings(shader_text)
+	for chapter in ["cambridge", "departure", "epilogue"]:
+		var room: Node = load("res://scenes/%s.tscn" % chapter).instantiate()
+		root.add_child(room)
+		var quad := room.get_node_or_null("StyleQuad") as MeshInstance3D
+		check(quad != null and quad.material_override.shader.resource_path == "res://shaders/style_engraving_study.gdshader",
+			chapter + " uses the study engraving pass")
+		check(room.ui.paper_hud and room.ui.cambridge_portraits,
+			chapter + " uses paper dialogue and portraits")
+		var eyes := room.world.kit.find_child("kit_eyes", true, false) as MeshInstance3D
+		check(not eyes.visible, chapter + " hides the modelled eyes")
+		room.free()
 
 	var overridden := Style.from_args({"style-set": "wash=0.3,line_px=7,diamond_radius=0.4,diamond_spikes=3,diamond_rays=0.5,diamond_ray_floor=0.85"})
 	check(is_equal_approx(overridden.params.wash, 0.3), "wash override")
