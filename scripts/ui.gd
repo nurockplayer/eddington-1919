@@ -2269,7 +2269,6 @@ func _build_pause(root: Control) -> void:
 			close_settings()
 		else:
 			toggle_pause())
-	v.add_child(r)
 	var rows := GridContainer.new()
 	_pause_rows = rows
 	rows.columns = 2
@@ -2277,6 +2276,7 @@ func _build_pause(root: Control) -> void:
 	rows.add_theme_constant_override("h_separation", 12)
 	rows.add_theme_constant_override("v_separation", 0)
 	v.add_child(rows)
+	rows.add_child(r)
 	music_button = _button(L.t("音樂靜音：關") if ScorePlayer.music_enabled() else L.t("音樂靜音：開"))
 	music_button.pressed.connect(func():
 		ScorePlayer.set_music_enabled(not ScorePlayer.music_enabled())
@@ -2362,8 +2362,6 @@ func _build_pause(root: Control) -> void:
 	totality_pace_button.pressed.connect(func():
 		Settings.toggle_totality_pace()
 		totality_pace_button.text = pace_caption.call())
-	rows.add_child(totality_pace_button)
-	rows.add_child(language_button)
 	var help := _button(L.t("操作說明"))
 	help.pressed.connect(_open_help)
 	rows.add_child(help)
@@ -2405,16 +2403,15 @@ func _build_pause(root: Control) -> void:
 			return
 		quit_pressed.emit())
 	rows.add_child(quit_button)
-	# The language entry fills the last Settings cell. Pause fills that cell
-	# and the following row with the three game actions.
+	# Keep the pause actions together in the right column; settings use reading order.
 	var volume_cards := [first_slider.get_parent().get_parent(), music_row.get_parent(), last_slider.get_parent().get_parent()]
-	var left := [volume_cards[0], volume_cards[1], volume_cards[2], music_button, fullscreen_button, text_size_button, quality_button, look]
-	var right := [invert, motion, hold_button, help, mic_step, mic_cross, totality_pace_button, language_button]
-	for i in left.size():
-		rows.move_child(left[i], i * 2)
-		rows.move_child(right[i], i * 2 + 1)
-	for action in [restart_button, pause_title, quit_button]:
-		rows.move_child(action, -1)
+	_pause_columns = [
+		[r, volume_cards[0], volume_cards[1], volume_cards[2], music_button, fullscreen_button, text_size_button, quality_button, look],
+		[invert, motion, hold_button, help, mic_step, mic_cross, restart_button, pause_title, quit_button],
+	]
+	_layout_pause_rows()
+	v.add_child(totality_pace_button)
+	v.add_child(language_button)
 	var focus_order := [r, first_slider, music_slider, last_slider, music_button, fullscreen_button, text_size_button, quality_button, look, totality_pace_button, language_button, invert, motion, hold_button, help, mic_step, mic_cross, restart_button, pause_title, quit_button]
 	for i in focus_order.size():
 		var button: Control = focus_order[i]
@@ -2452,6 +2449,19 @@ func _build_pause(root: Control) -> void:
 	_pause_heading.minimum_size_changed.connect(fit_slip)
 	root.resized.connect(fit_slip)
 	fit_slip.call_deferred()
+
+
+func _layout_pause_rows() -> void:
+	var left := _pause_columns[0]
+	var right := _pause_columns[1]
+	_pause_rows.columns = 1 if _settings_only else 2
+	var order := left + right
+	if not _settings_only:
+		for i in left.size():
+			order[i * 2] = left[i]
+			order[i * 2 + 1] = right[i]
+	for i in order.size():
+		_pause_rows.move_child(order[i], i)
 
 
 func _keep_setting_visible(button: Button) -> void:
@@ -2498,7 +2508,7 @@ func _sync_music_row() -> void:
 func open_settings() -> void:
 	_pause_focus = get_viewport().gui_get_focus_owner()
 	_settings_only = true
-	_pause_rows.columns = 1
+	_layout_pause_rows()
 	_pause_tasks.hide()
 	(pause_panel as ColorRect).color = preload("res://scripts/styles/engraving.gd").PAPER
 	_title_focus_modes.clear()
@@ -2528,7 +2538,7 @@ func close_settings() -> void:
 	restart_button.show()
 	quit_button.show()
 	_settings_only = false
-	_pause_rows.columns = 2
+	_layout_pause_rows()
 	_pause_tasks.visible = not _objectives_bb.is_empty()
 	(pause_panel as ColorRect).color = Color.TRANSPARENT
 	var buttons := prologue_btn.get_parent().get_children()
