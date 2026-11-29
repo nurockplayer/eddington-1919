@@ -2922,3 +2922,14 @@ What I looked at: the 1080 candidate frames ashby conversation, ashby wide, depa
 ![ashby wide](slice_principe/accept/685-ce06eee/cambridge-ashby-wide.jpg)
 ![departure study](slice_principe/accept/685-ce06eee/departure-study-wide.jpg)
 ![corridor](slice_principe/accept/685-ce06eee/cambridge-corridor-wide.jpg)
+
+## #688 · F1b ground tufts accepted as an improvement at 74dc0c2 (2026-11-29 20:30 JST)
+
+What I looked at: the 1080 candidate frames camp-wide and eddington-day. Paired over 8 pairs: shelter-working +0.148 ms, camp wide −0.022 ms. The Row 9 Sun crop has 0 differing pixels.
+
+- **Technical regression:** none.
+- **The change:** accepted. The isolated stray ticks are gone. Small tufts of tapered blades with a ground shadow now sit at the shelter posts, crates and fence, and the trodden ground is bare.
+- **Readiness:** not judged. Backlog: the tufts are sparse and small, and the plantation edge could carry denser growth. Inherited: the figures are toned, not engraved (F9b's figure ruling is next for Príncipe), the dark slide is flat black (F5b is running), and the crate stencil "R.A.S. ECLIPSE PRINCIPE" is sans.
+
+![camp wide](slice_principe/accept/688-74dc0c2/camp-wide.jpg)
+![eddington day](slice_principe/accept/688-74dc0c2/eddington-day.jpg)
