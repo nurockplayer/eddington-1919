@@ -2795,3 +2795,14 @@ What I looked at: Ashby conversation at native 1080, and a 640-px sheet of nine 
 
 ![sheet](slice_principe/accept/679-16d5c7d/sheet.jpg)
 ![Ashby at native size](slice_principe/accept/679-16d5c7d/ashby.jpg)
+
+## #681 · F7 darkroom: plate and props accepted, line system and lamp not, at 7ad89002 (2026-11-29 13:33 JST)
+
+What I looked at: the 1080 candidate night-bench and night-entry frames. Plate peak luma is 242 against the lamp's 104 (Codex recheck). Paired medians are +0.140 ms (bench) and +0.100 ms (totality): pass. The day frames are byte-identical. Not looked at: the safelight close-up, 720p, and main this round (main was the flat red-brown fill seen at 10:58).
+
+- **Technical regression:** none seen.
+- **The change:** accepted: the wet plate glows as the brightest thing, the trays, labelled bottles and multi-slot rack are in place, and the spotlight disc and ceiling blob are gone. Not accepted: one uniform fine crosshatch covers every surface, the same screen-tone problem as F9a round 1. The lamp barely lights the bench, so the room reads as murky rather than lamplit. fu2 asks for form-following ruling, a ruby lamp face and a warm pool on the bench.
+- **Readiness:** not judged.
+
+![night bench](slice_principe/accept/681-7ad8900/night-bench.jpg)
+![night entry](slice_principe/accept/681-7ad8900/night-entry.jpg)
