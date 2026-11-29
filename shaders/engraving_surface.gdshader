@@ -47,6 +47,11 @@ float ground_seed(vec2 cell) {
 	return fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715))));
 }
 
+float stock_line(float phase, float along, float duty) {
+	float pixel = max(fwidth(phase), 0.001);
+	return mix(line_mark(phase, along, duty, pixel), duty, smoothstep(0.25, 0.85, pixel));
+}
+
 void fragment() {
 	// Tag this opaque print in the existing normal/roughness buffer (17/127).
 	// The compositor uses its colour directly, adding the edge and paper grain.
@@ -94,13 +99,62 @@ void fragment() {
 		shadow = mix(ink, sheen, rim);
 		middle = shadow;
 		lit = mix(shadow, sheen, highlight);
+	} else if (swatch >= 6 && (swatch != 10 || n.y < -0.7)) {
+		float grain;
+		float seams = 0.0;
+		float cross_grain;
+		if (swatch == 6) {
+			float side = abs(n.x) > abs(n.z) ? origin.z : origin.x;
+			float across = abs(n.y) > 0.7 ? origin.z : origin.y;
+			float along = abs(n.y) > 0.7 ? origin.x : side;
+			float bend = 0.18 * sin(along * 7.0 + across * 20.0);
+			grain = stock_line(across / 0.019 + bend, along * 43.0, 0.19);
+			cross_grain = stock_line(across / 0.012 - bend, along * 61.0, 0.13);
+			if (abs(n.y) > 0.7) {
+				seams = stock_line(across / 0.15 + 0.5, along * 8.0, 0.055);
+			} else {
+				stock_colour = mix(stock_colour, ink, 0.22);
+				seams = stock_line((origin.y - 0.019) / 0.09, along * 8.0, 0.06);
+			}
+		} else if (swatch == 10) {
+			// The canvas spans front (+Z) to rear (−Z); rule along its slope.
+			stock_colour = mix(stock_colour, ink, 0.30 * smoothstep(-3.5, 3.5, -origin.z));
+			grain = stock_line(origin.x / 0.09, origin.z * 10.0, 0.20);
+			cross_grain = stock_line(origin.x / 0.045 + 0.5, origin.z * 14.0, 0.14);
+			seams = stock_line(origin.x / 0.43, origin.z * 8.0, 0.035);
+		} else {
+			float phase;
+			if (swatch == 7) {
+				float side = abs(n.x) > abs(n.z) ? origin.z : origin.x;
+				phase = side / 0.012;
+			} else {
+				vec2 radial = origin.xz;
+				if (swatch == 8) {
+					// The four posts share a single mesh at the shelter origin.
+					radial -= sign(radial) * vec2(2.3, 3.15);
+				}
+				float angle = atan(radial.y, radial.x);
+				phase = angle * (swatch == 8 ? 3.819719 : 5.092958);
+				if (swatch == 9) {
+					float height = origin.y / 0.155 + 0.17 * sin(origin.y * 8.0);
+					seams = stock_line(height + 0.12 * sin(angle * 3.0 + height),
+						0.0, 0.16);
+				}
+			}
+			float bend = 0.13 * sin(origin.y * 8.0 + sin(phase * 1.570796));
+			grain = stock_line(phase + bend, origin.y * 28.0, 0.16);
+			cross_grain = stock_line(phase * 2.0 + 0.5 - bend, origin.y * 34.0, 0.12);
+		}
+		lit = mix(stock_colour, ink, 0.42 * grain + 0.41 * seams);
+		middle = mix(stock_colour, ink, 0.14 + 0.47 * grain + 0.34 * seams);
+		shadow = mix(stock_colour, ink, 0.33 + 0.29 * grain + 0.18 * cross_grain + 0.17 * seams);
 	} else {
 		vec2 across_along;
 		float pitch;
 		if (earth) {
 			across_along = vec2(dot(origin.xz, vec2(0.94, 0.342)), origin.z);
 			pitch = 0.20;
-		} else if (swatch == 2) {
+		} else if (swatch == 2 || swatch == 10) {
 			across_along = origin.xz;
 			pitch = 0.13;
 		} else {
