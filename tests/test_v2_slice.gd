@@ -5,6 +5,7 @@ extends SceneTree
 ## 3. Verifies Act 1 Lightbox math & alignment, Voyage interlude, Act 2 Príncipe 302s station
 ##    (warmup trim, live drift disturbance, shutter open/close, mandatory 4s plate exchange,
 ##    3rd-contact sunlit washout), and Act 3 Darkroom (develop -> blink/micrometer -> telegraph -> epilogue).
+## 4. Verifies menu and window quit requests drain audio before exiting.
 
 const Sim := preload("res://scripts/eclipse_sim.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
@@ -28,10 +29,73 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		await _run_quit_case(args[0])
+		return
+
 	_test_zero_fourth_wall_breaks()
 	await _test_full_scene_boot_and_flow()
+	_test_quit_paths()
 	print("v2 slice suite: %d checks, %d failures" % [passed, failed])
 	quit(0 if failed == 0 else 1)
+
+
+func _test_quit_paths() -> void:
+	# Each request can terminate its own game process while this suite records the result.
+	for entry in ["title menu", "pause menu", "window close"]:
+		var output: Array = []
+		var status := OS.execute(OS.get_executable_path(), [
+			"--headless", "--path", ProjectSettings.globalize_path("res://"),
+			"--script", "res://tests/test_v2_slice.gd", "--", entry,
+		], output, true)
+		var transcript := str(output)
+		_check(status == 0 and "Audio drained before exit" in transcript,
+			"%s must drain audio and exit (child exit %d)\n%s" % [entry, status, transcript])
+
+
+func _run_quit_case(entry: String) -> void:
+	create_timer(3.0, true, false, true).timeout.connect(func():
+		printerr("Timed out waiting for quit: " + entry)
+		quit(1)
+	)
+	var game := (load("res://scenes/v2/game_root.tscn") as PackedScene).instantiate()
+	root.add_child(game)
+	await process_frame
+
+	var player: AudioStreamPlayer = game._audio._rain_player
+	player.play()
+	var expect_paused := entry != "title menu"
+	if expect_paused:
+		game._toggle_pause()
+	# Pausing suspends playback but keeps the stream until it is stopped.
+	if paused != expect_paused or not player.has_stream_playback():
+		printerr("Quit case needs the expected pause state and active audio: " + entry)
+		quit(1)
+		return
+
+	# The real drain stops playback and leaves 250 ms for the audio mixer.
+	create_timer(0.20, true, false, true).timeout.connect(func():
+		if not player.has_stream_playback():
+			print("Audio drained before exit")
+	)
+	match entry:
+		"title menu":
+			_press_button(game._stage, "離開")
+		"pause menu":
+			_press_button(game._pause, "離開遊戲")
+		"window close":
+			root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+			root.close_requested.emit()
+
+
+func _press_button(menu: Control, caption: String) -> void:
+	for button: Button in menu.find_children("*", "Button", true, false):
+		if button.text == caption and button.is_visible_in_tree() and button.can_process():
+			button.pressed.emit()
+			return
+	printerr("Could not press menu button: " + caption)
+	quit(1)
 
 
 func _test_zero_fourth_wall_breaks() -> void:
@@ -163,6 +227,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	var grade := Judgment.grade(sim, "hopeful", "measured")
 	_check(grade.has("fit"), "Judgment grades player's telegraph wire")
 	darkroom.queue_free()
+	# Tear down this in-process fixture. Quit requests run in child processes.
 	await root_scene._audio.stop_and_drain()
 	root_scene.queue_free()
 	await process_frame
