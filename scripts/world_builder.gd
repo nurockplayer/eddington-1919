@@ -316,6 +316,9 @@ func build() -> Dictionary:
 
 const ENGRAVING_SURFACE := preload("res://shaders/engraving_surface.gdshader")
 const PILOT_MATERIALS := "engraving_pilot_materials"
+const FIGURE_MATERIALS := "engraving_figure_materials"
+## Daylight figure tags in the Forward+ normal/roughness prepass.
+enum FigurePrint { SKIN = 18, SHIRT, JACKET, ACCESSORY }
 const EARTH := Color("e2d1b3")
 const LAND := Color("efe6d2")
 const INSTRUMENT_BRASS := Color("ab9066")
@@ -347,8 +350,9 @@ func _pilot_surface(mesh: MeshInstance3D, surface: int, swatch: int, stock: Colo
 	mesh.set_meta(PILOT_MATERIALS, materials)
 
 
-static func print_pilot(source: MeshInstance3D, target: MeshInstance3D, day: bool) -> void:
-	for entry in source.get_meta(PILOT_MATERIALS):
+static func print_pilot(source: MeshInstance3D, target: MeshInstance3D, day: bool,
+		materials := PILOT_MATERIALS) -> void:
+	for entry in source.get_meta(materials):
 		var material: Material = entry[2] if day else entry[1]
 		if entry[0] < 0:
 			target.material_override = material
@@ -1731,6 +1735,25 @@ func _person(id: String, body: Node3D) -> bool:
 	for mi in fig.find_children("*", "MeshInstance3D", true, false):
 		if mi.name.ends_with("_eyes") or mi.name.ends_with("_irises") or mi.name.ends_with("_eyebrows"):
 			mi.hide()
+		elif engraving_pilot:
+			var surfaces: Array = []
+			for i in mi.mesh.get_surface_count():
+				var source := mi.mesh.surface_get_material(i) as StandardMaterial3D
+				var material := source.duplicate() as StandardMaterial3D
+				var tag := FigurePrint.ACCESSORY
+				match source.resource_name:
+					"E1919_skin":
+						tag = FigurePrint.SKIN
+					"E1919_linen":
+						tag = FigurePrint.JACKET if observer else FigurePrint.SHIRT
+						# Both garments receive the same lighting key. Ink carries their relative value.
+						material.albedo_color = Color("c2c2c2")
+					"E1919_straw":
+						tag = FigurePrint.SHIRT
+				material.roughness = float(tag) / 127.0
+				material.metallic_specular = 0.0
+				surfaces.append([i, null, material])
+			mi.set_meta(FIGURE_MATERIALS, surfaces)
 	for ap in fig.find_children("*", "AnimationPlayer", true, false):
 		var player := ap as AnimationPlayer
 		if player.has_animation("idle"):

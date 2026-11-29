@@ -22,6 +22,16 @@ func check(ok: bool, message: String) -> void:
 func _test_principe_faces(game: Node) -> void:
 	for id in ["eddington", "cottingham"]:
 		var body := game.world[id].find_child(id + "_body", true, false) as MeshInstance3D
+		var skin := body.get_active_material(0) as StandardMaterial3D
+		check(is_equal_approx(skin.roughness, 18.0 / 127.0), id + " reserves open paper for skin")
+		var garment_tag := 20.0 if id == "eddington" else 19.0
+		var garment_tagged := false
+		for piece: MeshInstance3D in game.world[id].find_children("*", "MeshInstance3D", true, false):
+			for i in piece.mesh.get_surface_count():
+				var material := piece.get_active_material(i) as StandardMaterial3D
+				if piece.mesh.surface_get_material(i).resource_name == "E1919_linen":
+					garment_tagged = garment_tagged or is_equal_approx(material.roughness, garment_tag / 127.0)
+		check(garment_tagged, id + " uses its daylight garment ruling")
 		var triangles := body.mesh.get_faces()
 		var offset := 0.0 if id == "eddington" else 0.056
 		var single_surface := true
@@ -235,6 +245,9 @@ func _run() -> void:
 		"daylight engraving receives the measured cloud cover")
 	game._apply_light(0.62, 0.0, -150.0, 1.0)
 	check(material.get_shader_parameter("night") == 1.0, "night follows lighting")
+	for id in ["eddington", "cottingham"]:
+		var skin := game.world[id].find_child(id + "_body", true, false) as MeshInstance3D
+		check(skin.get_surface_override_material(0) == null, id + " restores its night skin")
 	_check_name_tag(game.world.eddington, "darkroom at night")
 	check(daylight_plate != null and not daylight_plate.visible, "the daylight plate stays out of the safelight scene")
 	for mesh in pilot:

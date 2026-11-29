@@ -233,12 +233,15 @@ void fragment() {
 	// boundary. Keep both sets of taps fixed and dissolve their ink.
 	vec2 pixel = res_k / VIEWPORT_SIZE;
 	vec4 surface = sky ? vec4(0.0) : texture(normal_tex, uv);
+	// Daylight character surfaces, using the reserved prepass tags in WorldBuilder.
+	float figure_tag = round(surface.w * 127.0);
+	bool figure = day_weight > 0.0 && figure_tag >= 18.0 && figure_tag <= 21.0;
 	vec3 n_v = sky ? vec3(0.0, 0.0, 1.0) : normalize(surface.xyz * 2.0 - 1.0);
 	vec3 pw = (INV_VIEW_MATRIX * vec4(pv, 1.0)).xyz;
 	vec2 room_delta = abs(pw.xz - vec2(10.0, 3.0));
 	bool roof = pw.y > 2.28 && pw.y < 2.92 && all(lessThan(room_delta, vec2(2.31, 2.01)));
 	bool hut = pw.y > 0.025 && pw.y < 2.51 && all(lessThan(room_delta, vec2(2.07, 1.77)));
-	float day_outline_px = !sky && (hut || roof) ? outline_px : 0.5;
+	float day_outline_px = !sky && (hut || roof || figure) ? outline_px : 0.5;
 	vec2 totality_outline = day_weight < 1.0 ? outline_sample(uv, outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
 	vec2 daylight_outline = day_weight > 0.0 ? outline_sample(uv, day_outline_px * pixel, INV_PROJECTION_MATRIX, pv, z, dist_f, sky, n_v) : vec2(0.0);
 	float edge = totality_outline.x;
@@ -545,6 +548,27 @@ void fragment() {
 					min(textureLod(depth_tex, ridge_uv - dx, 0.0).r, textureLod(depth_tex, ridge_uv + dx, 0.0).r),
 					min(textureLod(depth_tex, ridge_uv - dy, 0.0).r, textureLod(depth_tex, ridge_uv + dy, 0.0).r));
 				if (border_depth < 0.00001) day_edge = 1.0;
+			}
+			if (figure) {
+				// The scene value includes the roof's cast shadow. The same ruled
+				// cuts as the study carry the cloth without a wash underneath.
+				day_ink = 0.0;
+				if (figure_tag != 18.0) {
+					float key = smoothstep(0.12, 0.46, dot(c, vec3(0.30, 0.59, 0.11)));
+					float shade = 1.0 - key * (1.0 - shade_side);
+					float weight = figure_tag == 19.0 ? 0.0 : 1.0;
+					float scale = VIEWPORT_SIZE.y / 1080.0;
+					float pitch = scale * mix(mix(1.45, 1.08, weight), 0.91, shade);
+					float width = (mix(1.09, 1.35, weight) + 0.88 * shade) * scale;
+					float gradient = grad_px(mat3(VIEW_MATRIX) * CLOTH_ACROSS, n_v, q, z, k);
+					day_ink = engraving_rule(dot(pw, CLOTH_ACROSS), gradient, pitch, width, shade);
+					float cross_weight = smoothstep(0.72, 1.0, shade) * mix(0.25, 0.78, weight);
+					if (cross_weight > 0.0) {
+						float cross_gradient = grad_px(mat3(VIEW_MATRIX) * CLOTH_CROSS, n_v, q, z, k);
+						float cross_ink = engraving_rule(dot(pw, CLOTH_CROSS), cross_gradient, scale, 1.25 * scale, shade);
+						day_ink = mix(day_ink, 1.0, cross_ink * cross_weight);
+					}
+				}
 			}
 		}
 		if (print_darkness < 0.001 && night > 0.5) {

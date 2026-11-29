@@ -46,6 +46,8 @@ const HudPaper := preload("res://scripts/hud_paper.gd")
 var hud_paper := HudPaper.new()
 var pilot_meshes: Array[MeshInstance3D] = []
 var pilot_day := false
+var figure_meshes: Array[MeshInstance3D] = []
+var figure_day := false
 var sundy_print: Array[MeshInstance3D] = []
 
 const DIALOGUE := {
@@ -86,9 +88,12 @@ func apply(main: Node, style: RefCounted) -> void:
 	for mesh: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
 		if mesh.has_meta(World.PILOT_MATERIALS):
 			pilot_meshes.append(mesh)
+		if mesh.has_meta(World.FIGURE_MATERIALS):
+			figure_meshes.append(mesh)
 		if mesh.is_in_group(&"sundy_print"):
 			sundy_print.append(mesh)
 	print_pilot(true)
+	print_figures(true)
 	hud_paper.setup(main.ui, PAGES)
 	style.set_post(main, p.vignette, 0.0)
 
@@ -99,6 +104,7 @@ func light(main: Node, style: RefCounted, contact: float, darkness: float, night
 	# Switch the daylight materials under the second-contact fade. Recovery
 	# grades the live scene, whose totality materials carry through to night.
 	print_pilot(night <= 0.5 and (main.phase == main.Phase.PREP or darkness < 1.0 and not main.tot_done))
+	print_figures(night <= 0.5 and darkness < 1.0)
 	var full_daylight := 1.0 - smoothstep(0.0, 0.62, contact)
 	for mesh: MeshInstance3D in sundy_print:
 		mesh.set_instance_shader_parameter(&"sundy_daylight", full_daylight)
@@ -112,5 +118,12 @@ func print_pilot(day: bool) -> void:
 		pilot_day = day
 		for mesh in pilot_meshes:
 			World.print_pilot(mesh, mesh, day)
+
+
+func print_figures(day: bool) -> void:
+	if day != figure_day:
+		figure_day = day
+		for mesh in figure_meshes:
+			World.print_pilot(mesh, mesh, day, World.FIGURE_MATERIALS)
 
 

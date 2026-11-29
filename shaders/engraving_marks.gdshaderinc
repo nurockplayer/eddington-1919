@@ -46,3 +46,20 @@ vec3 view_pos(sampler2D depth, vec2 uv, mat4 inv_proj) {
 	vec4 p = inv_proj * vec4(uv * 2.0 - 1.0, raw, 1.0);
 	return p.xyz / p.w;
 }
+
+// Surface-anchored octave ruling. Bring in halfway cuts before a projected
+// interval reaches 7.2 px at 1080p, then carry them forward as the next octave.
+float engraving_rule(float coordinate, float gradient, float scale, float width, float density) {
+	float g = max(gradient, 0.0000001);
+	float period = exp2(ceil(log2(g * 3.6 * scale)));
+	float pitch = period / g;
+	float phase = fract(coordinate / period);
+	float even = line_cov(min(phase, 1.0 - phase) * pitch, 0.5 * width, 0.5);
+	float odd = line_cov(abs(phase - 0.5) * pitch, 0.5 * width, 0.5);
+	float between = smoothstep(mix(6.35, 5.9, density) * scale, 7.2 * scale, pitch);
+	return max(even, odd * between);
+}
+
+// Oblique cuts trace the surface relief of the garment.
+const vec3 CLOTH_ACROSS = vec3(0.46, 0.89, 0.0);
+const vec3 CLOTH_CROSS = vec3(-0.89, 0.46, 0.0);
