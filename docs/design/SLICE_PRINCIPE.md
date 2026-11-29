@@ -3068,3 +3068,14 @@ Next: G1a and G1c (UI only, cheap) once disk allows worktrees. Then G1b (engrave
 ![London](slice_principe/accept/g1-399ed6e/london.jpg)
 ![Menus, telegraph, log](slice_principe/accept/g1-399ed6e/misc.jpg)
 ![Tribunal](slice_principe/accept/g1-399ed6e/tribunal.jpg)
+
+## #692 · Re-look after the rebase: acceptance holds at a1ae7aaf (2026-11-30 00:15 JST)
+
+What I looked at: the 1080 frames darkroom-night (crop beside ea75031c), cambridge-ashby-conversation and shelter-working. The rebase is onto efac78c4 and keeps main's shader. Six of eight views are unchanged.
+
+- **Technical regression:** none from #692. The darkroom change is main's merged F7 tone: the orange room is now dark brown. The figure keeps the same engraving there.
+- **The change:** still accepted. The Príncipe day figures are identical to the accepted frames. Ashby in Cambridge is lit by the lamp, with lines wrapping the jacket, and reads clearly.
+- **Readiness:** not judged. Backlog for the darkroom: at night Eddington is dark lines on a dark ruled wall, about 8 px bands, and low contrast against the wall. Give him a rim or separation from the safelight. This goes with the F7 follow-ups (the near-floor bands from #695).
+
+![darkroom before/after](slice_principe/accept/692-a1ae7aa/darkroom-before-after.jpg)
+![ashby](slice_principe/accept/692-a1ae7aa/ashby.jpg)
