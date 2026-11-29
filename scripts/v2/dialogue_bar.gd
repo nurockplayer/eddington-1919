@@ -1,0 +1,353 @@
+extends Control
+## Unified 1919 journal-styled dialogue & choice overlay.
+## Displays copperplate portraits cleanly with ZERO disclaimer clutter, smooth
+## typewriter reveal, choice cards with 1-4 hotkeys, and a Tab history log drawer.
+
+const P := preload("res://scripts/v2/theme_palette.gd")
+const Settings := preload("res://scripts/settings.gd")
+
+signal finished(answers: Dictionary)
+signal line_shown(entry: Dictionary)
+
+const PORTRAITS := {
+	"Eddington": "res://assets/art/portraits/eddington_engraving.jpg",
+	"Cottingham": "res://assets/art/portraits/cottingham_engraving.jpg",
+	"Kit": "res://assets/art/portraits/kit_engraving.jpg",
+	"Ashby": "res://assets/art/portraits/ashby_engraving.jpg",
+	"Ashby 先生": "res://assets/art/portraits/ashby_engraving.jpg",
+	"愛丁頓": "res://assets/art/portraits/eddington_engraving.jpg",
+	"科廷漢姆": "res://assets/art/portraits/cottingham_engraving.jpg",
+}
+
+const CHARS_PER_SEC := 46.0
+
+var audio_director: Node
+var active := false
+var history: Array[Dictionary] = []
+
+var _queue: Array = []
+var _answers := {}
+var _current: Dictionary = {}
+var _full_text := ""
+var _reveal := 0.0
+var _revealing := false
+var _choice_buttons: Array[Button] = []
+
+var _dim: ColorRect
+var _dock: PanelContainer
+var _portrait_frame: PanelContainer
+var _portrait_rect: TextureRect
+var _speaker_lbl: Label
+var _body_lbl: RichTextLabel
+var _choices_box: VBoxContainer
+var _continue_lbl: Label
+var _log_modal: PanelContainer
+var _log_rich: RichTextLabel
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = true
+
+	_dim = ColorRect.new()
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.color = Color(0.04, 0.035, 0.03, 0.24)
+	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dim.visible = false
+	_dim.gui_input.connect(_on_backdrop_input)
+	add_child(_dim)
+
+	# Bottom centered journal card (bottom-aligned, crisp height).
+	var margin := MarginContainer.new()
+	margin.anchor_left = 0.08
+	margin.anchor_right = 0.92
+	margin.anchor_top = 1.0
+	margin.anchor_bottom = 1.0
+	margin.offset_top = -360
+	margin.offset_bottom = -22
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(margin)
+
+	_dock = PanelContainer.new()
+	_dock.size_flags_vertical = Control.SIZE_SHRINK_END
+	_dock.add_theme_stylebox_override("panel", P.panel_box(Color(P.PAPER.r, P.PAPER.g, P.PAPER.b, 0.97), P.INK_SOFT, 2, 22, 16, 4, 18))
+	_dock.visible = false
+	_dock.gui_input.connect(_on_backdrop_input)
+	margin.add_child(_dock)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 20)
+	_dock.add_child(hbox)
+
+	# Clean framed copperplate portrait (NO legal disclaimer text underneath!).
+	_portrait_frame = PanelContainer.new()
+	_portrait_frame.custom_minimum_size = Vector2(156, 156)
+	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_portrait_frame.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_DARK, P.BRASS_DARK, 2, 4, 4, 3, 4))
+	_portrait_frame.visible = false
+	hbox.add_child(_portrait_frame)
+
+	_portrait_rect = TextureRect.new()
+	_portrait_rect.custom_minimum_size = Vector2(148, 148)
+	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait_frame.add_child(_portrait_rect)
+
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 8)
+	hbox.add_child(vbox)
+
+	var header := HBoxContainer.new()
+	vbox.add_child(header)
+
+	_speaker_lbl = P.make_label("", 20, P.BRASS_DARK, true)
+	_speaker_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_speaker_lbl)
+
+	var log_hint := P.make_label("[Tab] 紀錄", 14, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	log_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	log_hint.size_flags_horizontal = Control.SIZE_SHRINK_END
+	header.add_child(log_hint)
+
+	_body_lbl = P.make_rich("", 21, P.INK, true)
+	_body_lbl.custom_minimum_size = Vector2(0, 74)
+	_body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_body_lbl)
+
+	_choices_box = VBoxContainer.new()
+	_choices_box.add_theme_constant_override("separation", 6)
+	_choices_box.visible = false
+	vbox.add_child(_choices_box)
+
+	_continue_lbl = P.make_label("點擊或按 空白鍵 繼續 ▸", 15, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	vbox.add_child(_continue_lbl)
+
+	_build_log_drawer()
+
+
+func _build_log_drawer() -> void:
+	_log_modal = PanelContainer.new()
+	_log_modal.anchor_left = 0.16
+	_log_modal.anchor_right = 0.84
+	_log_modal.anchor_top = 0.10
+	_log_modal.anchor_bottom = 0.86
+	_log_modal.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.INK, 2, 26, 22, 4, 24))
+	_log_modal.visible = false
+	add_child(_log_modal)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	_log_modal.add_child(v)
+
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	var title := P.make_label("對話手記", 24, P.INK, true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	var close_btn := P.make_button("關閉 [Tab]", "compact", 16, Vector2(110, 36))
+	close_btn.pressed.connect(func(): toggle_log(false))
+	top.add_child(close_btn)
+
+	v.add_child(P.make_divider())
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(scroll)
+
+	_log_rich = P.make_rich("", 19, P.INK, true)
+	_log_rich.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_log_rich)
+
+
+func play(entries: Array) -> void:
+	if entries.is_empty():
+		finished.emit({})
+		return
+	_queue = entries.duplicate(true)
+	_answers = {}
+	active = true
+	_dim.visible = true
+	_dock.visible = true
+	_dock.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_dock, "modulate:a", 1.0, 0.18)
+	_show_next()
+
+
+func is_log_open() -> bool:
+	return _log_modal.visible
+
+
+func toggle_log(force_open = null) -> void:
+	var next_state: bool = (not _log_modal.visible) if force_open == null else bool(force_open)
+	_log_modal.visible = next_state
+	if next_state:
+		_refresh_log_text()
+		if audio_director:
+			audio_director.play_sfx("paper_flip", -7.0)
+
+
+func _refresh_log_text() -> void:
+	var lines: Array[String] = []
+	var start := maxi(0, history.size() - 60)
+	for i in range(start, history.size()):
+		var item: Dictionary = history[i]
+		var sp: String = item.get("s", "")
+		var txt: String = item.get("t", "")
+		if sp.is_empty():
+			lines.append("[i][color=#5a4d40]%s[/color][/i]" % txt)
+		else:
+			lines.append("[b][color=#6b4c24]%s[/color][/b]　%s" % [sp, txt])
+	_log_rich.text = "\n\n".join(lines)
+
+
+func _show_next() -> void:
+	if _queue.is_empty():
+		active = false
+		_dim.visible = false
+		_dock.visible = false
+		var out := _answers.duplicate(true)
+		finished.emit(out)
+		return
+
+	_current = _queue.pop_front()
+	var speaker: String = str(_current.get("s", ""))
+	var text_: String = str(_current.get("t", ""))
+	var portrait_key: String = str(_current.get("portrait", speaker))
+
+	_speaker_lbl.text = speaker
+	_speaker_lbl.visible = true
+
+	if PORTRAITS.has(portrait_key):
+		_portrait_rect.texture = P.load_tex(PORTRAITS[portrait_key])
+		_portrait_frame.visible = _portrait_rect.texture != null
+	else:
+		_portrait_frame.visible = false
+
+	_full_text = text_
+	_body_lbl.text = _full_text
+	if Settings.reduced_motion:
+		_body_lbl.visible_ratio = 1.0
+		_revealing = false
+	else:
+		_body_lbl.visible_characters = 0
+		_reveal = 0.0
+		_revealing = true
+
+	history.append({"s": speaker, "t": _strip_bbcode(text_)})
+	_rebuild_choices()
+	line_shown.emit(_current)
+
+
+func _rebuild_choices() -> void:
+	for c in _choices_box.get_children():
+		c.queue_free()
+	_choice_buttons.clear()
+
+	var choices: Array = _current.get("choices", [])
+	if choices.is_empty():
+		_choices_box.visible = false
+		_continue_lbl.visible = true
+		return
+
+	_choices_box.visible = not _revealing
+	_continue_lbl.visible = _revealing
+	for i in choices.size():
+		var btn := P.make_button("%d.  %s" % [i + 1, str(choices[i])], "paper", 19, Vector2(0, 42))
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.pressed.connect(_pick_choice.bind(i))
+		_choices_box.add_child(btn)
+		_choice_buttons.append(btn)
+
+
+func _pick_choice(idx: int) -> void:
+	if not active or _revealing:
+		return
+	if audio_director:
+		audio_director.play_sfx("ui_click", -5.0)
+	var key: String = str(_current.get("key", ""))
+	if not key.is_empty():
+		_answers[key] = idx
+	var choices: Array = _current.get("choices", [])
+	if idx >= 0 and idx < choices.size():
+		history.append({"s": "你", "t": str(choices[idx])})
+	var branches: Array = _current.get("then", [])
+	if idx >= 0 and idx < branches.size() and branches[idx] is Array:
+		var follow: Array = branches[idx].duplicate(true)
+		for j in range(follow.size() - 1, -1, -1):
+			_queue.push_front(follow[j])
+	_show_next()
+
+
+func _finish_reveal() -> void:
+	_revealing = false
+	_body_lbl.visible_ratio = 1.0
+	if not _choice_buttons.is_empty():
+		_choices_box.visible = true
+		_continue_lbl.visible = false
+		_choice_buttons[0].grab_focus()
+
+
+func _advance_or_reveal() -> void:
+	if _revealing:
+		_finish_reveal()
+		return
+	if not _choice_buttons.is_empty():
+		return
+	if audio_director:
+		audio_director.play_sfx("paper_flip", -10.0, 1.15)
+	_show_next()
+
+
+func _process(delta: float) -> void:
+	if not active or not _revealing:
+		return
+	var total := _body_lbl.get_total_character_count()
+	if total <= 0:
+		_finish_reveal()
+		return
+	_reveal += delta * CHARS_PER_SEC
+	if int(_reveal) >= total:
+		_finish_reveal()
+	else:
+		_body_lbl.visible_characters = int(_reveal)
+
+
+func _on_backdrop_input(event: InputEvent) -> void:
+	if not active or _log_modal.visible:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_advance_or_reveal()
+		accept_event()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_TAB:
+			toggle_log()
+			get_viewport().set_input_as_handled()
+			return
+		if _log_modal.visible:
+			if event.keycode == KEY_ESCAPE:
+				toggle_log(false)
+				get_viewport().set_input_as_handled()
+			return
+		if not active:
+			return
+		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E]:
+			_advance_or_reveal()
+			get_viewport().set_input_as_handled()
+			return
+		if not _revealing and not _choice_buttons.is_empty():
+			var idx: int = int(event.keycode) - int(KEY_1)
+			if idx >= 0 and idx < _choice_buttons.size():
+				_pick_choice(idx)
+				get_viewport().set_input_as_handled()
+
+
+static func _strip_bbcode(s: String) -> String:
+	var rx := RegEx.new()
+	rx.compile("\\[/?[^\\]]+\\]")
+	return rx.sub(s, "", true)

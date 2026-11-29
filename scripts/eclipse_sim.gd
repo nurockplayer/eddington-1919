@@ -228,6 +228,17 @@ func cloud_over_sun(t: float) -> float:
 		+ _sample_with_middle_band(c + Vector2(0, k), t) + _sample_with_middle_band(c - Vector2(0, k), t)) / 6.0
 
 
+## Sample cloud density at an arbitrary UV coordinate (for upstream cloud checks/tests).
+func cloud_at_uv(uv: Vector2, t: float) -> float:
+	return _sample_with_middle_band(uv, t)
+
+
+## Live humidity slip disturbance during totality; player trims drive_error back into deadband.
+func apply_live_drift_disturbance(delta_err: float) -> void:
+	drive_error = clampf(drive_error + delta_err, -1.0, 1.0)
+	drive_rate_checked = drive_wound and absf(drive_error) <= DRIVE_DEADBAND
+
+
 # ---------------------------------------------------------------------------
 # Preparation consequences
 

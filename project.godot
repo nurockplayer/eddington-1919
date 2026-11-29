@@ -6,12 +6,12 @@ config_version=5
 [application]
 
 config/name="雲層之後 · Eddington 1919"
-config/version="0.4.7"
+config/version="2.0.0"
 config/icon="res://icon.svg"
-config/description="A short narrative game: from a Cambridge light box in 1917 to the clouded eclipse of 1919, measure the evidence yourself."
+config/description="A 1919 copperplate-engraving narrative adventure: from a rainy Cambridge light box to the 302 seconds of the Príncipe eclipse."
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Eddington1919"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/v2/game_root.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

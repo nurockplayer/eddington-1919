@@ -4,7 +4,6 @@
 import argparse
 import os
 from pathlib import Path
-import re
 import selectors
 import shlex
 import shutil
@@ -18,7 +17,6 @@ import time
 GODOT = "/Applications/Godot.app/Contents/MacOS/Godot"
 STAGES = ("staging", "draw expected", "first frame saved", "done")
 ENGINE_ERRORS = ("SCRIPT ERROR:", "SHADER ERROR:", "STYLE ERROR:", "ERROR:")
-EXIT_RESOURCE_LEAK = re.compile(r"ERROR: \d+ resources? still in use at exit \(run with --verbose for details\)\.")
 
 
 class CaptureFailure(Exception):
@@ -57,8 +55,6 @@ def run_phase(label, command, env, deadline, first_frame_seconds, interrupted, l
             nonlocal first_frame_deadline
             text = line.decode(errors="replace").rstrip("\r")
             log(text)
-            if label == "windowed run" and tuple(stages) == STAGES and EXIT_RESOURCE_LEAK.fullmatch(text):
-                return
             if text.startswith(ENGINE_ERRORS):
                 raise CaptureFailure(f"{label}: {text}")
             if label == "windowed run" and text.startswith("CAPTURE "):

@@ -91,28 +91,6 @@ def cyl(name, radius, depth, loc, material, rot=(0, 0, 0), verts=16, radius_top=
     return o
 
 
-def ring(name, outer, inner, depth, loc, material, rot=(0, 0, 0), verts=24):
-    """Annulus with a real opening, along the local Z axis."""
-    vertices = []
-    for z, radius in ((-depth / 2, outer), (depth / 2, outer),
-                      (-depth / 2, inner), (depth / 2, inner)):
-        for i in range(verts):
-            angle = math.tau * i / verts
-            vertices.append((radius * math.cos(angle), radius * math.sin(angle), z))
-    faces = []
-    for a, b in ((0, 1), (1, 3), (3, 2), (2, 0)):
-        for i in range(verts):
-            j = (i + 1) % verts
-            faces.append((a * verts + i, a * verts + j, b * verts + j, b * verts + i))
-    mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(vertices, [], faces)
-    mesh.update()
-    obj = _obj(name, mesh, material, 0, 1)
-    obj.location = loc
-    obj.rotation_euler = [math.radians(angle) for angle in rot]
-    return obj
-
-
 def torus(name, major, minor, loc, material, rot=(0, 0, 0), major_seg=24, minor_seg=6):
     bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=major_seg,
                                      minor_segments=minor_seg, location=loc,

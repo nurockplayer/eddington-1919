@@ -12,7 +12,7 @@ source = "blender_procedural"   # tripo when TRIPO_API_KEY is available (art/PIP
 build = "art/pipeline/blender/build_coelostat.py"
 export = "assets/models/coelostat.glb"
 concept = "art/runs/r03-assets/coelostat-E-gpt-1.jpg"
-dims_m = [1.48, 1.08, 1.55]
+dims_m = [1.30, 1.00, 1.72]
 dims_tolerance = 0.15
 bounds_centre_offset_m = [0.18, 0.0]  # origin = pier centre; the drive box overhangs on +X
 pivots = { coelostat_mirror = [0.0, 0.0, 1.40] }  # mirror tilt axis
@@ -215,7 +215,7 @@ concept = "art/runs/r04-shelter-foliage/horizontal_tube-E-gpt-1.jpg"
 dims_m = [0.77, 3.81, 1.60]
 dims_tolerance = 0.08
 tri_budget = 6000
-max_materials = 6               # iron, brass, ebonite dark slide, mirror glass, teak, teak_dark
+max_materials = 5               # iron tube, brass cell, ebonite object-glass face, teak trestles, teak_dark carrier
 max_texture_px = 0
 history = "RECONSTRUCTION: horizontal tube fed by the coelostat, with the Oxford astrographic object glass (13 in, stopped to 8 in; HISTORICAL_RECORD, docs/PROVENANCE.md); tube construction, trestles and carrier are invented."
 status = "in-game"
