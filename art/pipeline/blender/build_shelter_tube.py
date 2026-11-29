@@ -91,10 +91,12 @@ def trestle_leg(name, foot, head):
 def build_tube():
     kit.reset()
     kit._mats.clear()
+    # Separate print surfaces retain their original materials in totality.
+    kit.PALETTE["tube_lacquer"] = kit.PALETTE["teak_dark"]
     along_tube = (90, 0, 0)
     parts = [
         kit.cyl("tube_barrel", 0.225, 3.45, (0, -0.04, 1.35),
-                "teak_dark", rot=along_tube, verts=12),
+                "tube_lacquer", rot=along_tube, verts=12),
         kit.ring("dew_cap", 0.254, 0.226, 0.22, (0, 1.78, 1.35),
                  "iron", rot=along_tube),
         kit.ring("dew_cap_lip", 0.262, 0.224, 0.022, (0, 1.885, 1.35),

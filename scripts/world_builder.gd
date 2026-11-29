@@ -318,7 +318,8 @@ const ENGRAVING_SURFACE := preload("res://shaders/engraving_surface.gdshader")
 const PILOT_MATERIALS := "engraving_pilot_materials"
 const EARTH := Color("e2d1b3")
 const LAND := Color("efe6d2")
-const INSTRUMENT_BRASS := Color("ded6c7")
+const INSTRUMENT_BRASS := Color("ab9066")
+const BRASS_PATINA := Color("76654c")
 const CASE_TIMBER := Color("d9c2a0")
 enum Swatch { PAPER, TIMBER, CANVAS, DENSE, TELESCOPE, BRASS }
 var engraving_pilot := false
@@ -678,8 +679,10 @@ func _shelter_and_instrument() -> Dictionary:
 		_pilot_model(coelostat, {
 			"brick": Swatch.PAPER, "stone": Swatch.PAPER, "mirror": Swatch.PAPER,
 			"iron": Swatch.DENSE, "brass": Swatch.BRASS, "teak_dark": Swatch.TIMBER,
+			"brass_patina": Swatch.BRASS,
 		}, {
 			"brass": INSTRUMENT_BRASS, "mirror": Color("d7e2df"), "teak_dark": CASE_TIMBER,
+			"brass_patina": BRASS_PATINA,
 		})
 		# Production model (art/assets.toml: coelostat). Colliders stay simple boxes.
 		collider(Vector3(1.0, 1.06, 1.0), Vector3(0, 0.53, -6.6))
@@ -703,11 +706,14 @@ func _shelter_and_instrument() -> Dictionary:
 	var telescope := model("horizontal_tube", Vector3(0, 0, -3.75))
 	if telescope:
 		_pilot_model(telescope, {
-			"iron": Swatch.TELESCOPE, "brass": Swatch.BRASS, "ebonite": Swatch.DENSE,
+			"iron": Swatch.TELESCOPE, "brass": Swatch.BRASS, "ebonite": Swatch.TIMBER,
 			"mirror": Swatch.PAPER, "teak": Swatch.TIMBER, "teak_dark": Swatch.TIMBER,
+			"tube_lacquer": Swatch.TIMBER,
 		}, {
 			"brass": INSTRUMENT_BRASS, "mirror": Color("bdcfcb"),
 			"teak": CASE_TIMBER, "teak_dark": CASE_TIMBER,
+			"tube_lacquer": Color("60564c"), "ebonite": Color("665d54"),
+			"iron": BRASS_PATINA,
 		})
 		# Production model (art/assets.toml: horizontal_tube); the same box colliders.
 		collider(Vector3(0.46, 0.46, 3.5), Vector3(0, 1.35, -3.75))
