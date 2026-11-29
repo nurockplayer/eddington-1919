@@ -98,3 +98,11 @@ Clips: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v2-motion/dd30d52db
 New backlog row **V2-8: depth layers for the title and Cambridge.** Split each engraving into 3–4 depth layers (foreground, mid, back, sky or window), add subtle pointer parallax like Príncipe's, and add slow idle life on the title: corona shimmer and drifting cloud.
 
 Images: `art_v2/v05-diff-principe.jpg`, `art_v2/v05-diff-cambridge.jpg`, `art_v2/v05-diff-title.jpg`.
+
+## v06 — 2026-11-30 06:35 JST — V2-4 station console accepted (#719 at 3846a6fd, stacked on #716)
+
+Accepted in one round. The console now has an engraved brass vernier, a shutter clock and lever, and eight numbered wooden dark-slides in a rack. The cards sit on paper grounds, and everything reads at 720. **desk_eclipse_station is accepted.** Minor items left: hatching on the bench wood, and more emphasis on the current holder.
+
+**VIS-02 status:** the eclipse (#716), the instruments (#719) and the darkroom plate (#715) are all accepted. I will set the row to pass in a PR once those three are on main.
+
+Image: `art_v2/v06-station-25-exposing.jpg`.
