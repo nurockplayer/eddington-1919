@@ -112,7 +112,10 @@ void fragment() {
 	col = mix(col, bank, cloud_mass);
 
 	float night = smoothstep(0.39, 1.0, darkness);
-	float visibility = 1.0 - smoothstep(0.18, 0.93, density);
+	// Match the simulation's clear fraction for stars and faint streamers.
+	// The high-contrast lunar edge and solar cuts remain legible through haze.
+	float transmittance = 1.0 - density;
+	float limb_visibility = sqrt(transmittance);
 	vec3 highlight = vec3(0.99, 0.90, 0.72);
 
 	// Sparse background stipple, fixed to the plate. The Hyades below retain
@@ -121,12 +124,12 @@ void fragment() {
 	float seed = hash21(cell);
 	vec2 point = (cell + vec2(0.24 + 0.52 * hash21(cell + 11.0), 0.23 + 0.53 * hash21(cell + 23.0))) * 39.0;
 	float stipple = engraved_star(px + vec2(23.0, 13.0) - point, 1.35, aa);
-	col = mix(col, highlight, stipple * step(0.79, seed) * night * mix(0.22, 0.70, visibility));
+	col = mix(col, highlight, stipple * step(0.79, seed) * night * 0.70 * transmittance);
 	if (night > 0.0 && r < 4.5) {
 		for (int i = 0; i < 12; i++) {
 			float weight = 1.0 - float(i) * 0.050;
 			float star = engraved_star((lp - star_pos[i]) * sun_radius_px, 1.05 + 1.85 * weight, aa);
-			col = mix(col, highlight, star * night * weight * mix(0.56, 1.0, visibility));
+			col = mix(col, highlight, star * night * weight * transmittance);
 		}
 	}
 
@@ -141,7 +144,7 @@ void fragment() {
 	float crescent = sun_disc * (1.0 - moon_disc) * (1.0 - night);
 	float sun_rules = ruled_hatch(sun_edge + wander * 0.44, 4.4, 0.70, aa);
 	vec3 sun_paper = mix(highlight, vec3(0.60, 0.39, 0.22), sun_rules * 0.62);
-	col = mix(col, sun_paper, crescent * mix(0.79, 1.0, visibility));
+	col = mix(col, sun_paper, crescent * limb_visibility);
 
 	// Two interleaved families of tapered cuts and an engraved inner rim.
 	if (night > 0.0 && r > 0.97 && r < 4.4) {
@@ -149,15 +152,15 @@ void fragment() {
 			corona_cuts(angle, r, 69.0, 0.47, sun_radius_px, aa) * 0.73);
 		corona *= smoothstep(-aa, aa, sun_edge) * (1.0 - moon_disc);
 		float rim = cut(sun_edge - 1.1, 0.87, aa);
-		float corona_ink = night * mix(0.61, 1.0, visibility);
-		col = mix(col, highlight, clamp(corona * corona_ink * 1.32 + rim * corona_ink * 0.82, 0.0, 1.0));
+		float corona_ink = corona * transmittance * 1.32 + rim * limb_visibility * 0.82;
+		col = mix(col, highlight, clamp(night * corona_ink, 0.0, 1.0));
 	}
 
 	float lunar_rule = cut(moon_edge + 2.7, 0.6, aa) * (0.65 + 0.35 * sin(angle * 11.0));
 	vec3 moon_paper = mix(paper, vec3(0.073, 0.053, 0.041), mix(0.38, 1.0, night));
 	moon_paper = mix(moon_paper, vec3(0.048, 0.035, 0.027), cross_hatch * mix(0.29, 0.56, night));
 	moon_paper += vec3(0.145, 0.112, 0.077) * lunar_rule;
-	col = mix(col, moon_paper, moon_disc * mix(0.75, 1.0, night));
+	col = mix(col, moon_paper, moon_disc * mix(0.75, 1.0, night) * limb_visibility);
 
 	// Third contact: individual beads comb outward from the bright limb.
 	// The diamond is a denser fan of cuts on the same side of the rim.
@@ -185,7 +188,7 @@ void fragment() {
 		float fan = cut(side - ray * fan_width, taper * 0.96, aa) * taper;
 		float diamond_core = engraved_star(p, 3.0, aa);
 		float contact_ink = max(beads * bead_cuts, diamond * max(fan, diamond_core));
-		col = mix(col, highlight, contact_ink * mix(0.85, 1.0, visibility));
+		col = mix(col, highlight, contact_ink * limb_visibility);
 	}
 
 	COLOR = vec4(col, 1.0);
