@@ -4,11 +4,12 @@ signal finished
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
+const TRIBUNAL := preload("res://assets/art/plates/cambridge_tribunal.jpg")
 
 var _cards := StoryScript.interlude_cards()
 var _index := 0
 var _audio: Node
-var _card: ColorRect
+var _card: Control
 var _engraving: TextureRect
 var _progress: Label
 var _turning := false
@@ -18,7 +19,6 @@ var _zoom_time := 0.0
 
 
 func _ready() -> void:
-	$Walnut.color = P.DEEP_BG
 	var footer: HBoxContainer = $Footer
 	footer.add_child(P.make_label("", 17, P.BRASS_BRIGHT, false))
 	_progress = footer.get_child(0)
@@ -37,22 +37,16 @@ func start_interlude(p_audio: Node) -> void:
 
 func _show_card() -> void:
 	var entry: Dictionary = _cards[_index]
-	_card = ColorRect.new()
-	_card.color = P.DEEP_BG
+	_card = Control.new()
 	_card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_pages.add_child(_card)
 
-	var layout := HBoxContainer.new()
-	layout.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	layout.add_theme_constant_override("separation", 34)
-	_card.add_child(layout)
-
-	var texture := P.load_tex(entry.plate)
+	var texture := TRIBUNAL if _index == 0 else P.load_tex(entry.plate)
 	var fit := AspectRatioContainer.new()
-	fit.size_flags_horizontal = SIZE_EXPAND_FILL
-	fit.size_flags_stretch_ratio = 2.0
-	fit.ratio = texture.get_width() / float(texture.get_height())
-	layout.add_child(fit)
+	fit.anchor_right = 0.64
+	fit.anchor_bottom = 1.0
+	fit.ratio = 1.5
+	_card.add_child(fit)
 
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_DARK, P.BRASS_DARK, 2, 13, 13, 3, 12))
@@ -63,18 +57,21 @@ func _show_card() -> void:
 	_engraving = TextureRect.new()
 	_engraving.texture = texture
 	_engraving.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_engraving.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_engraving.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_engraving.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	crop.add_child(_engraving)
 	_zoom_time = 0.0
 
 	var text_panel := PanelContainer.new()
-	text_panel.size_flags_horizontal = SIZE_EXPAND_FILL
-	text_panel.size_flags_vertical = SIZE_SHRINK_CENTER
+	text_panel.anchor_left = 0.67
+	text_panel.anchor_top = 0.21
+	text_panel.anchor_right = 1.0
+	text_panel.anchor_bottom = 0.79
 	text_panel.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 1, 25, 24, 3, 10))
-	layout.add_child(text_panel)
+	_card.add_child(text_panel)
 
 	var copy := VBoxContainer.new()
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	copy.add_theme_constant_override("separation", 15)
 	text_panel.add_child(copy)
 	copy.add_child(P.make_label(entry.date, 18, P.BRASS_DARK, false))
