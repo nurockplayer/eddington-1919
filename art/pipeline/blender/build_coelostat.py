@@ -1,4 +1,8 @@
-"""Painted-diorama coelostat; dimensions and pivot follow the gameplay layout."""
+"""Príncipe coelostat and weight drive; the original pier origin and mirror pivot.
+
+Period reference: https://commons.wikimedia.org/wiki/File:Eclipse_instruments_at_Sobral.jpg
+Clockwork reference: https://collection.sciencemuseumgroup.org.uk/objects/co431366/
+"""
 import math
 import sys
 from pathlib import Path
@@ -9,96 +13,136 @@ import kit
 from mathutils import Vector
 
 
-def cell_ring():
-    """A shallow annular cell, with an open centre for the silvered face."""
-    import bpy
+def wheel(x, z, radius, teeth, phase):
+    """Spoke wheel in the enclosed drive train."""
+    face = (90, 0, 0)
+    y = -0.110
+    parts = [
+        kit.ring("gear_rim", radius, radius * 0.73, 0.023, (x, y, z), "brass", rot=face),
+        kit.cyl("gear_hub", radius * 0.30, 0.042, (x, y, z), "brass", rot=face, verts=12),
+        kit.cyl("axle_pin", radius * 0.14, 0.048, (x, y, z), "iron", rot=face, verts=8),
+    ]
+    for i in range(4):
+        angle = math.tau * i / 4 + phase
+        offset = radius * 0.49
+        parts.append(kit.box("spoke", (radius * 0.67, 0.022, radius * 0.19),
+                             (x + offset * math.cos(angle), y, z + offset * math.sin(angle)),
+                             "brass", rot=(0, -math.degrees(angle), 0), bevel=0))
+    for i in range(teeth):
+        angle = math.tau * i / teeth + phase
+        parts.append(kit.box("gear_tooth", (0.018, 0.023, 0.016),
+                             (x + radius * math.cos(angle), y, z + radius * math.sin(angle)),
+                             "brass", rot=(0, -math.degrees(angle), 0), bevel=0))
+    return parts
 
-    count = 20
-    vertices = []
-    for z, radius in ((-0.025, 0.22), (0.025, 0.22),
-                      (-0.025, 0.195), (0.025, 0.195)):
-        for i in range(count):
-            angle = 2 * math.pi * i / count
-            vertices.append((radius * math.cos(angle), radius * math.sin(angle), z))
-    faces = []
-    for a, b in ((0, 1), (1, 3), (3, 2), (2, 0)):
-        for i in range(count):
-            j = (i + 1) % count
-            faces.append((a * count + i, a * count + j,
-                          b * count + j, b * count + i))
-    mesh = bpy.data.meshes.new("cell")
-    mesh.from_pydata(vertices, [], faces)
-    mesh.update()
-    o = bpy.data.objects.new("cell", mesh)
-    bpy.context.collection.objects.link(o)
-    o.data.materials.append(kit.mat("brass"))
-    # Recalculate winding before applying the soft bevel.
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    bm.to_mesh(mesh)
-    bm.free()
-    bevel = o.modifiers.new("bevel", "BEVEL")
-    bevel.width = 0.004
-    bevel.segments = 1
-    bevel.limit_method = "ANGLE"
-    o.location = (0, 0, 1.40)
-    o.rotation_euler.x = math.radians(30)
-    return o
+
+def drive():
+    # The timber case encloses the train. Only the index and winding gear are accessible.
+    parts = [
+        kit.box("drive_bracket", (0.23, 0.13, 0.043), (0.475, 0.045, 0.787), "iron"),
+        kit.box("drive_back", (0.42, 0.05, 0.36), (0.62, 0.12, 0.92), "teak_dark"),
+        kit.box("drive_side_plate", (0.405, 0.031, 0.291), (0.62, -0.157, 0.921),
+                "iron", bevel=0.006),
+        kit.cyl("index_bezel", 0.052, 0.016, (0.602, -0.176, 0.932),
+                "brass", rot=(90, 0, 0), verts=20, bevel=0.003),
+        kit.cyl("index_face", 0.043, 0.008, (0.602, -0.184, 0.932),
+                "stone", rot=(90, 0, 0), verts=20, bevel=0.002),
+        kit.box("index_needle", (0.006, 0.006, 0.032), (0.608, -0.190, 0.941),
+                "iron", rot=(0, 34, 0), bevel=0),
+        kit.cyl("winding_hub", 0.055, 0.04, (0.84, -0.025, 0.95),
+                "brass", rot=(0, 90, 0), verts=12),
+        kit.box("winding_arm", (0.027, 0.031, 0.117), (0.867, -0.061, 0.908),
+                "brass", rot=(-41, 0, 0), bevel=0.004),
+        kit.cyl("winding_grip", 0.024, 0.083, (0.901, -0.099, 0.865),
+                "teak_dark", rot=(0, 90, 0), verts=10, bevel=0.005),
+        kit.cyl("governor_spindle", 0.014, 0.132, (0.691, -0.021, 1.14),
+                "iron", verts=8, bevel=0),
+        kit.cyl("governor_collar", 0.04, 0.031, (0.691, -0.021, 1.110),
+                "brass", verts=12),
+    ]
+    for z in (0.764, 1.076):
+        parts.append(kit.box("drive_rail", (0.43, 0.34, 0.05),
+                             (0.62, -0.005, z), "teak_dark", bevel=0.006))
+    for x in (0.434, 0.806):
+        parts.append(kit.box("drive_post", (0.047, 0.34, 0.28),
+                             (x, -0.005, 0.924), "teak_dark", bevel=0.004))
+    for x in (0.455, 0.785):
+        for z in (0.802, 1.041):
+            parts.append(kit.cyl("plate_screw", 0.011, 0.008, (x, -0.175, z),
+                                 "brass", rot=(90, 0, 0), verts=10, bevel=0.001))
+    for degrees in (-60, -30, 0, 30, 60):
+        angle = math.radians(degrees)
+        parts.append(kit.box("index_mark", (0.004, 0.004, 0.008),
+                             (0.602 + 0.034 * math.sin(angle), -0.189,
+                              0.932 + 0.034 * math.cos(angle)),
+                             "iron", rot=(0, degrees, 0), bevel=0))
+    parts.extend(wheel(0.537, 0.896, 0.084, 14, 0.10))
+    parts.extend(wheel(0.696, 0.955, 0.066, 11, 0.24))
+
+    for direction in (-1, 1):
+        parts.append(kit.box("governor_link", (0.070, 0.015, 0.014),
+                             (0.691 + direction * 0.034, -0.021, 1.181),
+                             "brass", rot=(0, direction * 23, 0), bevel=0))
+        parts.append(kit.torus("governor_ball", 0.016, 0.014,
+                               (0.691 + direction * 0.067, -0.021, 1.166),
+                               "brass", major_seg=10, minor_seg=5))
+    for x, z, radius in ((0.63, 0.51, 0.047), (0.76, 0.42, 0.039)):
+        parts.extend([
+            kit.cyl("weight_line", 0.009, 0.70 - z, (x, -0.11, (0.81 + z) / 2),
+                    "iron", verts=6, bevel=0),
+            kit.cyl("weight", radius, 0.13, (x, -0.11, z), "iron", verts=12),
+            kit.cyl("weight_cap", radius * 0.87, 0.018, (x, -0.11, z + 0.066),
+                    "brass", verts=12, bevel=0.002),
+        ])
+    return parts
 
 
 def main():
     kit.reset()
+    # Four masonry courses, capped beneath the bolted rotating base.
     parts = []
-    # Four broad masonry courses; the bevels suggest shallow mortar joints.
     for i in range(4):
         parts.append(kit.box("pier_course", (1, 1, 0.25),
                              (0, 0, 0.125 + 0.25 * i), "brick", bevel=0.006))
-    parts.append(kit.box("cap", (1.08, 1.08, 0.06), (0, 0, 1.03), "stone"))
-    parts.append(kit.cyl("flange", 0.18, 0.04, (0, 0, 1.08), "iron"))
-    parts.append(kit.cyl("column", 0.105, 0.12, (0, 0, 1.15),
-                         "iron", radius_top=0.075))
-    parts.append(kit.box("yoke_bridge", (0.58, 0.10, 0.075),
-                         (0, 0, 1.21), "iron"))
-    for x in (-0.26, 0.26):
-        parts.append(kit.box("yoke_arm", (0.065, 0.10, 0.225),
-                             (x, 0, 1.315), "iron"))
-        parts.append(kit.cyl("bearing", 0.065, 0.075, (x, 0, 1.40),
-                             "iron", rot=(0, 90, 0), verts=12))
-    parts.append(kit.box("drive_bracket", (0.30, 0.12, 0.06),
-                         (0.43, 0, 1.08), "iron"))
-    parts.append(kit.box("clock_drive", (0.42, 0.34, 0.36),
-                         (0.62, 0, 0.92), "teak_dark"))
-    for z in (0.77, 1.07):
-        parts.append(kit.box("drive_rail", (0.43, 0.035, 0.045),
-                             (0.62, -0.17, z), "teak_dark", bevel=0.007))
-    parts.append(kit.cyl("winding_hub", 0.055, 0.04, (0.84, 0, 0.94),
-                         "brass", rot=(0, 90, 0), verts=12))
-    parts.append(kit.box("crank_arm", (0.025, 0.035, 0.11),
-                         (0.86, 0, 0.89), "brass", bevel=0.006))
-    parts.append(kit.cyl("crank_grip", 0.023, 0.055, (0.88, 0, 0.84),
-                         "brass", rot=(0, 90, 0), verts=8, bevel=0.004))
-    parts.append(kit.cyl("weight_rod", 0.012, 0.19, (0.72, 0, 0.655),
-                         "iron", verts=8, bevel=0.003))
-    parts.append(kit.cyl("drive_weight", 0.055, 0.12, (0.72, 0, 0.51),
-                         "iron", verts=12))
-    static = kit.join("coelostat", parts)
+    parts.extend([
+        kit.box("cap", (1.08, 1.08, 0.06), (0, 0, 1.03), "stone"),
+        kit.cyl("base_flange", 0.224, 0.038, (0, 0, 1.077), "iron"),
+        kit.cyl("azimuth_ring", 0.177, 0.025, (0, 0, 1.106), "brass", verts=24),
+        kit.cyl("column", 0.141, 0.09, (0, 0, 1.151),
+                "iron", radius_top=0.092),
+        kit.box("fork_bridge", (0.58, 0.11, 0.070), (0, 0, 1.214), "iron"),
+    ])
+    for x in (-0.141, 0.141):
+        for y in (-0.141, 0.141):
+            parts.append(kit.cyl("anchor_bolt", 0.014, 0.017, (x, y, 1.100),
+                                 "brass", verts=6, bevel=0.001))
+    for x in (-0.272, 0.272):
+        parts.extend([
+            kit.box("fork_arm", (0.074, 0.10, 0.205), (x, 0, 1.32), "iron"),
+            kit.cyl("trunnion", 0.060, 0.083, (x, 0, 1.40),
+                    "brass", rot=(0, 90, 0), verts=12, bevel=0.004),
+        ])
+    static = kit.join("coelostat", parts + drive())
     kit.set_origin(static, Vector((0, 0, 0)))
 
-    # +Z rotated 30 degrees about X gives (0, -0.5, sqrt(3)/2):
-    # the reflecting normal looks forward, 60 degrees above horizontal.
-    normal = Vector((0, -0.5, math.sqrt(3) / 2))
     pivot = Vector((0, 0, 1.40))
-    moving = [cell_ring(), kit.cyl("silvered_face", 0.20, 0.02,
-                                  pivot + normal * 0.022, "mirror",
-                                  rot=(30, 0, 0), verts=20, bevel=0.003)]
-    for x in (-0.235, 0.235):
-        moving.append(kit.cyl("pivot_boss", 0.04, 0.07, (x, 0, 1.40),
-                              "brass", rot=(0, 90, 0), verts=12, bevel=0.005))
+    normal = Vector((0, -0.5, math.sqrt(3) / 2))
+    tilt = (30, 0, 0)
+    moving = [
+        kit.cyl("cell_back", 0.227, 0.028, pivot - normal * 0.023, "iron",
+                rot=tilt, verts=24, bevel=0.004),
+        kit.ring("mirror_cell", 0.237, 0.199, 0.060, pivot, "brass", rot=tilt),
+        kit.ring("retaining_lip", 0.220, 0.199, 0.013, pivot + normal * 0.033,
+                 "iron", rot=tilt),
+        kit.cyl("silvered_face", 0.201, 0.020, pivot + normal * 0.020, "mirror",
+                rot=tilt, verts=24, bevel=0.003),
+    ]
+    for x in (-0.218, 0.218):
+        moving.append(kit.cyl("cell_screw", 0.013, 0.016,
+                              pivot + normal * 0.034 + Vector((x, 0, 0)), "stone",
+                              rot=tilt, verts=8, bevel=0.001))
     mirror = kit.join("coelostat_mirror", moving)
     kit.set_origin(mirror, pivot)
-    # The registry declares the drive's bounds offset; keep the pier at zero.
     kit.export("assets/models/coelostat.glb", [static, mirror])
 
 
