@@ -2656,3 +2656,16 @@ What I looked at: 1080 candidate shelter working, Eddington by day, open totalit
 
 ![shelter working](slice_principe/accept/674-68c15bf/shelter-working.jpg)
 ![C2 sequence 0/120/200/299](slice_principe/accept/674-68c15bf/c2-seq.jpg)
+
+## #673 · F5 instruments: accepted at e8b78360 (2026-11-29 09:27 JST)
+
+What I looked at: 1080 candidate coelostat at 3 m, drive close-up, tube-along. Paired median +0.013 ms (drive) and −0.083 ms (shelter totality): pass. Not looked at: lens cell, camp at 10 m, 720p.
+
+- **Technical regression:** none.
+- **The change: accepted.** The instruments now sit at the camp's tint. The wood matches the shelter timber, and the metal is pale engraved metal with ink edges. The outside gears are gone, replaced by a screwed plate with an index dial, which reads as a 1919 drive. The plate holder has a drawn edge. It stays readable at 3 m.
+- **Minor, not held:** the fittings read more as nickel than brass, and the drive's dark plate is the heaviest black at the station.
+- **Readiness:** F5 met for the shelter station. Camp at 10 m not looked at.
+
+![coelostat at 3 m](slice_principe/accept/673-e8b7836/coelostat-3m.jpg)
+![drive](slice_principe/accept/673-e8b7836/drive-close.jpg)
+![tube](slice_principe/accept/673-e8b7836/tube-along.jpg)
