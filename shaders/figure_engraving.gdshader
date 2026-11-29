@@ -8,7 +8,7 @@ varying flat float cloth_pitch;
 void vertex() {
 	// Estimate the projected shoulder-to-shoe length at the figure's centre.
 	float depth = -(MODELVIEW_MATRIX * vec4(0.0, 0.85, 0.0, 1.0)).z;
-	float height_px = 0.5 * VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1] * 1.55 / max(depth, 0.1);
+	float height_px = 0.5 * VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]) * 1.55 / max(depth, 0.1);
 	cloth_pitch = min(height_px / 120.0, 4.0);
 }
 
@@ -19,7 +19,7 @@ float cloth_rule(float phase, float gradient, float target, float coverage) {
 	float distance = abs(fract(phase / period + 0.5) - 0.5) * pitch;
 	float cut = smoothstep(-0.38, 0.22, 0.5 * width - distance);
 	// Resolve the mark into its mean tone before it falls below a pixel.
-	return mix(coverage, cut, smoothstep(1.0, 1.85, min(pitch, target)));
+	return mix(coverage, cut, smoothstep(1.0, 1.65, min(pitch, target)));
 }
 
 void fragment() {
@@ -32,7 +32,7 @@ void fragment() {
 	float shade = cloth_rule(UV2.x, gradient, cloth_pitch, wool ? 0.38 : 0.35);
 	if (wool) {
 		float cross_gradient = max(length(vec2(dx.y, dy.y)), 0.0000001);
-		float cross_cut = cloth_rule(UV2.y, cross_gradient, 0.83 * cloth_pitch, 0.38);
+		float cross_cut = cloth_rule(UV2.y, cross_gradient, 0.83 * cloth_pitch, 0.40);
 		shade = mix(shade, 1.0, cross_cut);
 	}
 	// The post pass chooses between the two impressions using the canvas shadow.
