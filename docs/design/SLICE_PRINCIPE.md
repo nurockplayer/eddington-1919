@@ -2694,3 +2694,16 @@ What I looked at: 1080 English candidate frames at C2+5 s from the shelter, Eddi
 ![C2+5 s](slice_principe/accept/674-d3105b1/shelter-c2-plus-5.jpg)
 ![Eddington by day](slice_principe/accept/674-d3105b1/eddington-day.jpg)
 ![shelter at work](slice_principe/accept/674-d3105b1/shelter-working.jpg)
+
+## #675 · F1 ground: accepted at 0e9e7bab (2026-11-29 09:40 JST)
+
+What I looked at: 1080 candidate arrival, shelter→house, house→shelter. Paired median +0.048 ms (arrival) and +0.025 ms (shelter totality): pass. The Sun crop is pixel-identical (Codex's measure). Not looked at: shelter totality, 720p.
+
+- **Technical regression:** none seen.
+- **The change: accepted.** The paths are now beaten earth: paper-toned stipple with ragged edges, widening under the shelter and narrowing to the steps; no boards. The fences are at the camp timber tint. Cacao rows and a drying rack step back toward the hills. With the props and yard from the first round, the camp reads as lived in.
+- **Minor, not held:** the weed tufts are small even "V" marks scattered like stray ticks; the barrel is still a saturated orange-brown.
+- **Readiness:** F1 met (house #637 + ground #675) for the daylight camp.
+
+![arrival](slice_principe/accept/675-0e9e7ba/arrival.jpg)
+![shelter to house](slice_principe/accept/675-0e9e7ba/shelter-house.jpg)
+![house to shelter](slice_principe/accept/675-0e9e7ba/house-shelter.jpg)
