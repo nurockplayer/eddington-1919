@@ -1987,7 +1987,7 @@ func _build_ending(root: Control) -> void:
 	ending_telegram = _rich(19)
 	ending_telegram.add_theme_color_override("default_color", Color("2b2620"))
 	ending_slip.add_child(ending_telegram)
-	ending_objects.resized.connect(_layout_ending_objects)
+	get_viewport().size_changed.connect(_layout_ending_objects)
 	ending_text = _rich(19)
 	ending_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(ending_text)
@@ -2032,6 +2032,7 @@ func _build_ending(root: Control) -> void:
 		replay_hint.offset_bottom = hb.offset_top - 4
 		replay_hint.offset_top = replay_hint.offset_bottom - hint_height
 		ending_objects.offset_bottom = replay_hint.offset_top - 16
+		_layout_ending_objects()
 	hb.minimum_size_changed.connect(place_row)
 	replay_hint.minimum_size_changed.connect(place_row)
 	hb.resized.connect(place_row)
@@ -2121,7 +2122,10 @@ func _open_credits() -> void:
 
 
 func _layout_ending_objects() -> void:
-	var side := maxf(0.0, minf(ending_objects.size.x * 0.46, ending_objects.size.y - 86.0))
+	var view := get_viewport().get_visible_rect().size
+	var available_width := view.x + ending_objects.offset_right - ending_objects.offset_left
+	var available_height := view.y + ending_objects.offset_bottom - ending_objects.offset_top
+	var side := maxf(0.0, minf(available_width * 0.46, available_height - 96.0))
 	ending_plate.custom_minimum_size = Vector2(side, side)
 
 
