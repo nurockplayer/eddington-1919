@@ -61,7 +61,12 @@ static func violations(paths: PackedStringArray) -> PackedStringArray:
 	for path in paths:
 		if path.begins_with("res://assets/licensed/") or path.begins_with("res://tests/"):
 			errors.append("Forbidden release path: " + path)
-	for required in ["res://THIRD_PARTY_NOTICES.md", "res://assets/fonts/OFL.txt"]:
+	for required in [
+		"res://THIRD_PARTY_NOTICES.md",
+		"res://assets/fonts/OFL.txt",
+		"res://assets/fonts/LXGWWenKaiTC-OFL.txt",
+		"res://assets/fonts/NotoSerifTC-Variable-OFL.txt",
+	]:
 		if not paths.has(required):
 			errors.append("Release PCK lacks " + required)
 	for locale in ["en", "ja", "ko"]:
