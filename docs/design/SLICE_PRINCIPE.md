@@ -2890,3 +2890,15 @@ What I looked at: the 1080 candidate frames ashby wide, ashby conversation, depa
 ![ashby wide](slice_principe/accept/685-188b038/cambridge-ashby-wide.jpg)
 ![ashby conversation](slice_principe/accept/685-188b038/cambridge-ashby-conversation.jpg)
 ![corridor](slice_principe/accept/685-188b038/cambridge-corridor-wide.jpg)
+
+## #686 · World labels as printed captions accepted as an improvement at 98f0cca9 (2026-11-29 20:00 JST)
+
+What I looked at: the 1080 candidate frames daylight-ja, cambridge-cabinet and night-entry from cf4598cc (fu2 changes only the 6–12 m fade, so near frames are unchanged), with crops of every label. All sampled captions are ≥4.5:1; the cabinet marker is 13.56:1 and the far コッティンガム 8.85:1.
+
+- **Technical regression:** none. The fade now runs 1→0 across 6–12 m with fixed ink colours, and a test enforces it.
+- **The change:** accepted. Character and object labels (Eddington, エディントン, R.A.S. ECLIPSE, ▼ Plate cabinet) are book-serif ink with a paper halo, legible on both light and dark backgrounds.
+- **Readiness:** not judged. Backlog: the far "Mr Ashby" tag over the ruled wall is tiny and hard to read (inherited size rule).
+
+![daylight ja](slice_principe/accept/686-98f0cca/daylight-ja.jpg)
+![cambridge cabinet](slice_principe/accept/686-98f0cca/cambridge-cabinet.jpg)
+![night entry](slice_principe/accept/686-98f0cca/night-entry.jpg)
