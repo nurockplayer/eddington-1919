@@ -249,7 +249,9 @@ void fragment() {
 	float loupe_reserve = 0.0;
 	float case_solid = 0.0;
 	float room_value = -1.0;
-	float darkroom_tint = 0.0;
+	float safelight_wash = -1.0;
+	bool room_ceiling = false;
+	bool lamp_pane = false;
 	bool wet_glass = false;
 	bool measuring_paper = false;
 	float paper_edge = 0.0;
@@ -551,13 +553,23 @@ void fragment() {
 			bool wall_board = room && (abs(pw.x - 8.0) < 0.07 || abs(pw.x - 12.0) < 0.07 || abs(pw.z - 1.3) < 0.07 || abs(pw.z - 4.7) < 0.07);
 			bool floor_board = room && pw.y < 0.06;
 			bool table_wood = room && abs(n_w.y) > flat_at && (abs(pw.y - 0.85) < 0.002 || abs(pw.y - 0.88) < 0.002 || abs(pw.y - 1.025) < 0.002);
-			if (room) {
-				// Local ink washes follow the lamp and the stock in distinct tones.
-				darkroom_tint = 0.24 + 0.28 * step(0.45, tone_raw) + 0.36 * step(0.64, tone_raw);
-				if (wall_board) darkroom_tint *= 0.50;
+			room_ceiling = roof && n_w.y < -flat_at;
+			if (room || room_ceiling) {
+				// The lantern washes down onto the baths. Distance and surface angle
+				// thin the wash continuously along the bench and up the wall.
+				vec3 to_lamp = vec3(10.2, 1.59, 2.05) - pw;
+				float r2 = max(dot(to_lamp, to_lamp), 0.12);
+				safelight_wash = clamp(0.52 * max(to_lamp.y, 0.0)
+					* max(dot(n_w, to_lamp), 0.0) / (r2 * (r2 + 0.26)), 0.0, 0.82);
+				dark = mix(0.91 - 0.16 * tone_raw, 0.24, safelight_wash);
+				if (room_ceiling) {
+					dark = 0.94;
+					safelight_wash = 0.0;
+				}
+				lamp_pane = all(lessThan(abs(pw - vec3(10.2, 1.59, 2.127)), vec3(0.056, 0.076, 0.002)));
 			}
 			// Reserve the top face of the plate above the liquid at y = 0.91.
-			wet_glass = all(lessThan(abs(pw - vec3(10.17, 0.9165, 1.71)), vec3(0.14, 0.0015, 0.105)));
+			wet_glass = n_w.y > flat_at && all(lessThan(abs(pw - vec3(10.17, 0.9165, 1.71)), vec3(0.14, 0.0015, 0.105)));
 			measuring_paper = all(lessThan(abs(pw - vec3(10.6, 0.86, 4.1)), vec3(0.251, 0.011, 0.201)));
 			vec3 t_h = abs(n_w.x) > abs(n_w.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 			vec3 a1 = abs(n_w.y) > flat_at ? vec3(0.707107, 0.0, 0.707107) : t_h * 0.8 + vec3(0.0, 0.6, 0.0);
@@ -568,13 +580,11 @@ void fragment() {
 			dark = max(dark, 0.40 * unlit_face * (1.0 - night));
 			// These three shallow dirt boxes are the site's trampled paths.
 			if (n_w.y > flat_at && pw.y > 0.015 && pw.y < 0.027) dark = max(dark, 0.44);
-			if ((wall_board || floor_board || table_wood) && night > 0.5) {
+			if (wall_board || floor_board || table_wood) {
 				// Level wall ruling, oblique floorboards, reverse-sloping bench wood.
 				a1 = vec3(0.0, 1.0, 0.0);
 				if (floor_board) a1 = vec3(0.940, 0.0, 0.342);
 				if (table_wood) a1 = vec3(0.707107, 0.0, -0.707107);
-				float bench_value = pw.z < 2.55 ? 0.20 + darkroom_tint * 0.45 : 0.52;
-				room_value = floor_board ? 0.14 : (table_wood ? bench_value : 0.13);
 			}
 			if (foliage) {
 				// One leaf-stroke field crosses the mesh facets, with short broken strokes.
@@ -586,6 +596,11 @@ void fragment() {
 			float shadow = smoothstep(0.48, 0.72, dark);
 			float first = clamp((dark - 0.20) * 0.85, 0.0, 0.32) + shadow * 0.28;
 			first = mix(first, clamp((dark - 0.06) * 1.7, 0.18, 0.55), night);
+			float cross_weight = mix(0.60, 0.20, night);
+			if (safelight_wash >= 0.0) {
+				first = mix(0.67, 0.23, safelight_wash);
+				cross_weight = mix(0.42, 0.04, safelight_wash);
+			}
 			float weight = 1.0 - dist_f;
 			float g1 = grad_px((VIEW_MATRIX * vec4(a1, 0.0)).xyz, n_v, q, z, k);
 			float g2 = grad_px((VIEW_MATRIX * vec4(a2, 0.0)).xyz, n_v, q, z, k);
@@ -596,13 +611,13 @@ void fragment() {
 			}
 			float spacing = l_px * mix(0.6, 1.0, night);
 			float i1 = hatch(u1, g1, first * weight, spacing, 99.0);
-			float i2 = hatch(dot(pw, a2), g2, shadow * mix(0.60, 0.20, night) * weight, spacing, 99.0);
+			float i2 = hatch(dot(pw, a2), g2, shadow * cross_weight * weight, spacing, 99.0);
 			// At grazing angles only the better-resolved family remains.
 			float grazing = smoothstep(0.15, 0.4, abs(dot(n_v, normalize(pv))));
 			if (g1 > g2) i1 *= grazing;
 			else i2 *= grazing;
 			ink = 1.0 - (1.0 - i1) * (1.0 - i2);
-			ink = max(ink, smoothstep(0.84, 0.98, dark) * weight);
+			if (safelight_wash < 0.0) ink = max(ink, smoothstep(0.84, 0.98, dark) * weight);
 			tone_p = mix(tone_p, tone_raw, night);
 			if (measuring_paper) {
 				vec2 margin = vec2(0.25, 0.20) - abs(pw.xz - vec2(10.6, 4.1));
@@ -695,7 +710,6 @@ void fragment() {
 	page = mix(page, tot_paper * vec3(2.35, 2.0, 1.45), cloud_wash);
 	float nw = night * night_wash;
 	float red = smoothstep(0.15, 0.5, clamp((c.r - max(c.g, c.b)) / max(c.r, 0.0001), 0.0, 1.0));
-	if (night > 0.5 && darkroom_tint > 0.0) red *= darkroom_tint;
 	page = mix(page, mix(night_paper, safe_paper, red) * (1.0 - paper_grain * fibre), nw);
 	if (print_darkness < 0.001 && night > 0.5) {
 		float night_value = sky ? smoothstep(heighten_lo, heighten_hi, tone_p) : smoothstep(0.25, 0.96, tone_raw);
@@ -705,6 +719,14 @@ void fragment() {
 		page = mix(page, mix(paper, safe_light, red), smoothstep(heighten_lo, heighten_hi, tone_p) * nw);
 	}
 	vec3 print_colour = mix(page, ink_col, clamp(ink, 0.0, 1.0) * ink_strength);
+	if (safelight_wash >= 0.0 && !measuring_paper) {
+		vec3 stock = vec3(0.081, 0.061, 0.051) * (0.84 + 0.6 * tone_raw);
+		if (room_ceiling) stock = vec3(0.042, 0.034, 0.031);
+		stock = mix(stock, safe_light * (0.42 + 0.25 * tone_raw), safelight_wash);
+		if (lamp_pane) stock = vec3(0.35, 0.091, 0.046);
+		vec3 room_ink = vec3(0.016, 0.011, 0.009);
+		print_colour = mix(print_colour, mix(stock * (1.0 - paper_grain * fibre), room_ink, clamp(ink, 0.0, 1.0) * ink_strength), nw);
+	}
 	if (night > 0.5 && wet_glass) print_colour = mix(vec3(1.0, 0.88, 0.69), ink_col, edge * outline * 0.28);
 	if (returning_sky) {
 		// Fade the contact plate into daylight ruling cut by the live clouds.

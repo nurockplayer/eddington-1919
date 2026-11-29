@@ -9,6 +9,8 @@ import sys
 import tempfile
 from filecmp import cmp
 
+from PIL import Image, ImageChops, ImageDraw, ImageOps
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "row8_survey"))
 from run_darkroom import isolated_project
 from run_faces import ROOT, SETTINGS, capture as capture_totality, stamp
@@ -19,7 +21,7 @@ VIEWS = ("day", "night-entry", "night-bench", "night-safelight")
 SIZES = ("1920x1080", "1280x720")
 
 
-def capture(project, settings, folder, size, perf=False):
+def capture(project, settings, folder, size, perf=False, plate_receipt=False):
     command = [
         sys.executable, str(ROOT / "tools/windowed_capture.py"),
         "--project", str(project), "--settings", str(settings),
@@ -35,11 +37,28 @@ def capture(project, settings, folder, size, perf=False):
     command.extend((str(folder), f"res://{SCRIPT}"))
     if perf:
         command.extend(("--", "--perf"))
+    if plate_receipt:
+        command.extend(("--", "--plate-receipt"))
     return Path(subprocess.check_output(command, text=True, env=dict(os.environ, EDD_LOCALE="en")).strip())
 
 
 def link(root, file):
     return f"[{file.name}]({os.path.relpath(file, root)})"
+
+
+def bench_brightness(attempt):
+    regions = json.loads((attempt / "brightness-regions.json").read_text())
+    with Image.open(attempt / "night-bench.png") as frame:
+        luma = frame.convert("L")
+    masks = {}
+    for name, corners in regions.items():
+        mask = Image.new("L", luma.size)
+        ImageDraw.Draw(mask).polygon([tuple(point) for point in corners], fill=255)
+        masks[name] = mask
+    plate = ImageChops.multiply(luma, masks["plate"]).getextrema()[1]
+    pane = ImageChops.multiply(luma, masks["pane"]).getextrema()[1]
+    rest = ImageChops.multiply(luma, ImageOps.invert(masks["plate"])).getextrema()[1]
+    return plate, pane, rest
 
 
 def main(base, head=None, pr=None):
@@ -57,6 +76,7 @@ def main(base, head=None, pr=None):
         settings.write_text(SETTINGS)
         projects = {}
         daylight = {}
+        brightness = {}
         for label, sha in (("main", base), ("candidate", head)):
             if sha is None:
                 continue
@@ -67,7 +87,9 @@ def main(base, head=None, pr=None):
             script.write_bytes((ROOT / SCRIPT).read_bytes())
             for size in SIZES:
                 folder = out / f"{label}-framed" / size
-                attempt = capture(project, settings, folder, size)
+                attempt = capture(project, settings, folder, size, plate_receipt=(label == "candidate"))
+                if label == "candidate":
+                    brightness[size] = bench_brightness(attempt)
                 daylight[label, size] = attempt / "day.png"
                 for view in VIEWS:
                     frame = attempt / f"{view}.png"
@@ -82,11 +104,17 @@ def main(base, head=None, pr=None):
             for size in SIZES:
                 same = cmp(daylight["main", size], daylight["candidate", size], shallow=False)
                 lines.append(f"\nDay frame at {size} is {'PNG-identical' if same else 'different'} from main.")
+                plate, pane, rest = brightness[size]
+                lines.append(f"\nNight bench {size} peak luma (0–255): wet plate {plate}, "
+                             f"lamp face {pane}, every pixel outside the plate {rest}. "
+                             f"{'PASS' if plate > rest else 'FAIL'}.")
         (out / "index.md").write_text("\n".join(lines) + "\n")
         if head:
             (out / ".archive-pr").write_text(f"{pr}\n")
             revert(out, projects, settings)
             paired(out, projects, settings)
+            if any(plate <= rest for plate, _, rest in brightness.values()):
+                raise SystemExit("The wet plate must have the highest luma in both night-bench frames.")
 
 
 def check_script(project, test, settings, receipt):

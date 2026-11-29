@@ -883,7 +883,8 @@ func _safelight_lantern(safe: OmniLight3D) -> MeshInstance3D:
 	var iron := Color(0.12, 0.11, 0.1)
 	box(Vector3(0.16, 0.22, 0.14), Vector3.ZERO, iron, safe, false)
 	cyl(0.035, 0.06, Vector3(0, 0.14, 0), iron, safe)  # chimney
-	cyl(0.004, 0.36, Vector3(0, 0.35, 0), iron, safe)  # wire to the roof
+	var wire := cyl(0.004, 0.36, Vector3(0, 0.35, 0), iron, safe)
+	wire.name = "SuspensionWire"
 	var glass := SafelightGlass.new()
 	var pane := BoxMesh.new()
 	pane.size = Vector3(0.11, 0.15, 0.01)
@@ -902,7 +903,8 @@ static func _sundy_point(x: float, y: float, z: float) -> Vector3:
 func stage_development(room: Dictionary, has_plate: bool) -> void:
 	room.drying_shelf.show()
 	room.drying_rack.position = Vector3(10.68, 1.26, 1.53)
-	room.drying_rack.rotation_degrees.y = -58.0
+	room.drying_rack.rotation_degrees.y = -95.0
+	room.drying_rack.scale.z = 1.5
 	room.developing_plate.visible = has_plate
 	for i in room.developing_bottles.size():
 		room.developing_bottles[i].rotation_degrees.y = [25.0, 12.0, -18.0][i]
@@ -916,10 +918,13 @@ func stage_development(room: Dictionary, has_plate: bool) -> void:
 					liquid.roughness = 0.19
 					mesh.set_surface_override_material(surface, liquid)
 	var safe: OmniLight3D = room.safelight
-	safe.position.z = 2.13
+	# Hang the safelight close to the baths, with the wire still reaching the roof.
+	safe.position = Vector3(10.2, 1.59, 2.05)
+	var wire := safe.get_node("SuspensionWire") as Node3D
+	wire.position.y = 0.555
+	wire.scale.y = 0.77 / 0.36
 	safe.light_color = Color(1.0, 0.44, 0.24)
-	safe.light_energy = 1.5
-	safe.omni_range = 1.8
+	safe.light_energy = 0.62
 	room.safelight_glass.emission_per_energy = 0.19
 
 

@@ -48,6 +48,8 @@ func _run() -> void:
 	else:
 		await capture("night-entry", ENTRY, ENTRY_TARGET)
 		await capture("night-bench", BENCH, BENCH_TARGET)
+		if "--plate-receipt" in OS.get_cmdline_user_args():
+			record_brightness_regions()
 		var lamp: Vector3 = game.world.safelight.position
 		await capture("night-safelight", lamp + Vector3(-0.16, -1.68, 0.52), lamp)
 
@@ -68,6 +70,23 @@ func capture(label: String, position: Vector3, target: Vector3) -> void:
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	assert(image.save_png(out.path_join(label + ".png")) == OK)
+
+
+func record_brightness_regions() -> void:
+	var plate: MeshInstance3D = game.world.developing_plate
+	var pane: MeshInstance3D = game.world.safelight_glass
+	var plate_half := (plate.mesh as BoxMesh).size * 0.5
+	var pane_half := (pane.mesh as BoxMesh).size * 0.5
+	var plate_corners: Array = []
+	var pane_corners: Array = []
+	for sign_pair in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var plate_point := plate.to_global(Vector3(sign_pair.x * plate_half.x, plate_half.y, sign_pair.y * plate_half.z))
+		var pane_point := pane.to_global(Vector3(sign_pair.x * pane_half.x, sign_pair.y * pane_half.y, pane_half.z))
+		for region in [[plate_corners, plate_point], [pane_corners, pane_point]]:
+			var pixel: Vector2 = player.camera.unproject_position(region[1])
+			region[0].append([pixel.x, pixel.y])
+	var receipt := FileAccess.open(out.path_join("brightness-regions.json"), FileAccess.WRITE)
+	receipt.store_string(JSON.stringify({"plate": plate_corners, "pane": pane_corners}))
 
 
 static func aim(actor: CharacterBody3D, target: Vector3) -> void:
