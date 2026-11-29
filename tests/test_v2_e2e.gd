@@ -30,18 +30,18 @@ func _play_route() -> bool:
 
 	if not await _arrive("Main scene → Title", "title_screen"):
 		return false
-	if not _press(_stages, "開始旅程"):
+	if not await _press(_stages, "開始旅程"):
 		return false
 	if not await _arrive("Title → Cambridge", "act1_cambridge"):
 		return false
 	if not await _finish_dialogue("Cambridge opening"):
 		return false
-	if not _press(_stages, "檢視 14 號星場光箱"):
+	if not await _press(_stages, "檢視 14 號星場光箱"):
 		return false
 	_key(KEY_F)
 	for i in 6:
 		_key(KEY_E)
-	if not _press(_stages, "合上光箱，向 Kit 報告"):
+	if not await _press(_stages, "合上光箱，向 Kit 報告"):
 		return false
 	if not await _finish_dialogue("Cambridge prediction"):
 		return false
@@ -50,7 +50,7 @@ func _play_route() -> bool:
 		return false
 	var pages := _stages.get_node("InterludeVoyage/Pages")
 	for card in 3:
-		if not _press(_stages, "繼續 ▸"):
+		if not await _press(_stages, "繼續 ▸"):
 			return false
 		if card < 2 and not await _expect("Voyage card %d settles" % (card + 2),
 				func(): return pages.get_child_count() == 1):
@@ -60,9 +60,9 @@ func _play_route() -> bool:
 		return false
 	if not await _finish_dialogue("Príncipe arrival"):
 		return false
-	if not _press(_stages, "前往觀測台・校準定天鏡"):
+	if not await _press(_stages, "前往觀測台・校準定天鏡"):
 		return false
-	if not _press(_stages, "略過熱身，直接進入全食"):
+	if not await _press(_stages, "略過熱身，直接進入全食"):
 		return false
 	if not await _expect("Totality enables the shutter",
 			func(): return _button(_stages, "拉開遮光板") != null):
@@ -82,15 +82,15 @@ func _play_route() -> bool:
 		return false
 	if not await _finish_dialogue("Darkroom introduction"):
 		return false
-	if not _press(_stages, "一次顯影其餘底片"):
+	if not await _press(_stages, "一次顯影其餘底片"):
 		return false
 	if not await _finish_dialogue("Darkroom development"):
 		return false
-	if not _press(_stages, "CLOUD. NO RESULTS."):
+	if not await _press(_stages, "CLOUD. NO RESULTS."):
 		return false
-	if not _press(_stages, "雲太厚，底片上沒有足夠的星點可以量"):
+	if not await _press(_stages, "雲太厚，底片上沒有足夠的星點可以量"):
 		return false
-	if not _press(_stages, "按下電報鍵發往倫敦"):
+	if not await _press(_stages, "按下電報鍵發往倫敦"):
 		return false
 	if not await _finish_dialogue("Telegram response"):
 		return false
@@ -112,11 +112,11 @@ func _finish_dialogue(beat: String) -> bool:
 	if not _check(_dialogue.active, beat + " opens dialogue"):
 		return false
 	for i in 100:
-		if not _dialogue.active:
-			return _check(true, beat + " completes")
 		_key(KEY_E)
 		if _dialogue.active:
 			_key(KEY_1)
+		if not _dialogue.active:
+			return _check(true, beat + " completes")
 		await process_frame
 	return _check(false, beat + " completes")
 
@@ -142,6 +142,8 @@ func _press(scope: Node, caption: String) -> bool:
 	var button := _button(scope, caption)
 	if not _check(button != null, "Available button: " + caption):
 		return false
+	# Newly mounted controls need a frame to settle their container layout.
+	await process_frame
 	var click := InputEventMouseButton.new()
 	click.position = button.get_global_rect().get_center()
 	click.button_index = MOUSE_BUTTON_LEFT
