@@ -4,7 +4,7 @@ extends SceneTree
 const ENTRY := Vector3(7.65, 0.05, 3.32)
 const ENTRY_TARGET := Vector3(10.2, 1.35, 1.72)
 const BENCH := Vector3(10.1, 0.05, 3.2)
-const BENCH_TARGET := Vector3(10.20, 1.44, 1.70)
+const BENCH_TARGET := Vector3(10.20, 1.49, 1.70)
 
 var game: Node
 var player: CharacterBody3D

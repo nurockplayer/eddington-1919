@@ -250,6 +250,7 @@ void fragment() {
 	float case_solid = 0.0;
 	float room_value = -1.0;
 	float darkroom_tint = 0.0;
+	bool wet_glass = false;
 	bool measuring_paper = false;
 	float paper_edge = 0.0;
 	float plate_reserve = 0.0;
@@ -550,11 +551,13 @@ void fragment() {
 			bool wall_board = room && (abs(pw.x - 8.0) < 0.07 || abs(pw.x - 12.0) < 0.07 || abs(pw.z - 1.3) < 0.07 || abs(pw.z - 4.7) < 0.07);
 			bool floor_board = room && pw.y < 0.06;
 			bool table_wood = room && abs(n_w.y) > flat_at && (abs(pw.y - 0.85) < 0.002 || abs(pw.y - 0.88) < 0.002 || abs(pw.y - 1.025) < 0.002);
-			if (room && pw.z < 2.55) {
+			if (room) {
 				// Local ink washes follow the lamp and the stock in distinct tones.
 				darkroom_tint = 0.24 + 0.28 * step(0.45, tone_raw) + 0.36 * step(0.64, tone_raw);
 				if (wall_board) darkroom_tint *= 0.50;
 			}
+			// Reserve the top face of the plate above the liquid at y = 0.91.
+			wet_glass = all(lessThan(abs(pw - vec3(10.17, 0.9165, 1.71)), vec3(0.14, 0.0015, 0.105)));
 			measuring_paper = all(lessThan(abs(pw - vec3(10.6, 0.86, 4.1)), vec3(0.251, 0.011, 0.201)));
 			vec3 t_h = abs(n_w.x) > abs(n_w.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 			vec3 a1 = abs(n_w.y) > flat_at ? vec3(0.707107, 0.0, 0.707107) : t_h * 0.8 + vec3(0.0, 0.6, 0.0);
@@ -570,7 +573,8 @@ void fragment() {
 				a1 = vec3(0.0, 1.0, 0.0);
 				if (floor_board) a1 = vec3(0.940, 0.0, 0.342);
 				if (table_wood) a1 = vec3(0.707107, 0.0, -0.707107);
-				room_value = floor_board ? 0.14 : (table_wood ? 0.20 + darkroom_tint * 0.45 : 0.13);
+				float bench_value = pw.z < 2.55 ? 0.20 + darkroom_tint * 0.45 : 0.52;
+				room_value = floor_board ? 0.14 : (table_wood ? bench_value : 0.13);
 			}
 			if (foliage) {
 				// One leaf-stroke field crosses the mesh facets, with short broken strokes.
@@ -701,6 +705,7 @@ void fragment() {
 		page = mix(page, mix(paper, safe_light, red), smoothstep(heighten_lo, heighten_hi, tone_p) * nw);
 	}
 	vec3 print_colour = mix(page, ink_col, clamp(ink, 0.0, 1.0) * ink_strength);
+	if (night > 0.5 && wet_glass) print_colour = mix(vec3(1.0, 0.88, 0.69), ink_col, edge * outline * 0.28);
 	if (returning_sky) {
 		// Fade the contact plate into daylight ruling cut by the live clouds.
 		vec3 day_page = paper * (1.0 - paper_grain * paper_fibre);

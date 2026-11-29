@@ -822,11 +822,7 @@ func _darkroom() -> Dictionary:
 		Color("f4dfb7"), null, false, Vector3(0, deg_to_rad(9.0), 0)) as MeshInstance3D
 	wet_plate.name = "DevelopingPlate"
 	wet_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var silver := evidence_mat(Color("f4dfb7"), 0.18)
-	silver.emission_enabled = true
-	silver.emission = Color("f4dfb7")
-	silver.emission_energy_multiplier = 0.85
-	wet_plate.material_override = silver
+	wet_plate.material_override = evidence_mat(Color("f4dfb7"), 0.18)
 	wet_plate.hide()
 	out.developing_plate = wet_plate
 	# Measuring table (used the night after).
@@ -906,7 +902,7 @@ static func _sundy_point(x: float, y: float, z: float) -> Vector3:
 func stage_development(room: Dictionary, has_plate: bool) -> void:
 	room.drying_shelf.show()
 	room.drying_rack.position = Vector3(10.68, 1.26, 1.53)
-	room.drying_rack.rotation_degrees.y = -26.0
+	room.drying_rack.rotation_degrees.y = -58.0
 	room.developing_plate.visible = has_plate
 	for i in room.developing_bottles.size():
 		room.developing_bottles[i].rotation_degrees.y = [25.0, 12.0, -18.0][i]
