@@ -5,21 +5,30 @@ extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const VIGNETTE_SHADER := preload("res://shaders/v2/paper_vignette.gdshader")
+const WINDOW_RAIN := preload("res://shaders/v2/window_rain.gdshader")
 const Settings := preload("res://scripts/settings.gd")
+
+const MIDDLE_DEPTH := 0.58
+const FOREGROUND_DEPTH := 0.9
+const LAYER_DEPTHS := [-0.075, 0.23, MIDDLE_DEPTH, FOREGROUND_DEPTH]
 
 signal hotspot_clicked(id: String)
 
 var _bg_holder: Control
 var _bg_rect: TextureRect
+var _depth_layers: Array[Sprite2D] = []
+var _plate_origin := Vector2.ZERO
+var _rain_mat: ShaderMaterial
+var _corona: Sprite2D
+var _haze: Sprite2D
 var _atmosphere: ColorRect
 var _atmosphere_mat: ShaderMaterial
-var _rain_layer: Control
+var _lamp_center: Vector2
+var _lamp_flicker: float
 var _hotspot_layer: Control
 var _hotspots := {}
 var _target_parallax := Vector2.ZERO
 var _cur_parallax := Vector2.ZERO
-var _rain_enabled := false
-var _rain_drops: Array = []
 var _time := 0.0
 
 
@@ -45,12 +54,6 @@ func _ready() -> void:
 	_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg_holder.add_child(_bg_rect)
 
-	_rain_layer = Control.new()
-	_rain_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_rain_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rain_layer.draw.connect(_draw_rain)
-	add_child(_rain_layer)
-
 	_atmosphere = ColorRect.new()
 	_atmosphere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_atmosphere.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,17 +66,6 @@ func _ready() -> void:
 	_hotspot_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hotspot_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_hotspot_layer)
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 191710
-	for i in 48:
-		_rain_drops.append({
-			"x": rng.randf_range(0.04, 0.48),
-			"y": rng.randf(),
-			"speed": rng.randf_range(0.45, 0.92),
-			"len": rng.randf_range(16.0, 38.0),
-			"alpha": rng.randf_range(0.10, 0.26),
-		})
 
 
 func set_stage_texture(path: String, closeup := Rect2()) -> void:
@@ -94,7 +86,47 @@ func set_stage_texture(path: String, closeup := Rect2()) -> void:
 	_bg_rect.offset_bottom = 0 if cropped else 18
 
 
+func set_depth_layers(plates: Array[Texture2D]) -> void:
+	_bg_rect.hide()
+	for plate in plates:
+		_depth_layers.append(_plate_sprite(_bg_holder, plate))
+	resized.connect(_layout_depth_layers)
+	_layout_depth_layers()
+
+
+func set_eclipse_atmosphere(corona: Texture2D, haze: Texture2D) -> void:
+	_corona = _plate_sprite(_depth_layers[0], corona)
+	_haze = _plate_sprite(_depth_layers[0], haze)
+
+
+func set_window_rain(glass: Texture2D) -> void:
+	var rain := _plate_sprite(_depth_layers[0], glass)
+	_rain_mat = ShaderMaterial.new()
+	_rain_mat.shader = WINDOW_RAIN
+	rain.material = _rain_mat
+
+
+func _plate_sprite(parent: Node, plate: Texture2D) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.centered = false
+	sprite.texture = plate
+	parent.add_child(sprite)
+	return sprite
+
+
+func _layout_depth_layers() -> void:
+	var tex_size := _depth_layers[0].texture.get_size()
+	var cover := (size + Vector2(48, 36)) / tex_size
+	var zoom := maxf(cover.x, cover.y)
+	_plate_origin = (size - tex_size * zoom) * 0.5
+	for layer in _depth_layers:
+		layer.scale = Vector2(zoom, zoom)
+		layer.position = _plate_origin
+
+
 func set_atmosphere(vignette: float, tint: Color, lamp_center := Vector2(0.5, 0.45), lamp_color := Color(1.0, 0.78, 0.42), lamp_intensity := 0.0, lamp_flicker := 0.0) -> void:
+	_lamp_center = lamp_center
+	_lamp_flicker = lamp_flicker
 	_atmosphere_mat.set_shader_parameter("vignette_strength", vignette)
 	_atmosphere_mat.set_shader_parameter("tint_color", tint)
 	_atmosphere_mat.set_shader_parameter("lamp_center", lamp_center)
@@ -103,18 +135,13 @@ func set_atmosphere(vignette: float, tint: Color, lamp_center := Vector2(0.5, 0.
 	_atmosphere_mat.set_shader_parameter("lamp_flicker", lamp_flicker)
 
 
-func set_rain(enabled: bool) -> void:
-	_rain_enabled = enabled
-	_rain_layer.visible = enabled
-
-
 func clear_hotspots() -> void:
 	for child in _hotspot_layer.get_children():
 		child.queue_free()
 	_hotspots.clear()
 
 
-func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String = "", emphasized: bool = false) -> Button:
+func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String = "", emphasized: bool = false, depth := 0.0) -> Button:
 	var btn := Button.new()
 	btn.name = "Hotspot_" + id
 	btn.focus_mode = Control.FOCUS_ALL
@@ -132,6 +159,7 @@ func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String 
 	btn.custom_minimum_size = Vector2(150, 42)
 	btn.set_meta("emphasized", emphasized)
 	btn.set_meta("base_title", title)
+	btn.set_meta("depth", depth)
 	btn.pressed.connect(func(): hotspot_clicked.emit(id))
 	_hotspot_layer.add_child(btn)
 	_hotspots[id] = btn
@@ -154,34 +182,34 @@ func set_hotspots_interactive(enabled: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
 	if not Settings.reduced_motion:
+		_time += delta
 		var vp := get_viewport_rect().size
 		if not _bg_rect.texture is AtlasTexture and vp.x > 0.0 and vp.y > 0.0:
 			var mp := get_viewport().get_mouse_position()
-			var norm := Vector2(mp.x / vp.x - 0.5, mp.y / vp.y - 0.5)
-			_target_parallax = -norm * Vector2(18.0, 12.0)
+			var norm := (mp / vp).clamp(Vector2.ZERO, Vector2.ONE) - Vector2(0.5, 0.5)
+			var travel := Vector2(18.0, 12.0) if _depth_layers.is_empty() else Vector2(16.0, 10.0)
+			_target_parallax = -norm * travel
 		_cur_parallax = _cur_parallax.lerp(_target_parallax, minf(delta * 4.5, 1.0))
+	else:
+		_cur_parallax = Vector2.ZERO
+
+	if _depth_layers.is_empty():
 		_bg_holder.position = _cur_parallax
+	else:
+		for i in _depth_layers.size():
+			_depth_layers[i].position = _plate_origin + _cur_parallax * LAYER_DEPTHS[i]
+		if _corona != null:
+			_corona.modulate.a = 0.12 + 0.76 * (0.5 - 0.5 * cos(_time * 1.48))
+			_haze.position.x = 56.0 * sin(_time * 0.34)
+		if _rain_mat != null:
+			_rain_mat.set_shader_parameter("motion_time", _time)
+		_atmosphere_mat.set_shader_parameter("lamp_center", _lamp_center + _cur_parallax * MIDDLE_DEPTH / size)
+		_atmosphere_mat.set_shader_parameter("lamp_flicker", 0.0 if Settings.reduced_motion else _lamp_flicker)
 
-		# Subtle pulse on emphasized hotspots.
-		for id in _hotspots:
-			var btn: Button = _hotspots[id]
-			if btn.visible and btn.get_meta("emphasized", false):
-				var pulse := 0.92 + 0.08 * sin(_time * 3.1)
-				btn.modulate = Color(1.0, 1.0, 1.0, pulse)
-
-	if _rain_enabled:
-		for d in _rain_drops:
-			d.y = fmod(d.y + d.speed * delta, 1.0)
-		_rain_layer.queue_redraw()
-
-
-func _draw_rain() -> void:
-	if not _rain_enabled:
-		return
-	var sz := size
-	for d in _rain_drops:
-		var p0 := Vector2(d.x * sz.x, d.y * sz.y * 0.68)
-		var p1 := p0 + Vector2(-d.len * 0.24, d.len)
-		_rain_layer.draw_line(p0, p1, Color(0.86, 0.89, 0.94, d.alpha), 1.2, true)
+	for btn: Button in _hotspots.values():
+		if not _depth_layers.is_empty():
+			var anchor := Vector2(btn.anchor_left, btn.anchor_top) * _hotspot_layer.size
+			btn.position = anchor + _cur_parallax * float(btn.get_meta("depth"))
+		if btn.get_meta("emphasized", false):
+			btn.modulate.a = 1.0 if Settings.reduced_motion else 0.92 + 0.08 * sin(_time * 3.1)
