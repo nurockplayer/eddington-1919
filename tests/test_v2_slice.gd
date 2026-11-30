@@ -751,6 +751,7 @@ func _test_checkpoint_continue() -> void:
 		await process_frame
 	_check(Checkpoint.peek() == "darkroom", "Entering the darkroom saves the exposed plate")
 	await _free_game(game)
+	await _standalone_run_keeps_journey(scene)
 
 	game = scene.instantiate()
 	root.add_child(game)
@@ -769,6 +770,40 @@ func _test_checkpoint_continue() -> void:
 	Checkpoint.force_enabled = false
 	DirAccess.remove_absolute(dir)
 	OS.set_environment("EDD_SETTINGS_PATH", previous_path)
+
+
+## A journey checkpoint is waiting; the player tries the standalone 1919 option,
+## quits mid-way, relaunches, plays it to London. Continue still offers the journey.
+func _standalone_run_keeps_journey(scene: PackedScene) -> void:
+	var game := scene.instantiate()
+	root.add_child(game)
+	_press_button(game._stage, "直入日全食　·　普林西比 1919")
+	while game._transitioning:
+		await process_frame
+	_check(game._stage.scene_file_path == "res://scenes/v2/act2_principe.tscn" and not game._from_cambridge,
+		"Standalone option opens Príncipe outside the journey")
+	_check(Checkpoint.peek() == "darkroom", "Standalone Príncipe leaves the journey checkpoint in place")
+	await _free_game(game)
+
+	game = scene.instantiate()
+	root.add_child(game)
+	_check(game._stage.find_children("*", "Button", true, false).any(
+		func(button: Button) -> bool: return button.text == "繼續旅程　·　暗房測微"),
+		"Relaunch after quitting a standalone run still offers the journey")
+	_press_button(game._stage, "直入日全食　·　普林西比 1919")
+	while game._transitioning:
+		await process_frame
+	var sim: Sim = game._sim
+	sim.open_shutter(220.0)
+	sim.accumulate(5.0, 0.0)
+	sim.close_shutter()
+	game._on_principe_finished(sim)
+	while game._transitioning:
+		await process_frame
+	_check(game._stage.scene_file_path == "res://scenes/v2/act3_darkroom.tscn", "Standalone run reaches the darkroom")
+	game._stage.epilogue_reached.emit()
+	_check(Checkpoint.peek() == "darkroom", "Finishing a standalone run to London keeps the journey checkpoint")
+	await _free_game(game)
 
 
 func _test_video_settings_persistence() -> void:
