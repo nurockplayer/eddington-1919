@@ -502,23 +502,41 @@ msgstr "離開遊戲"
 msgid "v2.pause.resume"
 msgstr "繼續遊戲"
 
+msgid "v2.settings.display_mode"
+msgstr "顯示模式"
+
 msgid "v2.settings.effects_volume"
-msgstr "SFX"
+msgstr "音效"
+
+msgid "v2.settings.fullscreen"
+msgstr "全螢幕"
 
 msgid "v2.settings.master_volume"
-msgstr "Master"
+msgstr "主音量"
 
 msgid "v2.settings.music_volume"
-msgstr "Music"
+msgstr "音樂"
 
 msgid "v2.settings.reduced_motion"
 msgstr "減少動態"
+
+msgid "v2.settings.resolution"
+msgstr "解析度"
 
 msgid "v2.settings.slower_totality"
 msgstr "慢速全食"
 
 msgid "v2.settings.text_size"
 msgstr "字體大小"
+
+msgid "v2.settings.windowed"
+msgstr "視窗"
+
+msgid "v2.title.continue_darkroom"
+msgstr "繼續旅程　·　暗房測微"
+
+msgid "v2.title.continue_principe"
+msgstr "繼續旅程　·　普林西比"
 
 msgid "v2.title.epigraph"
 msgstr "CAMBRIDGE 1917  —  PRÍNCIPE 1919"

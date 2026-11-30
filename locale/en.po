@@ -5665,8 +5665,14 @@ msgstr "Quit game"
 msgid "v2.pause.resume"
 msgstr "Resume"
 
+msgid "v2.settings.display_mode"
+msgstr "Display mode"
+
 msgid "v2.settings.effects_volume"
 msgstr "Sound effects"
+
+msgid "v2.settings.fullscreen"
+msgstr "Fullscreen"
 
 msgid "v2.settings.master_volume"
 msgstr "Master"
@@ -5677,11 +5683,23 @@ msgstr "Music"
 msgid "v2.settings.reduced_motion"
 msgstr "Reduce motion"
 
+msgid "v2.settings.resolution"
+msgstr "Resolution"
+
 msgid "v2.settings.slower_totality"
 msgstr "Slower totality"
 
 msgid "v2.settings.text_size"
 msgstr "Text size"
+
+msgid "v2.settings.windowed"
+msgstr "Windowed"
+
+msgid "v2.title.continue_darkroom"
+msgstr "Continue journey · Darkroom"
+
+msgid "v2.title.continue_principe"
+msgstr "Continue journey · Príncipe"
 
 msgid "v2.title.epigraph"
 msgstr "CAMBRIDGE 1917  —  PRÍNCIPE 1919"

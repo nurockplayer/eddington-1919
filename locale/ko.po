@@ -5657,8 +5657,14 @@ msgstr "게임 종료"
 msgid "v2.pause.resume"
 msgstr "계속"
 
+msgid "v2.settings.display_mode"
+msgstr "화면 모드"
+
 msgid "v2.settings.effects_volume"
 msgstr "효과음"
+
+msgid "v2.settings.fullscreen"
+msgstr "전체 화면"
 
 msgid "v2.settings.master_volume"
 msgstr "전체 음량"
@@ -5669,11 +5675,23 @@ msgstr "음악"
 msgid "v2.settings.reduced_motion"
 msgstr "움직임 줄이기"
 
+msgid "v2.settings.resolution"
+msgstr "해상도"
+
 msgid "v2.settings.slower_totality"
 msgstr "개기일식 시간을 늘리기"
 
 msgid "v2.settings.text_size"
 msgstr "글자 크기"
+
+msgid "v2.settings.windowed"
+msgstr "창 모드"
+
+msgid "v2.title.continue_darkroom"
+msgstr "여정 계속 · 암실"
+
+msgid "v2.title.continue_principe"
+msgstr "여정 계속 · 프린시페"
 
 msgid "v2.title.epigraph"
 msgstr "케임브리지 1917  —  프린시페 1919"

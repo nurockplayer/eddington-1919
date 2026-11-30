@@ -12,6 +12,7 @@ const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
 const Judgment := preload("res://scripts/judgment.gd")
 const ZH_CATALOG := preload("res://locale/zh_TW.po")
+const Checkpoint := preload("res://scripts/checkpoint.gd")
 
 var passed := 0
 var failed := 0
@@ -44,6 +45,8 @@ func _run() -> void:
 	_test_title_captions()
 	await _test_cambridge_locales()
 	await _test_full_scene_boot_and_flow()
+	await _test_checkpoint_continue()
+	await _test_video_settings_persistence()
 	_test_quit_drain_wait()
 	_test_quit_paths()
 	print("v2 slice suite: %d checks, %d failures" % [passed, failed])
@@ -774,10 +777,13 @@ func _test_full_scene_boot_and_flow() -> void:
 	darkroom._choose_wire(Judgment.TELEGRAMS[1])
 	darkroom._choose_reason("measured")
 	_check(not darkroom._send.disabled, "Telegraph can be sent after choosing a wire and a reason")
+	var epilogue_signals: Array[bool] = []
+	darkroom.epilogue_reached.connect(func(): epilogue_signals.append(true))
 	darkroom._send.pressed.emit()
 	var reply := _finish_dialogue(dialogue)
 	_check(reply.contains("彎一半") and reply.contains("簽名"), "The ledger closes on both the entry and Ashby's signature")
 	_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
+	_check(epilogue_signals == [true], "Entering the epilogue signals journey completion once")
 	await process_frame
 	await process_frame
 
@@ -812,4 +818,243 @@ func _test_full_scene_boot_and_flow() -> void:
 	# Tear down this in-process fixture. Quit requests run in child processes.
 	await root_scene._audio.stop_and_drain()
 	root_scene.queue_free()
+	await process_frame
+
+
+func _test_checkpoint_continue() -> void:
+	var previous_path := OS.get_environment("EDD_SETTINGS_PATH")
+	var dir := "res://.godot/checkpoint-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	_check(DirAccess.make_dir_absolute(dir) == OK, "Checkpoint fixture directory is created")
+	OS.set_environment("EDD_SETTINGS_PATH", dir.path_join("settings.cfg"))
+	Checkpoint.force_enabled = true
+	Checkpoint.clear()
+
+	var scene := load("res://scenes/v2/game_root.tscn") as PackedScene
+	var game := scene.instantiate()
+	root.add_child(game)
+	var title: Control = game._stage
+	_check(not title.find_children("*", "Button", true, false).any(
+		func(button: Button) -> bool: return button.text.begins_with("繼續旅程")),
+		"Fresh title has no Continue button")
+	var focus := root.gui_get_focus_owner() as Button
+	_check(focus != null and focus.text == "開始旅程　·　劍橋 1917", "Fresh title focuses Cambridge")
+
+	game._start_game(true)
+	while game._transitioning:
+		await process_frame
+	game._stage.act_finished.emit(2)
+	while game._transitioning:
+		await process_frame
+	game._stage.finished.emit()
+	while game._transitioning:
+		await process_frame
+	_check(Checkpoint.peek() == "principe", "Arriving in Príncipe saves a checkpoint")
+	var saved_seed: int = game._sim.run_seed
+	await _free_game(game)
+
+	game = scene.instantiate()
+	root.add_child(game)
+	game.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1280, 720)
+	await process_frame
+	await process_frame
+	focus = root.gui_get_focus_owner() as Button
+	_check(game.size == Vector2(1280, 720) and focus != null and focus.text == "繼續旅程　·　普林西比"
+		and game.get_global_rect().encloses(focus.get_global_rect()),
+		"Relaunched title focuses the Príncipe Continue button within the 1280 × 720 layout")
+	_press_button(game._stage, "繼續旅程　·　普林西比")
+	while game._transitioning:
+		await process_frame
+	_check(game._stage.scene_file_path == "res://scenes/v2/act2_principe.tscn", "Continue opens Príncipe")
+	_check(game._bet_1917 == 2 and game._from_cambridge, "Príncipe restores the Cambridge prediction and route")
+	var sim: Sim = game._sim
+	_check(sim.run_seed == saved_seed, "Príncipe restores the same sky")
+	sim.open_shutter(220.0)
+	sim.accumulate(5.0, 0.0)
+	var plate := sim.close_shutter()
+	_check(plate.usable, "The checkpoint fixture exposes a usable plate")
+	game._on_principe_finished(sim, 1)
+	while game._transitioning:
+		await process_frame
+	_check(Checkpoint.peek() == "darkroom", "Entering the darkroom saves the exposed plate")
+	await _free_game(game)
+	await _standalone_run_keeps_journey(scene)
+
+	game = scene.instantiate()
+	root.add_child(game)
+	_press_button(game._stage, "繼續旅程　·　暗房測微")
+	while game._transitioning:
+		await process_frame
+	_check(game._stage.scene_file_path == "res://scenes/v2/act3_darkroom.tscn", "Continue opens the darkroom")
+	_check(game._bet_1917 == 2 and game._from_cambridge and game._sim.run_seed == saved_seed,
+		"Darkroom restores the Cambridge prediction, route, and sky")
+	_check(game._sim.plates.size() == 1 and game._sim.plates[0] == plate, "Darkroom restores the original plate")
+	_check(game._stage._kit_page == 1, "Darkroom restores the chosen page for the London readback")
+	game._stage.epilogue_reached.emit()
+	_check(Checkpoint.peek().is_empty(), "Finishing the Cambridge journey clears Continue")
+	await _free_game(game)
+
+	await _test_legacy_darkroom_continue(scene)
+
+	Checkpoint.clear()
+	Checkpoint.force_enabled = false
+	DirAccess.remove_absolute(dir)
+	OS.set_environment("EDD_SETTINGS_PATH", previous_path)
+
+
+func _test_legacy_darkroom_continue(scene: PackedScene) -> void:
+	var sim := Sim.new(1919)
+	sim.open_shutter(220.0)
+	sim.accumulate(5.0, 0.0)
+	var plate := sim.close_shutter()
+	var story = root.get_node("Story")
+	story.reset()
+	var saved_story: Dictionary = story.to_save()
+	for key in ["v2_bet", "v2_run_seed", "v2_from_cambridge"]:
+		saved_story.erase(key)
+	for from_departure: bool in [true, false]:
+		saved_story["bet_1917"] = {"pick": 2, "sure": 1} if from_departure else {}
+		Checkpoint._write({
+			"version": 1, "chapter": "darkroom", "story": saved_story,
+			"darkroom": {
+				"seed": sim.run_seed, "sim": Checkpoint.darkroom_state(sim),
+				"from_departure": from_departure, "plate_changed": true,
+				"comparison_fetched": false, "workbook_seen": false, "blink_hint_seen": false,
+			},
+		})
+		var game := scene.instantiate()
+		root.add_child(game)
+		_press_button(game._stage, "繼續旅程　·　暗房測微")
+		while game._transitioning:
+			await process_frame
+		var route := "journey" if from_departure else "standalone"
+		_check(game._sim.run_seed == sim.run_seed and game._sim.plates == [plate],
+			"Legacy %s Continue restores the original seed and plate" % route)
+		_check(game._from_cambridge == from_departure and game._bet_1917 == (2 if from_departure else -1),
+			"Legacy %s Continue restores the route and prediction" % route)
+		game._stage.epilogue_reached.emit()
+		_check(Checkpoint.peek().is_empty(), "Completing the legacy %s clears its checkpoint" % route)
+		await _free_game(game)
+
+
+## A journey checkpoint is waiting; the player tries the standalone 1919 option,
+## quits mid-way, relaunches, plays it to London. Continue still offers the journey.
+func _standalone_run_keeps_journey(scene: PackedScene) -> void:
+	var game := scene.instantiate()
+	root.add_child(game)
+	_press_button(game._stage, "直入日全食　·　普林西比 1919")
+	while game._transitioning:
+		await process_frame
+	_check(game._stage.scene_file_path == "res://scenes/v2/act2_principe.tscn" and not game._from_cambridge,
+		"Standalone option opens Príncipe outside the journey")
+	_check(Checkpoint.peek() == "darkroom", "Standalone Príncipe leaves the journey checkpoint in place")
+	await _free_game(game)
+
+	game = scene.instantiate()
+	root.add_child(game)
+	_check(game._stage.find_children("*", "Button", true, false).any(
+		func(button: Button) -> bool: return button.text == "繼續旅程　·　暗房測微"),
+		"Relaunch after quitting a standalone run still offers the journey")
+	_press_button(game._stage, "直入日全食　·　普林西比 1919")
+	while game._transitioning:
+		await process_frame
+	var sim: Sim = game._sim
+	sim.open_shutter(220.0)
+	sim.accumulate(5.0, 0.0)
+	sim.close_shutter()
+	game._on_principe_finished(sim, 2)
+	while game._transitioning:
+		await process_frame
+	_check(game._stage.scene_file_path == "res://scenes/v2/act3_darkroom.tscn", "Standalone run reaches the darkroom")
+	game._stage.epilogue_reached.emit()
+	_check(Checkpoint.peek() == "darkroom", "Finishing a standalone run to London keeps the journey checkpoint")
+	await _free_game(game)
+
+
+func _test_video_settings_persistence() -> void:
+	var previous_path := OS.get_environment("EDD_SETTINGS_PATH")
+	var path := "res://.godot/video-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
+	OS.set_environment("EDD_SETTINGS_PATH", path)
+	var cfg := ConfigFile.new()
+	cfg.set_value("ui", "text_scale", 1.2)
+	cfg.set_value("video", "width", 1024)
+	cfg.set_value("video", "height", 768)
+	_check(cfg.save(path) == OK, "Video fixture settings are saved")
+	var calls: Array = []
+	GameSettings.video_call = func(method: StringName, args: Array) -> void: calls.append([method, args])
+	GameSettings._video_applied = false
+
+	var scene := load("res://scenes/v2/game_root.tscn") as PackedScene
+	var game := scene.instantiate()
+	root.add_child(game)
+	game.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1280, 720)
+	game._open_settings()
+	await process_frame
+	await process_frame
+	var frame := game.get_node("SettingsOverlay/Center").get_child(0) as PanelContainer
+	_check(game.size == Vector2(1280, 720) and game.get_global_rect().encloses(frame.get_global_rect()),
+		"Settings fit at 1280 × 720 and 1.2x text scale")
+	_check(GameSettings.resolution == Vector2i(1600, 900), "Unsupported saved resolution falls back to 1600 × 900")
+	calls.clear()
+	var resolutions: OptionButton = game._resolution_option
+	var display_mode: OptionButton = game._display_mode_option
+	resolutions.select(0)
+	resolutions.item_selected.emit(0)
+	display_mode.select(1)
+	display_mode.item_selected.emit(1)
+	_check([&"window_set_size", [Vector2i(1280, 720)]] in calls, "Resolution selection requests 1280 × 720")
+	_check([&"window_set_mode", [DisplayServer.WINDOW_MODE_FULLSCREEN]] in calls, "Fullscreen selection requests fullscreen")
+	game._close_settings()
+	await _free_game(game)
+
+	GameSettings.fullscreen = false
+	GameSettings.resolution = Vector2i(1600, 900)
+	GameSettings._video_applied = false
+	game = scene.instantiate()
+	root.add_child(game)
+	game._open_settings()
+	resolutions = game._resolution_option
+	display_mode = game._display_mode_option
+	_check(GameSettings.fullscreen and GameSettings.resolution == Vector2i(1280, 720),
+		"Fullscreen and 1280 × 720 survive relaunch")
+	_check(display_mode.get_item_text(display_mode.selected) == "全螢幕"
+		and resolutions.get_item_text(resolutions.selected) == "1280 × 720",
+		"Relaunched controls show the saved fullscreen mode and resolution")
+	calls.clear()
+	display_mode.select(0)
+	display_mode.item_selected.emit(0)
+	resolutions.select(2)
+	resolutions.item_selected.emit(2)
+	_check([&"window_set_mode", [DisplayServer.WINDOW_MODE_WINDOWED]] in calls, "Windowed selection requests a window")
+	_check([&"window_set_size", [Vector2i(1920, 1080)]] in calls, "Resolution selection requests 1920 × 1080")
+	game._close_settings()
+	await _free_game(game)
+
+	GameSettings.fullscreen = true
+	GameSettings.resolution = Vector2i(1600, 900)
+	GameSettings._video_applied = false
+	game = scene.instantiate()
+	root.add_child(game)
+	game._open_settings()
+	resolutions = game._resolution_option
+	display_mode = game._display_mode_option
+	_check(not GameSettings.fullscreen and GameSettings.resolution == Vector2i(1920, 1080),
+		"Windowed mode and 1920 × 1080 survive relaunch")
+	_check(display_mode.get_item_text(display_mode.selected) == "視窗"
+		and resolutions.get_item_text(resolutions.selected) == "1920 × 1080",
+		"Third launch shows the saved windowed mode and resolution")
+	game._close_settings()
+	await _free_game(game)
+
+	GameSettings.video_call = GameSettings._window_call
+	GameSettings._video_applied = false
+	DirAccess.remove_absolute(path)
+	OS.set_environment("EDD_SETTINGS_PATH", previous_path)
+	GameSettings.load_settings()
+
+
+func _free_game(game: Node) -> void:
+	await game._audio.stop_and_drain()
+	game.queue_free()
 	await process_frame

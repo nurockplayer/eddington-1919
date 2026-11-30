@@ -4,7 +4,9 @@ extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const StageView := preload("res://scripts/v2/stage_view.gd")
+const Checkpoint := preload("res://scripts/checkpoint.gd")
 
+signal continue_pressed
 signal start_full_pressed
 signal start_principe_pressed
 signal notes_pressed
@@ -13,6 +15,7 @@ signal quit_pressed
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var ckpt := Checkpoint.peek()
 
 	var stage := StageView.new()
 	add_child(stage)
@@ -84,7 +87,18 @@ func _ready() -> void:
 	btn_box.add_theme_constant_override("separation", 10)
 	col.add_child(btn_box)
 
-	var start_btn := P.make_button(L.t("v2.title.start_journey"), "brass", 21, Vector2(310, 52))
+	var continue_btn: Button
+	if ckpt in ["principe", "darkroom"]:
+		var caption := L.t("v2.title.continue_principe") if ckpt == "principe" else L.t("v2.title.continue_darkroom")
+		continue_btn = P.make_button(caption, "brass", 21, Vector2(310, 50))
+		continue_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		continue_btn.pressed.connect(continue_pressed.emit)
+		btn_box.add_child(continue_btn)
+
+	var has_continue := continue_btn != null
+	var start_btn := P.make_button(L.t("v2.title.start_journey"),
+		"dark" if has_continue else "brass", 19 if has_continue else 21,
+		Vector2(310, 46 if has_continue else 52))
 	start_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	start_btn.pressed.connect(func(): start_full_pressed.emit())
 	btn_box.add_child(start_btn)
@@ -120,4 +134,7 @@ func _ready() -> void:
 	ver.anchor_bottom = 0.97
 	add_child(ver)
 
-	start_btn.grab_focus()
+	if continue_btn != null:
+		continue_btn.grab_focus()
+	else:
+		start_btn.grab_focus()

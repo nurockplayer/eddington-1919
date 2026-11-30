@@ -2,6 +2,7 @@ extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const EclipseSim := preload("res://scripts/eclipse_sim.gd")
+const Checkpoint := preload("res://scripts/checkpoint.gd")
 const TITLE := preload("res://scenes/v2/title_screen.tscn")
 const CAMBRIDGE := preload("res://scenes/v2/act1_cambridge.tscn")
 const VOYAGE := preload("res://scenes/v2/interlude_voyage.tscn")
@@ -24,6 +25,8 @@ var _bet_1917 := -1
 var _kit_page: int
 var _resume_button: Button
 var _settings_done: Button
+var _display_mode_option: OptionButton
+var _resolution_option: OptionButton
 
 @onready var _story: Node = get_node("/root/Story")
 @onready var _audio: Node = $AudioDirector
@@ -92,6 +95,7 @@ func _show_title() -> void:
 	_dialogue.process_mode = PROCESS_MODE_DISABLED
 	_audio.set_mood("title")
 	var title := _mount(TITLE)
+	title.continue_pressed.connect(_continue_game)
 	title.start_full_pressed.connect(_start_game.bind(true))
 	title.start_principe_pressed.connect(_start_game.bind(false))
 	title.notes_pressed.connect(_open_notes)
@@ -116,6 +120,33 @@ func _start_game(from_cambridge: bool) -> void:
 	else:
 		_sim = EclipseSim.new(_pick_seed(false))
 		_transition(_show_principe)
+
+
+func _continue_game() -> void:
+	var chapter := Checkpoint.restore()
+	if chapter.is_empty():
+		return
+	_dialogue.history.clear()
+	_on_title = false
+	_bet_1917 = _story.v2_bet
+	_from_cambridge = _story.v2_from_cambridge
+	if chapter == "principe":
+		_sim = EclipseSim.new(_story.v2_run_seed if _story.v2_run_seed >= 0 else _pick_seed(false))
+		_transition(_show_principe)
+	elif chapter == "darkroom":
+		var resume: Dictionary = _story.darkroom_resume
+		_story.darkroom_resume = {}
+		_kit_page = int(resume.get("kit_page", 2))
+		var seed_val := int(resume.get("run_seed", _story.v2_run_seed if _story.v2_run_seed >= 0 else 0))
+		var legacy := resume.has("seed")
+		if legacy:
+			seed_val = int(resume.seed)
+			_from_cambridge = bool(resume.from_departure)
+			_bet_1917 = int(_story.bet_1917.get("pick", _bet_1917))
+		_sim = EclipseSim.new(seed_val)
+		if resume.get("sim", null) is Dictionary:
+			Checkpoint.restore_darkroom(_sim, resume["sim"])
+		_transition(_show_darkroom.bind(legacy and not _from_cambridge))
 
 
 func _show_cambridge() -> void:
@@ -143,6 +174,13 @@ func _on_voyage_finished() -> void:
 func _show_principe() -> void:
 	var act := _mount_act(PRINCIPE)
 	if act != null:
+		_story.v2_bet = _bet_1917
+		_story.v2_from_cambridge = _from_cambridge
+		_story.v2_run_seed = _sim.run_seed
+		# Only the journey is checkpointed: a standalone 1919 run must never
+		# replace a waiting journey save.
+		if _from_cambridge:
+			Checkpoint.save("principe")
 		act.act_finished.connect(_on_principe_finished)
 		act.start_act(_sim, _dialogue, _audio, _from_cambridge)
 
@@ -153,13 +191,30 @@ func _on_principe_finished(sim: EclipseSim, kit_page: int) -> void:
 	_transition(_show_darkroom)
 
 
-func _show_darkroom() -> void:
+func _show_darkroom(legacy_standalone := false) -> void:
 	var act := _mount_act(DARKROOM)
 	if act != null:
+		_story.v2_bet = _bet_1917
+		_story.v2_from_cambridge = _from_cambridge
+		_story.v2_run_seed = _sim.run_seed
+		if _from_cambridge:
+			Checkpoint.save("darkroom", {
+				"run_seed": _sim.run_seed,
+				"kit_page": _kit_page,
+				"sim": Checkpoint.darkroom_state(_sim),
+			})
+		act.epilogue_reached.connect(_on_epilogue_reached.bind(legacy_standalone))
 		act.replay_requested.connect(_replay)
 		act.notes_requested.connect(_open_notes)
 		act.title_requested.connect(_return_to_title)
 		act.start_act(_sim, _dialogue, _audio, _bet_1917, _kit_page)
+
+
+func _on_epilogue_reached(legacy_standalone := false) -> void:
+	if _from_cambridge:
+		Checkpoint.clear()
+	elif legacy_standalone:
+		Checkpoint.complete_standalone_darkroom()
 
 
 func _mount_act(path: String) -> Node:
@@ -229,6 +284,9 @@ func _open_notes() -> void:
 
 
 func _open_settings() -> void:
+	GameSettings.sync_fullscreen()
+	_display_mode_option.select(1 if GameSettings.fullscreen else 0)
+	_resolution_option.select(GameSettings.RESOLUTIONS.find(GameSettings.resolution))
 	_settings.show()
 	_sync_overlays()
 	_settings_done.grab_focus()
@@ -258,7 +316,9 @@ func _build_pause() -> void:
 
 func _build_settings() -> void:
 	var menu := _journal(_settings.get_node("Center"), L.t("v2.menu.settings"))
-	for bus in GameSettings.VOLUME_KEYS:
+	var frame: PanelContainer = menu.get_parent()
+	frame.custom_minimum_size.x = 460
+	for bus: String in GameSettings.VOLUME_KEYS:
 		var slider := HSlider.new()
 		slider.max_value = 1.0
 		slider.step = 0.01
@@ -267,8 +327,22 @@ func _build_settings() -> void:
 		slider.value_changed.connect(_set_volume.bind(bus))
 		_settings_row(menu, L.t(VOLUME_CAPTIONS[bus]), slider)
 
+	_display_mode_option = OptionButton.new()
+	_display_mode_option.add_item(L.t("v2.settings.windowed"))
+	_display_mode_option.add_item(L.t("v2.settings.fullscreen"))
+	P.style_button(_display_mode_option, "compact", 18)
+	_display_mode_option.item_selected.connect(_set_display_mode)
+	_settings_row(menu, L.t("v2.settings.display_mode"), _display_mode_option)
+
+	_resolution_option = OptionButton.new()
+	for resolution: Vector2i in GameSettings.RESOLUTIONS:
+		_resolution_option.add_item(GameSettings.resolution_label(resolution))
+	P.style_button(_resolution_option, "compact", 18)
+	_resolution_option.item_selected.connect(_set_resolution)
+	_settings_row(menu, L.t("v2.settings.resolution"), _resolution_option)
+
 	var scales := OptionButton.new()
-	for scale_factor in GameSettings.TEXT_SCALES:
+	for scale_factor: float in GameSettings.TEXT_SCALES:
 		scales.add_item("%.2fx" % scale_factor if scale_factor < 1.0 else "%.1fx" % scale_factor)
 	scales.select(GameSettings.TEXT_SCALES.find(GameSettings.text_scale))
 	P.style_button(scales, "compact", 18)
@@ -304,6 +378,14 @@ func _add_checkbox(menu: VBoxContainer, caption: String, value: bool, action: Ca
 
 func _set_volume(value: float, bus: String) -> void:
 	GameSettings.set_volume(bus, value)
+
+
+func _set_display_mode(index: int) -> void:
+	GameSettings.set_fullscreen(index == 1)
+
+
+func _set_resolution(index: int) -> void:
+	GameSettings.set_resolution(GameSettings.RESOLUTIONS[index])
 
 
 func _set_text_scale(index: int) -> void:

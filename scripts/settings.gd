@@ -5,6 +5,7 @@ const ScorePlayer := preload("res://scripts/audio/score_player.gd")
 const LOOK_SPEEDS := [0.6, 1.0, 1.5]
 const MIC_STEPS := [0.5, 1.0, 2.0]
 const TEXT_SCALES := [0.85, 1.0, 1.2]
+const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
 
 const VOLUME_KEYS := {"Master": "master_db", "Music": "music_db", "SFX": "sfx_db"}
 # Fixed makeup gain on Master (Owner 2026-11-15: the mix read quiet at about -22 LUFS);
@@ -25,6 +26,7 @@ static var reduced_motion := false
 static var hold_toggle := false
 static var slower_totality := false
 static var fullscreen := false
+static var resolution := Vector2i(1600, 900)
 static var video_apply_count := 0
 static var video_call: Callable = _window_call
 static var _video_applied := false
@@ -80,6 +82,11 @@ static func load_settings(path := settings_path()) -> void:
 	if quality not in ["low", "standard"]:
 		quality = "standard"
 	fullscreen = bool(cfg.get_value("video", "fullscreen", false))
+	var width := int(cfg.get_value("video", "width", 1600))
+	var height := int(cfg.get_value("video", "height", 900))
+	resolution = Vector2i(width, height)
+	if resolution not in RESOLUTIONS:
+		resolution = Vector2i(1600, 900)
 	look_speed = float(cfg.get_value("input", "look_speed", 1.0))
 	if look_speed not in LOOK_SPEEDS:
 		look_speed = 1.0
@@ -104,6 +111,8 @@ static func save_settings(path := settings_path()) -> Error:
 		cfg.set_value("audio", VOLUME_KEYS[bus], volumes[bus])
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "fullscreen", fullscreen)
+	cfg.set_value("video", "width", resolution.x)
+	cfg.set_value("video", "height", resolution.y)
 	cfg.set_value("ui", "text_scale", text_scale)
 	cfg.set_value("ui", "language", language)
 	cfg.set_value("ui", "reduced_motion", reduced_motion)
@@ -152,6 +161,11 @@ static func apply_video() -> void:
 	video_call.call(&"window_set_mode", [DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED])
 	if not fullscreen:
 		video_call.call(&"window_set_flag", [DisplayServer.WINDOW_FLAG_BORDERLESS, false])
+		video_call.call(&"window_set_size", [resolution])
+		if DisplayServer.get_name() != "headless" and video_call == _window_call:
+			var usable := DisplayServer.screen_get_usable_rect()
+			if usable.size.x >= resolution.x and usable.size.y >= resolution.y:
+				_window_call(&"window_set_position", [usable.position + (usable.size - resolution) / 2])
 
 
 static func _window_call(method: StringName, arguments: Array) -> void:
@@ -172,7 +186,23 @@ static func set_volume(bus: String, value: float, path := settings_path()) -> Er
 
 static func toggle_fullscreen(path := settings_path()) -> Error:
 	sync_fullscreen()
-	fullscreen = not fullscreen
+	return set_fullscreen(not fullscreen, path)
+
+
+static func resolution_label(size: Vector2i) -> String:
+	return "%d × %d" % [size.x, size.y]
+
+
+static func set_fullscreen(enabled: bool, path := settings_path()) -> Error:
+	fullscreen = enabled
+	apply_video()
+	return save_settings(path)
+
+
+static func set_resolution(size: Vector2i, path := settings_path()) -> Error:
+	if size not in RESOLUTIONS:
+		return ERR_INVALID_PARAMETER
+	resolution = size
 	apply_video()
 	return save_settings(path)
 
