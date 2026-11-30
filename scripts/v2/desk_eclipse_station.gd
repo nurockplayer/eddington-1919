@@ -266,7 +266,7 @@ func _begin_hush() -> void:
 	_warmup_actions.hide()
 	_frame.queue_redraw()
 	_audio.set_mood("totality_hush")
-	_say(StoryZH.E, "第二接觸。全食開始，聽我的口令。")
+	_say(StoryZH.E, "太陽全遮住了。全食開始，聽我的口令。")
 	if _contact_tween:
 		_contact_tween.kill()
 	_contact_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -332,7 +332,7 @@ func _advance_totality(delta: float) -> void:
 		var lead_in := 0.85 if Settings.reduced_motion else 0.45
 		_set_diamond(_diamond_at_contact() * (1.0 - smoothstep(0.0, lead_in, seconds_to_contact)))
 		if previous < 292.0 and _t_game >= 292.0:
-			_say(StoryZH.C, "十秒就到第三接觸！陽光回來前闔上快門！")
+			_say(StoryZH.C, "再十秒，陽光要回來了！快闔上快門！")
 		if previous < 298.5 and _t_game >= 298.5:
 			_audio.play_sfx("diamond_ring")
 	if _t_game >= EclipseSim.TOTALITY_S:

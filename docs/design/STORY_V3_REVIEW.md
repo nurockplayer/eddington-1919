@@ -282,3 +282,135 @@ English: *Through the cloud I wrote only what I could see. It changed a line wri
 **不要做的事。** 不為了加重份量而添一場死亡、戀情或家變。不替歷史人物寫可被誤認為引文的私下言論。不把愛因斯坦的對寫成牛頓或懷疑者的愚蠢；Ashby 的理由必須一直站得住。不把模擬調成「認真玩就一定得到 1.75」。不在對話裡出現時間壓縮、模擬、重建這類字眼，它們只屬於史料手記。
 
 **實作順序建議。** 1 → 2 → 4 → 3 → 5 → 6 → 7 → 8。前三項改完就值得請一位新手玩一次；3 和 5 共用倫敦版面，一起做。全部是 `story_script_zh.gd`、`act3_darkroom.gd`（顯示字樣與倫敦版面）、`desk_eclipse_station.gd`（幾句口令）、`title_screen.gd`、`historical_notes.gd`（補 Ned）的文字改動；需要新增的狀態只有一個：全食後選的那句話。其他語系的文字要同步。
+
+---
+
+## 附錄 A：待接線的譯文（Translations pending）
+
+2026-12-01 02:00 JST · 對應第一輪改寫（排序表 #1、#2、#4、#8）
+
+`scripts/v2/` 的玩家可見文字目前直接寫在程式裡，沒有經過 `tr()` 或 `locale/*.po`（已知缺口 LOC-02）。這一輪改到或新增的每一行，zh-TW 留在程式裡，en、ja、ko 列在這裡，等在地化那一輪接進目錄。每一列的 zh-TW 開頭足以在原始碼裡搜到該行。歷史人物的台詞是戲劇化的虛構，各語言都不得排成引文。
+
+譯名：愛丁頓 = Eddington／エディントン／에딩턴；科廷漢姆 = Cottingham／コッティンガム／코팅엄；戴森 = Dyson／ダイソン／다이슨；Ashby 先生 = Mr Ashby／アシュビー先生／애슈비 선생님；Kit = Kit／キット／키트；Ned = Ned／ネッド／네드。帳本用語：不彎／彎一半／彎足 = no bend／half／full；曲がらない／半分／いっぱい；안 휨／절반／온전히。
+
+### A.1 標題與熱點（`title_screen.gd`、`act1_cambridge.gd`、`act2_principe.gd`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 1919 年，戰爭剛停。／五分鐘的黑暗，一片不肯散的雲，一封只能寫實話的電報。 | 1919. The war has just stopped. / Five minutes of darkness, a cloud that will not clear, and a telegram that may only say what is true. | 1919年、戦争は終わったばかり。／五分間の闇、晴れない雲、ほんとうのことしか書けない電報。 | 1919년, 전쟁이 막 멎었다. / 오 분의 어둠, 걷히지 않는 구름, 사실만 적을 수 있는 전보 한 통. |
+| Ned 空著的書桌 | Ned's empty desk | ネッドの空いた机 | 네드의 빈 책상 |
+| 請教愛丁頓操作要領 | Ask Eddington what to do | エディントンに手順を聞く | 에딩턴에게 요령을 묻는다 |
+
+### A.2 劍橋開場（`act1_opening`、`act1_empty_desk`、`act1_kit_hint`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 你看，那座亮著的看片台上有張星空照片。旁邊那張圖是 Ned 描的。他以前坐鐘旁那張桌子，1915 年去了法國，就沒再回來。 | See the lit viewing desk? That's a photograph of the sky. The sheet beside it is Ned's tracing. He had the desk by the clock. He went to France in 1915 and didn't come back. | ほら、明かりのついた台に星空の写真があるでしょう。隣の図はネッドが写したもの。時計のそばの机が彼の席だった。1915年にフランスへ行って、それきり。 | 저기 불 켜진 검판대에 별 사진이 있지. 옆의 그림은 네드가 베낀 거야. 시계 옆 책상이 그 애 자리였어. 1915년에 프랑스로 갔고, 돌아오지 못했어. |
+| 這是他去法國前描的最後一張。我剛把它疊上去，一顆星都對不上。我不想相信他最後一張是亂畫的。等你喝完，陪我去看看，好嗎？ | It's the last one he traced before France. I laid it on the plate just now and not one star matches. I don't want his last sheet to be careless. When you've finished your tea, come and look with me? | フランスへ発つ前の、最後の一枚なの。さっき重ねてみたら、星がひとつも合わない。最後の一枚がいい加減だったなんて、思いたくない。飲み終わったら、一緒に見てくれる？ | 프랑스로 떠나기 전 마지막으로 그린 장이야. 방금 겹쳐 봤는데 별이 하나도 안 맞아. 마지막 한 장을 아무렇게나 그렸다고는 믿고 싶지 않아. 차 다 마시면 같이 좀 봐 줄래? |
+| 老鐘旁是 Ned 的木桌，空著，椅背還搭著一件褪色的外套。你的手滑過桌沿，那裡已被手肘磨得發亮。 | Ned's desk stands empty by the old clock, a faded jacket still over the chair. Your hand follows the edge, worn bright by elbows. | 古い時計のそばに、ネッドの机が空いている。椅子の背には色あせた上着がかかったまま。机の縁をなぞると、そこは肘で磨かれて光っている。 | 낡은 시계 옆, 네드의 책상이 비어 있다. 의자 등받이에는 빛바랜 외투가 그대로 걸려 있다. 책상 모서리를 쓸어 보니 팔꿈치에 닳아 반들거린다. |
+| 茶還熱著，別急。一顆都對不上，反倒不像 Ned 手抖。紙角那個「14」，你瞧，像不像鏡子裡的字？ | The tea's still hot, no hurry. Not one star matching doesn't look like Ned's hand slipping. That "14" in the corner. Doesn't it look like writing in a mirror? | お茶はまだ熱いから、慌てないで。ひとつも合わないなんて、ネッドの手が震えたにしては変よ。隅の「14」、ほら、鏡に映った字みたいじゃない？ | 차 아직 뜨거우니까 서두르지 마. 하나도 안 맞는 건 네드 손이 떨려서 그런 것 같지가 않아. 귀퉁이의 '14', 봐, 거울에 비친 글씨 같지 않아? |
+
+### A.3 劍橋・提案與帳本（`act1_climax_clash`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 木門一開，帶著雨味的風鑽進屋。Ashby 先生抖了抖大衣，愛丁頓台長跟在他身後，順手帶上門。 | The door opens and wind that smells of rain comes in with it. Mr Ashby shakes out his coat. Eddington, the Director, follows and pulls the door shut. | 扉が開き、雨の匂いのする風が入ってくる。アシュビー先生が外套の水を払う。エディントン台長が後に続き、扉を閉める。 | 문이 열리고 비 냄새 섞인 바람이 들어온다. 애슈비 선생님이 외투를 턴다. 에딩턴 대장이 뒤따라 들어와 문을 닫는다. |
+| 這麼晚還亮著燈。Kit，你說 Ned 那張 14 號圖，一顆星也對不上？ | A light on, this late. Kit, you say Ned's chart 14 doesn't match a single star? | こんな時間まで明かりが。キット、ネッドの14番の図が、星ひとつ合わないと？ | 이 늦은 시간에 불이 켜져 있군. 키트, 네드의 14번 그림이 별 하나 안 맞는다고? |
+| 他沒有畫錯。是我們從反面看他。我把紙翻過來、轉正，十七顆星全都對上了。 | He wasn't wrong. We were looking at him from the wrong side. I turned the paper over and squared it, and all seventeen stars fell into place. | 彼は間違っていません。私たちが裏から見ていたんです。紙を裏返して傾きを直したら、十七個ぜんぶ重なりました。 | 틀리게 그린 게 아니었습니다. 우리가 뒤집어서 보고 있었어요. 종이를 뒤집고 바로 돌리니 열일곱 개가 다 맞았습니다. |
+| 這張圖他畫得仔細。你也替他看得仔細。問號就留著。 | He drew it with care. You read it with care. Leave the question mark. | 丁寧に描いてある。きみも丁寧に見てやった。疑問符はそのままに。 | 꼼꼼히 그렸군. 자네도 꼼꼼히 봐 주었고. 물음표는 그대로 두게. |
+| Ashby，路上跟你提的那件事，我想請這兩位也聽。 | Ashby, the thing I raised on the way over. I'd like these two to hear it as well. | アシュビー、道々お話ししたあの件ですが、この二人にも聞いてもらいたい。 | 애슈비, 오는 길에 꺼낸 그 얘기 말입니다. 이 두 사람도 들었으면 합니다. |
+| （手放在 Ned 的椅背上）牛頓的算法替我們找到過一整顆行星，海王星。先在紙上，後在天上。我教 Ned 的就是這一套。 | (a hand on the back of Ned's chair) Newton's sums once found us a whole planet. Neptune. On paper first, then in the sky. That is what I taught Ned. | （ネッドの椅子の背に手を置いて）ニュートンの計算は、惑星をまるごとひとつ見つけてくれた。海王星だ。まず紙の上で、それから空で。私がネッドに教えたのは、それだ。 | (네드의 의자 등받이에 손을 얹고) 뉴턴의 계산은 행성 하나를 통째로 찾아 줬네. 해왕성이지. 먼저 종이 위에서, 그다음 하늘에서. 내가 네드에게 가르친 게 그거야. |
+| 他死在跟德國人打的仗裡。愛丁頓，你要我對著這張空椅子說，這一套不夠，柏林有人算得更好？ | He died in a war against Germans. And you want me to tell this empty chair it isn't enough, Eddington? That a man in Berlin reckons better? | あの子はドイツとの戦争で死んだ。エディントン、この空いた椅子に向かって言えというのか。それでは足りない、ベルリンにもっとうまく計算する者がいる、と。 | 그 애는 독일과 싸우다 죽었네. 에딩턴, 이 빈 의자에 대고 말하라는 건가. 그걸로는 모자라다고, 베를린에 더 잘 계산하는 사람이 있다고. |
+| 我要問的只有一件事：星光擦過太陽身邊，會不會拐彎。牛頓的算法說彎一點點。柏林那位愛因斯坦說，彎足足兩倍。 | I'm asking one thing only: does starlight bend as it passes the Sun? Newton's sums say a little. Einstein, the man in Berlin, says twice that. | 訊ねたいのはひとつだけです。星の光は、太陽のそばをかすめるとき曲がるのか。ニュートンの計算では、ほんの少し。ベルリンのアインシュタインは、そのちょうど倍だと言う。 | 묻고 싶은 건 하나뿐입니다. 별빛이 태양 곁을 스칠 때 휘는가. 뉴턴의 계산으로는 아주 조금. 베를린의 아인슈타인은 꼭 그 두 배라고 합니다. |
+| 差多少？像隔著三公里看一枚硬幣，要分出星點挪了半枚寬，還是一整枚寬。 | How much is that? Like a coin seen from three kilometres off. We must tell whether a star has shifted by half its width or the whole of it. | どのくらいの差か。三キロ先の硬貨一枚です。星の点が硬貨の幅の半分ずれたのか、まるごと一枚ぶんずれたのか、それを見分ける。 | 얼마나 차이 나느냐. 삼 킬로미터 밖의 동전 한 닢입니다. 별이 동전 너비의 절반만큼 옮겨 갔는지, 한 닢만큼 옮겨 갔는지를 가려내야 합니다. |
+| 三公里外的半枚硬幣。你打算拿什麼看？ | Half a coin at three kilometres. And what do you mean to see it with? | 三キロ先の、硬貨半分。何で見るつもりだ。 | 삼 킬로미터 밖의 동전 반 닢이라. 무엇으로 볼 셈인가? |
+| （轉向你）拿兩張照片，和一雙剛才那樣的眼睛。換作是你，會先問什麼？ | (turning to you) Two photographs, and a pair of eyes like the ones just now. What would you ask first? | （あなたのほうを向いて）写真を二枚。それと、さっきのような目を。きみなら、まず何を訊く？ | (당신을 돌아보며) 사진 두 장, 그리고 방금 같은 눈으로요. 자네라면 무엇부터 묻겠나? |
+| 白天怎麼看得見太陽旁邊的星星？ | How can anyone see stars beside the Sun in daylight? | 昼間に、太陽のそばの星がどうして見えるんですか？ | 낮에 태양 옆의 별을 어떻게 봅니까? |
+| 怎麼知道星星原本在哪裡？ | How do we know where the stars were to begin with? | 星がもともとどこにあったか、どうしてわかるんですか？ | 별이 원래 어디 있었는지는 어떻게 압니까? |
+| 同樣是算，為什麼會差兩倍？ | Both are sums. Why do they differ by double? | どちらも計算なのに、なぜ倍も違うんですか？ | 둘 다 계산인데 왜 두 배나 차이 납니까? |
+| 等日全食。月亮把太陽整個遮住，天黑五分鐘，旁邊的星星才露出來。下一次在 1919 年 5 月 29 日，赤道附近。 | We wait for a total eclipse. The Moon covers the Sun entirely, the sky goes dark for five minutes, and the stars beside it come out. The next is 29 May 1919, near the equator. | 皆既日食を待つ。月が太陽をすっかり隠して、五分間だけ空が暗くなる。そのとき、そばの星が現れる。次は1919年5月29日、赤道の近くだ。 | 개기일식을 기다립니다. 달이 태양을 완전히 가리면 오 분 동안 하늘이 어두워지고, 곁의 별들이 드러나지요. 다음은 1919년 5월 29일, 적도 부근입니다. |
+| 先在夜裡拍下同一片星空，那時太陽不在旁邊。全食時再拍一張。兩張一疊，就像你剛才做的，看星點有沒有往外挪。 | First photograph the same stars at night, when the Sun is elsewhere. Then again during the eclipse. Lay one on the other, as you did just now, and see whether the stars have moved outward. | まず夜のうちに同じ星空を撮っておく。そのとき太陽はそばにいない。皆既のあいだにもう一枚。二枚を重ねて、さっききみがやったように、星の点が外へ動いたかを見る。 | 먼저 밤에 같은 별들을 찍어 둡니다. 그때는 태양이 곁에 없지요. 개기일식 때 한 장 더. 두 장을 겹쳐서, 방금 자네가 한 것처럼, 별이 바깥으로 옮겨 갔는지 봅니다. |
+| 把鐵球放在拉緊的床單上，布面會凹下去。愛因斯坦說太陽四周的空間也是這樣凹的，光走過去，就多彎一份。 | Put an iron ball on a sheet pulled tight and the cloth dips. Einstein says space dips like that around the Sun, and light crossing it bends one share more. | ぴんと張ったシーツに鉄の球を置くと、布がへこむ。アインシュタインは、太陽のまわりの空間も同じようにへこんでいると言う。そこを通る光は、そのぶん余計に曲がる。 | 팽팽하게 당긴 홑이불에 쇠공을 놓으면 천이 꺼지지요. 아인슈타인은 태양 둘레의 공간도 그렇게 꺼져 있다고 합니다. 빛이 거기를 지나면 그만큼 더 휩니다. |
+| 戴森在倫敦已經在排這趟遠征，我聽說了。要跨半個地球。 | Dyson is already arranging the expedition in London. So I hear. Halfway round the world. | ダイソンがロンドンでもう遠征の手はずを整えているとは聞いた。地球を半周する話だ。 | 다이슨이 런던에서 벌써 원정을 준비한다는 얘기는 들었네. 지구 반 바퀴라지. |
+| （看著光箱）這位年輕人沒有先認定 Ned 錯了，先把紙翻了過來。我想請這個國家對一個柏林人做同一件事。 | (looking at the light-box) This young person didn't decide Ned was wrong. They turned the paper over first. I want to ask this country to do the same for a man in Berlin. | （ライトボックスを見て）この若い人は、ネッドが間違えたと決めつけなかった。まず紙を裏返した。私はこの国に、ベルリンの一人の男に対して同じことをしてほしいのです。 | (라이트박스를 보며) 이 젊은이는 네드가 틀렸다고 단정하지 않았습니다. 먼저 종이를 뒤집어 봤지요. 저는 이 나라가 베를린의 한 사람에게도 똑같이 해 주기를 바랍니다. |
+| 正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。 | It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else. | 彼が正しければいいと思っている。だからこそ、正直に疑問符を描ける目が要るのです。島では、乾板に写ったものだけを書く。 | 그가 옳기를 바라니까, 정직하게 물음표를 그릴 줄 아는 눈이 더 필요합니다. 섬에서는 건판에 있는 것만 적습니다. |
+| （翻開觀測帳本，寫下「彎一半 0.87」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。 | (opens the observing ledger, writes "half, 0.87", and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase. | （観測台帳を開き、「半分 0.87」と書いて署名する）私はニュートンに賭ける。下の行はきみのものだ。横に私が署名しよう。書いたものは消せない。横に書き足すだけだ。 | (관측 장부를 펴고 '절반 0.87'이라 쓴 뒤 서명한다) 나는 뉴턴에 걸겠네. 아랫줄은 자네 것이고, 옆에는 내가 서명하지. 쓴 것은 지우지 못하네. 옆에 덧붙일 수만 있어. |
+| 不彎（0）｜光一路直走 | No bend (0) ｜ light goes straight on | 曲がらない（0）｜光はまっすぐ進む | 안 휨 (0) ｜ 빛은 곧게 간다 |
+| 彎一半（0.87）｜牛頓的算法 | Half (0.87) ｜ Newton's sums | 半分（0.87）｜ニュートンの計算 | 절반 (0.87) ｜ 뉴턴의 계산 |
+| 彎足（1.75）｜愛因斯坦的算法 | Full (1.75) ｜ Einstein's sums | いっぱい（1.75）｜アインシュタインの計算 | 온전히 (1.75) ｜ 아인슈타인의 계산 |
+| 先留白｜等照片說話 | Leave it blank ｜ let the photographs speak | 空けておく｜写真に語らせる | 비워 둔다 ｜ 사진이 말하게 둔다 |
+| （在你那行旁邊簽了名）好。留著。 | (signs beside your line) Good. It stays. | （あなたの行の横に署名して）よろしい。残しておく。 | (당신의 줄 옆에 서명하고) 좋아. 그대로 두지. |
+| 跟我同一行。（他還是在旁邊簽了名） | The same line as mine. (He signs beside it all the same.) | 私と同じ行か。（それでも横に署名する） | 나와 같은 줄이군. (그래도 옆에 서명한다) |
+| （筆停了一下，還是簽了名）差我一倍。留著。 | (the pen stops, then he signs) Double mine. It stays. | （ペンが一瞬止まり、それでも署名する）私の倍か。残しておく。 | (펜이 잠깐 멈췄다가, 그래도 서명한다) 내 것의 두 배군. 그대로 두지. |
+| 空著也是一行。（他在空白旁邊簽了名） | A blank is a line too. (He signs beside the empty space.) | 空白も一行だ。（空白の横に署名する） | 빈칸도 한 줄이지. (빈칸 옆에 서명한다) |
+| （小聲）先生從不替人簽名。照片要是洗不出來，落空的是他的名字。 | (quietly) He never signs for anyone. If the photographs don't come out, it's his name left hanging. | （小声で）先生は誰のためにも署名なんてしない人よ。写真が出なかったら、宙に浮くのは先生の名前。 | (작은 소리로) 선생님은 남을 위해 서명하시는 분이 아니야. 사진이 안 나오면 허공에 뜨는 건 선생님 이름이야. |
+
+### A.4 普林西比觀測台口令（`desk_eclipse_station.gd`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 太陽全遮住了。全食開始，聽我的口令。 | The Sun is covered. Totality. On my word. | 太陽がすっかり隠れた。皆既だ、私の合図で。 | 태양이 다 가려졌다. 개기일식이다, 내 신호에 맞춰. |
+| 再十秒，陽光要回來了！快闔上快門！ | Ten seconds and the sunlight's back! Close the shutter! | あと十秒で日が戻る！ シャッターを閉じて！ | 십 초 뒤면 햇빛이 돌아와! 셔터 닫아! |
+
+### A.5 暗房・帳本與第一次換片（`act3_darkroom_intro`、`act3_after_develop`、`act3_first_blink`、`act3_plate_excluded`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 紅燈亮著，顯影盤卻是空的。今天我們沒能從雲後面搶下一張底片。 | The red lamp is on and the tray is empty. We took nothing from behind the cloud today. | 赤い灯はついているのに、バットは空だ。今日は雲の向こうから一枚も取れなかった。 | 붉은 등은 켜져 있는데 현상 접시는 비어 있네. 오늘은 구름 뒤에서 한 장도 건지지 못했어. |
+| 去發報桌吧。兩手空空，也得給他們一句實話。 | To the telegraph desk. Empty-handed, we still owe them one true sentence. | 電信の机へ行こう。手ぶらでも、ほんとうのことをひと言、伝えなければ。 | 전신 책상으로 가세. 빈손이어도 사실 한 줄은 보내야지. |
+| （望向架上一片灰白的玻璃）每張都找不齊五顆星，量不出站得住的數字。今天的雲太厚了。 | (looking at the grey glass on the rack) Not one plate has five stars. There's no figure here we could stand behind. The cloud was too thick today. | （棚の灰色のガラスを見やって）どの一枚にも星が五つそろわない。胸を張れる数字は出せないな。今日の雲は厚すぎた。 | (선반의 잿빛 유리판을 바라보며) 어느 장에도 별 다섯이 다 안 나왔네. 내놓을 만한 숫자는 못 얻겠어. 오늘 구름이 너무 두꺼웠어. |
+| 別硬湊數字。底片說得出口的，我們才寫。 | Don't force a number. We write only what the plates can say. | 数字をこしらえてはいけない。乾板が言えることだけを書く。 | 숫자를 억지로 맞추지 말게. 건판이 말해 주는 것만 적는 거야. |
+| 有 %d 張留了夠多的星點。 | %d plates kept enough stars. | %d 枚に、星が十分残っている。 | %d장에 별이 넉넉히 남았군. |
+| （翻開帳本）Ashby 先生寫的是「彎一半」。你寫的是「%s」。兩行都留著。 | (opens the ledger) Ashby wrote "half". You wrote "%s". Both lines stay. | （台帳を開いて）アシュビー先生は「半分」と書いた。きみは「%s」と書いた。二行とも、このままだ。 | (장부를 펴며) 애슈비 선생님은 '절반'이라고 쓰셨지. 자네는 '%s'라고 썼고. 두 줄 다 그대로 있네. |
+| （翻開帳本）Ashby 先生寫的是「彎一半」。你那行還空著，他的簽名在旁邊。兩行都留著。 | (opens the ledger) Ashby wrote "half". Your line is still blank, with his signature beside it. Both lines stay. | （台帳を開いて）アシュビー先生は「半分」と書いた。きみの行はまだ空いていて、横に先生の署名がある。二行とも、このままだ。 | (장부를 펴며) 애슈비 선생님은 '절반'이라고 쓰셨지. 자네 줄은 아직 비어 있고, 옆에 선생님 서명이 있네. 두 줄 다 그대로야. |
+| （翻開帳本）Ashby 先生在劍橋寫的是「彎一半」，牛頓的算法。柏林的愛因斯坦說「彎足」，多一倍。兩行都留著。 | (opens the ledger) In Cambridge, Ashby wrote "half": Newton's sums. Einstein in Berlin says "full", twice as much. Both lines stay. | （台帳を開いて）ケンブリッジでアシュビー先生は「半分」と書いた。ニュートンの計算だ。ベルリンのアインシュタインは「いっぱい」、その倍だと言う。二行とも、このままだ。 | (장부를 펴며) 케임브리지에서 애슈비 선생님은 '절반'이라고 쓰셨네. 뉴턴의 계산이지. 베를린의 아인슈타인은 '온전히', 그 두 배라고 하고. 두 줄 다 그대로 있어. |
+| 先別量。把今天這張和一月在牛津拍的夜空疊起來，來回換著看，就像你翻 Ned 那張紙。 | Don't measure yet. Lay today's plate over the night sky we took at Oxford in January and go back and forth, the way you turned Ned's sheet. | まだ測らないで。今日の一枚を、一月にオックスフォードで撮った夜空に重ねて、行ったり来たり見比べてごらん。ネッドの紙を裏返したときのように。 | 아직 재지 말게. 오늘 것과 일월에 옥스퍼드에서 찍은 밤하늘을 겹쳐 놓고 번갈아 보게. 네드의 종이를 뒤집어 보던 것처럼. |
+| 先別量。把今天這張和一月在牛津拍的夜空疊起來，來回換著看。 | Don't measure yet. Lay today's plate over the night sky we took at Oxford in January and go back and forth. | まだ測らないで。今日の一枚を、一月にオックスフォードで撮った夜空に重ねて、行ったり来たり見比べてごらん。 | 아직 재지 말게. 오늘 것과 일월에 옥스퍼드에서 찍은 밤하늘을 겹쳐 놓고 번갈아 보게. |
+| ……它們往外跳了。 | ...They jump outward. | ……外へ、跳ねた。 | ……바깥으로 튀었어요. |
+| 跳了。剩下的問題是跳了半格，還是一格。這個我不能替你說。尺在你手上。 | They do. What's left is whether it's half a step or a whole one. I can't say that for you. The rule is in your hand. | 跳ねたね。残るのは、半目盛りか、一目盛りか。それは私が代わりに言うことではない。物差しはきみの手にある。 | 튀었지. 남은 건 반 칸이냐 한 칸이냐일세. 그건 내가 대신 말해 줄 수 없어. 자는 자네 손에 있네. |
+| 拉動尺對準星點，記下讀到的數字。尺上的 0.87 是彎一半，1.75 是彎足。圖上的橫線越短，那張照片說得越準；「±」後面的數字也是這個意思。 | Slide the rule onto the star and write down what it reads. On the rule, 0.87 is "half" and 1.75 is "full". The shorter a bar on the chart, the more surely that plate speaks; the number after "±" means the same. | 物差しを星の点に合わせて、読んだ数字を書き留める。目盛りの 0.87 が「半分」、1.75 が「いっぱい」だ。図の横線が短いほど、その一枚の言うことは確かになる。「±」のあとの数字も同じ意味だよ。 | 자를 별에 맞추고 읽은 숫자를 적게. 눈금의 0.87이 '절반', 1.75가 '온전히'일세. 그림의 가로줄이 짧을수록 그 사진의 말이 확실한 거야. '±' 뒤의 숫자도 같은 뜻이고. |
+| 看不準，就畫問號。你在劍橋做過一次了。 | If you can't be sure, draw a question mark. You did it once in Cambridge. | 見きわめられないなら、疑問符を描く。ケンブリッジで一度やったことだ。 | 확실히 안 보이면 물음표를 그리게. 케임브리지에서 한 번 해 봤잖나. |
+| 看不準，就畫問號。沒算進去的那張也留在架上，不丟。 | If you can't be sure, draw a question mark. The plate you leave out stays on the rack. We don't throw it away. | 見きわめられないなら、疑問符を描く。数に入れなかった一枚も棚に残す。捨てはしない。 | 확실히 안 보이면 물음표를 그리게. 빼놓은 그 장도 선반에 둔다네. 버리지 않아. |
+
+### A.6 電報：誰會讀到、發出之後（`act3_telegram_readers`、`act3_telegram_response`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 這封電報先到戴森桌上，他會把它印出來。Kit 會在劍橋讀到，Ashby 先生也會。每一個字都得是我們站得住的。 | This goes to Dyson's desk first, and he'll put it in print. Kit will read it in Cambridge. So will Ashby. Every word has to be one we can stand behind. | この電報はまずダイソンの机に届く。彼はそれを活字にする。ケンブリッジでキットが読む。アシュビー先生も読む。一語残らず、私たちが責任を持てる言葉でなければ。 | 이 전보는 먼저 다이슨의 책상에 닿고, 그가 인쇄에 부칠 걸세. 케임브리지에서 키트가 읽을 거고, 애슈비 선생님도 읽으실 거야. 한 글자 한 글자가 우리가 책임질 수 있는 말이어야 해. |
+| 這封電報先到倫敦，戴森桌上。他會把它印出來，劍橋天文台的人都會讀到。每一個字都得是我們站得住的。 | This goes to London first, to Dyson's desk. He'll put it in print, and everyone at the Cambridge Observatory will read it. Every word has to be one we can stand behind. | この電報はまずロンドンの、ダイソンの机に届く。彼はそれを活字にし、ケンブリッジ天文台の皆が読む。一語残らず、私たちが責任を持てる言葉でなければ。 | 이 전보는 먼저 런던, 다이슨의 책상에 닿네. 그가 인쇄에 부치면 케임브리지 천문대 사람들이 다 읽을 거야. 한 글자 한 글자가 우리가 책임질 수 있는 말이어야 해. |
+| 發出去了。戴森會照這一句印。等巴西索布拉爾的數字到了，兩邊的照片要擺在同一張桌上。 | It's sent. Dyson will print it as it stands. When the figures come from Sobral in Brazil, both sets of plates go on the same table. | 送った。ダイソンはこの一文をそのまま刷るだろう。ブラジルのソブラルから数字が届いたら、両方の乾板を同じ机に並べることになる。 | 보냈네. 다이슨은 이 한 줄을 그대로 찍을 걸세. 브라질 소브랄에서 숫자가 오면, 양쪽 건판을 한 책상에 나란히 놓게 될 거야. |
+| 發出去了。回程的船上我們得想好：Ashby 先生問「哪一張照片說的」，我們怎麼答。 | It's sent. On the boat home we had better work out what we say when Ashby asks, "Which plate told you so?" | 送った。帰りの船で考えておかなくては。アシュビー先生に「どの一枚がそう言ったのか」と訊かれたら、どう答えるか。 | 보냈네. 돌아가는 배에서 생각해 둬야겠어. 애슈비 선생님이 "어느 사진이 그렇게 말하던가" 물으시면 뭐라고 답할지. |
+| 「隔著雲，有希望。」這是你在劍橋畫的那個問號。這次它要發到倫敦去。 | "Through cloud, hopeful." It's the question mark you drew in Cambridge. This time it goes to London. | 「雲を通して、望みあり。」きみがケンブリッジで描いた、あの疑問符だ。今度はロンドンまで届く。 | "구름 너머, 희망 있음." 자네가 케임브리지에서 그린 그 물음표일세. 이번에는 런던까지 가는군. |
+| 「隔著雲，有希望。」這是一個老實畫下的問號。這次它要發到倫敦去。 | "Through cloud, hopeful." It's a question mark, honestly drawn. This time it goes to London. | 「雲を通して、望みあり。」正直に描いた疑問符だ。今度はロンドンまで届く。 | "구름 너머, 희망 있음." 정직하게 그린 물음표일세. 이번에는 런던까지 가는군. |
+| 回劍橋以後，我們得一張張交代：看清了什麼，哪些照片沒算進去。別人要能跟著查一遍。 | Back in Cambridge we account for it plate by plate: what we saw clearly, and which plates we left out. Others must be able to check it after us. | ケンブリッジに戻ったら、一枚ずつ説明することになる。何がはっきり見えたか、どの乾板を数に入れなかったか。ほかの人が後から確かめられるように。 | 케임브리지에 돌아가면 한 장 한 장 밝혀야 하네. 무엇이 또렷이 보였는지, 어느 사진을 뺐는지. 다른 사람이 따라서 확인할 수 있게. |
+| 我也想發這一句。可是照片給的比這少一點。回去以後，這少的一點要由我們自己說出來。 | I wanted to send that line too. But the plates give a little less than it says. When we're home, that little is ours to say out loud. | 私もこの一文を送りたかった。けれど乾板がくれたものは、これより少し足りない。帰ったら、その足りないぶんを、私たち自身の口で言わなければ。 | 나도 이 한 줄을 보내고 싶었네. 하지만 사진이 준 건 이보다 조금 모자라. 돌아가면 그 모자란 만큼을 우리 입으로 말해야 하네. |
+| 「隔著雲，星少，未定。」大西洋另一邊還有一隊人。這句話是留給他們接下去的。 | "Through cloud, stars few, undecided." There's another party across the Atlantic. This sentence is left for them to carry on from. | 「雲を通して、星少なく、未定。」大西洋の向こうに、もう一隊いる。この一文は、彼らが続きを書くためのものだ。 | "구름 너머, 별 적음, 미정." 대서양 건너편에 또 한 팀이 있네. 이 문장은 그들이 이어 가라고 남겨 두는 걸세. |
+| 發出去了。照片其實比這句話多說了一點。那一點，回倫敦再攤在桌上給人看。 | It's sent. The plates say a little more than that sentence does. That little goes on the table in London for people to see. | 送った。乾板は、この一文よりもう少し多くを語っている。そのぶんは、ロンドンで机に広げて見てもらおう。 | 보냈네. 사실 사진은 이 문장보다 조금 더 말하고 있어. 그 조금은 런던에 가서 책상 위에 펼쳐 보이세. |
+| 「全是雲，無結果。」兩年，兩片海，換這幾個字。 | "Cloud. No results." Two years and two seas, for those words. | 「雲ばかり、結果なし。」二年と、海ふたつを越えて、この数語だ。 | "구름뿐, 결과 없음." 이 년, 바다 둘을 건너 이 몇 글자군. |
+| 空白也是紀錄。戴森印出來的，會是今天真正的天空。 | A blank is a record too. What Dyson prints will be today's sky as it really was. | 空白も記録だ。ダイソンが刷るのは、今日のほんとうの空になる。 | 빈칸도 기록일세. 다이슨이 찍어 내는 건 오늘의 진짜 하늘일 거야. |
+| 架上還有星點能量。這封電報說的比照片少。回去以後，這些照片還是得拿出來給大家看。 | There are still stars on the rack that could be measured. The cable says less than the plates do. At home these plates still have to be shown. | 棚には、まだ測れる星が残っている。この電報は乾板より少なくしか語っていない。帰ったら、この乾板はやはり皆に見せなければ。 | 선반에는 아직 잴 수 있는 별이 남아 있네. 이 전보는 사진보다 적게 말한 거야. 돌아가면 이 사진들은 그래도 다들 앞에 내놓아야 하네. |
+| 你合上工作簿。1917 年那個雨夜留在帳本上的「%s」還在，Ashby 先生的簽名也在。旁邊多了普林西比 5 月 29 日的星點與雲。窗外漸漸泛白。 | You close the workbook. The "%s" left in the ledger that rainy night in 1917 is still there, and so is Mr Ashby's signature. Beside them now: the stars and cloud of Príncipe, 29 May. The window is turning pale. | あなたは作業帳を閉じる。1917年の雨の夜、台帳に残した「%s」はそのままだ。アシュビー先生の署名も。その横に、プリンシペ5月29日の星と雲が加わった。窓の外が白みはじめる。 | 당신은 작업 공책을 덮는다. 1917년 비 오던 밤 장부에 남긴 '%s'는 그대로 있다. 애슈비 선생님의 서명도. 그 옆에 프린시페 5월 29일의 별과 구름이 더해졌다. 창밖이 희끄무레 밝아 온다. |
+| （同上，留白時）…留在帳本上的那一行空白還在… | (as above, blank entry) ...The blank line left in the ledger that rainy night in 1917 is still there... | （同上、空白のとき）…台帳に残した空白の一行はそのままだ… | (위와 같음, 빈칸일 때) …장부에 남긴 빈 줄은 그대로 있다… |
+
+### A.7 量測桌與發報表的顯示字樣（`act3_darkroom.gd`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 每張照片說星星挪了多少 | How far each plate says the stars moved | 一枚ごとの、星のずれ | 사진마다 말하는 별의 이동 |
+| 算進結果 | Count it | 結果に入れる | 결과에 넣기 |
+| 合起來：%s／合起來（圖上的列名） | Together: %s / Together | 合わせて：%s／合わせて | 합쳐서: %s / 합쳐서 |
+| 還沒有算進來的讀數 | No readings counted yet | まだ入れた読みがない | 아직 넣은 읽음값 없음 |
+| 照片只能說：在 %.2f″ 到 %.2f″ 之間 | All the plates can say: between %.2f″ and %.2f″ | 乾板に言えるのは：%.2f″ から %.2f″ のあいだ | 사진이 말할 수 있는 건: %.2f″에서 %.2f″ 사이 |
+| 就寫這個數字，去發電報 → | Write this number and go to the telegraph → | この数字で書く。電信へ → | 이 숫자로 적고 전신으로 → |
+| 來回換片（B） | Go back and forth (B) | 行ったり来たり（B） | 번갈아 보기 (B) |
+| 不彎／彎一半／彎足（圖上的三條參考線） | No bend / Half / Full | 曲がらない／半分／いっぱい | 안 휨 / 절반 / 온전히 |
+| 不彎（0″）／彎一半（0.87″）／彎足（1.75″）（倫敦版面的 1917 年預測） | No bend (0″) / Half (0.87″) / Full (1.75″) | 曲がらない（0″）／半分（0.87″）／いっぱい（1.75″） | 안 휨 (0″) / 절반 (0.87″) / 온전히 (1.75″) |
+
+### A.8 史料手記（`historical_notes.gd`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| Ned　故事裡坐在鐘旁那張桌子的學生，1915 年去了法國，沒有回來。他和那張 14 號星圖都是創作的，讓人想起戰時從天文台走上前線的年輕人。 | Ned: the student who had the desk by the clock in the story. He went to France in 1915 and did not return. He and chart 14 are invented, in memory of the young people who left observatories for the front. | ネッド　物語の中で、時計のそばの机にいた学生。1915年にフランスへ行き、戻らなかった。彼も14番の星図も創作で、戦時に天文台から前線へ向かった若者たちを思って書かれている。 | 네드　이야기 속에서 시계 옆 책상에 앉던 학생. 1915년에 프랑스로 가서 돌아오지 못했다. 그와 14번 성도는 모두 지어낸 것으로, 전쟁 때 천문대를 떠나 전선으로 간 젊은이들을 떠올리게 한다. |
+| 故事裡的帳本把這三個數字寫成「不彎」「彎一半」「彎足」。 | The ledger in the story writes these three numbers as "no bend", "half" and "full". | 物語の台帳では、この三つの数字を「曲がらない」「半分」「いっぱい」と書く。 | 이야기 속 장부에서는 이 세 숫자를 '안 휨', '절반', '온전히'라고 적는다. |
+
+不在這一輪範圍、但同一批用語清理時要一起看的：`scripts/judgment.gd` 的發報依據選項仍寫「Sobral」和「誤差大」，它們走 `locale/*.po`，改字要四個目錄同步。

@@ -24,7 +24,7 @@ func _ready() -> void:
 	_stage.add_hotspot("lightbox", Vector2(0.50, 0.56), "檢視 14 號星場光箱", "", true, V2StageView.MIDDLE_DEPTH)
 	_stage.add_hotspot("gramophone", Vector2(0.065, 0.62), "桌上型留聲機", "", false, V2StageView.FOREGROUND_DEPTH)
 	_stage.add_hotspot("kit", Vector2(0.83, 0.60), "與 Kit 交談", "", false, V2StageView.FOREGROUND_DEPTH)
-	_stage.add_hotspot("empty_desk", Vector2(0.86, 0.72), "空著的書桌", "", false, V2StageView.FOREGROUND_DEPTH)
+	_stage.add_hotspot("empty_desk", Vector2(0.86, 0.72), "Ned 空著的書桌", "", false, V2StageView.FOREGROUND_DEPTH)
 	_stage.set_hotspots_interactive(false)
 	_stage.hotspot_clicked.connect(_on_hotspot)
 	_desk.completed.connect(_on_desk_completed)
