@@ -1,10 +1,11 @@
 # v2 release asset rights (REL-05)
 
 **Fail.** All 57 shipped asset paths have a source and survey entry. Of the
-35 previously missing records, 34 remain open (31 visual assets and three
-locale catalogs). The ICU notice record is now complete. Four music paths
-already had source and sample-licence records and now also need an AI output
-terms check. In total, 19 paths are covered and 38 need a rights decision.
+35 previously missing records, 31 visual assets remain open; the three locale
+catalogs and the ICU notice record are now complete. The four AI-assisted
+music cues are also cleared under the cited output terms and the Owner's
+account confirmation. In total, 26 paths are covered and 31 need a rights
+decision.
 No licence conflict is confirmed. See the [open rights questions](#remaining-rights-and-notices).
 
 ## Export scope
@@ -62,7 +63,7 @@ to the [open image rights questions](#remaining-rights-and-notices).
 | `assets/art/portraits/ashby_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Cleared — Google Terms of Service, Your content ([terms](https://policies.google.com/terms?hl=en#toc-content)) | Pre-generated |
 | `assets/art/portraits/cottingham_engraving.jpg` | ImageGen, [A-engraving prompt and generated A-print input](https://github.com/nurockplayer/eddington-1919/blob/303ebdabf9e7a5f45eec753e344d81e442ac157d/assets/portraits/cottingham_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/portraits/eddington_engraving.jpg` | ImageGen, [engraving v1 prompt and generated neutral input](https://github.com/nurockplayer/eddington-1919/blob/407581ec637be1235110c68702c76b17eeccb5c0/assets/portraits/eddington_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
-| `assets/art/portraits/kit_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Needs Owner — Kit portrait source unresolved ([#606](https://github.com/nurockplayer/eddington-1919/pull/606)) | Pre-generated |
+| `assets/art/portraits/kit_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Replace — Kit portrait input source unverified; edd-art to regenerate from own or public-domain inputs with recorded provenance | Pre-generated |
 | `assets/art/stages/cambridge_study_night.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Cleared — Google Terms of Service, Your content ([terms](https://policies.google.com/terms?hl=en#toc-content)) | Pre-generated |
 | `assets/art/stages/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1. Same bytes as the bundled vignette | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/stages/darkroom_tray.jpg` | ImageGen from the bench crop, with [prompt and conversion record](../assets/art/stages/darkroom_tray.md) in #715 | Eddington 1919 art project | B, including bench input | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
@@ -76,7 +77,7 @@ to the [open image rights questions](#remaining-rights-and-notices).
 | `assets/art/depth/cambridge-back.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/depth/cambridge-back-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/depth/cambridge-front-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
-| `assets/art/depth/cambridge-front.png` | Hand-traced study layer with ImageGen Kit figure from the study and Kit portrait, [#727 prompt and compositing](../assets/art/depth/PROVENANCE.md#kit-in-cambridge-frontpng) | Eddington 1919 art project | Original edits, B for figure and inputs | Needs Owner — Kit portrait source unresolved ([#606](https://github.com/nurockplayer/eddington-1919/pull/606)) | Pre-generated |
+| `assets/art/depth/cambridge-front.png` | Hand-traced study layer with ImageGen Kit figure from the study and Kit portrait, [#727 prompt and compositing](../assets/art/depth/PROVENANCE.md#kit-in-cambridge-frontpng) | Eddington 1919 art project | Original edits, B for figure and inputs | Replace — Kit portrait input source unverified; edd-art to regenerate from own or public-domain inputs with recorded provenance | Pre-generated |
 | `assets/art/depth/cambridge-glass.png` | Traced rain mask from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/depth/title-back.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/depth/title-back-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
@@ -109,7 +110,9 @@ appears in play via its stage copy.
 
 ### Image-generation accounts
 
-Owner confirmed these accounts on 2026-12-01 JST. The Antigravity group covers
+Owner confirmed on 2026-12-01 JST that every Claude Code, Codex, DeepSeek API,
+Antigravity and OpenAI account or API key used was the Owner's own, with no
+shared, employer or third-party key. The Antigravity group covers
 the five foundation JPEGs in the trace above and any other Antigravity output.
 The Codex ImageGen group covers the ImageGen outputs in the visuals table,
 including derived assets that use those outputs as inputs.
@@ -121,7 +124,7 @@ including derived assets that use those outputs as inputs.
 
 ### Kit portrait source trace
 
-`assets/portraits/kit_neutral.jpg` was added as a binary asset by #606 (commit `423719144ce69fcc84f140152655b38604f028a7`, 2026-11-28 JST). The commit changes no source or provenance file for the image. The follow-on Kit MPFB briefs and `director/kit-mpfb*.md` describe a separate procedural 3D bust/render pipeline; they do not establish that this earlier JPEG was rendered from that bust. The located #606 evidence does not identify the JPEG creator or its inputs, so its source remains unresolved and the two dependent verdicts stay needs-Owner.
+`assets/portraits/kit_neutral.jpg` was added as a binary asset by #606 (commit `423719144ce69fcc84f140152655b38604f028a7`, 2026-11-28 JST). The commit changes no source or provenance file for the image. The Owner does not remember its source; it was probably AI-generated, but that is unverified. The follow-on Kit MPFB briefs and `director/kit-mpfb*.md` describe a separate procedural 3D bust/render pipeline; they do not establish that this earlier JPEG was rendered from that bust. Replace the image and its dependent `kit_engraving.jpg` and `cambridge-front.png` outputs with assets generated from the art team's own or public-domain inputs, recording provenance.
 
 ### Foundation art trace
 
@@ -221,16 +224,19 @@ credits Codex on the `departure_promise` composition change.
 The cue accounts and plans, and the Codex model for `departure_promise`, are
 unknown — searched the score scripts, `git log --follow` for both composition
 scripts, the composition commit credits and the [#76](https://github.com/nurockplayer/eddington-1919/pull/76)
-and [#93](https://github.com/nurockplayer/eddington-1919/pull/93) bodies.
+and [#93](https://github.com/nurockplayer/eddington-1919/pull/93) bodies. The
+Owner confirmed on 2026-12-01 JST that all accounts/API keys used were personal
+and not shared, employer or third-party; the cited output terms therefore
+apply to these runs.
 All four cues are used by the [v2 audio director](../scripts/v2/audio_director.gd).
 
 | Shipped path | Source | Author | Licence | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
 | `assets/audio/gramophone_home_fires_1915.ogg` | Library of Congress National Jukebox, Victor 17881, excerpt | Frederick J. Wheeler, Walter B. Rogers, Ivor Novello and Lena Guilbert Ford | Public domain | Covered | No |
-| `assets/music/cambridge_rain.ogg` | `compose_cambridge.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://www.anthropic.com/legal/commercial-terms)) | Pre-generated (AI-assisted composition) |
-| `assets/music/coda_resolution.ogg` | `compose_cues.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://www.anthropic.com/legal/commercial-terms)) | Pre-generated (AI-assisted composition) |
-| `assets/music/departure_motif.ogg` | `compose_cues.py`, VSCO 2 CE and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://www.anthropic.com/legal/commercial-terms)) | Pre-generated (AI-assisted composition) |
-| `assets/music/departure_promise.ogg` | `compose_cues.py`, VSCO 2 CE and VCSL | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://openai.com/policies/service-terms/)) | Pre-generated (AI-assisted composition) |
+| `assets/music/cambridge_rain.ogg` | `compose_cambridge.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Cleared — Anthropic Commercial Terms ([terms](https://www.anthropic.com/legal/commercial-terms)); Owner confirmed personal account on 2026-12-01 JST | Pre-generated (AI-assisted composition) |
+| `assets/music/coda_resolution.ogg` | `compose_cues.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Cleared — Anthropic Commercial Terms ([terms](https://www.anthropic.com/legal/commercial-terms)); Owner confirmed personal account on 2026-12-01 JST | Pre-generated (AI-assisted composition) |
+| `assets/music/departure_motif.ogg` | `compose_cues.py`, VSCO 2 CE and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Cleared — Anthropic Commercial Terms ([terms](https://www.anthropic.com/legal/commercial-terms)); Owner confirmed personal account on 2026-12-01 JST | Pre-generated (AI-assisted composition) |
+| `assets/music/departure_promise.ogg` | `compose_cues.py`, VSCO 2 CE and VCSL | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Cleared — OpenAI Service Terms ([terms](https://openai.com/policies/service-terms/)); Owner confirmed personal account on 2026-12-01 JST | Pre-generated (AI-assisted composition) |
 | `assets/sfx/bed_birds.ogg` | Freesound 868965, excerpt | felix.blume | CC0 1.0 | Covered | No |
 | `assets/sfx/bed_insects.ogg` | Freesound 669221, excerpt | felix.blume | CC0 1.0 | Covered | No |
 | `assets/sfx/bed_surf.ogg` | BigSoundBank S1448, excerpt | Joseph Sardin | CC0 1.0 | Covered | No |
@@ -239,9 +245,9 @@ All four cues are used by the [v2 audio director](../scripts/v2/audio_director.g
 
 | Shipped path | Source | Author / production credit | Licence or release rights | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
-| `locale/en.po` | [#269 English draft](https://github.com/nurockplayer/eddington-1919/pull/269), Codex `gpt-6.1-sol` pilot and DeepSeek Flash full draft via Claude Code | Eddington 1919 localization team with AI assistance | C | Cleared with attribution; pending Owner account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/)) | Pre-generated |
-| `locale/ja.po` | [#276 Japanese draft](https://github.com/nurockplayer/eddington-1919/pull/276), DeepSeek Flash via Claude Code, then [#279 revisions](https://github.com/nurockplayer/eddington-1919/pull/279) and lead review | Eddington 1919 localization team with AI assistance | C | Cleared with attribution; pending Owner account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/)) | Pre-generated |
-| `locale/ko.po` | [#277 Korean draft](https://github.com/nurockplayer/eddington-1919/pull/277), DeepSeek Flash via Claude Code, then [#281 revisions](https://github.com/nurockplayer/eddington-1919/pull/281) and lead review | Eddington 1919 localization team with AI assistance | C | Cleared with attribution; pending Owner account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/)) | Pre-generated |
+| `locale/en.po` | [#269 English draft](https://github.com/nurockplayer/eddington-1919/pull/269), Codex `gpt-6.1-sol` pilot and DeepSeek Flash full draft via Claude Code | Eddington 1919 localization team with AI assistance | C | Cleared with attribution and Owner personal-account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/), confirmed 2026-12-01 JST) | Pre-generated |
+| `locale/ja.po` | [#276 Japanese draft](https://github.com/nurockplayer/eddington-1919/pull/276), DeepSeek Flash via Claude Code, then [#279 revisions](https://github.com/nurockplayer/eddington-1919/pull/279) and lead review | Eddington 1919 localization team with AI assistance | C | Cleared with attribution and Owner personal-account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/), confirmed 2026-12-01 JST) | Pre-generated |
+| `locale/ko.po` | [#277 Korean draft](https://github.com/nurockplayer/eddington-1919/pull/277), DeepSeek Flash via Claude Code, then [#281 revisions](https://github.com/nurockplayer/eddington-1919/pull/281) and lead review | Eddington 1919 localization team with AI assistance | C | Cleared with attribution and Owner personal-account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/), confirmed 2026-12-01 JST) | Pre-generated |
 | `locale/zh_TW.po` | Project translations from [#585](https://github.com/nurockplayer/eddington-1919/pull/585) and later project edits | Eddington 1919 project | Original | Covered | No |
 | `icudt_godot.dat` | Godot's packaged ICU data, [Godot 4.7.2 third-party record](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) | Unicode, Inc. | [Unicode licence and ICU notice](../tools/godot-notices/COPYRIGHT.txt#L360). Package evidence below | Covered | No |
 
@@ -305,21 +311,10 @@ Credits (recorded here pending an in-game credits location): English, Japanese a
 
 ## Remaining rights and notices
 
-The 38 path verdicts are recorded in the tables above. The rights terms and source URLs linked in those rows and their provenance records are the basis for each verdict. `sundy_arrival.jpg` uses project house and nameboard screenshots as inputs; neither contains material from `assets/licensed/` or HG assets, per the batch input record.
+The 31 remaining path verdicts are recorded in the tables above. The rights terms and source URLs linked in those rows and their provenance records are the basis for each verdict. `sundy_arrival.jpg` uses project house and nameboard screenshots as inputs; neither contains material from `assets/licensed/` or HG assets, per the batch input record.
 
 **Open rights questions**
 
-- **B · Images.** Which output terms were in force for the confirmed
-  [OpenAI ImageGen and Antigravity accounts](#image-generation-accounts),
-  and what rights does the publisher have to the outputs and their inputs,
-  including Kit’s earlier likeness? Terms applicable to these runs are
-  unknown — checked the account confirmation in [#733](https://github.com/nurockplayer/eddington-1919/pull/733),
-  the ImageGen provenance and batch manifests, the three cx-exec image-run
-  receipts, and the Antigravity tool receipts above.
-- **C · Localization and narrative.** Which output terms apply to the Codex,
-  DeepSeek, Claude and Antigravity text work, and what distribution rights
-  follow? Applicable terms are unknown — checked the localization briefs,
-  job/model records and PRs above, the Antigravity walkthrough and #741.
-- **Music.** Which output terms apply to the AI-assisted score data used
-  in the four cues? Applicable terms are unknown — checked the linked
-  composition commits, PR bodies, and the audio provenance record.
+- **Images.** Applicable terms for the documented ImageGen and Antigravity
+  outputs are recorded above. `kit_neutral.jpg` remains unverified; replace
+  it and the dependent Kit assets, and replace `sobral_square.jpg` as planned.
