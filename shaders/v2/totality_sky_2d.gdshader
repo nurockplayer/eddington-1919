@@ -3,6 +3,8 @@ shader_type canvas_item;
 // Art brief: cut warm laid-paper sky into hatched cloud banks, a ruled lunar
 // limb, and tapered corona streamers inspired by the game's title plate.
 // The drifting cloud field and star positions come from EclipseSim.
+// V2-10 brief: original procedural cuts, with faceted points on the limb and
+// an uneven fan of long burin strokes. Lift the paper tone under its ruling.
 
 uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform vec2 sun_uv = vec2(0.0, 0.0);
@@ -102,17 +104,27 @@ void fragment() {
 	float cloud_shadow = smoothstep(0.43, 0.93, density);
 	vec3 cloud_paper = mix(vec3(0.86, 0.77, 0.62), vec3(0.32, 0.27, 0.213), darkness);
 	cloud_paper = mix(cloud_paper, paper, cloud_shadow * 0.7);
+	float transmittance = 1.0 - density;
+	vec3 highlight = vec3(0.99, 0.90, 0.72);
+	vec2 diamond_axis = normalize(vec2(2.15, -0.15));
+	vec2 from_bead = lp - diamond_axis;
+	float diamond_light = 0.0;
+	vec3 sky_paper = mix(paper, cloud_paper, cloud_mass);
+	if (diamond > 0.0) {
+		float sun_clear = 1.0 - sample_cloud_with_seam(sun_uv - wind * cloud_time, cloud_time);
+		diamond_light = diamond * mix(sun_clear, min(sun_clear, transmittance), 0.45);
+		float wash = mix(0.14, 0.55, 1.0 - smoothstep(1.0, 10.0, length(from_bead)));
+		sky_paper = mix(sky_paper, highlight, diamond_light * wash);
+	}
 	float stroke_width = mix(mix(0.55, 1.01, darkness), mix(0.63, 1.40, cloud_shadow), cloud_mass);
 	float sky_ruling = dot(px, vec2(-0.30, 0.954));
 	float sky_hatch = ruled_hatch(sky_ruling, 4.4, stroke_width, fwidth(sky_ruling));
-	vec3 col = mix(mix(paper, cloud_paper, cloud_mass), ink, sky_hatch * 0.67);
+	vec3 col = mix(sky_paper, ink, sky_hatch * 0.67);
 
 	float night = smoothstep(0.39, 1.0, darkness);
 	// Match the simulation's clear fraction for stars and faint streamers.
 	// The high-contrast lunar edge and solar cuts remain legible through haze.
-	float transmittance = 1.0 - density;
 	float limb_visibility = sqrt(transmittance);
-	vec3 highlight = vec3(0.99, 0.90, 0.72);
 
 	// Sparse background stipple, fixed to the plate. The Hyades below retain
 	// the simulation's exact coordinates and relative brightness ordering.
@@ -160,33 +172,32 @@ void fragment() {
 	moon_paper += vec3(0.145, 0.112, 0.077) * lunar_rule;
 	col = mix(col, moon_paper, moon_disc * mix(0.75, 1.0, night) * limb_visibility);
 
-	// Third contact: individual beads comb outward from the bright limb.
-	// The diamond is a denser fan of cuts on the same side of the rim.
-	if (beads + diamond > 0.0) {
-		float edge_angle = -0.07;
+	if (beads > 0.0 && abs(sun_edge) < 9.0) {
 		float bead_cuts = 0.0;
 		for (int b = 0; b < 4; b++) {
-			float a = edge_angle + (float(b) - 1.5) * 0.16;
+			float grain = hash21(vec2(float(b), 11.0));
+			float a = -0.07 + (float(b) - 1.5) * 0.20 + (grain - 0.5) * 0.06;
 			vec2 axis = vec2(cos(a), sin(a));
-			vec2 p = (lp - axis) * sun_radius_px;
-			float outwards = dot(p, axis);
-			float side = dot(p, vec2(-axis.y, axis.x));
-			float taper = 1.0 - smoothstep(2.0, 9.0 + float(b) * 3.0, outwards);
-			float line = cut(side, taper * 1.1, aa) * taper * smoothstep(-2.0, 0.0, outwards);
-			bead_cuts = max(bead_cuts, line);
+			vec2 p = (lp - axis) * sun_radius_px - axis * 1.6;
+			vec2 facet = vec2(dot(p, axis) * 0.63, dot(p, vec2(-axis.y, axis.x)));
+			bead_cuts = max(bead_cuts, engraved_star(facet, mix(1.9, 3.2, grain), aa));
 		}
-		vec2 edge = vec2(cos(edge_angle), sin(edge_angle));
-		vec2 p = (lp - edge) * sun_radius_px;
-		float outwards = dot(p, edge);
-		float side = dot(p, vec2(-edge.y, edge.x));
-		float fan_width = 1.0 + max(0.0, outwards) * 0.15;
-		float ray = clamp(floor(side / fan_width + 0.5), -4.0, 4.0);
-		float reach = 23.0 + hash21(vec2(ray + 4.0, 9.0)) * 24.0 - abs(ray) * 3.3;
-		float taper = (1.0 - smoothstep(4.0, reach, outwards)) * smoothstep(-2.0, 1.0, outwards);
-		float fan = cut(side - ray * fan_width, taper * 0.96, aa) * taper;
-		float diamond_core = engraved_star(p, 3.0, aa);
-		float contact_ink = max(beads * bead_cuts, diamond * max(fan, diamond_core));
-		col = mix(col, highlight, contact_ink * sqrt(limb_visibility));
+		col = mix(col, highlight, beads * bead_cuts * transmittance);
+	}
+	if (diamond_light > 0.0 && r < 9.0) {
+		float ray_r = length(from_bead);
+		float direction = atan(dot(from_bead, vec2(-diamond_axis.y, diamond_axis.x)), dot(from_bead, diamond_axis));
+		float track = (direction + 0.020 * ray_r * sin(direction * 2.0 + 0.7)) * 17.0;
+		float index = floor(track + 0.5);
+		float grain = hash21(vec2(index, 29.0));
+		float fan = 1.0 - smoothstep(0.40, 1.95, abs(index) / 17.0);
+		float reach = 0.9 + fan * mix(2.5, 7.0, grain);
+		float taper = 1.0 - smoothstep(reach * 0.38, reach, ray_r);
+		float side = (track - index - (grain - 0.5) * 0.62) / 17.0 * ray_r * sun_radius_px;
+		float ray = cut(side, mix(0.65, 1.85, grain) * mix(0.4, 1.0, taper), aa);
+		ray *= taper * smoothstep(0.0, 0.38, fan) * (1.0 - moon_disc);
+		float core = engraved_star(from_bead * sun_radius_px, 7.0, aa);
+		col = mix(col, sun_paper, diamond_light * max(ray, core));
 	}
 
 	COLOR = vec4(col, 1.0);
