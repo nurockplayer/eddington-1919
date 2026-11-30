@@ -24,6 +24,11 @@ const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const BET_NAMES := ["不彎（0″）", "彎一半（0.87″）", "彎足（1.75″）", "留白未押"]
+const TELEGRAM_BASES := {
+	"measured": "照片量出的範圍容得下「彎足」（1.75″），容不下「彎一半」（0.87″）。",
+	"uncertain": "手上的底片太少，量出的範圍還太寬。得等巴西的結果，回國再仔細量。",
+	"trailed": "星點拖成了短線，還沒查過鐘走得快慢。讀數偏小，可能是底片沒跟上星星。",
+}
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
@@ -375,7 +380,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 		# The first trip to the Oxford plate and back is the moment the stars are seen to move.
 		if not oxford and not _blink_spoken:
 			_blink_spoken = true
-			_narrate(ScriptZH.act3_first_blink())
+			_narrate(ScriptZH.act3_first_blink(_bet))
 	)
 	_zoom = _button(tools, "放大鏡 ×2（Z）", Callable(), "compact")
 	Engraving.face(_zoom)
@@ -644,10 +649,9 @@ func _show_telegraph() -> void:
 	form.add_child(reason_heading)
 	var lines := _box(form, 0)
 	var reasons := ButtonGroup.new()
-	var evidence := Judgment.reasons_for(_sim)
-	for i in evidence.size():
-		var r: Dictionary = evidence[i]
-		var card := _button(lines, r.text, _choose_reason.bind(r.id), "compact", 16)
+	for i in Judgment.REASONS.size():
+		var r: Dictionary = Judgment.REASONS[i]
+		var card := _button(lines, TELEGRAM_BASES.get(r.id, r.text), _choose_reason.bind(r.id), "compact", 16)
 		Engraving.form_choice(card, i + 1)
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.toggle_mode = true
@@ -673,7 +677,7 @@ func _choose_reason(reason: String) -> void:
 func _transmit() -> void:
 	_audio.play_morse_burst()
 	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
-	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet), _show_epilogue)
+	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_epilogue)
 
 
 func _show_epilogue() -> void:
@@ -686,6 +690,7 @@ func _show_epilogue() -> void:
 	news.add_child(P.make_label("倫敦 1919 年 11 月 6 日", 16, P.BRASS_DARK))
 	news.add_child(P.make_divider())
 	news.add_child(P.make_label(ScriptZH.london_report(), 19))
+	news.add_child(P.make_label("遠征隊在倫敦公布的量測", 16, P.BRASS_DARK))
 	var historical := HBoxContainer.new()
 	historical.add_theme_constant_override("separation", 12)
 	news.add_child(historical)
@@ -699,16 +704,22 @@ func _show_epilogue() -> void:
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	historical.add_child(record)
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label("你量到的　" + _combined_text(), 18))
+	news.add_child(P.make_label("你在普林西比的量測　" + _combined_text(), 18))
+	news.add_child(P.make_label(ScriptZH.ARCSECOND, 16, P.INK_SOFT))
+	news.add_child(P.make_label("你發的電報　" + Judgment.TELEGRAM_GLOSS[_telegram.id], 16, P.INK_SOFT))
 	news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
 
 	var ledger := _press_folio(0.50, 1.0, 8, -18)
 	ledger.add_child(P.make_label("帳本，1917 年那一頁", 18, P.BRASS_DARK))
 	ledger.add_child(P.make_divider())
 	var prediction: String = BET_NAMES[_bet] if _bet >= 0 else "留白未押"
-	ledger.add_child(P.make_label("你那一行　%s\n你發的電報　%s" % [prediction, Judgment.TELEGRAM_GLOSS[_telegram.id]], 16, P.INK_SOFT))
+	ledger.add_child(P.make_label("你那一行　" + prediction, 16, P.INK_SOFT))
+	var annotation := P.make_label("", 16, P.INK_SOFT)
+	annotation.hide()
+	ledger.add_child(annotation)
 	ledger.add_child(P.make_label("Ashby 先生沒有擦掉他的「彎一半」。他在旁邊補了一行：", 16))
-	ledger.add_child(P.make_label("「%s」" % ScriptZH.london_ashby_addition(_sim.evidence_class(), _telegram.id, _bet), 18))
+	var evidence: String = _sim.evidence_class()
+	ledger.add_child(P.make_label("「%s」" % ScriptZH.london_ashby_addition(evidence, _telegram.id, _bet), 18))
 	ledger.add_child(P.make_divider())
 	for line: String in ScriptZH.london_page_read(_kit_page, _bet):
 		ledger.add_child(P.make_label(line, 17))
@@ -724,6 +735,14 @@ func _show_epilogue() -> void:
 	_button(bar, "用同一片雲重玩", func(): replay_requested.emit(true))
 	_button(bar, "挑戰新的天空", func(): replay_requested.emit(false))
 	_button(bar, "返回主選單", title_requested.emit)
+
+	if _bet >= 0:
+		var lines := ScriptZH.london_player_annotation(_bet, evidence, Judgment.verdict_truth(_sim))
+		_dialogue.finished.connect(func(answers: Dictionary):
+			annotation.text = "你補的一行　" + lines[1].choices[answers["london_annotation"]]
+			annotation.show()
+		, CONNECT_ONE_SHOT)
+		_narrate(lines)
 
 
 func _press_folio(left: float, right: float, left_pad: float, right_pad: float) -> VBoxContainer:
