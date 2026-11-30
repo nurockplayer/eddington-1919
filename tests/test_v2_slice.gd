@@ -767,10 +767,47 @@ func _test_checkpoint_continue() -> void:
 	_check(Checkpoint.peek().is_empty(), "Finishing the Cambridge journey clears Continue")
 	await _free_game(game)
 
+	await _test_legacy_darkroom_continue(scene)
+
 	Checkpoint.clear()
 	Checkpoint.force_enabled = false
 	DirAccess.remove_absolute(dir)
 	OS.set_environment("EDD_SETTINGS_PATH", previous_path)
+
+
+func _test_legacy_darkroom_continue(scene: PackedScene) -> void:
+	var sim := Sim.new(1919)
+	sim.open_shutter(220.0)
+	sim.accumulate(5.0, 0.0)
+	var plate := sim.close_shutter()
+	var story = root.get_node("Story")
+	story.reset()
+	var saved_story: Dictionary = story.to_save()
+	for key in ["v2_bet", "v2_run_seed", "v2_from_cambridge"]:
+		saved_story.erase(key)
+	for from_departure: bool in [true, false]:
+		saved_story["bet_1917"] = {"pick": 2, "sure": 1} if from_departure else {}
+		Checkpoint._write({
+			"version": 1, "chapter": "darkroom", "story": saved_story,
+			"darkroom": {
+				"seed": sim.run_seed, "sim": Checkpoint.darkroom_state(sim),
+				"from_departure": from_departure, "plate_changed": true,
+				"comparison_fetched": false, "workbook_seen": false, "blink_hint_seen": false,
+			},
+		})
+		var game := scene.instantiate()
+		root.add_child(game)
+		_press_button(game._stage, "繼續旅程　·　暗房測微")
+		while game._transitioning:
+			await process_frame
+		var route := "journey" if from_departure else "standalone"
+		_check(game._sim.run_seed == sim.run_seed and game._sim.plates == [plate],
+			"Legacy %s Continue restores the original seed and plate" % route)
+		_check(game._from_cambridge == from_departure and game._bet_1917 == (2 if from_departure else -1),
+			"Legacy %s Continue restores the route and prediction" % route)
+		game._stage.epilogue_reached.emit()
+		_check(Checkpoint.peek().is_empty(), "Completing the legacy %s clears its checkpoint" % route)
+		await _free_game(game)
 
 
 ## A journey checkpoint is waiting; the player tries the standalone 1919 option,
