@@ -715,6 +715,131 @@ func _check_station_layout(station: Control, state: String) -> void:
 			"%s at %s has no clipped or overlapping captions: %s" % [state, dimensions, clipped])
 
 
+func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
+	var original_locale := L.current()
+	for locale: String in L.LOCALES:
+		L.apply(locale)
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var ui := func(id: String) -> String: return catalog.get_message("v2.darkroom." + id)
+		var story := func(id: String) -> String: return catalog.get_message("v2.story.darkroom." + id)
+		var darkroom := preload("res://scenes/v2/act3_darkroom.tscn").instantiate()
+		root.add_child(darkroom)
+		var sim := Sim.new(77)
+		sim.drive_wound = true
+		sim.open_shutter(0.0)
+		sim.accumulate(12.5, 0.0)
+		var clear := sim.close_shutter()
+		sim.open_shutter(20.0)
+		sim.accumulate(8.5, 1.0)
+		var clouded := sim.close_shutter()
+		darkroom.start_act(sim, dialogue, audio, 2)
+		var intro := _finish_dialogue(dialogue)
+		_check(intro.contains(story.call("intro.multiple_plates") % 2)
+			and intro.contains(story.call("intro.developer")), "%s development instructions" % locale)
+		_check(darkroom._develop_label.text == (ui.call("develop.progress") % [1, 2])
+			and darkroom._agitate.text == ui.call("develop.agitate")
+			and darkroom._next_plate.text == ui.call("develop.next"), "%s first tray captions" % locale)
+		await _check_darkroom_layout(darkroom, "%s tray" % locale)
+		darkroom._agitate.button_down.emit()
+		darkroom._process(2.3)
+		_check(darkroom._develop_label.text == (ui.call("develop.done") % [clear.number, clear.duration])
+			and not darkroom._next_plate.disabled, "%s developed plate readout" % locale)
+		darkroom._next_plate.pressed.emit()
+		_check(darkroom._develop_label.text == (ui.call("develop.progress") % [2, 2])
+			and darkroom._next_plate.text == ui.call("develop.finish"), "%s last tray captions" % locale)
+		darkroom._agitate.button_down.emit()
+		darkroom._process(2.3)
+		darkroom._next_plate.pressed.emit()
+		var ledger := _finish_dialogue(dialogue)
+		var full := String(catalog.get_message("v2.ledger.full"))
+		_check(ledger.contains(story.call("ledger.player") % full)
+			and ledger.contains(story.call("develop.oxford_ned")), "%s ledger and Oxford instructions" % locale)
+		_check(darkroom._stage == darkroom.Stage.MEASURE
+			and darkroom._select_buttons[0].text == (ui.call("plates.exposure") % [clear.number, clear.duration])
+			and darkroom._statuses[0].text == ui.call("plates.unmeasured")
+			and darkroom._inclusions[1].disabled and darkroom._inclusions[1].text == ui.call("plates.include"),
+			"%s plate list distinguishes the clouded plate" % locale)
+		darkroom._select_buttons[1].pressed.emit()
+		var notes: Label = darkroom._plate_notes
+		var notes_button: Button = notes.get_parent().get_child(notes.get_index() - 1)
+		notes_button.button_pressed = true
+		_check(notes_button.text == ui.call("plates.notes") and notes.visible
+			and notes.text == (ui.call("plates.note") % [clouded.number, clouded.duration, ui.call("plates.drive_unchecked")]),
+			"%s exposure notes show the selected exposure and drive state" % locale)
+		darkroom._select_buttons[0].pressed.emit()
+		darkroom._blink.button_pressed = true
+		_check(darkroom._blink.text == ui.call("viewer.oxford") and darkroom._zoom.text == ui.call("viewer.zoom"),
+			"%s Oxford reference and loupe captions" % locale)
+		await _check_darkroom_layout(darkroom, "%s measuring bench" % locale)
+		darkroom._blink.button_pressed = false
+		var blink := _finish_dialogue(dialogue)
+		_check(darkroom._blink.text == ui.call("viewer.blink") and blink.contains(story.call("blink.jump_ned"))
+			and blink.contains(story.call("blink.ruler")), "%s return to the eclipse plate and Ned's line" % locale)
+		darkroom._dial.value = 1.74
+		_check(darkroom._dial_label.text == (ui.call("viewer.dial") % 1.74), "%s live micrometer value" % locale)
+		darkroom._record_reading()
+		var total := sim.combined()
+		var value := "%.2f″ ± %.2f″" % [total.value, total.sigma]
+		var combined: String = ui.call("chart.combined")
+		var summary: String = ui.call("chart.summary")
+		_check(darkroom._statuses[0].text == ui.call("plates.measured")
+			and darkroom._summary.text == (summary % [combined, value]), "%s measured caption and combined value" % locale)
+		await _check_darkroom_layout(darkroom, "%s combined result" % locale)
+		var captions: Dictionary = darkroom._chart_captions([clear])
+		var references := [String(catalog.get_message("v2.ledger.no_bend")), String(catalog.get_message("v2.ledger.half")), full]
+		_check(captions.references == references and captions.ticks == ["0.0″", "0.87″", "1.75″", "2.6″"]
+			and captions.rows == ["#1"] and captions.combined == combined, "%s canvas text and numeric ticks" % locale)
+		for caption: String in captions.references:
+			_check(V2Palette.sans_font().get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= 74.0,
+				"%s chart reference fits its 74 px slot: %s" % [locale, caption])
+		for symbol in "″±σ→←✓×":
+			_check(V2Palette.sans_font().has_char(symbol.unicode_at(0)) and V2Palette.serif_font().has_char(symbol.unicode_at(0)),
+				"%s darkroom fonts cover %s" % [locale, symbol])
+		darkroom._inclusions[0].button_pressed = false
+		var excluded := _finish_dialogue(dialogue)
+		_check(excluded.contains(story.call("exclude.cambridge"))
+			and darkroom._summary.text == (summary % [combined, ui.call("chart.no_readings")]), "%s exclusion and empty chart" % locale)
+		darkroom._inclusions[0].button_pressed = true
+		darkroom._lock_result()
+		_finish_dialogue(dialogue)
+		var bounds := Judgment.interval_bounds(sim)
+		var recap: String = (ui.call("result.principe") % value) + "     " + (ui.call("result.bounds") % [bounds.lo, bounds.hi])
+		_check(_labels(darkroom._page).contains(recap), "%s measurement recap and interval" % locale)
+
+		sim.plates = [clouded]
+		darkroom.start_act(sim, dialogue, audio, 2)
+		_finish_dialogue(dialogue)
+		darkroom._skip_develop()
+		var empty := _finish_dialogue(dialogue)
+		var empty_recap: String = ui.call("result.principe") % ui.call("result.no_usable")
+		_check(empty.contains(story.call("develop.clouded")) and empty.contains(story.call("develop.no_figure"))
+			and darkroom._stage == darkroom.Stage.TELEGRAPH and _labels(darkroom._page).contains(empty_recap),
+			"%s clouded plate reaches the localized no-usable-plates result" % locale)
+		darkroom.free()
+	L.apply(original_locale)
+
+
+func _check_darkroom_layout(darkroom: Control, state: String) -> void:
+	var original_scale := GameSettings.text_scale
+	for dimensions in [Vector2(1280, 720), Vector2(1920, 1080)]:
+		darkroom.size = dimensions
+		GameSettings.text_scale = 1.2 if dimensions.x == 1280 else 1.0
+		GameSettings.refresh_fonts(self)
+		await process_frame
+		await process_frame
+		var clipped: Array[String] = []
+		for caption in darkroom._page.find_children("*", "Label", true, false) + darkroom._page.find_children("*", "Button", true, false):
+			if not caption.is_visible_in_tree() or caption.text.is_empty():
+				continue
+			if not darkroom.get_global_rect().encloses(caption.get_global_rect()) \
+					or not caption.get_parent().get_global_rect().encloses(caption.get_global_rect()) \
+					or (caption is Label and caption.get_visible_line_count() < caption.get_line_count()):
+				clipped.append(caption.text)
+		_check(clipped.is_empty(), "%s at %s has no clipped captions: %s" % [state, dimensions, clipped])
+	GameSettings.text_scale = original_scale
+	GameSettings.refresh_fonts(self)
+
+
 func _test_full_scene_boot_and_flow() -> void:
 	# Verify all v2 scenes load cleanly.
 	var scene_paths := [
@@ -740,6 +865,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	await process_frame
 	_check(root_scene._on_title == true, "GameRoot starts on TitleScreen")
 	await _test_station_locales(root_scene._audio)
+	await _test_darkroom_locales(root_scene._audio, root_scene._dialogue)
 
 	# Drive the Cambridge opening through the actual room and light-box.
 	var cambridge := (load("res://scenes/v2/act1_cambridge.tscn") as PackedScene).instantiate()
