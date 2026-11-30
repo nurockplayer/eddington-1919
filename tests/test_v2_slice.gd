@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_opening_pacing()
 	_test_story_language()
 	_test_title_captions()
+	await _test_notes_locales()
 	await _test_cambridge_locales()
 	await _test_full_scene_boot_and_flow()
 	await _test_checkpoint_continue()
@@ -71,6 +72,80 @@ func _test_title_captions() -> void:
 		_check(catalog.locale == locale and not expected.has("") and captions == expected,
 			"Title buttons use the %s catalog: got %s, expected %s" % [locale, captions, expected])
 		title.free()
+	L.apply(original_locale)
+
+
+func _test_notes_locales() -> void:
+	var original_locale := L.current()
+	var tabs := ["expedition", "results", "people", "reconstruction"]
+	var sentences := {
+		"zh_TW": ["英國皇家天文學會與皇家學會派出兩支觀測隊。", "一度有 3,600 角秒。",
+			"他和那張 14 號星圖都是創作的，讓人想起戰時從天文台走上前線的年輕人。",
+			"遊戲裡的底片是根據觀測條件即時計算出的影像。"],
+		"en": ["The Royal Astronomical Society and the Royal Society sent two observing teams.",
+			"There are 3,600 arcseconds in a degree.",
+			"He and chart 14 are invented, in memory of the young people who left observatories for the front.",
+			"The game generates its simulated plates in real time from the observing conditions."],
+		"ja": ["英国王立天文学会と王立協会は、二つの観測隊を派遣した。", "1度は3,600秒角にあたる。",
+			"彼も14番の星図も創作で、戦時に天文台から前線へ向かった若者たちを思って書かれている。",
+			"ゲーム内の乾板は、観測条件に基づくシミュレーションでその場で生成している。"],
+		"ko": ["영국 왕립천문학회와 왕립학회는 관측대 두 팀을 보냈다.", "1도는 3,600초각이다.",
+			"그와 14번 성도는 모두 지어낸 것으로, 전쟁 때 천문대를 떠나 전선으로 간 젊은이들을 떠올리게 한다.",
+			"게임 속 건판은 관측 조건을 바탕으로 실시간 시뮬레이션으로 만든 이미지다."],
+	}
+	for locale: String in L.LOCALES:
+		L.apply(locale)
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var game := preload("res://scenes/v2/game_root.tscn").instantiate()
+		root.add_child(game)
+		var esc := InputEventKey.new()
+		esc.keycode = KEY_ESCAPE
+		esc.pressed = true
+		for entry: String in ["Title", "Pause", "London"]:
+			var opener: Button
+			match entry:
+				"Title":
+					opener = game._stage.find_children("*", "Button", true, false).filter(
+						func(button): return button.text == catalog.get_message("v2.title.notes"))[0]
+				"Pause":
+					game._sim = Sim.new(77)
+					game._on_title = false
+					game._show_darkroom()
+					_finish_dialogue(game._dialogue)
+					game._input(esc)
+					opener = game._pause.find_children("*", "Button", true, false).filter(
+						func(button): return button.text == catalog.get_message("v2.pause.notes"))[0]
+				"London":
+					var darkroom: Control = game._stage
+					darkroom._telegram = Judgment.TELEGRAMS.filter(func(wire): return wire.id == "none")[0]
+					darkroom._show_epilogue()
+					opener = darkroom._page.get_child(-1).get_child(0)
+			var context := "%s Notes from %s" % [locale, entry]
+			_check(opener.is_visible_in_tree(), context + " entry is visible")
+			opener.pressed.emit()
+			var notes: Control = game._notes
+			await process_frame
+			_check(notes.is_visible_in_tree(), context + " opens")
+			var body: RichTextLabel = notes._body_rich
+			for index in tabs.size():
+				var id: String = "v2.notes." + tabs[index]
+				var tab: Button = notes._tab_buttons[index]
+				tab.pressed.emit()
+				_check(tab.text == catalog.get_message(id + ".title"), context + " title " + tabs[index])
+				_check(body.text == catalog.get_message(id + ".body") and body.get_parsed_text().contains(sentences[locale][index]),
+					context + " body " + tabs[index])
+				if tabs[index] == "results":
+					_check(body.get_parsed_text().contains("1.98″ ± 0.12″"), context + " displays the scientific marks")
+			if entry == "Title":
+				for role in ["normal_font", "bold_font"]:
+					var font := body.get_theme_font(role)
+					for symbol: String in ["″", "±", "σ"]:
+						_check(font.has_char(symbol.unicode_at(0)), "%s Notes %s covers %s" % [locale, role, symbol])
+			game._input(esc)
+			_check(not notes.visible, context + " closes")
+			if entry == "Pause":
+				game._input(esc)
+		game.free()
 	L.apply(original_locale)
 
 
@@ -377,7 +452,7 @@ func _test_story_language() -> void:
 			_check(not visible.contains(word), "%s avoids '%s'" % [script, word])
 	_check(ZH_CATALOG.get_message(StoryScript.E) == "愛丁頓" and ZH_CATALOG.get_message(StoryScript.C) == "科廷漢姆",
 		"Historical speakers use the same names as the cards and notes")
-	_check(load("res://scripts/v2/historical_notes.gd").TABS[2].body.contains("[b]Ned[/b]"), "Ned is listed as a created character")
+	_check(String(ZH_CATALOG.get_message("v2.notes.people.body")).contains("[b]Ned[/b]"), "Ned is listed as a created character")
 
 
 func _audit_dialogue(entries: Array, banned: Array) -> void:
@@ -665,14 +740,6 @@ func _test_full_scene_boot_and_flow() -> void:
 	await process_frame
 	_check(root_scene._on_title == true, "GameRoot starts on TitleScreen")
 	await _test_station_locales(root_scene._audio)
-
-	# Verify HistoricalNotes opens & closes cleanly.
-	root_scene._open_notes()
-	await process_frame
-	_check(root_scene._notes.visible == true, "HistoricalNotes opens from Title")
-	root_scene._notes.close()
-	await process_frame
-	_check(root_scene._notes.visible == false, "HistoricalNotes closes cleanly")
 
 	# Drive the Cambridge opening through the actual room and light-box.
 	var cambridge := (load("res://scenes/v2/act1_cambridge.tscn") as PackedScene).instantiate()
