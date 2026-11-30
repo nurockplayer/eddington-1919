@@ -9,7 +9,6 @@ const A := "v2.speaker.ashby"
 const E := "v2.speaker.eddington"
 const C := "v2.speaker.cottingham"
 const YOU := "v2.speaker.player"
-const DOUBLE_BEND := "牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。"
 const ARCSECOND := "「″」念角秒，是量天上一丁點距離用的。"
 
 
@@ -138,21 +137,21 @@ static func interlude_cards() -> Array:
 	return [
 		{
 			"plate": "res://assets/art/plates/cambridge_exterior.jpg",
-			"date": "1918 年 7 月・劍橋",
-			"title": "Kit 留在你桌上的字條",
-			"body": "愛丁頓台長因為信仰不肯拿槍。管免兵役的審裁庭問他為什麼該留下。戴森替他寫了信，說明年的日食需要他。今天准了：一年，條件是他繼續做手上的天文工作。\n所以你們要帶回來的，不只是幾張照片。",
+			"date": "v2.voyage.tribunal.date",
+			"title": "v2.voyage.tribunal.title",
+			"body": "v2.voyage.tribunal.body",
 		},
 		{
 			"plate": "res://assets/art/plates/cargo_steamer.jpg",
-			"date": "1919 年 3 月 8 日・利物浦",
-			"title": "你的工作簿",
-			"body": "停戰四個月。糖還是配給。兩隊人上同一條船，到馬德拉再分開：克羅姆林和戴維森去巴西，我們去普林西比。同一個問題，兩片天。我們頭上要是只有雲，還有他們。\nAshby 先生沒有來送行。放大鏡在我口袋裡。",
+			"date": "v2.voyage.workbook.date",
+			"title": "v2.voyage.workbook.title",
+			"body": "v2.voyage.workbook.body",
 		},
 		{
 			"plate": "res://assets/art/plates/sundy_arrival.jpg",
-			"date": "1919 年 5 月 29 日清晨・Roça Sundy",
-			"title": "只寫了日期的那一頁",
-			"body": "雨從半夜下到現在。紅土黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。",
+			"date": "v2.voyage.blank_page.date",
+			"title": "v2.voyage.blank_page.title",
+			"body": "v2.voyage.blank_page.body",
 		},
 	]
 
@@ -164,22 +163,22 @@ static func interlude_cards() -> Array:
 ## The cost comes first; the instruments are taught by the warm-up and the
 ## console. Players who start here get the stake Cambridge would have given.
 static func act2_arrival(from_cambridge: bool) -> Array:
-	var seq: Array = [{"s": E, "t": "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"}]
+	var seq: Array = [{"s": E, "t": "v2.story.principe.arrival.two_years"}]
 	if not from_cambridge:
 		seq.append_array([
-			{"s": E, "t": "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。" + DOUBLE_BEND},
-			{"s": E, "t": "皇家天文學家戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"},
+			{"s": E, "t": "v2.story.principe.arrival.starlight"},
+			{"s": E, "t": "v2.story.principe.arrival.dyson"},
 		])
-	seq.append({"s": C, "t": "我修了一輩子的鐘，沒有一座肯為我停。今天這座更不會。來，先讓你的手認得這只發條。"})
+	seq.append({"s": C, "t": "v2.story.principe.arrival.clockmaker"})
 	return seq
 
 
 ## What the player may write on the dated page. All three are true; London
 ## reads the chosen one back word for word.
 const KIT_PAGE_LINES := [
-	"天黑得像有人把蓋子闔上。雲的邊上有一圈白火。",
-	"我沒抬頭。我看的是星點和雲縫。",
-	"先空著。等照片洗出來再寫。",
+	"v2.story.principe.page.white_fire",
+	"v2.story.principe.page.watched_the_star",
+	"v2.story.principe.page.leave_blank",
 ]
 
 
@@ -187,27 +186,27 @@ static func act2_post_totality(exposed_count: int, good_count: int, spoiled_coun
 	var seen: String
 	var onward: String
 	if exposed_count == 0:
-		seen = "一張都沒拍到。手上沒有底片，今天就沒得量。"
-		onward = "空白也是紀錄。進暗房吧，今天的天空也得照實記下。"
+		seen = "v2.story.principe.debrief.no_plates"
+		onward = "v2.story.principe.debrief.blank_record"
 	elif exposed_count == 1:
-		seen = "只拍到一張，偏又照進了回來的陽光。得洗了才知道還看不看得見星。" if spoiled_count > 0 else "只拍到一張，沒有第二張能相互印證。先洗出來，看星點夠不夠。"
-		onward = "進暗房吧。照片上有什麼，今天就會知道。"
+		seen = "v2.story.principe.debrief.only_plate_sunlit" if spoiled_count > 0 else "v2.story.principe.debrief.only_one_plate"
+		onward = "v2.story.principe.debrief.into_darkroom"
 	elif spoiled_count > 0 and good_count == 0:
-		seen = "拍了 %d 張，最後一張照進了回來的陽光。但願前面的還留得住星點。" % exposed_count
-		onward = "別猜了。進暗房，讓顯影藥水告訴我們。"
+		seen = L.t("v2.story.principe.debrief.last_plate_sunlit") % exposed_count
+		onward = "v2.story.principe.debrief.let_developer_tell"
 	elif good_count >= 2:
-		seen = "拍了 %d 張。有兩張都洗得出足夠的星，就能比比看量得一不一樣。" % exposed_count
-		onward = "還沒顯影之前，什麼都別說。走，進暗房。"
+		seen = L.t("v2.story.principe.debrief.compare_plates") % exposed_count
+		onward = "v2.story.principe.debrief.wait_for_development"
 	else:
-		seen = "拍了 %d 張。雲一直沒散開，有一張留下夠多的星，就有得量了。" % exposed_count
-		onward = "進暗房吧。照片上有什麼，今天就會知道。"
-	var asking := "Kit 那一頁，你要寫什麼？" if from_cambridge else "工作簿上今天這一頁，你要寫什麼？"
-	var wanted := "寫下來。Kit 要的就是這個。" if from_cambridge else "寫下來。等在劍橋的人，要的就是這個。"
+		seen = L.t("v2.story.principe.debrief.clouded_plates") % exposed_count
+		onward = "v2.story.principe.debrief.into_darkroom"
+	var asking := "v2.story.principe.debrief.ask_kit_page" if from_cambridge else "v2.story.principe.debrief.ask_workbook"
+	var wanted := "v2.story.principe.debrief.write_for_kit" if from_cambridge else "v2.story.principe.debrief.write_for_cambridge"
 	return [
-		{"s": "", "t": "陽光回來了。你聽見海，然後才聽見自己的呼吸。"},
+		{"s": "", "t": "v2.story.principe.debrief.sunlight"},
 		{"s": C, "t": seen},
-		{"s": E, "t": "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。你呢？" + asking,
-			"key": "kit_page", "choices": KIT_PAGE_LINES.map(func(line: String) -> String: return "「%s」" % line)},
+		{"s": E, "t": asking,
+			"key": "kit_page", "choices": KIT_PAGE_LINES},
 		{"s": E, "t": wanted},
 		{"s": E, "t": onward},
 	]
@@ -378,11 +377,11 @@ static func london_ashby_addition(evidence: String, telegram_id: String, bet_191
 
 
 static func london_page_read(kit_page: int, bet_1917: int) -> Array:
-	var page: String = KIT_PAGE_LINES[kit_page]
+	var page := L.t(KIT_PAGE_LINES[kit_page])
 	if bet_1917 < 0:
-		return ["劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：「%s」" % page, "「坐下。從雨開始講。」"]
+		return ["劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s" % page, "「坐下。從雨開始講。」"]
 	return [
-		"Kit 把那一頁念了兩遍：「%s」" % page,
+		"Kit 把那一頁念了兩遍：%s" % page,
 		"Kit 把手搭在你的椅背上。「椅子還在窗邊。坐下，從雨開始講。」",
 		"Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。",
 	]

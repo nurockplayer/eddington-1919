@@ -24,7 +24,7 @@ func _ready() -> void:
 	_progress = footer.get_child(0)
 	_progress.size_flags_horizontal = SIZE_EXPAND_FILL
 	_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var next := P.make_button("繼續 ▸", "brass", 20, Vector2(148, 48))
+	var next := P.make_button(L.t("v2.voyage.continue"), "brass", 20, Vector2(148, 48))
 	next.pressed.connect(_advance)
 	footer.add_child(next)
 
@@ -74,10 +74,10 @@ func _show_card() -> void:
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	copy.add_theme_constant_override("separation", 15)
 	text_panel.add_child(copy)
-	copy.add_child(P.make_label(entry.date, 18, P.BRASS_DARK, false))
+	copy.add_child(P.make_label(L.t(entry.date), 18, P.BRASS_DARK, false))
 	copy.add_child(P.make_divider())
-	copy.add_child(P.make_label(entry.title, 32))
-	copy.add_child(P.make_label(entry.body, 21, P.INK_SOFT))
+	copy.add_child(P.make_label(L.t(entry.title), 32))
+	copy.add_child(P.make_label(L.t(entry.body), 21, P.INK_SOFT))
 	_progress.text = "%s    %d / %d" % [["● ○ ○", "○ ● ○", "○ ○ ●"][_index], _index + 1, _cards.size()]
 
 

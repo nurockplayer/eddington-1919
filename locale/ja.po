@@ -6339,3 +6339,108 @@ msgstr "半分"
 
 msgid "v2.ledger.full"
 msgstr "いっぱい"
+
+msgid "v2.voyage.tribunal.date"
+msgstr "1918年7月・ケンブリッジ"
+
+msgid "v2.voyage.tribunal.title"
+msgstr "キットがあなたの机に残した書き置き"
+
+msgid "v2.voyage.tribunal.body"
+msgstr "エディントン台長は信仰のために銃を取らない。兵役免除を審査する委員会は、なぜ残るべきなのかと尋ねた。ダイソンが台長のために手紙を書いた。来年の日食には彼が要る、と。今日、認められた。一年、いまの天文の仕事を続けることが条件。\nだから、あなたたちが持ち帰るのは、写真数枚だけじゃない。"
+
+msgid "v2.voyage.workbook.date"
+msgstr "1919年3月8日・リヴァプール"
+
+msgid "v2.voyage.workbook.title"
+msgstr "あなたの作業帳"
+
+msgid "v2.voyage.workbook.body"
+msgstr "休戦から四か月。砂糖はまだ配給。二つの隊が同じ船に乗り、マデイラで分かれる。クロンメリンとデイヴィッドソンはブラジルへ、私たちはプリンシペへ。問いはひとつ、空はふたつ。こちらの空が雲ばかりでも、向こうがある。\nアシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。"
+
+msgid "v2.voyage.blank_page.date"
+msgstr "1919年5月29日早朝・ロッサ・スンディ"
+
+msgid "v2.voyage.blank_page.title"
+msgstr "日付だけの一頁"
+
+msgid "v2.voyage.blank_page.body"
+msgstr "雨は夜中から降り続いている。赤土が靴に貼りつく。皆既まで二時間。\nキットが日付を書いたあの頁は、まだ白い。"
+
+msgid "v2.voyage.continue"
+msgstr "続ける ▸"
+
+msgid "v2.story.principe.arrival.two_years"
+msgstr "二年と、海ふたつ。それで五分間だ。あそこにいるのが技師のコッティンガム。彼が鏡を調整すると、星の点がその場に留まる。"
+
+msgid "v2.story.principe.arrival.starlight"
+msgstr "暗くなれば、太陽のそばの星が現れる。それを撮って、星の光が太陽をかすめるとき「半分」曲がったのか、「いっぱい」曲がったのかを見る。半分はニュートンの計算。いっぱいは、ベルリンのアインシュタインの計算だ。ニュートンの計算には太陽の引力が入る。アインシュタインは太陽が周りの空間を曲げる分も数えた。それで同じだけ曲がりが増える。"
+
+msgid "v2.story.principe.arrival.dyson"
+msgstr "王室天文官のダイソンが、ロンドンで私たちの電報を一通待っている。彼はそのまま活字にする。だから、乾板にあるものだけを書く。ないものは、一語も足さない。"
+
+msgid "v2.story.principe.arrival.clockmaker"
+msgstr "一生、時計を直してきたが、私のために止まってくれたものはひとつもない。今日のはなおさらだ。さあ、まずこのぜんまいを手に覚えさせなさい。"
+
+msgid "v2.story.principe.arrival.shutter_advice"
+msgstr "雲が切れたらシャッターを開け、厚くなったら閉じて、閉じたら乾板を替える。星の点がずれたら、まず真ん中に戻すこと。でないと星がぼやける。私はすぐ横にいる。"
+
+msgid "v2.principe.hotspot.coelostat"
+msgstr "観測台へ"
+
+msgid "v2.principe.hotspot.eddington"
+msgstr "エディントンに聞く"
+
+msgid "v2.story.principe.debrief.sunlight"
+msgstr "日の光が戻ってきた。海の音が聞こえ、それからようやく自分の息が聞こえる。"
+
+msgid "v2.story.principe.debrief.no_plates"
+msgstr "一枚も撮れなかった。乾板がなければ、今日は何も測れない。"
+
+msgid "v2.story.principe.debrief.only_plate_sunlit"
+msgstr "撮れたのは一枚だけで、戻ってきた日差しまで入った。星がまだ見えるか、現像してみないと。"
+
+msgid "v2.story.principe.debrief.only_one_plate"
+msgstr "一枚だけか。確かめるための日食乾板がもう一枚あればな。まず現像して、星が足りるか見てみよう。"
+
+msgid "v2.story.principe.debrief.last_plate_sunlit"
+msgstr "%d枚撮った。最後の一枚に戻ってきた日差しが入った。前の乾板に星が残っているといいが。"
+
+msgid "v2.story.principe.debrief.compare_plates"
+msgstr "%d枚撮った。二枚に十分な星が写っていれば、測った値が合うか確かめられる。"
+
+msgid "v2.story.principe.debrief.clouded_plates"
+msgstr "%d枚撮った。雲は晴れなかったが、一枚でも星が十分残っていれば測れる。"
+
+msgid "v2.story.principe.debrief.ask_kit_page"
+msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。きみは？ キットのあの頁に、何を書く？"
+
+msgid "v2.story.principe.debrief.ask_workbook"
+msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。きみは？ 作業帳の今日の頁に、何を書く？"
+
+msgid "v2.story.principe.page.white_fire"
+msgstr "「だれかが蓋を閉じたように暗くなった。雲のふちに、白い火の輪があった。」"
+
+msgid "v2.story.principe.page.watched_the_star"
+msgstr "「顔は上げなかった。見ていたのは、星の点と雲の切れ間。」"
+
+msgid "v2.story.principe.page.leave_blank"
+msgstr "「まだ空けておく。写真が現像できてから書く。」"
+
+msgid "v2.story.principe.debrief.write_for_kit"
+msgstr "書いておきなさい。キットが欲しいのは、それだ。"
+
+msgid "v2.story.principe.debrief.write_for_cambridge"
+msgstr "書いておきなさい。ケンブリッジで待つ人たちが欲しいのは、それだ。"
+
+msgid "v2.story.principe.debrief.blank_record"
+msgstr "空白も記録だ。暗室へ行こう。今日の空も、ありのままに書き留めなければ。"
+
+msgid "v2.story.principe.debrief.let_developer_tell"
+msgstr "当て推量はよそう。暗室で、現像液に教えてもらう。"
+
+msgid "v2.story.principe.debrief.wait_for_development"
+msgstr "現像するまでは、何も言わないこと。さあ、暗室へ。"
+
+msgid "v2.story.principe.debrief.into_darkroom"
+msgstr "暗室へ行こう。乾板に何があるか、今日のうちにわかる。"

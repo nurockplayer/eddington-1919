@@ -1184,3 +1184,108 @@ msgstr "彎一半"
 
 msgid "v2.ledger.full"
 msgstr "彎足"
+
+msgid "v2.voyage.tribunal.date"
+msgstr "1918 年 7 月・劍橋"
+
+msgid "v2.voyage.tribunal.title"
+msgstr "Kit 留在你桌上的字條"
+
+msgid "v2.voyage.tribunal.body"
+msgstr "愛丁頓台長因為信仰不肯拿槍。管免兵役的審裁庭問他為什麼該留下。戴森替他寫了信，說明年的日食需要他。今天准了：一年，條件是他繼續做手上的天文工作。\n所以你們要帶回來的，不只是幾張照片。"
+
+msgid "v2.voyage.workbook.date"
+msgstr "1919 年 3 月 8 日・利物浦"
+
+msgid "v2.voyage.workbook.title"
+msgstr "你的工作簿"
+
+msgid "v2.voyage.workbook.body"
+msgstr "停戰四個月。糖還是配給。兩隊人上同一條船，到馬德拉再分開：克羅姆林和戴維森去巴西，我們去普林西比。同一個問題，兩片天。我們頭上要是只有雲，還有他們。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+
+msgid "v2.voyage.blank_page.date"
+msgstr "1919 年 5 月 29 日清晨・Roça Sundy"
+
+msgid "v2.voyage.blank_page.title"
+msgstr "只寫了日期的那一頁"
+
+msgid "v2.voyage.blank_page.body"
+msgstr "雨從半夜下到現在。紅土黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。"
+
+msgid "v2.voyage.continue"
+msgstr "繼續 ▸"
+
+msgid "v2.story.principe.arrival.two_years"
+msgstr "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"
+
+msgid "v2.story.principe.arrival.starlight"
+msgstr "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。"
+
+msgid "v2.story.principe.arrival.dyson"
+msgstr "皇家天文學家戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"
+
+msgid "v2.story.principe.arrival.clockmaker"
+msgstr "我修了一輩子的鐘，沒有一座肯為我停。今天這座更不會。來，先讓你的手認得這只發條。"
+
+msgid "v2.story.principe.arrival.shutter_advice"
+msgstr "有雲縫就開快門，雲一厚就關，關了再換片。要是星點偏了，先把它調回中央，星星才不會拍糊。我就在旁邊。"
+
+msgid "v2.principe.hotspot.coelostat"
+msgstr "前往觀測台"
+
+msgid "v2.principe.hotspot.eddington"
+msgstr "請教愛丁頓"
+
+msgid "v2.story.principe.debrief.sunlight"
+msgstr "陽光回來了。你聽見海，然後才聽見自己的呼吸。"
+
+msgid "v2.story.principe.debrief.no_plates"
+msgstr "一張都沒拍到。手上沒有底片，今天就沒得量。"
+
+msgid "v2.story.principe.debrief.only_plate_sunlit"
+msgstr "只拍到一張，偏又照進了回來的陽光。得洗了才知道還看不看得見星。"
+
+msgid "v2.story.principe.debrief.only_one_plate"
+msgstr "只拍到一張，沒有第二張能相互印證。先洗出來，看星點夠不夠。"
+
+msgid "v2.story.principe.debrief.last_plate_sunlit"
+msgstr "拍了 %d 張，最後一張照進了回來的陽光。但願前面的還留得住星點。"
+
+msgid "v2.story.principe.debrief.compare_plates"
+msgstr "拍了 %d 張。有兩張都洗得出足夠的星，就能比比看量得一不一樣。"
+
+msgid "v2.story.principe.debrief.clouded_plates"
+msgstr "拍了 %d 張。雲一直沒散開，有一張留下夠多的星，就有得量了。"
+
+msgid "v2.story.principe.debrief.ask_kit_page"
+msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。你呢？Kit 那一頁，你要寫什麼？"
+
+msgid "v2.story.principe.debrief.ask_workbook"
+msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。你呢？工作簿上今天這一頁，你要寫什麼？"
+
+msgid "v2.story.principe.page.white_fire"
+msgstr "「天黑得像有人把蓋子闔上。雲的邊上有一圈白火。」"
+
+msgid "v2.story.principe.page.watched_the_star"
+msgstr "「我沒抬頭。我看的是星點和雲縫。」"
+
+msgid "v2.story.principe.page.leave_blank"
+msgstr "「先空著。等照片洗出來再寫。」"
+
+msgid "v2.story.principe.debrief.write_for_kit"
+msgstr "寫下來。Kit 要的就是這個。"
+
+msgid "v2.story.principe.debrief.write_for_cambridge"
+msgstr "寫下來。等在劍橋的人，要的就是這個。"
+
+msgid "v2.story.principe.debrief.blank_record"
+msgstr "空白也是紀錄。進暗房吧，今天的天空也得照實記下。"
+
+msgid "v2.story.principe.debrief.let_developer_tell"
+msgstr "別猜了。進暗房，讓顯影藥水告訴我們。"
+
+msgid "v2.story.principe.debrief.wait_for_development"
+msgstr "還沒顯影之前，什麼都別說。走，進暗房。"
+
+msgid "v2.story.principe.debrief.into_darkroom"
+msgstr "進暗房吧。照片上有什麼，今天就會知道。"
