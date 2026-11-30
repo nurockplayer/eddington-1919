@@ -138,10 +138,15 @@ func _continue_game() -> void:
 		_story.darkroom_resume = {}
 		_kit_page = int(resume.get("kit_page", 2))
 		var seed_val := int(resume.get("run_seed", _story.v2_run_seed if _story.v2_run_seed >= 0 else 0))
+		var legacy := resume.has("seed")
+		if legacy:
+			seed_val = int(resume.seed)
+			_from_cambridge = bool(resume.from_departure)
+			_bet_1917 = int(_story.bet_1917.get("pick", _bet_1917))
 		_sim = EclipseSim.new(seed_val)
 		if resume.get("sim", null) is Dictionary:
 			Checkpoint.restore_darkroom(_sim, resume["sim"])
-		_transition(_show_darkroom)
+		_transition(_show_darkroom.bind(legacy and not _from_cambridge))
 
 
 func _show_cambridge() -> void:
@@ -186,7 +191,7 @@ func _on_principe_finished(sim: EclipseSim, kit_page: int) -> void:
 	_transition(_show_darkroom)
 
 
-func _show_darkroom() -> void:
+func _show_darkroom(legacy_standalone := false) -> void:
 	var act := _mount_act(DARKROOM)
 	if act != null:
 		_story.v2_bet = _bet_1917
@@ -198,16 +203,18 @@ func _show_darkroom() -> void:
 				"kit_page": _kit_page,
 				"sim": Checkpoint.darkroom_state(_sim),
 			})
-		act.epilogue_reached.connect(_on_epilogue_reached)
+		act.epilogue_reached.connect(_on_epilogue_reached.bind(legacy_standalone))
 		act.replay_requested.connect(_replay)
 		act.notes_requested.connect(_open_notes)
 		act.title_requested.connect(_return_to_title)
 		act.start_act(_sim, _dialogue, _audio, _bet_1917, _kit_page)
 
 
-func _on_epilogue_reached() -> void:
+func _on_epilogue_reached(legacy_standalone := false) -> void:
 	if _from_cambridge:
 		Checkpoint.clear()
+	elif legacy_standalone:
+		Checkpoint.complete_standalone_darkroom()
 
 
 func _mount_act(path: String) -> Node:

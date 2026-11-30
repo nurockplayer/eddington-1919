@@ -123,6 +123,16 @@ static func clear() -> void:
 		DirAccess.remove_absolute(path())
 
 
+static func complete_standalone_darkroom() -> void:
+	var data := _read()
+	if data.get("chapter") != "darkroom" or data.darkroom.get("from_departure", true):
+		return
+	if data.has("previous_chapter"):
+		_write(data.previous_chapter)
+	else:
+		clear()
+
+
 static func label(chapter: String) -> String:
 	return LABELS.get(chapter, "")
 
