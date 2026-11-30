@@ -137,3 +137,17 @@ Clips: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v2-motion2/9f2d6fd2
 New backlog row **V2-10, the diamond ring as a climax beat.** In a clear third contact the ring is correct but small, a single bead with a few rays. For the moment the totality ends, it should flare: a brief bright engraved burst with long rays and a wash of light across the hatched sky over about 1–2 s, then settle into the crescent. Do not change sim timing.
 
 Images: `art_v2/v09-05b-station-clear-third-contact.jpg`, `art_v2/v09-05b-station-clear-returning-daylight.jpg`.
+
+## v10 — 2026-11-30 10:21 JST — VIS-01 passes (whole game on main)
+
+Evidence:
+- **Survey 2** on main ca070f27: all 39 states at 1080 and 720, plus a continuous 1080p60 walkthrough from the title to London (`/Volumes/KIOXIA/eddington-1919-cache/director/accept/v2-survey2/ca070f27cdb51cf87c8336e5184f046944530810/index.md`).
+- **Survey 3** on main 839bee21: the four PRs that merged after survey 2 (#723, #726, #727, #728) (`/Volumes/KIOXIA/eddington-1919-cache/director/accept/v2-survey3/839bee21da0183e5c822a81ba6de2689314b2711/index.md`).
+
+Verdict: the game now reads as one copperplate book from the title to London. Every scene is engraved: the station sky and console, the lightbox, the voyage chart, the darkroom tray, the measurement desk, the telegram form and London. There are no remaining app panels on a black void. Depth in motion is present on the title, Cambridge (now with Kit in the room) and Príncipe, and London drifts mildly. **VIS-01 = pass.**
+
+Closed rows: V2-1 through V2-11 (PRs #714–#728). One minor remains open: the voyage caption cross-fade overlap, which waits for the scripts/v2 split.
+
+Not art, passed to edd-lead: `scripts/l10n.gd:93–109` forces zh_TW under `--script` (harness only), and there are missing English entries for Start Journey (`title_screen.gd:84`) and the telegram heading (`act3_darkroom.gd:582`).
+
+Images: `art_v2/v10-survey2-sheet.jpg` (title, Cambridge, lightbox, voyage, camp, station, tray, desk before #723, London) and `art_v2/v10-survey3-sheet.jpg` (Kit, the tray grain, the desk and telegram after #723, third contact clear and under cloud).
