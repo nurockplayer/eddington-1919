@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - addons/release_notices/**
       - assets/**
       - scenes/v2/**
       - scripts/v2/**
@@ -249,10 +250,8 @@ jobs:
           chmod +x "$bin"
           echo "BIN=$PWD/$bin" >> "$GITHUB_ENV"
           ls -l "$app/Contents/MacOS"
-      - name: Codesign check (informational)
-        run: |
-          if codesign -v "$APP"; then echo 'codesign: valid'; else echo "codesign: invalid or unsigned (exit $?)"; fi
-          codesign -dv "$APP" 2>&1 || true
+      - name: Verify macOS bundle signature
+        run: codesign --verify --deep --strict "$APP"
       - name: Smoke — headless and ko locale
         run: |
           set -uo pipefail
