@@ -5953,3 +5953,132 @@ msgstr "乾板の乳剤面にある北向きの矢印は、ガラスの縁に対
 
 msgid "v2.cambridge.lightbox.faint_speck"
 msgstr "拡大鏡の下には、ごく淡い白い点がひとつ。暗い星か、それとも乳剤の傷か。"
+
+msgid "v2.station.clock.warmup"
+msgstr "シーロスタットを調整"
+
+msgid "v2.station.clock.remaining"
+msgstr "皆既 残り %02d:%02d"
+
+msgid "v2.station.plates.count"
+msgstr "乾板 %d／%d 枚"
+
+msgid "v2.station.status.standby"
+msgstr "待機"
+
+msgid "v2.station.status.exposing"
+msgstr "露光中 %.1f 秒"
+
+msgid "v2.station.status.changing"
+msgstr "乾板交換中"
+
+msgid "v2.station.warmup.ready"
+msgstr "✦ まもなく皆既 — 準備完了 [Enter／クリック]"
+
+msgid "v2.station.warmup.skip"
+msgstr "練習を飛ばして皆既へ"
+
+msgid "v2.station.drive.title"
+msgstr "シーロスタット"
+
+msgid "v2.station.drive.keys"
+msgstr "A / D・← / →　Shift で微調整"
+
+msgid "v2.station.drive.slower"
+msgstr "◀ 減速"
+
+msgid "v2.station.drive.faster"
+msgstr "加速 ▶"
+
+msgid "v2.station.drive.recenter"
+msgstr "星を中央に戻す"
+
+msgid "v2.station.shutter.title"
+msgstr "シャッター"
+
+msgid "v2.station.shutter.closed"
+msgstr "シャッターは閉じている"
+
+msgid "v2.station.shutter.open"
+msgstr "シャッターを開く [%s]"
+
+msgid "v2.station.shutter.close"
+msgstr "シャッターを閉じる [%s]"
+
+msgid "v2.station.key.space"
+msgstr "Space"
+
+msgid "v2.station.exposure.readout"
+msgstr "%.1f 秒 · %s"
+
+msgid "v2.station.exposure.short"
+msgstr "短時間露光"
+
+msgid "v2.station.exposure.longer"
+msgstr "露光延長中"
+
+msgid "v2.station.exposure.risk"
+msgstr "長時間露光、失敗しやすい"
+
+msgid "v2.station.plates.title"
+msgstr "乾板"
+
+msgid "v2.station.plates.exchange"
+msgstr "乾板を替える [R]"
+
+msgid "v2.station.plates.exchange_needed"
+msgstr "%.1f 秒 · 乾板を交換"
+
+msgid "v2.station.plates.exchange_timer"
+msgstr "乾板交換中 · %.1f 秒"
+
+msgid "v2.station.plates.empty"
+msgstr "乾板がなくなった"
+
+msgid "v2.station.callout.warmup"
+msgstr "星の点を中央の目盛りに合わせて、そのまま保って。"
+
+msgid "v2.station.callout.warmup_steady"
+msgstr "星の点が落ち着いた。暗くなったら、雲が切れればシャッターを開け、厚くなれば閉じ、閉じたら乾板を替える。"
+
+msgid "v2.station.callout.totality_start"
+msgstr "太陽がすっかり隠れた。皆既だ、私の合図で。"
+
+msgid "v2.station.callout.first_gap"
+msgstr "左の雲が薄くなった。シャッターに手を。"
+
+msgid "v2.station.callout.second_gap"
+msgstr "雲から少し光が漏れている。あの隙間がもう少し開くまで待とう。"
+
+msgid "v2.station.callout.third_gap"
+msgstr "今度は広いぞ。シャッター用意！"
+
+msgid "v2.station.callout.fourth_gap"
+msgstr "もうひとつ切れ間だ。シャッター用意！"
+
+msgid "v2.station.callout.cold"
+msgstr "袖はまだ濡れている。空が暗くなると、手の甲まで冷える。"
+
+msgid "v2.station.callout.birds"
+msgstr "……鳥が鳴きやんだ。"
+
+msgid "v2.station.callout.thirty_seconds"
+msgstr "あと三十秒。私を見るな、雲を見て。"
+
+msgid "v2.station.callout.ten_seconds"
+msgstr "あと十秒で日が戻る！ シャッターを閉じて！"
+
+msgid "v2.station.callout.gear_slip"
+msgstr "歯車が滑った！ 星の点を真ん中に戻して！"
+
+msgid "v2.station.callout.drift"
+msgstr "星の点がまたずれた。ゆっくり戻して。"
+
+msgid "v2.station.callout.shutter_closed"
+msgstr "シャッターは閉じた！ 乾板交換の準備を。"
+
+msgid "v2.station.callout.shutter_open"
+msgstr "シャッターが開いた。星の点を逃がすな！"
+
+msgid "v2.station.callout.exchange"
+msgstr "乾板交換！ 四秒だ、奥まで差し込むから待って。"

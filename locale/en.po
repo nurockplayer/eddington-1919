@@ -5961,3 +5961,132 @@ msgstr "The north arrow on the emulsion is tilted about 3 degrees from the glass
 
 msgid "v2.cambridge.lightbox.faint_speck"
 msgstr "Under the magnifier there's only a faint white speck. A dim star, perhaps, or a flaw in the emulsion."
+
+msgid "v2.station.clock.warmup"
+msgstr "Adjust the coelostat"
+
+msgid "v2.station.clock.remaining"
+msgstr "Totality left %02d:%02d"
+
+msgid "v2.station.plates.count"
+msgstr "Plate %d / %d"
+
+msgid "v2.station.status.standby"
+msgstr "Standby"
+
+msgid "v2.station.status.exposing"
+msgstr "Exposing %.1f s"
+
+msgid "v2.station.status.changing"
+msgstr "Changing plate"
+
+msgid "v2.station.warmup.ready"
+msgstr "✦ Totality near — Ready [Enter/click]"
+
+msgid "v2.station.warmup.skip"
+msgstr "Skip practice and start totality"
+
+msgid "v2.station.drive.title"
+msgstr "Coelostat"
+
+msgid "v2.station.drive.keys"
+msgstr "A / D or ← / → · Shift for fine trim"
+
+msgid "v2.station.drive.slower"
+msgstr "◀ Slower"
+
+msgid "v2.station.drive.faster"
+msgstr "Faster ▶"
+
+msgid "v2.station.drive.recenter"
+msgstr "Bring the star back to centre"
+
+msgid "v2.station.shutter.title"
+msgstr "Shutter"
+
+msgid "v2.station.shutter.closed"
+msgstr "Shutter closed"
+
+msgid "v2.station.shutter.open"
+msgstr "Open shutter [%s]"
+
+msgid "v2.station.shutter.close"
+msgstr "Close shutter [%s]"
+
+msgid "v2.station.key.space"
+msgstr "Space"
+
+msgid "v2.station.exposure.readout"
+msgstr "%.1f s · %s"
+
+msgid "v2.station.exposure.short"
+msgstr "Short exposure"
+
+msgid "v2.station.exposure.longer"
+msgstr "Longer exposure"
+
+msgid "v2.station.exposure.risk"
+msgstr "Long exposure, higher risk"
+
+msgid "v2.station.plates.title"
+msgstr "Plates"
+
+msgid "v2.station.plates.exchange"
+msgstr "Change plate [R]"
+
+msgid "v2.station.plates.exchange_needed"
+msgstr "%.1f s · Change plate"
+
+msgid "v2.station.plates.exchange_timer"
+msgstr "Changing plate · %.1f s"
+
+msgid "v2.station.plates.empty"
+msgstr "No plates left"
+
+msgid "v2.station.callout.warmup"
+msgstr "Bring the star between the centre marks and hold it steady."
+
+msgid "v2.station.callout.warmup_steady"
+msgstr "The star is holding. When it goes dark: cloud opens, open the shutter; cloud thickens, close it; once it's closed, change the plate."
+
+msgid "v2.station.callout.totality_start"
+msgstr "The Sun is covered. Totality. On my word."
+
+msgid "v2.station.callout.first_gap"
+msgstr "The cloud on the left is thinning. Hand on the shutter."
+
+msgid "v2.station.callout.second_gap"
+msgstr "A little light through the cloud. Wait for that gap to widen."
+
+msgid "v2.station.callout.third_gap"
+msgstr "That's a wide gap. Ready on the shutter!"
+
+msgid "v2.station.callout.fourth_gap"
+msgstr "Another gap. Ready on the shutter!"
+
+msgid "v2.station.callout.cold"
+msgstr "Your sleeves are still wet. As the sky goes dark, even the backs of your hands feel cold."
+
+msgid "v2.station.callout.birds"
+msgstr "...The birds have stopped."
+
+msgid "v2.station.callout.thirty_seconds"
+msgstr "Thirty seconds left. Don't look at me. Look at the cloud."
+
+msgid "v2.station.callout.ten_seconds"
+msgstr "Ten seconds and the sunlight's back! Close the shutter!"
+
+msgid "v2.station.callout.gear_slip"
+msgstr "The gear slipped! Bring the star back to centre!"
+
+msgid "v2.station.callout.drift"
+msgstr "The star's drifted again. Ease it back."
+
+msgid "v2.station.callout.shutter_closed"
+msgstr "Shutter closed! Get ready to change the plate."
+
+msgid "v2.station.callout.shutter_open"
+msgstr "Shutter's open. Don't let the star get away!"
+
+msgid "v2.station.callout.exchange"
+msgstr "Change plate! Four seconds while I slide it home."

@@ -10,10 +10,10 @@ const MAX_HOLDERS := 8
 const WARMUP_S := 20.0
 const SAMPLE_S := 0.25
 const CLOUD_CALLOUTS := [
-	"左邊的雲薄了，手放到快門上。",
-	"雲裡透了點光。等那道縫再開些。",
-	"這道雲縫夠寬，準備開快門！",
-	"還有一道雲縫，快門準備！",
+	"v2.station.callout.first_gap",
+	"v2.station.callout.second_gap",
+	"v2.station.callout.third_gap",
+	"v2.station.callout.fourth_gap",
 ]
 const WALNUT := Color("#805440")
 const END_GRAIN := Color("#50352a")
@@ -53,6 +53,7 @@ var _sampled_until := 0.0
 var _exposure := 0.0
 var _callout_tween: Tween
 var _totality_callout_counts := {}
+var _last_callout_id := ""
 var _contact_tween: Tween
 
 var _clock: Label
@@ -80,14 +81,17 @@ func _ready() -> void:
 	hud.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_CARD, P.INK_SOFT, 2, 16, 10, 3, 8))
 	var readouts := VBoxContainer.new()
 	hud.add_child(readouts)
-	_clock = P.make_label("調整定天鏡", 23, P.INK)
+	_clock = P.make_label(L.t("v2.station.clock.warmup"), 23, P.INK)
+	_clock.autowrap_mode = TextServer.AUTOWRAP_OFF
 	readouts.add_child(_clock)
 	var status := HBoxContainer.new()
 	status.add_theme_constant_override("separation", 16)
 	readouts.add_child(status)
-	_holder_label = P.make_label("第 1 張／備有 8 張", 18, P.INK_SOFT)
+	_holder_label = P.make_label(L.t("v2.station.plates.count") % [1, MAX_HOLDERS], 18, P.INK_SOFT)
+	_holder_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_holder_label.custom_minimum_size.x = 94
-	_shutter_status = P.make_label("待機", 18, P.INK_SOFT)
+	_shutter_status = P.make_label(L.t("v2.station.status.standby"), 18, P.INK_SOFT)
+	_shutter_status.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_shutter_status.custom_minimum_size.x = 122
 	status.add_child(_holder_label)
 	status.add_child(_shutter_status)
@@ -102,11 +106,11 @@ func _ready() -> void:
 	lines.add_child(_callout_speaker)
 	lines.add_child(_callout_line)
 
-	_ready_button = _brass_button("✦ 全食即將開始 — 就位 [Enter/點擊]")
+	_ready_button = _brass_button(L.t("v2.station.warmup.ready"))
 	_ready_button.hide()
 	_ready_button.pressed.connect(_begin_hush)
 	_warmup_actions.add_child(_ready_button)
-	var skip := _brass_button("略過熱身，直接進入全食")
+	var skip := _brass_button(L.t("v2.station.warmup.skip"))
 	skip.pressed.connect(_begin_hush)
 	_warmup_actions.add_child(skip)
 	_warmup_actions.hide()
@@ -122,17 +126,17 @@ func _ready() -> void:
 
 
 func _build_instruments() -> void:
-	var drive := _module("定天鏡")
+	var drive := _module(L.t("v2.station.drive.title"))
 	_gauge = _instrument_face(drive)
 	_gauge.draw.connect(_draw_drive)
-	_drive_note = P.make_label("A / D・方向鍵　Shift 微調", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_drive_note = P.make_label(L.t("v2.station.drive.keys"), 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	_drive_note.add_theme_stylebox_override("normal", P.panel_box(P.PAPER_DARK, METAL_SHADE, 1, 4, 0, 1, 0))
 	drive.add_child(_drive_note)
 	var trims := HBoxContainer.new()
 	trims.add_theme_constant_override("separation", 8)
 	drive.add_child(trims)
-	_slower = _brass_button("◀ 減慢")
-	_faster = _brass_button("加速 ▶")
+	_slower = _brass_button(L.t("v2.station.drive.slower"))
+	_faster = _brass_button(L.t("v2.station.drive.faster"))
 	for button: Button in [_slower, _faster]:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.disabled = true
@@ -140,18 +144,18 @@ func _build_instruments() -> void:
 	_slower.button_down.connect(func(): _trim(-1.0, 0.045))
 	_faster.button_down.connect(func(): _trim(1.0, 0.045))
 
-	var shutter := _module("快門")
+	var shutter := _module(L.t("v2.station.shutter.title"))
 	_stopwatch = _instrument_face(shutter)
 	_stopwatch.draw.connect(_draw_shutter)
-	_exposure_note = P.make_label("快門已關", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_exposure_note = P.make_label(L.t("v2.station.shutter.closed"), 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	_exposure_note.add_theme_stylebox_override("normal", P.panel_box(P.PAPER_DARK, METAL_SHADE, 1, 4, 0, 1, 0))
 	shutter.add_child(_exposure_note)
-	_lever = _brass_button("開快門 [空白鍵]")
+	_lever = _brass_button(L.t("v2.station.shutter.open") % L.t("v2.station.key.space"))
 	_lever.pressed.connect(_toggle_shutter)
 	_lever.disabled = true
 	shutter.add_child(_lever)
 
-	var holders := _module("底片")
+	var holders := _module(L.t("v2.station.plates.title"))
 	_rack = _instrument_face(holders)
 	_rack.draw.connect(_draw_holders)
 	_exchange_progress = ProgressBar.new()
@@ -161,7 +165,7 @@ func _build_instruments() -> void:
 	_exchange_progress.add_theme_stylebox_override("background", P.panel_box(RECESS, P.BRASS_DARK, 1, 0, 0, 3, 0))
 	_exchange_progress.add_theme_stylebox_override("fill", P.panel_box(P.BRASS_BRIGHT, P.BRASS, 0, 0, 0, 3, 0))
 	holders.add_child(_exchange_progress)
-	_exchange = _brass_button("換片 [R]")
+	_exchange = _brass_button(L.t("v2.station.plates.exchange"))
 	_exchange.pressed.connect(_change_holder)
 	_exchange.disabled = true
 	holders.add_child(_exchange)
@@ -214,7 +218,7 @@ func start_station(p_sim, p_audio: Node, skip_warmup: bool = false) -> void:
 		_begin_hush()
 	else:
 		_warmup_actions.show()
-		_say(StoryZH.C, "把星點調進中央刻線，穩住別動。")
+		_say(StoryZH.C, "v2.station.callout.warmup")
 	_refresh_console()
 
 
@@ -232,7 +236,7 @@ func _process(delta: float) -> void:
 			if _steady >= 1.5:
 				_sim.drive_rate_checked = true
 				_ready_button.show()
-				_say(StoryZH.C, "星點穩住了。等天一黑：雲開就開快門，雲厚就闔上，闔上就換片。")
+				_say(StoryZH.C, "v2.station.callout.warmup_steady")
 		if _warmup_elapsed >= WARMUP_S:
 			_begin_hush()
 	elif _phase == Phase.TOTALITY:
@@ -273,7 +277,7 @@ func _begin_hush() -> void:
 	_warmup_actions.hide()
 	_frame.queue_redraw()
 	_audio.set_mood("totality_hush")
-	_say(StoryZH.E, "太陽全遮住了。全食開始，聽我的口令。")
+	_say(StoryZH.E, "v2.station.callout.totality_start")
 	if _contact_tween:
 		_contact_tween.kill()
 	_contact_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -327,15 +331,15 @@ func _advance_totality(delta: float) -> void:
 		if previous < forecast and _t_game >= forecast:
 			_say(StoryZH.E, CLOUD_CALLOUTS[i])
 	if previous < 5.0 and _t_game >= 5.0:
-		_say("", "衣袖還濕著。天一黑，連手背都覺得涼。")
+		_say("", "v2.station.callout.cold")
 	if previous < 12.0 and _t_game >= 12.0:
-		_say(StoryZH.C, "……鳥不叫了。")
+		_say(StoryZH.C, "v2.station.callout.birds")
 	if previous < 82.0 and _t_game >= 82.0:
 		_gear_slip(0.32)
 	if previous < 192.0 and _t_game >= 192.0:
 		_gear_slip(-0.38)
 	if previous < 272.0 and _t_game >= 272.0:
-		_say(StoryZH.E, "剩三十秒。別看我，看雲。")
+		_say(StoryZH.E, "v2.station.callout.thirty_seconds")
 	if _t_game >= 290.0:
 		var seconds_to_contact := (EclipseSim.TOTALITY_S - _t_game) / speed
 		var bead_light := smoothstep(290.0, 298.0, _t_game)
@@ -343,7 +347,7 @@ func _advance_totality(delta: float) -> void:
 		var lead_in := 0.85 if Settings.reduced_motion else 0.45
 		_set_diamond(_diamond_at_contact() * (1.0 - smoothstep(0.0, lead_in, seconds_to_contact)))
 		if previous < 292.0 and _t_game >= 292.0:
-			_say(StoryZH.C, "再十秒，陽光要回來了！快闔上快門！")
+			_say(StoryZH.C, "v2.station.callout.ten_seconds")
 		if previous < 298.5 and _t_game >= 298.5:
 			_audio.play_sfx("diamond_ring")
 	if _t_game >= EclipseSim.TOTALITY_S:
@@ -354,7 +358,7 @@ func _gear_slip(adjustment: float) -> void:
 	_sim.apply_live_drift_disturbance(adjustment)
 	_slip_left = 2.4
 	_audio.play_sfx("gear_slip")
-	_say(StoryZH.C, "齒輪打滑了！把星點拉回中央！" if adjustment > 0.0 else "星點又偏了，慢慢調回來。")
+	_say(StoryZH.C, "v2.station.callout.gear_slip" if adjustment > 0.0 else "v2.station.callout.drift")
 
 
 func _sample_exposure(step: float) -> void:
@@ -367,14 +371,14 @@ func _toggle_shutter() -> void:
 		return
 	if _sim.is_exposing():
 		_close_shutter(false)
-		_say(StoryZH.E, "快門已闔！準備換片。")
+		_say(StoryZH.E, "v2.station.callout.shutter_closed")
 	else:
 		_sim.open_shutter(_t_game)
 		_opened_at = _t_game
 		_sampled_until = _t_game
 		_exposure = 0.0
 		_audio.play_sfx("shutter_open")
-		_say(StoryZH.C, "快門開了，別讓星點跑掉！")
+		_say(StoryZH.C, "v2.station.callout.shutter_open")
 	_refresh_console()
 
 
@@ -391,7 +395,7 @@ func _change_holder() -> void:
 		return
 	_change_left = EclipseSim.PLATE_CHANGE_S
 	_audio.play_sfx("plate_slide")
-	_say(StoryZH.E, "換片！四秒，等我推到底。")
+	_say(StoryZH.E, "v2.station.callout.exchange")
 	_refresh_console()
 
 
@@ -423,16 +427,17 @@ func _set_diamond(amount: float) -> void:
 	_sky_material.set_shader_parameter("diamond", amount)
 
 
-func _say(speaker: String, line: String) -> void:
+func _say(speaker: String, line_id: String) -> void:
 	if _phase == Phase.TOTALITY:
-		var shown: int = _totality_callout_counts.get(line, 0)
-		if line == _callout_line.text or shown == 2:
+		var shown: int = _totality_callout_counts.get(line_id, 0)
+		if line_id == _last_callout_id or shown == 2:
 			return
-		_totality_callout_counts[line] = shown + 1
+		_totality_callout_counts[line_id] = shown + 1
 	if _callout_tween:
 		_callout_tween.kill()
 	_callout_speaker.text = L.t(speaker)
-	_callout_line.text = line
+	_last_callout_id = line_id
+	_callout_line.text = L.t(line_id)
 	_callout.modulate.a = 0.0
 	_callout_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_callout_tween.tween_property(_callout, "modulate:a", 1.0, 0.18)
@@ -446,28 +451,28 @@ func _refresh_console() -> void:
 	var changing := _change_left > 0.0
 	var centered := absf(_sim.drive_error) <= EclipseSim.DRIVE_DEADBAND
 	var left := ceili(EclipseSim.TOTALITY_S - _t_game)
-	_clock.text = "調整定天鏡" if _phase == Phase.WARMUP else "全食剩餘 %02d:%02d" % [left / 60, left % 60]
-	_holder_label.text = "第 %d 張／備有 %d 張" % [_holder + 1, MAX_HOLDERS]
-	_shutter_status.text = "曝光中 %.1fs" % _exposure if open else ("換片中" if changing else "待機")
+	_clock.text = L.t("v2.station.clock.warmup") if _phase == Phase.WARMUP else L.t("v2.station.clock.remaining") % [left / 60, left % 60]
+	_holder_label.text = L.t("v2.station.plates.count") % [_holder + 1, MAX_HOLDERS]
+	_shutter_status.text = L.t("v2.station.status.exposing") % _exposure if open else (L.t("v2.station.status.changing") if changing else L.t("v2.station.status.standby"))
 	_shutter_status.add_theme_color_override("font_color", OXIDE if open else P.INK_SOFT)
 	_slower.disabled = not (active or _phase == Phase.WARMUP)
 	_faster.disabled = _slower.disabled
-	_drive_note.text = "把星點調回中央" if _slip_left > 0.0 and not centered else "A / D・方向鍵　Shift 微調"
+	_drive_note.text = L.t("v2.station.drive.recenter") if _slip_left > 0.0 and not centered else L.t("v2.station.drive.keys")
 	_drive_note.add_theme_color_override("font_color", OXIDE if _slip_left > 0.0 and not centered else P.INK)
 	_lever.disabled = not active or _holder_spent or changing
-	_lever.text = "關快門 [空白鍵]" if open else "開快門 [空白鍵]"
+	_lever.text = L.t("v2.station.shutter.close" if open else "v2.station.shutter.open") % L.t("v2.station.key.space")
 	if open:
-		var risk := "短曝光" if _exposure < 6.0 else ("長曝光風險高" if _exposure >= 8.0 else "曝光拉長")
-		_exposure_note.text = "%.1f s · %s" % [_exposure, risk]
+		var risk := L.t("v2.station.exposure.short") if _exposure < 6.0 else (L.t("v2.station.exposure.risk") if _exposure >= 8.0 else L.t("v2.station.exposure.longer"))
+		_exposure_note.text = L.t("v2.station.exposure.readout") % [_exposure, risk]
 	elif changing:
-		_exposure_note.text = "換片中"
+		_exposure_note.text = L.t("v2.station.status.changing")
 	elif _holder_spent:
-		_exposure_note.text = "底片用完了" if _holder == MAX_HOLDERS - 1 else "%.1f s · 請換片" % _exposure
+		_exposure_note.text = L.t("v2.station.plates.empty") if _holder == MAX_HOLDERS - 1 else L.t("v2.station.plates.exchange_needed") % _exposure
 	else:
-		_exposure_note.text = "快門已關"
+		_exposure_note.text = L.t("v2.station.shutter.closed")
 	_exposure_note.add_theme_color_override("font_color", OXIDE if open and _exposure >= 8.0 else P.INK)
 	_exchange.disabled = not active or not _holder_spent or changing or _holder == MAX_HOLDERS - 1
-	_exchange.text = "換片中 · %.1f s" % _change_left if changing else "換片 [R]"
+	_exchange.text = L.t("v2.station.plates.exchange_timer") % _change_left if changing else L.t("v2.station.plates.exchange")
 	_exchange_progress.value = EclipseSim.PLATE_CHANGE_S - _change_left if changing else 0.0
 	_gauge.queue_redraw()
 	_stopwatch.queue_redraw()
