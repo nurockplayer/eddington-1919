@@ -1,8 +1,11 @@
 # v2 release asset rights (REL-05)
 
-**Fail.** Of 57 shipped asset paths, 22 are covered and 35 have a missing
-record (31 visual assets, three locale catalogs and one engine data file).
-No licence conflict is confirmed. See the [remaining rights and notices](#remaining-rights-and-notices).
+**Fail.** All 57 shipped asset paths have a source and survey entry. Of the
+35 previously missing records, 34 remain open (31 visual assets and three
+locale catalogs). The ICU notice record is now complete. Four music paths
+already had source and sample-licence records and now also need an AI output
+terms check. In total, 19 paths are covered and 38 need a rights decision.
+No licence conflict is confirmed. See the [open rights questions](#remaining-rights-and-notices).
 
 ## Export scope
 
@@ -32,58 +35,66 @@ the planned distribution. “Original” follows the project's provenance
 convention for in-house material distributed by the project. A commit credit
 for imported art identifies who checked in the file.
 
+The Steam AI column marks pre-generated content, including derivatives that
+retain generated material, and records when the source evidence shows no
+generative AI. It also distinguishes bundled illustrations from the stage
+copies players see. See the [Steamworks Content Survey guidance](https://partner.steamgames.com/doc/gettingstarted/contentsurvey).
+
 ## Visuals
 
 ImageGen below means OpenAI's built-in image generation in Codex. The voyage,
 title and vignette mappings use exact Git blob matches against the recorded
 candidate JPEGs. The Cambridge exterior and Sobral square match the **v3**
 candidate JPEGs, although the art log picked v2 for those earlier batches.
+ImageGen and Antigravity rows use the [recorded accounts](#image-generation-accounts).
 “A” refers to the [foundation art trace](#foundation-art-trace). “B” refers
-to the [generated image rights](#decision) for both tools and their inputs.
+to the [open image rights questions](#remaining-rights-and-notices).
 
-| Shipped path | Source and prompt or creation record | Author / production credit | Licence or release rights | Status |
-| --- | --- | --- | --- | --- |
-| `assets/art/plates/burlington_house.jpg` | ImageGen, Burlington House v2, journey batch 2026-11-28 JST | Eddington 1919 art project | B | Missing record |
-| `assets/art/plates/cambridge_exterior.jpg` | ImageGen, Cambridge Observatory v3, journey batch b3 | Eddington 1919 art project | B | Missing record |
-| `assets/art/plates/cambridge_tribunal.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/plates/cambridge_tribunal.jpg.md) | Eddington 1919 art project | B | Missing record |
-| `assets/art/plates/cargo_steamer.jpg` | ImageGen, vignette `05-cargo-steamer`, candidate 2 | Eddington 1919 art project | B | Missing record |
-| `assets/art/plates/sobral_square.jpg` | ImageGen, Sobral square v3, journey batch b5 | Eddington 1919 art project | B | Missing record |
-| `assets/art/plates/sundy_arrival.jpg` | ImageGen, Sundy arrival v3, journey batch b4 | Eddington 1919 art project | B | Missing record |
-| `assets/art/plates/title_totality.jpg` | ImageGen, vignette `06-totality-ending`, candidate 1, source of title layers | Eddington 1919 art project | B | Missing record |
-| `assets/art/portraits/ashby_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record |
-| `assets/art/portraits/cottingham_engraving.jpg` | ImageGen, [A-engraving prompt and generated A-print input](https://github.com/nurockplayer/eddington-1919/blob/303ebdabf9e7a5f45eec753e344d81e442ac157d/assets/portraits/cottingham_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Missing record |
-| `assets/art/portraits/eddington_engraving.jpg` | ImageGen, [engraving v1 prompt and generated neutral input](https://github.com/nurockplayer/eddington-1919/blob/407581ec637be1235110c68702c76b17eeccb5c0/assets/portraits/eddington_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Missing record |
-| `assets/art/portraits/kit_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record |
-| `assets/art/stages/cambridge_study_night.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record |
-| `assets/art/stages/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1. Same bytes as the bundled vignette | Eddington 1919 art project | B | Missing record |
-| `assets/art/stages/darkroom_tray.jpg` | ImageGen from the bench crop, with [prompt and conversion record](../assets/art/stages/darkroom_tray.md) in #715 | Eddington 1919 art project | B, including bench input | Missing record |
-| `assets/art/stages/london_press_desk.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record |
-| `assets/art/stages/principe_camp.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record |
-| `assets/art/stages/voyage_chart_table.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/stages/voyage_chart_table.jpg.md) | Eddington 1919 art project | B | Missing record |
-| `assets/art/vignettes/coelostat.jpg` | ImageGen, vignette `01-coelostat`, candidate 2 | Eddington 1919 art project | B | Missing record |
-| `assets/art/vignettes/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1 | Eddington 1919 art project | B | Missing record |
-| `assets/art/vignettes/micrometer.jpg` | ImageGen, vignette `04-measuring-micrometer`, candidate 2 | Eddington 1919 art project | B | Missing record |
-| `assets/art/vignettes/plate_box_loupe.jpg` | ImageGen, vignette `03-plate-box-holder-loupe`, candidate 2 | Eddington 1919 art project | B | Missing record |
-| `assets/art/depth/cambridge-back.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/cambridge-back-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/cambridge-front-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/cambridge-front.png` | Hand-traced study layer with ImageGen Kit figure from the study and Kit portrait, [#727 prompt and compositing](../assets/art/depth/PROVENANCE.md#kit-in-cambridge-frontpng) | Eddington 1919 art project | Original edits, B for figure and inputs | Missing record |
-| `assets/art/depth/cambridge-glass.png` | Traced rain mask from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/title-back.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/title-back-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/title-front.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/title-front-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/title-corona.png` | Procedural alpha mask traced from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record |
-| `assets/art/depth/title-haze.png` | Original procedural mask, Pillow and NumPy | Eddington 1919 art project | Original | Covered |
-| `icon.svg` | [Hand-drawn SVG, A9](PROVENANCE.md#app-icon-a9) | Eddington 1919 project | Original | Covered |
-| `assets/icon/icon_1024.png` | Godot rasterization of `icon.svg`, also used for the macOS icon | Eddington 1919 project | Original | Covered |
-| `assets/icon/icon.ico` | [Pillow conversion](../assets/icon/README) of `icon_1024.png`, also used for the Windows icon | Eddington 1919 project | Original | Covered |
+| Shipped path | Source and prompt or creation record | Author / production credit | Licence or release rights | Status | Steam AI |
+| --- | --- | --- | --- | --- | --- |
+| `assets/art/plates/burlington_house.jpg` | ImageGen, Burlington House v2, journey batch 2026-11-28 JST | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/plates/cambridge_exterior.jpg` | ImageGen, Cambridge Observatory v3, journey batch b3 | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/plates/cambridge_tribunal.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/plates/cambridge_tribunal.jpg.md) | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/plates/cargo_steamer.jpg` | ImageGen, vignette `05-cargo-steamer`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/plates/sobral_square.jpg` | ImageGen, Sobral square v3, journey batch b5 | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/plates/sundy_arrival.jpg` | ImageGen, Sundy arrival v3, journey batch b4 | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/plates/title_totality.jpg` | ImageGen, vignette `06-totality-ending`, candidate 1, source of title layers | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/portraits/ashby_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
+| `assets/art/portraits/cottingham_engraving.jpg` | ImageGen, [A-engraving prompt and generated A-print input](https://github.com/nurockplayer/eddington-1919/blob/303ebdabf9e7a5f45eec753e344d81e442ac157d/assets/portraits/cottingham_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/portraits/eddington_engraving.jpg` | ImageGen, [engraving v1 prompt and generated neutral input](https://github.com/nurockplayer/eddington-1919/blob/407581ec637be1235110c68702c76b17eeccb5c0/assets/portraits/eddington_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/portraits/kit_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
+| `assets/art/stages/cambridge_study_night.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
+| `assets/art/stages/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1. Same bytes as the bundled vignette | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/stages/darkroom_tray.jpg` | ImageGen from the bench crop, with [prompt and conversion record](../assets/art/stages/darkroom_tray.md) in #715 | Eddington 1919 art project | B, including bench input | Missing record | Pre-generated |
+| `assets/art/stages/london_press_desk.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
+| `assets/art/stages/principe_camp.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
+| `assets/art/stages/voyage_chart_table.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/stages/voyage_chart_table.jpg.md) | Eddington 1919 art project | B | Missing record | Pre-generated |
+| `assets/art/vignettes/coelostat.jpg` | ImageGen, vignette `01-coelostat`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled) |
+| `assets/art/vignettes/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled; bench appears via stage copy) |
+| `assets/art/vignettes/micrometer.jpg` | ImageGen, vignette `04-measuring-micrometer`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled) |
+| `assets/art/vignettes/plate_box_loupe.jpg` | ImageGen, vignette `03-plate-box-holder-loupe`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled) |
+| `assets/art/depth/cambridge-back.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/cambridge-back-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/cambridge-front-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/cambridge-front.png` | Hand-traced study layer with ImageGen Kit figure from the study and Kit portrait, [#727 prompt and compositing](../assets/art/depth/PROVENANCE.md#kit-in-cambridge-frontpng) | Eddington 1919 art project | Original edits, B for figure and inputs | Missing record | Pre-generated |
+| `assets/art/depth/cambridge-glass.png` | Traced rain mask from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/title-back.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/title-back-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/title-front.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/title-front-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/title-corona.png` | Procedural alpha mask traced from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/depth/title-haze.png` | Original procedural mask, Pillow and NumPy | Eddington 1919 art project | Original | Covered | No |
+| `icon.svg` | [Hand-drawn SVG, A9](PROVENANCE.md#app-icon-a9) | Eddington 1919 project | Original | Covered | No |
+| `assets/icon/icon_1024.png` | Godot rasterization of `icon.svg` in [#117](https://github.com/nurockplayer/eddington-1919/pull/117), also used for the macOS icon | Eddington 1919 project | Original | Covered | No |
+| `assets/icon/icon.ico` | [Pillow conversion](../assets/icon/README) of `icon_1024.png`, also used for the Windows icon | Eddington 1919 project | Original | Covered | No |
 
-The [depth plate record](../assets/art/depth/PROVENANCE.md) describes the
-Pillow/OpenCV compositing and lists each input. The [journey](design/SLICE_PRINCIPE.md#journey-plates--first-generated-batch-the-hand-holds-2026-11-28-1750-jst)
+The [depth plate record](../assets/art/depth/PROVENANCE.md) and
+[#721](https://github.com/nurockplayer/eddington-1919/pull/721) document
+the Pillow/OpenCV compositing and each input. The [journey](design/SLICE_PRINCIPE.md#journey-plates--first-generated-batch-the-hand-holds-2026-11-28-1750-jst)
 and [vignette](design/SLICE_PRINCIPE.md#object-vignettes-ending-plate-ornaments--generated-batch-two-2026-11-28-1753-jst)
 logs link the prompt records in the director cache. Batch and candidate
-identifiers above refer to `plates/journey/{2026-11-28,2026-11-28-b3,2026-11-29-b4,2026-11-29-b5}/manifest.json`
+identifiers above refer to manifests under the director cache at
+`/Volumes/KIOXIA/eddington-1919-cache/director/`. The paths are `plates/journey/{2026-11-28,2026-11-28-b3,2026-11-29-b4,2026-11-29-b5}/manifest.json`
 and `plates/vignettes/2026-11-28/manifest.json`.
 
 The title uses the split plates and masks. The Cambridge lightbox samples the
@@ -149,12 +160,24 @@ The earlier Ashby likeness is the generated p02 pick
 The Kit likeness is the Sundy memory's toned print checked in by
 [`42371914` / #606](https://github.com/nurockplayer/eddington-1919/pull/606)
 and accepted in the [journey art log](design/SLICE_PRINCIPE.md) entry for
-#606. The PR describes the print treatment. Its raw input and tool are
-unrecorded there.
+#606. Its raw input, tool and account are unknown — searched
+`git log --follow` for `assets/portraits/kit_neutral.jpg`, the #606 body,
+the portrait references, the journey art log and the director portrait manifests.
+The Cottingham manifest identifies it as a reference for later work.
 The other inputs are the Codex-generated portraits and plates recorded above.
-The same Antigravity walkthrough (`walkthrough.md:36`) records the
-Traditional Chinese screenplay rewrite in
+### Player-facing narrative in scripts
+
+The Antigravity walkthrough (`walkthrough.md:36`) records the Traditional
+Chinese screenplay rewrite in
 [`story_script_zh.gd` at `f4a6e6aa`](https://github.com/nurockplayer/eddington-1919/blob/f4a6e6aaa61b5010555427f7af707fe6f7ddfc81/scripts/v2/story_script_zh.gd).
+[#741](https://github.com/nurockplayer/eddington-1919/pull/741) and its merge
+commit [`c0004fab`](https://github.com/nurockplayer/eddington-1919/commit/c0004fab)
+record Claude Code with Claude Fable 5.2 on the next rewrite, including the
+title subtitle, Cambridge dialogue, darkroom and measurement text, and
+telegram dialogue. The Fable account and plan are unknown — searched the PR
+body, session reference and commit credits. These scripts are outside the
+57-path asset count. Their player-facing text is pre-generated AI content
+for the survey.
 
 ## Fonts
 
@@ -164,17 +187,17 @@ URL and SHA-256 for every row. The shipped notices are
 [`LXGWWenKaiTC-OFL.txt`](../assets/fonts/LXGWWenKaiTC-OFL.txt), and
 [`NotoSerifTC-Variable-OFL.txt`](../assets/fonts/NotoSerifTC-Variable-OFL.txt).
 
-| Shipped path | Source | Author | Licence | Status |
-| --- | --- | --- | --- | --- |
-| `assets/fonts/LXGWWenKaiTC-Bold.ttf` | Google Fonts, LXGW WenKai TC Bold | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered |
-| `assets/fonts/LXGWWenKaiTC-Regular.ttf` | Google Fonts, LXGW WenKai TC Regular | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered |
-| `assets/fonts/NotoSansJP-Regular.otf` | Noto CJK Sans 2.004, JP OTF | Adobe and Google | SIL OFL 1.1 | Covered |
-| `assets/fonts/NotoSansKR-Regular.otf` | Noto CJK Sans 2.004, KR OTF | Adobe and Google | SIL OFL 1.1 | Covered |
-| `assets/fonts/NotoSansTC-Regular.otf` | Noto CJK Sans 2.004, TC OTF | Adobe and Google | SIL OFL 1.1 | Covered |
-| `assets/fonts/NotoSerifJP-Game.otf` | Noto CJK Serif 2.003, JP OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered |
-| `assets/fonts/NotoSerifKR-Game.otf` | Noto CJK Serif 2.003, KR OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered |
-| `assets/fonts/NotoSerifTC-Game.otf` | Noto CJK Serif 2.003, TC OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered |
-| `assets/fonts/NotoSerifTC-Variable.ttf` | Google Fonts, Noto Serif TC variable | Adobe and Google | SIL OFL 1.1 | Covered |
+| Shipped path | Source | Author | Licence | Status | Steam AI |
+| --- | --- | --- | --- | --- | --- |
+| `assets/fonts/LXGWWenKaiTC-Bold.ttf` | Google Fonts, LXGW WenKai TC Bold | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/LXGWWenKaiTC-Regular.ttf` | Google Fonts, LXGW WenKai TC Regular | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSansJP-Regular.otf` | Noto CJK Sans 2.004, JP OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSansKR-Regular.otf` | Noto CJK Sans 2.004, KR OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSansTC-Regular.otf` | Noto CJK Sans 2.004, TC OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSerifJP-Game.otf` | Noto CJK Serif 2.003, JP OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSerifKR-Game.otf` | Noto CJK Serif 2.003, KR OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSerifTC-Game.otf` | Noto CJK Serif 2.003, TC OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSerifTC-Variable.ttf` | Google Fonts, Noto Serif TC variable | Adobe and Google | SIL OFL 1.1 | Covered | No |
 
 ## Audio
 
@@ -182,28 +205,49 @@ The [audio source records](audio/SOURCES.md) give the source URLs, sample
 commits, render steps, SHA-256 hashes, and 13 original synthesis entry
 points. The recorded public-domain basis for the 1915 recording covers the US,
 UK and EU. The VSCO 2 CE and VCSL recordings are credited in the shipped
-[third-party notices](../THIRD_PARTY_NOTICES.md).
+[third-party notices](../THIRD_PARTY_NOTICES.md). The file and synthesis
+records are checked by [`tools/audio_provenance.py`](../tools/audio_provenance.py).
 
-| Shipped path | Source | Author | Licence | Status |
-| --- | --- | --- | --- | --- |
-| `assets/audio/gramophone_home_fires_1915.ogg` | Library of Congress National Jukebox, Victor 17881, excerpt | Frederick J. Wheeler, Walter B. Rogers, Ivor Novello and Lena Guilbert Ford | Public domain | Covered |
-| `assets/music/cambridge_rain.ogg` | `compose_cambridge.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Covered |
-| `assets/music/coda_resolution.ogg` | `compose_cues.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Covered |
-| `assets/music/departure_motif.ogg` | `compose_cues.py`, VSCO 2 CE and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Covered |
-| `assets/music/departure_promise.ogg` | `compose_cues.py`, VSCO 2 CE and VCSL | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Covered |
-| `assets/sfx/bed_birds.ogg` | Freesound 868965, excerpt | felix.blume | CC0 1.0 | Covered |
-| `assets/sfx/bed_insects.ogg` | Freesound 669221, excerpt | felix.blume | CC0 1.0 | Covered |
-| `assets/sfx/bed_surf.ogg` | BigSoundBank S1448, excerpt | Joseph Sardin | CC0 1.0 | Covered |
+The composition commits credit AI on the note data players hear.
+[`6b14592f` / #76](https://github.com/nurockplayer/eddington-1919/commit/6b14592f)
+credits Claude Opus 5.5 via Claude Code on the MIDI composition for
+`cambridge_rain`, `departure_motif` and `coda_resolution`.
+[`209a821a` / #93](https://github.com/nurockplayer/eddington-1919/commit/209a821a)
+credits Codex on the `departure_promise` composition change.
+The cue accounts and plans, and the Codex model for `departure_promise`, are
+unknown — searched the score scripts, `git log --follow` for both composition
+scripts, the composition commit credits and the [#76](https://github.com/nurockplayer/eddington-1919/pull/76)
+and [#93](https://github.com/nurockplayer/eddington-1919/pull/93) bodies.
+All four cues are used by the [v2 audio director](../scripts/v2/audio_director.gd).
+
+| Shipped path | Source | Author | Licence | Status | Steam AI |
+| --- | --- | --- | --- | --- | --- |
+| `assets/audio/gramophone_home_fires_1915.ogg` | Library of Congress National Jukebox, Victor 17881, excerpt | Frederick J. Wheeler, Walter B. Rogers, Ivor Novello and Lena Guilbert Ford | Public domain | Covered | No |
+| `assets/music/cambridge_rain.ogg` | `compose_cambridge.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
+| `assets/music/coda_resolution.ogg` | `compose_cues.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
+| `assets/music/departure_motif.ogg` | `compose_cues.py`, VSCO 2 CE and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
+| `assets/music/departure_promise.ogg` | `compose_cues.py`, VSCO 2 CE and VCSL | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
+| `assets/sfx/bed_birds.ogg` | Freesound 868965, excerpt | felix.blume | CC0 1.0 | Covered | No |
+| `assets/sfx/bed_insects.ogg` | Freesound 669221, excerpt | felix.blume | CC0 1.0 | Covered | No |
+| `assets/sfx/bed_surf.ogg` | BigSoundBank S1448, excerpt | Joseph Sardin | CC0 1.0 | Covered | No |
 
 ## Locale and engine data
 
-| Shipped path | Source | Author / production credit | Licence or release rights | Status |
-| --- | --- | --- | --- | --- |
-| `locale/en.po` | [#269 English draft](https://github.com/nurockplayer/eddington-1919/pull/269), Codex `gpt-6.1-sol` pilot and DeepSeek Flash full draft via Claude Code | Eddington 1919 localization team with AI assistance | C | Missing record |
-| `locale/ja.po` | [#276 Japanese draft](https://github.com/nurockplayer/eddington-1919/pull/276), DeepSeek Flash via Claude Code, then [#279 revisions](https://github.com/nurockplayer/eddington-1919/pull/279) and lead review | Eddington 1919 localization team with AI assistance | C | Missing record |
-| `locale/ko.po` | [#277 Korean draft](https://github.com/nurockplayer/eddington-1919/pull/277), DeepSeek Flash via Claude Code, then [#281 revisions](https://github.com/nurockplayer/eddington-1919/pull/281) and lead review | Eddington 1919 localization team with AI assistance | C | Missing record |
-| `locale/zh_TW.po` | Project translations from [#585](https://github.com/nurockplayer/eddington-1919/pull/585) and later project edits | Eddington 1919 project | Original | Covered |
-| `icudt_godot.dat` | Godot's packaged ICU data, [Godot 4.7.2 third-party record](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) | Unicode, Inc. | Unicode licence. Delivery evidence open (D) | Missing record |
+| Shipped path | Source | Author / production credit | Licence or release rights | Status | Steam AI |
+| --- | --- | --- | --- | --- | --- |
+| `locale/en.po` | [#269 English draft](https://github.com/nurockplayer/eddington-1919/pull/269), Codex `gpt-6.1-sol` pilot and DeepSeek Flash full draft via Claude Code | Eddington 1919 localization team with AI assistance | C | Missing record | Pre-generated |
+| `locale/ja.po` | [#276 Japanese draft](https://github.com/nurockplayer/eddington-1919/pull/276), DeepSeek Flash via Claude Code, then [#279 revisions](https://github.com/nurockplayer/eddington-1919/pull/279) and lead review | Eddington 1919 localization team with AI assistance | C | Missing record | Pre-generated |
+| `locale/ko.po` | [#277 Korean draft](https://github.com/nurockplayer/eddington-1919/pull/277), DeepSeek Flash via Claude Code, then [#281 revisions](https://github.com/nurockplayer/eddington-1919/pull/281) and lead review | Eddington 1919 localization team with AI assistance | C | Missing record | Pre-generated |
+| `locale/zh_TW.po` | Project translations from [#585](https://github.com/nurockplayer/eddington-1919/pull/585) and later project edits | Eddington 1919 project | Original | Covered | No |
+| `icudt_godot.dat` | Godot's packaged ICU data, [Godot 4.7.2 third-party record](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) | Unicode, Inc. | [Unicode licence and ICU notice](../tools/godot-notices/COPYRIGHT.txt#L360). Package evidence below | Covered | No |
+
+[#731](https://github.com/nurockplayer/eddington-1919/pull/731) added the
+Godot [MIT licence](../tools/godot-notices/LICENSE.txt) and
+[third-party copyright file](../tools/godot-notices/COPYRIGHT.txt) containing
+the ICU notice and Unicode terms, alongside the project notices. The
+[package-smoke receipt](https://github.com/nurockplayer/eddington-1919/actions/runs/46344299390)
+checks them beside the Windows and Linux executables and in
+`.app/Contents/Resources/` on macOS.
 
 ### C · Localization trace and strings shown in v2
 
@@ -216,7 +260,10 @@ launch `ds-exec` through the Claude Code client. Each corresponding
 `~/.claude/projects/` session has `message.model = deepseek-flash`.
 The “Generated with Claude Code” footer in the three drafting PRs
 identifies the client. The Japanese and Korean oracle revision commits
-credit Claude Opus 5.5.
+credit Claude Opus 5.5. The Codex, DeepSeek and Claude revision accounts
+and plans are unknown — searched the director briefs, job commands, model
+metadata, drafting PRs and revision commit credits. The ImageGen account
+confirmation does not identify the accounts used for these translation jobs.
 
 | Catalog | Job receipt (append `/cmd`) | Claude Code transcript ID |
 | --- | --- | --- |
@@ -227,7 +274,7 @@ credit Claude Opus 5.5.
 [V2 disables automatic UI translation](../scripts/story.gd#L53-L55).
 With en, ja or ko selected, the v2 runtime has four visible lookups in
 these catalogs. [The window title](../scripts/l10n.gd#L71-L77) is set at
-startup. [Act 3](../scripts/v2/act3_darkroom.gd#L633-L637) displays the
+startup. [Act 3](../scripts/v2/act3_darkroom.gd#L644-L648) displays the
 three [evidence reason templates](../scripts/judgment.gd#L110-L120) when
 the combined measurement includes at least one plate. Numbers are filled
 in at runtime. Act 3 uses the grade's `fit` and `clean` values to choose
@@ -245,28 +292,24 @@ The large-error reason traces to #269, #276 and #277. The twice-error
 reason traces to [#371](https://github.com/nurockplayer/eddington-1919/pull/371)
 for en and ja, and #277 for ko. The trailing reason entered all three in
 [#356](https://github.com/nurockplayer/eddington-1919/pull/356). The two
-later PRs supply the shipped edits, with no model identified for those edits.
+later PRs supply the shipped edits. Tool and model for those edits are
+unknown — searched the #356 and #371 bodies and catalog commit credits.
 
 ## Remaining rights and notices
 
-- **B · Images.** Record the output terms that applied when the images were
-  made and the publisher's rights to the outputs and inputs. The cx-exec
-  `run.json` receipts for `vis-gen-vignettes-20261128-174204`,
-  `vis-gen-cambridge-redraw-20261128-221534`, and
-  `v2-7b-kit-20261130-090711` show Codex worker runs, paired with the
-  OpenAI ImageGen prompt and asset records. The Antigravity receipts in A
-  show a separate image tool. Owner confirmed the accounts and plans in the
-  [image-generation account record](#image-generation-accounts); output terms
-  and rights to the outputs and inputs still need to be recorded.
-  [OpenAI individual terms](https://openai.com/policies/terms-of-use/),
-  [OpenAI Services Agreement](https://openai.com/policies/services-agreement/).
-- **C · Catalogs.** Record the applicable output terms for the translation
-  jobs and the publisher's distribution basis. The tool, model and visible
-  strings are recorded above.
-- **D · Engine notices.** In release packaging, place Godot 4.7.2's MIT
-  `LICENSE.txt` and its bundled `COPYRIGHT.txt` (which includes ICU)
-  beside the Windows and Linux executables and under
-  `.app/Contents/Resources/` on macOS. Update the Godot entry in
-  [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) to point to those
-  files in place of the credits-screen reference. [Godot licensing guide](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html)
+**Open rights questions**
 
+- **B · Images.** Which output terms were in force for the confirmed
+  [OpenAI ImageGen and Antigravity accounts](#image-generation-accounts),
+  and what rights does the publisher have to the outputs and their inputs,
+  including Kit’s earlier likeness? Terms applicable to these runs are
+  unknown — checked the account confirmation in [#733](https://github.com/nurockplayer/eddington-1919/pull/733),
+  the ImageGen provenance and batch manifests, the three cx-exec image-run
+  receipts, and the Antigravity tool receipts above.
+- **C · Localization and narrative.** Which output terms apply to the Codex,
+  DeepSeek, Claude and Antigravity text work, and what distribution rights
+  follow? Applicable terms are unknown — checked the localization briefs,
+  job/model records and PRs above, the Antigravity walkthrough and #741.
+- **Music.** Which output terms apply to the AI-assisted score data used
+  in the four cues? Applicable terms are unknown — checked the linked
+  composition commits, PR bodies, and the audio provenance record.
