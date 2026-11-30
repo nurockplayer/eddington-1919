@@ -414,3 +414,82 @@ English: *Through the cloud I wrote only what I could see. It changed a line wri
 | 故事裡的帳本把這三個數字寫成「不彎」「彎一半」「彎足」。 | The ledger in the story writes these three numbers as "no bend", "half" and "full". | 物語の台帳では、この三つの数字を「曲がらない」「半分」「いっぱい」と書く。 | 이야기 속 장부에서는 이 세 숫자를 '안 휨', '절반', '온전히'라고 적는다. |
 
 不在這一輪範圍、但同一批用語清理時要一起看的：`scripts/judgment.gd` 的發報依據選項仍寫「Sobral」和「誤差大」，它們走 `locale/*.po`，改字要四個目錄同步。
+
+---
+
+2026-12-01 03:00 JST · 對應第二輪改寫（排序表 #3、#5、#6、#7）。格式與上面相同。帳本裡 Ashby 補的字、Kit 念的那一頁都是創作；愛丁頓「沒看到日食、只抬了兩次頭」依據他自己的回憶改寫，各語言都不排成引文。
+
+### A.9 航程三張卡（`interlude_cards`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 1918 年 7 月・劍橋／Kit 留在你桌上的字條 | July 1918, Cambridge / A note Kit left on your desk | 1918年7月・ケンブリッジ／キットがあなたの机に残した書き置き | 1918년 7월・케임브리지 / 키트가 당신 책상에 두고 간 쪽지 |
+| 愛丁頓台長因為信仰不肯拿槍。審裁庭問他憑什麼留下來。戴森寫了信，說明年的日食需要他。今天准了：一年，條件是他繼續做手上的天文工作。／所以你們要帶回來的，不只是幾張照片。 | The Director will not carry a rifle, for his faith. The tribunal asked why he should stay. Dyson wrote that next year's eclipse needs him. Today they said yes: one year, so long as he keeps to his astronomy. / So what you bring back is more than a few photographs. | 台長は信仰のために銃を取らない。審査会は、なぜ残してよいのかと問うた。ダイソンが手紙を書いた。来年の日食には彼が要る、と。今日、認められた。一年、いまの天文の仕事を続けることが条件。／だから、あなたたちが持ち帰るのは、写真数枚だけじゃない。 | 대장님은 신앙 때문에 총을 들지 않으셔. 심사위원회가 무슨 근거로 남느냐고 물었어. 다이슨이 편지를 썼어. 내년 일식에 그분이 필요하다고. 오늘 허락이 났어. 일 년, 지금 하는 천문 일을 계속한다는 조건으로. / 그러니까 너희가 가지고 돌아올 건 사진 몇 장만이 아니야. |
+| 1919 年 3 月 8 日・利物浦／你的工作簿 | 8 March 1919, Liverpool / Your workbook | 1919年3月8日・リヴァプール／あなたの作業帳 | 1919년 3월 8일・리버풀 / 당신의 작업 공책 |
+| 停戰四個月。糖還是配給。兩隊人上同一條船，到馬德拉再分開：克羅姆林和戴維森去巴西，我們去普林西比。同一個問題，兩片天。我們頭上要是只有雲，還有他們。／Ashby 先生沒有來送行。放大鏡在我口袋裡。 | Four months since the Armistice. Sugar is still rationed. Two parties board one ship and part at Madeira: Crommelin and Davidson for Brazil, we for Príncipe. One question, two skies. If ours is only cloud, there is still theirs. / Mr Ashby did not come to see us off. The magnifying glass is in my pocket. | 休戦から四か月。砂糖はまだ配給。二つの隊が同じ船に乗り、マデイラで分かれる。クロンメリンとデイヴィッドソンはブラジルへ、私たちはプリンシペへ。問いはひとつ、空はふたつ。こちらの空が雲ばかりでも、向こうがある。／アシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。 | 휴전한 지 넉 달. 설탕은 아직 배급이다. 두 팀이 같은 배에 올라 마데이라에서 갈라진다. 크로믈린과 데이비드슨은 브라질로, 우리는 프린시페로. 물음은 하나, 하늘은 둘. 우리 머리 위가 구름뿐이어도 그들이 있다. / 애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다. |
+| 1919 年 5 月 29 日清晨・Roça Sundy／只寫了日期的那一頁 | Early morning, 29 May 1919, Roça Sundy / The page with only a date | 1919年5月29日早朝・ロッサ・スンディ／日付だけの一頁 | 1919년 5월 29일 이른 아침・호사 순디 / 날짜만 적힌 그 한 쪽 |
+| 雨從半夜下到現在。紅土黏住鞋。離全食兩小時。／Kit 寫了日期的那一頁，還是白的。 | Rain since midnight. Red earth holds on to our shoes. Two hours to totality. / The page Kit dated is still white. | 雨は夜中から降り続いている。赤土が靴に貼りつく。皆既まで二時間。／キットが日付を書いたあの頁は、まだ白い。 | 비는 한밤부터 지금까지 내린다. 붉은 흙이 신발에 들러붙는다. 개기일식까지 두 시간. / 키트가 날짜를 적어 둔 그 쪽은 아직 하얗다. |
+
+### A.10 普林西比・早晨（`act2_arrival`、`act2_principe.gd`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 兩年，兩片海，換五分鐘。現在只剩一件事歸我們管：雲一開，手不要抖。 | Two years and two seas, for five minutes. Only one thing is still ours to decide: when the cloud opens, steady hands. | 二年と、海ふたつ。それで五分間だ。私たちに残されたことはひとつだけ。雲が切れたら、手を震わせないこと。 | 이 년, 바다 둘을 건너 오 분일세. 이제 우리 몫으로 남은 건 하나뿐이야. 구름이 열리면 손이 떨리지 않게. |
+| 天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。 | When it goes dark, the stars beside the Sun come out. We photograph them and see whether their light bent by half in passing the Sun, or in full. Half is Newton's sums. Full is Einstein's, the man in Berlin. | 暗くなれば、太陽のそばの星が現れる。それを撮って、星の光が太陽をかすめるとき「半分」曲がったのか、「いっぱい」曲がったのかを見る。半分はニュートンの計算。いっぱいは、ベルリンのアインシュタインの計算だ。 | 어두워지면 태양 곁의 별들이 드러나네. 그걸 찍어서, 별빛이 태양을 스칠 때 '절반' 휘었는지 '온전히' 휘었는지 보는 걸세. 절반은 뉴턴의 계산이고, 온전히는 베를린의 아인슈타인의 계산이야. |
+| 戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。 | Dyson is waiting in London for one cable from us, and he will print it as it stands. So we write what is on the plates. What isn't there gets not one word. | ダイソンがロンドンで私たちの電報を一通待っている。彼はそのまま活字にする。だから、乾板にあるものだけを書く。ないものは、一語も足さない。 | 다이슨이 런던에서 우리 전보 한 통을 기다리고 있네. 그는 그대로 인쇄할 거야. 그러니 건판에 있는 것만 적는 걸세. 없는 건 한 글자도 보태지 않고. |
+| 我修了一輩子的鐘，沒有一座肯為我停。今天這座更不會。來，先讓你的手認得這只發條。 | I've mended clocks all my life and not one has ever stopped for me. Today's won't either. Come, let your hands learn this spring first. | 一生、時計を直してきたが、私のために止まってくれたものはひとつもない。今日のはなおさらだ。さあ、まずこのぜんまいを手に覚えさせなさい。 | 평생 시계를 고쳤지만 나를 위해 멈춰 준 건 하나도 없었네. 오늘 이 녀석은 더더욱 그렇겠지. 자, 먼저 이 태엽을 손에 익히게. |
+| 有雲縫就開快門，雲一厚就關，關了再換片。要是星點偏了，先把它調回中央，星星才不會拍糊。我就在旁邊。 | Open the shutter when the cloud parts, close it when it thickens, then change the plate. If the star drifts, bring it back to the centre first, or the stars will smear. I'm right beside you. | 雲が切れたらシャッターを開け、厚くなったら閉じて、閉じたら乾板を替える。星の点がずれたら、まず真ん中に戻すこと。でないと星がぼやける。私はすぐ横にいる。 | 구름이 갈라지면 셔터를 열고, 두꺼워지면 닫고, 닫았으면 건판을 갈게. 별이 벗어나면 먼저 가운데로 되돌려야 해. 그래야 별이 번지지 않네. 나는 바로 옆에 있어. |
+
+### A.11 觀測台上的話（`desk_eclipse_station.gd`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 星點穩住了。等天一黑：雲開就開快門，雲厚就闔上，闔上就換片。 | The star is holding. When it goes dark: cloud opens, open the shutter; cloud thickens, close it; once it's closed, change the plate. | 星の点が落ち着いた。暗くなったら、雲が切れればシャッターを開け、厚くなれば閉じ、閉じたら乾板を替える。 | 별이 자리를 잡았군. 어두워지면, 구름이 열리면 셔터를 열고, 두꺼워지면 닫고, 닫았으면 건판을 갈게. |
+| 左邊的雲要裂開了，準備開快門！ | The cloud on the left is about to part. Ready on the shutter! | 左の雲が切れるぞ、シャッター用意！ | 왼쪽 구름이 갈라진다, 셔터 준비! |
+| ……鳥不叫了。 | ...The birds have stopped. | ……鳥が鳴きやんだ。 | ……새들이 울지 않는군. |
+| 剩三十秒。別看我，看雲。 | Thirty seconds left. Don't look at me. Look at the cloud. | あと三十秒。私を見るな、雲を見て。 | 삼십 초 남았네. 나를 보지 말고 구름을 보게. |
+| 齒輪受潮打滑了！把星點拉回中央！ | The damp has made the gear slip! Bring the star back to the centre! | 湿気で歯車が滑った！ 星の点を真ん中に戻して！ | 습기에 톱니가 미끄러졌어! 별을 가운데로 되돌려! |
+| 快門開了，別讓星點跑掉！ | Shutter's open. Don't let the star get away! | シャッターが開いた。星の点を逃がすな！ | 셔터 열렸네, 별을 놓치지 말게! |
+
+### A.12 陽光回來・Kit 的那一頁（`act2_post_totality`、`KIT_PAGE_LINES`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 陽光回來了。你聽見海，然後才聽見自己的呼吸。 | The sunlight is back. You hear the sea, and only then your own breathing. | 日の光が戻ってきた。海の音が聞こえ、それからようやく自分の息が聞こえる。 | 햇빛이 돌아왔다. 바다 소리가 들리고, 그다음에야 자기 숨소리가 들린다. |
+| 一張都沒來得及拍。雲沒有讓過一次。 | We never got one off. The cloud did not give way once. | 一枚も撮れなかった。雲は一度も道を空けなかった。 | 한 장도 못 찍었네. 구름이 한 번도 비켜 주지 않았어. |
+| 最後那道陽光來得太快，快門慢了半步。但願前面幾張還留得住。 | That last sunlight came too quickly and the shutter was half a step behind. Let's hope the earlier plates have held. | 最後の日差しが早すぎて、シャッターが半歩遅れた。前の何枚かが無事だといいが。 | 마지막 햇빛이 너무 빨리 와서 셔터가 반 박자 늦었네. 앞의 몇 장이라도 남아 있기를. |
+| 最後那道雲縫裂開的時候，我看見太陽旁邊的亮星了。 | When that last gap opened, I saw the bright stars beside the Sun. | 最後の雲の切れ間が開いたとき、太陽のそばの明るい星が見えた。 | 마지막 구름 틈이 벌어졌을 때, 태양 곁의 밝은 별들을 봤네. |
+| 雲一直在跟我們捉迷藏。不曉得照片上留下了幾顆星。 | The cloud played hide-and-seek with us the whole time. I can't say how many stars are on the plates. | 雲はずっと私たちと隠れんぼをしていた。乾板に星がいくつ残ったか、わからない。 | 구름이 내내 우리와 숨바꼭질을 했네. 사진에 별이 몇 개나 남았는지 모르겠어. |
+| 我沒看到日食。五分鐘都在換底片，只抬了兩次頭。你呢？Kit 那一頁，你要寫什麼？ | I didn't see the eclipse. Five minutes changing plates; I looked up twice. And you? What goes on Kit's page? | 私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。きみは？ キットのあの頁に、何を書く？ | 나는 일식을 못 봤네. 오 분 내내 건판을 갈았고, 고개는 두 번 들었을 뿐이야. 자네는? 키트의 그 쪽에 뭐라고 쓰겠나? |
+| （同上，直入路線）…你呢？工作簿上今天這一頁，你要寫什麼？ | (as above, direct start) ...And you? What goes on today's page of the workbook? | （同上、直接開始のとき）…きみは？ 作業帳の今日の頁に、何を書く？ | (위와 같음, 바로 시작했을 때) …자네는? 작업 공책의 오늘 쪽에 뭐라고 쓰겠나? |
+| 天黑得像有人把蓋子闔上。雲的邊上有一圈白火。 | It went dark as if someone had shut a lid. There was a ring of white fire at the edge of the cloud. | だれかが蓋を閉じたように暗くなった。雲のふちに、白い火の輪があった。 | 누가 뚜껑을 덮은 것처럼 어두워졌다. 구름 가장자리에 하얀 불의 고리가 있었다. |
+| 我沒抬頭。我看的是星點和雲縫。 | I didn't look up. I was watching the star and the gaps in the cloud. | 顔は上げなかった。見ていたのは、星の点と雲の切れ間。 | 고개를 들지 않았다. 내가 본 건 별과 구름 틈이다. |
+| 先空著。等照片洗出來再寫。 | Leave it blank for now. I'll write when the photographs are developed. | まだ空けておく。写真が現像できてから書く。 | 일단 비워 둔다. 사진이 현상되면 쓰겠다. |
+| 寫下來。Kit 要的就是這個。 | Write it down. That is exactly what Kit asked for. | 書いておきなさい。キットが欲しいのは、それだ。 | 적어 두게. 키트가 바라는 게 바로 그거야. |
+| 寫下來。等在劍橋的人，要的就是這個。 | Write it down. That is exactly what the people waiting in Cambridge want. | 書いておきなさい。ケンブリッジで待つ人たちが欲しいのは、それだ。 | 적어 두게. 케임브리지에서 기다리는 사람들이 바라는 게 바로 그거야. |
+| 空白也是紀錄。進暗房吧，今天的天空也得照實記下。 | A blank is a record too. To the darkroom. Today's sky has to go down as it was. | 空白も記録だ。暗室へ行こう。今日の空も、ありのままに書き留めなければ。 | 빈칸도 기록일세. 암실로 가세. 오늘 하늘도 있는 그대로 적어야지. |
+| 別猜了。進暗房，讓顯影藥水告訴我們。 | No guessing. Into the darkroom, and let the developer tell us. | 当て推量はよそう。暗室で、現像液に教えてもらう。 | 짐작은 그만두세. 암실에 가서 현상액이 알려 주게 하지. |
+| 還沒顯影之前，什麼都別說。走，進暗房。 | Not a word until they're developed. Come, the darkroom. | 現像するまでは、何も言わないこと。さあ、暗室へ。 | 현상하기 전에는 아무 말도 말게. 가세, 암실로. |
+| 進暗房吧。照片上有什麼，今天就會知道。 | To the darkroom. We'll know today what is on the plates. | 暗室へ行こう。乾板に何があるか、今日のうちにわかる。 | 암실로 가세. 사진에 뭐가 있는지 오늘 알게 될 거야. |
+
+### A.13 倫敦版面（`london_report`、`london_ashby_addition`、`london_page_read`、`act3_darkroom.gd`）
+
+| zh-TW | en | ja | ko |
+|---|---|---|---|
+| 倫敦 1919 年 11 月 6 日 | London, 6 November 1919 | ロンドン 1919年11月6日 | 런던 1919년 11월 6일 |
+| 戴森把兩處的照片並排放在桌上：巴西的索布拉爾，西非的普林西比。隔著一整片海，兩處量出來的，都比「彎一半」更靠近「彎足」。 | Dyson laid the photographs from both places side by side on the table: Sobral in Brazil, Príncipe off West Africa. A whole ocean apart, and what each measured lies nearer "full" than "half". | ダイソンは二か所の写真を机に並べた。ブラジルのソブラルと、西アフリカのプリンシペ。海ひとつ隔てた二か所の測定は、どちらも「半分」より「いっぱい」に近かった。 | 다이슨은 두 곳의 사진을 책상에 나란히 놓았다. 브라질의 소브랄, 서아프리카의 프린시페. 바다 하나를 사이에 둔 두 곳의 측정값은 모두 '절반'보다 '온전히'에 가까웠다. |
+| 你量到的　%s | What you measured: %s | あなたの測定　%s | 당신이 잰 값　%s |
+| 帳本，1917 年那一頁 | The ledger, the page from 1917 | 台帳、1917年のあの頁 | 장부, 1917년의 그 쪽 |
+| 你那一行　%s／你發的電報　%s | Your line: %s / Your cable: %s | あなたの行　%s／あなたの電報　%s | 당신의 줄　%s / 당신이 보낸 전보　%s |
+| Ashby 先生沒有擦掉他的「彎一半」。他在旁邊補了一行： | Mr Ashby has not erased his "half". Beside it he has added a line: | アシュビー先生は自分の「半分」を消さなかった。その横に、一行書き足してある。 | 애슈비 선생님은 자신의 '절반'을 지우지 않았다. 그 옆에 한 줄을 덧붙였다. |
+| 我押錯了。照片是你拍的，我用那支放大鏡看過了。 | I backed the wrong one. The plates are yours, and I looked at them through that glass. | 私の賭けは外れた。写真はきみが撮ったものだ。あの拡大鏡で見せてもらった。 | 내가 잘못 걸었네. 사진은 자네가 찍은 것이고, 그 돋보기로 들여다보았네. |
+| 我押錯了。照片是你拍的，我一張一張看過了。 | I backed the wrong one. The plates are yours, and I have looked at every one. | 私の賭けは外れた。写真はきみが撮ったものだ。一枚ずつ見せてもらった。 | 내가 잘못 걸었네. 사진은 자네가 찍은 것이고, 한 장 한 장 다 보았네. |
+| 你的照片還說不準。巴西的說得準。兩個地方指著同一邊。我改。 | Your plates can't say yet. Brazil's can. Two places point the same way. I'm changing mine. | きみの写真では、まだ言い切れない。ブラジルのは言い切れる。二か所が同じ側を指している。私は改める。 | 자네 사진으로는 아직 단정할 수 없네. 브라질 것은 할 수 있어. 두 곳이 같은 쪽을 가리키네. 나는 고치겠네. |
+| 你的照片靠我這一邊。巴西的不靠，而巴西那天是晴的。我改。 | Your plates lean my way. Brazil's do not, and Brazil had a clear sky that day. I'm changing mine. | きみの写真は私の側に寄っている。ブラジルのは寄っていない。そしてあの日、ブラジルは晴れていた。私は改める。 | 자네 사진은 내 쪽으로 기울었네. 브라질 것은 그렇지 않고, 그날 브라질은 맑았지. 나는 고치겠네. |
+| 你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。 | You brought back cloud, and cloud is all you wrote. I have seen Brazil's plates. I'm changing mine. | きみが持ち帰ったのは雲で、きみが書いたのも雲だけだった。ブラジルの写真は見た。私は改める。 | 자네가 가져온 건 구름이었고, 자네가 적은 것도 구름뿐이었네. 브라질 사진은 보았네. 나는 고치겠네. |
+| 你帶回來的是雲。巴西的照片我看了。我改。 | You brought back cloud. I have seen Brazil's plates. I'm changing mine. | きみが持ち帰ったのは雲だった。ブラジルの写真は見た。私は改める。 | 자네가 가져온 건 구름이었네. 브라질 사진은 보았네. 나는 고치겠네. |
+| Kit 把那一頁念了兩遍：「%s」 | Kit read that page aloud twice: "%s" | キットはその頁を二度読み上げた。「%s」 | 키트는 그 쪽을 두 번 소리 내어 읽었다. "%s" |
+| 「椅子還在窗邊。坐下，從雨開始講。」 | "The chair's still by the window. Sit down. Start with the rain." | 「椅子はまだ窓辺にあるよ。座って。雨のところから話して。」 | "의자는 아직 창가에 있어. 앉아. 비 얘기부터 해 줘." |
+| Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。 | Ned's chart 14 is in its drawer. The question mark is still on the paper. | ネッドの14番の星図は引き出しにしまってある。紙の上の疑問符は、そのままだ。 | 네드의 14번 성도는 서랍에 들어 있다. 종이 위의 물음표는 그대로다. |
+| 劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：「%s」 | At the Cambridge Observatory, someone read that page of your workbook aloud twice: "%s" | ケンブリッジ天文台で、だれかがあなたの作業帳のその頁を二度読み上げた。「%s」 | 케임브리지 천문대에서 누군가 당신 작업 공책의 그 쪽을 두 번 소리 내어 읽었다. "%s" |
+| 「坐下。從雨開始講。」 | "Sit down. Start with the rain." | 「座って。雨のところから話して。」 | "앉아. 비 얘기부터 해 줘." |
