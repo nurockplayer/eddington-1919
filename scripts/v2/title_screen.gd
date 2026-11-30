@@ -73,7 +73,7 @@ func _ready() -> void:
 
 	col.add_child(P.make_divider(Color(P.BRASS.r, P.BRASS.g, P.BRASS.b, 0.55)))
 
-	var tagline := P.make_label("兩張對不上的星圖，一場戰火中的豪賭。\n在赤道的 302 秒黑暗裡，替世界量出星光是否彎曲。", 21, Color(0.94, 0.90, 0.82, 0.92), true)
+	var tagline := P.make_label("1919 年，戰爭剛停。\n五分鐘的黑暗，一片不肯散的雲，一封只能寫實話的電報。", 21, Color(0.94, 0.90, 0.82, 0.92), true)
 	col.add_child(tagline)
 
 	var spacer := Control.new()

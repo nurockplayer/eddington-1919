@@ -39,6 +39,7 @@ func _run() -> void:
 
 	_test_zero_fourth_wall_breaks()
 	_test_opening_pacing()
+	_test_story_language()
 	await _test_full_scene_boot_and_flow()
 	_test_quit_drain_wait()
 	_test_quit_paths()
@@ -153,6 +154,12 @@ func _test_zero_fourth_wall_breaks() -> void:
 		StoryScript.act3_darkroom_intro(4),
 		StoryScript.act3_after_develop(0),
 		StoryScript.act3_after_develop(2),
+		StoryScript.act3_after_develop(2, 3),
+		StoryScript.act3_first_blink(),
+		StoryScript.act3_plate_excluded(),
+		StoryScript.act3_plate_excluded(1),
+		StoryScript.act3_telegram_readers(),
+		StoryScript.act3_telegram_readers(1),
 		StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "hopeful", 1),
 		StoryScript.act3_telegram_response({"fit": 0, "clean": false}, "confirmed", 2),
 		StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "undecided", 3),
@@ -170,6 +177,40 @@ func _test_zero_fourth_wall_breaks() -> void:
 		_check(not source.is_empty(), "Audit gameplay UI in " + script)
 		for word in banned:
 			_check(not source.contains(word), "%s UI avoids %s" % [script, word])
+
+
+## STORY_V3_REVIEW #4 and #8: replies never grade the player, and the words a
+## newcomer was never taught stay out of everything except the notes.
+func _test_story_language() -> void:
+	var grading := ["謹慎", "誠實", "準", "恰如其分", "炸開", "科學該有的樣子"]
+	for wire in ["confirmed", "hopeful", "undecided", "none"]:
+		for fit in 3:
+			for clean in [true, false]:
+				for bet in [-1, 0, 1, 2, 3]:
+					var reply := StoryScript.act3_telegram_response({"fit": fit, "clean": clean}, wire, bet)
+					_check(not reply.is_empty(), "Every telegram gets a reply (%s, fit %d)" % [wire, fit])
+					_audit_dialogue(reply, grading)
+	var hopeful := StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "hopeful", 1)
+	_check(hopeful[0].t.contains("隔著雲，有希望") and hopeful[0].t.contains("劍橋") and hopeful[0].t.contains("問號"),
+		"'Through cloud, hopeful' is the Cambridge question mark")
+	_check(StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "none", 1)[1].t.contains("空白也是紀錄"),
+		"The no-result route keeps 'a blank is a record'")
+	_check(StoryScript.act3_darkroom_intro(0, 1)[1].t.contains("Kit") and StoryScript.act3_after_develop(0, 1)[2].t.contains("Kit"),
+		"Empty-handed routes also hear who will read the cable")
+	_check(not StoryScript.act3_after_develop(2).reduce(func(all, entry): return all + entry.t, "").contains("Ned")
+		and not StoryScript.act3_telegram_readers()[0].t.contains("Kit"),
+		"Players who skipped Cambridge are not told about people they never met")
+	var untaught := ["σ", "誤差棒", "合併", "接觸", "[b]B[/b]", "按 B", "今晚的雲", "Dyson", "Eddington 台長", "Cottingham"]
+	for script in ["story_script_zh", "act1_cambridge", "act2_principe", "desk_eclipse_station", "act3_darkroom", "title_screen"]:
+		var visible := ""
+		for line in FileAccess.get_file_as_string("res://scripts/v2/%s.gd" % script).split("\n"):
+			if not line.strip_edges().begins_with("#"):
+				visible += line.get_slice("\t# ", 0) + "\n"
+		_check(not visible.is_empty(), "Audit story language in " + script)
+		for word in untaught:
+			_check(not visible.contains(word), "%s avoids '%s'" % [script, word])
+	_check(StoryScript.E == "愛丁頓" and StoryScript.C == "科廷漢姆", "Historical speakers use the same names as the cards and notes")
+	_check(load("res://scripts/v2/historical_notes.gd").TABS[2].body.contains("[b]Ned[/b]"), "Ned is listed as a created character")
 
 
 func _audit_dialogue(entries: Array, banned: Array) -> void:
@@ -192,22 +233,49 @@ func _test_opening_pacing() -> void:
 	_check(StoryScript.act1_empty_desk().size() == 2, "Empty desk is a two-line optional reflection")
 	var clash := StoryScript.act1_climax_clash(true)
 	var text := "\n".join(clash.map(func(entry): return entry.t))
-	_check(text.find("蘋果") < text.find("鐵球") and text.find("鐵球") < text.find("硬幣")
-		and text.find("硬幣") < text.find("0.87″"), "Familiar pictures precede the numerical predictions")
+	_check(text.contains("Ned") and "\n".join(opening.map(func(entry): return entry.t)).contains("Ned"),
+		"The dead student is named on the required path")
+	_check(text.find("海王星") >= 0 and text.find("海王星") < text.find("星光擦過太陽")
+		and text.find("星光擦過太陽") < text.find("硬幣") and text.find("硬幣") < text.find("0.87"),
+		"Ashby's reason for Newton comes before the physics, and the picture before the number")
 	var question: Dictionary = clash.filter(func(entry): return entry.get("key") == "light_question")[0]
 	_check(question.then[0][0].t.contains("日全食") and question.then[1][0].t.contains("兩張一疊"),
 		"The two questions lead with different plain-language answers")
+	for branch: Array in question.then:
+		var answers := "\n".join(branch.map(func(entry): return entry.t))
+		_check(answers.contains("日全食") and answers.contains("兩張一疊"), "Every question still teaches the eclipse and the two photographs")
+	# Eddington never lectures: at most three of his lines between other voices or a player choice.
+	for pick in question.choices.size():
+		var run := 0
+		var longest := 0
+		var spoken: Array = []
+		for entry: Dictionary in clash:
+			spoken.append(entry)
+			if entry.get("key") == "light_question":
+				spoken.append({"s": StoryScript.YOU})
+				spoken.append_array(entry.then[pick])
+		for entry: Dictionary in spoken:
+			run = run + 1 if entry.s == StoryScript.E else 0
+			longest = maxi(longest, run)
+		_check(longest <= 3, "Eddington speaks at most three lines in a row (question %d)" % pick)
+	var bet: Dictionary = clash.filter(func(entry): return entry.get("key") == "bet_1917")[0]
+	_check(bet.s == StoryScript.A and bet.t.contains("簽") and bet.t.contains("不能擦") and bet.t.contains("旁邊補"),
+		"Ashby signs the ledger and states its rule")
+	_check(bet.choices.size() == 4 and bet.then.size() == 4, "The ledger keeps its four entries")
 	_audit_dialogue(opening + clash + StoryScript.act2_arrival(true) + StoryScript.act3_after_develop(2),
 		["星場複核", "經典微粒", "定天鏡", "時鐘驅動", "閃爍比對", "測微旋鈕", "誤差棒"])
 
 
-func _finish_dialogue(dialogue: Control, choices: Dictionary = {}) -> void:
+func _finish_dialogue(dialogue: Control, choices: Dictionary = {}) -> String:
+	var spoken := ""
 	while dialogue.active:
+		spoken += str(dialogue._current.get("t", "")) + "\n"
 		dialogue._finish_reveal()
 		if dialogue._current.has("choices"):
 			dialogue._pick_choice(choices[dialogue._current.key])
 		else:
 			dialogue._advance_or_reveal()
+	return spoken
 
 
 func _test_full_scene_boot_and_flow() -> void:
@@ -338,21 +406,51 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(darkroom._develop_label.text.contains("在盤上來回移動"), "Developing tray explains how to reveal the stars")
 	_finish_dialogue(dialogue)
 	darkroom._skip_develop()
-	_finish_dialogue(dialogue)
+	var ledger := _finish_dialogue(dialogue)
+	_check(ledger.contains("帳本") and ledger.contains("你寫的是「彎一半」") and ledger.contains("Ned")
+		and ledger.find("帳本") < ledger.find("先別量"), "The ledger and Ned's sheet come back before any measuring")
+	_check(not ledger.contains("[b]B[/b]"), "Spoken lines name no keys")
 	_check(darkroom._stage == darkroom.Stage.MEASURE, "Developed plates reach the measurement desk")
+	_check(not dialogue.active, "The desk is quiet until the plates are compared")
 	darkroom._blink.button_pressed = true
 	_check(darkroom._blink.text.contains("牛津參考片"), "Blink tool names the photo it displays")
+	_check(not dialogue.active, "Nothing is said until the player comes back to the eclipse plate")
 	darkroom._blink.button_pressed = false
+	_check(dialogue.active and darkroom._locked, "The first back-and-forth stops the desk for the outward jump")
+	var jump := _finish_dialogue(dialogue)
+	_check(jump.contains("往外跳") and jump.contains("半格") and jump.contains("一格") and jump.contains("尺在你手上"),
+		"The jump hands half-or-whole to the player")
+	darkroom._blink.button_pressed = true
+	darkroom._blink.button_pressed = false
+	_check(not dialogue.active and not darkroom._locked, "The jump is spoken once")
 	darkroom._dial.value = sim.plates[0].value
 	darkroom._record_reading()
 	var comb := sim.combined()
-	_check(comb.n == 1 and darkroom._summary.text.contains("±"), "Combined measurement includes player's read plate")
+	_check(comb.n == 1 and darkroom._summary.text.begins_with("合起來") and darkroom._summary.text.contains("±"),
+		"Combined measurement includes player's read plate")
+	darkroom._inclusions[0].button_pressed = false
+	_check(sim.combined().n == 0 and dialogue.active, "Leaving a plate out draws Eddington's remark")
+	var excluded := _finish_dialogue(dialogue)
+	_check(excluded.contains("問號") and excluded.contains("劍橋"), "Exclusion is the Cambridge question mark")
+	darkroom._inclusions[0].button_pressed = true
+	darkroom._inclusions[0].button_pressed = false
+	_check(not dialogue.active, "The question-mark remark is spoken once")
+	darkroom._inclusions[0].button_pressed = true
+	_check(sim.combined().n == 1, "The plate can be counted again")
 	darkroom._lock_result()
+	_check(darkroom._stage == darkroom.Stage.TELEGRAPH and dialogue.active, "The telegraph form opens with a word about its readers")
+	var readers := _finish_dialogue(dialogue)
+	_check(readers.contains("戴森") and readers.contains("Kit") and readers.contains("Ashby"), "The telegram has named readers")
+	var recap := ""
+	for label: Label in darkroom.find_children("*", "Label", true, false):
+		recap += label.text + "\n"
+	_check(recap.contains("照片只能說：在") and not recap.contains("σ"), "The form states the range in plain words")
 	darkroom._choose_wire(Judgment.TELEGRAMS[1])
 	darkroom._choose_reason("measured")
 	_check(not darkroom._send.disabled, "Telegraph can be sent after choosing a wire and a reason")
 	darkroom._send.pressed.emit()
-	_finish_dialogue(dialogue)
+	var reply := _finish_dialogue(dialogue)
+	_check(reply.contains("彎一半") and reply.contains("簽名"), "The ledger closes on both the entry and Ashby's signature")
 	_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
 	darkroom.queue_free()
 	# Tear down this in-process fixture. Quit requests run in child processes.

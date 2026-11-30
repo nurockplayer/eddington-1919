@@ -23,7 +23,7 @@ const PLATE_DOWN := Vector2(78, 52)
 const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2(87, 100)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
-const BET_NAMES := ["0″（無偏折）", "0.87″（牛頓式）", "1.75″（愛因斯坦）", "留白未押"]
+const BET_NAMES := ["不彎（0″）", "彎一半（0.87″）", "彎足（1.75″）", "留白未押"]
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
@@ -68,6 +68,8 @@ var _blink: Button
 var _zoom: Button
 var _dial: HSlider
 var _dial_label: Label
+var _blink_spoken := false
+var _exclusion_spoken := false
 
 var _telegram: Dictionary
 var _reason_id: String
@@ -86,13 +88,15 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1) -> 
 	_audio = p_audio
 	_bet = p_bet_1917
 	_prints.clear()
+	_blink_spoken = false
+	_exclusion_spoken = false
 	_backdrop.set_atmosphere(0.55, Color(0.18, 0.03, 0.025, 0.56), Vector2(0.28, 0.35), Color(0.95, 0.32, 0.22), 0.55, 0.08)
 	_audio.set_mood("darkroom")
 	if _sim.plates.is_empty():
 		_show_telegraph()
 	else:
 		_show_develop()
-	_narrate(ScriptZH.act3_darkroom_intro(_sim.plates.size()))
+	_narrate(ScriptZH.act3_darkroom_intro(_sim.plates.size(), _bet))
 
 
 func _open_page(stage: Stage) -> void:
@@ -268,7 +272,7 @@ func _skip_develop() -> void:
 
 func _finish_develop() -> void:
 	var usable: int = _sim.plates.filter(func(p): return p.usable).size()
-	_narrate(ScriptZH.act3_after_develop(usable), _show_measure if usable > 0 else _show_telegraph)
+	_narrate(ScriptZH.act3_after_develop(usable, _bet), _show_measure if usable > 0 else _show_telegraph)
 
 
 func _show_measure() -> void:
@@ -328,7 +332,7 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		detail.add_child(status)
 		_statuses.append(status)
 		var include := CheckBox.new()
-		include.text = "納入合併"
+		include.text = "算進結果"
 		P.style_button(include, "compact", 14)
 		include.disabled = not p.usable
 		include.button_pressed = p.included
@@ -359,13 +363,17 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
 	tools.add_theme_constant_override("separation", 8)
 	middle.add_child(tools)
-	_blink = _button(tools, "閃爍比對（B）", Callable(), "compact")
+	_blink = _button(tools, "來回換片（B）", Callable(), "compact")
 	Engraving.face(_blink)
 	_blink.toggle_mode = true
 	_blink.toggled.connect(func(oxford: bool):
-		_blink.text = "牛津參考片（B）" if oxford else "閃爍比對（B）"
+		_blink.text = "牛津參考片（B）" if oxford else "來回換片（B）"
 		_audio.play_sfx("blink")
 		_viewer.queue_redraw()
+		# The first trip to the Oxford plate and back is the moment the stars are seen to move.
+		if not oxford and not _blink_spoken:
+			_blink_spoken = true
+			_narrate(ScriptZH.act3_first_blink())
 	)
 	_zoom = _button(tools, "放大鏡 ×2（Z）", Callable(), "compact")
 	Engraving.face(_zoom)
@@ -423,6 +431,9 @@ func _record_reading() -> void:
 func _include_plate(included: bool, index: int) -> void:
 	_sim.plates[index].included = included
 	_refresh_chart()
+	if not included and not _exclusion_spoken:
+		_exclusion_spoken = true
+		_narrate(ScriptZH.act3_plate_excluded(_bet))
 
 
 func _input(event: InputEvent) -> void:
@@ -482,7 +493,7 @@ func _build_chart(columns: HBoxContainer) -> void:
 	var right := _box(columns)
 	right.custom_minimum_size.x = 340
 	right.draw.connect(Engraving.graph_sheet.bind(right))
-	right.add_child(P.make_label("星光偏折 · 誤差棒圖表", 21))
+	right.add_child(P.make_label("每張照片說星星挪了多少", 21))
 	right.add_child(P.make_divider())
 	_chart = Control.new()
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -501,12 +512,12 @@ func _build_chart(columns: HBoxContainer) -> void:
 	bold.variation_embolden = 0.45
 	_summary.add_theme_font_override("font", bold)
 	right.add_child(_summary)
-	Engraving.face(_button(right, "鎖定結果，前往發報 →", _lock_result, "primary"))
+	Engraving.face(_button(right, "就寫這個數字，去發電報 →", _lock_result, "primary"))
 	_refresh_chart()
 
 
 func _refresh_chart() -> void:
-	_summary.text = "合併：%s" % _combined_text("尚無納入的讀數")
+	_summary.text = "合起來：%s" % _combined_text("還沒有算進來的讀數")
 	_chart.queue_redraw()
 
 
@@ -525,7 +536,7 @@ func _draw_chart() -> void:
 		_chart.draw_line(Vector2(grid.position.x, y), Vector2(grid.end.x, y), ruling, 1.0)
 	_chart.draw_rect(grid, Color(REFERENCE_INK, 0.45), false, 1.0)
 	var font := P.sans_font()
-	var references := ["無偏折", "牛頓式", "愛因斯坦"]
+	var references := ["不彎", "彎一半", "彎足"]
 	var values := ["0.0″", "0.87″", "1.75″"]
 	for i in PREDICTIONS.size():
 		var x := _chart_x(PREDICTIONS[i])
@@ -552,7 +563,7 @@ func _draw_chart() -> void:
 	var total: Dictionary = _sim.combined()
 	if total.n > 0:
 		var y := bottom - 15.0
-		_chart.draw_string(font, Vector2(3, y + 5), "合併", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
+		_chart.draw_string(font, Vector2(3, y + 5), "合起來", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
 		_draw_error_bar(total.value, total.sigma * 2.0, y, P.BRASS_DARK, 1.0)
 		_draw_error_bar(total.value, total.sigma, y, P.BRASS_DARK, 4.0)
 		_draw_chart_point(total.value, y, P.INK, 4.2)
@@ -584,6 +595,7 @@ func _lock_result() -> void:
 		await get_tree().create_timer(2.0).timeout
 	_set_locked(false)
 	_show_telegraph()
+	_narrate(ScriptZH.act3_telegram_readers(_bet))
 
 
 func _combined_text(empty := "無可量測底片") -> String:
@@ -607,7 +619,7 @@ func _show_telegraph() -> void:
 	var result := "普林西比 · " + _combined_text()
 	if _sim.combined().n > 0:
 		var bounds := Judgment.interval_bounds(_sim)
-		result += "     2σ 範圍  %.2f″ 至 %.2f″" % [bounds.lo, bounds.hi]
+		result += "     照片只能說：在 %.2f″ 到 %.2f″ 之間" % [bounds.lo, bounds.hi]
 	recap.add_child(P.make_label(result, 18, Engraving.OXIDE, false))
 	var wire_heading := P.make_label("電文", 20, Engraving.OXIDE)
 	Engraving.rule(wire_heading, Engraving.OXIDE)
