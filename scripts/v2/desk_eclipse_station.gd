@@ -9,6 +9,12 @@ const StoryZH := preload("res://scripts/v2/story_script_zh.gd")
 const MAX_HOLDERS := 8
 const WARMUP_S := 20.0
 const SAMPLE_S := 0.25
+const CLOUD_CALLOUTS := [
+	"左邊的雲薄了，手放到快門上。",
+	"雲裡透了點光。等那道縫再開些。",
+	"這道雲縫夠寬，準備開快門！",
+	"還有一道雲縫，快門準備！",
+]
 const WALNUT := Color("#805440")
 const END_GRAIN := Color("#50352a")
 const METAL := Color("#c5a276")
@@ -46,6 +52,7 @@ var _opened_at := 0.0
 var _sampled_until := 0.0
 var _exposure := 0.0
 var _callout_tween: Tween
+var _totality_callout_counts := {}
 var _contact_tween: Tween
 
 var _clock: Label
@@ -73,12 +80,12 @@ func _ready() -> void:
 	hud.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_CARD, P.INK_SOFT, 2, 16, 10, 3, 8))
 	var readouts := VBoxContainer.new()
 	hud.add_child(readouts)
-	_clock = P.make_label("定天鏡校準熱身", 23, P.INK)
+	_clock = P.make_label("調整定天鏡", 23, P.INK)
 	readouts.add_child(_clock)
 	var status := HBoxContainer.new()
 	status.add_theme_constant_override("separation", 16)
 	readouts.add_child(status)
-	_holder_label = P.make_label("底片 1 / 8", 18, P.INK_SOFT)
+	_holder_label = P.make_label("第 1 張／備有 8 張", 18, P.INK_SOFT)
 	_holder_label.custom_minimum_size.x = 94
 	_shutter_status = P.make_label("待機", 18, P.INK_SOFT)
 	_shutter_status.custom_minimum_size.x = 122
@@ -115,7 +122,7 @@ func _ready() -> void:
 
 
 func _build_instruments() -> void:
-	var drive := _module("定天鏡微調儀")
+	var drive := _module("定天鏡")
 	_gauge = _instrument_face(drive)
 	_gauge.draw.connect(_draw_drive)
 	_drive_note = P.make_label("A / D・方向鍵　Shift 微調", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -133,18 +140,18 @@ func _build_instruments() -> void:
 	_slower.button_down.connect(func(): _trim(-1.0, 0.045))
 	_faster.button_down.connect(func(): _trim(1.0, 0.045))
 
-	var shutter := _module("快門遮光板拉桿")
+	var shutter := _module("快門")
 	_stopwatch = _instrument_face(shutter)
 	_stopwatch.draw.connect(_draw_shutter)
-	_exposure_note = P.make_label("遮光板已闔上", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_exposure_note = P.make_label("快門已關", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	_exposure_note.add_theme_stylebox_override("normal", P.panel_box(P.PAPER_DARK, METAL_SHADE, 1, 4, 0, 1, 0))
 	shutter.add_child(_exposure_note)
-	_lever = _brass_button("空白鍵 / 點擊：拉開遮光板")
+	_lever = _brass_button("開快門 [空白鍵]")
 	_lever.pressed.connect(_toggle_shutter)
 	_lever.disabled = true
 	shutter.add_child(_lever)
 
-	var holders := _module("木質底片匣槽")
+	var holders := _module("底片")
 	_rack = _instrument_face(holders)
 	_rack.draw.connect(_draw_holders)
 	_exchange_progress = ProgressBar.new()
@@ -315,10 +322,12 @@ func _advance_totality(delta: float) -> void:
 			_holder_spent = false
 			_exposure = 0.0
 
-	for gap: Dictionary in _sim.gaps:
-		var forecast := float(gap.t) - 8.0
+	for i in _sim.gaps.size():
+		var forecast := float(_sim.gaps[i].t) - 8.0
 		if previous < forecast and _t_game >= forecast:
-			_say(StoryZH.E, "左邊的雲要裂開了，準備開快門！")
+			_say(StoryZH.E, CLOUD_CALLOUTS[i])
+	if previous < 5.0 and _t_game >= 5.0:
+		_say("", "衣袖還濕著。天一黑，連手背都覺得涼。")
 	if previous < 12.0 and _t_game >= 12.0:
 		_say(StoryZH.C, "……鳥不叫了。")
 	if previous < 82.0 and _t_game >= 82.0:
@@ -345,7 +354,7 @@ func _gear_slip(adjustment: float) -> void:
 	_sim.apply_live_drift_disturbance(adjustment)
 	_slip_left = 2.4
 	_audio.play_sfx("gear_slip")
-	_say(StoryZH.C, "齒輪受潮打滑了！把星點拉回中央！")
+	_say(StoryZH.C, "齒輪打滑了！把星點拉回中央！" if adjustment > 0.0 else "星點又偏了，慢慢調回來。")
 
 
 func _sample_exposure(step: float) -> void:
@@ -415,6 +424,11 @@ func _set_diamond(amount: float) -> void:
 
 
 func _say(speaker: String, line: String) -> void:
+	if _phase == Phase.TOTALITY:
+		var shown: int = _totality_callout_counts.get(line, 0)
+		if line == _callout_line.text or shown == 2:
+			return
+		_totality_callout_counts[line] = shown + 1
 	if _callout_tween:
 		_callout_tween.kill()
 	_callout_speaker.text = L.t(speaker)
@@ -432,25 +446,25 @@ func _refresh_console() -> void:
 	var changing := _change_left > 0.0
 	var centered := absf(_sim.drive_error) <= EclipseSim.DRIVE_DEADBAND
 	var left := ceili(EclipseSim.TOTALITY_S - _t_game)
-	_clock.text = "定天鏡校準熱身" if _phase == Phase.WARMUP else "全食剩餘 %02d:%02d" % [left / 60, left % 60]
-	_holder_label.text = "底片 %d / %d" % [_holder + 1, MAX_HOLDERS]
+	_clock.text = "調整定天鏡" if _phase == Phase.WARMUP else "全食剩餘 %02d:%02d" % [left / 60, left % 60]
+	_holder_label.text = "第 %d 張／備有 %d 張" % [_holder + 1, MAX_HOLDERS]
 	_shutter_status.text = "曝光中 %.1fs" % _exposure if open else ("換片中" if changing else "待機")
 	_shutter_status.add_theme_color_override("font_color", OXIDE if open else P.INK_SOFT)
 	_slower.disabled = not (active or _phase == Phase.WARMUP)
 	_faster.disabled = _slower.disabled
-	_drive_note.text = "齒輪打滑・立即微調" if _slip_left > 0.0 and not centered else "A / D・方向鍵　Shift 微調"
+	_drive_note.text = "把星點調回中央" if _slip_left > 0.0 and not centered else "A / D・方向鍵　Shift 微調"
 	_drive_note.add_theme_color_override("font_color", OXIDE if _slip_left > 0.0 and not centered else P.INK)
 	_lever.disabled = not active or _holder_spent or changing
-	_lever.text = "空白鍵 / 點擊：關閉快門" if open else "空白鍵 / 點擊：拉開遮光板"
+	_lever.text = "關快門 [空白鍵]" if open else "開快門 [空白鍵]"
 	if open:
-		var risk := "短曝光保底" if _exposure < 6.0 else ("深曝高風險" if _exposure >= 8.0 else "延長曝光")
+		var risk := "短曝光" if _exposure < 6.0 else ("長曝光風險高" if _exposure >= 8.0 else "曝光拉長")
 		_exposure_note.text = "%.1f s · %s" % [_exposure, risk]
 	elif changing:
-		_exposure_note.text = "等待新底片匣"
+		_exposure_note.text = "換片中"
 	elif _holder_spent:
-		_exposure_note.text = "底片匣已用完" if _holder == MAX_HOLDERS - 1 else "%.1f s · 請換片" % _exposure
+		_exposure_note.text = "底片用完了" if _holder == MAX_HOLDERS - 1 else "%.1f s · 請換片" % _exposure
 	else:
-		_exposure_note.text = "遮光板已闔上"
+		_exposure_note.text = "快門已關"
 	_exposure_note.add_theme_color_override("font_color", OXIDE if open and _exposure >= 8.0 else P.INK)
 	_exchange.disabled = not active or not _holder_spent or changing or _holder == MAX_HOLDERS - 1
 	_exchange.text = "換片中 · %.1f s" % _change_left if changing else "換片 [R]"

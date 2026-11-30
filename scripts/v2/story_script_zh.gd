@@ -104,7 +104,7 @@ static func act1_climax_clash(speck_found: bool) -> Array:
 				"同樣是算，為什麼會差兩倍？",
 			],
 			"then": [[eclipse, comparison], [comparison, eclipse], [sheet, eclipse, comparison]]},
-		{"s": A, "t": "戴森在倫敦已經在排這趟遠征，我聽說了。要跨半個地球。"},
+		{"s": A, "t": "聽說倫敦的皇家天文學家戴森已經在安排這趟遠征。要跨半個地球。"},
 		{"s": E, "t": "（看著光箱）這位年輕人沒有先認定 Ned 錯了，先把紙翻了過來。我想請這個國家對一個柏林人做同一件事。"},
 		{"s": E, "t": "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。"},
 		{"s": A, "t": "（翻開觀測帳本，寫下「彎一半 0.87」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。",
@@ -138,7 +138,7 @@ static func interlude_cards() -> Array:
 			"plate": "res://assets/art/plates/cambridge_exterior.jpg",
 			"date": "1918 年 7 月・劍橋",
 			"title": "Kit 留在你桌上的字條",
-			"body": "愛丁頓台長因為信仰不肯拿槍。審裁庭問他憑什麼留下來。戴森寫了信，說明年的日食需要他。今天准了：一年，條件是他繼續做手上的天文工作。\n所以你們要帶回來的，不只是幾張照片。",
+			"body": "愛丁頓台長因為信仰不肯拿槍。管免兵役的審裁庭問他為什麼該留下。戴森替他寫了信，說明年的日食需要他。今天准了：一年，條件是他繼續做手上的天文工作。\n所以你們要帶回來的，不只是幾張照片。",
 		},
 		{
 			"plate": "res://assets/art/plates/cargo_steamer.jpg",
@@ -162,11 +162,11 @@ static func interlude_cards() -> Array:
 ## The cost comes first; the instruments are taught by the warm-up and the
 ## console. Players who start here get the stake Cambridge would have given.
 static func act2_arrival(from_cambridge: bool) -> Array:
-	var seq: Array = [{"s": E, "t": "兩年，兩片海，換五分鐘。現在只剩一件事歸我們管：雲一開，手不要抖。"}]
+	var seq: Array = [{"s": E, "t": "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"}]
 	if not from_cambridge:
 		seq.append_array([
 			{"s": E, "t": "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。"},
-			{"s": E, "t": "戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"},
+			{"s": E, "t": "皇家天文學家戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"},
 		])
 	seq.append({"s": C, "t": "我修了一輩子的鐘，沒有一座肯為我停。今天這座更不會。來，先讓你的手認得這只發條。"})
 	return seq
@@ -185,16 +185,19 @@ static func act2_post_totality(exposed_count: int, good_count: int, spoiled_coun
 	var seen: String
 	var onward: String
 	if exposed_count == 0:
-		seen = "一張都沒來得及拍。雲沒有讓過一次。"
+		seen = "一張都沒拍到。手上沒有底片，今天就沒得量。"
 		onward = "空白也是紀錄。進暗房吧，今天的天空也得照實記下。"
+	elif exposed_count == 1:
+		seen = "只拍到一張，偏又照進了回來的陽光。得洗了才知道還看不看得見星。" if spoiled_count > 0 else "只拍到一張，沒有第二張能相互印證。先洗出來，看星點夠不夠。"
+		onward = "進暗房吧。照片上有什麼，今天就會知道。"
 	elif spoiled_count > 0 and good_count == 0:
-		seen = "最後那道陽光來得太快，快門慢了半步。但願前面幾張還留得住。"
+		seen = "拍了 %d 張，最後一張照進了回來的陽光。但願前面的還留得住星點。" % exposed_count
 		onward = "別猜了。進暗房，讓顯影藥水告訴我們。"
 	elif good_count >= 2:
-		seen = "最後那道雲縫裂開的時候，我看見太陽旁邊的亮星了。"
+		seen = "拍了 %d 張。有兩張都洗得出足夠的星，就能比比看量得一不一樣。" % exposed_count
 		onward = "還沒顯影之前，什麼都別說。走，進暗房。"
 	else:
-		seen = "雲一直在跟我們捉迷藏。不曉得照片上留下了幾顆星。"
+		seen = "拍了 %d 張。雲一直沒散開，有一張留下夠多的星，就有得量了。" % exposed_count
 		onward = "進暗房吧。照片上有什麼，今天就會知道。"
 	var asking := "Kit 那一頁，你要寫什麼？" if from_cambridge else "工作簿上今天這一頁，你要寫什麼？"
 	var wanted := "寫下來。Kit 要的就是這個。" if from_cambridge else "寫下來。等在劍橋的人，要的就是這個。"
@@ -242,13 +245,13 @@ static func act3_after_develop(usable_count: int, bet_1917: int = -1) -> Array:
 	var overlay: String
 	if bet_1917 < 0:
 		ledger = "（翻開帳本）Ashby 先生在劍橋寫的是「彎一半」，牛頓的算法。柏林的愛因斯坦說「彎足」，多一倍。兩行都留著。"
-		overlay = "先別量。把今天這張和一月在牛津拍的夜空疊起來，來回換著看。"
+		overlay = "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看。"
 	else:
 		if bet_1917 >= BET_WORDS.size():
 			ledger = "（翻開帳本）Ashby 先生寫的是「彎一半」。你那行還空著，他的簽名在旁邊。兩行都留著。"
 		else:
 			ledger = "（翻開帳本）Ashby 先生寫的是「彎一半」。你寫的是「%s」。兩行都留著。" % BET_WORDS[bet_1917]
-		overlay = "先別量。把今天這張和一月在牛津拍的夜空疊起來，來回換著看，就像你翻 Ned 那張紙。"
+		overlay = "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看，就像你翻 Ned 那張紙。"
 	return [
 		{"s": E, "t": "有 [b]%d 張[/b]留了夠多的星點。" % usable_count},
 		{"s": E, "t": ledger},

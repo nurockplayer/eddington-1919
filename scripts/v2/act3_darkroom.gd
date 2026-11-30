@@ -409,7 +409,7 @@ func _select_plate(index: int) -> void:
 	var p: Dictionary = _sim.plates[index]
 	_dial.set_value_no_signal(_sim.reading_value(p) if p.read else 0.0)
 	var drive := "走速已校驗" if _sim.drive_rate_checked else ("已上弦，走速未校驗" if _sim.drive_wound else "未上弦")
-	_plate_notes.text = "第 %d 號 · 曝光 %.1f 秒\n追日鏡：%s" % [p.number, p.duration, drive]
+	_plate_notes.text = "第 %d 號 · 曝光 %.1f 秒\n定天鏡：%s" % [p.number, p.duration, drive]
 	_update_dial()
 
 
