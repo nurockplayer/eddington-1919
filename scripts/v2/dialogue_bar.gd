@@ -5,18 +5,16 @@ extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const Settings := preload("res://scripts/settings.gd")
+const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 
 signal finished(answers: Dictionary)
 signal line_shown(entry: Dictionary)
 
 const PORTRAITS := {
-	"Eddington": "res://assets/art/portraits/eddington_engraving.jpg",
-	"Cottingham": "res://assets/art/portraits/cottingham_engraving.jpg",
-	"Kit": "res://assets/art/portraits/kit_engraving.jpg",
-	"Ashby": "res://assets/art/portraits/ashby_engraving.jpg",
-	"Ashby 先生": "res://assets/art/portraits/ashby_engraving.jpg",
-	"愛丁頓": "res://assets/art/portraits/eddington_engraving.jpg",
-	"科廷漢姆": "res://assets/art/portraits/cottingham_engraving.jpg",
+	StoryScript.E: "res://assets/art/portraits/eddington_engraving.jpg",
+	StoryScript.C: "res://assets/art/portraits/cottingham_engraving.jpg",
+	StoryScript.K: "res://assets/art/portraits/kit_engraving.jpg",
+	StoryScript.A: "res://assets/art/portraits/ashby_engraving.jpg",
 }
 
 const CHARS_PER_SEC := 42.0
@@ -33,6 +31,7 @@ var _full_text := ""
 var _reveal := 0.0
 var _revealing := false
 var _choice_buttons: Array[Button] = []
+var _choice_labels: Array[String] = []
 var _last_hover_ms := -HOVER_INTERVAL_MS
 
 var _dim: ColorRect
@@ -197,7 +196,7 @@ func _refresh_log_text() -> void:
 	for i in range(start, history.size()):
 		var item: Dictionary = history[i]
 		var sp: String = item.get("s", "")
-		var txt: String = item.get("t", "")
+		var txt := _strip_bbcode(item.get("t", ""))
 		if sp.is_empty():
 			lines.append("[i][color=#5a4d40]%s[/color][/i]" % txt)
 		else:
@@ -215,9 +214,9 @@ func _show_next() -> void:
 		return
 
 	_current = _queue.pop_front()
-	var speaker: String = str(_current.get("s", ""))
-	var text_: String = str(_current.get("t", ""))
-	var portrait_key: String = str(_current.get("portrait", speaker))
+	var speaker_id: String = _current.get("s", "")
+	var speaker := _resolve_text(speaker_id)
+	var portrait_key: String = _current.get("portrait", speaker_id)
 
 	_speaker_lbl.text = speaker
 	_speaker_lbl.visible = true
@@ -228,7 +227,7 @@ func _show_next() -> void:
 	else:
 		_portrait_frame.visible = false
 
-	_full_text = text_
+	_full_text = _resolve_text(_current.get("t", ""))
 	_body_lbl.text = _full_text
 	if Settings.reduced_motion:
 		_body_lbl.visible_ratio = 1.0
@@ -238,7 +237,7 @@ func _show_next() -> void:
 		_reveal = 0.0
 		_revealing = true
 
-	history.append({"s": speaker, "t": _strip_bbcode(text_)})
+	history.append({"s": speaker, "t": _full_text})
 	_rebuild_choices()
 	line_shown.emit(_current)
 
@@ -247,6 +246,7 @@ func _rebuild_choices() -> void:
 	for c in _choices_box.get_children():
 		c.queue_free()
 	_choice_buttons.clear()
+	_choice_labels.clear()
 
 	var choices: Array = _current.get("choices", [])
 	if choices.is_empty():
@@ -257,7 +257,9 @@ func _rebuild_choices() -> void:
 	_choices_box.visible = not _revealing
 	_continue_lbl.visible = _revealing
 	for i in choices.size():
-		var btn := P.make_button("%d.  %s" % [i + 1, str(choices[i])], "paper", 20, Vector2(0, 42))
+		var label := _resolve_text(choices[i])
+		_choice_labels.append(label)
+		var btn := P.make_button("%d.  %s" % [i + 1, label], "paper", 20, Vector2(0, 42))
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.pressed.connect(_pick_choice.bind(i))
 		btn.mouse_entered.connect(_on_choice_hover)
@@ -280,9 +282,8 @@ func _pick_choice(idx: int) -> void:
 	var key: String = str(_current.get("key", ""))
 	if not key.is_empty():
 		_answers[key] = idx
-	var choices: Array = _current.get("choices", [])
-	if idx >= 0 and idx < choices.size():
-		history.append({"s": "你", "t": str(choices[idx])})
+	if idx >= 0 and idx < _choice_labels.size():
+		history.append({"s": L.t(StoryScript.YOU), "t": _choice_labels[idx]})
 	var branches: Array = _current.get("then", [])
 	if idx >= 0 and idx < branches.size() and branches[idx] is Array:
 		var follow: Array = branches[idx].duplicate(true)
@@ -357,6 +358,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if idx >= 0 and idx < _choice_buttons.size():
 				_pick_choice(idx)
 				get_viewport().set_input_as_handled()
+
+
+static func _resolve_text(value: String) -> String:
+	return L.t(value) if value.begins_with("v2.") else value
 
 
 static func _strip_bbcode(s: String) -> String:

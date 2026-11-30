@@ -417,7 +417,7 @@ func _set_diamond(amount: float) -> void:
 func _say(speaker: String, line: String) -> void:
 	if _callout_tween:
 		_callout_tween.kill()
-	_callout_speaker.text = speaker
+	_callout_speaker.text = L.t(speaker)
 	_callout_line.text = line
 	_callout.modulate.a = 0.0
 	_callout_tween = create_tween().set_trans(Tween.TRANS_SINE)

@@ -5695,3 +5695,96 @@ msgstr "旅を始める · ケンブリッジ 1917"
 
 msgid "v2.title.tagline"
 msgstr "1919年、戦争が終わったばかり。\n五分間の暗闇、晴れない雲、そして真実しか書けない電報。"
+
+msgid "v2.speaker.ashby"
+msgstr "アシュビー先生"
+
+msgid "v2.speaker.cottingham"
+msgstr "コッティンガム"
+
+msgid "v2.speaker.eddington"
+msgstr "エディントン"
+
+msgid "v2.speaker.kit"
+msgstr "Kit"
+
+msgid "v2.speaker.player"
+msgstr "あなた"
+
+msgid "v2.story.cambridge.opening.rain"
+msgstr "1917年10月、ケンブリッジ天文台。真っ暗な窓を雨粒がたたく。戦時の遮光カーテンは半分だけ引かれている。机の小さなランプが低くうなっている。"
+
+msgid "v2.story.cambridge.opening.kit_enters"
+msgstr "Kitが肘でドアを押し開け、湯気の立つカップを二つ運んでくる。カップが机に触れて初めて、自分の手がどれほど冷えていたかに気づく。"
+
+msgid "v2.story.cambridge.opening.tea_offer"
+msgstr "はい、どうぞ。配給の砂糖はスプーン半分しか残っていなくて、全部そっちに入れたの。熱いうちに飲んで。"
+
+msgid "v2.story.cambridge.opening.tea_sip"
+msgstr "「じゃあ、甘さが長く残るように、ゆっくり飲もう。」"
+
+msgid "v2.story.cambridge.opening.tea_share"
+msgstr "「その半分、全部くれたの？　こっちにおいで。一口どうぞ。」"
+
+msgid "v2.story.cambridge.opening.tea_sip_reply"
+msgstr "うん、ゆっくり飲んで。雨もしばらくはやみそうにないし。"
+
+msgid "v2.story.cambridge.opening.tea_share_reply"
+msgstr "あなたが飲んで。お茶の香りだけで、少し暖まったから。"
+
+msgid "v2.story.cambridge.opening.assistant_work"
+msgstr "天文台で助手になってまだ一年もたたない。昼は記録を整理し、夜は望遠鏡で星空を撮ったガラス乾板を一枚ずつ照らし合わせ、番号を振って引き出しにしまう。"
+
+msgid "v2.story.cambridge.opening.empty_seats"
+msgstr "時計のそばの木の机、あなたが来たときにはもう空いていたでしょう？　前は四つの机すべてに人がいたの。開戦して先輩が二人、前線へ行った。あの椅子はそれきり空いたまま。"
+
+msgid "v2.story.cambridge.opening.rain_record"
+msgstr "（Kitはカップを両手で包み、窓の方を見る）前は、こんなふうに雨が降ると、二人とも蓄音機の音を大きくしたものよ。"
+
+msgid "v2.story.cambridge.opening.room_record"
+msgstr "「だから今もレコードを手元に置いているんだね。」"
+
+msgid "v2.story.cambridge.opening.room_listen"
+msgstr "「二人のこと、話してみる？　もう少しここにいられるよ。」"
+
+msgid "v2.story.cambridge.opening.room_record_reply"
+msgstr "うん。針がざらざら鳴るのを聞くと、今でもつい二人の椅子を引いてしまうことがある。"
+
+msgid "v2.story.cambridge.opening.room_listen_reply"
+msgstr "ありがとう。今の仕事が片づいたら、二人がこの机にポット一杯のお茶をひっくり返した話をするね。"
+
+msgid "v2.story.cambridge.opening.neds_tracing"
+msgstr "ほら、明かりのついた台に星空の写真があるでしょう。隣の図はネッドが写したもの。時計のそばの机が彼の席だった。1915年にフランスへ行って、それきり。"
+
+msgid "v2.story.cambridge.opening.how_tracings_work"
+msgstr "望遠鏡で星空をガラスに撮るの。あとで見やすい図にするために、薄く透ける紙をガラスに重ねて、星を一つずつ写して番号をつける。"
+
+msgid "v2.story.cambridge.opening.last_tracing"
+msgstr "フランスへ発つ前の、最後の一枚なの。さっき重ねてみたら、星がひとつも合わない。最後の一枚がいい加減だったなんて、思いたくない。飲み終わったら、一緒に見てくれる？"
+
+msgid "v2.story.cambridge.empty_desk.neds_desk"
+msgstr "古い時計のそばに、ネッドの机が空いている。椅子の背には色あせた上着がかかったまま。机の縁をなぞると、そこは肘で磨かれて光っている。"
+
+msgid "v2.story.cambridge.empty_desk.room_feels_large"
+msgstr "戦争の前は、机が四つもあって窮屈だって、いつも言っていたの。今は雨が降るたび、部屋がやけに広く感じる。"
+
+msgid "v2.story.cambridge.kit_hint.mirrored_number"
+msgstr "お茶はまだ熱いから、慌てないで。ひとつも合わないなんて、ネッドの手が震えたにしては変よ。隅の「14」、ほら、鏡に映った字みたいじゃない？"
+
+msgid "v2.story.cambridge.kit_hint.flip_and_rotate"
+msgstr "紙を[b]左右に裏返して[/b]、少しずつ回してみて。星が重なるかどうか見てみよう。"
+
+msgid "v2.story.cambridge.kit_hint.find_speck"
+msgstr "十七個、全部合った！　紙には小さなインクの点がもう一つあるね。虫眼鏡で右上を見て、ガラスにも小さな点があるか探してみて。"
+
+msgid "v2.story.cambridge.kit_hint.keep_question_mark"
+msgstr "裏返して少し回すだけで、どれだけ丁寧に写したか分かるね。あの白い点にはひとまず疑問符をつけておこう。アシュビー先生が来たら、一緒に話そう。"
+
+msgid "v2.story.cambridge.gramophone.needle_down"
+msgstr "針が落ち、ざらついたシェラック盤から「Keep the Home-Fires Burning」が流れ出す。"
+
+msgid "v2.story.cambridge.gramophone.sent_from_america"
+msgstr "アメリカの同業者が送ってくれたの。戦争が始まってから、ずっと歌われている曲よ。みんな、暖炉のそばで帰りを待っている。"
+
+msgid "v2.story.cambridge.gramophone.needle_up"
+msgstr "そっと針を上げる。部屋には窓の外の雨音と、古い天文時計の刻む音だけが残る。"

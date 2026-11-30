@@ -11,6 +11,7 @@ const Sim := preload("res://scripts/eclipse_sim.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
 const Judgment := preload("res://scripts/judgment.gd")
+const ZH_CATALOG := preload("res://locale/zh_TW.po")
 
 var passed := 0
 var failed := 0
@@ -41,6 +42,7 @@ func _run() -> void:
 	_test_opening_pacing()
 	_test_story_language()
 	_test_title_captions()
+	_test_cambridge_locales()
 	await _test_full_scene_boot_and_flow()
 	_test_quit_drain_wait()
 	_test_quit_paths()
@@ -66,6 +68,57 @@ func _test_title_captions() -> void:
 		_check(catalog.locale == locale and not expected.has("") and captions == expected,
 			"Title buttons use the %s catalog: got %s, expected %s" % [locale, captions, expected])
 		title.free()
+	L.apply(original_locale)
+
+
+func _test_cambridge_locales() -> void:
+	var original_locale := L.current()
+	for locale: String in L.LOCALES:
+		L.apply(locale)
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var game := preload("res://scenes/v2/game_root.tscn").instantiate()
+		root.add_child(game)
+		game._show_cambridge()
+		var dialogue: Control = game._dialogue
+		var prefix := "v2.story.cambridge."
+		_check(dialogue._body_lbl.text == catalog.get_message(prefix + "opening.rain"),
+			"%s opens with localized narration" % locale)
+		while dialogue._current.get("key", "") != "opening_tea":
+			dialogue._finish_reveal()
+			dialogue._advance_or_reveal()
+		dialogue._finish_reveal()
+		var sip := String(catalog.get_message(prefix + "opening.tea_sip"))
+		var share := String(catalog.get_message(prefix + "opening.tea_share"))
+		_check(dialogue._choice_buttons[0].text == "1.  " + sip
+			and dialogue._choice_buttons[1].text == "2.  " + share,
+			"%s renders the tea choices in order" % locale)
+		dialogue._choice_buttons[1].pressed.emit()
+		var reply := String(catalog.get_message(prefix + "opening.tea_share_reply"))
+		var kit := String(catalog.get_message("v2.speaker.kit"))
+		var player := String(catalog.get_message("v2.speaker.player"))
+		_check(dialogue._body_lbl.text == reply and dialogue._answers.get("opening_tea") == 1,
+			"%s tea choice 2 selects its localized reply" % locale)
+		_check(dialogue._speaker_lbl.text == kit and dialogue._portrait_frame.visible
+			and dialogue._portrait_rect.texture.resource_path == "res://assets/art/portraits/kit_engraving.jpg",
+			"%s shows Kit's caption and portrait on the reply" % locale)
+		dialogue.toggle_log(true)
+		var log: String = dialogue._log_rich.get_parsed_text()
+		_check(log.contains(player + "　" + share) and log.contains(kit + "　" + reply),
+			"%s log renders the selected label and reply with their speaker captions" % locale)
+		dialogue.toggle_log(false)
+		_finish_dialogue(dialogue, {"opening_room": 0})
+		var hotspots: Dictionary = game._stage._stage._hotspots
+		for hint in [
+			["empty_desk", "empty_desk.neds_desk"],
+			["kit", "kit_hint.mirrored_number"],
+			["gramophone", "gramophone.needle_down"],
+			["gramophone", "gramophone.needle_up"],
+		]:
+			hotspots[hint[0]].pressed.emit()
+			_check(dialogue._body_lbl.text == catalog.get_message(prefix + hint[1]),
+				"%s displays the %s line from its catalog" % [locale, hint[1]])
+			_finish_dialogue(dialogue)
+		game.free()
 	L.apply(original_locale)
 
 
@@ -231,14 +284,16 @@ func _test_story_language() -> void:
 		_check(not visible.is_empty(), "Audit story language in " + script)
 		for word in untaught:
 			_check(not visible.contains(word), "%s avoids '%s'" % [script, word])
-	_check(StoryScript.E == "愛丁頓" and StoryScript.C == "科廷漢姆", "Historical speakers use the same names as the cards and notes")
+	_check(ZH_CATALOG.get_message(StoryScript.E) == "愛丁頓" and ZH_CATALOG.get_message(StoryScript.C) == "科廷漢姆",
+		"Historical speakers use the same names as the cards and notes")
 	_check(load("res://scripts/v2/historical_notes.gd").TABS[2].body.contains("[b]Ned[/b]"), "Ned is listed as a created character")
 
 
 func _audit_dialogue(entries: Array, banned: Array) -> void:
 	for entry in entries:
 		var lines: Array = [entry.t] + entry.get("choices", [])
-		for line in lines:
+		for message: String in lines:
+			var line := String(ZH_CATALOG.get_message(message)) if message.begins_with("v2.") else message
 			for word in banned:
 				_check(not line.contains(word), "Dialogue must not contain '%s': %s" % [word, line])
 		for branch in entry.get("then", []):
@@ -255,7 +310,7 @@ func _test_opening_pacing() -> void:
 	_check(StoryScript.act1_empty_desk().size() == 2, "Empty desk is a two-line optional reflection")
 	var clash := StoryScript.act1_climax_clash(true)
 	var text := "\n".join(clash.map(func(entry): return entry.t))
-	_check(text.contains("Ned") and "\n".join(opening.map(func(entry): return entry.t)).contains("Ned"),
+	_check(text.contains("Ned") and "\n".join(opening.map(func(entry): return ZH_CATALOG.get_message(entry.t))).contains("Ned"),
 		"The dead student is named on the required path")
 	_check(text.find("海王星") >= 0 and text.find("海王星") < text.find("星光擦過太陽")
 		and text.find("星光擦過太陽") < text.find("硬幣") and text.find("硬幣") < text.find("0.87"),
@@ -291,7 +346,7 @@ func _test_opening_pacing() -> void:
 func _finish_dialogue(dialogue: Control, choices: Dictionary = {}) -> String:
 	var spoken := ""
 	while dialogue.active:
-		spoken += str(dialogue._current.get("t", "")) + "\n"
+		spoken += dialogue._body_lbl.text + "\n"
 		dialogue._finish_reveal()
 		if dialogue._current.has("choices"):
 			dialogue._pick_choice(choices[dialogue._current.key])
@@ -401,7 +456,8 @@ func _test_full_scene_boot_and_flow() -> void:
 	desk._leave_button.pressed.emit()
 	_check(not desk.visible and hotspots.kit.is_visible_in_tree(), "Leaving the light-box restores the Kit hotspot")
 	hotspots.kit.pressed.emit()
-	_check(dialogue._current.t.contains("鏡子裡"), "Kit gives the flip hint before the tracing is aligned")
+	_check(dialogue._body_lbl.text == L.t("v2.story.cambridge.kit_hint.mirrored_number"),
+		"Kit gives the flip hint before the tracing is aligned")
 	_finish_dialogue(dialogue)
 	hotspots.lightbox.pressed.emit()
 	_check(desk.visible and desk.flipped, "Reopening the light-box preserves the tracing")
