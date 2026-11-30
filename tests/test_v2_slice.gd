@@ -146,10 +146,10 @@ func _test_zero_fourth_wall_breaks() -> void:
 		StoryScript.act1_climax_clash(false),
 		StoryScript.act2_arrival(true),
 		StoryScript.act2_arrival(false),
-		StoryScript.act2_post_totality(0, 0, 0),
-		StoryScript.act2_post_totality(3, 2, 0),
-		StoryScript.act2_post_totality(2, 0, 1),
-		StoryScript.act2_post_totality(1, 0, 0),
+		StoryScript.act2_post_totality(0, 0, 0, true),
+		StoryScript.act2_post_totality(3, 2, 0, true),
+		StoryScript.act2_post_totality(2, 0, 1, false),
+		StoryScript.act2_post_totality(1, 0, 0, false),
 		StoryScript.act3_darkroom_intro(0),
 		StoryScript.act3_darkroom_intro(4),
 		StoryScript.act3_after_develop(0),
@@ -278,6 +278,49 @@ func _finish_dialogue(dialogue: Control, choices: Dictionary = {}) -> String:
 	return spoken
 
 
+func _labels(scope: Node) -> String:
+	var text := ""
+	for label: Label in scope.find_children("*", "Label", true, false):
+		text += label.text + "\n"
+	return text
+
+
+func _london_fits(darkroom: Control) -> bool:
+	var page: Control = darkroom._page
+	var buttons: Control = page.get_child(page.get_child_count() - 1)
+	for i in page.get_child_count() - 1:
+		if (page.get_child(i).get_child(0) as Control).get_global_rect().end.y > buttons.get_global_rect().position.y:
+			return false
+	return true
+
+
+## Plays a darkroom from the red lamp to the London page and returns its text.
+func _to_london(root_scene: Node, sim, value: float, wire: String, reason: String, bet: int, page: int) -> String:
+	var dialogue: Control = root_scene._dialogue
+	var darkroom := (load("res://scenes/v2/act3_darkroom.tscn") as PackedScene).instantiate()
+	root.add_child(darkroom)
+	await process_frame
+	darkroom.start_act(sim, dialogue, root_scene._audio, bet, page)
+	_finish_dialogue(dialogue)
+	if not sim.plates.is_empty():
+		darkroom._skip_develop()
+		_finish_dialogue(dialogue)
+		darkroom._dial.value = value
+		darkroom._record_reading()
+		darkroom._lock_result()
+		_finish_dialogue(dialogue)
+	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == wire)[0])
+	darkroom._choose_reason(reason)
+	darkroom._send.pressed.emit()
+	_finish_dialogue(dialogue)
+	await process_frame
+	await process_frame
+	var text := _labels(darkroom._page)
+	_check(darkroom._stage == darkroom.Stage.EPILOGUE and _london_fits(darkroom), "London page reached and fits (%s, bet %d)" % [wire, bet])
+	darkroom.queue_free()
+	return text
+
+
 func _test_full_scene_boot_and_flow() -> void:
 	# Verify all v2 scenes load cleanly.
 	var scene_paths := [
@@ -349,6 +392,84 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(bets == [2], "Climax choices preserve the recorded bet index")
 	cambridge.queue_free()
 
+	# STORY_V3_REVIEW #7: the three cards are a note, a workbook and a blank page.
+	var voyage := (load("res://scenes/v2/interlude_voyage.tscn") as PackedScene).instantiate()
+	root.add_child(voyage)
+	voyage.start_interlude(root_scene._audio)
+	var cards: Array[String] = []
+	for card in 3:
+		cards.append(_labels(voyage._card))
+		if card < 2:
+			voyage._advance()
+			await create_timer(0.6).timeout
+	_check(cards[0].contains("字條") and cards[0].contains("信仰不肯拿槍") and cards[0].contains("戴森") and cards[0].contains("日食需要他"),
+		"Card 1 says why Eddington did not go to war and what let him stay")
+	_check(cards[1].contains("工作簿") and cards[1].contains("巴西") and cards[1].contains("只有雲，還有他們"),
+		"Card 2 says who has the question if Príncipe has only cloud")
+	_check(cards[2].contains("Kit 寫了日期的那一頁，還是白的"), "Card 3 carries the blank page to the island")
+	_check(not "".join(cards).contains("市政廳"), "No card is told from the town hall")
+	voyage.queue_free()
+
+	# STORY_V3_REVIEW #6 and #5: the island morning and Kit's page, in the real camp.
+	for from_cambridge in [true, false]:
+		var camp := (load("res://scenes/v2/act2_principe.tscn") as PackedScene).instantiate()
+		root.add_child(camp)
+		var camp_sim := Sim.new(77)
+		camp.start_act(camp_sim, dialogue, root_scene._audio, from_cambridge)
+		var telescope: Button = camp._camp._hotspots["coelostat"]
+		_check(not telescope.is_visible_in_tree(), "The camp waits for the arrival lines")
+		var arrival := _finish_dialogue(dialogue)
+		_check(telescope.is_visible_in_tree() and arrival.count("\n") <= 4,
+			"Control within four lines of arriving (from Cambridge: %s)" % from_cambridge)
+		_check(arrival.begins_with("兩年，兩片海，換五分鐘") and arrival.contains("我修了一輩子的鐘"),
+			"The morning opens on the cost, and Cottingham speaks as a clockmaker")
+		if from_cambridge:
+			_check(not arrival.contains("戴森"), "Players from Cambridge are not told the stake twice")
+		else:
+			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("戴森在倫敦等") and arrival.contains("一個字也不能多")
+				and not arrival.contains("Kit") and not arrival.contains("Ashby") and not arrival.contains("劍橋"),
+				"A direct start hears what the five minutes decide, who waits, and why only the truth may be cabled")
+		telescope.pressed.emit()
+		var post: Control = camp._station
+		await process_frame
+		post._begin_hush()
+		post._begin_totality()
+		post._t_game = 11.9
+		post._advance_totality(0.1)
+		_check(post._callout_line.text == "……鳥不叫了。", "Totality has a line that is not an order")
+		post._t_game = 271.9
+		post._advance_totality(0.1)
+		_check(post._callout_line.text.contains("別看我，看雲"), "The last thirty seconds point at the sky")
+		var pages: Array[int] = []
+		camp.act_finished.connect(func(_sim, page: int): pages.append(page))
+		post._t_game = Sim.TOTALITY_S - 0.1
+		post._advance_totality(0.1)
+		var sunrise := Time.get_ticks_msec() + 8000
+		while not dialogue.active and Time.get_ticks_msec() < sunrise:
+			await process_frame
+		_check(dialogue._current.t == "陽光回來了。你聽見海，然後才聽見自己的呼吸。", "Sunlight returns without fireworks")
+		var asked := {}
+		dialogue.line_shown.connect(func(entry: Dictionary):
+			if entry.has("choices"):
+				asked.merge(entry, true)
+		)
+		var debrief := _finish_dialogue(dialogue, {"kit_page": 1})
+		_check(asked.get("choices", []) == ["「天黑得像有人把蓋子闔上。雲的邊上有一圈白火。」", "「我沒抬頭。我看的是星點和雲縫。」", "「先空著。等照片洗出來再寫。」"],
+			"After totality Eddington offers three true lines for the page")
+		_check(debrief.contains("我沒看到日食") and debrief.contains("你要寫什麼") and debrief.contains("寫下來") and debrief.contains("要的就是這個"),
+			"Eddington asks for the page and takes any answer the same way")
+		_check(debrief.contains("Kit 那一頁") == from_cambridge and debrief.contains("Kit") == from_cambridge,
+			"Only players who met Kit are asked for Kit's page")
+		_audit_dialogue([{"t": debrief}], ["炸回", "湧回", "真準", "該死"])
+		_check(pages == [1], "The chosen line leaves the island with the plates")
+		camp.queue_free()
+	var said := ""
+	for line in FileAccess.get_file_as_string("res://scripts/v2/desk_eclipse_station.gd").split("\n"):
+		if line.contains("_say(StoryZH."):
+			said += line
+	for word in ["接觸", "走速", "拉板", "遮光板", "定天鏡", "匣", "綠區", "白點"]:
+		_check(not said.is_empty() and not said.contains(word), "Eclipse calls avoid the untaught word '%s'" % word)
+
 	# Verify Act 2 Eclipse Station full simulation integration (seed 77).
 	var sim := Sim.new(77)
 	sim.apply_live_drift_disturbance(-0.48)
@@ -400,7 +521,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	var darkroom := (load("res://scenes/v2/act3_darkroom.tscn") as PackedScene).instantiate()
 	root.add_child(darkroom)
 	await process_frame
-	darkroom.start_act(sim, root_scene._dialogue, root_scene._audio, 1)
+	darkroom.start_act(sim, root_scene._dialogue, root_scene._audio, 1, 1)
 	await process_frame
 	_check(darkroom._stage == darkroom.Stage.DEVELOP, "Act 3 starts in red-light developing tray")
 	_check(darkroom._develop_label.text.contains("在盤上來回移動"), "Developing tray explains how to reveal the stars")
@@ -452,7 +573,37 @@ func _test_full_scene_boot_and_flow() -> void:
 	var reply := _finish_dialogue(dialogue)
 	_check(reply.contains("彎一半") and reply.contains("簽名"), "The ledger closes on both the entry and Ashby's signature")
 	_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
+	await process_frame
+	await process_frame
+
+	# STORY_V3_REVIEW #3 and #5: Ashby adds to his own line, Kit reads the page.
+	var london := _labels(darkroom._page)
+	_check(sim.evidence_class() == "favors_e", "Fixture: one clear plate read at its true value separates the two answers")
+	_check(london.contains("Kit 把那一頁念了兩遍：「我沒抬頭。我看的是星點和雲縫。」"), "London reads back the chosen line word for word")
+	_check(london.contains("沒有擦掉他的「彎一半」") and london.contains("旁邊補了一行") and london.contains("「我押錯了。照片是你拍的，我用那支放大鏡看過了。」"),
+		"Ashby keeps his line and adds beside it")
+	_check(london.contains("從雨開始講") and london.contains("問號還在"), "Kit asks to hear it from the rain; Ned's question mark stays")
+	_check(london.contains("都比「彎一半」更靠近「彎足」") and london.contains("1.98″ ± 0.12″") and london.contains("你量到的"),
+		"London says what happened in plain words, then the numbers")
+	_check(not london.contains("勝出") and not london.contains("宣告"), "Nobody announces a winner")
+	_check(_london_fits(darkroom), "The London page fits above its buttons")
 	darkroom.queue_free()
+
+	var unsure := await _to_london(root_scene, sim, (Sim.HALF + Sim.EINSTEIN) * 0.5, "undecided", "uncertain", 2, 0)
+	_check(sim.evidence_class() == "ambiguous", "Fixture: a reading between the two answers cannot tell them apart")
+	_check(unsure.contains("「你的照片還說不準。巴西的說得準。兩個地方指著同一邊。我改。」") and unsure.contains("天黑得像有人把蓋子闔上"),
+		"Plates that cannot tell: Ashby changes on Brazil's")
+	var direct := await _to_london(root_scene, sim, Sim.EINSTEIN, "hopeful", "measured", -1, 2)
+	_check(direct.contains("「我押錯了。照片是你拍的，我一張一張看過了。」") and direct.contains("念了兩遍：「先空著。等照片洗出來再寫。」")
+		and not direct.contains("Kit") and not direct.contains("Ned") and not direct.contains("放大鏡"),
+		"A direct start gets the same close without people or things from Cambridge")
+	var clouded := await _to_london(root_scene, Sim.new(77), 0.0, "none", "nostars", 1, 1)
+	_check(clouded.contains("「你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。」") and clouded.contains("我沒抬頭"),
+		"No plates: Ashby names whose photographs changed his line and what the trip wrote")
+	var additions := {}
+	for evidence in ["favors_e", "ambiguous", "none", "favors_half"]:
+		additions[StoryScript.london_ashby_addition(evidence, "none", 1)] = true
+	_check(additions.size() == 4, "Each evidence state gets its own addition")
 	# Tear down this in-process fixture. Quit requests run in child processes.
 	await root_scene._audio.stop_and_drain()
 	root_scene.queue_free()
