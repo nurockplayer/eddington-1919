@@ -5,14 +5,15 @@ A small GDScript tokenizer (strings and ``#`` comments, no regex-only parsing)
 drives four subcommands:
 
   wrap     rewrite each player-facing CJK string literal as ``L.t("...")``
-  extract  write locale/messages.pot and merge it into locale/{en,ja,ko}.po
+  extract  write locale/messages.pot and merge entries into the PO catalogues
   check    fail on an unwrapped CJK literal; --require-translated adds the
            translation and placeholder/BBCode gates (--locales narrows it)
   apply    write a JSON batch [{msgid, msgstr}] into locale/<locale>.po
   pseudo   write an ASCII pseudo catalogue (EDD_PSEUDO_JSON) so any CJK left
            on screen is a real leak
 
-Stdlib only. The zh-TW source text is the msgid.
+Stdlib only. Legacy msgids are zh-TW text. Stable v2 msgids take their
+editorial source from zh_TW.po.
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ LOCALES = ("en", "ja", "ko")
 PO_DIR = ROOT / "locale"
 
 CJK_RE = re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef\u3000-\u303f]")
+# Named keys, excluding the title's numeric version label (v2.0).
+V2_MSGID_RE = re.compile(r"v2\.[A-Za-z_][\w-]*(?:\.[\w-]+)*")
 
 # Files and class-level spans whose CJK is not a translatable msgid.
 ALLOWLIST_FILES = {"scripts/lookdev.gd"}
@@ -42,7 +45,7 @@ WRAPPER_TAIL_RE = re.compile(r"(?:^|[^A-Za-z0-9_.])L\.(t|tn|tc)\(\s*$")
 
 # Plural forms each catalogue carries. en inflects, ja and ko do not.
 PLURAL_FORMS = {"en": "nplurals=2; plural=(n != 1);", "ja": "nplurals=1; plural=0;",
-                "ko": "nplurals=1; plural=0;"}
+                "ko": "nplurals=1; plural=0;", "zh_TW": "nplurals=1; plural=0;"}
 
 CONST_RE = re.compile(r"(?m)^[ \t]*const\b")
 FUNC_SIG_RE = re.compile(r"\bfunc\b[ \t]*[A-Za-z0-9_]*[ \t]*\(")
@@ -410,10 +413,11 @@ def _po_field(block: str, name: str) -> str | None:
     return "".join(po_decode(part[1:-1]) for part in parts)
 
 
-def parse_po(path: Path) -> tuple[str, dict[str, object]]:
+def parse_po(path: Path, *, fuzzy: set[str] | None = None) -> tuple[str, dict[str, object]]:
     """Return (header block, {msgid: msgstr or [msgstr forms]}); keeps every entry.
 
     A plural entry's value is the list of ``msgstr[0]`` … in index order.
+    When supplied, fuzzy receives the msgids flagged for translation review.
     """
     if not path.exists():
         return "", {}
@@ -427,6 +431,8 @@ def parse_po(path: Path) -> tuple[str, dict[str, object]]:
         if msgid == "" and not header:
             header = block
             continue
+        if fuzzy is not None and clear_fuzzy(block) != block:
+            fuzzy.add(msgid)
         if _po_field(block, "msgid_plural") is not None:
             forms: list[str] = []
             while True:
@@ -567,29 +573,30 @@ def collect_msgids() -> dict[str, dict]:
     its wrapper where it is used.
     """
     found: dict[str, dict] = {}
-    for path in script_paths():
+    paths = script_paths() + sorted((ROOT / "scenes").rglob("*.tscn"))
+    for path in paths:
         source = path.read_text(encoding="utf-8")
         tokens = tokenize(source)
-        masked = masked_source(source, tokens)
+        legacy_script = path.suffix == ".gd" and rel(path) not in ALLOWLIST_FILES
+        masked = masked_source(source, tokens) if legacy_script else ""
         consts = const_spans(source, masked)
         names = []
         if rel(path) == "scripts/l10n.gd":
             for match in NAMES_CONST_RE.finditer(masked):
                 names.append((match.start(), statement_end(source, match.end())))
-        if rel(path) in ALLOWLIST_FILES:
-            continue
         for token in tokens:
             if _inside(token.start, names):
                 continue
             value = decode_escapes(source[token.content_start:token.content_end], token.raw)
-            if not has_cjk(value) and not (value in ("Eddington", "Cottingham") and wrapper_kind(source, token.start)):
-                continue
-            if _inside(token.start, consts):
-                kind = "const"
+            if V2_MSGID_RE.fullmatch(value):
+                kind = wrapper_kind(source, token.start) or "const"
+            elif legacy_script and (has_cjk(value) or (
+                    value in ("Eddington", "Cottingham") and wrapper_kind(source, token.start))):
+                kind = "const" if _inside(token.start, consts) else wrapper_kind(source, token.start)
             else:
-                kind = wrapper_kind(source, token.start)
-                if kind is None:
-                    continue
+                continue
+            if kind is None:
+                continue
             entry = found.setdefault(value, {"refs": set(), "kinds": set()})
             entry["refs"].add("%s:%d" % (rel(path), token.line))
             entry["kinds"].add(kind)
@@ -612,13 +619,17 @@ def command_extract(args: argparse.Namespace) -> int:
              {msgid: [""] * plural_forms("en") if msgid in plurals else "" for msgid in msgids},
              refs, plurals)
     print("extract: %d msgids -> locale/messages.pot" % len(msgids))
-    for locale in LOCALES:
+    v2_msgids = [msgid for msgid in msgids if V2_MSGID_RE.fullmatch(msgid)]
+    for locale in (*LOCALES, "zh_TW"):
+        locale_msgids = v2_msgids if locale == "zh_TW" else msgids
+        if locale == "zh_TW" and not locale_msgids:
+            continue
         path = PO_DIR / ("%s.po" % locale)
         header, entries = parse_po(path)
         header = with_plural_forms(header or _po_header(locale), locale)
         count = plural_forms(locale)
         before = len(entries)
-        for msgid in msgids:
+        for msgid in locale_msgids:
             current = entries.get(msgid)
             if msgid in plurals:
                 forms = current if isinstance(current, list) else [""] if not current else [str(current)]
@@ -777,7 +788,13 @@ def pseudo_text(msgid: str, tag: str) -> str:
 def command_pseudo(args: argparse.Namespace) -> int:
     found = collect_msgids()
     hashes = pseudo_hashes(list(found))
-    data = {msgid: pseudo_text(msgid, hashes[msgid]) for msgid in sorted(found)}
+    _, source_entries = parse_po(PO_DIR / "zh_TW.po")
+    data = {}
+    for msgid in sorted(found):
+        source = source_entries[msgid] if V2_MSGID_RE.fullmatch(msgid) else msgid
+        if isinstance(source, list):
+            source = source[0]
+        data[msgid] = pseudo_text(source, hashes[msgid])
     problems = sorted(msgid for msgid, value in data.items() if has_cjk(value))
     if problems:
         for msgid in problems:
@@ -891,7 +908,9 @@ def command_check(args: argparse.Namespace) -> int:
             if unknown:
                 print("UNKNOWN LOCALE: %s" % ", ".join(unknown))
                 return 1
-        found = collect_msgids()
+        # Stable v2 messages are checked against zh_TW by test_v2_i18n.py.
+        found = {msgid: entry for msgid, entry in collect_msgids().items()
+                 if not V2_MSGID_RE.fullmatch(msgid)}
         plurals = {msgid for msgid, entry in found.items() if "tn" in entry["kinds"]}
         for locale in locales:
             path = PO_DIR / ("%s.po" % locale)

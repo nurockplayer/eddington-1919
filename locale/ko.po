@@ -5629,3 +5629,69 @@ msgstr "별의 겉보기 위치"
 
 msgid "Einstein Archives ALS 9-260"
 msgstr "Einstein Archives ALS 9-260"
+
+msgid "v2.menu.act_missing"
+msgstr "이 막은 설치되지 않았습니다"
+
+msgid "v2.menu.close"
+msgstr "닫기"
+
+msgid "v2.menu.reset"
+msgstr "초기화"
+
+msgid "v2.menu.return_to_title"
+msgstr "메인 메뉴로 돌아가기"
+
+msgid "v2.menu.settings"
+msgstr "설정"
+
+msgid "v2.pause.heading"
+msgstr "일시정지"
+
+msgid "v2.pause.notes"
+msgstr "사료와 고증 노트"
+
+msgid "v2.pause.quit"
+msgstr "게임 종료"
+
+msgid "v2.pause.resume"
+msgstr "계속"
+
+msgid "v2.settings.effects_volume"
+msgstr "효과음"
+
+msgid "v2.settings.master_volume"
+msgstr "전체 음량"
+
+msgid "v2.settings.music_volume"
+msgstr "음악"
+
+msgid "v2.settings.reduced_motion"
+msgstr "움직임 줄이기"
+
+msgid "v2.settings.slower_totality"
+msgstr "개기일식 시간을 늘리기"
+
+msgid "v2.settings.text_size"
+msgstr "글자 크기"
+
+msgid "v2.title.epigraph"
+msgstr "케임브리지 1917  —  프린시페 1919"
+
+msgid "v2.title.heading"
+msgstr "구름 너머"
+
+msgid "v2.title.notes"
+msgstr "사료 노트"
+
+msgid "v2.title.quit"
+msgstr "나가기"
+
+msgid "v2.title.start_eclipse"
+msgstr "개기일식으로 · 프린시페 1919"
+
+msgid "v2.title.start_journey"
+msgstr "여정 시작 · 케임브리지 1917"
+
+msgid "v2.title.tagline"
+msgstr "1919년, 전쟁이 막 끝났다.\n5분간의 어둠, 걷히지 않는 구름, 그리고 진실만을 담아야 하는 전보."

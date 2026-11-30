@@ -75,7 +75,7 @@ func _ready() -> void:
 	_add_action(actions, "+0.5° E", _rotate.bind(0.5))
 	_loupe_button = _add_action(actions, "黃銅放大鏡 [L]", _toggle_loupe)
 	_loupe_button.toggle_mode = true
-	_add_action(actions, "重設", _reset)
+	_add_action(actions, L.t("v2.menu.reset"), _reset)
 	_leave_button = _add_action(actions, "暫時離開", _leave)
 	_report_button = _add_action(actions, "✦ 合上光箱，向 Kit 報告", _report, "brass")
 

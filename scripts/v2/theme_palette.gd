@@ -42,7 +42,7 @@ static func display_font() -> Font:
 		fv.base_font = NOTO_SERIF
 		fv.variation_opentype = {"wght": 620}
 		fv.spacing_glyph = 1
-		fv.fallbacks = [WENKAI_BOLD, Fonts.TC]
+		fv.fallbacks = [WENKAI_BOLD, Fonts.TC, Fonts.JP, Fonts.KR]
 		_cached_display = fv
 	return _cached_display
 
@@ -52,7 +52,7 @@ static func serif_font() -> Font:
 		var fv := FontVariation.new()
 		fv.base_font = WENKAI
 		fv.spacing_glyph = 0
-		fv.fallbacks = [NOTO_SERIF, Fonts.TC]
+		fv.fallbacks = [NOTO_SERIF, Fonts.TC, Fonts.JP, Fonts.KR]
 		_cached_serif = fv
 	return _cached_serif
 
@@ -70,7 +70,7 @@ static func sans_font() -> Font:
 	if _cached_sans == null:
 		var fv := FontVariation.new()
 		fv.base_font = WENKAI
-		fv.fallbacks = [Fonts.TC]
+		fv.fallbacks = [Fonts.TC, Fonts.JP, Fonts.KR]
 		_cached_sans = fv
 	return _cached_sans
 

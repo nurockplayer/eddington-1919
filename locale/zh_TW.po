@@ -474,3 +474,69 @@ msgstr "恆星的視位置"
 
 msgid "Einstein Archives ALS 9-260"
 msgstr "Einstein Archives ALS 9-260"
+
+msgid "v2.menu.act_missing"
+msgstr "此幕尚未安裝"
+
+msgid "v2.menu.close"
+msgstr "關閉"
+
+msgid "v2.menu.reset"
+msgstr "重設"
+
+msgid "v2.menu.return_to_title"
+msgstr "返回主選單"
+
+msgid "v2.menu.settings"
+msgstr "設定"
+
+msgid "v2.pause.heading"
+msgstr "暫停"
+
+msgid "v2.pause.notes"
+msgstr "史料與考據手記"
+
+msgid "v2.pause.quit"
+msgstr "離開遊戲"
+
+msgid "v2.pause.resume"
+msgstr "繼續遊戲"
+
+msgid "v2.settings.effects_volume"
+msgstr "SFX"
+
+msgid "v2.settings.master_volume"
+msgstr "Master"
+
+msgid "v2.settings.music_volume"
+msgstr "Music"
+
+msgid "v2.settings.reduced_motion"
+msgstr "減少動態"
+
+msgid "v2.settings.slower_totality"
+msgstr "慢速全食"
+
+msgid "v2.settings.text_size"
+msgstr "字體大小"
+
+msgid "v2.title.epigraph"
+msgstr "CAMBRIDGE 1917  —  PRÍNCIPE 1919"
+
+msgid "v2.title.heading"
+msgstr "雲層之後"
+
+msgid "v2.title.notes"
+msgstr "史料手記"
+
+msgid "v2.title.quit"
+msgstr "離開"
+
+msgid "v2.title.start_eclipse"
+msgstr "直入日全食　·　普林西比 1919"
+
+msgid "v2.title.start_journey"
+msgstr "開始旅程　·　劍橋 1917"
+
+msgid "v2.title.tagline"
+msgstr "1919 年，戰爭剛停。\n五分鐘的黑暗，一片不肯散的雲，一封只能寫實話的電報。"

@@ -40,11 +40,33 @@ func _run() -> void:
 	_test_zero_fourth_wall_breaks()
 	_test_opening_pacing()
 	_test_story_language()
+	_test_title_captions()
 	await _test_full_scene_boot_and_flow()
 	_test_quit_drain_wait()
 	_test_quit_paths()
 	print("v2 slice suite: %d checks, %d failures" % [passed, failed])
 	quit(0 if failed == 0 else 1)
+
+
+func _test_title_captions() -> void:
+	var original_locale := L.current()
+	var ids := ["v2.title.start_journey", "v2.title.start_eclipse", "v2.title.notes",
+		"v2.menu.settings", "v2.title.quit"]
+	for locale: String in L.LOCALES:
+		L.apply(locale)
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var title := preload("res://scenes/v2/title_screen.tscn").instantiate()
+		root.add_child(title)
+		var captions: Array[String] = []
+		for button: Button in title.find_children("*", "Button", true, false):
+			captions.append(button.text)
+		var expected: Array[String] = []
+		for id: String in ids:
+			expected.append(String(catalog.get_message(id)))
+		_check(catalog.locale == locale and not expected.has("") and captions == expected,
+			"Title buttons use the %s catalog: got %s, expected %s" % [locale, captions, expected])
+		title.free()
+	L.apply(original_locale)
 
 
 func _test_quit_paths() -> void:

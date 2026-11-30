@@ -5637,3 +5637,69 @@ msgstr "Apparent star position"
 
 msgid "Einstein Archives ALS 9-260"
 msgstr "Einstein Archives ALS 9-260"
+
+msgid "v2.menu.act_missing"
+msgstr "This act is not installed"
+
+msgid "v2.menu.close"
+msgstr "Close"
+
+msgid "v2.menu.reset"
+msgstr "Reset"
+
+msgid "v2.menu.return_to_title"
+msgstr "Return to main menu"
+
+msgid "v2.menu.settings"
+msgstr "Settings"
+
+msgid "v2.pause.heading"
+msgstr "Paused"
+
+msgid "v2.pause.notes"
+msgstr "Historical notes"
+
+msgid "v2.pause.quit"
+msgstr "Quit game"
+
+msgid "v2.pause.resume"
+msgstr "Resume"
+
+msgid "v2.settings.effects_volume"
+msgstr "Sound effects"
+
+msgid "v2.settings.master_volume"
+msgstr "Master"
+
+msgid "v2.settings.music_volume"
+msgstr "Music"
+
+msgid "v2.settings.reduced_motion"
+msgstr "Reduce motion"
+
+msgid "v2.settings.slower_totality"
+msgstr "Slower totality"
+
+msgid "v2.settings.text_size"
+msgstr "Text size"
+
+msgid "v2.title.epigraph"
+msgstr "CAMBRIDGE 1917  —  PRÍNCIPE 1919"
+
+msgid "v2.title.heading"
+msgstr "Beyond the Clouds"
+
+msgid "v2.title.notes"
+msgstr "Historical notes"
+
+msgid "v2.title.quit"
+msgstr "Quit"
+
+msgid "v2.title.start_eclipse"
+msgstr "Skip to eclipse · Príncipe 1919"
+
+msgid "v2.title.start_journey"
+msgstr "Start journey · Cambridge 1917"
+
+msgid "v2.title.tagline"
+msgstr "1919. The war has just ended.\nFive minutes of darkness, a cloud that won't lift, and a telegram that can only tell the truth."
