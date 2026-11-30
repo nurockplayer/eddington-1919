@@ -45,7 +45,7 @@ const TABS := [
 		"plate": "res://assets/art/plates/cambridge_exterior.jpg",
 		"body": """[b]有留下名字的人[/b]
 • [b]Arthur Eddington（亞瑟・愛丁頓）[/b]　劍橋天文台台長，帶隊去普林西比。他寄出的電報寫著「Through cloud, hopeful（隔著雲，有希望）」。他在信裡回憶，日食時忙著低頭換底片，幾乎沒有抬頭。
-• [b]Edwin Cottingham（埃德溫・科廷漢姆）[/b]　擅長修理精密鐘錶和儀器。他照料帶動鏡子的齒輪，也和愛丁頓一起拍攝。
+• [b]Edwin Cottingham（埃德溫・科廷漢姆）[/b]　擅長修理精密鐘錶和儀器。他照料帶動定天鏡的齒輪，也和愛丁頓一起拍攝。
 • [b]Frank Dyson（法蘭克・戴森）[/b]　皇家天文學家。他在英國安排遠征，並主持巴西觀測結果的分析。
 
 [b]為故事創作的人物[/b]

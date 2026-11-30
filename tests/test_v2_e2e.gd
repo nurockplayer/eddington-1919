@@ -60,17 +60,17 @@ func _play_route() -> bool:
 		return false
 	if not await _finish_dialogue("Príncipe arrival"):
 		return false
-	if not await _press(_stages, "前往觀測台・試調銅鏡追蹤"):
+	if not await _press(_stages, "前往觀測台"):
 		return false
 	if not await _press(_stages, "略過熱身，直接進入全食"):
 		return false
 	if not await _expect("Totality enables the shutter",
-			func(): return _button(_stages, "拉開遮光板") != null):
+			func(): return _button(_stages, "開快門") != null):
 		return false
 	# Third contact spoils this plate, giving a deterministic development and
 	# no-results telegram route regardless of the randomly chosen sky.
 	_key(KEY_SPACE)
-	if not _check(_button(_stages, "關閉快門") != null, "Open the eclipse shutter"):
+	if not _check(_button(_stages, "關快門") != null, "Open the eclipse shutter"):
 		return false
 	if not await _expect("Third contact starts the observation debrief",
 			func(): return _dialogue.active, 75.0):

@@ -398,6 +398,40 @@ func _to_london(root_scene: Node, sim, value: float, wire: String, reason: Strin
 	return text
 
 
+func _check_totality_callouts(station: Control) -> void:
+	var callouts: Array[String] = []
+	var presentations := {}
+	var capture := func():
+		# A fresh tween is a new presentation even if the label text is identical.
+		var tween_id: int = station._callout_tween.get_instance_id()
+		if not presentations.has(tween_id):
+			presentations[tween_id] = true
+			callouts.append(station._callout_line.text)
+	var delta := 0.2
+	for tick in ceili(Sim.TOTALITY_S / (delta * Sim.TIME_SCALE)) + 1:
+		match tick:
+			1, 3, 18, 20, 40, 42:
+				station._lever.pressed.emit()
+			4, 21, 43:
+				station._exchange.pressed.emit()
+		capture.call()
+		station._advance_totality(delta)
+		capture.call()
+		if station._phase == station.Phase.FLASH:
+			break
+	_check(station._phase == station.Phase.FLASH, "Callout fixture plays the full cloudy totality")
+	var adjacent: Array[String] = []
+	var over_limit: Array[String] = []
+	for i in callouts.size():
+		var line := callouts[i]
+		if i > 0 and line == callouts[i - 1] and line not in adjacent:
+			adjacent.append(line)
+		if callouts.count(line) > 2 and line not in over_limit:
+			over_limit.append(line)
+	_check(adjacent.is_empty(), "Totality callouts never repeat back to back: %s" % ", ".join(adjacent))
+	_check(over_limit.is_empty(), "No totality callout plays more than twice: %s" % ", ".join(over_limit))
+
+
 func _test_full_scene_boot_and_flow() -> void:
 	# Verify all v2 scenes load cleanly.
 	var scene_paths := [
@@ -492,7 +526,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	for from_cambridge in [true, false]:
 		var camp := (load("res://scenes/v2/act2_principe.tscn") as PackedScene).instantiate()
 		root.add_child(camp)
-		var camp_sim := Sim.new(77)
+		var camp_sim := Sim.new(74526)
 		camp.start_act(camp_sim, dialogue, root_scene._audio, from_cambridge)
 		var telescope: Button = camp._camp._hotspots["coelostat"]
 		_check(not telescope.is_visible_in_tree(), "The camp waits for the arrival lines")
@@ -504,7 +538,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		if from_cambridge:
 			_check(not arrival.contains("戴森"), "Players from Cambridge are not told the stake twice")
 		else:
-			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("戴森在倫敦等") and arrival.contains("一個字也不能多")
+			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("皇家天文學家戴森在倫敦等") and arrival.contains("一個字也不能多")
 				and not arrival.contains("Kit") and not arrival.contains("Ashby") and not arrival.contains("劍橋"),
 				"A direct start hears what the five minutes decide, who waits, and why only the truth may be cabled")
 		telescope.pressed.emit()
@@ -512,16 +546,19 @@ func _test_full_scene_boot_and_flow() -> void:
 		await process_frame
 		post._begin_hush()
 		post._begin_totality()
-		post._t_game = 11.9
-		post._advance_totality(0.1)
-		_check(post._callout_line.text == "……鳥不叫了。", "Totality has a line that is not an order")
-		post._t_game = 271.9
-		post._advance_totality(0.1)
-		_check(post._callout_line.text.contains("別看我，看雲"), "The last thirty seconds point at the sky")
 		var pages: Array[int] = []
 		camp.act_finished.connect(func(_sim, page: int): pages.append(page))
-		post._t_game = Sim.TOTALITY_S - 0.1
-		post._advance_totality(0.1)
+		if from_cambridge:
+			_check_totality_callouts(post)
+		else:
+			post._t_game = 11.9
+			post._advance_totality(0.1)
+			_check(post._callout_line.text == "……鳥不叫了。", "Totality has a line that is not an order")
+			post._t_game = 271.9
+			post._advance_totality(0.1)
+			_check(post._callout_line.text.contains("別看我，看雲"), "The last thirty seconds point at the sky")
+			post._t_game = Sim.TOTALITY_S - 0.1
+			post._advance_totality(0.1)
 		var sunrise := Time.get_ticks_msec() + 8000
 		while not dialogue.active and Time.get_ticks_msec() < sunrise:
 			await process_frame
@@ -563,7 +600,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		var console: PanelContainer = station._console
 		_check(console.get_rect().end.x <= dimensions.x and console.get_rect().end.y <= dimensions.y,
 			"Eclipse instruments fit at %s" % dimensions)
-	_check(station._clock.text == "定天鏡校準熱身" and station._drive_note.text.contains("Shift 微調"), "Warmup shows the drive controls")
+	_check(station._clock.text == "調整定天鏡" and station._drive_note.text.contains("Shift 微調"), "Warmup shows the drive controls")
 	station._begin_hush()
 	# Wait for 2.2s hush tween or advance totality directly in headless verification.
 	_check(station._phase == station.Phase.HUSH, "Station enters 2nd-contact hush")
