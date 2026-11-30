@@ -126,6 +126,24 @@ static func make_display_label(text_: String, px: int = 28, color: Color = INK, 
 	return make_label(text_, px, color, true, align, true)
 
 
+static func bind_caption(control: Control, font: Callable) -> void:
+	control.set_meta("caption_id", control.text)
+	control.set_meta("caption_font", font)
+	_refresh_caption(control)
+
+
+static func refresh_captions(panel: Control) -> void:
+	for control: Control in panel.find_children("*", "Control", true, false):
+		if control.has_meta("caption_id"):
+			_refresh_caption(control)
+
+
+static func _refresh_caption(control: Control) -> void:
+	control.text = L.t(control.get_meta("caption_id"))
+	var font: Callable = control.get_meta("caption_font")
+	control.add_theme_font_override("font", font.call())
+
+
 static func make_rich(bbcode: String = "", px: int = 20, color: Color = INK, use_serif: bool = true) -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true

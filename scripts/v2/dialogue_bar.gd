@@ -218,6 +218,10 @@ func _show_next() -> void:
 	var speaker := _resolve_text(speaker_id)
 	var portrait_key: String = _current.get("portrait", speaker_id)
 
+	_speaker_lbl.add_theme_font_override("font", P.display_font())
+	_body_lbl.add_theme_font_override("normal_font", P.serif_font())
+	_body_lbl.add_theme_font_override("italics_font", P.serif_font())
+	_body_lbl.add_theme_font_override("bold_font", P.bold_font())
 	_speaker_lbl.text = speaker
 	_speaker_lbl.visible = true
 
