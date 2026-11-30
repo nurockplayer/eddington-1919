@@ -71,7 +71,6 @@ const HINTS := {
 	"locked": "",
 	"look": "",
 	"work": "快門 [空白鍵]　換片 [R]　走速 [A / D]　按住抬頭 [W]",
-	"close_first": "先闔上快門，才能抬頭",
 	"close_last": "闔上最後一片快門　[空白鍵]",
 	"kit": "[1] [2] [3] 選一個",
 	"again": "[Enter] 再看一次同一片天空",

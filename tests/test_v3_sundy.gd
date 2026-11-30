@@ -79,8 +79,13 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	var b3_night := 0.0
 	var hold_checked := false
 	var hold_clock_ran := false
-	var hold_refused_while_open := false
-	var refusal_checked := false
+	var open_hold_checked := false
+	var open_hold_inert := false
+	var open_hold_sampled := false
+	var was_looking := false
+	var settle_checked := false
+	var settle_blocked := false
+	var settle_released := false
 	var strip_frac := 1.0
 	var strip_visible_in_work := false
 	var cheer_at_1s := 0
@@ -118,20 +123,41 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 		elif b == ctl.Beat.WORK:
 			strip_frac = ctl.strip.strip_height() / ctl.get_viewport().get_visible_rect().size.y
 			strip_visible_in_work = strip_visible_in_work or ctl.strip.visible
-			if ctl.look_hold and not hold_checked:
+			if ctl.look_hold and not ctl.sim.is_exposing() and not hold_checked:
 				hold_checked = true
 				var plates_before: int = ctl.sim.plates.size()
 				var t0: float = ctl.t_game
 				ctl.press_shutter()
 				ctl.press_holder()
-				_check(not ctl.sim.is_exposing() and ctl.sim.plates.size() == plates_before,
-					tag + "shutter and holder do nothing while looking up")
+				_check(not ctl.sim.is_exposing() and ctl.sim.plates.size() == plates_before and ctl.change_left == 0.0,
+					tag + "shutter and holder are inert while looking up (shutter closed)")
 				ctl.step(DT)
 				hold_clock_ran = ctl.t_game > t0
-			if ctl.sim.is_exposing() and not refusal_checked:
-				refusal_checked = true
-				ctl.set_look_hold(true)
-				hold_refused_while_open = not ctl.look_hold
+			if ctl.look_hold and ctl.sim.is_exposing() and not open_hold_checked:
+				open_hold_checked = true
+				var plates_before: int = ctl.sim.plates.size()
+				var err0: float = ctl.sim.drive_error
+				var n0: int = (ctl.holder_samples[ctl.holder] as Array).size()
+				var t0: float = ctl.t_game
+				ctl.press_shutter()
+				ctl.press_holder()
+				ctl.trim(1.0, 0.5)
+				open_hold_inert = ctl.sim.is_exposing() and ctl.sim.plates.size() == plates_before \
+					and ctl.sim.drive_error == err0 and ctl.change_left == 0.0
+				for i in 15:
+					ctl.step(DT)
+				open_hold_sampled = ctl.t_game > t0 and (ctl.holder_samples[ctl.holder] as Array).size() > n0 \
+					and ctl.sim.is_exposing()
+			if was_looking and not ctl.look_hold and not settle_checked:
+				settle_checked = true
+				settle_blocked = not ctl.hands_free() and not ctl.can_toggle_shutter() and not ctl.can_change_holder()
+				var err1: float = ctl.sim.drive_error
+				ctl.trim(1.0, 0.1)
+				settle_blocked = settle_blocked and ctl.sim.drive_error == err1
+				for i in int(0.6 / DT) + 2:
+					ctl.step(DT)
+				settle_released = ctl.hands_free()
+			was_looking = ctl.look_hold
 		elif b == ctl.Beat.CONTACT:
 			if ctl.exit_s >= 1.0 and cheer_at_1s == 0:
 				cheer_at_1s = ctl._figures.filter(func(f): return f.pose == "cheer").size()
@@ -166,10 +192,17 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 			var later: Dictionary = looks[i]
 			_check(not later.protected and later.end_t > later.start_t,
 				tag + "later look-up %d keeps the totality clock running (%.1f -> %.1f)" % [i, later.start_t, later.end_t])
-			_check(later.plates_after == later.plates, tag + "nothing exposed during look-up %d" % i)
+		_check(first.plates_after == first.plates and first.samples_after == first.samples and not first.exposing,
+			tag + "nothing is exposed during the protected look-up")
+		var open_looks := looks.filter(func(l): return l.exposing)
+		_check(open_looks.size() >= 1, tag + "autoplay looks up once with the shutter open")
+		for l: Dictionary in open_looks:
+			_check(l.samples_after > l.samples, tag + "an open exposure keeps sampling the sim during a look-up")
 	_check(hold_checked and hold_clock_ran, tag + "the clock runs while Look Up is held")
-	_check(refusal_checked and hold_refused_while_open, tag + "Look Up is refused while the shutter is open")
-	_check(not ctl.exposed_while_looking, tag + "no exposure sample was taken while looking up")
+	_check(open_hold_checked and open_hold_inert, tag + "shutter, holder and drive trim are inert during a look-up")
+	_check(open_hold_sampled, tag + "exposure and clock run on while looking up with the shutter open")
+	_check(settle_checked and settle_blocked, tag + "controls stay inert during the 0.6 s settle after a look-up")
+	_check(settle_released, tag + "controls respond again after the settle")
 	# B4 work view.
 	_check(strip_visible_in_work and strip_frac <= 0.25, tag + "instrument strip <= 25%% of height (%.3f)" % strip_frac)
 	# B5 third contact.

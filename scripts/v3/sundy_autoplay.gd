@@ -1,7 +1,10 @@
 extends RefCounted
 ## Deterministic stand-in player for tests and captures: rehearses, trims the
 ## drive, opens the shutter through each scheduled cloud thinning, changes the
-## holder, holds Look Up once mid-totality, and picks a Kit's-page line.
+## holder, holds Look Up twice (once with the shutter closed, once with it open
+## as the middle thinning closes, so the plate keeps taking cloud and the
+## receipt shows what looking up cost),
+## and picks a Kit's-page line.
 
 const Sundy := preload("res://scripts/v3/sundy_totality.gd")
 
@@ -10,6 +13,9 @@ var look_at_t := 75.0          # game seconds; a quiet stretch on every seed
 var look_real_s := 3.0
 var _look_left := -1.0
 var _looked := false
+var open_look_gap := 1         # look up 1 s before this gap closes, shutter open
+var open_look_real_s := 5.0    # long enough for the closing cloud to fog that plate
+var _looked_open := false
 var _gap := 0
 var events: Array = []
 
@@ -54,6 +60,13 @@ func _work(ctl, dt: float) -> void:
 		ctl.set_look_hold(true)
 		events.append(["look_start", t])
 		return
+	if not _looked_open and ctl.sim.is_exposing() and _gap == open_look_gap \
+			and t >= float(ctl.sim.gaps[_gap].t) + float(ctl.sim.gaps[_gap].d) - 1.0:
+		_looked_open = true
+		_look_left = open_look_real_s
+		ctl.set_look_hold(true)
+		events.append(["look_start_open", t])
+		return
 	if ctl.can_change_holder():
 		ctl.press_holder()
 		return
@@ -63,7 +76,7 @@ func _work(ctl, dt: float) -> void:
 	var open_at := float(g.t) - 0.5
 	var close_at := float(g.t) + float(g.d) + 0.5
 	if ctl.sim.is_exposing():
-		if t >= close_at:
+		if t >= close_at and ctl.can_toggle_shutter():
 			ctl.press_shutter()
 			events.append(["close", t])
 			_gap += 1

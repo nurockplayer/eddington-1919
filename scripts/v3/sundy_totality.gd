@@ -74,7 +74,9 @@ var look_amount := 0.0        # 0 work view .. 1 wide look-up
 var look_log: Array = []      # [{protected, start_t, end_t, real_s}]
 var _look_entry := {}
 var protected_lookup_done := false
-var exposed_while_looking := false
+var samples_while_looking := 0   # exposure samples taken during held look-ups
+var settle_left := 0.0        # hands back on the instruments after a look-up
+const SETTLE_S := 0.6
 
 var kit_page_line := -1
 var receipt: Array = []
@@ -450,6 +452,8 @@ func _step_lock(_dt: float) -> void:
 	eclipse_clock = -Cfg.LOCK_S + beat_time
 	if beat_time >= Cfg.LOCK_S:
 		eclipse_clock = 0.0
+		if sim.is_exposing():
+			_close_shutter(false)   # the protected look-up exposes nothing
 		_set_beat(Beat.LOOKUP)
 		_begin_look(true)
 		_camera_to("wide", 2.0)
@@ -481,13 +485,15 @@ func _step_work(dt: float) -> void:
 	var prev := t_game
 	t_game = minf(t_game + dt * totality_speed(), EclipseSim.TOTALITY_S)
 	var elapsed := t_game - prev
-	if not look_hold:
+	settle_left = maxf(0.0, settle_left - dt)
+	if hands_free():
 		_trim_from_keys(dt)
 	if sim.is_exposing():
-		if look_hold:
-			exposed_while_looking = true
+		# Looking up does not touch the exposure: the sim keeps sampling.
 		while sampled_until + Cfg.SAMPLE_S <= t_game:
 			_sample_exposure(Cfg.SAMPLE_S)
+			if look_hold:
+				samples_while_looking += 1
 		var before := int(exposure_s)
 		exposure_s = t_game - opened_at
 		for _tick in range(before, int(exposure_s)):
@@ -626,7 +632,7 @@ func _trim_from_keys(dt: float) -> void:
 func trim(direction: float, dt: float) -> void:
 	if beat != Beat.PARTIAL and beat != Beat.WORK:
 		return
-	if look_hold:
+	if not hands_free():
 		return
 	var speed := 0.16 if Input.is_key_pressed(KEY_SHIFT) else 0.62
 	var adj := direction * speed * dt
@@ -639,11 +645,11 @@ func trim(direction: float, dt: float) -> void:
 func can_toggle_shutter() -> bool:
 	if beat == Beat.CONTACT:
 		return sim.is_exposing()
-	return beat == Beat.WORK and not look_hold and holder_loaded and not holder_spent and change_left <= 0.0
+	return beat == Beat.WORK and hands_free() and holder_loaded and not holder_spent and change_left <= 0.0
 
 
 func can_change_holder() -> bool:
-	return beat == Beat.WORK and not look_hold and holder_spent and change_left <= 0.0 \
+	return beat == Beat.WORK and hands_free() and holder_spent and change_left <= 0.0 \
 		and holder < Cfg.HOLDERS - 1
 
 
@@ -687,19 +693,19 @@ func press_holder() -> void:
 	_say("change")
 
 
-## Hold to look up during work: the totality clock keeps running and nothing
-## is exposed. Refused while the shutter is open.
+## Hold to look up during work, allowed any time in B4. The clock keeps
+## running and the hands leave the instruments: shutter, holder and drive trim
+## are inert, an open shutter keeps exposing exactly as the sim says, and the
+## drive drifts untrimmed. Controls respond again SETTLE_S after release.
 func set_look_hold(on: bool) -> void:
 	if on == look_hold:
 		return
 	if on:
 		if beat != Beat.WORK:
 			return
-		if sim.is_exposing():
-			_hint_text(Lines.HINTS.close_first)
-			return
 		look_hold = true
 		_begin_look(false)
+		_hint_text("")
 		for fig in _figures:
 			if fig.id == "eddington" or fig.id == "cottingham":
 				fig.set_pose("look")
@@ -707,6 +713,7 @@ func set_look_hold(on: bool) -> void:
 		look_hold = false
 		_end_look()
 		if beat == Beat.WORK:
+			settle_left = SETTLE_S
 			_hint_text(Lines.HINTS.work)
 			for fig in _figures:
 				if fig.id == "eddington" or fig.id == "cottingham":
@@ -715,7 +722,8 @@ func set_look_hold(on: bool) -> void:
 
 func _begin_look(is_protected: bool) -> void:
 	_look_entry = {"protected": is_protected, "start_t": t_game, "start_beat_time": beat_time,
-		"start_beat": beat, "plates": sim.plates.size()}
+		"start_beat": beat, "plates": sim.plates.size(), "exposing": sim.is_exposing(),
+		"samples": samples_while_looking}
 
 
 func _end_look() -> void:
@@ -723,6 +731,7 @@ func _end_look() -> void:
 		return
 	_look_entry.end_t = t_game
 	_look_entry.plates_after = sim.plates.size()
+	_look_entry.samples_after = samples_while_looking
 	_look_entry.real_s = beat_time - float(_look_entry.start_beat_time) if beat == _look_entry.start_beat else 0.0
 	look_log.append(_look_entry)
 	_look_entry = {}
@@ -802,7 +811,12 @@ func is_rehearsal() -> bool:
 
 
 func is_trimming() -> bool:
-	return (beat == Beat.PARTIAL or beat == Beat.WORK) and not look_hold
+	return beat == Beat.PARTIAL or (beat == Beat.WORK and hands_free())
+
+
+## Hands on the instruments: not looking up and past the 0.6 s settle.
+func hands_free() -> bool:
+	return not look_hold and settle_left <= 0.0
 
 
 func is_working() -> bool:
