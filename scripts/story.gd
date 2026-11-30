@@ -5,8 +5,11 @@ extends Node
 const L := preload("res://scripts/l10n.gd")
 
 var runs: Array[Dictionary] = []
-## Consumed by Príncipe on the scene change from the title's Continue.
+## Consumed when continuing from the title into the darkroom.
 var darkroom_resume: Dictionary = {}
+var v2_bet := -1
+var v2_run_seed := -1
+var v2_from_cambridge := false
 
 var from_prologue := false
 var prologue_done := false
@@ -46,6 +49,7 @@ const SAVED := [
 	"orrery", "mercury_suspect", "sky_promise", "bond_tone", "slip_fix",
 	"departure_done", "epilogue_done", "ending_plate_caption", "light_guess",
 	"tribunal_packet_seen", "madeira_letter_sent", "sundy_letter_read",
+	"v2_bet", "v2_run_seed", "v2_from_cambridge",
 ]
 
 
@@ -85,6 +89,9 @@ func from_save(data: Dictionary) -> void:
 
 func reset(keep_runs := false) -> void:
 	darkroom_resume = {}
+	v2_bet = -1
+	v2_run_seed = -1
+	v2_from_cambridge = false
 	if not keep_runs:
 		runs.clear()
 	from_prologue = false

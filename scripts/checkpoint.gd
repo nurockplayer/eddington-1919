@@ -41,8 +41,9 @@ static func darkroom_state(sim: RefCounted) -> Dictionary:
 
 
 static func restore_darkroom(sim: RefCounted, data: Dictionary) -> void:
-	for field in DARKROOM_FIELDS:
-		sim.set(field, data[field])
+	for field: String in DARKROOM_FIELDS:
+		if data.has(field):
+			sim.set(field, data[field])
 
 
 static func path() -> String:
@@ -73,10 +74,10 @@ static func save(chapter: String, darkroom: Dictionary = {}) -> void:
 	var data := {"version": VERSION, "chapter": chapter, "story": story.to_save()}
 	if chapter == "darkroom":
 		data["darkroom"] = darkroom
-		if not darkroom.from_departure:
+		if not darkroom.get("from_departure", false):
 			# A standalone 1919 run can be played alongside a story chapter.
 			var previous := _read()
-			if previous.get("chapter") == "darkroom" and not previous.darkroom.from_departure:
+			if previous.get("chapter") == "darkroom" and not previous.darkroom.get("from_departure", false):
 				previous = previous.get("previous_chapter", {})
 			if not previous.is_empty():
 				data["previous_chapter"] = previous
@@ -133,7 +134,7 @@ static func complete_standalone_darkroom() -> void:
 	if not enabled():
 		return
 	var data := _read()
-	if data.get("chapter") != "darkroom" or data.darkroom.from_departure:
+	if data.get("chapter") != "darkroom" or data.darkroom.get("from_departure", false):
 		return
 	if data.has("previous_chapter"):
 		_write(data.previous_chapter)

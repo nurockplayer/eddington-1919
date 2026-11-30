@@ -3,6 +3,7 @@ extends Control
 signal replay_requested(same_sky: bool)
 signal notes_requested
 signal title_requested
+signal epilogue_reached
 
 const Engraving := preload("res://scripts/v2/darkroom_engraving.gd")
 const P := preload("res://scripts/v2/theme_palette.gd")
@@ -724,6 +725,7 @@ func _show_epilogue() -> void:
 	_button(bar, "用同一片雲重玩", func(): replay_requested.emit(true))
 	_button(bar, "挑戰新的天空", func(): replay_requested.emit(false))
 	_button(bar, "返回主選單", title_requested.emit)
+	epilogue_reached.emit()
 
 
 func _press_folio(left: float, right: float, left_pad: float, right_pad: float) -> VBoxContainer:

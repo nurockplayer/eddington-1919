@@ -5657,8 +5657,14 @@ msgstr "ゲームを終了"
 msgid "v2.pause.resume"
 msgstr "続ける"
 
+msgid "v2.settings.display_mode"
+msgstr "表示モード"
+
 msgid "v2.settings.effects_volume"
 msgstr "効果音"
+
+msgid "v2.settings.fullscreen"
+msgstr "全画面"
 
 msgid "v2.settings.master_volume"
 msgstr "全体音量"
@@ -5669,11 +5675,23 @@ msgstr "音楽"
 msgid "v2.settings.reduced_motion"
 msgstr "動きを抑える"
 
+msgid "v2.settings.resolution"
+msgstr "解像度"
+
 msgid "v2.settings.slower_totality"
 msgstr "皆既時間を延ばす"
 
 msgid "v2.settings.text_size"
 msgstr "文字サイズ"
+
+msgid "v2.settings.windowed"
+msgstr "ウィンドウ"
+
+msgid "v2.title.continue_darkroom"
+msgstr "旅を続ける · 暗室"
+
+msgid "v2.title.continue_principe"
+msgstr "旅を続ける · プリンシペ島"
 
 msgid "v2.title.epigraph"
 msgstr "ケンブリッジ 1917  —  プリンシペ 1919"
