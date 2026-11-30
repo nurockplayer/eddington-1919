@@ -138,7 +138,7 @@ static func form_choice(button: Button, line_number := 0) -> void:
 		var mark := Vector2(17, y)
 		var pencil := Color("#354750")
 		if slip:
-			button.draw_rect(Rect2(mark - Vector2(7, 7), Vector2(14, 14)), Color(OXIDE, 0.65), false, 1.0)
+			button.draw_rect(Rect2(mark - Vector2(7, 7), Vector2(14, 14)), Color(OXIDE, 0.65), false, 2.0)
 			if button.button_pressed:
 				button.draw_polyline(PackedVector2Array([mark + Vector2(-7, -1), mark + Vector2(-2, 5), mark + Vector2(9, -8)]), pencil, 2.4, true)
 		else:
