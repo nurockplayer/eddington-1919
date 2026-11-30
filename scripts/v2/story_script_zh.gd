@@ -162,7 +162,7 @@ static func interlude_cards() -> Array:
 ## The cost comes first; the instruments are taught by the warm-up and the
 ## console. Players who start here get the stake Cambridge would have given.
 static func act2_arrival(from_cambridge: bool) -> Array:
-	var seq: Array = [{"s": E, "t": "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。有他調定天鏡，鏡子才跟得上天上的星。"}]
+	var seq: Array = [{"s": E, "t": "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"}]
 	if not from_cambridge:
 		seq.append_array([
 			{"s": E, "t": "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。"},
