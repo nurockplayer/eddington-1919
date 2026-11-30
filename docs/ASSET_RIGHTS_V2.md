@@ -96,6 +96,18 @@ documented in the [v2 art log](design/ART_V2.md). The four files under
 `assets/art/vignettes/` are bundled by the preset. The bench image also
 appears in play via its stage copy.
 
+### Image-generation accounts
+
+Owner confirmed these accounts on 2026-12-01 JST. The Antigravity group covers
+the five foundation JPEGs in the trace above and any other Antigravity output.
+The Codex ImageGen group covers the ImageGen outputs in the visuals table,
+including derived assets that use those outputs as inputs.
+
+| Asset group | Tool | Account and plan |
+| --- | --- | --- |
+| Antigravity foundation JPEGs and any other Antigravity output | Antigravity `generate_image` | Google AI Pro, paid personal account |
+| Codex ImageGen batches and their derived outputs | OpenAI ImageGen in Codex | ChatGPT Pro plan |
+
 ### Foundation art trace
 
 Each of the five `git log --follow --all` paths starts at
@@ -243,8 +255,10 @@ later PRs supply the shipped edits, with no model identified for those edits.
   `vis-gen-cambridge-redraw-20261128-221534`, and
   `v2-7b-kit-20261130-090711` show Codex worker runs, paired with the
   OpenAI ImageGen prompt and asset records. The Antigravity receipts in A
-  show a separate image tool. The receipts do not identify the account or
-  plan used for either pipeline. [OpenAI individual terms](https://openai.com/policies/terms-of-use/),
+  show a separate image tool. Owner confirmed the accounts and plans in the
+  [image-generation account record](#image-generation-accounts); output terms
+  and rights to the outputs and inputs still need to be recorded.
+  [OpenAI individual terms](https://openai.com/policies/terms-of-use/),
   [OpenAI Services Agreement](https://openai.com/policies/services-agreement/).
 - **C · Catalogs.** Record the applicable output terms for the translation
   jobs and the publisher's distribution basis. The tool, model and visible
@@ -256,10 +270,3 @@ later PRs supply the shipped edits, with no model identified for those edits.
   [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) to point to those
   files in place of the credits-screen reference. [Godot licensing guide](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html)
 
-## DECISION
-
-Which account type and plan generated the shipped images in the Codex
-ImageGen runs and the Antigravity foundation run? Options are an individual
-plan, a publisher workspace or commercial API account, or a contributor
-account or mixed plans. Record the actual plan and account holder by tool
-and batch where they differ so the release record can cite the applicable terms.
