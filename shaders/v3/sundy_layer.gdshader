@@ -30,6 +30,8 @@ uniform float band_time = 0.0;
 uniform float flecks : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 fleck_rect = vec4(0.33, 0.70, 0.52, 0.11);
 uniform float fleck_phase = 0.5;
+uniform bool replace_ground = false;
+uniform sampler2D clean_ground : filter_linear_mipmap, repeat_disable;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -51,6 +53,11 @@ float ruled(float coord, float pitch, float width, float fp) {
 
 void fragment() {
 	vec4 src = texture(TEXTURE, UV);
+	// The registered far plate has clean ground under the camp's baked reflections.
+	if (replace_ground) {
+		float footline = mix(0.837, 0.787, pow(smoothstep(0.27, 0.65, UV.x), 1.35));
+		src = mix(src, texture(clean_ground, UV), smoothstep(footline, footline + 0.013, UV.y));
+	}
 	float lum = dot(src.rgb, vec3(0.299, 0.587, 0.114));
 	vec2 px = UV / TEXTURE_PIXEL_SIZE;
 	float fpx = max(fwidth(px.x), fwidth(px.y));

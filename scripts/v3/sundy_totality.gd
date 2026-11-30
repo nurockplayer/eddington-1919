@@ -22,6 +22,7 @@ const Instruments := preload("res://scripts/v3/sundy_instruments.gd")
 const EclipseSim := preload("res://scripts/eclipse_sim.gd")
 const Settings := preload("res://scripts/settings.gd")
 const AudioDirector := preload("res://scripts/v2/audio_director.gd")
+const Engraving := preload("res://scripts/v2/darkroom_engraving.gd")
 const LayerShader := preload("res://shaders/v3/sundy_layer.gdshader")
 const SkyShader := preload("res://shaders/v3/sundy_sky.gdshader")
 
@@ -194,6 +195,7 @@ func _build_world() -> void:
 	_world.add_child(_camera)
 	_camera.make_current()
 	var vp := _viewport_size()
+	var far_ground: Texture2D
 	for entry: Dictionary in layers_config:
 		var path: String = entry.texture
 		if path == "" or not ResourceLoader.exists(path):
@@ -213,6 +215,11 @@ func _build_world() -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = LayerShader
 		_palette_uniforms(mat)
+		if entry.name == "far":
+			far_ground = tex
+		elif entry.name == "mid" and far_ground != null:
+			mat.set_shader_parameter("replace_ground", true)
+			mat.set_shader_parameter("clean_ground", far_ground)
 		var aspect := float(tex.get_width()) / float(tex.get_height())
 		mat.set_shader_parameter("layer_aspect", aspect)
 		mat.set_shader_parameter("umbra_radius", UMBRA_R)
@@ -399,15 +406,23 @@ func _build_ui() -> void:
 	_choice_box.hide()
 
 	_receipt_panel = PanelContainer.new()
-	_receipt_panel.add_theme_stylebox_override("panel", _paper_box(24, 16))
+	_receipt_panel.add_theme_stylebox_override("panel",
+		V2Palette.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 24, 20, 0, 0))
 	var rcol := VBoxContainer.new()
+	rcol.add_theme_constant_override("separation", 10)
+	rcol.draw.connect(func():
+		Engraving.paper(rcol, Rect2(Vector2.ZERO, rcol.size).grow(16), V2Palette.PAPER)
+	)
 	_receipt_panel.add_child(rcol)
-	_receipt_label = _label(font, 20, Color(0.125, 0.102, 0.082))
+	var receipt_heading := _label(V2Palette.display_font(), 24, Engraving.OXIDE)
+	receipt_heading.text = "底片收據　Plate receipt"
+	Engraving.rule(receipt_heading, Engraving.OXIDE)
+	rcol.add_child(receipt_heading)
+	_receipt_label = _label(font, 20, V2Palette.INK)
 	rcol.add_child(_receipt_label)
-	_again = Button.new()
-	_again.text = Lines.HINTS.again
+	_again = V2Palette.make_button(Lines.HINTS.again, "compact", 18, Vector2.ZERO)
 	_again.focus_mode = Control.FOCUS_NONE
-	_again.add_theme_font_override("font", font)
+	_again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_again.pressed.connect(restart_same_sky)
 	rcol.add_child(_again)
 	_ui.add_child(_receipt_panel)
@@ -442,17 +457,17 @@ func _paper_box(px := 20, py := 12, bg := Color(0.945, 0.914, 0.847, 0.97)) -> S
 
 func _layout_ui() -> void:
 	var vp := _viewport_size()
-	var sh: float = strip.strip_height()
-	_callout.position = Vector2(vp.x * 0.2, vp.y - sh - 170)
-	_callout.size = Vector2(vp.x * 0.6, 0)
-	_callout.custom_minimum_size = Vector2(vp.x * 0.6, 0)
-	_hint.position = Vector2(vp.x * 0.25, vp.y - sh - 52)
-	_hint.size = Vector2(vp.x * 0.5, 0)
-	_hint.custom_minimum_size = Vector2(vp.x * 0.5, 0)
+	_callout.position = Vector2(vp.x * 0.13, 64)
+	_callout.custom_minimum_size = Vector2(vp.x * 0.33, 0)
+	_callout.size = _callout.custom_minimum_size
+	_hint.position = Vector2(vp.x * 0.13, 18)
+	_hint.custom_minimum_size = Vector2(vp.x * 0.39, 0)
+	_hint.size = _hint.custom_minimum_size
 	_choice_box.position = Vector2(vp.x * 0.16, vp.y * 0.42)
 	_choice_box.custom_minimum_size = Vector2(vp.x * 0.68, 0)
-	_receipt_panel.position = Vector2(vp.x * 0.18, vp.y * 0.12)
-	_receipt_panel.custom_minimum_size = Vector2(vp.x * 0.64, 0)
+	_receipt_panel.position = Vector2(vp.x * 0.595, vp.y * 0.045)
+	_receipt_panel.custom_minimum_size = Vector2(vp.x * 0.385, 0)
+	_receipt_panel.size = _receipt_panel.custom_minimum_size
 
 
 # ---------------------------------------------------------------------------
@@ -862,7 +877,7 @@ func choose_kit_page(i: int) -> void:
 	cfg.set_value("kit_page", "seed", run_seed)
 	cfg.save(save_path)
 	_choice_box.hide()
-	_say("kit_done", 4.0)
+	_callout.hide()
 	_hint_text("")
 	_play("choice_select")
 	_show_receipt()
@@ -870,7 +885,7 @@ func choose_kit_page(i: int) -> void:
 
 
 func _show_receipt() -> void:
-	var rows := PackedStringArray(["底片收據　Plate receipt", ""])
+	var rows := PackedStringArray()
 	for e: Dictionary in receipt:
 		var head := "%d 號匣　%s / %s" % [e.holder, e.label[0], e.label[1]]
 		if e.exposed:
@@ -1082,29 +1097,25 @@ func _update_lighting() -> void:
 			L.contact = 1.0
 			L.horizon = 1.0
 			L.cloud_time = t_game
-			L.beads = smoothstep(296.0, 300.0, t_game) * (1.0 - smoothstep(301.5, 302.0, t_game))
-			L.diamond = 0.25 * smoothstep(300.5, 302.0, t_game)
-		Beat.CONTACT:
-			var e := exit_s
-			L.eclipse_t = 0.42 * (1.0 - smoothstep(0.0, 3.5, e))
+			L.returning = 1.0
+			var until_c3 := (EclipseSim.TOTALITY_S - t_game) / totality_speed()
+			L.beads = 1.0 - smoothstep(0.0, 1.25, until_c3)
+		Beat.CONTACT, Beat.RECEIPT:
+			var e := exit_s + (beat_time if beat == Beat.RECEIPT else 0.0)
+			L.eclipse_t = 0.42 * (1.0 - smoothstep(0.0, 10.0, e))
 			L.west_dim = 1.0 - smoothstep(0.0, 3.0, e)
 			L.entry_s = 99.0
 			L.exit_s = e
 			L.night = 1.0 - smoothstep(0.0, 1.0, e)
 			L.returning = 1.0
-			L.contact = 1.0 - 0.12 * smoothstep(0.0, 4.0, e)
+			L.contact = 1.0 - 0.15 * smoothstep(0.0, 5.0, e)
+			L.beads = 1.0 - smoothstep(0.0, 0.35, e)
 			L.diamond = smoothstep(0.0, 0.15, e) * (1.0 - smoothstep(0.6, 3.0, e))
 			L.horizon = 1.0 - smoothstep(0.0, 2.5, e)
 			L.bands = smoothstep(0.3, 1.0, e) * (1.0 - smoothstep(3.5, 5.0, e))
-			L.flecks = smoothstep(1.0, 2.5, e)
+			L.flecks = 0.6 * (1.0 - smoothstep(0.0, 4.0, beat_time)) if beat == Beat.RECEIPT else smoothstep(1.0, 2.5, e)
 			L.fleck_phase = -0.75
 			L.cloud_time = EclipseSim.TOTALITY_S + e
-		Beat.RECEIPT:
-			L.returning = 1.0
-			L.contact = 0.85
-			L.flecks = 0.6 * (1.0 - smoothstep(0.0, 4.0, beat_time))
-			L.fleck_phase = -0.75
-			L.cloud_time = EclipseSim.TOTALITY_S + Cfg.CONTACT_HOLD_S + beat_time
 	light = L
 
 
@@ -1178,6 +1189,7 @@ func _apply_lighting() -> void:
 	m.set_shader_parameter("umbra_radius", UMBRA_R)
 	m.set_shader_parameter("umbra_soft", UMBRA_SOFT)
 	m.set_shader_parameter("night", light.night)
+	m.set_shader_parameter("corona_floor", 0.65 * light.night)
 	m.set_shader_parameter("contact", light.contact)
 	m.set_shader_parameter("returning", light.returning)
 	m.set_shader_parameter("beads", light.beads)

@@ -116,6 +116,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	var birds_settled_after_30 := false
 	var burst_at_contact := false
 	var b5_light_done := false
+	var c3_minus_half: float = EclipseSim.TOTALITY_S - 0.5 * ctl.totality_speed()
+	var c3_corona_visible := false
 	while ctl.beat != ctl.Beat.RECEIPT or ctl.kit_page_line < 0:
 		var prev_clock: float = ctl.eclipse_clock
 		bot.tick(ctl, DT)
@@ -148,6 +150,9 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 				b3_wide = is_equal_approx(ctl._cam.zoom, Cfg.SHOTS.wide.zoom)
 				b3_night = ctl.light.night
 		elif b == ctl.Beat.WORK:
+			if absf(ctl.t_game - c3_minus_half) < 0.001:
+				var floor_strength: Variant = ctl._sky_mat.get_shader_parameter("corona_floor")
+				c3_corona_visible = floor_strength != null and float(floor_strength) >= 0.6
 			strip_frac = ctl.strip.strip_height() / ctl.get_viewport().get_visible_rect().size.y
 			strip_visible_in_work = strip_visible_in_work or ctl.strip.visible
 			if ctl.look_hold and not ctl.sim.is_exposing() and not hold_checked:
@@ -214,6 +219,7 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(b3_looking >= 2, tag + ">=2 figures look up at T0+3 (got %d)" % b3_looking)
 	_check(b3_wide, tag + "camera has pulled out to the wide at T0+3")
 	_check(b3_night >= 1.0, tag + "corona at full visibility at T0+3")
+	_check(c3_corona_visible, tag + "corona stays visible through cloud at C3 - 0.5 s")
 	var looks: Array = ctl.look_log
 	_check(looks.size() >= 2, tag + "protected look-up and a held look-up are logged (got %d)" % looks.size())
 	if looks.size() >= 2:
@@ -250,6 +256,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(ctl.last_closed and not ctl.sim.is_exposing(), tag + "last shutter closed before the receipt")
 
 	# B6 receipt matches the sim's per-holder samples.
+	_check(ctl._receipt_panel.is_visible_in_tree() and not ctl._callout.is_visible_in_tree(),
+		tag + "the receipt opens without dialogue behind it")
 	var rec: Array = ctl.receipt
 	_check(rec.size() == ctl.holder + 1, tag + "one receipt row per loaded holder (%d rows, holder %d)" % [rec.size(), ctl.holder + 1])
 	var exposed_rows := 0

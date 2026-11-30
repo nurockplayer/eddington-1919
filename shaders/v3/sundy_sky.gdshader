@@ -21,7 +21,8 @@ uniform float eclipse_t : hint_range(0.0, 1.0) = 0.0;  // partial-phase dimming
 uniform float umbra_x = -10.0;   // shadow centre, viewport heights from screen centre
 uniform vec2 umbra_radius = vec2(2.4, 1.5);
 uniform float umbra_soft = 0.30;
-uniform float night : hint_range(0.0, 1.0) = 0.0;      // corona/stars visibility
+uniform float night : hint_range(0.0, 1.0) = 0.0;      // clear-sky visibility
+uniform float corona_floor : hint_range(0.0, 1.0) = 0.0;
 uniform float contact : hint_range(0.0, 1.0) = 0.6;    // 1 = moon centred on the Sun
 uniform float returning = 0.0;                          // 1 after third contact
 uniform float beads : hint_range(0.0, 1.0) = 0.0;
@@ -78,12 +79,12 @@ float corona_cuts(float angle, float r, float count, float phase, float radius, 
 	float index = floor(track + 0.5);
 	float seed = hash21(vec2(mod(index, count), count));
 	float direction = (index - phase) * TAU / count;
-	float fan = pow(abs(cos(direction - 0.24)), 5.0);
+	float fan = pow(abs(cos(direction - 0.12)), 5.0);
 	float tuft = pow(0.5 + 0.5 * sin(direction * 5.0 + 1.2), 3.0);
-	float reach = 1.22 + (0.30 + 1.95 * fan + 0.86 * tuft) * (0.35 + 0.65 * seed);
-	float taper = 1.0 - smoothstep(mix(1.0, reach, 0.36), reach, r);
+	float reach = 1.22 + (0.44 + 2.75 * fan + 0.82 * tuft) * (0.35 + 0.65 * seed);
+	float taper = 1.0 - smoothstep(mix(1.0, reach, 0.50), reach, r);
 	float dist = (track - index) * TAU / count * r * radius;
-	float width = mix(0.35, 0.95, seed) * mix(0.45, 1.0, taper);
+	float width = mix(0.52, 1.12, seed) * mix(0.45, 1.0, taper);
 	return cut(dist, width, aa) * taper * mix(0.55, 1.0, seed);
 }
 
@@ -160,17 +161,18 @@ void fragment() {
 	float sun_disc = 1.0 - smoothstep(-aa, aa, sun_edge);
 	float moon_disc = 1.0 - smoothstep(-aa, aa, moon_edge);
 	float crescent = sun_disc * (1.0 - moon_disc) * (1.0 - night);
-	vec3 sun_paper = mix(vec3(1.0, 0.985, 0.95), vec3(0.89, 0.83, 0.73), ruled(sun_edge, 4.4, 0.48, aa * 2.0));
+	float sun_rule = dot(delta_px, vec2(0.47, 0.88));
+	vec3 sun_paper = mix(vec3(1.0, 0.985, 0.95), vec3(0.89, 0.83, 0.73), ruled(sun_rule, 4.4, 0.38, fpx));
 	col = mix(col, sun_paper, crescent * pow(transmittance, 0.12));
 
 	// Corona: two interleaved families of tapered white cuts and a rim.
-	if (night > 0.0 && r > 0.97 && r < 4.6) {
+	if (night > 0.0 && r > 0.97 && r < 5.3) {
 		float corona = max(corona_cuts(angle, r, 107.0, 0.0, sun_radius_px, aa),
 			corona_cuts(angle, r, 69.0, 0.47, sun_radius_px, aa) * 0.73);
 		corona *= smoothstep(-aa, aa, sun_edge) * (1.0 - moon_disc);
-		float rim = cut(sun_edge - 1.1, 0.87, aa);
-		float corona_line = corona * transmittance * 1.32 + rim * sqrt(transmittance) * 0.82;
-		col = mix(col, line_white, clamp(night * corona_line, 0.0, 1.0));
+		float rim = cut(sun_edge - 1.1, 1.15, aa);
+		float visibility = mix(corona_floor, night, transmittance);
+		col = mix(col, line_white, clamp(visibility * (corona * 1.8 + rim * 1.1), 0.0, 1.0));
 	}
 
 	// Moon: indigo ruled disc with an engraved limb.
@@ -179,7 +181,7 @@ void fragment() {
 	float moon_rule = dot(px, vec2(0.82, 0.57));
 	moon_paper = mix(moon_paper, night_ink * 0.6, ruled(moon_rule, 4.6, 0.54, fpx) * mix(0.3, 0.6, night));
 	moon_paper += vec3(0.10, 0.11, 0.16) * lunar_rule;
-	col = mix(col, moon_paper, moon_disc * mix(0.75, 1.0, night) * sqrt(transmittance));
+	col = mix(col, moon_paper, moon_disc * night * sqrt(transmittance));
 
 	if (beads > 0.0 && abs(sun_edge) < 9.0) {
 		float bead_cuts = 0.0;
@@ -191,7 +193,7 @@ void fragment() {
 			vec2 facet = vec2(dot(p, axis) * 0.63, dot(p, vec2(-axis.y, axis.x)));
 			bead_cuts = max(bead_cuts, engraved_star(facet, mix(1.9, 3.2, grain), aa));
 		}
-		col = mix(col, line_white, beads * bead_cuts * transmittance);
+		col = mix(col, line_white, beads * bead_cuts * max(transmittance, corona_floor));
 	}
 
 	if (diamond > 0.0 && r < 10.0) {
