@@ -196,11 +196,13 @@ func _test_cambridge_lightbox(desk: Control, catalog: Translation) -> void:
 		clues.append(String(catalog.get_message(prefix + id)))
 	_check(desk.speck_found and desk._log.text == "\n".join(clues),
 		"%s logs all three localized lightbox clues" % catalog.locale)
+	var parent_size: Vector2 = desk.get_parent().size
 	for dimensions in [Vector2(1280, 720), Vector2(1920, 1080)]:
-		desk.size = dimensions
+		desk.offset_right = dimensions.x - parent_size.x
+		desk.offset_bottom = dimensions.y - parent_size.y
 		await process_frame
 		await process_frame
-		var fits := desk.get_global_rect().encloses(row.get_global_rect())
+		var fits := desk.size == dimensions and desk.get_global_rect().encloses(row.get_global_rect())
 		for caption: Label in [heading, desk._status, desk._log]:
 			fits = fits and caption.get_line_count() == caption.get_visible_line_count() \
 				and desk.get_global_rect().encloses(caption.get_global_rect())
