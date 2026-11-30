@@ -63,6 +63,27 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(ctl.sim.run_seed == s_seed, tag + "scene builds its EclipseSim from the seed")
 	_check(ctl._layers.size() == 3, tag + "far / mid / near layers are built (got %d)" % ctl._layers.size())
 	_check(ctl._figures.size() == 5, tag + "five figures stand in the camp")
+	_check(ctl._layers.all(func(l): return l.sprite.texture.get_height() == 1684), tag + "HD batch-2 layers are in use")
+	_check(ctl.birds_circling.size() == 2 and ctl.birds_circling.all(func(p): return p.emitting),
+		tag + "a flock circles each tree before T-30")
+	_check(ctl.birds_burst.size() == 2 and not ctl.birds_burst.any(func(p): return p.emitting),
+		tag + "burst flocks wait for third contact")
+	# No layer edge enters the viewport at any camera shot, nor while held
+	# look-up blends in, at 16:9 and at the square headless default window.
+	for win: Vector2i in [Vector2i(1600, 1600), Vector2i(1920, 1080)]:
+		root.size = win
+		await process_frame
+		var vp: Vector2 = ctl._viewport_size()
+		for shot: String in Cfg.SHOTS:
+			for la: float in [0.0, 0.5, 1.0]:
+				ctl.look_amount = la
+				ctl._camera_to(shot, 0.01)
+				ctl._step_camera(0.02)
+				var edges: Array = ctl.layers_with_visible_edge()
+				_check(edges.is_empty(), tag + "no layer edge in view at shot %s, look %.1f, view %s (%s)" % [shot, la, vp, str(edges)])
+	ctl.look_amount = 0.0
+	ctl._cam = Cfg.SHOTS.camp.duplicate()
+	ctl._camera_to("camp", 0.01)
 
 	var bot := Autoplay.new()
 	bot.kit_choice = choice
@@ -90,6 +111,10 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	var strip_visible_in_work := false
 	var cheer_at_1s := 0
 	var exit_lit_west_first := false
+	var edge_violation := ""
+	var workers_working_t10 := false
+	var birds_settled_after_30 := false
+	var burst_at_contact := false
 	var b5_light_done := false
 	while ctl.beat != ctl.Beat.RECEIPT or ctl.kit_page_line < 0:
 		var prev_clock: float = ctl.eclipse_clock
@@ -107,6 +132,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 			if prev_clock < -10.0 and ctl.eclipse_clock >= -10.0:
 				dark_10 = ctl.dark_at("mid", Vector2(0.4, 0.75))
 				ink_10 = ctl.ink_at(dark_10)
+				workers_working_t10 = ctl._figures.filter(func(f): return f.id.begins_with("worker") and f.pose == "work").size() == 3
+				birds_settled_after_30 = ctl.birds_settled and not ctl.birds_circling.any(func(p): return p.emitting)
 		elif b == ctl.Beat.LOCK:
 			if ctl.beat_time > 1.0 and ctl.beat_time < 2.5:
 				var far_x: float = ctl.umbra_center(0.0, 2.22)
@@ -159,11 +186,17 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 				settle_released = ctl.hands_free()
 			was_looking = ctl.look_hold
 		elif b == ctl.Beat.CONTACT:
+			if ctl.exit_s >= 0.1 and not burst_at_contact:
+				burst_at_contact = ctl.birds_burst.all(func(p): return p.emitting)
 			if ctl.exit_s >= 1.0 and cheer_at_1s == 0:
-				cheer_at_1s = ctl._figures.filter(func(f): return f.pose == "cheer").size()
+				cheer_at_1s = ctl._figures.filter(func(f): return f.pose == "cheer" or f.pose == "kneel").size()
 			if ctl.exit_s >= 1.5 and not b5_light_done:
 				b5_light_done = true
 				exit_lit_west_first = ctl.dark_at("mid", Vector2(0.1, 0.7)) + 0.2 < ctl.dark_at("mid", Vector2(0.9, 0.7))
+		if edge_violation == "":
+			var edges: Array = ctl.layers_with_visible_edge()
+			if not edges.is_empty():
+				edge_violation = "%s at beat %d t=%.1f" % [str(edges), b, ctl.beat_time]
 		if b != prev_beat:
 			prev_beat = b
 		if steps % 600 == 0:
@@ -205,8 +238,14 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(settle_released, tag + "controls respond again after the settle")
 	# B4 work view.
 	_check(strip_visible_in_work and strip_frac <= 0.25, tag + "instrument strip <= 25%% of height (%.3f)" % strip_frac)
+	_check(edge_violation == "", tag + "no layer edge enters the viewport during the run at %s (%s)" % [ctl._viewport_size(), edge_violation])
+	_check(workers_working_t10, tag + "workers keep working through B1")
+	_check(birds_settled_after_30, tag + "birds settle into the trees at T-30")
+	_check(burst_at_contact, tag + "birds burst out at third contact")
+	_check(ctl._figures.filter(func(f): return f.id == "eddington" and f.pose == "relief").size() == 1,
+		tag + "Eddington shows relief at the receipt")
 	# B5 third contact.
-	_check(cheer_at_1s >= 3, tag + ">=3 figures react within 1 s of third contact (got %d)" % cheer_at_1s)
+	_check(cheer_at_1s >= 3, tag + ">=3 figures cheer or kneel within 1 s of third contact (got %d)" % cheer_at_1s)
 	_check(exit_lit_west_first, tag + "daylight washes back from the west side first")
 	_check(ctl.last_closed and not ctl.sim.is_exposing(), tag + "last shutter closed before the receipt")
 

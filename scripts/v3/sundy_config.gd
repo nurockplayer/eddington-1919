@@ -9,16 +9,20 @@ extends RefCounted
 
 ## Depth layers, back to front. `parallax` 0 = fixed to the sky, 1 = moves with
 ## the camera, >1 = foreground that slides out faster. `delay` is the moon-shadow
-## lag in seconds (far first). Art batch 1 layers have transparent holes where
-## a nearer layer occludes them, so parallax stays within a few percent of 1.
+## lag in seconds (far first). Batch 2 HD layers are hole-free below the sea
+## line and under the near silhouette, so parallax can be strong; `fallback` is
+## the batch-1 plate (same registration, half size) used if the HD file is absent.
 ## `sky_key` keys out pale paper sky above the horizon (only needed for the placeholder photo, which has its own sky).
 const ART := "res://assets/art/v3/"
 const LAYERS := [
-	{"name": "far", "texture": ART + "sundy_far.png", "parallax": 0.97, "delay": 0.0, "height": 1.0,
+	{"name": "far", "texture": ART + "sundy_far_hd.png", "fallback": ART + "sundy_far.png",
+		"parallax": 0.85, "delay": 0.0, "height": 1.0,
 		"horizon": true, "bands": false, "flecks": false, "sky_key": 0.0},
-	{"name": "mid", "texture": ART + "sundy_mid.png", "parallax": 1.0, "delay": 0.55, "height": 1.0,
+	{"name": "mid", "texture": ART + "sundy_mid_hd.png", "fallback": ART + "sundy_mid.png",
+		"parallax": 1.0, "delay": 0.55, "height": 1.0,
 		"horizon": false, "bands": true, "flecks": true, "sky_key": 0.0},
-	{"name": "near", "texture": ART + "sundy_near.png", "parallax": 1.04, "delay": 1.1, "height": 1.0,
+	{"name": "near", "texture": ART + "sundy_near_hd.png", "fallback": ART + "sundy_near.png",
+		"parallax": 1.35, "delay": 1.1, "height": 1.0,
 		"horizon": false, "bands": true, "flecks": false, "sky_key": 0.0},
 ]
 ## Placeholder (before art batch 1): one mid layer keyed out of the old camp plate.
@@ -29,22 +33,32 @@ const PLACEHOLDER_LAYERS := [
 ## Which layer the figures stand on (drawn just above it, below the near layer).
 const FIGURE_LAYER := "mid"
 
-## Figure textures per pose ("work", "look"); a missing pose reuses the other
-## texture with a lean (placeholder until the sheet has it); no textures at all
-## draws the procedural silhouette. `at` = feet in layer UV, `height` = figure
-## height as a fraction of the layer height.
+## Figure textures per pose ("work", "look", "cheer", "kneel", "relief"); a
+## missing pose falls back to a near one (with a lean or hop); no textures at all
+## draws the procedural silhouette. `at` = feet in layer UV, `height` = height of
+## the looking-up cutout as a fraction of the layer height (all poses share its
+## native scale, so a kneeling cutout stands lower). `b5` = third-contact reaction.
 const FIGURES := [
-	{"id": "eddington", "name": "愛丁頓", "at": Vector2(0.155, 0.83), "height": 0.30,
-		"textures": {"work": ART + "sundy_eddington_working.png", "look": ART + "sundy_eddington_looking_up.png"}},
-	{"id": "cottingham", "name": "科廷漢姆", "at": Vector2(0.335, 0.80), "height": 0.29,
-		"textures": {"work": ART + "sundy_cottingham_working.png", "look": ART + "sundy_cottingham_looking_up.png"}},
-	{"id": "worker_hat", "name": "工人", "at": Vector2(0.575, 0.745), "height": 0.215,
-		"textures": {"look": ART + "sundy_worker_hat_looking_up.png"}},
-	{"id": "worker_headscarf", "name": "工人", "at": Vector2(0.655, 0.725), "height": 0.19,
-		"textures": {"look": ART + "sundy_worker_headscarf_looking_up.png"}},
-	{"id": "worker_sleeves", "name": "工人", "at": Vector2(0.735, 0.735), "height": 0.195,
-		"textures": {"look": ART + "sundy_worker_rolled_sleeves_looking_up.png"}},
+	{"id": "eddington", "name": "愛丁頓", "at": Vector2(0.155, 0.83), "height": 0.30, "textures": {
+		"work": ART + "sundy_eddington_working.png", "look": ART + "sundy_eddington_looking_up.png",
+		"relief": ART + "sundy_eddington_relief.png"}},
+	{"id": "cottingham", "name": "科廷漢姆", "at": Vector2(0.335, 0.80), "height": 0.29, "textures": {
+		"work": ART + "sundy_cottingham_working.png", "look": ART + "sundy_cottingham_looking_up.png"}},
+	{"id": "worker_hat", "name": "工人", "at": Vector2(0.575, 0.745), "height": 0.215, "b5": "cheer", "textures": {
+		"work": ART + "sundy_worker_hat_working.png", "look": ART + "sundy_worker_hat_looking_up.png",
+		"cheer": ART + "sundy_worker_hat_cheering.png", "kneel": ART + "sundy_worker_hat_kneeling.png"}},
+	{"id": "worker_headscarf", "name": "工人", "at": Vector2(0.655, 0.725), "height": 0.19, "b5": "kneel", "textures": {
+		"work": ART + "sundy_worker_headscarf_working.png", "look": ART + "sundy_worker_headscarf_looking_up.png",
+		"cheer": ART + "sundy_worker_headscarf_cheering.png", "kneel": ART + "sundy_worker_headscarf_kneeling.png"}},
+	{"id": "worker_sleeves", "name": "工人", "at": Vector2(0.735, 0.735), "height": 0.195, "b5": "cheer", "textures": {
+		"work": ART + "sundy_worker_rolled_sleeves_working.png", "look": ART + "sundy_worker_rolled_sleeves_looking_up.png",
+		"cheer": ART + "sundy_worker_rolled_sleeves_cheering.png", "kneel": ART + "sundy_worker_rolled_sleeves_kneeling.png"}},
 ]
+
+## Bird sheet: five 192 px cells (0-3 wing cycle, 4 perched take-off).
+## Trees in near-layer UV where the flock circles and settles, and bursts from.
+const BIRDS := ART + "sundy_birds.png"
+const BIRD_TREES := [Vector2(0.06, 0.16), Vector2(0.93, 0.14)]
 
 ## Layout in layer UV (art batch 1, 1869x842): sea horizon, ground below which
 ## shadow bands run, and the shade under the shelter roof for sun-flecks.

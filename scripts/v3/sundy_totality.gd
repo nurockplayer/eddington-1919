@@ -78,6 +78,9 @@ var samples_while_looking := 0   # exposure samples taken during held look-ups
 var settle_left := 0.0        # hands back on the instruments after a look-up
 const SETTLE_S := 0.6
 
+var birds_circling: Array[GPUParticles2D] = []
+var birds_burst: Array[GPUParticles2D] = []
+var birds_settled := false
 var kit_page_line := -1
 var receipt: Array = []
 var _said := {}
@@ -194,6 +197,8 @@ func _build_world() -> void:
 	for entry: Dictionary in layers_config:
 		var path: String = entry.texture
 		if path == "" or not ResourceLoader.exists(path):
+			path = entry.get("fallback", "")
+		if path == "" or not ResourceLoader.exists(path):
 			continue
 		var tex: Texture2D = load(path)
 		var node := Node2D.new()
@@ -228,6 +233,8 @@ func _build_world() -> void:
 			"aspect": aspect, "size": Vector2(tex.get_width(), tex.get_height()) * s})
 		if entry.name == Cfg.FIGURE_LAYER:
 			_build_figures(node, Vector2(tex.get_width(), tex.get_height()) * s)
+		if entry.name == "near":
+			_build_birds(node, Vector2(tex.get_width(), tex.get_height()) * s)
 	if _figures.is_empty() and not _layers.is_empty():
 		_build_figures(_layers[0].node, _layers[0].size)
 
@@ -244,6 +251,106 @@ func _build_figures(parent: Node2D, layer_size: Vector2) -> void:
 		parent.add_child(fig)
 		fig.setup(entry, float(entry.height) * layer_size.y, mat)
 		_figures.append(fig)
+
+
+## Birds: GPUParticles2D silhouettes from the bird sheet (frames 0-3 flap).
+## A flock circles each tree until T-30, then settles; one burst per tree at
+## third contact.
+func _build_birds(parent: Node2D, layer_size: Vector2) -> void:
+	if not ResourceLoader.exists(Cfg.BIRDS):
+		return
+	var sheet: Texture2D = load(Cfg.BIRDS)
+	var cell := float(sheet.get_height())
+	var flap := AtlasTexture.new()
+	flap.atlas = sheet
+	flap.region = Rect2(0, 0, cell * 4.0, cell)
+	var anim := CanvasItemMaterial.new()
+	anim.particles_animation = true
+	anim.particles_anim_h_frames = 4
+	anim.particles_anim_v_frames = 1
+	anim.particles_anim_loop = true
+	for tree: Vector2 in Cfg.BIRD_TREES:
+		var at := (tree - Vector2(0.5, 0.5)) * layer_size
+		var circling := _bird_emitter(flap, anim, at, false)
+		parent.add_child(circling)
+		birds_circling.append(circling)
+		var burst := _bird_emitter(flap, anim, at + Vector2(0, layer_size.y * 0.08), true)
+		parent.add_child(burst)
+		birds_burst.append(burst)
+
+
+func _bird_emitter(tex: Texture2D, anim: CanvasItemMaterial, at: Vector2, burst: bool) -> GPUParticles2D:
+	var p := GPUParticles2D.new()
+	p.texture = tex
+	p.material = anim
+	p.position = at
+	p.local_coords = true
+	var m := ParticleProcessMaterial.new()
+	m.particle_flag_disable_z = true
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.gravity = Vector3.ZERO
+	m.anim_speed_min = 10.0
+	m.anim_speed_max = 14.0
+	if burst:
+		p.amount = 18
+		p.lifetime = 3.5
+		p.one_shot = true
+		p.explosiveness = 0.85
+		p.emitting = false
+		m.emission_sphere_radius = 40.0
+		m.direction = Vector3(0, -1, 0)
+		m.spread = 55.0
+		m.initial_velocity_min = 140.0
+		m.initial_velocity_max = 240.0
+		m.scale_min = 0.18
+		m.scale_max = 0.3
+	else:
+		p.amount = 9
+		p.lifetime = 5.0
+		p.emitting = true
+		p.preprocess = 5.0
+		m.emission_sphere_radius = 70.0
+		m.direction = Vector3(1, -0.3, 0)
+		m.spread = 180.0
+		m.initial_velocity_min = 25.0
+		m.initial_velocity_max = 55.0
+		m.orbit_velocity_min = 0.05
+		m.orbit_velocity_max = 0.12
+		m.scale_min = 0.14
+		m.scale_max = 0.22
+	p.process_material = m
+	return p
+
+
+func _birds_settle() -> void:
+	for p: GPUParticles2D in birds_circling:
+		p.emitting = false
+	birds_settled = true
+
+
+func _birds_burst() -> void:
+	for p: GPUParticles2D in birds_burst:
+		p.restart()
+		p.emitting = true
+
+
+## Screen-space rect of a depth layer under the current camera.
+func layer_screen_rect(l: Dictionary) -> Rect2:
+	var node: Node2D = l.node
+	var size: Vector2 = l.size * node.scale
+	var world_pos: Vector2 = node.position - size * 0.5
+	var vp := _viewport_size()
+	return Rect2((world_pos - _camera.position) * _camera.zoom + vp * 0.5, size * _camera.zoom)
+
+
+## Names of layers whose edge is inside the viewport (should always be empty).
+func layers_with_visible_edge() -> Array:
+	var view := Rect2(Vector2.ZERO, _viewport_size()).grow(-0.5)
+	var out := []
+	for l: Dictionary in _layers:
+		if not layer_screen_rect(l).encloses(view):
+			out.append(l.cfg.name)
+	return out
 
 
 func _build_ui() -> void:
@@ -435,9 +542,7 @@ func _step_partial(dt: float) -> void:
 		_fade_bed("birds", -30.0, 10.0)
 	if _crossed(prev, eclipse_clock, -30.0):
 		_say("count_30")
-		for fig in _figures:
-			if fig.id.begins_with("worker"):
-				fig.set_pose("still", randf_range(0.0, 1.2) if not manual else 0.3)
+		_birds_settle()
 		_fade_bed("birds", -48.0, 8.0)
 	if _crossed(prev, eclipse_clock, -10.0):
 		_say("count_10")
@@ -549,7 +654,13 @@ func _begin_contact() -> void:
 	var delays := [0.15, 0.3, 0.45, 0.6, 0.8]
 	for i in _figures.size():
 		var fig = _figures[i]
-		fig.set_pose("still" if fig.id == "eddington" else "cheer", delays[i % delays.size()])
+		var react: String = fig.react_pose
+		if fig.id == "eddington":
+			react = "work"        # still at the plate box
+		elif fig.id == "cottingham":
+			react = "look"
+		fig.set_pose(react, delays[i % delays.size()])
+	_birds_burst()
 	_fade_bed("birds", -14.0, 0.6)
 	if _audio:
 		_audio.set_mood("principe_prep", 0.8)
@@ -575,7 +686,10 @@ func _begin_receipt() -> void:
 	receipt = Receipt.build(sim, mini(loaded, Cfg.HOLDERS), holder_plates, holder_samples)
 	_say("after", 4.0)
 	for fig in _figures:
-		fig.set_pose("look" if fig.id == "eddington" else "still")
+		if fig.id == "eddington":
+			fig.set_pose("relief")
+		elif fig.id == "cottingham":
+			fig.set_pose("still")
 
 
 func _step_receipt(_dt: float) -> void:
@@ -918,13 +1032,15 @@ func _step_camera(dt: float) -> void:
 		c.x = clampf(c.x, -max_x, max_x)
 	_camera.position = c
 	_camera.zoom = Vector2(zz, zz)
+	# Parallax works on the shot zoom `z`; the fit-to-window factor (zz / z)
+	# scales every layer alike, so it lives only on the Camera2D.
 	for l: Dictionary in _layers:
 		var f: float = l.cfg.parallax
-		var zf := 1.0 + (zz - 1.0) * f
+		var zf := 1.0 + (z - 1.0) * f
 		var cf := c * f
 		var node: Node2D = l.node
-		node.position = c - cf * zf / zz
-		node.scale = Vector2.ONE * zf / zz
+		node.position = c - cf * zf / z
+		node.scale = Vector2.ONE * zf / z
 
 
 # ---------------------------------------------------------------------------

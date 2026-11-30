@@ -4,13 +4,14 @@ extends Node2D
 ## engraved placeholder silhouette until the figure sheet lands; when the config
 ## gives textures for a pose, a Sprite2D shows that texture instead.
 
-const POSES := ["work", "still", "look", "cheer"]
+const POSES := ["work", "still", "look", "cheer", "kneel", "relief"]
 
 var id := ""
 var display_name := ""
 var pose := "work"
 var height_px := 120.0
 var base_y := 0.0
+var react_pose := "cheer"
 var ink := Color(0.30, 0.205, 0.125)
 var paper := Color(0.925, 0.875, 0.775)
 var _textures := {}
@@ -24,6 +25,7 @@ var _material: ShaderMaterial
 ## of the shared layer shader, so the figure takes the same ink/paper.
 func setup(entry: Dictionary, p_height: float, material: ShaderMaterial = null) -> void:
 	id = entry.id
+	react_pose = entry.get("b5", "cheer")
 	display_name = entry.name
 	height_px = p_height
 	for key: String in entry.get("textures", {}):
@@ -79,23 +81,29 @@ func set_tone(p_ink: Color, p_paper: Color) -> void:
 	queue_redraw()
 
 
+const FALLBACK := {"work": "look", "look": "work", "still": "look", "cheer": "look",
+	"kneel": "look", "relief": "work"}
+
+
 func _apply() -> void:
 	if _sprite:
-		var key := "work" if pose == "work" else "look"
+		var key := pose if pose != "still" else "look"
 		var exact := _textures.has(key)
+		if not exact:
+			key = FALLBACK.get(pose, "look")
 		var tex: Texture2D = _textures.get(key, _textures.values()[0])
+		var ref: Texture2D = _textures.get("look", _textures.values()[0])
+		# Every pose shares the cutouts' native scale, set by the looking-up one.
+		var s := height_px / float(ref.get_height())
 		_sprite.texture = tex
-		var s := height_px / float(tex.get_height())
 		_sprite.scale = Vector2(s, s)
-		_sprite.position = Vector2(-tex.get_width() * s * 0.5, -height_px)
+		_sprite.position = Vector2(-tex.get_width() * s * 0.5, -tex.get_height() * s)
 		# Placeholder poses for missing sheet cells: lean in to work, hop to cheer.
 		rotation = 0.0
 		position.y = base_y
-		if pose == "work" and not exact:
+		if not exact and pose == "work":
 			rotation = 0.16
-		elif pose == "still":
-			rotation = 0.05 if not exact else 0.0
-		elif pose == "cheer":
+		elif not exact and pose == "cheer":
 			rotation = -0.06
 			position.y = base_y - height_px * 0.03
 	queue_redraw()
@@ -119,7 +127,7 @@ func _draw() -> void:
 			head = neck + Vector2(h * 0.07, -head_r * 0.8)
 			arm_l = PackedVector2Array([shoulder, shoulder + Vector2(h * 0.16, h * 0.12), shoulder + Vector2(h * 0.27, h * 0.10)])
 			arm_r = PackedVector2Array([shoulder, shoulder + Vector2(h * 0.10, h * 0.20), shoulder + Vector2(h * 0.22, h * 0.16)])
-		"still":
+		"still", "kneel", "relief":
 			arm_l = PackedVector2Array([shoulder, shoulder + Vector2(-h * 0.07, h * 0.18), shoulder + Vector2(-h * 0.06, h * 0.33)])
 			arm_r = PackedVector2Array([shoulder, shoulder + Vector2(h * 0.07, h * 0.18), shoulder + Vector2(h * 0.06, h * 0.33)])
 		"look":

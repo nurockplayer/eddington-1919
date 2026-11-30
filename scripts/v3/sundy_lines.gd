@@ -20,7 +20,7 @@ const LINES := {
 	"holder_in": [C, "一號匣，到底了。現在等太陽。", "Holder one, home. Now we wait for the Sun."],
 	"count_90": [C, "九十秒。", "Ninety seconds."],
 	"count_60": [C, "還有一分鐘。", "One minute."],
-	"count_30": [C, "三十秒。坡上的人都停手了。", "Thirty seconds. The men on the slope have stopped."],
+	"count_30": [C, "三十秒。鳥都回樹上去了。", "Thirty seconds. The birds have gone into the trees."],
 	"count_10": [C, "十秒——", "Ten—"],
 	"drive_steady": [C, "走速穩了，就這樣別動。", "The drive's steady. Leave it there."],
 	"covered": [E, "太陽全遮住了。抬頭。", "The Sun is covered. Look up."],
