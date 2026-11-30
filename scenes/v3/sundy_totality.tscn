@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/v3/sundy_totality.gd" id="1_sundy"]
+
+[node name="SundyTotality" type="Node"]
+script = ExtResource("1_sundy")

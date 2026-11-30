@@ -1,0 +1,220 @@
+extends SceneTree
+## Headless checks for the v3 Sundy totality scene (docs/design/V3_SUNDY_SPEC.md
+## "Done (worker)"): runs res://scenes/v3/sundy_totality.tscn from B0 to B6 on
+## seed 77 and a clear-gap seed with the deterministic autoplay player, driving
+## the scene clock directly (manual stepping), and checks beat order, the
+## protected look-up, held look-ups, the receipt against the sim samples, the
+## stored Kit's-page line, and the lighting and camera beats.
+
+const Autoplay := preload("res://scripts/v3/sundy_autoplay.gd")
+const Receipt := preload("res://scripts/v3/sundy_receipt.gd")
+const EclipseSim := preload("res://scripts/eclipse_sim.gd")
+const Cfg := preload("res://scripts/v3/sundy_config.gd")
+
+const DT := 1.0 / 30.0
+const CLEAR_GAP_SEED := 12   # late thinning depth 0.04; cloud over the Sun drops to ~0.05
+const SAVE := "user://test_v3_sundy.cfg"
+
+var passed := 0
+var failed := 0
+
+
+func _check(cond: bool, msg: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		printerr("FAIL: " + msg)
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	await _run_seed(77, 1, false)
+	await _run_seed(CLEAR_GAP_SEED, 0, true)
+	print("v3 sundy suite: %d checks, %d failures" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+func _expected_kind(p) -> String:
+	if p == null:
+		return "empty"
+	if p.sunlit:
+		return "smear"
+	if int(p.stars) == 0:
+		return "empty"
+	if float(p.trail) >= 0.35:
+		return "smear"
+	return "clear_stars" if p.quality == "good" else "thin_cloud"
+
+
+func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
+	var tag := "seed %d: " % s_seed
+	if FileAccess.file_exists(SAVE):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	var ctl = (load("res://scenes/v3/sundy_totality.tscn") as PackedScene).instantiate()
+	ctl.run_seed = s_seed
+	ctl.manual = true
+	ctl.save_path = SAVE
+	root.add_child(ctl)
+	await process_frame
+	_check(ctl.sim.run_seed == s_seed, tag + "scene builds its EclipseSim from the seed")
+	_check(ctl._layers.size() == 3, tag + "far / mid / near layers are built (got %d)" % ctl._layers.size())
+	_check(ctl._figures.size() == 5, tag + "five figures stand in the camp")
+
+	var bot := Autoplay.new()
+	bot.kit_choice = choice
+	var steps := 0
+	var prev_beat: int = ctl.beat
+	var dark_60 := -1.0
+	var dark_10 := -1.0
+	var ink_60 := Color()
+	var ink_10 := Color()
+	var lock_far_leads := false
+	var b3_clock_paused := true
+	var b3_looking := 0
+	var b3_wide := false
+	var b3_night := 0.0
+	var hold_checked := false
+	var hold_clock_ran := false
+	var hold_refused_while_open := false
+	var refusal_checked := false
+	var strip_frac := 1.0
+	var strip_visible_in_work := false
+	var cheer_at_1s := 0
+	var exit_lit_west_first := false
+	var b5_light_done := false
+	while ctl.beat != ctl.Beat.RECEIPT or ctl.kit_page_line < 0:
+		var prev_clock: float = ctl.eclipse_clock
+		bot.tick(ctl, DT)
+		ctl.step(DT)
+		steps += 1
+		if steps > 30 * 60 * 8:
+			_check(false, tag + "scene stalled in beat %d" % ctl.beat)
+			break
+		var b: int = ctl.beat
+		if b == ctl.Beat.PARTIAL:
+			if prev_clock < -60.0 and ctl.eclipse_clock >= -60.0:
+				dark_60 = ctl.dark_at("mid", Vector2(0.4, 0.75))
+				ink_60 = ctl.ink_at(dark_60)
+			if prev_clock < -10.0 and ctl.eclipse_clock >= -10.0:
+				dark_10 = ctl.dark_at("mid", Vector2(0.4, 0.75))
+				ink_10 = ctl.ink_at(dark_10)
+		elif b == ctl.Beat.LOCK:
+			if ctl.beat_time > 1.0 and ctl.beat_time < 2.5:
+				var far_x: float = ctl.umbra_center(0.0, 2.22)
+				var near_x: float = ctl.umbra_center(1.1, 2.22)
+				if far_x > near_x + 0.2 and ctl.dark_at("far", Vector2(0.2, 0.6)) > ctl.dark_at("near", Vector2(0.2, 0.6)):
+					lock_far_leads = true
+		elif b == ctl.Beat.LOOKUP:
+			if ctl.t_game != 0.0:
+				b3_clock_paused = false
+			if ctl.beat_time >= 3.0 and ctl.beat_time < 3.0 + DT:
+				b3_looking = ctl._figures.filter(func(f): return f.pose == "look").size()
+				b3_wide = is_equal_approx(ctl._cam.zoom, Cfg.SHOTS.wide.zoom)
+				b3_night = ctl.light.night
+		elif b == ctl.Beat.WORK:
+			strip_frac = ctl.strip.strip_height() / ctl.get_viewport().get_visible_rect().size.y
+			strip_visible_in_work = strip_visible_in_work or ctl.strip.visible
+			if ctl.look_hold and not hold_checked:
+				hold_checked = true
+				var plates_before: int = ctl.sim.plates.size()
+				var t0: float = ctl.t_game
+				ctl.press_shutter()
+				ctl.press_holder()
+				_check(not ctl.sim.is_exposing() and ctl.sim.plates.size() == plates_before,
+					tag + "shutter and holder do nothing while looking up")
+				ctl.step(DT)
+				hold_clock_ran = ctl.t_game > t0
+			if ctl.sim.is_exposing() and not refusal_checked:
+				refusal_checked = true
+				ctl.set_look_hold(true)
+				hold_refused_while_open = not ctl.look_hold
+		elif b == ctl.Beat.CONTACT:
+			if ctl.exit_s >= 1.0 and cheer_at_1s == 0:
+				cheer_at_1s = ctl._figures.filter(func(f): return f.pose == "cheer").size()
+			if ctl.exit_s >= 1.5 and not b5_light_done:
+				b5_light_done = true
+				exit_lit_west_first = ctl.dark_at("mid", Vector2(0.1, 0.7)) + 0.2 < ctl.dark_at("mid", Vector2(0.9, 0.7))
+		if b != prev_beat:
+			prev_beat = b
+		if steps % 600 == 0:
+			await process_frame
+
+	# Beat order B0 -> B6, each once.
+	_check(ctl.beat_log == [0, 1, 2, 3, 4, 5, 6], tag + "beats run B0..B6 in order (got %s)" % str(ctl.beat_log))
+	# B1: light visibly changes before totality.
+	_check(dark_60 >= 0.0 and dark_10 > dark_60 + 0.2, tag + "camp darkens between T-60 and T-10 (%.2f -> %.2f)" % [dark_60, dark_10])
+	_check(not ink_60.is_equal_approx(ink_10), tag + "ink shifts towards indigo between T-60 and T-10")
+	# B2: moon shadow reaches the far layer before the near layer.
+	_check(lock_far_leads, tag + "moon shadow sweeps far layer before near layer")
+	# B3: protected look-up.
+	_check(b3_clock_paused, tag + "totality clock stays paused during the protected look-up")
+	_check(b3_looking >= 2, tag + ">=2 figures look up at T0+3 (got %d)" % b3_looking)
+	_check(b3_wide, tag + "camera has pulled out to the wide at T0+3")
+	_check(b3_night >= 1.0, tag + "corona at full visibility at T0+3")
+	var looks: Array = ctl.look_log
+	_check(looks.size() >= 2, tag + "protected look-up and a held look-up are logged (got %d)" % looks.size())
+	if looks.size() >= 2:
+		var first: Dictionary = looks[0]
+		_check(first.protected and first.start_t == 0.0 and first.end_t == 0.0,
+			tag + "first look-up pauses the totality clock")
+		_check(first.real_s >= 6.0 and first.real_s <= 8.0 + DT, tag + "protected look-up lasts 6-8 s (got %.2f)" % first.real_s)
+		for i in range(1, looks.size()):
+			var later: Dictionary = looks[i]
+			_check(not later.protected and later.end_t > later.start_t,
+				tag + "later look-up %d keeps the totality clock running (%.1f -> %.1f)" % [i, later.start_t, later.end_t])
+			_check(later.plates_after == later.plates, tag + "nothing exposed during look-up %d" % i)
+	_check(hold_checked and hold_clock_ran, tag + "the clock runs while Look Up is held")
+	_check(refusal_checked and hold_refused_while_open, tag + "Look Up is refused while the shutter is open")
+	_check(not ctl.exposed_while_looking, tag + "no exposure sample was taken while looking up")
+	# B4 work view.
+	_check(strip_visible_in_work and strip_frac <= 0.25, tag + "instrument strip <= 25%% of height (%.3f)" % strip_frac)
+	# B5 third contact.
+	_check(cheer_at_1s >= 3, tag + ">=3 figures react within 1 s of third contact (got %d)" % cheer_at_1s)
+	_check(exit_lit_west_first, tag + "daylight washes back from the west side first")
+	_check(ctl.last_closed and not ctl.sim.is_exposing(), tag + "last shutter closed before the receipt")
+
+	# B6 receipt matches the sim's per-holder samples.
+	var rec: Array = ctl.receipt
+	_check(rec.size() == ctl.holder + 1, tag + "one receipt row per loaded holder (%d rows, holder %d)" % [rec.size(), ctl.holder + 1])
+	var exposed_rows := 0
+	for e: Dictionary in rec:
+		var h: int = e.holder - 1
+		var plate = ctl.sim.plates[ctl.holder_plates[h]] if ctl.holder_plates.has(h) else null
+		_check(e.kind == _expected_kind(plate), tag + "holder %d receipt says %s, sim implies %s" % [e.holder, e.kind, _expected_kind(plate)])
+		if plate == null:
+			_check(not e.exposed and e.stars == 0, tag + "holder %d unexposed and empty" % e.holder)
+			continue
+		exposed_rows += 1
+		var clear := 0.0
+		var cloudy := 0.0
+		var dur := 0.0
+		for s: Array in ctl.holder_samples[h]:
+			clear += (1.0 - float(s[2])) * float(s[1])
+			cloudy += float(s[2]) * float(s[1])
+			dur += float(s[1])
+			var d_check: float = ctl.sim.cloud_over_sun(float(s[0]) + float(s[1]) * 0.5)
+			if not is_equal_approx(d_check, float(s[2])):
+				_check(false, tag + "sample density reproduces from the sim at t=%.2f" % s[0])
+		_check(absf(clear - float(plate.clear)) < 1e-4 and absf(cloudy - float(plate.cloudy)) < 1e-4 and absf(dur - float(plate.duration)) < 1e-4,
+			tag + "holder %d plate equals the sum of its cloud samples" % e.holder)
+		_check(e.stars == int(plate.stars) and is_equal_approx(e.seconds, float(plate.duration)),
+			tag + "holder %d receipt shows the plate's stars and seconds" % e.holder)
+	_check(exposed_rows == ctl.sim.plates.size() and exposed_rows >= 2, tag + "every exposure has a receipt row (%d)" % exposed_rows)
+	if expect_clear:
+		_check(rec.any(func(e): return e.kind == "clear_stars"), tag + "clear-gap seed yields a clear-stars plate (%s)" % str(rec.map(func(e): return e.kind)))
+	print("%sreceipt %s; bot %s" % [tag, str(rec.map(func(e): return "%d:%s/%d" % [e.holder, e.kind, e.stars])), str(bot.events)])
+
+	# Kit's-page line is stored.
+	_check(ctl.kit_page_line == choice, tag + "Kit's-page choice kept on the scene")
+	var cfg := ConfigFile.new()
+	_check(cfg.load(SAVE) == OK and int(cfg.get_value("kit_page", "kit_page_line", -1)) == choice,
+		tag + "Kit's-page choice stored under kit_page_line")
+	_check(bool(cfg.get_value("run", "rehearsed", false)), tag + "rehearsal marked done for skip on later plays")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	ctl.queue_free()
+	await process_frame
+	await process_frame
