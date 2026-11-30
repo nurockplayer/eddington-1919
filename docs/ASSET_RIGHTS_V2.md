@@ -50,39 +50,39 @@ ImageGen and Antigravity rows use the [recorded accounts](#image-generation-acco
 “A” refers to the [foundation art trace](#foundation-art-trace). “B” refers
 to the [open image rights questions](#remaining-rights-and-notices).
 
-| Shipped path | Source and prompt or creation record | Author / production credit | Licence or release rights | Status | Steam AI |
+| Shipped path | Source and prompt or creation record | Author / production credit | Licence or release rights | Verdict and basis | Steam AI |
 | --- | --- | --- | --- | --- | --- |
-| `assets/art/plates/burlington_house.jpg` | ImageGen, Burlington House v2, journey batch 2026-11-28 JST | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/plates/cambridge_exterior.jpg` | ImageGen, Cambridge Observatory v3, journey batch b3 | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/plates/cambridge_tribunal.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/plates/cambridge_tribunal.jpg.md) | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/plates/cargo_steamer.jpg` | ImageGen, vignette `05-cargo-steamer`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/plates/sobral_square.jpg` | ImageGen, Sobral square v3, journey batch b5 | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/plates/sundy_arrival.jpg` | ImageGen, Sundy arrival v3, journey batch b4 | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/plates/title_totality.jpg` | ImageGen, vignette `06-totality-ending`, candidate 1, source of title layers | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/portraits/ashby_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
-| `assets/art/portraits/cottingham_engraving.jpg` | ImageGen, [A-engraving prompt and generated A-print input](https://github.com/nurockplayer/eddington-1919/blob/303ebdabf9e7a5f45eec753e344d81e442ac157d/assets/portraits/cottingham_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/portraits/eddington_engraving.jpg` | ImageGen, [engraving v1 prompt and generated neutral input](https://github.com/nurockplayer/eddington-1919/blob/407581ec637be1235110c68702c76b17eeccb5c0/assets/portraits/eddington_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/portraits/kit_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
-| `assets/art/stages/cambridge_study_night.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
-| `assets/art/stages/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1. Same bytes as the bundled vignette | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/stages/darkroom_tray.jpg` | ImageGen from the bench crop, with [prompt and conversion record](../assets/art/stages/darkroom_tray.md) in #715 | Eddington 1919 art project | B, including bench input | Missing record | Pre-generated |
-| `assets/art/stages/london_press_desk.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
-| `assets/art/stages/principe_camp.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Missing record | Pre-generated |
-| `assets/art/stages/voyage_chart_table.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/stages/voyage_chart_table.jpg.md) | Eddington 1919 art project | B | Missing record | Pre-generated |
-| `assets/art/vignettes/coelostat.jpg` | ImageGen, vignette `01-coelostat`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled) |
-| `assets/art/vignettes/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled; bench appears via stage copy) |
-| `assets/art/vignettes/micrometer.jpg` | ImageGen, vignette `04-measuring-micrometer`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled) |
-| `assets/art/vignettes/plate_box_loupe.jpg` | ImageGen, vignette `03-plate-box-holder-loupe`, candidate 2 | Eddington 1919 art project | B | Missing record | Pre-generated (bundled) |
-| `assets/art/depth/cambridge-back.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/cambridge-back-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/cambridge-front-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/cambridge-front.png` | Hand-traced study layer with ImageGen Kit figure from the study and Kit portrait, [#727 prompt and compositing](../assets/art/depth/PROVENANCE.md#kit-in-cambridge-frontpng) | Eddington 1919 art project | Original edits, B for figure and inputs | Missing record | Pre-generated |
-| `assets/art/depth/cambridge-glass.png` | Traced rain mask from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/title-back.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/title-back-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/title-front.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/title-front-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
-| `assets/art/depth/title-corona.png` | Procedural alpha mask traced from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Missing record | Pre-generated |
+| `assets/art/plates/burlington_house.jpg` | ImageGen, Burlington House v2, journey batch 2026-11-28 JST | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/plates/cambridge_exterior.jpg` | ImageGen, Cambridge Observatory v3, journey batch b3 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/plates/cambridge_tribunal.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/plates/cambridge_tribunal.jpg.md) | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/plates/cargo_steamer.jpg` | ImageGen, vignette `05-cargo-steamer`, candidate 2 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/plates/sobral_square.jpg` | ImageGen, Sobral square v3, journey batch b5 | Eddington 1919 art project | B | Replace — archival inputs lack reuse rights ([Brazilian copyright law, Arts. 44–45 and 79](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm)) | Pre-generated |
+| `assets/art/plates/sundy_arrival.jpg` | ImageGen, Sundy arrival v3, journey batch b4 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/plates/title_totality.jpg` | ImageGen, vignette `06-totality-ending`, candidate 1, source of title layers | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/portraits/ashby_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Cleared — Google Terms of Service, Your content ([terms](https://policies.google.com/terms?hl=en#toc-content)) | Pre-generated |
+| `assets/art/portraits/cottingham_engraving.jpg` | ImageGen, [A-engraving prompt and generated A-print input](https://github.com/nurockplayer/eddington-1919/blob/303ebdabf9e7a5f45eec753e344d81e442ac157d/assets/portraits/cottingham_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/portraits/eddington_engraving.jpg` | ImageGen, [engraving v1 prompt and generated neutral input](https://github.com/nurockplayer/eddington-1919/blob/407581ec637be1235110c68702c76b17eeccb5c0/assets/portraits/eddington_engraving.provenance.json). Exact blob match | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/portraits/kit_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Needs Owner — Kit portrait source unresolved ([#606](https://github.com/nurockplayer/eddington-1919/pull/606)) | Pre-generated |
+| `assets/art/stages/cambridge_study_night.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Cleared — Google Terms of Service, Your content ([terms](https://policies.google.com/terms?hl=en#toc-content)) | Pre-generated |
+| `assets/art/stages/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1. Same bytes as the bundled vignette | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/stages/darkroom_tray.jpg` | ImageGen from the bench crop, with [prompt and conversion record](../assets/art/stages/darkroom_tray.md) in #715 | Eddington 1919 art project | B, including bench input | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/stages/london_press_desk.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Cleared — Google Terms of Service, Your content ([terms](https://policies.google.com/terms?hl=en#toc-content)) | Pre-generated |
+| `assets/art/stages/principe_camp.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Cleared — Google Terms of Service, Your content ([terms](https://policies.google.com/terms?hl=en#toc-content)) | Pre-generated |
+| `assets/art/stages/voyage_chart_table.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/stages/voyage_chart_table.jpg.md) | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/vignettes/coelostat.jpg` | ImageGen, vignette `01-coelostat`, candidate 2 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated (bundled) |
+| `assets/art/vignettes/darkroom_bench.jpg` | ImageGen, vignette `02-darkroom-bench`, candidate 1 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated (bundled; bench appears via stage copy) |
+| `assets/art/vignettes/micrometer.jpg` | ImageGen, vignette `04-measuring-micrometer`, candidate 2 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated (bundled) |
+| `assets/art/vignettes/plate_box_loupe.jpg` | ImageGen, vignette `03-plate-box-holder-loupe`, candidate 2 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated (bundled) |
+| `assets/art/depth/cambridge-back.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/cambridge-back-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/cambridge-front-mid.png` | Hand-traced and backfilled from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/cambridge-front.png` | Hand-traced study layer with ImageGen Kit figure from the study and Kit portrait, [#727 prompt and compositing](../assets/art/depth/PROVENANCE.md#kit-in-cambridge-frontpng) | Eddington 1919 art project | Original edits, B for figure and inputs | Needs Owner — Kit portrait source unresolved ([#606](https://github.com/nurockplayer/eddington-1919/pull/606)) | Pre-generated |
+| `assets/art/depth/cambridge-glass.png` | Traced rain mask from `cambridge_study_night.jpg` (A) | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/title-back.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/title-back-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/title-front.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/title-front-mid.png` | Hand-traced and backfilled from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
+| `assets/art/depth/title-corona.png` | Procedural alpha mask traced from `title_totality.jpg` | Eddington 1919 art project | Original edits, B for underlying plate | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/depth/title-haze.png` | Original procedural mask, Pillow and NumPy | Eddington 1919 art project | Original | Covered | No |
 | `icon.svg` | [Hand-drawn SVG, A9](PROVENANCE.md#app-icon-a9) | Eddington 1919 project | Original | Covered | No |
 | `assets/icon/icon_1024.png` | Godot rasterization of `icon.svg` in [#117](https://github.com/nurockplayer/eddington-1919/pull/117), also used for the macOS icon | Eddington 1919 project | Original | Covered | No |
@@ -118,6 +118,10 @@ including derived assets that use those outputs as inputs.
 | --- | --- | --- |
 | Antigravity foundation JPEGs and any other Antigravity output | Antigravity `generate_image` | Google AI Pro, paid personal account |
 | Codex ImageGen batches and their derived outputs | OpenAI ImageGen in Codex | ChatGPT Pro plan |
+
+### Kit portrait source trace
+
+`assets/portraits/kit_neutral.jpg` was added as a binary asset by #606 (commit `423719144ce69fcc84f140152655b38604f028a7`, 2026-11-28 JST). The commit changes no source or provenance file for the image. The follow-on Kit MPFB briefs and `director/kit-mpfb*.md` describe a separate procedural 3D bust/render pipeline; they do not establish that this earlier JPEG was rendered from that bust. The located #606 evidence does not identify the JPEG creator or its inputs, so its source remains unresolved and the two dependent verdicts stay needs-Owner.
 
 ### Foundation art trace
 
@@ -223,10 +227,10 @@ All four cues are used by the [v2 audio director](../scripts/v2/audio_director.g
 | Shipped path | Source | Author | Licence | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
 | `assets/audio/gramophone_home_fires_1915.ogg` | Library of Congress National Jukebox, Victor 17881, excerpt | Frederick J. Wheeler, Walter B. Rogers, Ivor Novello and Lena Guilbert Ford | Public domain | Covered | No |
-| `assets/music/cambridge_rain.ogg` | `compose_cambridge.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
-| `assets/music/coda_resolution.ogg` | `compose_cues.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
-| `assets/music/departure_motif.ogg` | `compose_cues.py`, VSCO 2 CE and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
-| `assets/music/departure_promise.ogg` | `compose_cues.py`, VSCO 2 CE and VCSL | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Source and sample licences documented; output terms open | Pre-generated (AI-assisted composition) |
+| `assets/music/cambridge_rain.ogg` | `compose_cambridge.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://www.anthropic.com/legal/commercial-terms)) | Pre-generated (AI-assisted composition) |
+| `assets/music/coda_resolution.ogg` | `compose_cues.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://www.anthropic.com/legal/commercial-terms)) | Pre-generated (AI-assisted composition) |
+| `assets/music/departure_motif.ogg` | `compose_cues.py`, VSCO 2 CE and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://www.anthropic.com/legal/commercial-terms)) | Pre-generated (AI-assisted composition) |
+| `assets/music/departure_promise.ogg` | `compose_cues.py`, VSCO 2 CE and VCSL | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Pending Owner account confirmation ([terms](https://openai.com/policies/service-terms/)) | Pre-generated (AI-assisted composition) |
 | `assets/sfx/bed_birds.ogg` | Freesound 868965, excerpt | felix.blume | CC0 1.0 | Covered | No |
 | `assets/sfx/bed_insects.ogg` | Freesound 669221, excerpt | felix.blume | CC0 1.0 | Covered | No |
 | `assets/sfx/bed_surf.ogg` | BigSoundBank S1448, excerpt | Joseph Sardin | CC0 1.0 | Covered | No |
@@ -235,9 +239,9 @@ All four cues are used by the [v2 audio director](../scripts/v2/audio_director.g
 
 | Shipped path | Source | Author / production credit | Licence or release rights | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
-| `locale/en.po` | [#269 English draft](https://github.com/nurockplayer/eddington-1919/pull/269), Codex `gpt-6.1-sol` pilot and DeepSeek Flash full draft via Claude Code | Eddington 1919 localization team with AI assistance | C | Missing record | Pre-generated |
-| `locale/ja.po` | [#276 Japanese draft](https://github.com/nurockplayer/eddington-1919/pull/276), DeepSeek Flash via Claude Code, then [#279 revisions](https://github.com/nurockplayer/eddington-1919/pull/279) and lead review | Eddington 1919 localization team with AI assistance | C | Missing record | Pre-generated |
-| `locale/ko.po` | [#277 Korean draft](https://github.com/nurockplayer/eddington-1919/pull/277), DeepSeek Flash via Claude Code, then [#281 revisions](https://github.com/nurockplayer/eddington-1919/pull/281) and lead review | Eddington 1919 localization team with AI assistance | C | Missing record | Pre-generated |
+| `locale/en.po` | [#269 English draft](https://github.com/nurockplayer/eddington-1919/pull/269), Codex `gpt-6.1-sol` pilot and DeepSeek Flash full draft via Claude Code | Eddington 1919 localization team with AI assistance | C | Cleared with attribution; pending Owner account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/)) | Pre-generated |
+| `locale/ja.po` | [#276 Japanese draft](https://github.com/nurockplayer/eddington-1919/pull/276), DeepSeek Flash via Claude Code, then [#279 revisions](https://github.com/nurockplayer/eddington-1919/pull/279) and lead review | Eddington 1919 localization team with AI assistance | C | Cleared with attribution; pending Owner account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/)) | Pre-generated |
+| `locale/ko.po` | [#277 Korean draft](https://github.com/nurockplayer/eddington-1919/pull/277), DeepSeek Flash via Claude Code, then [#281 revisions](https://github.com/nurockplayer/eddington-1919/pull/281) and lead review | Eddington 1919 localization team with AI assistance | C | Cleared with attribution; pending Owner account confirmation ([policy](https://openai.com/policies/sharing-publication-policy/)) | Pre-generated |
 | `locale/zh_TW.po` | Project translations from [#585](https://github.com/nurockplayer/eddington-1919/pull/585) and later project edits | Eddington 1919 project | Original | Covered | No |
 | `icudt_godot.dat` | Godot's packaged ICU data, [Godot 4.7.2 third-party record](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) | Unicode, Inc. | [Unicode licence and ICU notice](../tools/godot-notices/COPYRIGHT.txt#L360). Package evidence below | Covered | No |
 
@@ -295,7 +299,13 @@ for en and ja, and #277 for ko. The trailing reason entered all three in
 later PRs supply the shipped edits. Tool and model for those edits are
 unknown — searched the #356 and #371 bodies and catalog commit credits.
 
+## Credits
+
+Credits (recorded here pending an in-game credits location): English, Japanese and Korean text is AI-generated translation (DeepSeek, OpenAI Codex), revised with Claude by Anthropic.
+
 ## Remaining rights and notices
+
+The 38 path verdicts are recorded in the tables above. The rights terms and source URLs linked in those rows and their provenance records are the basis for each verdict. `sundy_arrival.jpg` uses project house and nameboard screenshots as inputs; neither contains material from `assets/licensed/` or HG assets, per the batch input record.
 
 **Open rights questions**
 
