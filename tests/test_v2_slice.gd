@@ -202,7 +202,7 @@ func _test_cambridge_lightbox(desk: Control, catalog: Translation) -> void:
 		desk.offset_bottom = dimensions.y - parent_size.y
 		await process_frame
 		await process_frame
-		var fits := desk.size == dimensions and desk.get_global_rect().encloses(row.get_global_rect())
+		var fits: bool = desk.size == dimensions and desk.get_global_rect().encloses(row.get_global_rect())
 		for caption: Label in [heading, desk._status, desk._log]:
 			fits = fits and caption.get_line_count() == caption.get_visible_line_count() \
 				and desk.get_global_rect().encloses(caption.get_global_rect())
