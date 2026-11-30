@@ -53,11 +53,22 @@ void fragment() {
 	float reveal = smoothstep(0.02, 0.90, develop_progress);
 	float deposit = pow(density, mix(1.85, 1.0, reveal)) * reveal;
 
-	float grain = (hash_cell(floor(plate * vec2(360.0, 160.0))) - 0.5) * 0.105;
-	vec3 glass = vec3(0.65, 0.56, 0.48) + grain;
-	vec3 silver = vec3(0.075, 0.045, 0.037) + grain * 0.28;
+	// Measure from the plate centre in framebuffer pixels. Smooth random cells
+	// keep the grain legible at 720p and fixed to the glass as the developer moves.
+	mat2 uv_per_pixel = mat2(dFdx(uv), dFdy(uv));
+	vec2 grain_px = inverse(uv_per_pixel) * (uv - vec2(0.5, 0.485));
+	float emulsion_density = clamp((0.81 - texture(TEXTURE, clamp(plate, vec2(0.0), vec2(1.0))).r)
+		/ 0.72, 0.0, 1.0);
+	float fine_grain = (mottling(grain_px / 2.2) - 0.5) * 0.180;
+	float silver_grain = (mottling(grain_px / 3.1 + vec2(17.0, 5.0)) - 0.5) * 0.220;
+	float grain = (fine_grain + silver_grain * emulsion_density) * reveal;
+	vec3 glass = vec3(0.65, 0.56, 0.48);
+	vec3 silver = vec3(0.075, 0.045, 0.037);
+	vec3 negative = mix(glass, silver, deposit);
+	// Keep the dense star cores dark while the surrounding silver gains texture.
+	negative += grain * smoothstep(0.04, 0.24, negative.g);
 	float bevel = (1.0 - smoothstep(0.001, 0.014, min(plate.x, plate.y))) * 0.18;
-	vec3 emulsion = mix(mix(glass, silver, deposit), vec3(0.83, 0.68, 0.52), bevel);
+	vec3 emulsion = mix(negative, vec3(0.83, 0.68, 0.52), bevel);
 	vec4 col = over(vec4(0.0), emulsion, clamp(0.64 + deposit * 0.36 + bevel, 0.0, 1.0));
 
 	// The developer tints the whole face and carries a soft safelight reflection.
