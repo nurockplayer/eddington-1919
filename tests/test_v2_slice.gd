@@ -361,7 +361,7 @@ func _test_story_language() -> void:
 		"'Through cloud, hopeful' is the Cambridge question mark")
 	_check(StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "none", 1)[1].t.contains("空白也是紀錄"),
 		"The no-result route keeps 'a blank is a record'")
-	_check(StoryScript.act3_darkroom_intro(0, 1)[1].t.contains("Kit") and StoryScript.act3_after_develop(0, 1)[2].t.contains("Kit"),
+	_check(StoryScript.act3_darkroom_intro(0, 1)[1].t.contains("Kit") and StoryScript.act3_after_develop(0, 1).back().t.contains("Kit"),
 		"Empty-handed routes also hear who will read the cable")
 	_check(not StoryScript.act3_after_develop(2).reduce(func(all, entry): return all + entry.t, "").contains("Ned")
 		and not StoryScript.act3_telegram_readers()[0].t.contains("Kit"),
@@ -465,7 +465,7 @@ func _london_fits(darkroom: Control) -> bool:
 
 
 ## Plays a darkroom from the red lamp to the London page and returns its text.
-func _to_london(root_scene: Node, sim, value: float, wire: String, reason: String, bet: int, page: int) -> String:
+func _to_london(root_scene: Node, sim, value: float, wire: String, reason: String, bet: int, page: int, note := 0) -> Dictionary:
 	var dialogue: Control = root_scene._dialogue
 	var darkroom := (load("res://scenes/v2/act3_darkroom.tscn") as PackedScene).instantiate()
 	root.add_child(darkroom)
@@ -482,13 +482,13 @@ func _to_london(root_scene: Node, sim, value: float, wire: String, reason: Strin
 	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == wire)[0])
 	darkroom._choose_reason(reason)
 	darkroom._send.pressed.emit()
-	_finish_dialogue(dialogue)
+	var reply := _finish_dialogue(dialogue, {"london_annotation": note})
 	await process_frame
 	await process_frame
 	var text := _labels(darkroom._page)
 	_check(darkroom._stage == darkroom.Stage.EPILOGUE and _london_fits(darkroom), "London page reached and fits (%s, bet %d)" % [wire, bet])
 	darkroom.queue_free()
-	return text
+	return {"ledger": text, "reply": reply}
 
 
 func _check_totality_callouts(station: Control) -> void:
@@ -747,7 +747,8 @@ func _test_full_scene_boot_and_flow() -> void:
 		if from_cambridge:
 			_check(not arrival.contains("戴森"), "Players from Cambridge are not told the stake twice")
 		else:
-			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("皇家天文學家戴森在倫敦等") and arrival.contains("一個字也不能多")
+			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("空間彎曲")
+				and arrival.contains("皇家天文學家戴森在倫敦等") and arrival.contains("一個字也不能多")
 				and not arrival.contains("Kit") and not arrival.contains("Ashby") and not arrival.contains("劍橋"),
 				"A direct start hears what the five minutes decide, who waits, and why only the truth may be cabled")
 		telescope.pressed.emit()
@@ -838,15 +839,17 @@ func _test_full_scene_boot_and_flow() -> void:
 	var darkroom := (load("res://scenes/v2/act3_darkroom.tscn") as PackedScene).instantiate()
 	root.add_child(darkroom)
 	await process_frame
-	darkroom.start_act(sim, root_scene._dialogue, root_scene._audio, 1, 1)
+	darkroom.start_act(sim, root_scene._dialogue, root_scene._audio, 2, 1)
 	await process_frame
 	_check(darkroom._stage == darkroom.Stage.DEVELOP, "Act 3 starts in red-light developing tray")
 	_check(darkroom._develop_label.text.contains("在盤上來回移動"), "Developing tray explains how to reveal the stars")
 	_finish_dialogue(dialogue)
 	darkroom._skip_develop()
 	var ledger := _finish_dialogue(dialogue)
-	_check(ledger.contains("帳本") and ledger.contains("你寫的是「彎一半」") and ledger.contains("Ned")
+	_check(ledger.contains("帳本") and ledger.contains("你寫的是「彎足」") and ledger.contains("Ned")
 		and ledger.find("帳本") < ledger.find("先別量"), "The ledger and Ned's sheet come back before any measuring")
+	_check(ledger.count("這張是牛津參考片") == 1 and ledger.contains("那時太陽還不在旁邊"),
+		"The Oxford plate is introduced once as the same stars photographed away from the Sun")
 	_check(not ledger.contains("[b]B[/b]"), "Spoken lines name no keys")
 	_check(darkroom._stage == darkroom.Stage.MEASURE, "Developed plates reach the measurement desk")
 	_check(not dialogue.active, "The desk is quiet until the plates are compared")
@@ -856,7 +859,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	darkroom._blink.button_pressed = false
 	_check(dialogue.active and darkroom._locked, "The first back-and-forth stops the desk for the outward jump")
 	var jump := _finish_dialogue(dialogue)
-	_check(jump.contains("往外跳") and jump.contains("半格") and jump.contains("一格") and jump.contains("尺在你手上"),
+	_check(jump.contains("往外跳") and jump.contains("我想起 Ned") and jump.contains("半格") and jump.contains("一格") and jump.contains("尺在你手上"),
 		"The jump hands half-or-whole to the player")
 	darkroom._blink.button_pressed = true
 	darkroom._blink.button_pressed = false
@@ -889,8 +892,9 @@ func _test_full_scene_boot_and_flow() -> void:
 	var epilogue_signals: Array[bool] = []
 	darkroom.epilogue_reached.connect(func(): epilogue_signals.append(true))
 	darkroom._send.pressed.emit()
-	var reply := _finish_dialogue(dialogue)
-	_check(reply.contains("彎一半") and reply.contains("簽名"), "The ledger closes on both the entry and Ashby's signature")
+	var reply := _finish_dialogue(dialogue, {"london_annotation": 0})
+	_check(reply.contains("留在帳本上的「彎足」") and reply.contains("簽名"), "The ledger closes on both the entry and Ashby's signature")
+	_check(reply.contains("這次它要發到倫敦去") and reply.contains("容不下「彎一半」"), "The reply addresses both the wire and its basis")
 	_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
 	_check(epilogue_signals == [true], "Entering the epilogue signals journey completion once")
 	await process_frame
@@ -903,23 +907,41 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(london.contains("沒有擦掉他的「彎一半」") and london.contains("旁邊補了一行") and london.contains("「我押錯了。照片是你拍的，我用那支放大鏡看過了。」"),
 		"Ashby keeps his line and adds beside it")
 	_check(london.contains("從雨開始講") and london.contains("問號還在"), "Kit asks to hear it from the rain; Ned's question mark stays")
-	_check(london.contains("都比「彎一半」更靠近「彎足」") and london.contains("1.98″ ± 0.12″") and london.contains("你量到的"),
+	_check(london.contains("都比「彎一半」更靠近「彎足」") and london.contains("遠征隊在倫敦公布的量測")
+		and london.contains("普林西比　1.61″ ± 0.30″") and london.contains("你在普林西比的量測　%.2f″ ± %.2f″" % [comb.value, comb.sigma]),
 		"London says what happened in plain words, then the numbers")
 	_check(not london.contains("勝出") and not london.contains("宣告"), "Nobody announces a winner")
 	_check(_london_fits(darkroom), "The London page fits above its buttons")
+	_check(reply.contains("遠征隊公布的數字靠著你押的那一邊") and london.contains("你那一行　彎足（1.75″）")
+		and london.contains("你補的一行　我在普林西比量到的，偏向「彎足」。"),
+		"A full reading and correct bet can be annotated without erasing the bet")
 	darkroom.queue_free()
 
 	var unsure := await _to_london(root_scene, sim, (Sim.HALF + Sim.EINSTEIN) * 0.5, "undecided", "uncertain", 2, 0)
 	_check(sim.evidence_class() == "ambiguous", "Fixture: a reading between the two answers cannot tell them apart")
-	_check(unsure.contains("「你的照片還說不準。巴西的說得準。兩個地方指著同一邊。我改。」") and unsure.contains("天黑得像有人把蓋子闔上"),
+	_check(unsure.ledger.contains("「你的照片還說不準。巴西的說得準。兩個地方指著同一邊。我改。」") and unsure.ledger.contains("天黑得像有人把蓋子闔上"),
 		"Plates that cannot tell: Ashby changes on Brazil's")
+	_check(unsure.ledger.contains("你那一行　彎足（1.75″）") and unsure.ledger.contains("你補的一行　我在普林西比的讀數，還不足以定下彎了多少。"),
+		"An ambiguous reading stays inconclusive even when the bet agrees with the expedition")
+	var half := await _to_london(root_scene, sim, Sim.HALF, "undecided", "uncertain", 1, 0)
+	_check(sim.evidence_class() == "favors_half" and half.reply.contains("遠征隊公布的數字朝另一邊去了")
+		and half.ledger.contains("你那一行　彎一半（0.87″）") and half.ledger.contains("你補的一行　我在普林西比量到的，偏向「彎一半」。"),
+		"A half reading matching the bet can be recorded alongside the expedition's full result")
 	var direct := await _to_london(root_scene, sim, Sim.EINSTEIN, "hopeful", "measured", -1, 2)
-	_check(direct.contains("「我押錯了。照片是你拍的，我一張一張看過了。」") and direct.contains("念了兩遍：「先空著。等照片洗出來再寫。」")
-		and not direct.contains("Kit") and not direct.contains("Ned") and not direct.contains("放大鏡"),
+	_check(direct.ledger.contains("「我押錯了。照片是你拍的，我一張一張看過了。」") and direct.ledger.contains("念了兩遍：「先空著。等照片洗出來再寫。」")
+		and not direct.ledger.contains("Kit") and not direct.ledger.contains("Ned") and not direct.ledger.contains("放大鏡")
+		and not direct.ledger.contains("你補的一行"),
 		"A direct start gets the same close without people or things from Cambridge")
-	var clouded := await _to_london(root_scene, Sim.new(77), 0.0, "none", "nostars", 1, 1)
-	_check(clouded.contains("「你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。」") and clouded.contains("我沒抬頭"),
+	var clouded := await _to_london(root_scene, Sim.new(77), 0.0, "none", "nostars", 0, 1)
+	_check(clouded.ledger.contains("「你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。」") and clouded.ledger.contains("我沒抬頭"),
 		"No plates: Ashby names whose photographs changed his line and what the trip wrote")
+	_check(clouded.ledger.contains("你那一行　不彎（0″）") and clouded.ledger.contains("你補的一行　我手上的底片沒有量出結果。")
+		and clouded.ledger.contains("你在普林西比的量測　無可量測底片") and not clouded.reply.contains("星點與雲"),
+		"Without plates, the player can record no result beside the original bet")
+	var blank := await _to_london(root_scene, Sim.new(77), 0.0, "none", "nostars", 3, 0, 1)
+	_check(blank.reply.contains("你那行一直留著空白") and blank.ledger.contains("你那一行　留白未押")
+		and blank.ledger.contains("你補的一行　遠征隊公布的結果，較靠近「彎足」。"),
+		"A player who left the bet blank can write the published result beside it")
 	var additions := {}
 	for evidence in ["favors_e", "ambiguous", "none", "favors_half"]:
 		additions[StoryScript.london_ashby_addition(evidence, "none", 1)] = true
