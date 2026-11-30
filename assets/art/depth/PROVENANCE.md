@@ -16,3 +16,16 @@ filled bands cover the reveal at full pointer travel.
 
 The Cambridge rain is an original procedural effect in
 `shaders/v2/window_rain.gdshader`.
+
+## Kit in `cambridge-front.png`
+
+Project-created art, generated with Codex ImageGen from
+`../portraits/kit_engraving.jpg` (identity and costume) and a crop of
+`../stages/cambridge_study_night.jpg` (desk, linework and light).
+Both studies were composited into a study preview. The left figure with the
+notebook was selected for the clear profile and compact silhouette. Pillow
+trimmed the alpha matte, mapped the ink and paper values to warm brown and
+muted tan, and added a soft contact shadow at the floor. The figure is baked
+into the existing writing desk and chair plate so they share parallax.
+
+> Create a small two-study game sprite audition on a single truly transparent RGBA canvas, 2 columns with broad gap, two separate full-height standing poses of the SAME individual, from head to soles, no overlap. Reference kit.png is the actual project portrait: faithfully match this young man, round thin wire spectacles, wave of short swept-back dark hair with side part, straight nose and clean-shaven face, collared off-white shirt, dark tie, charcoal V-neck knit sweater and mid-brown herringbone wool three-button jacket, dark brown high-waisted trousers, dark lace-up shoes, c. 1919. Study A on the left: poised naturally, weight on one leg, arms close to body, holding a slim closed brown notebook at waist height. Study B on the right: same person and outfit, body slightly toward screen left and head turned toward screen left, one hand resting over the other at waist height. Heads turned three-quarter toward left like the portrait, finely delineated. The desk reference gives the actual style and illumination. Late-night copperplate intaglio book engraving, fine parallel hatched burin lines with visible warm dark-brown-black ink, densely engraved cross-hatching in shadows, subtle stipple on face, deep walnut shadows especially on the image-right sides, restrained ivory-tan on his left cheek and lapel lit by one dim desk lamp offscreen left. The figure goes into a dark brown engraving, so keep the cloth and face subdued in value, with lighter thin engraved strokes restricted to left-facing forms. Crisp solid silhouette, interior engraving reaches to its edges, no rim light, no paper fringe, no backing paper, no floor or cast shadow, no room, no labels, no framing, no white outline. Keep shoes completely in frame.
