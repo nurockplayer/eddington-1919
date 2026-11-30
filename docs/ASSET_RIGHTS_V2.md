@@ -42,8 +42,8 @@ copies players see. See the [Steamworks Content Survey guidance](https://partner
 
 ImageGen below means OpenAI's built-in image generation in Codex. The voyage,
 title and vignette mappings use exact Git blob matches against the recorded
-candidate JPEGs. The Cambridge exterior and Sobral square match the **v3**
-candidate JPEGs, although the art log picked v2 for those earlier batches.
+candidate JPEGs. The Cambridge exterior matches the **v3**
+candidate JPEG, although the art log picked v2 for that batch.
 ImageGen and Antigravity rows use the [recorded accounts](#image-generation-accounts).
 “A” refers to the [foundation art trace](#foundation-art-trace). “B” refers
 to the [open image rights questions](#remaining-rights-and-notices).
@@ -54,7 +54,7 @@ to the [open image rights questions](#remaining-rights-and-notices).
 | `assets/art/plates/cambridge_exterior.jpg` | ImageGen, Cambridge Observatory v3, journey batch b3 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/plates/cambridge_tribunal.jpg` | ImageGen, text prompt and JPEG finishing in [#722 record](../assets/art/plates/cambridge_tribunal.jpg.md) | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/plates/cargo_steamer.jpg` | ImageGen, vignette `05-cargo-steamer`, candidate 2 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
-| `assets/art/plates/sobral_square.jpg` | ImageGen, Sobral square v3, journey batch b5 | Eddington 1919 art project | B | Replace — archival inputs lack reuse rights ([Brazilian copyright law, Arts. 44–45 and 79](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm)) | Pre-generated |
+| `assets/art/plates/sobral_square.jpg` | OpenAI Images API, [REL-05 source, prompt and finishing record](../assets/art/plates/sobral_square.jpg.md) | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)); regenerated from clean inputs in REL-05 | Pre-generated |
 | `assets/art/plates/sundy_arrival.jpg` | ImageGen, Sundy arrival v3, journey batch b4 | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/plates/title_totality.jpg` | ImageGen, vignette `06-totality-ending`, candidate 1, source of title layers | Eddington 1919 art project | B | Cleared — OpenAI Terms of Use, Content ([terms](https://openai.com/policies/terms-of-use/#content)) | Pre-generated |
 | `assets/art/portraits/ashby_engraving.jpg` | Antigravity, prompt and references in A | Eddington 1919 art project / Antigravity | B | Cleared — Google Terms of Service, Your content ([terms](https://policies.google.com/terms?hl=en#toc-content)) | Pre-generated |
