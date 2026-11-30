@@ -74,13 +74,6 @@ static func save(chapter: String, darkroom: Dictionary = {}) -> void:
 	var data := {"version": VERSION, "chapter": chapter, "story": story.to_save()}
 	if chapter == "darkroom":
 		data["darkroom"] = darkroom
-		if not darkroom.get("from_departure", false):
-			# A standalone 1919 run can be played alongside a story chapter.
-			var previous := _read()
-			if previous.get("chapter") == "darkroom" and not previous.darkroom.get("from_departure", false):
-				previous = previous.get("previous_chapter", {})
-			if not previous.is_empty():
-				data["previous_chapter"] = previous
 	_write(data)
 
 
@@ -128,18 +121,6 @@ static func restore() -> String:
 static func clear() -> void:
 	if enabled() and FileAccess.file_exists(path()):
 		DirAccess.remove_absolute(path())
-
-
-static func complete_standalone_darkroom() -> void:
-	if not enabled():
-		return
-	var data := _read()
-	if data.get("chapter") != "darkroom" or data.darkroom.get("from_departure", false):
-		return
-	if data.has("previous_chapter"):
-		_write(data.previous_chapter)
-	else:
-		clear()
 
 
 static func label(chapter: String) -> String:

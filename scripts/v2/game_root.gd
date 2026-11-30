@@ -171,7 +171,10 @@ func _show_principe() -> void:
 		_story.v2_bet = _bet_1917
 		_story.v2_from_cambridge = _from_cambridge
 		_story.v2_run_seed = _sim.run_seed
-		Checkpoint.save("principe")
+		# Only the journey is checkpointed: a standalone 1919 run must never
+		# replace a waiting journey save.
+		if _from_cambridge:
+			Checkpoint.save("principe")
 		act.act_finished.connect(_on_principe_finished)
 		act.start_act(_sim, _dialogue, _audio, _from_cambridge)
 
@@ -188,11 +191,11 @@ func _show_darkroom() -> void:
 		_story.v2_bet = _bet_1917
 		_story.v2_from_cambridge = _from_cambridge
 		_story.v2_run_seed = _sim.run_seed
-		Checkpoint.save("darkroom", {
-			"from_departure": _from_cambridge,
-			"run_seed": _sim.run_seed,
-			"sim": Checkpoint.darkroom_state(_sim),
-		})
+		if _from_cambridge:
+			Checkpoint.save("darkroom", {
+				"run_seed": _sim.run_seed,
+				"sim": Checkpoint.darkroom_state(_sim),
+			})
 		act.epilogue_reached.connect(_on_epilogue_reached)
 		act.replay_requested.connect(_replay)
 		act.notes_requested.connect(_open_notes)
@@ -203,8 +206,6 @@ func _show_darkroom() -> void:
 func _on_epilogue_reached() -> void:
 	if _from_cambridge:
 		Checkpoint.clear()
-	else:
-		Checkpoint.complete_standalone_darkroom()
 
 
 func _mount_act(path: String) -> Node:
