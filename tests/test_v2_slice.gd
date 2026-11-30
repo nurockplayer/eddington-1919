@@ -746,7 +746,7 @@ func _test_checkpoint_continue() -> void:
 	sim.accumulate(5.0, 0.0)
 	var plate := sim.close_shutter()
 	_check(plate.usable, "The checkpoint fixture exposes a usable plate")
-	game._on_principe_finished(sim)
+	game._on_principe_finished(sim, 1)
 	while game._transitioning:
 		await process_frame
 	_check(Checkpoint.peek() == "darkroom", "Entering the darkroom saves the exposed plate")
@@ -762,6 +762,7 @@ func _test_checkpoint_continue() -> void:
 	_check(game._bet_1917 == 2 and game._from_cambridge and game._sim.run_seed == saved_seed,
 		"Darkroom restores the Cambridge prediction, route, and sky")
 	_check(game._sim.plates.size() == 1 and game._sim.plates[0] == plate, "Darkroom restores the original plate")
+	_check(game._stage._kit_page == 1, "Darkroom restores the chosen page for the London readback")
 	game._stage.epilogue_reached.emit()
 	_check(Checkpoint.peek().is_empty(), "Finishing the Cambridge journey clears Continue")
 	await _free_game(game)
@@ -797,7 +798,7 @@ func _standalone_run_keeps_journey(scene: PackedScene) -> void:
 	sim.open_shutter(220.0)
 	sim.accumulate(5.0, 0.0)
 	sim.close_shutter()
-	game._on_principe_finished(sim)
+	game._on_principe_finished(sim, 2)
 	while game._transitioning:
 		await process_frame
 	_check(game._stage.scene_file_path == "res://scenes/v2/act3_darkroom.tscn", "Standalone run reaches the darkroom")

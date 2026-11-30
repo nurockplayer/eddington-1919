@@ -136,6 +136,7 @@ func _continue_game() -> void:
 	elif chapter == "darkroom":
 		var resume: Dictionary = _story.darkroom_resume
 		_story.darkroom_resume = {}
+		_kit_page = int(resume.get("kit_page", 2))
 		var seed_val := int(resume.get("run_seed", _story.v2_run_seed if _story.v2_run_seed >= 0 else 0))
 		_sim = EclipseSim.new(seed_val)
 		if resume.get("sim", null) is Dictionary:
@@ -194,6 +195,7 @@ func _show_darkroom() -> void:
 		if _from_cambridge:
 			Checkpoint.save("darkroom", {
 				"run_seed": _sim.run_seed,
+				"kit_page": _kit_page,
 				"sim": Checkpoint.darkroom_state(_sim),
 			})
 		act.epilogue_reached.connect(_on_epilogue_reached)
