@@ -5695,3 +5695,96 @@ msgstr "여정 시작 · 케임브리지 1917"
 
 msgid "v2.title.tagline"
 msgstr "1919년, 전쟁이 막 끝났다.\n5분간의 어둠, 걷히지 않는 구름, 그리고 진실만을 담아야 하는 전보."
+
+msgid "v2.speaker.ashby"
+msgstr "애슈비 선생님"
+
+msgid "v2.speaker.cottingham"
+msgstr "코팅엄"
+
+msgid "v2.speaker.eddington"
+msgstr "에딩턴"
+
+msgid "v2.speaker.kit"
+msgstr "Kit"
+
+msgid "v2.speaker.player"
+msgstr "당신"
+
+msgid "v2.story.cambridge.opening.rain"
+msgstr "1917년 10월, 케임브리지 천문대. 빗방울이 새까만 창을 두드린다. 전시 암막 커튼은 반만 쳐져 있다. 책상 위의 작은 램프가 나직이 윙윙거린다."
+
+msgid "v2.story.cambridge.opening.kit_enters"
+msgstr "Kit이 팔꿈치로 문을 밀고 김이 오르는 잔 두 개를 들고 들어온다. 잔 밑바닥이 책상에 닿고서야 손이 얼마나 차가운지 깨닫는다."
+
+msgid "v2.story.cambridge.opening.tea_offer"
+msgstr "여기. 배급받은 설탕이 반 숟갈밖에 안 남아서 네 잔에 다 넣었어. 따뜻할 때 마셔."
+
+msgid "v2.story.cambridge.opening.tea_sip"
+msgstr "“그럼 단맛이 오래가게 천천히 마셔야겠네.”"
+
+msgid "v2.story.cambridge.opening.tea_share"
+msgstr "“반 숟갈을 다 나한테 줬어? 이리 와. 한 모금 마셔.”"
+
+msgid "v2.story.cambridge.opening.tea_sip_reply"
+msgstr "그래, 천천히 마셔. 비도 한동안은 안 그칠 테니까."
+
+msgid "v2.story.cambridge.opening.tea_share_reply"
+msgstr "네가 마셔. 난 차 향만 맡아도 조금 따뜻해졌어."
+
+msgid "v2.story.cambridge.opening.assistant_work"
+msgstr "천문대에서 조수로 일한 지 아직 일 년이 안 됐다. 낮에는 기록을 정리하고 밤에는 망원경으로 별을 찍은 유리 건판을 한 장씩 대조해 번호를 매기고 서랍에 넣는다."
+
+msgid "v2.story.cambridge.opening.empty_seats"
+msgstr "시계 옆 나무 책상, 네가 왔을 때도 비어 있었지? 전에는 책상 네 개에 모두 사람이 앉아 있었어. 전쟁이 나고 선배 둘이 전선으로 갔어. 그 뒤로 줄곧 빈 의자로 남았지."
+
+msgid "v2.story.cambridge.opening.rain_record"
+msgstr "(Kit이 잔을 두 손으로 감싸 쥐고 창가를 바라본다.) 예전엔 이렇게 비가 쏟아지면 둘은 축음기 소리를 더 크게 틀곤 했어."
+
+msgid "v2.story.cambridge.opening.room_record"
+msgstr "“그래서 아직도 음반을 가까이 두는구나.”"
+
+msgid "v2.story.cambridge.opening.room_listen"
+msgstr "“두 사람 얘기해 줄래? 조금 더 앉아 있을 수 있어.”"
+
+msgid "v2.story.cambridge.opening.room_record_reply"
+msgstr "응. 가끔 바늘이 지직거리는 소리가 들리면 나도 모르게 아직도 둘의 의자를 당겨 주곤 해."
+
+msgid "v2.story.cambridge.opening.room_listen_reply"
+msgstr "고마워. 지금 하는 일을 끝내면 둘이 이 책상에 찻주전자 하나를 통째로 엎질렀던 얘길 해 줄게."
+
+msgid "v2.story.cambridge.opening.neds_tracing"
+msgstr "저기 불 켜진 검판대에 별 사진이 있지. 옆의 그림은 네드가 베낀 거야. 시계 옆 책상이 그 애 자리였어. 1915년에 프랑스로 갔고, 돌아오지 못했어."
+
+msgid "v2.story.cambridge.opening.how_tracings_work"
+msgstr "망원경은 별을 유리 위에 찍어. 나중에 쉽게 찾아볼 그림을 남기려고 반투명한 투사지를 유리 위에 놓고 별을 하나씩 따라 그린 다음 번호를 매겨."
+
+msgid "v2.story.cambridge.opening.last_tracing"
+msgstr "프랑스로 떠나기 전 마지막으로 그린 장이야. 방금 겹쳐 봤는데 별이 하나도 안 맞아. 마지막 한 장을 아무렇게나 그렸다고는 믿고 싶지 않아. 차 다 마시면 같이 좀 봐 줄래?"
+
+msgid "v2.story.cambridge.empty_desk.neds_desk"
+msgstr "낡은 시계 옆, 네드의 책상이 비어 있다. 의자 등받이에는 빛바랜 외투가 그대로 걸려 있다. 책상 모서리를 쓸어 보니 팔꿈치에 닳아 반들거린다."
+
+msgid "v2.story.cambridge.empty_desk.room_feels_large"
+msgstr "전쟁 전에는 책상 네 개가 너무 비좁다고 늘 투덜댔어. 이젠 비만 오면 이 방이 참 넓게 느껴져."
+
+msgid "v2.story.cambridge.kit_hint.mirrored_number"
+msgstr "차 아직 뜨거우니까 서두르지 마. 하나도 안 맞는 건 네드 손이 떨려서 그런 것 같지가 않아. 귀퉁이의 '14', 봐, 거울에 비친 글씨 같지 않아?"
+
+msgid "v2.story.cambridge.kit_hint.flip_and_rotate"
+msgstr "종이를 [b]좌우로 뒤집은[/b] 다음 조금씩 돌려서 별이 겹치는지 봐."
+
+msgid "v2.story.cambridge.kit_hint.find_speck"
+msgstr "열일곱 개가 다 맞았어! 종이에는 작은 잉크 점이 하나 더 있어. 돋보기로 오른쪽 위를 살펴봐. 유리에도 작은 점이 있는지."
+
+msgid "v2.story.cambridge.kit_hint.keep_question_mark"
+msgstr "뒤집어서 조금만 돌리면 얼마나 꼼꼼하게 그렸는지 알 수 있어. 그 하얀 점 옆에는 일단 물음표를 남겨 두자. 애슈비 선생님이 오시면 같이 말씀드리자."
+
+msgid "v2.story.cambridge.gramophone.needle_down"
+msgstr "바늘이 내려앉고, 잡음 섞인 셸락 음반에서 〈Keep the Home-Fires Burning〉이 흘러나온다."
+
+msgid "v2.story.cambridge.gramophone.sent_from_america"
+msgstr "미국의 동료가 보내 준 거야. 전쟁이 시작되고 지금까지 부르는 노래지. 다들 화롯불 곁에서 누군가 돌아오기를 기다리고 있어."
+
+msgid "v2.story.cambridge.gramophone.needle_up"
+msgstr "바늘을 살며시 들어 올린다. 방에는 창밖의 빗소리와 오래된 천문 시계의 째깍거림만 남는다."

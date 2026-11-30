@@ -30,49 +30,63 @@ const ACCENT_WARN   := Color(0.765, 0.345, 0.180, 1.0)
 const ACCENT_ALERT  := Color(0.745, 0.185, 0.165, 1.0)
 
 
-static var _cached_display: Font
-static var _cached_serif: Font
-static var _cached_bold: Font
-static var _cached_sans: Font
+static var _cached_display := {}
+static var _cached_serif := {}
+static var _cached_bold := {}
+static var _cached_sans := {}
 
 
 static func display_font() -> Font:
-	if _cached_display == null:
+	var locale := L.current()
+	if not _cached_display.has(locale):
 		var fv := FontVariation.new()
-		fv.base_font = NOTO_SERIF
+		fv.base_font = Fonts.SERIF_FACES.get(locale, NOTO_SERIF)
 		fv.variation_opentype = {"wght": 620}
 		fv.spacing_glyph = 1
 		fv.fallbacks = [WENKAI_BOLD, Fonts.TC, Fonts.JP, Fonts.KR]
-		_cached_display = fv
-	return _cached_display
+		if locale in ["ja", "ko"]:
+			fv.variation_embolden = 0.5
+			fv.fallbacks = [Fonts.cjk()]
+		_cached_display[locale] = fv
+	return _cached_display[locale]
 
 
 static func serif_font() -> Font:
-	if _cached_serif == null:
+	var locale := L.current()
+	if not _cached_serif.has(locale):
 		var fv := FontVariation.new()
 		fv.base_font = WENKAI
 		fv.spacing_glyph = 0
 		fv.fallbacks = [NOTO_SERIF, Fonts.TC, Fonts.JP, Fonts.KR]
-		_cached_serif = fv
-	return _cached_serif
+		if locale in ["ja", "ko"]:
+			fv.base_font = Fonts.SERIF_FACES[locale]
+			fv.fallbacks = [Fonts.cjk()]
+		_cached_serif[locale] = fv
+	return _cached_serif[locale]
 
 
 static func bold_font() -> Font:
-	if _cached_bold == null:
+	var locale := L.current()
+	if not _cached_bold.has(locale):
 		var fv := FontVariation.new()
 		fv.base_font = WENKAI_BOLD
 		fv.fallbacks = [NOTO_SERIF, Fonts.TC]
-		_cached_bold = fv
-	return _cached_bold
+		if locale in ["ja", "ko"]:
+			fv.base_font = Fonts.SERIF_FACES[locale]
+			fv.variation_embolden = 0.5
+			fv.fallbacks = [Fonts.cjk()]
+		_cached_bold[locale] = fv
+	return _cached_bold[locale]
 
 
 static func sans_font() -> Font:
-	if _cached_sans == null:
+	var locale := L.current()
+	if not _cached_sans.has(locale):
 		var fv := FontVariation.new()
 		fv.base_font = WENKAI
 		fv.fallbacks = [Fonts.TC, Fonts.JP, Fonts.KR]
-		_cached_sans = fv
-	return _cached_sans
+		_cached_sans[locale] = Fonts.cjk() if locale in ["ja", "ko"] else fv
+	return _cached_sans[locale]
 
 
 static func panel_box(bg: Color = PAPER, border: Color = INK_SOFT, border_w: int = 2, pad_x: int = 20, pad_y: int = 16, radius: int = 3, shadow: int = 10) -> StyleBoxFlat:

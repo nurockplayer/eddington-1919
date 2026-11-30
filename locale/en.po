@@ -5703,3 +5703,96 @@ msgstr "Start journey · Cambridge 1917"
 
 msgid "v2.title.tagline"
 msgstr "1919. The war has just ended.\nFive minutes of darkness, a cloud that won't lift, and a telegram that can only tell the truth."
+
+msgid "v2.speaker.ashby"
+msgstr "Mr Ashby"
+
+msgid "v2.speaker.cottingham"
+msgstr "Cottingham"
+
+msgid "v2.speaker.eddington"
+msgstr "Eddington"
+
+msgid "v2.speaker.kit"
+msgstr "Kit"
+
+msgid "v2.speaker.player"
+msgstr "You"
+
+msgid "v2.story.cambridge.opening.rain"
+msgstr "October 1917, Cambridge Observatory. Rain taps against the black windows. The wartime blackout curtains are only half drawn. The little lamp on the desk hums softly."
+
+msgid "v2.story.cambridge.opening.kit_enters"
+msgstr "Kit pushes the door open with an elbow and brings in two steaming cups. Only when they touch the desk do you notice how cold your hands are."
+
+msgid "v2.story.cambridge.opening.tea_offer"
+msgstr "Here. There was only half a spoonful of rationed sugar left. I put it all in yours. Drink it while it's hot."
+
+msgid "v2.story.cambridge.opening.tea_sip"
+msgstr "“Then I’d better sip it slowly, to make the sweetness last.”"
+
+msgid "v2.story.cambridge.opening.tea_share"
+msgstr "“You gave me the whole half-spoonful? Come here, have a sip.”"
+
+msgid "v2.story.cambridge.opening.tea_sip_reply"
+msgstr "Go on, take your time. The rain won't let up for a while."
+
+msgid "v2.story.cambridge.opening.tea_share_reply"
+msgstr "You drink it. Just the smell of tea warms me a little."
+
+msgid "v2.story.cambridge.opening.assistant_work"
+msgstr "You've been an assistant at the observatory for less than a year. By day you sort the records. At night you compare the telescope's glass plates one by one, number them, and file them in a drawer."
+
+msgid "v2.story.cambridge.opening.empty_seats"
+msgstr "That wooden desk by the clock was already empty when you came, wasn't it? All four desks used to have someone at them. Two of the older students went to the front when the war began. Their chairs have been empty ever since."
+
+msgid "v2.story.cambridge.opening.rain_record"
+msgstr "(Kit cups the tea and looks towards the window.) When they heard the rain coming down like this, they'd turn up the gramophone."
+
+msgid "v2.story.cambridge.opening.room_record"
+msgstr "“No wonder you still keep the record close at hand.”"
+
+msgid "v2.story.cambridge.opening.room_listen"
+msgstr "“Would you like to tell me about them? I can stay a little longer.”"
+
+msgid "v2.story.cambridge.opening.room_record_reply"
+msgstr "Yes. Sometimes when the needle crackles, I still catch myself making room for their chairs."
+
+msgid "v2.story.cambridge.opening.room_listen_reply"
+msgstr "Thank you. When we've finished what we're doing, I'll tell you how they spilled a whole pot of tea on this desk."
+
+msgid "v2.story.cambridge.opening.neds_tracing"
+msgstr "See the lit viewing desk? That's a photograph of the sky. The sheet beside it is Ned's tracing. He had the desk by the clock. He went to France in 1915 and didn't come back."
+
+msgid "v2.story.cambridge.opening.how_tracings_work"
+msgstr "The telescope photographs the stars on glass. To make a copy that's easy to consult, we lay translucent tracing paper across the glass, trace each star, and number them."
+
+msgid "v2.story.cambridge.opening.last_tracing"
+msgstr "It's the last one he traced before France. I laid it on the plate just now and not one star matches. I don't want his last sheet to be careless. When you've finished your tea, come and look with me?"
+
+msgid "v2.story.cambridge.empty_desk.neds_desk"
+msgstr "Ned's desk stands empty by the old clock, a faded jacket still over the chair. Your hand follows the edge, worn bright by elbows."
+
+msgid "v2.story.cambridge.empty_desk.room_feels_large"
+msgstr "Before the war we always said four desks were too many for this room. Now, when it rains, the room feels enormous."
+
+msgid "v2.story.cambridge.kit_hint.mirrored_number"
+msgstr "The tea's still hot, no hurry. Not one star matching doesn't look like Ned's hand slipping. That \"14\" in the corner. Doesn't it look like writing in a mirror?"
+
+msgid "v2.story.cambridge.kit_hint.flip_and_rotate"
+msgstr "Try [b]flipping the tracing left to right[/b], then turn it a little at a time and see whether the stars line up."
+
+msgid "v2.story.cambridge.kit_hint.find_speck"
+msgstr "All seventeen match! There's an extra speck of ink on the paper. Take the magnifying glass up to the top right and see if there's a speck on the glass too."
+
+msgid "v2.story.cambridge.kit_hint.keep_question_mark"
+msgstr "Turn it over, give it a little twist, and you can see how carefully he traced it. Let's leave a question mark by that white speck for now. When Mr Ashby comes, we'll tell him together."
+
+msgid "v2.story.cambridge.gramophone.needle_down"
+msgstr "The needle drops. The scratchy shellac record plays ‘Keep the Home-Fires Burning’."
+
+msgid "v2.story.cambridge.gramophone.sent_from_america"
+msgstr "A colleague in America sent it. People have been singing this since the war began. Everyone's waiting for someone to come home to the fireside."
+
+msgid "v2.story.cambridge.gramophone.needle_up"
+msgstr "You gently lift the needle. Only the rain outside and the ticking of the old observatory clock remain."

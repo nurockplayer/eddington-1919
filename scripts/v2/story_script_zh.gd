@@ -4,11 +4,11 @@ extends RefCounted
 ## for the 3-act vertical slice (Cambridge 1917 -> Príncipe 1919 -> Darkroom & London).
 ## Zero "time compressed / game model / reconstructed portrait" meta-disclaimers in dialogue!
 
-const K := "Kit"
-const A := "Ashby 先生"
-const E := "愛丁頓"
-const C := "科廷漢姆"
-const YOU := "你"
+const K := "v2.speaker.kit"
+const A := "v2.speaker.ashby"
+const E := "v2.speaker.eddington"
+const C := "v2.speaker.cottingham"
+const YOU := "v2.speaker.player"
 
 
 # ===========================================================================
@@ -17,63 +17,63 @@ const YOU := "你"
 
 static func act1_opening() -> Array:
 	return [
-		{"s": "", "t": "1917 年 10 月，劍橋天文台。雨點敲著黑漆漆的窗，戰時的遮光簾只拉了一半。桌上那盞小燈低低地嗡著。"},
-		{"s": "", "t": "Kit 用手肘推開門，端進兩個冒著白氣的杯子。杯底一碰桌面，你才發現自己的手有多冷。"},
-		{"s": K, "t": "給你。配給的糖只剩半匙，我全放進你那杯了。還是趁熱喝吧。",
+		{"s": "", "t": "v2.story.cambridge.opening.rain"},
+		{"s": "", "t": "v2.story.cambridge.opening.kit_enters"},
+		{"s": K, "t": "v2.story.cambridge.opening.tea_offer",
 			"key": "opening_tea", "choices": [
-				"「那我可要喝慢一點，甜味才留得久。」",
-				"「半匙全給我？過來，我分你一口。」",
+				"v2.story.cambridge.opening.tea_sip",
+				"v2.story.cambridge.opening.tea_share",
 			],
 			"then": [
-				[{"s": K, "t": "好啊，慢慢喝。雨一時半刻也停不了。"}],
-				[{"s": K, "t": "你喝吧。我光聞到茶香，就覺得暖了點。"}],
+				[{"s": K, "t": "v2.story.cambridge.opening.tea_sip_reply"}],
+				[{"s": K, "t": "v2.story.cambridge.opening.tea_share_reply"}],
 			]},
-		{"s": "", "t": "你在天文台當助手還不到一年。白天整理紀錄，晚上把望遠鏡拍下的星空玻璃片一片片對照，寫好編號收進抽屜。"},
-		{"s": K, "t": "鐘旁邊那張木桌，你來的時候就空著了吧？以前屋裡四張桌子都有人。開戰後兩位學長去了前線，椅子就這麼空到現在。"},
-		{"s": K, "t": "（Kit 捧著杯子望向窗邊）以前他們一聽到雨打成這樣，就會把留聲機開得大聲些。",
+		{"s": "", "t": "v2.story.cambridge.opening.assistant_work"},
+		{"s": K, "t": "v2.story.cambridge.opening.empty_seats"},
+		{"s": K, "t": "v2.story.cambridge.opening.rain_record",
 			"key": "opening_room", "choices": [
-				"「難怪你還把唱片留在手邊。」",
-				"「你想說說他們嗎？我可以再坐一會兒。」",
+				"v2.story.cambridge.opening.room_record",
+				"v2.story.cambridge.opening.room_listen",
 			],
 			"then": [
-				[{"s": K, "t": "嗯。有時聽見唱針沙沙響，我還會下意識替他們挪挪椅子。"}],
-				[{"s": K, "t": "謝謝。等手上這件事忙完，我給你講他們怎麼把一整壺茶打翻在這張桌上。"}],
+				[{"s": K, "t": "v2.story.cambridge.opening.room_record_reply"}],
+				[{"s": K, "t": "v2.story.cambridge.opening.room_listen_reply"}],
 			]},
-		{"s": K, "t": "你看，那座亮著的看片台上有張星空照片。旁邊那張圖是 Ned 描的。他以前坐鐘旁那張桌子，1915 年去了法國，就沒再回來。"},
-		{"s": K, "t": "望遠鏡把星空拍在玻璃上。我們想留一份方便翻看的圖，就把半透明的描圖紙鋪在玻璃上，照著描下每顆星，再編上號。"},
-		{"s": K, "t": "這是他去法國前描的最後一張。我剛把它疊上去，一顆星都對不上。我不想相信他最後一張是亂畫的。等你喝完，陪我去看看，好嗎？"},
+		{"s": K, "t": "v2.story.cambridge.opening.neds_tracing"},
+		{"s": K, "t": "v2.story.cambridge.opening.how_tracings_work"},
+		{"s": K, "t": "v2.story.cambridge.opening.last_tracing"},
 	]
 
 
 static func act1_empty_desk() -> Array:
 	return [
-		{"s": "", "t": "老鐘旁是 Ned 的木桌，空著，椅背還搭著一件褪色的外套。你的手滑過桌沿，那裡已被手肘磨得發亮。"},
-		{"s": K, "t": "戰前我們總嫌四張桌子擠。現在雨一下，我就覺得這房間大得很。"},
+		{"s": "", "t": "v2.story.cambridge.empty_desk.neds_desk"},
+		{"s": K, "t": "v2.story.cambridge.empty_desk.room_feels_large"},
 	]
 
 
 static func act1_kit_hint(aligned: bool, found_speck: bool) -> Array:
 	if not aligned:
 		return [
-			{"s": K, "t": "茶還熱著，別急。一顆都對不上，反倒不像 Ned 手抖。紙角那個「14」，你瞧，像不像鏡子裡的字？"},
-			{"s": K, "t": "試試把紙[b]左右翻面[/b]，再一點一點轉，看星星能不能疊在一起。"},
+			{"s": K, "t": "v2.story.cambridge.kit_hint.mirrored_number"},
+			{"s": K, "t": "v2.story.cambridge.kit_hint.flip_and_rotate"},
 		]
 	if not found_speck:
 		return [
-			{"s": K, "t": "十七顆都對上了！紙上還多了一個小墨點。拿放大鏡到右上角找找，看玻璃上是不是也有個小點。"},
+			{"s": K, "t": "v2.story.cambridge.kit_hint.find_speck"},
 		]
 	return [
-		{"s": K, "t": "翻個面，再轉一點，就看出他描得多仔細了。那個白點先留個問號吧，等先生來，我們一起跟他說。"},
+		{"s": K, "t": "v2.story.cambridge.kit_hint.keep_question_mark"},
 	]
 
 
 static func act1_gramophone(playing: bool) -> Array:
 	if playing:
 		return [
-			{"s": "", "t": "唱針落下，沙啞的蟲膠唱片流洩出〈Keep the Home-Fires Burning〉。"},
-			{"s": K, "t": "一位美國同行寄來的。這首歌從開戰唱到現在，每個人都在等爐火旁的人回來。"},
+			{"s": "", "t": "v2.story.cambridge.gramophone.needle_down"},
+			{"s": K, "t": "v2.story.cambridge.gramophone.sent_from_america"},
 		]
-	return [{"s": "", "t": "你輕輕抬起唱針。房間裡只剩下窗外的雨聲與老天文鐘的滴答。"}]
+	return [{"s": "", "t": "v2.story.cambridge.gramophone.needle_up"}]
 
 
 static func act1_climax_clash(speck_found: bool) -> Array:
