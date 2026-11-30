@@ -15,4 +15,4 @@ Derived from [`sundy_figure_sheet.png`](sundy_figure_sheet.png).
 
 ## Post-processing
 
-Cropped the sheet at Pillow bounds (315, 0, 620, 625). Masked connected paper regions and unmatted the silhouette edges with Pillow, NumPy, and SciPy. Trimmed to the visible bounds and saved in RGBA at native scale.
+Cropped the sheet at Pillow bounds (315, 0, 620, 625). Masked paper connected to the exterior or to a marked gap between limbs or equipment. Kept interior engraving highlights opaque and estimated edge coverage from local contrast, using neighboring silhouette colors for the edge pixels. Used Pillow, NumPy, and SciPy. Trimmed to the visible bounds and saved in RGBA at native scale.

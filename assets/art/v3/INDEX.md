@@ -7,14 +7,14 @@ The figure cutouts are tightly trimmed at native sheet scale. The working poses 
 | File | Dimensions and mode | Size (bytes) |
 | --- | --- | ---: |
 | `INDEX.md` | — | 2,729 |
-| [`sundy_cottingham_looking_up.md`](sundy_cottingham_looking_up.md) | — | 3,212 |
-| [`sundy_cottingham_looking_up.png`](sundy_cottingham_looking_up.png) | 179 × 573 RGBA | 180,355 |
-| [`sundy_cottingham_working.md`](sundy_cottingham_working.md) | — | 3,230 |
-| [`sundy_cottingham_working.png`](sundy_cottingham_working.png) | 211 × 560 RGBA | 208,615 |
-| [`sundy_eddington_looking_up.md`](sundy_eddington_looking_up.md) | — | 3,211 |
-| [`sundy_eddington_looking_up.png`](sundy_eddington_looking_up.png) | 179 × 584 RGBA | 174,087 |
-| [`sundy_eddington_working.md`](sundy_eddington_working.md) | — | 3,226 |
-| [`sundy_eddington_working.png`](sundy_eddington_working.png) | 227 × 561 RGBA | 214,874 |
+| [`sundy_cottingham_looking_up.md`](sundy_cottingham_looking_up.md) | — | 3,381 |
+| [`sundy_cottingham_looking_up.png`](sundy_cottingham_looking_up.png) | 179 × 573 RGBA | 177,488 |
+| [`sundy_cottingham_working.md`](sundy_cottingham_working.md) | — | 3,399 |
+| [`sundy_cottingham_working.png`](sundy_cottingham_working.png) | 211 × 560 RGBA | 203,752 |
+| [`sundy_eddington_looking_up.md`](sundy_eddington_looking_up.md) | — | 3,380 |
+| [`sundy_eddington_looking_up.png`](sundy_eddington_looking_up.png) | 179 × 584 RGBA | 172,843 |
+| [`sundy_eddington_working.md`](sundy_eddington_working.md) | — | 3,395 |
+| [`sundy_eddington_working.png`](sundy_eddington_working.png) | 227 × 561 RGBA | 211,203 |
 | [`sundy_far.md`](sundy_far.md) | — | 2,647 |
 | [`sundy_far.png`](sundy_far.png) | 1869 × 842 RGBA | 620,819 |
 | [`sundy_figure_sheet.md`](sundy_figure_sheet.md) | — | 3,044 |
@@ -25,9 +25,9 @@ The figure cutouts are tightly trimmed at native sheet scale. The working poses 
 | [`sundy_near.png`](sundy_near.png) | 1869 × 842 RGBA | 1,023,673 |
 | [`sundy_panorama.md`](sundy_panorama.md) | — | 2,462 |
 | [`sundy_panorama.png`](sundy_panorama.png) | 1869 × 842 RGB | 2,668,485 |
-| [`sundy_worker_hat_looking_up.md`](sundy_worker_hat_looking_up.md) | — | 3,217 |
-| [`sundy_worker_hat_looking_up.png`](sundy_worker_hat_looking_up.png) | 207 × 595 RGBA | 210,835 |
-| [`sundy_worker_headscarf_looking_up.md`](sundy_worker_headscarf_looking_up.md) | — | 3,225 |
-| [`sundy_worker_headscarf_looking_up.png`](sundy_worker_headscarf_looking_up.png) | 215 × 584 RGBA | 237,012 |
-| [`sundy_worker_rolled_sleeves_looking_up.md`](sundy_worker_rolled_sleeves_looking_up.md) | — | 3,229 |
-| [`sundy_worker_rolled_sleeves_looking_up.png`](sundy_worker_rolled_sleeves_looking_up.png) | 182 × 591 RGBA | 191,266 |
+| [`sundy_worker_hat_looking_up.md`](sundy_worker_hat_looking_up.md) | — | 3,386 |
+| [`sundy_worker_hat_looking_up.png`](sundy_worker_hat_looking_up.png) | 207 × 595 RGBA | 208,265 |
+| [`sundy_worker_headscarf_looking_up.md`](sundy_worker_headscarf_looking_up.md) | — | 3,394 |
+| [`sundy_worker_headscarf_looking_up.png`](sundy_worker_headscarf_looking_up.png) | 215 × 584 RGBA | 233,755 |
+| [`sundy_worker_rolled_sleeves_looking_up.md`](sundy_worker_rolled_sleeves_looking_up.md) | — | 3,398 |
+| [`sundy_worker_rolled_sleeves_looking_up.png`](sundy_worker_rolled_sleeves_looking_up.png) | 182 × 591 RGBA | 188,110 |
