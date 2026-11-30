@@ -1,6 +1,6 @@
 extends Control
 
-signal act_finished(sim)
+signal act_finished(sim, kit_page: int)
 
 const EclipseStation := preload("res://scenes/v2/desk_eclipse_station.tscn")
 const ScriptZH := preload("res://scripts/v2/story_script_zh.gd")
@@ -11,6 +11,7 @@ var _sim
 var _dialogue: Node
 var _audio: Node
 var _station: Control
+var _from_cambridge := false
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, from_cambridge: bool) -> 
 	_sim = p_sim
 	_dialogue = p_dialogue
 	_audio = p_audio
+	_from_cambridge = from_cambridge
 	_audio.set_mood("principe_prep")
 	_dialogue.play(ScriptZH.act2_arrival(from_cambridge))
 	await _dialogue.finished
@@ -35,7 +37,7 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, from_cambridge: bool) -> 
 func _on_hotspot(id: String) -> void:
 	_camp.set_hotspots_interactive(false)
 	if id == "eddington":
-		_dialogue.play([{"s": ScriptZH.E, "t": "有雲縫就開快門，雲一厚就關，關了再換片。要是白點偏了，先把它調回綠區，星星才不會拍糊。我就在旁邊。"}])
+		_dialogue.play([{"s": ScriptZH.E, "t": "有雲縫就開快門，雲一厚就關，關了再換片。要是星點偏了，先把它調回中央，星星才不會拍糊。我就在旁邊。"}])
 		await _dialogue.finished
 		_camp.set_hotspots_interactive(true)
 		return
@@ -58,6 +60,6 @@ func _on_totality_finished(sim) -> void:
 	for plate: Dictionary in sim.plates:
 		good += int(plate.quality == "good")
 		spoiled += int(plate.sunlit)
-	_dialogue.play(ScriptZH.act2_post_totality(sim.plates.size(), good, spoiled))
-	await _dialogue.finished
-	act_finished.emit(sim)
+	_dialogue.play(ScriptZH.act2_post_totality(sim.plates.size(), good, spoiled, _from_cambridge))
+	var answers: Dictionary = await _dialogue.finished
+	act_finished.emit(sim, answers.kit_page)

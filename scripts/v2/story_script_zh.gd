@@ -129,28 +129,28 @@ static func act1_climax_clash(speck_found: bool) -> Array:
 
 
 # ===========================================================================
-# VOYAGE INTERLUDE (3 COPPERPLATE CARDS, ~25 SECONDS)
+# VOYAGE INTERLUDE (3 COPPERPLATE CARDS: A NOTE, A WORKBOOK, A BLANK PAGE)
 # ===========================================================================
 
 static func interlude_cards() -> Array:
 	return [
 		{
 			"plate": "res://assets/art/plates/cambridge_exterior.jpg",
-			"date": "1918 年 7 月・劍橋市政廳",
-			"title": "愛丁頓在市政廳等候答覆",
-			"body": "因為信仰，愛丁頓不願上戰場。戴森寫信向審裁庭說明為什麼日食觀測需要他。愛丁頓獲准暫緩入伍，終於可以繼續準備這一趟。",
+			"date": "1918 年 7 月・劍橋",
+			"title": "Kit 留在你桌上的字條",
+			"body": "愛丁頓台長因為信仰不肯拿槍。審裁庭問他憑什麼留下來。戴森寫了信，說明年的日食需要他。今天准了：一年，條件是他繼續做手上的天文工作。\n所以你們要帶回來的，不只是幾張照片。",
 		},
 		{
 			"plate": "res://assets/art/plates/cargo_steamer.jpg",
-			"date": "1919 年 3 月 8 日・利物浦港",
-			"title": "同一場日食，兩處等候",
-			"body": "戰爭剛停了幾個月。克羅姆林與戴維森要去巴西的索布拉爾，你跟著愛丁頓和科廷漢姆往西非外海的普林西比島去。一路往南，海風一天比一天暖。",
+			"date": "1919 年 3 月 8 日・利物浦",
+			"title": "你的工作簿",
+			"body": "停戰四個月。糖還是配給。兩隊人上同一條船，到馬德拉再分開：克羅姆林和戴維森去巴西，我們去普林西比。同一個問題，兩片天。我們頭上要是只有雲，還有他們。\nAshby 先生沒有來送行。放大鏡在我口袋裡。",
 		},
 		{
 			"plate": "res://assets/art/plates/sundy_arrival.jpg",
-			"date": "1919 年 5 月 29 日・Roça Sundy 種植園",
-			"title": "清晨大雨，離全食還有兩小時",
-			"body": "雨把紅土澆成了泥，鞋子每拔一步都沉甸甸的。大家收拾好器材，抬頭等著。只盼太陽全被遮住的那五分鐘裡，雲肯讓出一點地方。",
+			"date": "1919 年 5 月 29 日清晨・Roça Sundy",
+			"title": "只寫了日期的那一頁",
+			"body": "雨從半夜下到現在。紅土黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。",
 		},
 	]
 
@@ -159,38 +159,53 @@ static func interlude_cards() -> Array:
 # ACT 2: PRÍNCIPE CAMP & 302-SECOND TOTALITY STATION
 # ===========================================================================
 
+## The cost comes first; the instruments are taught by the warm-up and the
+## console. Players who start here get the stake Cambridge would have given.
 static func act2_arrival(from_cambridge: bool) -> Array:
-	var opener := "還記得劍橋窗上的雨聲嗎？早上那陣雷雨比它還響。雨停了，雲還沒散。" if from_cambridge else "早上雨大得連山路都成了小溪。這會兒總算停了，可你看，雲還沒散。"
-	return [
-		{"s": E, "t": opener},
-		{"s": E, "t": "我們特地來到這座靠近赤道的島，是因為在這裡，月亮會把太陽全遮住大約五分鐘。只要雲讓出一條縫，就能拍下太陽旁邊的星星，跟平常夜裡的位置比一比。"},
-		{"s": C, "t": "地球一直在轉，天上的星星看起來就會慢慢跑掉。你看望遠鏡前那面銅鏡，發條帶著齒輪轉，讓鏡子一路跟著星星，把星光送進望遠鏡。"},
-		{"s": C, "t": "要是齒輪受潮打滑，星星就會拍成模糊的小尾巴。看見白點跑出綠區，就把它調回中間。"},
-		{"s": E, "t": "望遠鏡的快門一開，光就照進去，在匣裡的玻璃片上留下星點。每拍完一張，要換一張新的玻璃片，才不會把兩張照片拍到一起。"},
-		{"s": E, "t": "等一下天黑有五分鐘。記三件事。第一，看左邊雲縫飄過來就開快門，雲變厚就關。"},
-		{"s": E, "t": "第二，拍完一張就按換片，我四秒內替你推進新玻璃片。第三，要是聽見齒輪打滑，趕快把白點調回中央綠區。"},
-		{"s": C, "t": "先來練練怎麼讓鏡子跟緊星星吧。趁還有一點時間，我在旁邊陪你。"},
-	]
-
-
-static func act2_post_totality(exposed_count: int, good_count: int, spoiled_count: int) -> Array:
-	var seq: Array = [
-		{"s": "", "t": "刺眼的陽光驟然炸回大地。鳥鳴與海浪瞬間湧回耳畔，熱帶的暑氣再次籠罩營地。"},
-		{"s": E, "t": "（低頭擦去額頭的汗，雙手仍握著最後一個木頭底片匣）我根本沒看到日食。只抬頭看了一眼確定開始，中途瞥了一眼雲有多厚，其餘時間全在盲換底片。"},
-	]
-	if exposed_count == 0:
-		seq.append({"s": C, "t": "一張都沒來得及拍……這該死的雲！"})
-		seq.append({"s": E, "t": "（沉默兩秒）空白也是紀錄。進暗房吧，至少我們得誠實記下今天的天空。"})
-	elif spoiled_count > 0 and good_count == 0:
-		seq.append({"s": C, "t": "最後那道陽光太猛了，遮光板慢了半步……但願前面幾張還能搶救。"})
-		seq.append({"s": E, "t": "別猜了。進暗房，讓顯影藥水告訴我們答案。"})
-	elif good_count >= 2:
-		seq.append({"s": C, "t": "最後那道雲縫裂開的時候，我看見太陽旁邊的亮星了！你的快門開得真準。"})
-		seq.append({"s": E, "t": "（眼神亮了一瞬，又立刻壓下激動）還沒顯影之前，什麼都別說。走，進暗房。"})
-	else:
-		seq.append({"s": C, "t": "雲一直在跟我們捉迷藏。不曉得照片上留下了幾顆星。"})
-		seq.append({"s": E, "t": "進暗房吧。今晚我們就會知道，這一萬公里值不值得。"})
+	var seq: Array = [{"s": E, "t": "兩年，兩片海，換五分鐘。現在只剩一件事歸我們管：雲一開，手不要抖。"}]
+	if not from_cambridge:
+		seq.append_array([
+			{"s": E, "t": "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。"},
+			{"s": E, "t": "戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"},
+		])
+	seq.append({"s": C, "t": "我修了一輩子的鐘，沒有一座肯為我停。今天這座更不會。來，先讓你的手認得這只發條。"})
 	return seq
+
+
+## What the player may write on the dated page. All three are true; London
+## reads the chosen one back word for word.
+const KIT_PAGE_LINES := [
+	"天黑得像有人把蓋子闔上。雲的邊上有一圈白火。",
+	"我沒抬頭。我看的是星點和雲縫。",
+	"先空著。等照片洗出來再寫。",
+]
+
+
+static func act2_post_totality(exposed_count: int, good_count: int, spoiled_count: int, from_cambridge: bool) -> Array:
+	var seen: String
+	var onward: String
+	if exposed_count == 0:
+		seen = "一張都沒來得及拍。雲沒有讓過一次。"
+		onward = "空白也是紀錄。進暗房吧，今天的天空也得照實記下。"
+	elif spoiled_count > 0 and good_count == 0:
+		seen = "最後那道陽光來得太快，快門慢了半步。但願前面幾張還留得住。"
+		onward = "別猜了。進暗房，讓顯影藥水告訴我們。"
+	elif good_count >= 2:
+		seen = "最後那道雲縫裂開的時候，我看見太陽旁邊的亮星了。"
+		onward = "還沒顯影之前，什麼都別說。走，進暗房。"
+	else:
+		seen = "雲一直在跟我們捉迷藏。不曉得照片上留下了幾顆星。"
+		onward = "進暗房吧。照片上有什麼，今天就會知道。"
+	var asking := "Kit 那一頁，你要寫什麼？" if from_cambridge else "工作簿上今天這一頁，你要寫什麼？"
+	var wanted := "寫下來。Kit 要的就是這個。" if from_cambridge else "寫下來。等在劍橋的人，要的就是這個。"
+	return [
+		{"s": "", "t": "陽光回來了。你聽見海，然後才聽見自己的呼吸。"},
+		{"s": C, "t": seen},
+		{"s": E, "t": "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。你呢？" + asking,
+			"key": "kit_page", "choices": KIT_PAGE_LINES.map(func(line: String) -> String: return "「%s」" % line)},
+		{"s": E, "t": wanted},
+		{"s": E, "t": onward},
+	]
 
 
 # ===========================================================================
@@ -302,3 +317,39 @@ static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, b
 		var line := "那一行空白" if bet_1917 >= BET_WORDS.size() else "「%s」" % BET_WORDS[bet_1917]
 		seq.append({"s": "", "t": "你合上工作簿。1917 年那個雨夜留在帳本上的%s還在，Ashby 先生的簽名也在。旁邊多了普林西比 5 月 29 日的星點與雲。窗外漸漸泛白。" % line})
 	return seq
+
+
+# ===========================================================================
+# LONDON, NOVEMBER 1919
+# ===========================================================================
+
+static func london_report() -> String:
+	return "戴森把兩處的照片並排放在桌上：巴西的索布拉爾，西非的普林西比。隔著一整片海，兩處量出來的，都比「彎一半」更靠近「彎足」。"
+
+
+## Ashby adds beside his own 1917 line; he never erases it. What he adds
+## depends on what the player's plates could say, not on politeness.
+static func london_ashby_addition(evidence: String, telegram_id: String, bet_1917: int) -> String:
+	match evidence:
+		"favors_e":
+			if bet_1917 < 0:
+				return "我押錯了。照片是你拍的，我一張一張看過了。"
+			return "我押錯了。照片是你拍的，我用那支放大鏡看過了。"
+		"none":
+			if telegram_id == "none":
+				return "你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。"
+			return "你帶回來的是雲。巴西的照片我看了。我改。"
+		"favors_half":
+			return "你的照片靠我這一邊。巴西的不靠，而巴西那天是晴的。我改。"
+	return "你的照片還說不準。巴西的說得準。兩個地方指著同一邊。我改。"
+
+
+static func london_page_read(kit_page: int, bet_1917: int) -> Array:
+	var page: String = KIT_PAGE_LINES[kit_page]
+	if bet_1917 < 0:
+		return ["劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：「%s」" % page, "「坐下。從雨開始講。」"]
+	return [
+		"Kit 把那一頁念了兩遍：「%s」" % page,
+		"「椅子還在窗邊。坐下，從雨開始講。」",
+		"Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。",
+	]

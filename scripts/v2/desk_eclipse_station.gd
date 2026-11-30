@@ -225,7 +225,7 @@ func _process(delta: float) -> void:
 			if _steady >= 1.5:
 				_sim.drive_rate_checked = true
 				_ready_button.show()
-				_say(StoryZH.C, "走速穩了！全食就快到了。")
+				_say(StoryZH.C, "星點穩住了。等天一黑：雲開就開快門，雲厚就闔上，闔上就換片。")
 		if _warmup_elapsed >= WARMUP_S:
 			_begin_hush()
 	elif _phase == Phase.TOTALITY:
@@ -318,13 +318,15 @@ func _advance_totality(delta: float) -> void:
 	for gap: Dictionary in _sim.gaps:
 		var forecast := float(gap.t) - 8.0
 		if previous < forecast and _t_game >= forecast:
-			_say(StoryZH.E, "左邊的雲要裂開了，準備拉板！")
+			_say(StoryZH.E, "左邊的雲要裂開了，準備開快門！")
+	if previous < 12.0 and _t_game >= 12.0:
+		_say(StoryZH.C, "……鳥不叫了。")
 	if previous < 82.0 and _t_game >= 82.0:
 		_gear_slip(0.32)
 	if previous < 192.0 and _t_game >= 192.0:
 		_gear_slip(-0.38)
 	if previous < 272.0 and _t_game >= 272.0:
-		_say(StoryZH.E, "還有三十秒！手上這一匣別浪費。")
+		_say(StoryZH.E, "剩三十秒。別看我，看雲。")
 	if _t_game >= 290.0:
 		var seconds_to_contact := (EclipseSim.TOTALITY_S - _t_game) / speed
 		var bead_light := smoothstep(290.0, 298.0, _t_game)
@@ -343,7 +345,7 @@ func _gear_slip(adjustment: float) -> void:
 	_sim.apply_live_drift_disturbance(adjustment)
 	_slip_left = 2.4
 	_audio.play_sfx("gear_slip")
-	_say(StoryZH.C, "濕氣讓齒輪又打滑了！把星點拉回中央！")
+	_say(StoryZH.C, "齒輪受潮打滑了！把星點拉回中央！")
 
 
 func _sample_exposure(step: float) -> void:
@@ -363,7 +365,7 @@ func _toggle_shutter() -> void:
 		_sampled_until = _t_game
 		_exposure = 0.0
 		_audio.play_sfx("shutter_open")
-		_say(StoryZH.C, "快門開了，穩住走速！")
+		_say(StoryZH.C, "快門開了，別讓星點跑掉！")
 	_refresh_console()
 
 

@@ -16,6 +16,7 @@ var _on_title := false
 var _paused := false
 var _transitioning := false
 var _bet_1917 := -1
+var _kit_page: int
 var _resume_button: Button
 var _settings_done: Button
 
@@ -141,8 +142,9 @@ func _show_principe() -> void:
 		act.start_act(_sim, _dialogue, _audio, _from_cambridge)
 
 
-func _on_principe_finished(sim: EclipseSim) -> void:
+func _on_principe_finished(sim: EclipseSim, kit_page: int) -> void:
 	_sim = sim
+	_kit_page = kit_page
 	_transition(_show_darkroom)
 
 
@@ -152,7 +154,7 @@ func _show_darkroom() -> void:
 		act.replay_requested.connect(_replay)
 		act.notes_requested.connect(_open_notes)
 		act.title_requested.connect(_return_to_title)
-		act.start_act(_sim, _dialogue, _audio, _bet_1917)
+		act.start_act(_sim, _dialogue, _audio, _bet_1917, _kit_page)
 
 
 func _mount_act(path: String) -> Node:

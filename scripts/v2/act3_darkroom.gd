@@ -34,6 +34,7 @@ var _sim
 var _dialogue
 var _audio
 var _bet: int
+var _kit_page: int
 var _backdrop: V2StageView
 var _page: Control
 var _stage := Stage.DEVELOP
@@ -82,11 +83,12 @@ func _ready() -> void:
 	_backdrop.set_hotspots_interactive(false)
 
 
-func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1) -> void:
+func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_kit_page: int = 2) -> void:
 	_sim = p_sim
 	_dialogue = p_dialogue
 	_audio = p_audio
 	_bet = p_bet_1917
+	_kit_page = p_kit_page
 	_prints.clear()
 	_blink_spoken = false
 	_exclusion_spoken = false
@@ -681,9 +683,9 @@ func _show_epilogue() -> void:
 	_audio.set_mood("epilogue")
 
 	var news := _press_folio(0.0, 0.50, 18, -6)
-	news.add_child(P.make_label("倫敦 1919 年 11 月・世界聽見了什麼", 16, P.BRASS_DARK))
+	news.add_child(P.make_label("倫敦 1919 年 11 月 6 日", 16, P.BRASS_DARK))
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label("光線在太陽旁彎曲——倫敦皇家學會聯席會議宣告廣義相對論勝出", 20))
+	news.add_child(P.make_label(ScriptZH.london_report(), 19))
 	var historical := HBoxContainer.new()
 	historical.add_theme_constant_override("separation", 12)
 	news.add_child(historical)
@@ -693,20 +695,23 @@ func _show_epilogue() -> void:
 	sobral.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sobral.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	historical.add_child(sobral)
-	var record := P.make_label("索布拉爾 4 吋望遠鏡　1.98″ ± 0.12″\n普林西比　1.61″ ± 0.30″\n兩地隔著大西洋互相印證。", 17, P.INK_SOFT)
+	var record := P.make_label("索布拉爾 4 吋望遠鏡　1.98″ ± 0.12″\n普林西比　1.61″ ± 0.30″", 17, P.INK_SOFT)
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	historical.add_child(record)
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label("你的普林西比實測　" + _combined_text(), 18))
+	news.add_child(P.make_label("你量到的　" + _combined_text(), 18))
 	news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
 
 	var ledger := _press_folio(0.50, 1.0, 8, -18)
-	ledger.add_child(P.make_label("1917 的帳本與 Kit 的留頁", 18, P.BRASS_DARK))
+	ledger.add_child(P.make_label("帳本，1917 年那一頁", 18, P.BRASS_DARK))
 	ledger.add_child(P.make_divider())
 	var prediction: String = BET_NAMES[_bet] if _bet >= 0 else "留白未押"
-	ledger.add_child(P.make_label("1917 年的預測　%s\n1919 年的電文　%s" % [prediction, Judgment.TELEGRAM_GLOSS[_telegram.id]], 16))
+	ledger.add_child(P.make_label("你那一行　%s\n你發的電報　%s" % [prediction, Judgment.TELEGRAM_GLOSS[_telegram.id]], 16, P.INK_SOFT))
+	ledger.add_child(P.make_label("Ashby 先生沒有擦掉他的「彎一半」。他在旁邊補了一行：", 16))
+	ledger.add_child(P.make_label("「%s」" % ScriptZH.london_ashby_addition(_sim.evidence_class(), _telegram.id, _bet), 18))
 	ledger.add_child(P.make_divider())
-	ledger.add_child(P.make_label("Kit：「椅子還留在窗邊。等你坐下，我們再慢慢看那兩張底片。」", 17))
+	for line: String in ScriptZH.london_page_read(_kit_page, _bet):
+		ledger.add_child(P.make_label(line, 17))
 
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
