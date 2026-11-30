@@ -6,7 +6,7 @@ signal closed_early
 const P := preload("res://scripts/v2/theme_palette.gd")
 const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
 const PENCIL := Color(0.28, 0.23, 0.18, 0.84)
-const COPY_INK := Color(0.21, 0.16, 0.12, 0.92)
+const COPY_INK := Color(0.60, 0.23, 0.12, 0.92)
 const COPY_NUMBER := Vector2(0.42, -0.41)
 const NORTH_TAIL := Vector2(-0.13, -0.28)
 const NORTH_TIP := Vector2(-0.13, -0.41)
@@ -22,6 +22,9 @@ var _audio: Node
 var _dragging := false
 var _paper_width := 1.0
 var _flip_tween: Tween
+var _align_progress := 0.0
+var _align_tween: Tween
+var _speck_phase := 0.0
 var _clues: Array[String] = []
 var _stars := OverlayMath.star_points()
 var _font := P.serif_font()
@@ -142,8 +145,18 @@ func _draw() -> void:
 
 	_draw_paper()
 	if aligned:
-		for star in _stars:
-			draw_arc(_plate_point(star), 9.0, 0.0, TAU, 32, Color(0.45, 0.25, 0.09, 0.79), 1.65, true)
+		for i in _stars.size():
+			var bloom := _align_progress * _stars.size() - i
+			if bloom <= 0.0:
+				break
+			var center := _plate_point(_stars[i])
+			var pulse := clampf(bloom, 0.0, 1.0)
+			draw_arc(center, 9.0, 0.0, TAU, 32, Color(P.BRASS_DARK, 0.85 * pulse), 1.65, true)
+			if pulse < 1.0:
+				draw_arc(center, lerpf(9.0, 19.0, pulse), 0.0, TAU, 32, Color(P.BRASS_BRIGHT, 1.0 - pulse), 1.65, true)
+		var glint := 0.5 + 0.5 * sin(_speck_phase * 3.0)
+		draw_arc(speck, lerpf(5.0, 7.0, glint), 0.0, TAU, 24, Color(P.BRASS_BRIGHT, 0.38 + 0.24 * glint), 1.3, true)
+		draw_circle(speck, 1.8, Color(P.PAPER, 0.60 + 0.26 * glint), true, -1.0, true)
 
 
 func _draw_paper() -> void:
@@ -169,7 +182,14 @@ func _draw_paper() -> void:
 	var dots := OverlayMath.transformed_copy(flipped, angle_deg, offset)
 	for i in dots.size():
 		var point := (dots[i] - offset).rotated(-angle)
-		draw_circle(_paper_point(point), 1.2 if i == dots.size() - 1 else 2.35, COPY_INK, true, -1.0, true)
+		var center := _paper_point(point)
+		if i == dots.size() - 1:
+			for dash in 3:
+				var start := TAU * dash / 3.0
+				draw_arc(center, 2.8, start, start + PI / 3.0, 6, COPY_INK, 1.0, true)
+		else:
+			draw_arc(center, 4.2, 0.0, TAU, 18, COPY_INK, 1.5, true)
+			draw_circle(center, 1.2, COPY_INK, true, -1.0, true)
 
 	var facing := 1.0 if flipped else -1.0
 	var arrow_x := -0.04 * facing
@@ -219,7 +239,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if visible and aligned and not GameSettings.reduced_motion:
+		_speck_phase += delta
+		queue_redraw()
 	if visible and _loupe.visible:
 		var mouse := get_local_mouse_position()
 		_loupe.position = mouse - Vector2.ONE * LOUPE_DIAMETER * 0.5
@@ -266,9 +289,29 @@ func _update_alignment() -> void:
 	aligned = OverlayMath.alignment(flipped, angle_deg, offset)
 	if aligned and not was_aligned:
 		_audio.play_sfx("settle")
-	_status.text = L.t("v2.cambridge.lightbox.aligned") if aligned else L.t("v2.cambridge.lightbox.align_prompt")
+		if GameSettings.reduced_motion:
+			_align_progress = 1.0
+		else:
+			_align_tween = create_tween().set_trans(Tween.TRANS_SINE)
+			_align_tween.tween_method(_set_align_progress, 0.0, 1.0, 1.1)
+	elif not aligned:
+		if _align_tween:
+			_align_tween.kill()
+			_align_tween = null
+		_align_progress = 0.0
+	if aligned:
+		_status.text = L.t("v2.cambridge.lightbox.aligned")
+	elif flipped:
+		_status.text = L.t("v2.cambridge.lightbox.flipped_prompt")
+	else:
+		_status.text = L.t("v2.cambridge.lightbox.align_prompt")
 	_report_button.visible = aligned
 	_leave_button.visible = not aligned
+	queue_redraw()
+
+
+func _set_align_progress(progress: float) -> void:
+	_align_progress = progress
 	queue_redraw()
 
 

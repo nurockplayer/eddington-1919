@@ -5951,6 +5951,9 @@ msgstr "星が17個重なった"
 msgid "v2.cambridge.lightbox.align_prompt"
 msgstr "紙をドラッグして星を重ねる"
 
+msgid "v2.cambridge.lightbox.flipped_prompt"
+msgstr "裏返した · トレーシング紙をドラッグし、Q／E またはホイールで角度を微調整"
+
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "隅の「14」は左右が逆だ。ガラスの裏側から写したのだ。"
 
@@ -6140,6 +6143,9 @@ msgstr ""
 "• [b]Kit[/b]　ケンブリッジで夜勤を共にする同僚。戦時下の天文台に残り、日々の記録を整理した人々を思わせる人物。\n"
 "• [b]アシュビー先生[/b]　ケンブリッジのベテラン天文学者。ニュートンの計算法は200年以上にわたって役に立ってきた。考えを変えるかどうかは、まず写真を見てから決めたいと思っている。\n"
 "• [b]ネッド[/b]　物語の中で、時計のそばの机にいた学生。1915年にフランスへ行き、戻らなかった。彼も14番の星図も創作で、戦時に天文台から前線へ向かった若者たちを思って書かれている。"
+
+msgid "v2.darkroom.chart.bet_1917"
+msgstr "1917年の予想"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "シミュレーションと作画"

@@ -51,6 +51,8 @@ var _slip_left := 0.0
 var _opened_at := 0.0
 var _sampled_until := 0.0
 var _exposure := 0.0
+var _lever_angle := -2.45
+var _lever_tween: Tween
 var _callout_tween: Tween
 var _totality_callout_counts := {}
 var _last_callout_id := ""
@@ -325,6 +327,7 @@ func _advance_totality(delta: float) -> void:
 			_holder += 1
 			_holder_spent = false
 			_exposure = 0.0
+			_audio.play_sfx("brass_tick", -5.0, 0.92)
 
 	for i in _sim.gaps.size():
 		var forecast := float(_sim.gaps[i].t) - 8.0
@@ -374,6 +377,7 @@ func _toggle_shutter() -> void:
 		_say(StoryZH.E, "v2.station.callout.shutter_closed")
 	else:
 		_sim.open_shutter(_t_game)
+		_move_lever(-0.70)
 		_opened_at = _t_game
 		_sampled_until = _t_game
 		_exposure = 0.0
@@ -386,8 +390,19 @@ func _close_shutter(sunlit: bool) -> void:
 	if _sampled_until < _t_game:
 		_sample_exposure(_t_game - _sampled_until)
 	_sim.close_shutter(sunlit)
+	_move_lever(-2.45)
 	_holder_spent = true
 	_audio.play_sfx("shutter_close")
+
+
+func _move_lever(angle: float) -> void:
+	if _lever_tween:
+		_lever_tween.kill()
+	if Settings.reduced_motion:
+		_lever_angle = angle
+	else:
+		_lever_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_lever_tween.tween_property(self, "_lever_angle", angle, 0.14)
 
 
 func _change_holder() -> void:
@@ -400,6 +415,9 @@ func _change_holder() -> void:
 
 
 func _finish_observation() -> void:
+	if _callout_tween:
+		_callout_tween.kill()
+	_callout.modulate.a = 0.0
 	_phase = Phase.FLASH
 	if _sim.is_exposing():
 		_close_shutter(true)
@@ -623,7 +641,7 @@ func _draw_shutter() -> void:
 	_stopwatch.draw_arc(pivot, travel, -2.45, -0.70, 28, METAL_LIGHT, 18, true)
 	_stopwatch.draw_arc(pivot, travel, -2.45, -0.70, 28, RECESS, 12, true)
 	var open := _sim != null and _sim.is_exposing()
-	var grip := pivot + Vector2.from_angle(-0.70 if open else -2.45) * travel
+	var grip := pivot + Vector2.from_angle(_lever_angle) * travel
 	_stopwatch.draw_circle(pivot, 17, METAL_SHADE, true, -1, true)
 	_stopwatch.draw_circle(pivot, 12, METAL_LIGHT, true, -1, true)
 	_stopwatch.draw_line(pivot, grip, P.INK, 12, true)

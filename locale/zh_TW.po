@@ -796,6 +796,9 @@ msgstr "十七顆星已重合"
 msgid "v2.cambridge.lightbox.align_prompt"
 msgstr "拖曳描圖紙以對齊星點"
 
+msgid "v2.cambridge.lightbox.flipped_prompt"
+msgstr "已翻面 · 拖曳描圖紙並用 Q／E 或滾輪微調角度"
+
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "角落的「14」是左右反的——抄錄者隔著玻璃背面描了。"
 
@@ -985,6 +988,9 @@ msgstr ""
 "• [b]Kit（基特）[/b]　與你在劍橋值夜班的同事，讓人想起戰時留守天文台、每天整理紀錄的人。\n"
 "• [b]Ashby 先生[/b]　劍橋的資深天文學者。兩百多年來，牛頓的算法一直很好用。Ashby 想先看過照片，再決定要不要改變想法。\n"
 "• [b]Ned[/b]　故事裡坐在鐘旁那張桌子的學生，1915 年去了法國，沒有回來。他和那張 14 號星圖都是創作的，讓人想起戰時從天文台走上前線的年輕人。"
+
+msgid "v2.darkroom.chart.bet_1917"
+msgstr "1917 押注"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "遊戲模擬與視覺註記"

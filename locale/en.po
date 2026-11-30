@@ -5959,6 +5959,9 @@ msgstr "All 17 stars aligned"
 msgid "v2.cambridge.lightbox.align_prompt"
 msgstr "Drag tracing to align stars"
 
+msgid "v2.cambridge.lightbox.flipped_prompt"
+msgstr "Flipped · Drag the tracing and fine-tune the angle with Q/E or the wheel"
+
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "The \"14\" in the corner is mirrored. The tracing was made through the back of the glass."
 
@@ -6148,6 +6151,9 @@ msgstr ""
 "• [b]Kit[/b] shares your night shift in Cambridge, recalling the people who stayed at the observatory in wartime and kept its daily records.\n"
 "• [b]Mr Ashby[/b] is a senior astronomer at Cambridge. Newton's calculations had served astronomers well for more than two centuries. Ashby wants to see the photographs before deciding whether to change his mind.\n"
 "• [b]Ned[/b]: the student who had the desk by the clock in the story. He went to France in 1915 and did not return. He and chart 14 are invented, in memory of the young people who left observatories for the front."
+
+msgid "v2.darkroom.chart.bet_1917"
+msgstr "1917 bet"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "Simulation and artwork"

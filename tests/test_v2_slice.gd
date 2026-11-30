@@ -14,6 +14,13 @@ const Judgment := preload("res://scripts/judgment.gd")
 const ZH_CATALOG := preload("res://locale/zh_TW.po")
 const Checkpoint := preload("res://scripts/checkpoint.gd")
 
+class MorseSink extends Node:
+	var pattern := ""
+
+	func play_morse_burst(dots_dashes: String) -> void:
+		pattern = dots_dashes
+
+
 var passed := 0
 var failed := 0
 
@@ -1136,6 +1143,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(not OverlayMath.alignment(false, 0.0, Vector2.ZERO), "Unflipped tracing is not aligned")
 	_check(OverlayMath.alignment(true, OverlayMath.SOURCE_TILT_DEG, Vector2.ZERO), "Flipped + 3.2 deg tracing aligns all 17 stars")
 	desk._flip()
+	_check(desk._status.text == "已翻面 · 拖曳描圖紙並用 Q／E 或滾輪微調角度", "Flipped tracing gives angle guidance")
 	desk._leave_button.pressed.emit()
 	_check(not desk.visible and hotspots.kit.is_visible_in_tree(), "Leaving the light-box restores the Kit hotspot")
 	hotspots.kit.pressed.emit()
@@ -1144,8 +1152,26 @@ func _test_full_scene_boot_and_flow() -> void:
 	_finish_dialogue(dialogue)
 	hotspots.lightbox.pressed.emit()
 	_check(desk.visible and desk.flipped, "Reopening the light-box preserves the tracing")
+	var reduced_motion := GameSettings.reduced_motion
+	GameSettings.reduced_motion = false
 	desk._rotate(3.0)
-	_check(desk.aligned and desk._report_button.is_visible_in_tree(), "Alignment unlocks the report to Kit")
+	_check(desk.aligned and desk._report_button.is_visible_in_tree()
+		and desk._status.text == "十七顆星已重合", "Alignment confirms the match and unlocks the report to Kit")
+	_check(desk._align_progress == 0.0 and desk._align_tween.is_running(), "Alignment starts a sequential shimmer")
+	desk._align_tween.custom_step(0.55)
+	_check(desk._align_progress > 0.0 and desk._align_progress < 1.0, "Alignment shimmer progresses through the plate")
+	desk._align_tween.custom_step(0.55)
+	_check(is_equal_approx(desk._align_progress, 1.0), "Alignment shimmer reaches all stars")
+	desk._rotate(5.0)
+	_check(not desk.aligned and desk._align_progress == 0.0 and desk._status.text.begins_with("已翻面"),
+		"Losing alignment clears the shimmer and restores angle guidance")
+	desk._reset()
+	_check(desk._align_progress == 0.0 and desk._status.text == "拖曳描圖紙以對齊星點", "Reset restores the initial alignment prompt")
+	GameSettings.reduced_motion = true
+	desk._flip()
+	desk._rotate(3.0)
+	_check(desk.aligned and desk._align_progress == 1.0, "Reduced motion shows the solved alignment immediately")
+	GameSettings.reduced_motion = reduced_motion
 	var bets: Array[int] = []
 	cambridge.act_finished.connect(func(bet: int): bets.append(bet))
 	desk._report_button.pressed.emit()
@@ -1273,6 +1299,15 @@ func _test_full_scene_boot_and_flow() -> void:
 	for _i in 25:
 		station._advance_totality(0.1)
 	_check(not station._holder_spent and station._change_left == 0.0, "Fresh plate holder loaded after exchange")
+	station._t_game = 291.9
+	station._advance_totality(0.1)
+	station._callout_tween.custom_step(0.18)
+	_check(station._callout.modulate.a > 0.0 and station._callout_line.text.begins_with("再十秒，陽光要回來了"),
+		"Third-contact countdown is visible before contact")
+	station._t_game = Sim.TOTALITY_S - 0.1
+	station._advance_totality(0.1)
+	_check(station._phase == station.Phase.FLASH and station._callout.modulate.a == 0.0
+		and not station._callout_tween.is_running(), "Third contact clears the countdown and stops its tween")
 	station.queue_free()
 
 	# Verify Act 3 Darkroom flow (develop -> measure -> telegraph -> epilogue).
@@ -1309,6 +1344,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	var comb := sim.combined()
 	_check(comb.n == 1 and darkroom._summary.text.begins_with("合起來") and darkroom._summary.text.contains("±"),
 		"Combined measurement includes player's read plate")
+	_check(darkroom._last_recorded_plate == sim.plates[0].number, "Measurement reveal tracks the recorded plate number")
 	darkroom._inclusions[0].button_pressed = false
 	_check(sim.combined().n == 0 and dialogue.active, "Leaving a plate out draws Eddington's remark")
 	var excluded := _finish_dialogue(dialogue)
@@ -1326,12 +1362,20 @@ func _test_full_scene_boot_and_flow() -> void:
 	for label: Label in darkroom.find_children("*", "Label", true, false):
 		recap += label.text + "\n"
 	_check(recap.contains("照片只能說：在") and not recap.contains("σ"), "The form states the range in plain words")
+	var morse := MorseSink.new()
+	var expected_patterns := [
+		". .. -. ... - . .. -.", ".... --- .--. . ..-. ..- .-..",
+		"..- -. -.-. .-.. . .- .-.", "-.-. .-.. --- ..- -..",
+	]
 	darkroom._choose_wire(Judgment.TELEGRAMS[1])
 	darkroom._choose_reason("measured")
 	_check(not darkroom._send.disabled, "Telegraph can be sent after choosing a wire and a reason")
 	var epilogue_signals: Array[bool] = []
 	darkroom.epilogue_reached.connect(func(): epilogue_signals.append(true))
+	darkroom._audio = morse
 	darkroom._send.pressed.emit()
+	darkroom._audio = root_scene._audio
+	_check(morse.pattern == expected_patterns[1], "Telegraph plays the Morse pattern for hopeful")
 	var reply := _finish_dialogue(dialogue, {"london_annotation": 0})
 	_check(reply.contains("留在帳本上的「彎足」") and reply.contains("簽名"), "The ledger closes on both the entry and Ashby's signature")
 	_check(reply.contains("這次它要發到倫敦去") and reply.contains("容不下「彎一半」"), "The reply addresses both the wire and its basis")
@@ -1355,6 +1399,19 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(reply.contains("遠征隊公布的數字靠著你押的那一邊") and london.contains("你那一行　彎足（1.75″）")
 		and london.contains("你補的一行　我在普林西比量到的，偏向「彎足」。"),
 		"A full reading and correct bet can be annotated without erasing the bet")
+	for i in [0, 2, 3]:
+		darkroom._show_telegraph()
+		var wire: Dictionary = Judgment.TELEGRAMS[i]
+		darkroom._choose_wire(wire)
+		darkroom._choose_reason("measured")
+		_check(not darkroom._send.disabled, "Telegraph can send %s with a reason" % wire.id)
+		darkroom._audio = morse
+		darkroom._send.pressed.emit()
+		darkroom._audio = root_scene._audio
+		_check(morse.pattern == expected_patterns[i], "Telegraph plays the Morse pattern for %s" % wire.id)
+		_finish_dialogue(dialogue, {"london_annotation": 0})
+		_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
+	morse.free()
 	darkroom.queue_free()
 
 	var unsure := await _to_london(root_scene, sim, (Sim.HALF + Sim.EINSTEIN) * 0.5, "undecided", "uncertain", 2, 0)
