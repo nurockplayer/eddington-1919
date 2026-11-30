@@ -4,6 +4,7 @@ signal replay_requested(same_sky: bool)
 signal notes_requested
 signal title_requested
 
+const Engraving := preload("res://scripts/v2/darkroom_engraving.gd")
 const P := preload("res://scripts/v2/theme_palette.gd")
 const StageView := preload("res://scripts/v2/stage_view.gd")
 const ScriptZH := preload("res://scripts/v2/story_script_zh.gd")
@@ -277,9 +278,11 @@ func _show_measure() -> void:
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 16)
 	_page.add_child(margin)
-	var desk := _folio(margin)
-	desk.add_child(P.make_label("閃爍比對鏡與黃銅測微桌", 27))
-	desk.add_child(P.make_divider())
+	var desk := _folio(margin, Color.TRANSPARENT, Color.TRANSPARENT)
+	desk.draw.connect(Engraving.bench.bind(desk))
+	var title := P.make_label("閃爍比對鏡與黃銅測微桌", 27, P.PAPER)
+	desk.add_child(title)
+	desk.add_child(P.make_divider(Engraving.METAL_LIGHT))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 16)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -293,6 +296,7 @@ func _show_measure() -> void:
 func _build_plate_list(columns: HBoxContainer) -> void:
 	var left := _box(columns)
 	left.custom_minimum_size.x = 258
+	left.draw.connect(Engraving.plate_envelope.bind(left))
 	left.add_child(P.make_label("已顯影底片", 21))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -308,7 +312,9 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 	for i in _sim.plates.size():
 		var p: Dictionary = _sim.plates[i]
 		var card := _folio(cards, P.PAPER_CARD, P.PAPER_DARK, 6)
+		card.get_parent().add_theme_stylebox_override("panel", P.panel_box(P.PAPER_CARD, Engraving.METAL_SHADE, 1, 6, 6, 0, 2))
 		var pick := _button(card, "第 %d 號 · %.1fs" % [p.number, p.duration], _select_plate.bind(i), "compact", 16)
+		Engraving.face(pick)
 		pick.toggle_mode = true
 		pick.button_group = group
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -331,6 +337,7 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		_inclusions.append(include)
 	left.add_child(P.make_divider())
 	var notes := _button(left, "檢視曝光筆記", Callable(), "compact", 16)
+	Engraving.face(notes)
 	notes.toggle_mode = true
 	_plate_notes = P.make_label("", 15, P.INK_SOFT, false)
 	_plate_notes.hide()
@@ -353,6 +360,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	tools.add_theme_constant_override("separation", 8)
 	middle.add_child(tools)
 	_blink = _button(tools, "閃爍比對（B）", Callable(), "compact")
+	Engraving.face(_blink)
 	_blink.toggle_mode = true
 	_blink.toggled.connect(func(oxford: bool):
 		_blink.text = "牛津參考片（B）" if oxford else "閃爍比對（B）"
@@ -360,13 +368,14 @@ func _build_viewer(columns: HBoxContainer) -> void:
 		_viewer.queue_redraw()
 	)
 	_zoom = _button(tools, "放大鏡 ×2（Z）", Callable(), "compact")
+	Engraving.face(_zoom)
 	_zoom.toggle_mode = true
 	_zoom.toggled.connect(func(_on: bool): _viewer.queue_redraw())
 
 	var dial_row := HBoxContainer.new()
 	dial_row.add_theme_constant_override("separation", 10)
 	middle.add_child(dial_row)
-	_dial_label = P.make_label("", 16, P.BRASS_DARK, false)
+	_dial_label = P.make_label("", 16, P.PAPER, false)
 	_dial_label.custom_minimum_size.x = 132
 	dial_row.add_child(_dial_label)
 	_dial = HSlider.new()
@@ -375,14 +384,13 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	_dial.step = 0.02
 	_dial.custom_minimum_size.y = 30
 	_dial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dial.add_theme_stylebox_override("slider", P.panel_box(P.PAPER_DARK, P.BRASS_DARK, 1, 4, 4, 3, 0))
-	_dial.add_theme_stylebox_override("grabber_area", P.panel_box(P.BRASS, P.BRASS_DARK, 1, 4, 4, 3, 0))
+	Engraving.vernier(_dial)
 	_dial.value_changed.connect(func(_value: float):
 		_audio.play_sfx("brass_tick")
 		_update_dial()
 	)
 	dial_row.add_child(_dial)
-	_button(middle, "記下此片讀數", _record_reading, "brass")
+	Engraving.face(_button(middle, "記下此片讀數", _record_reading, "brass"))
 
 
 func _select_plate(index: int) -> void:
@@ -396,6 +404,7 @@ func _select_plate(index: int) -> void:
 
 
 func _update_dial() -> void:
+	_dial.queue_redraw()
 	_dial_label.text = "測微旋鈕  %+.2f″" % _dial.value
 	_viewer.queue_redraw()
 
@@ -455,7 +464,7 @@ func _draw_viewer() -> void:
 		var pan := (zero - zoom_size / 2.0).clamp(plate_rect.position, plate_rect.end - zoom_size)
 		crop = Rect2(pan, zoom_size)
 	var scale := side / crop.size.x
-	_viewer.draw_rect(square.grow(3), P.BRASS_DARK)
+	Engraving.holder(_viewer, square)
 	_viewer.draw_texture_rect_region(_oxford if _blink.button_pressed else _print(_selected), square, crop)
 
 	var origin := square.position + (zero - crop.position) * scale
@@ -472,6 +481,7 @@ func _draw_viewer() -> void:
 func _build_chart(columns: HBoxContainer) -> void:
 	var right := _box(columns)
 	right.custom_minimum_size.x = 340
+	right.draw.connect(Engraving.graph_sheet.bind(right))
 	right.add_child(P.make_label("星光偏折 · 誤差棒圖表", 21))
 	right.add_child(P.make_divider())
 	_chart = Control.new()
@@ -491,7 +501,7 @@ func _build_chart(columns: HBoxContainer) -> void:
 	bold.variation_embolden = 0.45
 	_summary.add_theme_font_override("font", bold)
 	right.add_child(_summary)
-	_button(right, "鎖定結果，前往發報 →", _lock_result, "primary")
+	Engraving.face(_button(right, "鎖定結果，前往發報 →", _lock_result, "primary"))
 	_refresh_chart()
 
 
@@ -506,6 +516,14 @@ func _chart_x(value: float) -> float:
 
 func _draw_chart() -> void:
 	var bottom := _chart.size.y - 24.0
+	var grid := Rect2(1, 38, _chart.size.x - 2, bottom - 38)
+	_chart.draw_rect(grid, Color("#f6edda"))
+	var ruling := Color(REFERENCE_INK, 0.20)
+	for x in range(8, int(grid.end.x), 16):
+		_chart.draw_line(Vector2(x, grid.position.y), Vector2(x, bottom), ruling, 1.0)
+	for y in range(38, int(bottom), 16):
+		_chart.draw_line(Vector2(grid.position.x, y), Vector2(grid.end.x, y), ruling, 1.0)
+	_chart.draw_rect(grid, Color(REFERENCE_INK, 0.45), false, 1.0)
 	var font := P.sans_font()
 	var references := ["無偏折", "牛頓式", "愛因斯坦"]
 	var values := ["0.0″", "0.87″", "1.75″"]
@@ -577,36 +595,54 @@ func _show_telegraph() -> void:
 	_open_page(Stage.TELEGRAPH)
 	_telegram = {}
 	_reason_id = ""
-	var form := _folio(_centered())
+	var form := _folio(_centered(), Color.TRANSPARENT, Color.TRANSPARENT, 23)
+	form.get_parent().add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 23, 23, 0, 0))
 	form.custom_minimum_size.x = 1000
-	form.add_child(P.make_label("倫敦發報表", 29))
-	var recap := _folio(form, P.PAPER_DARK, P.BRASS_DARK, 9)
+	form.draw.connect(Engraving.telegraph_form.bind(form))
+	var heading := P.make_label("倫敦發報表", 29, Engraving.OXIDE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	Engraving.rule(heading, Engraving.OXIDE)
+	form.add_child(heading)
+	var recap := _folio(form, Color.TRANSPARENT, Engraving.OXIDE, 9)
+	recap.get_parent().add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Engraving.OXIDE, 2, 9, 9, 0, 0))
 	var result := "普林西比 · " + _combined_text()
 	if _sim.combined().n > 0:
 		var bounds := Judgment.interval_bounds(_sim)
 		result += "     2σ 範圍  %.2f″ 至 %.2f″" % [bounds.lo, bounds.hi]
-	recap.add_child(P.make_label(result, 18, P.INK, false))
-	form.add_child(P.make_label("電文", 20))
+	recap.add_child(P.make_label(result, 18, Engraving.OXIDE, false))
+	var wire_heading := P.make_label("電文", 20, Engraving.OXIDE)
+	Engraving.rule(wire_heading, Engraving.OXIDE)
+	form.add_child(wire_heading)
 	var messages := GridContainer.new()
 	messages.columns = 2
-	messages.add_theme_constant_override("h_separation", 8)
-	messages.add_theme_constant_override("v_separation", 6)
+	messages.add_theme_constant_override("h_separation", 16)
+	messages.add_theme_constant_override("v_separation", 8)
 	form.add_child(messages)
 	var wires := ButtonGroup.new()
 	for t in Judgment.TELEGRAMS:
 		var card := _button(messages, "%s\n%s" % [t.text, Judgment.TELEGRAM_GLOSS[t.id]], _choose_wire.bind(t), "compact", 16)
+		Engraving.form_choice(card)
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.toggle_mode = true
 		card.button_group = wires
-	form.add_child(P.make_label("發報依據", 20))
+	var reason_heading := P.make_label("發報依據", 20, Engraving.OXIDE)
+	Engraving.rule(reason_heading, Engraving.OXIDE)
+	form.add_child(reason_heading)
+	var lines := _box(form, 0)
 	var reasons := ButtonGroup.new()
-	for r in Judgment.reasons_for(_sim):
-		var card := _button(form, r.text, _choose_reason.bind(r.id), "compact", 16)
+	var evidence := Judgment.reasons_for(_sim)
+	for i in evidence.size():
+		var r: Dictionary = evidence[i]
+		var card := _button(lines, r.text, _choose_reason.bind(r.id), "compact", 16)
+		Engraving.form_choice(card, i + 1)
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.toggle_mode = true
 		card.button_group = reasons
 	_send = _button(form, "⚡ 按下電報鍵發往倫敦", _transmit, "brass", 20)
+	_send.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_send.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_send.custom_minimum_size.y = 50
+	Engraving.telegraph_key(_send)
 	_send.disabled = true
 
 
