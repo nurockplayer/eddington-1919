@@ -522,6 +522,121 @@ func _check_totality_callouts(station: Control) -> void:
 	_check(over_limit.is_empty(), "No totality callout plays more than twice: %s" % ", ".join(over_limit))
 
 
+func _test_station_locales(audio: Node) -> void:
+	var original_locale := L.current()
+	var settings := preload("res://scripts/settings.gd")
+	var speed := Sim.TIME_SCALE * (0.5 if settings.slower_totality else 1.0)
+	for locale: String in L.LOCALES:
+		L.apply(locale)
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var message := func(id: String) -> String: return catalog.get_message("v2.station." + id)
+		var station := preload("res://scenes/v2/desk_eclipse_station.tscn").instantiate()
+		root.add_child(station)
+		var sim := Sim.new(77)
+		station.start_station(sim, audio)
+		station.set_process(false)
+		var press := func(key: Key):
+			var event := InputEventKey.new()
+			event.keycode = key
+			event.pressed = true
+			station._input(event)
+		var advance := func(seconds: float):
+			station._process((seconds - station._t_game) / speed)
+		var callout := func(id: String, speaker: String):
+			var expected: String = message.call("callout." + id)
+			var speaker_caption := String(catalog.get_message(speaker)) if not speaker.is_empty() else ""
+			_check(not expected.is_empty() and station._callout_line.text == expected
+				and station._callout_speaker.text == speaker_caption, "%s station callout %s" % [locale, id])
+			if locale == "zh_TW":
+				for word in ["接觸", "走速", "拉板", "遮光板", "定天鏡", "匣", "綠區", "白點"]:
+					_check(not station._callout_line.text.contains(word), "Eclipse callout %s avoids '%s'" % [id, word])
+
+		callout.call("warmup", StoryScript.C)
+		var drive: VBoxContainer = station._gauge.get_parent()
+		var shutter: VBoxContainer = station._stopwatch.get_parent()
+		var holders: VBoxContainer = station._rack.get_parent()
+		var skip: Button = station._warmup_actions.get_child(1)
+		for caption in [
+			[station._clock, "clock.warmup"], [station._drive_note, "drive.keys"],
+			[drive.get_child(0), "drive.title"], [shutter.get_child(0), "shutter.title"],
+			[holders.get_child(0), "plates.title"], [skip, "warmup.skip"],
+			[station._slower, "drive.slower"], [station._faster, "drive.faster"],
+			[station._exposure_note, "shutter.closed"], [station._exchange, "plates.exchange"],
+			[station._shutter_status, "status.standby"], [station._ready_button, "warmup.ready"],
+		]:
+			_check(caption[0].text == message.call(caption[1]), "%s station caption %s" % [locale, caption[1]])
+		var space: String = message.call("key.space")
+		_check(station._holder_label.text == (message.call("plates.count") % [1, 8])
+			and station._lever.text == (message.call("shutter.open") % space), "%s first plate and Space hint" % locale)
+		station._trim(-1.0, 0.48 / 0.62)
+		station._process(1.5)
+		callout.call("warmup_steady", StoryScript.C)
+		_check(station._ready_button.visible, "%s warmup exposes Enter hint" % locale)
+		await _check_station_layout(station, "%s warmup" % locale)
+		press.call(KEY_ENTER)
+		callout.call("totality_start", StoryScript.E)
+		station._contact_tween.custom_step(2.25)
+		_check(station._clock.text == (message.call("clock.remaining") % [5, 2]), "%s shows 05:02" % locale)
+		press.call(KEY_SPACE)
+		callout.call("shutter_open", StoryScript.C)
+		advance.call(5.25)
+		callout.call("cold", "")
+		advance.call(8.25)
+		_check(station._lever.text == (message.call("shutter.close") % space)
+			and station._shutter_status.text == (message.call("status.exposing") % 8.25)
+			and station._exposure_note.text == (message.call("exposure.readout") % [8.25, message.call("exposure.risk")]),
+			"%s open shutter shows live exposure and Space hint" % locale)
+		await _check_station_layout(station, "%s exposing" % locale)
+		press.call(KEY_SPACE)
+		callout.call("shutter_closed", StoryScript.E)
+		_check(station._exposure_note.text == (message.call("plates.exchange_needed") % 8.25),
+			"%s spent plate shows its exposure" % locale)
+		press.call(KEY_R)
+		callout.call("exchange", StoryScript.E)
+		var changing: String = message.call("status.changing")
+		_check(station._shutter_status.text == changing and station._exposure_note.text == changing
+			and station._exchange.text == (message.call("plates.exchange_timer") % 4.0),
+			"%s plate exchange shows four seconds" % locale)
+		await _check_station_layout(station, "%s exchange" % locale)
+		advance.call(12.5)
+		callout.call("birds", StoryScript.C)
+		_check(station._holder_label.text == (message.call("plates.count") % [2, 8])
+			and station._exchange.text == message.call("plates.exchange"), "%s second plate and R hint" % locale)
+
+		var beats := [[82.0, "gear_slip", StoryScript.C], [192.0, "drift", StoryScript.C],
+			[272.0, "thirty_seconds", StoryScript.E], [292.0, "ten_seconds", StoryScript.C]]
+		var gap_ids := ["first_gap", "second_gap", "third_gap", "fourth_gap"]
+		for i in sim.gaps.size():
+			beats.append([sim.gaps[i].t - 8.0, gap_ids[i], StoryScript.E])
+		beats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for beat in beats:
+			advance.call(beat[0] + 0.01)
+			callout.call(beat[1], beat[2])
+		advance.call(302.01)
+		_check(station._phase == station.Phase.FLASH and station._clock.text == (message.call("clock.remaining") % [0, 0]),
+			"%s expiry shows 00:00" % locale)
+		station.free()
+	L.apply(original_locale)
+
+
+func _check_station_layout(station: Control, state: String) -> void:
+	for dimensions in [Vector2(1280, 720), Vector2(1920, 1080)]:
+		station.size = dimensions
+		await process_frame
+		await process_frame
+		var hud: Control = station.get_node("SkyViewport/ObservationHUD")
+		var clipped: Array[String] = []
+		for caption in station.find_children("*", "Label", true, false) + station.find_children("*", "Button", true, false):
+			if not caption.is_visible_in_tree() or caption.text.is_empty():
+				continue
+			if not Rect2(station.global_position, dimensions).encloses(caption.get_global_rect()) \
+					or not caption.get_parent().get_global_rect().encloses(caption.get_global_rect()) \
+					or (caption is Label and caption.get_visible_line_count() < caption.get_line_count()):
+				clipped.append(caption.text)
+		_check(clipped.is_empty() and not hud.get_global_rect().intersects(station._callout.get_global_rect()),
+			"%s at %s has no clipped or overlapping captions: %s" % [state, dimensions, clipped])
+
+
 func _test_full_scene_boot_and_flow() -> void:
 	# Verify all v2 scenes load cleanly.
 	var scene_paths := [
@@ -546,6 +661,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	await process_frame
 	await process_frame
 	_check(root_scene._on_title == true, "GameRoot starts on TitleScreen")
+	await _test_station_locales(root_scene._audio)
 
 	# Verify HistoricalNotes opens & closes cleanly.
 	root_scene._open_notes()
@@ -668,13 +784,6 @@ func _test_full_scene_boot_and_flow() -> void:
 		_audit_dialogue([{"t": debrief}], ["炸回", "湧回", "真準", "該死"])
 		_check(pages == [1], "The chosen line leaves the island with the plates")
 		camp.queue_free()
-	var said := ""
-	for line in FileAccess.get_file_as_string("res://scripts/v2/desk_eclipse_station.gd").split("\n"):
-		if line.contains("_say(StoryZH."):
-			said += line
-	for word in ["接觸", "走速", "拉板", "遮光板", "定天鏡", "匣", "綠區", "白點"]:
-		_check(not said.is_empty() and not said.contains(word), "Eclipse calls avoid the untaught word '%s'" % word)
-
 	# Verify Act 2 Eclipse Station full simulation integration (seed 77).
 	var sim := Sim.new(77)
 	sim.apply_live_drift_disturbance(-0.48)

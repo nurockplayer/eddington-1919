@@ -780,3 +780,132 @@ msgstr "底片藥膜上的北向箭頭比玻璃邊緣斜了約 3 度。"
 
 msgid "v2.cambridge.lightbox.faint_speck"
 msgstr "放大鏡下只有一點極淡的白——可能是暗星，也可能是藥膜瑕疵。"
+
+msgid "v2.station.clock.warmup"
+msgstr "調整定天鏡"
+
+msgid "v2.station.clock.remaining"
+msgstr "全食剩餘 %02d:%02d"
+
+msgid "v2.station.plates.count"
+msgstr "第 %d 張／備有 %d 張"
+
+msgid "v2.station.status.standby"
+msgstr "待機"
+
+msgid "v2.station.status.exposing"
+msgstr "曝光中 %.1fs"
+
+msgid "v2.station.status.changing"
+msgstr "換片中"
+
+msgid "v2.station.warmup.ready"
+msgstr "✦ 全食即將開始 — 就位 [Enter/點擊]"
+
+msgid "v2.station.warmup.skip"
+msgstr "略過熱身，直接進入全食"
+
+msgid "v2.station.drive.title"
+msgstr "定天鏡"
+
+msgid "v2.station.drive.keys"
+msgstr "A / D・方向鍵　Shift 微調"
+
+msgid "v2.station.drive.slower"
+msgstr "◀ 減慢"
+
+msgid "v2.station.drive.faster"
+msgstr "加速 ▶"
+
+msgid "v2.station.drive.recenter"
+msgstr "把星點調回中央"
+
+msgid "v2.station.shutter.title"
+msgstr "快門"
+
+msgid "v2.station.shutter.closed"
+msgstr "快門已關"
+
+msgid "v2.station.shutter.open"
+msgstr "開快門 [%s]"
+
+msgid "v2.station.shutter.close"
+msgstr "關快門 [%s]"
+
+msgid "v2.station.key.space"
+msgstr "空白鍵"
+
+msgid "v2.station.exposure.readout"
+msgstr "%.1f s · %s"
+
+msgid "v2.station.exposure.short"
+msgstr "短曝光"
+
+msgid "v2.station.exposure.longer"
+msgstr "曝光拉長"
+
+msgid "v2.station.exposure.risk"
+msgstr "長曝光風險高"
+
+msgid "v2.station.plates.title"
+msgstr "底片"
+
+msgid "v2.station.plates.exchange"
+msgstr "換片 [R]"
+
+msgid "v2.station.plates.exchange_needed"
+msgstr "%.1f s · 請換片"
+
+msgid "v2.station.plates.exchange_timer"
+msgstr "換片中 · %.1f s"
+
+msgid "v2.station.plates.empty"
+msgstr "底片用完了"
+
+msgid "v2.station.callout.warmup"
+msgstr "把星點調進中央刻線，穩住別動。"
+
+msgid "v2.station.callout.warmup_steady"
+msgstr "星點穩住了。等天一黑：雲開就開快門，雲厚就闔上，闔上就換片。"
+
+msgid "v2.station.callout.totality_start"
+msgstr "太陽全遮住了。全食開始，聽我的口令。"
+
+msgid "v2.station.callout.first_gap"
+msgstr "左邊的雲薄了，手放到快門上。"
+
+msgid "v2.station.callout.second_gap"
+msgstr "雲裡透了點光。等那道縫再開些。"
+
+msgid "v2.station.callout.third_gap"
+msgstr "這道雲縫夠寬，準備開快門！"
+
+msgid "v2.station.callout.fourth_gap"
+msgstr "還有一道雲縫，快門準備！"
+
+msgid "v2.station.callout.cold"
+msgstr "衣袖還濕著。天一黑，連手背都覺得涼。"
+
+msgid "v2.station.callout.birds"
+msgstr "……鳥不叫了。"
+
+msgid "v2.station.callout.thirty_seconds"
+msgstr "剩三十秒。別看我，看雲。"
+
+msgid "v2.station.callout.ten_seconds"
+msgstr "再十秒，陽光要回來了！快闔上快門！"
+
+msgid "v2.station.callout.gear_slip"
+msgstr "齒輪打滑了！把星點拉回中央！"
+
+msgid "v2.station.callout.drift"
+msgstr "星點又偏了，慢慢調回來。"
+
+msgid "v2.station.callout.shutter_closed"
+msgstr "快門已闔！準備換片。"
+
+msgid "v2.station.callout.shutter_open"
+msgstr "快門開了，別讓星點跑掉！"
+
+msgid "v2.station.callout.exchange"
+msgstr "換片！四秒，等我推到底。"

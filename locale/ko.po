@@ -5935,3 +5935,132 @@ msgstr "건판의 유제 면에 있는 북쪽 화살표는 유리 가장자리�
 
 msgid "v2.cambridge.lightbox.faint_speck"
 msgstr "확대경 아래엔 아주 희미한 흰 점 하나뿐이다. 어두운 별일 수도, 유제의 흠일 수도 있다."
+
+msgid "v2.station.clock.warmup"
+msgstr "실로스탯 조정"
+
+msgid "v2.station.clock.remaining"
+msgstr "개기일식 남은 시간 %02d:%02d"
+
+msgid "v2.station.plates.count"
+msgstr "건판 %d / %d"
+
+msgid "v2.station.status.standby"
+msgstr "대기"
+
+msgid "v2.station.status.exposing"
+msgstr "노출 중 %.1f초"
+
+msgid "v2.station.status.changing"
+msgstr "건판 교체 중"
+
+msgid "v2.station.warmup.ready"
+msgstr "✦ 곧 개기일식 — 준비 완료 [Enter/클릭]"
+
+msgid "v2.station.warmup.skip"
+msgstr "연습을 건너뛰고 개기일식 시작"
+
+msgid "v2.station.drive.title"
+msgstr "실로스탯"
+
+msgid "v2.station.drive.keys"
+msgstr "A / D 또는 ← / → · Shift 미세 조정"
+
+msgid "v2.station.drive.slower"
+msgstr "◀ 감속"
+
+msgid "v2.station.drive.faster"
+msgstr "가속 ▶"
+
+msgid "v2.station.drive.recenter"
+msgstr "별을 가운데로 되돌리기"
+
+msgid "v2.station.shutter.title"
+msgstr "셔터"
+
+msgid "v2.station.shutter.closed"
+msgstr "셔터 닫힘"
+
+msgid "v2.station.shutter.open"
+msgstr "셔터 열기 [%s]"
+
+msgid "v2.station.shutter.close"
+msgstr "셔터 닫기 [%s]"
+
+msgid "v2.station.key.space"
+msgstr "스페이스"
+
+msgid "v2.station.exposure.readout"
+msgstr "%.1f초 · %s"
+
+msgid "v2.station.exposure.short"
+msgstr "짧은 노출"
+
+msgid "v2.station.exposure.longer"
+msgstr "노출 연장 중"
+
+msgid "v2.station.exposure.risk"
+msgstr "긴 노출, 위험 증가"
+
+msgid "v2.station.plates.title"
+msgstr "건판"
+
+msgid "v2.station.plates.exchange"
+msgstr "건판 교체 [R]"
+
+msgid "v2.station.plates.exchange_needed"
+msgstr "%.1f초 · 건판 교체 필요"
+
+msgid "v2.station.plates.exchange_timer"
+msgstr "건판 교체 중 · %.1f초"
+
+msgid "v2.station.plates.empty"
+msgstr "남은 건판 없음"
+
+msgid "v2.station.callout.warmup"
+msgstr "별을 가운데 눈금 안에 맞추고 그대로 유지하게."
+
+msgid "v2.station.callout.warmup_steady"
+msgstr "별이 자리를 잡았군. 어두워지면, 구름이 열리면 셔터를 열고, 두꺼워지면 닫고, 닫았으면 건판을 갈게."
+
+msgid "v2.station.callout.totality_start"
+msgstr "태양이 다 가려졌다. 개기일식이다, 내 신호에 맞춰."
+
+msgid "v2.station.callout.first_gap"
+msgstr "왼쪽 구름이 옅어졌네. 셔터에 손을 올리게."
+
+msgid "v2.station.callout.second_gap"
+msgstr "구름 사이로 빛이 조금 비치네. 저 틈이 좀 더 벌어질 때까지 기다리게."
+
+msgid "v2.station.callout.third_gap"
+msgstr "이번 틈은 넓다. 셔터 준비!"
+
+msgid "v2.station.callout.fourth_gap"
+msgstr "틈이 하나 더 생겼어. 셔터 준비!"
+
+msgid "v2.station.callout.cold"
+msgstr "소매가 아직 젖어 있다. 하늘이 어두워지자 손등까지 서늘하다."
+
+msgid "v2.station.callout.birds"
+msgstr "……새들이 울지 않는군."
+
+msgid "v2.station.callout.thirty_seconds"
+msgstr "삼십 초 남았네. 나를 보지 말고 구름을 보게."
+
+msgid "v2.station.callout.ten_seconds"
+msgstr "십 초 뒤면 햇빛이 돌아와! 셔터 닫아!"
+
+msgid "v2.station.callout.gear_slip"
+msgstr "톱니가 미끄러졌어! 별을 가운데로 되돌려!"
+
+msgid "v2.station.callout.drift"
+msgstr "별이 또 벗어났네. 천천히 되돌리게."
+
+msgid "v2.station.callout.shutter_closed"
+msgstr "셔터 닫았다! 건판 교체 준비."
+
+msgid "v2.station.callout.shutter_open"
+msgstr "셔터 열렸네, 별을 놓치지 말게!"
+
+msgid "v2.station.callout.exchange"
+msgstr "건판 교체! 4초만, 끝까지 밀어 넣을 때까지 기다려."
