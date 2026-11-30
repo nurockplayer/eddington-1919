@@ -1,9 +1,9 @@
 # v2 release asset rights (REL-05)
 
-**Fail.** All 57 shipped asset paths have a source and survey entry. Of those,
-54 are covered or cleared and three need replacement. Four images remain open
-in total, including the source portrait `assets/portraits/kit_neutral.jpg`.
-No licence conflict is confirmed. See the [open rights questions](#remaining-rights-and-notices).
+**Pass.** All 57 shipped asset paths have a source and survey entry, and are
+covered or cleared. The four REL-05 image replacements have committed
+provenance records. No licence conflict is confirmed. See
+[remaining rights and notices](#remaining-rights-and-notices).
 
 ## Export scope
 
@@ -121,7 +121,7 @@ including derived assets that use those outputs as inputs.
 
 ### Kit portrait source trace
 
-`assets/portraits/kit_neutral.jpg` was added as a binary asset by #606 (commit `423719144ce69fcc84f140152655b38604f028a7`, 2026-11-28 JST). The commit changes no source or provenance file for the image. The Owner does not remember its source; it was probably AI-generated, but that is unverified. The follow-on Kit MPFB briefs and `director/kit-mpfb*.md` describe a separate procedural 3D bust/render pipeline; they do not establish that this earlier JPEG was rendered from that bust. Replace the image and its dependent `kit_engraving.jpg` and `cambridge-front.png` outputs with assets generated from the art team's own or public-domain inputs, recording provenance.
+`assets/portraits/kit_neutral.jpg` was added as a binary asset by #606 (commit `423719144ce69fcc84f140152655b38604f028a7`, 2026-11-28 JST). Its original source remains unverified, but the file is no longer shipped or referenced by play. The replacement `kit_engraving.jpg` and dependent `cambridge-front.png` use clean inputs and have committed REL-05 provenance records; see their rows below and the [Kit figure compositing record](../assets/art/depth/PROVENANCE.md#kit-in-cambridge-frontpng).
 
 ### Foundation art trace
 
@@ -308,10 +308,10 @@ Credits (recorded here pending an in-game credits location): English, Japanese a
 
 ## Remaining rights and notices
 
-The four remaining replacements are documented in the visuals table and the [Kit portrait source trace](#kit-portrait-source-trace). The rights terms and source URLs linked in those rows and their provenance records are the basis for each verdict. `sundy_arrival.jpg` uses project house and nameboard screenshots as inputs; neither contains material from `assets/licensed/` or HG assets, per the batch input record.
+The four REL-05 replacements are documented in the visuals table and their provenance records: `kit_engraving.jpg`, `cambridge-front.png`, and `sobral_square.jpg` use OpenAI Images API generation; the source portrait `kit_neutral.jpg` is no longer shipped or referenced. The rights terms and source URLs linked in the shipped rows and records are the basis for each verdict. `sundy_arrival.jpg` uses project house and nameboard screenshots as inputs; neither contains material from `assets/licensed/` or HG assets, per the batch input record.
 
-**Open rights questions**
-
-- **Images.** Applicable terms for the documented ImageGen and Antigravity
-  outputs are recorded above. `kit_neutral.jpg` remains unverified; replace
-  it and the dependent Kit assets, and replace `sobral_square.jpg` as planned.
+No open rights questions remain for the 57 shipped asset paths. The historical
+source of `kit_neutral.jpg` remains unknown, but that file is not shipped or
+referenced by play. The regenerated Kit portrait, Cambridge figure, and Sobral
+plate have committed provenance records. The [Steam Content Survey draft](STEAM_CONTENT_SURVEY.md)
+records the OpenAI Images API as the tool for those regenerated images.
