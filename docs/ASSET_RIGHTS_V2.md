@@ -1,11 +1,8 @@
 # v2 release asset rights (REL-05)
 
-**Fail.** All 57 shipped asset paths have a source and survey entry. Of the
-35 previously missing records, 31 visual assets remain open; the three locale
-catalogs and the ICU notice record are now complete. The four AI-assisted
-music cues are also cleared under the cited output terms and the Owner's
-account confirmation. In total, 26 paths are covered and 31 need a rights
-decision.
+**Fail.** All 57 shipped asset paths have a source and survey entry. Of those,
+54 are covered or cleared and three need replacement. Four images remain open
+in total, including the source portrait `assets/portraits/kit_neutral.jpg`.
 No licence conflict is confirmed. See the [open rights questions](#remaining-rights-and-notices).
 
 ## Export scope
@@ -311,7 +308,7 @@ Credits (recorded here pending an in-game credits location): English, Japanese a
 
 ## Remaining rights and notices
 
-The 31 remaining path verdicts are recorded in the tables above. The rights terms and source URLs linked in those rows and their provenance records are the basis for each verdict. `sundy_arrival.jpg` uses project house and nameboard screenshots as inputs; neither contains material from `assets/licensed/` or HG assets, per the batch input record.
+The four remaining replacements are documented in the visuals table and the [Kit portrait source trace](#kit-portrait-source-trace). The rights terms and source URLs linked in those rows and their provenance records are the basis for each verdict. `sundy_arrival.jpg` uses project house and nameboard screenshots as inputs; neither contains material from `assets/licensed/` or HG assets, per the batch input record.
 
 **Open rights questions**
 
