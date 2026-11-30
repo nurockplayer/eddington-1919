@@ -1,6 +1,6 @@
 # Third-party notices
 
-- **Godot Engine** — MIT licence. The credits screen includes the engine licence text and bundled third-party copyright and licence information provided by Godot.
+- **Godot Engine** — MIT licence. The release package includes Godot's `LICENSE.txt` and bundled third-party `COPYRIGHT.txt` beside the executable (in `.app/Contents/Resources/` on macOS). This file is included alongside them and points to the other third-party notices below.
 - **Noto Sans TC, JP and KR Regular** — © 2014–2021 Adobe, SIL Open Font License 1.1. The full SIL Open Font License is in `assets/fonts/OFL.txt`.
 - **Noto Serif CJK TC, JP and KR Regular 2.003** — game subsets, © 2017–2024 Adobe, SIL Open Font License 1.1. See `assets/fonts/OFL.txt` and [font provenance](docs/PROVENANCE.md#fonts).
 - **LXGW WenKai TC Regular and Bold** — © 2024 The LXGW WenKai Project Authors, SIL Open Font License 1.1. See `assets/fonts/LXGWWenKaiTC-OFL.txt`.

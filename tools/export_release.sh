@@ -27,6 +27,25 @@ if [[ "$platform" == Linux ]]; then
 else
     godot --headless --path . --export-release "$preset" "$archive"
 fi
+
+# The macOS exporter bundles notices before signing via the release_notices
+# plugin. Add the notices next to the Windows and Linux executables here.
+if [[ "$platform" != macOS ]]; then
+    python3 -I - "$archive" "$PWD/tools/godot-notices" "$PWD/THIRD_PARTY_NOTICES.md" <<'PY'
+import os
+import sys
+import zipfile
+
+archive, notice_dir, third_party = sys.argv[1:]
+with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as output:
+    for name, source in (
+        ("LICENSE.txt", os.path.join(notice_dir, "LICENSE.txt")),
+        ("COPYRIGHT.txt", os.path.join(notice_dir, "COPYRIGHT.txt")),
+        ("THIRD_PARTY_NOTICES.md", third_party),
+    ):
+        output.write(source, name)
+PY
+fi
 python3 -I tools/release_zip.py list "$archive"
 
 # Locate the separate PCK in the release ZIP and parse its directory.

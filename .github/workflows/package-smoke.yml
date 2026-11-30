@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - addons/release_notices/**
       - assets/**
       - scenes/v2/**
       - scripts/v2/**
@@ -15,8 +16,10 @@ on:
       - export_presets.cfg
       - project.godot
       - tools/export_release.sh
+      - tools/godot-notices/**
       - tools/check_release_pack.gd
       - tools/release_zip.py
+      - THIRD_PARTY_NOTICES.md
       - locale/**
       - .github/workflows/package-smoke.yml
 
@@ -82,6 +85,9 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist\run | Out-Null
           Expand-Archive -LiteralPath (Get-ChildItem dist\*-Windows.zip).FullName -DestinationPath dist\run -Force
           Get-ChildItem dist\run | Format-Table Name, Length
+          foreach ($notice in @('LICENSE.txt', 'COPYRIGHT.txt', 'THIRD_PARTY_NOTICES.md')) {
+            if (-not (Test-Path "dist\run\$notice")) { throw "Missing release notice: $notice" }
+          }
       - name: Smoke — headless and ko locale
         shell: pwsh
         working-directory: dist\run
@@ -160,6 +166,9 @@ jobs:
           mkdir -p dist/run
           unzip -q dist/*-Linux.zip -d dist/run
           chmod +x dist/run/Eddington1919.x86_64
+          test -s dist/run/LICENSE.txt
+          test -s dist/run/COPYRIGHT.txt
+          test -s dist/run/THIRD_PARTY_NOTICES.md
           ls -l dist/run
       - name: Smoke — Vulkan on lavapipe under Xvfb, and ko locale
         working-directory: dist/run
@@ -232,16 +241,17 @@ jobs:
           unzip -q dist/*-macOS.zip -d dist/run
           app=$(find dist/run -maxdepth 2 -name '*.app' -print -quit)
           [ -n "$app" ] || { echo '::error::no .app in the macOS ZIP'; exit 1; }
+          test -s "$app/Contents/Resources/LICENSE.txt"
+          test -s "$app/Contents/Resources/COPYRIGHT.txt"
+          test -s "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
           echo "APP=$PWD/$app" >> "$GITHUB_ENV"
           bin=$(find "$app/Contents/MacOS" -maxdepth 1 -type f -print -quit)
           [ -n "$bin" ] || { echo '::error::no binary in Contents/MacOS'; exit 1; }
           chmod +x "$bin"
           echo "BIN=$PWD/$bin" >> "$GITHUB_ENV"
           ls -l "$app/Contents/MacOS"
-      - name: Codesign check (informational)
-        run: |
-          if codesign -v "$APP"; then echo 'codesign: valid'; else echo "codesign: invalid or unsigned (exit $?)"; fi
-          codesign -dv "$APP" 2>&1 || true
+      - name: Verify macOS bundle signature
+        run: codesign --verify --deep --strict "$APP"
       - name: Smoke — headless and ko locale
         run: |
           set -uo pipefail
