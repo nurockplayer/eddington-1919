@@ -57,7 +57,6 @@ archive, prefix, notice_dir, third_party = sys.argv[1:]
 with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as output:
     for name, source in (
         ("LICENSE.txt", os.path.join(notice_dir, "LICENSE.txt")),
-        ("COPYRIGHT.txt", os.path.join(notice_dir, "COPYRIGHT.txt")),
         ("THIRD_PARTY_NOTICES.md", third_party),
     ):
         output.write(source, (prefix + "/" if prefix else "") + name)
