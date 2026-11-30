@@ -3,6 +3,8 @@ extends SceneTree
 const SETTINGS_ID := "v2.menu.settings"
 const TITLE_ID := "v2.title.heading"
 const LANGUAGE_ID := "v2.settings.language"
+const OPENING := "v2.story.cambridge.opening."
+const HOTSPOT := "v2.cambridge.hotspot.lightbox"
 
 var _checks := 0
 var _failures := 0
@@ -15,6 +17,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var target: String = OS.get_cmdline_user_args()[0]
 	var first: String = L.LOCALES[(L.LOCALES.find(target) + 1) % L.LOCALES.size()]
+	if target == "ja":
+		first = "en"
 	var catalog := load("res://locale/%s.po" % target) as Translation
 	var first_catalog := load("res://locale/%s.po" % first) as Translation
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -43,7 +47,17 @@ func _run() -> void:
 		await process_frame
 	var act: Node = game._stage
 	var dialogue: Control = game._dialogue
+	var hotspot := act.find_child("Hotspot_lightbox", true, false) as Button
+	_advance_dialogue(dialogue, 2)
+	dialogue._choice_buttons[1].pressed.emit()
+	_advance_dialogue(dialogue, 3)
 	var current: Dictionary = dialogue._current
+	var choices: Array = dialogue._choice_buttons.duplicate()
+	var history_count: int = dialogue.history.size()
+	_check(dialogue._choices_box.visible and current.get("key") == "opening_room",
+		"Cambridge's second choice is on screen when pausing")
+	_check_caption(dialogue._body_lbl.text, first_catalog, OPENING + "rain_record")
+	_check_caption(hotspot.text.trim_prefix("✦ "), first_catalog, HOTSPOT)
 
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
@@ -68,9 +82,18 @@ func _run() -> void:
 	game._settings_done.pressed.emit()
 	_press(game._pause, "v2.pause.resume")
 	_check(not paused, "Localized Resume unpauses the same act")
-	dialogue._finish_reveal()
-	dialogue._advance_or_reveal()
-	_check_caption(dialogue._body_lbl.text, catalog, "v2.story.cambridge.opening.kit_enters")
+	_check(dialogue._choices_box.visible and dialogue._choice_buttons == choices
+		and dialogue.history.size() == history_count and dialogue._answers == {"opening_tea": 1},
+		"Language refresh preserves the current choices, history and earlier selection")
+	_check_caption(dialogue._body_lbl.text, catalog, OPENING + "rain_record")
+	_check_caption(choices[0].text.trim_prefix("1.  "), catalog, OPENING + "room_record")
+	_check_caption(choices[1].text.trim_prefix("2.  "), catalog, OPENING + "room_listen")
+	choices[1].pressed.emit()
+	_check(dialogue._answers.get("opening_room") == 1, "The translated choice selects the same answer")
+	_check_caption(dialogue._body_lbl.text, catalog, OPENING + "room_listen_reply")
+	_advance_dialogue(dialogue, 4)
+	_check(hotspot.is_visible_in_tree(), "The same hotspot is visible once dialogue ends")
+	_check_caption(hotspot.text.trim_prefix("✦ "), catalog, HOTSPOT)
 
 	var saved := ConfigFile.new()
 	_check(saved.load(GameSettings.settings_path()) == OK and saved.get_value("video", "width") == 1280,
@@ -78,6 +101,13 @@ func _run() -> void:
 	await game._audio.stop_and_drain()
 	print("v2 language UI %s: %d checks, %d failures" % [target, _checks, _failures])
 	quit(int(_failures != 0))
+
+
+func _advance_dialogue(dialogue: Control, count: int) -> void:
+	for i in count:
+		dialogue._finish_reveal()
+		dialogue._advance_or_reveal()
+	dialogue._finish_reveal()
 
 
 func _select(option: OptionButton, index: int) -> void:

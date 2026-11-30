@@ -427,6 +427,8 @@ func _set_language(index: int) -> void:
 	L.apply(GameSettings.language)
 	if _on_title:
 		P.refresh_captions(_stage)
+	else:
+		_dialogue.refresh_captions()
 	P.refresh_captions(_pause)
 	P.refresh_captions(_settings)
 	_display_mode_option.set_item_text(0, L.t("v2.settings.windowed"))
