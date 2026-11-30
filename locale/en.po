@@ -5796,3 +5796,150 @@ msgstr "A colleague in America sent it. People have been singing this since the 
 
 msgid "v2.story.cambridge.gramophone.needle_up"
 msgstr "You gently lift the needle. Only the rain outside and the ticking of the old observatory clock remain."
+
+msgid "v2.story.cambridge.climax.visitors_arrive"
+msgstr "The door opens and wind that smells of rain comes in with it. Mr Ashby shakes out his coat. Eddington, the Director, follows and pulls the door shut."
+
+msgid "v2.story.cambridge.climax.chart_question"
+msgstr "A light on, this late. Kit, you say Ned's chart 14 doesn't match a single star?"
+
+msgid "v2.story.cambridge.climax.report_alignment"
+msgstr "He wasn't wrong. We were looking at him from the wrong side. I turned the paper over and squared it, and all seventeen stars fell into place."
+
+msgid "v2.story.cambridge.climax.speck_seen"
+msgstr "There's also a very faint white speck in the upper right. It might be a dim star, or a fleck left when the plate was developed. I can't tell, so I drew a question mark beside it."
+
+msgid "v2.story.cambridge.climax.speck_unseen"
+msgstr "There's still one little dot on the tracing that doesn't match. I haven't had a good look there yet. Let's leave a question mark for now."
+
+msgid "v2.story.cambridge.climax.total_eclipse"
+msgstr "We wait for a [b]total eclipse[/b]. The Moon covers the Sun entirely, the sky goes dark for five minutes, and the stars beside it come out. The next is 29 May 1919, near the equator."
+
+msgid "v2.story.cambridge.climax.compare_photographs"
+msgstr "First photograph the same stars at night, when the Sun is elsewhere. Then again during the eclipse. Lay one on the other, as you did just now, and see whether the stars have moved outward."
+
+msgid "v2.story.cambridge.climax.sheet_analogy"
+msgstr "Put an iron ball on a sheet pulled tight and the cloth dips. Einstein says space dips like that around the Sun, and light crossing it bends one share more."
+
+msgid "v2.story.cambridge.climax.keep_question_mark"
+msgstr "He drew it with care. You read it with care. Leave the question mark."
+
+msgid "v2.story.cambridge.climax.invite_to_hear"
+msgstr "Ashby, the thing I raised on the way over. I'd like these two to hear it as well."
+
+msgid "v2.story.cambridge.climax.neptune"
+msgstr "(a hand on the back of Ned's chair) Newton's sums once found us a whole planet. Neptune. On paper first, then in the sky. That is what I taught Ned."
+
+msgid "v2.story.cambridge.climax.neds_empty_chair"
+msgstr "He died in a war against Germans. And you want me to tell this empty chair it isn't enough, Eddington? That a man in Berlin reckons better?"
+
+msgid "v2.story.cambridge.climax.bending_starlight"
+msgstr "I'm asking one thing only: does starlight bend as it passes the Sun? Newton's sums say a little. Einstein, the man in Berlin, says twice that."
+
+msgid "v2.story.cambridge.climax.coin_at_distance"
+msgstr "How much is that? Like looking at [b]a coin from three kilometres away[/b]. We must tell whether a star has shifted by half its width or the whole of it."
+
+msgid "v2.story.cambridge.climax.how_to_see_it"
+msgstr "Half a coin at three kilometres. And what do you mean to see it with?"
+
+msgid "v2.story.cambridge.climax.light_question"
+msgstr "(turning to you) Two photographs, and a pair of eyes like the ones just now. What would you ask first?"
+
+msgid "v2.story.cambridge.climax.daylight_stars"
+msgstr "How can anyone see stars beside the Sun in daylight?"
+
+msgid "v2.story.cambridge.climax.original_positions"
+msgstr "How do we know where the stars were to begin with?"
+
+msgid "v2.story.cambridge.climax.why_double"
+msgstr "Both are sums. Why do they differ by double?"
+
+msgid "v2.story.cambridge.climax.dyson_expedition"
+msgstr "I hear Dyson, the Astronomer Royal in London, is already arranging the expedition. Halfway round the world."
+
+msgid "v2.story.cambridge.climax.turn_the_paper"
+msgstr "(looking at the light-box) This young person didn't decide Ned was wrong. They turned the paper over first. I want to ask this country to do the same for a man in Berlin."
+
+msgid "v2.story.cambridge.climax.honest_question_mark"
+msgstr "It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else."
+
+msgid "v2.story.cambridge.climax.sign_ledger"
+msgstr "(opens the observing ledger, writes \"half, 0.87\", and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase."
+
+msgid "v2.story.cambridge.climax.bet_no_bend"
+msgstr "No bend (0) ｜ light goes straight on"
+
+msgid "v2.story.cambridge.climax.bet_half"
+msgstr "Half (0.87) ｜ Newton's sums"
+
+msgid "v2.story.cambridge.climax.bet_full"
+msgstr "Full (1.75) ｜ Einstein's sums"
+
+msgid "v2.story.cambridge.climax.bet_blank"
+msgstr "Leave it blank ｜ let the photographs speak"
+
+msgid "v2.story.cambridge.climax.reply_no_bend"
+msgstr "(signs beside your line) Good. It stays."
+
+msgid "v2.story.cambridge.climax.reply_half"
+msgstr "The same line as mine. (He signs beside it all the same.)"
+
+msgid "v2.story.cambridge.climax.reply_full"
+msgstr "(the pen stops, then he signs) Double mine. It stays."
+
+msgid "v2.story.cambridge.climax.reply_blank"
+msgstr "A blank is a line too. (He signs beside the empty space.)"
+
+msgid "v2.story.cambridge.climax.kit_on_signing"
+msgstr "(quietly) He never signs for anyone. If the photographs don't come out, it's his name left hanging."
+
+msgid "v2.story.cambridge.climax.brass_loupe"
+msgstr "(puts the brass magnifier in your palm) It's been with me thirty years. Take it with you. If the photographs come out clear, I'll sit down and look at them with you."
+
+msgid "v2.story.cambridge.climax.workbook"
+msgstr "Kit hands you a workbook. On the last page is only a date, 29 May 1919. A whole page lies blank beneath it."
+
+msgid "v2.story.cambridge.climax.equator_sky"
+msgstr "During totality, if you have a moment, look up at the equatorial sky for me. Tell me what you saw when you get back, will you?"
+
+msgid "v2.cambridge.hotspot.lightbox"
+msgstr "View star field 14"
+
+msgid "v2.cambridge.hotspot.gramophone"
+msgstr "Gramophone"
+
+msgid "v2.cambridge.hotspot.kit"
+msgstr "Talk to Kit"
+
+msgid "v2.cambridge.hotspot.empty_desk"
+msgstr "Ned's empty desk"
+
+msgid "v2.cambridge.lightbox.heading"
+msgstr "Star field 14"
+
+msgid "v2.cambridge.lightbox.flip"
+msgstr "Flip [F]"
+
+msgid "v2.cambridge.lightbox.loupe"
+msgstr "Brass magnifier [L]"
+
+msgid "v2.cambridge.lightbox.leave"
+msgstr "Step away"
+
+msgid "v2.cambridge.lightbox.report"
+msgstr "✦ Close lightbox and tell Kit"
+
+msgid "v2.cambridge.lightbox.aligned"
+msgstr "All 17 stars aligned"
+
+msgid "v2.cambridge.lightbox.align_prompt"
+msgstr "Drag tracing to align stars"
+
+msgid "v2.cambridge.lightbox.mirrored_number"
+msgstr "The \"14\" in the corner is mirrored. The tracing was made through the back of the glass."
+
+msgid "v2.cambridge.lightbox.tilted_arrow"
+msgstr "The north arrow on the emulsion is tilted about 3 degrees from the glass edge."
+
+msgid "v2.cambridge.lightbox.faint_speck"
+msgstr "Under the magnifier there's only a faint white speck. A dim star, perhaps, or a flaw in the emulsion."

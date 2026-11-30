@@ -78,52 +78,52 @@ static func act1_gramophone(playing: bool) -> Array:
 
 static func act1_climax_clash(speck_found: bool) -> Array:
 	var seq: Array = [
-		{"s": "", "t": "木門一開，帶著雨味的風鑽進屋。Ashby 先生抖了抖大衣，愛丁頓台長跟在他身後，順手帶上門。"},
-		{"s": A, "t": "這麼晚還亮著燈。Kit，你說 Ned 那張 14 號圖，一顆星也對不上？"},
-		{"s": YOU, "t": "他沒有畫錯。是我們從反面看他。我把紙翻過來、轉正，十七顆星全都對上了。"},
+		{"s": "", "t": "v2.story.cambridge.climax.visitors_arrive"},
+		{"s": A, "t": "v2.story.cambridge.climax.chart_question"},
+		{"s": YOU, "t": "v2.story.cambridge.climax.report_alignment"},
 	]
 	if speck_found:
-		seq.append({"s": YOU, "t": "右上角還有一個極淡的白點。也許是很暗的星，也許是洗照片留下的小灰點。我看不準，就在旁邊畫了個問號。"})
+		seq.append({"s": YOU, "t": "v2.story.cambridge.climax.speck_seen"})
 	else:
-		seq.append({"s": YOU, "t": "紙上還有一個小點沒對上。那裡我還沒看清楚，先留個問號吧。"})
-	var eclipse := {"s": E, "t": "等[b]日全食[/b]。月亮把太陽整個遮住，天黑五分鐘，旁邊的星星才露出來。下一次在 1919 年 5 月 29 日，赤道附近。"}
-	var comparison := {"s": E, "t": "先在夜裡拍下同一片星空，那時太陽不在旁邊。全食時再拍一張。兩張一疊，就像你剛才做的，看星點有沒有往外挪。"}
-	var sheet := {"s": E, "t": "把鐵球放在拉緊的床單上，布面會凹下去。愛因斯坦說太陽四周的空間也是這樣凹的，光走過去，就多彎一份。"}
+		seq.append({"s": YOU, "t": "v2.story.cambridge.climax.speck_unseen"})
+	var eclipse := {"s": E, "t": "v2.story.cambridge.climax.total_eclipse"}
+	var comparison := {"s": E, "t": "v2.story.cambridge.climax.compare_photographs"}
+	var sheet := {"s": E, "t": "v2.story.cambridge.climax.sheet_analogy"}
 	seq.append_array([
-		{"s": A, "t": "這張圖他畫得仔細。你也替他看得仔細。問號就留著。"},
-		{"s": E, "t": "Ashby，路上跟你提的那件事，我想請這兩位也聽。"},
-		{"s": A, "t": "（手放在 Ned 的椅背上）牛頓的算法替我們找到過一整顆行星，海王星。先在紙上，後在天上。我教 Ned 的就是這一套。"},
-		{"s": A, "t": "他死在跟德國人打的仗裡。愛丁頓，你要我對著這張空椅子說，這一套不夠，柏林有人算得更好？"},
-		{"s": E, "t": "我要問的只有一件事：星光擦過太陽身邊，會不會拐彎。牛頓的算法說彎一點點。柏林那位愛因斯坦說，彎足足兩倍。"},
-		{"s": E, "t": "差多少？像隔著[b]三公里看一枚硬幣[/b]，要分出星點挪了半枚寬，還是一整枚寬。"},
-		{"s": A, "t": "三公里外的半枚硬幣。你打算拿什麼看？"},
-		{"s": E, "t": "（轉向你）拿兩張照片，和一雙剛才那樣的眼睛。換作是你，會先問什麼？",
+		{"s": A, "t": "v2.story.cambridge.climax.keep_question_mark"},
+		{"s": E, "t": "v2.story.cambridge.climax.invite_to_hear"},
+		{"s": A, "t": "v2.story.cambridge.climax.neptune"},
+		{"s": A, "t": "v2.story.cambridge.climax.neds_empty_chair"},
+		{"s": E, "t": "v2.story.cambridge.climax.bending_starlight"},
+		{"s": E, "t": "v2.story.cambridge.climax.coin_at_distance"},
+		{"s": A, "t": "v2.story.cambridge.climax.how_to_see_it"},
+		{"s": E, "t": "v2.story.cambridge.climax.light_question",
 			"key": "light_question", "choices": [
-				"白天怎麼看得見太陽旁邊的星星？",
-				"怎麼知道星星原本在哪裡？",
-				"同樣是算，為什麼會差兩倍？",
+				"v2.story.cambridge.climax.daylight_stars",
+				"v2.story.cambridge.climax.original_positions",
+				"v2.story.cambridge.climax.why_double",
 			],
 			"then": [[eclipse, comparison], [comparison, eclipse], [sheet, eclipse, comparison]]},
-		{"s": A, "t": "聽說倫敦的皇家天文學家戴森已經在安排這趟遠征。要跨半個地球。"},
-		{"s": E, "t": "（看著光箱）這位年輕人沒有先認定 Ned 錯了，先把紙翻了過來。我想請這個國家對一個柏林人做同一件事。"},
-		{"s": E, "t": "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。"},
-		{"s": A, "t": "（翻開觀測帳本，寫下「彎一半 0.87」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。",
+		{"s": A, "t": "v2.story.cambridge.climax.dyson_expedition"},
+		{"s": E, "t": "v2.story.cambridge.climax.turn_the_paper"},
+		{"s": E, "t": "v2.story.cambridge.climax.honest_question_mark"},
+		{"s": A, "t": "v2.story.cambridge.climax.sign_ledger",
 			"key": "bet_1917", "choices": [
-				"不彎（0）｜光一路直走",
-				"彎一半（0.87）｜牛頓的算法",
-				"彎足（1.75）｜愛因斯坦的算法",
-				"先留白｜等照片說話",
+				"v2.story.cambridge.climax.bet_no_bend",
+				"v2.story.cambridge.climax.bet_half",
+				"v2.story.cambridge.climax.bet_full",
+				"v2.story.cambridge.climax.bet_blank",
 			],
 			"then": [
-				[{"s": A, "t": "（在你那行旁邊簽了名）好。留著。"}],
-				[{"s": A, "t": "跟我同一行。（他還是在旁邊簽了名）"}],
-				[{"s": A, "t": "（筆停了一下，還是簽了名）差我一倍。留著。"}],
-				[{"s": A, "t": "空著也是一行。（他在空白旁邊簽了名）"}],
+				[{"s": A, "t": "v2.story.cambridge.climax.reply_no_bend"}],
+				[{"s": A, "t": "v2.story.cambridge.climax.reply_half"}],
+				[{"s": A, "t": "v2.story.cambridge.climax.reply_full"}],
+				[{"s": A, "t": "v2.story.cambridge.climax.reply_blank"}],
 			]},
-		{"s": K, "t": "（小聲）先生從不替人簽名。照片要是洗不出來，落空的是他的名字。"},
-		{"s": A, "t": "（把黃銅放大鏡放進你掌心）它跟了我三十年，你帶上吧。拍得清楚，我就肯坐下來和你一塊兒看。"},
-		{"s": "", "t": "Kit 遞給你一本工作簿。最後一頁只寫了日期，1919 年 5 月 29 日，底下還留著一整頁空白。"},
-		{"s": K, "t": "全食的時候，如果忙得過來，替我抬頭看一眼赤道的天空。回來念給我聽，好嗎？"},
+		{"s": K, "t": "v2.story.cambridge.climax.kit_on_signing"},
+		{"s": A, "t": "v2.story.cambridge.climax.brass_loupe"},
+		{"s": "", "t": "v2.story.cambridge.climax.workbook"},
+		{"s": K, "t": "v2.story.cambridge.climax.equator_sky"},
 	])
 	return seq
 

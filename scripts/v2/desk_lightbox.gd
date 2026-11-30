@@ -50,7 +50,7 @@ func _ready() -> void:
 	heading.add_theme_constant_override("separation", 0)
 	heading.mouse_filter = MOUSE_FILTER_IGNORE
 	plaque.add_child(heading)
-	heading.add_child(P.make_label("14 號星場", 26, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
+	heading.add_child(P.make_label(L.t("v2.cambridge.lightbox.heading"), 26, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
 	_status = P.make_label("", 19, P.BRASS_BRIGHT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	heading.add_child(_status)
 
@@ -70,14 +70,14 @@ func _ready() -> void:
 	actions.add_theme_constant_override("separation", 10)
 	actions.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(actions)
-	_add_action(actions, "翻面 [F]", _flip)
+	_add_action(actions, L.t("v2.cambridge.lightbox.flip"), _flip)
 	_add_action(actions, "Q −0.5°", _rotate.bind(-0.5))
 	_add_action(actions, "+0.5° E", _rotate.bind(0.5))
-	_loupe_button = _add_action(actions, "黃銅放大鏡 [L]", _toggle_loupe)
+	_loupe_button = _add_action(actions, L.t("v2.cambridge.lightbox.loupe"), _toggle_loupe)
 	_loupe_button.toggle_mode = true
 	_add_action(actions, L.t("v2.menu.reset"), _reset)
-	_leave_button = _add_action(actions, "暫時離開", _leave)
-	_report_button = _add_action(actions, "✦ 合上光箱，向 Kit 報告", _report, "brass")
+	_leave_button = _add_action(actions, L.t("v2.cambridge.lightbox.leave"), _leave)
+	_report_button = _add_action(actions, L.t("v2.cambridge.lightbox.report"), _report, "brass")
 
 	resized.connect(queue_redraw)
 	_update_alignment()
@@ -266,7 +266,7 @@ func _update_alignment() -> void:
 	aligned = OverlayMath.alignment(flipped, angle_deg, offset)
 	if aligned and not was_aligned:
 		_audio.play_sfx("settle")
-	_status.text = "十七顆星已重合" if aligned else "拖曳描圖紙以對齊星點"
+	_status.text = L.t("v2.cambridge.lightbox.aligned") if aligned else L.t("v2.cambridge.lightbox.align_prompt")
 	_report_button.visible = aligned
 	_leave_button.visible = not aligned
 	queue_redraw()
@@ -282,13 +282,13 @@ func _inspect(point: Vector2) -> void:
 	if not _loupe.visible:
 		return
 	if not flipped and point.distance_to(_paper_point(COPY_NUMBER)) < 30.0:
-		_log_clue("角落的「14」是左右反的——抄錄者隔著玻璃背面描了。")
+		_log_clue(L.t("v2.cambridge.lightbox.mirrored_number"))
 	var tilt := deg_to_rad(OverlayMath.SOURCE_TILT_DEG)
 	if point.distance_to(_plate_point(((NORTH_TAIL + NORTH_TIP) * 0.5).rotated(tilt))) < 42.0:
-		_log_clue("底片藥膜上的北向箭頭比玻璃邊緣斜了約 3 度。")
+		_log_clue(L.t("v2.cambridge.lightbox.tilted_arrow"))
 	if aligned and point.distance_to(_plate_point(OverlayMath.speck_point())) < 19.0:
 		speck_found = true
-		_log_clue("放大鏡下只有一點極淡的白——可能是暗星，也可能是藥膜瑕疵。")
+		_log_clue(L.t("v2.cambridge.lightbox.faint_speck"))
 
 
 func _log_clue(clue: String) -> void:
