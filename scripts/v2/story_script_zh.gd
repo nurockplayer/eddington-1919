@@ -379,9 +379,9 @@ static func london_ashby_addition(evidence: String, telegram_id: String, bet_191
 static func london_page_read(kit_page: int, bet_1917: int) -> Array:
 	var page := L.t(KIT_PAGE_LINES[kit_page])
 	if bet_1917 < 0:
-		return ["劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s" % page, "「坐下。從雨開始講。」"]
+		return [L.t("v2.story.london.page_read.workbook") % page, "「坐下。從雨開始講。」"]
 	return [
-		"Kit 把那一頁念了兩遍：%s" % page,
+		L.t("v2.story.london.page_read.kit") % page,
 		"Kit 把手搭在你的椅背上。「椅子還在窗邊。坐下，從雨開始講。」",
 		"Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。",
 	]

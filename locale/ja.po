@@ -6444,3 +6444,9 @@ msgstr "現像するまでは、何も言わないこと。さあ、暗室へ。
 
 msgid "v2.story.principe.debrief.into_darkroom"
 msgstr "暗室へ行こう。乾板に何があるか、今日のうちにわかる。"
+
+msgid "v2.story.london.page_read.kit"
+msgstr "キットはその頁を二度読み上げた。%s"
+
+msgid "v2.story.london.page_read.workbook"
+msgstr "ケンブリッジ天文台で、だれかがあなたの作業帳のその頁を二度読み上げた。%s"

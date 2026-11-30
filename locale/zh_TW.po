@@ -1289,3 +1289,9 @@ msgstr "還沒顯影之前，什麼都別說。走，進暗房。"
 
 msgid "v2.story.principe.debrief.into_darkroom"
 msgstr "進暗房吧。照片上有什麼，今天就會知道。"
+
+msgid "v2.story.london.page_read.kit"
+msgstr "Kit 把那一頁念了兩遍：%s"
+
+msgid "v2.story.london.page_read.workbook"
+msgstr "劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s"

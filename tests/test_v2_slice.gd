@@ -381,8 +381,18 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	darkroom._choose_reason("nostars")
 	darkroom._send.pressed.emit()
 	_finish_dialogue(dialogue)
-	_check(darkroom._stage == darkroom.Stage.EPILOGUE and _labels(darkroom._page).contains(chosen),
-		route + " reads back the same localized page in London")
+	var readback := {
+		"zh_TW": ["Kit 把那一頁念了兩遍：%s", "劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s"],
+		"en": ["Kit read that page aloud twice: %s", "At the Cambridge Observatory, someone read that page of your workbook aloud twice: %s"],
+		"ja": ["キットはその頁を二度読み上げた。%s", "ケンブリッジ天文台で、だれかがあなたの作業帳のその頁を二度読み上げた。%s"],
+		"ko": ["키트는 그 쪽을 두 번 소리 내어 읽었다. %s", "케임브리지 천문대에서 누군가 당신 작업 공책의 그 쪽을 두 번 소리 내어 읽었다. %s"],
+	}
+	var expected: String = readback[catalog.locale][int(not game._from_cambridge)] % chosen
+	_check(darkroom._stage == darkroom.Stage.EPILOGUE and expected in _labels(darkroom._page).split("\n"),
+		route + " renders the full localized London readback line")
+	if catalog.locale == "en":
+		var cjk := RegEx.create_from_string("[\\p{Han}\\p{Hiragana}\\p{Katakana}\\p{Hangul}]")
+		_check(cjk.search(expected) == null, route + " readback contains no CJK text")
 
 
 func _test_quit_paths() -> void:

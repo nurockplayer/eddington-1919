@@ -6452,3 +6452,9 @@ msgstr "Not a word until they're developed. Come, the darkroom."
 
 msgid "v2.story.principe.debrief.into_darkroom"
 msgstr "To the darkroom. We'll know today what is on the plates."
+
+msgid "v2.story.london.page_read.kit"
+msgstr "Kit read that page aloud twice: %s"
+
+msgid "v2.story.london.page_read.workbook"
+msgstr "At the Cambridge Observatory, someone read that page of your workbook aloud twice: %s"

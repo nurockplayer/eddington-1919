@@ -6444,3 +6444,9 @@ msgstr "현상하기 전에는 아무 말도 말게. 가세, 암실로."
 
 msgid "v2.story.principe.debrief.into_darkroom"
 msgstr "암실로 가세. 사진에 뭐가 있는지 오늘 알게 될 거야."
+
+msgid "v2.story.london.page_read.kit"
+msgstr "키트는 그 쪽을 두 번 소리 내어 읽었다. %s"
+
+msgid "v2.story.london.page_read.workbook"
+msgstr "케임브리지 천문대에서 누군가 당신 작업 공책의 그 쪽을 두 번 소리 내어 읽었다. %s"
