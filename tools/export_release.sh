@@ -27,6 +27,41 @@ if [[ "$platform" == Linux ]]; then
 else
     godot --headless --path . --export-release "$preset" "$archive"
 fi
+
+# The credits screen is not shipped in v2, so include the engine notices beside
+# desktop binaries (inside Resources for macOS bundles).
+notice_dir="$PWD/tools/godot-notices"
+if [[ "$platform" == macOS ]]; then
+    notice_prefix=$(python3 -I - "$archive" <<'PY'
+import re
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    apps = {match.group(1) for item in archive.namelist()
+            if (match := re.match(r"(.+\.app)/Contents/Resources/[^/]+\.pck$", item))}
+if len(apps) != 1:
+    raise SystemExit("Expected one macOS app bundle in release ZIP")
+print(next(iter(apps)) + "/Contents/Resources")
+PY
+    )
+else
+    notice_prefix=""
+fi
+python3 -I - "$archive" "$notice_prefix" "$notice_dir" "$PWD/THIRD_PARTY_NOTICES.md" <<'PY'
+import os
+import sys
+import zipfile
+
+archive, prefix, notice_dir, third_party = sys.argv[1:]
+with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as output:
+    for name, source in (
+        ("LICENSE.txt", os.path.join(notice_dir, "LICENSE.txt")),
+        ("COPYRIGHT.txt", os.path.join(notice_dir, "COPYRIGHT.txt")),
+        ("THIRD_PARTY_NOTICES.md", third_party),
+    ):
+        output.write(source, (prefix + "/" if prefix else "") + name)
+PY
 python3 -I tools/release_zip.py list "$archive"
 
 # Locate the separate PCK in the release ZIP and parse its directory.
