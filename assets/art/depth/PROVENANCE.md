@@ -19,19 +19,52 @@ The Cambridge rain is an original procedural effect in
 
 ## Kit in `cambridge-front.png`
 
-Project-created art, generated with Codex ImageGen from
-`../portraits/kit_engraving.jpg` (identity and costume) and a crop of
-`../stages/cambridge_study_night.jpg` (desk, linework and light).
-Both studies were composited into a study preview. The left figure with the
-notebook was selected for the clear profile and compact silhouette. Pillow
-trimmed the alpha matte, mapped the ink and paper values to warm brown and
-muted tan. The figure is baked into the existing writing desk and chair plate
-so they share parallax.
+REL-05. Generated on 2026-12-01 04:18 JST with `openai-image`, model
+`gpt-image-2.6-sunburst`, high quality, 1024×1536, transparent PNG.
 
-The art review pass keeps the selected pose and its placement. A procedural
-Pillow pass cuts variable-width strokes at 2.52 and 3.15 source-pixel spacing,
-with thicker cross-hatching in the dark fabric and more light on the lamp
-side. A second hatch mask anchors both soles and trails right across the
-floorboards, away from the lamp.
+Image inputs, in order:
 
-> Create a small two-study game sprite audition on a single truly transparent RGBA canvas, 2 columns with broad gap, two separate full-height standing poses of the SAME individual, from head to soles, no overlap. Reference kit.png is the actual project portrait: faithfully match this young man, round thin wire spectacles, wave of short swept-back dark hair with side part, straight nose and clean-shaven face, collared off-white shirt, dark tie, charcoal V-neck knit sweater and mid-brown herringbone wool three-button jacket, dark brown high-waisted trousers, dark lace-up shoes, c. 1919. Study A on the left: poised naturally, weight on one leg, arms close to body, holding a slim closed brown notebook at waist height. Study B on the right: same person and outfit, body slightly toward screen left and head turned toward screen left, one hand resting over the other at waist height. Heads turned three-quarter toward left like the portrait, finely delineated. The desk reference gives the actual style and illumination. Late-night copperplate intaglio book engraving, fine parallel hatched burin lines with visible warm dark-brown-black ink, densely engraved cross-hatching in shadows, subtle stipple on face, deep walnut shadows especially on the image-right sides, restrained ivory-tan on his left cheek and lapel lit by one dim desk lamp offscreen left. The figure goes into a dark brown engraving, so keep the cloth and face subdued in value, with lighter thin engraved strokes restricted to left-facing forms. Crisp solid silhouette, interior engraving reaches to its edges, no rim light, no paper fringe, no backing paper, no floor or cast shadow, no room, no labels, no framing, no white outline. Keep shoes completely in frame.
+1. [`assets/art/portraits/kit_engraving.jpg`](../portraits/kit_engraving.jpg.md),
+   the graded REL-05 portrait, for likeness and costume.
+2. Pillow PNG crop of `assets/art/stages/cambridge_study_night.jpg` with
+   source box (880, 238, 1344, 768), for desk-side light and engraving.
+   The CLI input was
+   `/Volumes/KIOXIA/eddington-1919-cache/director/rel05-kit/.study-crop.png`.
+
+### Verbatim prompt
+
+> Create one isolated full-body 1919 game sprite on a genuinely transparent RGBA canvas. The first reference is the project portrait of Kit, a fictional Cambridge student aged about twenty. Match his short wavy swept-back dark hair, clean-shaven face, straight nose, thin round wire spectacles, and his off-white collared shirt, dark tie, charcoal V-neck knit sweater and mid-brown tweed jacket. Add dark brown high-waisted trousers and dark lace-up shoes.
+>
+> Standing naturally with his weight on one leg, body slightly toward screen left, head turned three-quarters toward screen left. His near arm holds a single slim closed dark brown notebook at waist height against his body, and the other arm hangs naturally at his side. Keep arms close to the torso, both soles fully visible, and the silhouette compact and narrow. Full figure centered from hair to soles, with a little transparent clearance around every edge.
+>
+> The second reference is a Cambridge study engraving crop, for lighting and mark-making only. Match its dark walnut copperplate engraving, with fine engraved parallel lines and cross-hatching, soft stipple on the face, deep walnut on the screen-right side and restrained ivory-tan engraving on his left cheek and lapel from a dim offscreen lamp at screen left. Keep face and cloth subdued in value. Solid crisp silhouette with engraved marks running to the edges. The only visible content is the young man, his clothes and his closed notebook. No room, furniture, floor, paper, cast shadow, text, framing, rim lighting, or white outline.
+
+### Pillow compositing
+
+Used the figure-free foreground at
+`839bee21^:assets/art/depth/cambridge-front.png` as the compositing base.
+The prior Cambridge figure was consulted for placement and scale. The
+generated RGBA sprite was cropped to its alpha ≥ 32 bounding box
+(245, 18, 719, 1526), resized with Lanczos to 136×451, and placed at
+(1000, 268) on the original 1376×768 foreground. The resized alpha was
+remapped linearly from 28–242 to 0–255 and clamped.
+
+Pillow converted the sprite to luminance. At sprite pixel (x, y) with
+luminance g and darkness d = 1 − g/255, the first hatch used
+`(y + 0.61*x) % 2.52 < 0.31 + 0.60*d` and the second used
+`(y - 0.71*x) % 3.15 < 0.20 + 0.63*d`. The cuts reduced luminance by
+`17 + 15*x/135` and 65% of that value respectively, allowing more light on
+the lamp side. The result was mapped from ink RGB (18, 16, 13) to warm
+highlight RGB (170, 150, 118).
+
+A 169×44 contact-shadow matte at (1030, 704) was composited below the
+figure. It uses RGB (24, 18, 12), a soft elliptical opacity envelope
+sloping to the right, and a 2.52 px hatch with maximum opacity 56 on
+strokes and 23 between strokes. The figure and desk share a parallax plane.
+
+The 1920×1080 comparisons composite
+`assets/art/depth/cambridge-back.png`, `cambridge-back-mid.png`,
+`cambridge-front-mid.png`, and the old or new `cambridge-front.png` in
+that order at native size, then resize with Lanczos. These are static art
+composites of the four color layers. The separate glass mask drives rain in
+the running scene.
