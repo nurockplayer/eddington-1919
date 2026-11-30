@@ -5788,3 +5788,150 @@ msgstr "미국의 동료가 보내 준 거야. 전쟁이 시작되고 지금까�
 
 msgid "v2.story.cambridge.gramophone.needle_up"
 msgstr "바늘을 살며시 들어 올린다. 방에는 창밖의 빗소리와 오래된 천문 시계의 째깍거림만 남는다."
+
+msgid "v2.story.cambridge.climax.visitors_arrive"
+msgstr "문이 열리고 비 냄새 섞인 바람이 들어온다. 애슈비 선생님이 외투를 턴다. 에딩턴 대장이 뒤따라 들어와 문을 닫는다."
+
+msgid "v2.story.cambridge.climax.chart_question"
+msgstr "이 늦은 시간에 불이 켜져 있군. 키트, 네드의 14번 그림이 별 하나 안 맞는다고?"
+
+msgid "v2.story.cambridge.climax.report_alignment"
+msgstr "틀리게 그린 게 아니었습니다. 우리가 뒤집어서 보고 있었어요. 종이를 뒤집고 바로 돌리니 열일곱 개가 다 맞았습니다."
+
+msgid "v2.story.cambridge.climax.speck_seen"
+msgstr "오른쪽 위에 아주 희미한 흰 점도 있습니다. 어두운 별일 수도, 사진을 현상할 때 남은 티끌일 수도 있어요. 분간이 안 돼서 옆에 물음표를 그렸습니다."
+
+msgid "v2.story.cambridge.climax.speck_unseen"
+msgstr "종이에 아직 맞지 않는 작은 점이 하나 있습니다. 거기는 아직 자세히 못 봤으니, 우선 물음표를 남겨 두죠."
+
+msgid "v2.story.cambridge.climax.total_eclipse"
+msgstr "[b]개기일식[/b]을 기다립니다. 달이 태양을 완전히 가리면 오 분 동안 하늘이 어두워지고, 곁의 별들이 드러나지요. 다음은 1919년 5월 29일, 적도 부근입니다."
+
+msgid "v2.story.cambridge.climax.compare_photographs"
+msgstr "먼저 밤에 같은 별들을 찍어 둡니다. 그때는 태양이 곁에 없지요. 개기일식 때 한 장 더. 두 장을 겹쳐서, 방금 자네가 한 것처럼, 별이 바깥으로 옮겨 갔는지 봅니다."
+
+msgid "v2.story.cambridge.climax.sheet_analogy"
+msgstr "팽팽하게 당긴 홑이불에 쇠공을 놓으면 천이 꺼지지요. 아인슈타인은 태양 둘레의 공간도 그렇게 꺼져 있다고 합니다. 빛이 거기를 지나면 그만큼 더 휩니다."
+
+msgid "v2.story.cambridge.climax.keep_question_mark"
+msgstr "꼼꼼히 그렸군. 자네도 꼼꼼히 봐 주었고. 물음표는 그대로 두게."
+
+msgid "v2.story.cambridge.climax.invite_to_hear"
+msgstr "애슈비, 오는 길에 꺼낸 그 얘기 말입니다. 이 두 사람도 들었으면 합니다."
+
+msgid "v2.story.cambridge.climax.neptune"
+msgstr "(네드의 의자 등받이에 손을 얹고) 뉴턴의 계산은 행성 하나를 통째로 찾아 줬네. 해왕성이지. 먼저 종이 위에서, 그다음 하늘에서. 내가 네드에게 가르친 게 그거야."
+
+msgid "v2.story.cambridge.climax.neds_empty_chair"
+msgstr "그 애는 독일과 싸우다 죽었네. 에딩턴, 이 빈 의자에 대고 말하라는 건가. 그걸로는 모자라다고, 베를린에 더 잘 계산하는 사람이 있다고."
+
+msgid "v2.story.cambridge.climax.bending_starlight"
+msgstr "묻고 싶은 건 하나뿐입니다. 별빛이 태양 곁을 스칠 때 휘는가. 뉴턴의 계산으로는 아주 조금. 베를린의 아인슈타인은 꼭 그 두 배라고 합니다."
+
+msgid "v2.story.cambridge.climax.coin_at_distance"
+msgstr "얼마나 차이 나느냐. [b]삼 킬로미터 밖의 동전 한 닢[/b]을 보는 셈입니다. 별이 동전 너비의 절반만큼 옮겨 갔는지, 한 닢만큼 옮겨 갔는지를 가려내야 합니다."
+
+msgid "v2.story.cambridge.climax.how_to_see_it"
+msgstr "삼 킬로미터 밖의 동전 반 닢이라. 무엇으로 볼 셈인가?"
+
+msgid "v2.story.cambridge.climax.light_question"
+msgstr "(당신을 돌아보며) 사진 두 장, 그리고 방금 같은 눈으로요. 자네라면 무엇부터 묻겠나?"
+
+msgid "v2.story.cambridge.climax.daylight_stars"
+msgstr "낮에 태양 옆의 별을 어떻게 봅니까?"
+
+msgid "v2.story.cambridge.climax.original_positions"
+msgstr "별이 원래 어디 있었는지는 어떻게 압니까?"
+
+msgid "v2.story.cambridge.climax.why_double"
+msgstr "둘 다 계산인데 왜 두 배나 차이 납니까?"
+
+msgid "v2.story.cambridge.climax.dyson_expedition"
+msgstr "런던의 왕립 천문관 다이슨이 벌써 원정을 준비한다더군. 지구 반 바퀴를 가야 해."
+
+msgid "v2.story.cambridge.climax.turn_the_paper"
+msgstr "(라이트박스를 보며) 이 젊은이는 네드가 틀렸다고 단정하지 않았습니다. 먼저 종이를 뒤집어 봤지요. 저는 이 나라가 베를린의 한 사람에게도 똑같이 해 주기를 바랍니다."
+
+msgid "v2.story.cambridge.climax.honest_question_mark"
+msgstr "그가 옳기를 바라니까, 정직하게 물음표를 그릴 줄 아는 눈이 더 필요합니다. 섬에서는 건판에 있는 것만 적습니다."
+
+msgid "v2.story.cambridge.climax.sign_ledger"
+msgstr "(관측 장부를 펴고 '절반 0.87'이라 쓴 뒤 서명한다) 나는 뉴턴에 걸겠네. 아랫줄은 자네 것이고, 옆에는 내가 서명하지. 쓴 것은 지우지 못하네. 옆에 덧붙일 수만 있어."
+
+msgid "v2.story.cambridge.climax.bet_no_bend"
+msgstr "안 휨 (0) ｜ 빛은 곧게 간다"
+
+msgid "v2.story.cambridge.climax.bet_half"
+msgstr "절반 (0.87) ｜ 뉴턴의 계산"
+
+msgid "v2.story.cambridge.climax.bet_full"
+msgstr "온전히 (1.75) ｜ 아인슈타인의 계산"
+
+msgid "v2.story.cambridge.climax.bet_blank"
+msgstr "비워 둔다 ｜ 사진이 말하게 둔다"
+
+msgid "v2.story.cambridge.climax.reply_no_bend"
+msgstr "(당신의 줄 옆에 서명하고) 좋아. 그대로 두지."
+
+msgid "v2.story.cambridge.climax.reply_half"
+msgstr "나와 같은 줄이군. (그래도 옆에 서명한다)"
+
+msgid "v2.story.cambridge.climax.reply_full"
+msgstr "(펜이 잠깐 멈췄다가, 그래도 서명한다) 내 것의 두 배군. 그대로 두지."
+
+msgid "v2.story.cambridge.climax.reply_blank"
+msgstr "빈칸도 한 줄이지. (빈칸 옆에 서명한다)"
+
+msgid "v2.story.cambridge.climax.kit_on_signing"
+msgstr "(작은 소리로) 선생님은 남을 위해 서명하시는 분이 아니야. 사진이 안 나오면 허공에 뜨는 건 선생님 이름이야."
+
+msgid "v2.story.cambridge.climax.brass_loupe"
+msgstr "(놋쇠 확대경을 당신의 손바닥에 올려 놓으며) 삼십 년을 함께한 물건이네. 가져가게. 사진이 선명하게 나오면 나도 앉아서 함께 보겠네."
+
+msgid "v2.story.cambridge.climax.workbook"
+msgstr "키트가 작업 노트를 건넨다. 마지막 쪽에는 1919년 5월 29일, 날짜만 적혀 있다. 그 아래로 한 쪽이 통째로 비어 있다."
+
+msgid "v2.story.cambridge.climax.equator_sky"
+msgstr "개기일식 때 잠깐 짬이 나면, 나 대신 적도의 하늘을 올려다봐 줘. 돌아와서 뭐가 보였는지 들려줄래?"
+
+msgid "v2.cambridge.hotspot.lightbox"
+msgstr "14번 별밭 보기"
+
+msgid "v2.cambridge.hotspot.gramophone"
+msgstr "축음기"
+
+msgid "v2.cambridge.hotspot.kit"
+msgstr "키트와 대화"
+
+msgid "v2.cambridge.hotspot.empty_desk"
+msgstr "네드의 빈 책상"
+
+msgid "v2.cambridge.lightbox.heading"
+msgstr "14번 별밭"
+
+msgid "v2.cambridge.lightbox.flip"
+msgstr "뒤집기 [F]"
+
+msgid "v2.cambridge.lightbox.loupe"
+msgstr "놋쇠 확대경 [L]"
+
+msgid "v2.cambridge.lightbox.leave"
+msgstr "잠시 자리 비우기"
+
+msgid "v2.cambridge.lightbox.report"
+msgstr "✦ 라이트박스를 닫고 키트에게 알리기"
+
+msgid "v2.cambridge.lightbox.aligned"
+msgstr "별 열일곱 개가 겹쳤다"
+
+msgid "v2.cambridge.lightbox.align_prompt"
+msgstr "종이를 끌어 별 맞추기"
+
+msgid "v2.cambridge.lightbox.mirrored_number"
+msgstr "모서리의 ‘14’가 좌우로 뒤집혀 있다. 유리 뒤쪽에서 본 대로 베낀 것이다."
+
+msgid "v2.cambridge.lightbox.tilted_arrow"
+msgstr "건판의 유제 면에 있는 북쪽 화살표는 유리 가장자리에서 약 3도 기울어 있다."
+
+msgid "v2.cambridge.lightbox.faint_speck"
+msgstr "확대경 아래엔 아주 희미한 흰 점 하나뿐이다. 어두운 별일 수도, 유제의 흠일 수도 있다."

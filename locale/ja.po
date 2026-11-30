@@ -5788,3 +5788,150 @@ msgstr "アメリカの同業者が送ってくれたの。戦争が始まって
 
 msgid "v2.story.cambridge.gramophone.needle_up"
 msgstr "そっと針を上げる。部屋には窓の外の雨音と、古い天文時計の刻む音だけが残る。"
+
+msgid "v2.story.cambridge.climax.visitors_arrive"
+msgstr "扉が開き、雨の匂いのする風が入ってくる。アシュビー先生が外套の水を払う。エディントン台長が後に続き、扉を閉める。"
+
+msgid "v2.story.cambridge.climax.chart_question"
+msgstr "こんな時間まで明かりが。キット、ネッドの14番の図が、星ひとつ合わないと？"
+
+msgid "v2.story.cambridge.climax.report_alignment"
+msgstr "彼は間違っていません。私たちが裏から見ていたんです。紙を裏返して傾きを直したら、十七個ぜんぶ重なりました。"
+
+msgid "v2.story.cambridge.climax.speck_seen"
+msgstr "右上に、ごく淡い白い点もあります。暗い星かもしれないし、現像で残ったごみかもしれません。見分けがつかなくて、横に疑問符をつけました。"
+
+msgid "v2.story.cambridge.climax.speck_unseen"
+msgstr "紙にはまだ重ならない小さな点がひとつあります。そこはまだよく見えていないので、ひとまず疑問符を残しましょう。"
+
+msgid "v2.story.cambridge.climax.total_eclipse"
+msgstr "[b]皆既日食[/b]を待つ。月が太陽をすっかり隠して、五分間だけ空が暗くなる。そのとき、そばの星が現れる。次は1919年5月29日、赤道の近くだ。"
+
+msgid "v2.story.cambridge.climax.compare_photographs"
+msgstr "まず夜のうちに同じ星空を撮っておく。そのとき太陽はそばにいない。皆既のあいだにもう一枚。二枚を重ねて、さっききみがやったように、星の点が外へ動いたかを見る。"
+
+msgid "v2.story.cambridge.climax.sheet_analogy"
+msgstr "ぴんと張ったシーツに鉄の球を置くと、布がへこむ。アインシュタインは、太陽のまわりの空間も同じようにへこんでいると言う。そこを通る光は、そのぶん余計に曲がる。"
+
+msgid "v2.story.cambridge.climax.keep_question_mark"
+msgstr "丁寧に描いてある。きみも丁寧に見てやった。疑問符はそのままに。"
+
+msgid "v2.story.cambridge.climax.invite_to_hear"
+msgstr "アシュビー、道々お話ししたあの件ですが、この二人にも聞いてもらいたい。"
+
+msgid "v2.story.cambridge.climax.neptune"
+msgstr "（ネッドの椅子の背に手を置いて）ニュートンの計算は、惑星をまるごとひとつ見つけてくれた。海王星だ。まず紙の上で、それから空で。私がネッドに教えたのは、それだ。"
+
+msgid "v2.story.cambridge.climax.neds_empty_chair"
+msgstr "あの子はドイツとの戦争で死んだ。エディントン、この空いた椅子に向かって言えというのか。それでは足りない、ベルリンにもっとうまく計算する者がいる、と。"
+
+msgid "v2.story.cambridge.climax.bending_starlight"
+msgstr "訊ねたいのはひとつだけです。星の光は、太陽のそばをかすめるとき曲がるのか。ニュートンの計算では、ほんの少し。ベルリンのアインシュタインは、そのちょうど倍だと言う。"
+
+msgid "v2.story.cambridge.climax.coin_at_distance"
+msgstr "どのくらいの差か。[b]三キロ先の硬貨一枚[/b]を見るようなものです。星の点が硬貨の幅の半分ずれたのか、まるごと一枚ぶんずれたのか、それを見分ける。"
+
+msgid "v2.story.cambridge.climax.how_to_see_it"
+msgstr "三キロ先の、硬貨半分。何で見るつもりだ。"
+
+msgid "v2.story.cambridge.climax.light_question"
+msgstr "（あなたのほうを向いて）写真を二枚。それと、さっきのような目を。きみなら、まず何を訊く？"
+
+msgid "v2.story.cambridge.climax.daylight_stars"
+msgstr "昼間に、太陽のそばの星がどうして見えるんですか？"
+
+msgid "v2.story.cambridge.climax.original_positions"
+msgstr "星がもともとどこにあったか、どうしてわかるんですか？"
+
+msgid "v2.story.cambridge.climax.why_double"
+msgstr "どちらも計算なのに、なぜ倍も違うんですか？"
+
+msgid "v2.story.cambridge.climax.dyson_expedition"
+msgstr "ロンドンの王室天文官ダイソンが、もう遠征の手はずを整えているそうだ。地球を半周する話だよ。"
+
+msgid "v2.story.cambridge.climax.turn_the_paper"
+msgstr "（ライトボックスを見て）この若い人は、ネッドが間違えたと決めつけなかった。まず紙を裏返した。私はこの国に、ベルリンの一人の男に対して同じことをしてほしいのです。"
+
+msgid "v2.story.cambridge.climax.honest_question_mark"
+msgstr "彼が正しければいいと思っている。だからこそ、正直に疑問符を描ける目が要るのです。島では、乾板に写ったものだけを書く。"
+
+msgid "v2.story.cambridge.climax.sign_ledger"
+msgstr "（観測台帳を開き、「半分 0.87」と書いて署名する）私はニュートンに賭ける。下の行はきみのものだ。横に私が署名しよう。書いたものは消せない。横に書き足すだけだ。"
+
+msgid "v2.story.cambridge.climax.bet_no_bend"
+msgstr "曲がらない（0）｜光はまっすぐ進む"
+
+msgid "v2.story.cambridge.climax.bet_half"
+msgstr "半分（0.87）｜ニュートンの計算"
+
+msgid "v2.story.cambridge.climax.bet_full"
+msgstr "いっぱい（1.75）｜アインシュタインの計算"
+
+msgid "v2.story.cambridge.climax.bet_blank"
+msgstr "空けておく｜写真に語らせる"
+
+msgid "v2.story.cambridge.climax.reply_no_bend"
+msgstr "（あなたの行の横に署名して）よろしい。残しておく。"
+
+msgid "v2.story.cambridge.climax.reply_half"
+msgstr "私と同じ行か。（それでも横に署名する）"
+
+msgid "v2.story.cambridge.climax.reply_full"
+msgstr "（ペンが一瞬止まり、それでも署名する）私の倍か。残しておく。"
+
+msgid "v2.story.cambridge.climax.reply_blank"
+msgstr "空白も一行だ。（空白の横に署名する）"
+
+msgid "v2.story.cambridge.climax.kit_on_signing"
+msgstr "（小声で）先生は誰のためにも署名なんてしない人よ。写真が出なかったら、宙に浮くのは先生の名前。"
+
+msgid "v2.story.cambridge.climax.brass_loupe"
+msgstr "（真鍮の拡大鏡をあなたの手のひらに載せて）三十年も使ってきた。持っていきなさい。きれいに撮れたら、腰を据えて一緒に見よう。"
+
+msgid "v2.story.cambridge.climax.workbook"
+msgstr "キットが作業帳を手渡す。最後のページには1919年5月29日と、日付だけが書いてある。その下は一面、空白のままだ。"
+
+msgid "v2.story.cambridge.climax.equator_sky"
+msgstr "皆既のあいだ、手が空いたら、私の代わりに赤道の空を見上げて。帰ってきたら、何が見えたか聞かせてくれる？"
+
+msgid "v2.cambridge.hotspot.lightbox"
+msgstr "14番の星野を見る"
+
+msgid "v2.cambridge.hotspot.gramophone"
+msgstr "蓄音機"
+
+msgid "v2.cambridge.hotspot.kit"
+msgstr "キットと話す"
+
+msgid "v2.cambridge.hotspot.empty_desk"
+msgstr "ネッドの空いた机"
+
+msgid "v2.cambridge.lightbox.heading"
+msgstr "14番の星野"
+
+msgid "v2.cambridge.lightbox.flip"
+msgstr "裏返す [F]"
+
+msgid "v2.cambridge.lightbox.loupe"
+msgstr "真鍮の拡大鏡 [L]"
+
+msgid "v2.cambridge.lightbox.leave"
+msgstr "いったん離れる"
+
+msgid "v2.cambridge.lightbox.report"
+msgstr "✦ ライトボックスを閉じてキットに報告"
+
+msgid "v2.cambridge.lightbox.aligned"
+msgstr "星が17個重なった"
+
+msgid "v2.cambridge.lightbox.align_prompt"
+msgstr "紙をドラッグして星を重ねる"
+
+msgid "v2.cambridge.lightbox.mirrored_number"
+msgstr "隅の「14」は左右が逆だ。ガラスの裏側から写したのだ。"
+
+msgid "v2.cambridge.lightbox.tilted_arrow"
+msgstr "乾板の乳剤面にある北向きの矢印は、ガラスの縁に対して約3度傾いている。"
+
+msgid "v2.cambridge.lightbox.faint_speck"
+msgstr "拡大鏡の下には、ごく淡い白い点がひとつ。暗い星か、それとも乳剤の傷か。"

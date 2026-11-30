@@ -42,7 +42,7 @@ func _run() -> void:
 	_test_opening_pacing()
 	_test_story_language()
 	_test_title_captions()
-	_test_cambridge_locales()
+	await _test_cambridge_locales()
 	await _test_full_scene_boot_and_flow()
 	_test_quit_drain_wait()
 	_test_quit_paths()
@@ -73,11 +73,14 @@ func _test_title_captions() -> void:
 
 func _test_cambridge_locales() -> void:
 	var original_locale := L.current()
+	var original_scale := GameSettings.text_scale
 	for locale: String in L.LOCALES:
 		L.apply(locale)
 		var catalog := load("res://locale/%s.po" % locale) as Translation
 		var game := preload("res://scenes/v2/game_root.tscn").instantiate()
 		root.add_child(game)
+		GameSettings.text_scale = 1.2
+		GameSettings.refresh_fonts(self)
 		game._show_cambridge()
 		var dialogue: Control = game._dialogue
 		var prefix := "v2.story.cambridge."
@@ -108,6 +111,10 @@ func _test_cambridge_locales() -> void:
 		dialogue.toggle_log(false)
 		_finish_dialogue(dialogue, {"opening_room": 0})
 		var hotspots: Dictionary = game._stage._stage._hotspots
+		for id: String in ["lightbox", "gramophone", "kit", "empty_desk"]:
+			var mark := "✦ " if id == "lightbox" else "◇ "
+			_check(hotspots[id].text == mark + String(catalog.get_message("v2.cambridge.hotspot." + id)),
+				"%s displays the localized %s hotspot" % [locale, id])
 		for hint in [
 			["empty_desk", "empty_desk.neds_desk"],
 			["kit", "kit_hint.mirrored_number"],
@@ -118,8 +125,89 @@ func _test_cambridge_locales() -> void:
 			_check(dialogue._body_lbl.text == catalog.get_message(prefix + hint[1]),
 				"%s displays the %s line from its catalog" % [locale, hint[1]])
 			_finish_dialogue(dialogue)
+		hotspots.lightbox.pressed.emit()
+		await _test_cambridge_lightbox(game._stage._desk, catalog)
+		var climax := prefix + "climax."
+		_check(dialogue._body_lbl.text == catalog.get_message(climax + "visitors_arrive"),
+			"%s opens the proposal with localized narration" % locale)
+		var pick := L.LOCALES.find(locale)
+		while dialogue.active and dialogue._current.get("key", "") != "bet_1917":
+			dialogue._finish_reveal()
+			if dialogue._current.get("key", "") == "light_question":
+				dialogue._choice_buttons[pick % 3].pressed.emit()
+			else:
+				dialogue._advance_or_reveal()
+		_check(dialogue._body_lbl.text == catalog.get_message(climax + "sign_ledger"),
+			"%s displays Ashby's localized ledger rule" % locale)
+		dialogue._finish_reveal()
+		var entries := ["no_bend", "half", "full", "blank"]
+		for index in entries.size():
+			var caption := String(catalog.get_message(climax + "bet_" + entries[index]))
+			_check(dialogue._choice_buttons[index].text == "%d.  %s" % [index + 1, caption],
+				"%s displays ledger entry %d in order" % [locale, index + 1])
+		var chosen := String(catalog.get_message(climax + "bet_" + entries[pick]))
+		var signed := String(catalog.get_message(climax + "reply_" + entries[pick]))
+		var ashby := String(catalog.get_message("v2.speaker.ashby"))
+		dialogue._choice_buttons[pick].pressed.emit()
+		_check(dialogue._body_lbl.text == signed, "%s shows the selected ledger reply" % locale)
+		dialogue.toggle_log(true)
+		log = dialogue._log_rich.get_parsed_text()
+		_check(log.contains(player + "　" + chosen) and log.contains(ashby + "　" + signed),
+			"%s logs the localized ledger entry and reply" % locale)
+		dialogue.toggle_log(false)
+		_finish_dialogue(dialogue)
+		_check(game._bet_1917 == pick and root.get_node("Story").bet_1917 == {"pick": pick, "sure": 1},
+			"%s records the same ledger index selected on screen" % locale)
 		game.free()
 	L.apply(original_locale)
+	GameSettings.text_scale = original_scale
+
+
+func _test_cambridge_lightbox(desk: Control, catalog: Translation) -> void:
+	var prefix := "v2.cambridge.lightbox."
+	var heading: Label = desk._status.get_parent().get_child(0)
+	var row: HBoxContainer = desk._report_button.get_parent()
+	var flip: Button = row.get_child(0)
+	var rotate_right: Button = row.get_child(2)
+	_check(heading.text == catalog.get_message(prefix + "heading")
+		and flip.text == catalog.get_message(prefix + "flip")
+		and row.get_child(1).text == "Q −0.5°" and rotate_right.text == "+0.5° E"
+		and desk._loupe_button.text == catalog.get_message(prefix + "loupe")
+		and row.get_child(4).text == catalog.get_message("v2.menu.reset")
+		and desk._leave_button.text == catalog.get_message(prefix + "leave")
+		and desk._report_button.text == catalog.get_message(prefix + "report"),
+		"%s displays the lightbox heading and action captions" % catalog.locale)
+	_check(desk.visible and desk._status.text == catalog.get_message(prefix + "align_prompt"),
+		"%s shows the unaligned lightbox prompt" % catalog.locale)
+	desk._loupe_button.button_pressed = true
+	desk._loupe_button.pressed.emit()
+	desk._inspect(desk._paper_point(desk.COPY_NUMBER))
+	var north: Vector2 = (desk.NORTH_TAIL + desk.NORTH_TIP) * 0.5
+	desk._inspect(desk._plate_point(north.rotated(deg_to_rad(OverlayMath.SOURCE_TILT_DEG))))
+	flip.pressed.emit()
+	for step in 6:
+		rotate_right.pressed.emit()
+	desk._inspect(desk._plate_point(OverlayMath.speck_point()))
+	_check(desk.aligned and desk._report_button.is_visible_in_tree()
+		and desk._status.text == catalog.get_message(prefix + "aligned"),
+		"%s mirrors and rotates the tracing to the localized aligned state" % catalog.locale)
+	var clues: Array[String] = []
+	for id: String in ["mirrored_number", "tilted_arrow", "faint_speck"]:
+		clues.append(String(catalog.get_message(prefix + id)))
+	_check(desk.speck_found and desk._log.text == "\n".join(clues),
+		"%s logs all three localized lightbox clues" % catalog.locale)
+	var parent_size: Vector2 = desk.get_parent().size
+	for dimensions in [Vector2(1280, 720), Vector2(1920, 1080)]:
+		desk.offset_right = dimensions.x - parent_size.x
+		desk.offset_bottom = dimensions.y - parent_size.y
+		await process_frame
+		await process_frame
+		var fits: bool = desk.size == dimensions and desk.get_global_rect().encloses(row.get_global_rect())
+		for caption: Label in [heading, desk._status, desk._log]:
+			fits = fits and caption.get_line_count() == caption.get_visible_line_count() \
+				and desk.get_global_rect().encloses(caption.get_global_rect())
+		_check(fits, "%s lightbox captions fit at %s with 1.2× text" % [catalog.locale, dimensions])
+	desk._report_button.pressed.emit()
 
 
 func _test_quit_paths() -> void:
@@ -309,17 +397,18 @@ func _test_opening_pacing() -> void:
 		_check(beat.choices.size() == 2 and beat.then.size() == 2, "Each opening choice has two replies")
 	_check(StoryScript.act1_empty_desk().size() == 2, "Empty desk is a two-line optional reflection")
 	var clash := StoryScript.act1_climax_clash(true)
-	var text := "\n".join(clash.map(func(entry): return entry.t))
+	var text := "\n".join(clash.map(func(entry): return ZH_CATALOG.get_message(entry.t)))
 	_check(text.contains("Ned") and "\n".join(opening.map(func(entry): return ZH_CATALOG.get_message(entry.t))).contains("Ned"),
 		"The dead student is named on the required path")
 	_check(text.find("海王星") >= 0 and text.find("海王星") < text.find("星光擦過太陽")
 		and text.find("星光擦過太陽") < text.find("硬幣") and text.find("硬幣") < text.find("0.87"),
 		"Ashby's reason for Newton comes before the physics, and the picture before the number")
 	var question: Dictionary = clash.filter(func(entry): return entry.get("key") == "light_question")[0]
-	_check(question.then[0][0].t.contains("日全食") and question.then[1][0].t.contains("兩張一疊"),
+	_check(String(ZH_CATALOG.get_message(question.then[0][0].t)).contains("日全食")
+		and String(ZH_CATALOG.get_message(question.then[1][0].t)).contains("兩張一疊"),
 		"The two questions lead with different plain-language answers")
 	for branch: Array in question.then:
-		var answers := "\n".join(branch.map(func(entry): return entry.t))
+		var answers := "\n".join(branch.map(func(entry): return ZH_CATALOG.get_message(entry.t)))
 		_check(answers.contains("日全食") and answers.contains("兩張一疊"), "Every question still teaches the eclipse and the two photographs")
 	# Eddington never lectures: at most three of his lines between other voices or a player choice.
 	for pick in question.choices.size():
@@ -336,7 +425,8 @@ func _test_opening_pacing() -> void:
 			longest = maxi(longest, run)
 		_check(longest <= 3, "Eddington speaks at most three lines in a row (question %d)" % pick)
 	var bet: Dictionary = clash.filter(func(entry): return entry.get("key") == "bet_1917")[0]
-	_check(bet.s == StoryScript.A and bet.t.contains("簽") and bet.t.contains("不能擦") and bet.t.contains("旁邊補"),
+	var ledger_rule := String(ZH_CATALOG.get_message(bet.t))
+	_check(bet.s == StoryScript.A and ledger_rule.contains("簽") and ledger_rule.contains("不能擦") and ledger_rule.contains("旁邊補"),
 		"Ashby signs the ledger and states its rule")
 	_check(bet.choices.size() == 4 and bet.then.size() == 4, "The ledger keeps its four entries")
 	_audit_dialogue(opening + clash + StoryScript.act2_arrival(true) + StoryScript.act3_after_develop(2),
