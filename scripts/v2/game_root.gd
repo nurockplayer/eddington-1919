@@ -8,6 +8,11 @@ const VOYAGE := preload("res://scenes/v2/interlude_voyage.tscn")
 const PRINCIPE := "res://scenes/v2/act2_principe.tscn"
 const DARKROOM := "res://scenes/v2/act3_darkroom.tscn"
 const FADE_SECONDS := 0.45
+const VOLUME_CAPTIONS := {
+	"Master": "v2.settings.master_volume",
+	"Music": "v2.settings.music_volume",
+	"SFX": "v2.settings.effects_volume",
+}
 
 var _stage: Node
 var _sim: EclipseSim
@@ -161,9 +166,9 @@ func _mount_act(path: String) -> Node:
 	if ResourceLoader.exists(path):
 		return _mount(load(path))
 	var center := _mount(null)
-	var panel := _journal(center, "此幕尚未安裝")
+	var panel := _journal(center, L.t("v2.menu.act_missing"))
 	panel.add_child(P.make_label(path.get_file(), 18, P.INK_MUTED))
-	_menu_button(panel, "返回主選單", _return_to_title)
+	_menu_button(panel, L.t("v2.menu.return_to_title"), _return_to_title)
 	return null
 
 
@@ -243,16 +248,16 @@ func _sync_overlays() -> void:
 
 
 func _build_pause() -> void:
-	var menu := _journal(_pause.get_node("Center"), "暫停")
-	_resume_button = _menu_button(menu, "繼續遊戲", _toggle_pause)
-	_menu_button(menu, "史料與考據手記", _open_notes)
-	_menu_button(menu, "設定", _open_settings)
-	_menu_button(menu, "返回主選單", _return_to_title)
-	_menu_button(menu, "離開遊戲", _quit_game)
+	var menu := _journal(_pause.get_node("Center"), L.t("v2.pause.heading"))
+	_resume_button = _menu_button(menu, L.t("v2.pause.resume"), _toggle_pause)
+	_menu_button(menu, L.t("v2.pause.notes"), _open_notes)
+	_menu_button(menu, L.t("v2.menu.settings"), _open_settings)
+	_menu_button(menu, L.t("v2.menu.return_to_title"), _return_to_title)
+	_menu_button(menu, L.t("v2.pause.quit"), _quit_game)
 
 
 func _build_settings() -> void:
-	var menu := _journal(_settings.get_node("Center"), "設定")
+	var menu := _journal(_settings.get_node("Center"), L.t("v2.menu.settings"))
 	for bus in GameSettings.VOLUME_KEYS:
 		var slider := HSlider.new()
 		slider.max_value = 1.0
@@ -260,7 +265,7 @@ func _build_settings() -> void:
 		slider.value = GameSettings.volumes[bus]
 		slider.size_flags_horizontal = SIZE_EXPAND_FILL
 		slider.value_changed.connect(_set_volume.bind(bus))
-		_settings_row(menu, bus, slider)
+		_settings_row(menu, L.t(VOLUME_CAPTIONS[bus]), slider)
 
 	var scales := OptionButton.new()
 	for scale_factor in GameSettings.TEXT_SCALES:
@@ -268,11 +273,11 @@ func _build_settings() -> void:
 	scales.select(GameSettings.TEXT_SCALES.find(GameSettings.text_scale))
 	P.style_button(scales, "compact", 18)
 	scales.item_selected.connect(_set_text_scale)
-	_settings_row(menu, "字體大小", scales)
+	_settings_row(menu, L.t("v2.settings.text_size"), scales)
 
-	_add_checkbox(menu, "慢速全食", GameSettings.slower_totality, _set_slower_totality)
-	_add_checkbox(menu, "減少動態", GameSettings.reduced_motion, _set_reduced_motion)
-	_settings_done = _menu_button(menu, "關閉", _close_settings)
+	_add_checkbox(menu, L.t("v2.settings.slower_totality"), GameSettings.slower_totality, _set_slower_totality)
+	_add_checkbox(menu, L.t("v2.settings.reduced_motion"), GameSettings.reduced_motion, _set_reduced_motion)
+	_settings_done = _menu_button(menu, L.t("v2.menu.close"), _close_settings)
 
 
 func _settings_row(menu: VBoxContainer, caption: String, control: Control) -> void:

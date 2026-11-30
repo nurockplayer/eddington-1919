@@ -59,10 +59,10 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 14)
 	add_child(col)
 
-	var epigraph := P.make_label("CAMBRIDGE 1917  —  PRÍNCIPE 1919", 15, P.BRASS_BRIGHT, false)
+	var epigraph := P.make_label(L.t("v2.title.epigraph"), 15, P.BRASS_BRIGHT, false)
 	col.add_child(epigraph)
 
-	var title := P.make_display_label("雲層之後", 68, P.PAPER_SOFT)
+	var title := P.make_display_label(L.t("v2.title.heading"), 68, P.PAPER_SOFT)
 	title.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.015, 0.65))
 	title.add_theme_constant_override("shadow_offset_x", 0)
 	title.add_theme_constant_override("shadow_offset_y", 3)
@@ -73,7 +73,7 @@ func _ready() -> void:
 
 	col.add_child(P.make_divider(Color(P.BRASS.r, P.BRASS.g, P.BRASS.b, 0.55)))
 
-	var tagline := P.make_label("1919 年，戰爭剛停。\n五分鐘的黑暗，一片不肯散的雲，一封只能寫實話的電報。", 21, Color(0.94, 0.90, 0.82, 0.92), true)
+	var tagline := P.make_label(L.t("v2.title.tagline"), 21, Color(0.94, 0.90, 0.82, 0.92), true)
 	col.add_child(tagline)
 
 	var spacer := Control.new()
@@ -84,12 +84,12 @@ func _ready() -> void:
 	btn_box.add_theme_constant_override("separation", 10)
 	col.add_child(btn_box)
 
-	var start_btn := P.make_button("開始旅程　·　劍橋 1917", "brass", 21, Vector2(310, 52))
+	var start_btn := P.make_button(L.t("v2.title.start_journey"), "brass", 21, Vector2(310, 52))
 	start_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	start_btn.pressed.connect(func(): start_full_pressed.emit())
 	btn_box.add_child(start_btn)
 
-	var principe_btn := P.make_button("直入日全食　·　普林西比 1919", "dark", 19, Vector2(310, 46))
+	var principe_btn := P.make_button(L.t("v2.title.start_eclipse"), "dark", 19, Vector2(310, 46))
 	principe_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	principe_btn.pressed.connect(func(): start_principe_pressed.emit())
 	btn_box.add_child(principe_btn)
@@ -98,17 +98,17 @@ func _ready() -> void:
 	sub_row.add_theme_constant_override("separation", 8)
 	btn_box.add_child(sub_row)
 
-	var notes_btn := P.make_button("史料手記", "dark", 16, Vector2(0, 40))
+	var notes_btn := P.make_button(L.t("v2.title.notes"), "dark", 16, Vector2(0, 40))
 	notes_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notes_btn.pressed.connect(func(): notes_pressed.emit())
 	sub_row.add_child(notes_btn)
 
-	var set_btn := P.make_button("設定", "dark", 16, Vector2(0, 40))
+	var set_btn := P.make_button(L.t("v2.menu.settings"), "dark", 16, Vector2(0, 40))
 	set_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	set_btn.pressed.connect(func(): settings_pressed.emit())
 	sub_row.add_child(set_btn)
 
-	var quit_btn := P.make_button("離開", "dark", 16, Vector2(0, 40))
+	var quit_btn := P.make_button(L.t("v2.title.quit"), "dark", 16, Vector2(0, 40))
 	quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quit_btn.pressed.connect(func(): quit_pressed.emit())
 	sub_row.add_child(quit_btn)

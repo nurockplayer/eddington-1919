@@ -5629,3 +5629,69 @@ msgstr "星の見かけの位置"
 
 msgid "Einstein Archives ALS 9-260"
 msgstr "Einstein Archives ALS 9-260"
+
+msgid "v2.menu.act_missing"
+msgstr "この幕はインストールされていません"
+
+msgid "v2.menu.close"
+msgstr "閉じる"
+
+msgid "v2.menu.reset"
+msgstr "リセット"
+
+msgid "v2.menu.return_to_title"
+msgstr "メインメニューに戻る"
+
+msgid "v2.menu.settings"
+msgstr "設定"
+
+msgid "v2.pause.heading"
+msgstr "一時停止"
+
+msgid "v2.pause.notes"
+msgstr "史料と考証ノート"
+
+msgid "v2.pause.quit"
+msgstr "ゲームを終了"
+
+msgid "v2.pause.resume"
+msgstr "続ける"
+
+msgid "v2.settings.effects_volume"
+msgstr "効果音"
+
+msgid "v2.settings.master_volume"
+msgstr "全体音量"
+
+msgid "v2.settings.music_volume"
+msgstr "音楽"
+
+msgid "v2.settings.reduced_motion"
+msgstr "動きを抑える"
+
+msgid "v2.settings.slower_totality"
+msgstr "皆既時間を延ばす"
+
+msgid "v2.settings.text_size"
+msgstr "文字サイズ"
+
+msgid "v2.title.epigraph"
+msgstr "ケンブリッジ 1917  —  プリンシペ 1919"
+
+msgid "v2.title.heading"
+msgstr "雲の向こう"
+
+msgid "v2.title.notes"
+msgstr "史料ノート"
+
+msgid "v2.title.quit"
+msgstr "終了"
+
+msgid "v2.title.start_eclipse"
+msgstr "皆既日食へ · プリンシペ 1919"
+
+msgid "v2.title.start_journey"
+msgstr "旅を始める · ケンブリッジ 1917"
+
+msgid "v2.title.tagline"
+msgstr "1919年、戦争が終わったばかり。\n五分間の暗闇、晴れない雲、そして真実しか書けない電報。"
