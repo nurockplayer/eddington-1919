@@ -131,6 +131,7 @@ Each function is the source for its row.
 | `tools/render_score.gd::_run` | none in play: a developer tool that writes the score cues to WAV for audition; it ships because the export presets do not exclude `tools/` | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_brass_click` | brass tick, blink | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_chime` | diamond ring, settle | Eddington 1919 project | Original |
+| `scripts/v2/audio_director.gd::_synth_choice_select` | choice selection cue | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_gear_slip` | gear slip | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_morse` | Morse telegraph | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_paper` | paper flip | Eddington 1919 project | Original |

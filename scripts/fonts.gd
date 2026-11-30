@@ -11,7 +11,7 @@ const KR := preload("res://assets/fonts/NotoSansKR-Regular.otf")
 const SERIF_FACES := {
 	"ja": preload("res://assets/fonts/NotoSerifJP-Game.otf"),
 	"ko": preload("res://assets/fonts/NotoSerifKR-Game.otf"),
-	"zh_TW": preload("res://assets/fonts/NotoSerifTC-Game.otf"),
+	"zh_TW": preload("res://assets/fonts/NotoSerifTC-Variable.ttf"),
 }
 ## Primary face first, the rest as fallbacks.
 const ORDERS := {

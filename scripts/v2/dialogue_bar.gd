@@ -19,7 +19,8 @@ const PORTRAITS := {
 	"科廷漢姆": "res://assets/art/portraits/cottingham_engraving.jpg",
 }
 
-const CHARS_PER_SEC := 46.0
+const CHARS_PER_SEC := 42.0
+const HOVER_INTERVAL_MS := 60
 
 var audio_director: Node
 var active := false
@@ -32,6 +33,7 @@ var _full_text := ""
 var _reveal := 0.0
 var _revealing := false
 var _choice_buttons: Array[Button] = []
+var _last_hover_ms := -HOVER_INTERVAL_MS
 
 var _dim: ColorRect
 var _dock: PanelContainer
@@ -102,7 +104,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	vbox.add_child(header)
 
-	_speaker_lbl = P.make_label("", 20, P.BRASS_DARK, true)
+	_speaker_lbl = P.make_display_label("", 22, P.BRASS_DARK)
 	_speaker_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_speaker_lbl)
 
@@ -111,7 +113,7 @@ func _ready() -> void:
 	log_hint.size_flags_horizontal = Control.SIZE_SHRINK_END
 	header.add_child(log_hint)
 
-	_body_lbl = P.make_rich("", 21, P.INK, true)
+	_body_lbl = P.make_rich("", 22, P.INK, true)
 	_body_lbl.custom_minimum_size = Vector2(0, 74)
 	_body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_body_lbl)
@@ -143,7 +145,7 @@ func _build_log_drawer() -> void:
 
 	var top := HBoxContainer.new()
 	v.add_child(top)
-	var title := P.make_label("對話手記", 24, P.INK, true)
+	var title := P.make_display_label("對話手記", 24, P.INK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	var close_btn := P.make_button("關閉 [Tab]", "compact", 16, Vector2(110, 36))
@@ -186,7 +188,7 @@ func toggle_log(force_open = null) -> void:
 	if next_state:
 		_refresh_log_text()
 		if audio_director:
-			audio_director.play_sfx("paper_flip", -7.0)
+			audio_director.play_sfx("ui_click", -11.0)
 
 
 func _refresh_log_text() -> void:
@@ -255,18 +257,26 @@ func _rebuild_choices() -> void:
 	_choices_box.visible = not _revealing
 	_continue_lbl.visible = _revealing
 	for i in choices.size():
-		var btn := P.make_button("%d.  %s" % [i + 1, str(choices[i])], "paper", 19, Vector2(0, 42))
+		var btn := P.make_button("%d.  %s" % [i + 1, str(choices[i])], "paper", 20, Vector2(0, 42))
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.pressed.connect(_pick_choice.bind(i))
+		btn.mouse_entered.connect(_on_choice_hover)
 		_choices_box.add_child(btn)
 		_choice_buttons.append(btn)
+
+
+func _on_choice_hover() -> void:
+	var now := Time.get_ticks_msec()
+	if audio_director and now - _last_hover_ms >= HOVER_INTERVAL_MS:
+		_last_hover_ms = now
+		audio_director.play_sfx("ui_hover", -19.0)
 
 
 func _pick_choice(idx: int) -> void:
 	if not active or _revealing:
 		return
 	if audio_director:
-		audio_director.play_sfx("ui_click", -5.0)
+		audio_director.play_sfx("choice_select", -8.5)
 	var key: String = str(_current.get("key", ""))
 	if not key.is_empty():
 		_answers[key] = idx
@@ -292,12 +302,14 @@ func _finish_reveal() -> void:
 
 func _advance_or_reveal() -> void:
 	if _revealing:
+		if audio_director:
+			audio_director.play_sfx("dialogue_tap", -15.0)
 		_finish_reveal()
 		return
 	if not _choice_buttons.is_empty():
 		return
 	if audio_director:
-		audio_director.play_sfx("paper_flip", -10.0, 1.15)
+		audio_director.play_sfx("dialogue_next", -11.0)
 	_show_next()
 
 

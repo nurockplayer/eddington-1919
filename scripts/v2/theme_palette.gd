@@ -5,6 +5,9 @@ extends RefCounted
 
 const Fonts := preload("res://scripts/fonts.gd")
 const Settings := preload("res://scripts/settings.gd")
+const NOTO_SERIF := Fonts.SERIF_FACES["zh_TW"]
+const WENKAI := preload("res://assets/fonts/LXGWWenKaiTC-Regular.ttf")
+const WENKAI_BOLD := preload("res://assets/fonts/LXGWWenKaiTC-Bold.ttf")
 
 const PAPER         := Color(0.945, 0.914, 0.847, 1.0) # Warm ivory cotton paper (#F1E9D8)
 const PAPER_SOFT    := Color(0.965, 0.941, 0.890, 0.96)
@@ -27,22 +30,48 @@ const ACCENT_WARN   := Color(0.765, 0.345, 0.180, 1.0)
 const ACCENT_ALERT  := Color(0.745, 0.185, 0.165, 1.0)
 
 
+static var _cached_display: Font
 static var _cached_serif: Font
+static var _cached_bold: Font
 static var _cached_sans: Font
+
+
+static func display_font() -> Font:
+	if _cached_display == null:
+		var fv := FontVariation.new()
+		fv.base_font = NOTO_SERIF
+		fv.variation_opentype = {"wght": 620}
+		fv.spacing_glyph = 1
+		fv.fallbacks = [WENKAI_BOLD, Fonts.TC]
+		_cached_display = fv
+	return _cached_display
 
 
 static func serif_font() -> Font:
 	if _cached_serif == null:
 		var fv := FontVariation.new()
-		fv.base_font = Fonts.SERIF_FACES.get("zh_TW", Fonts.TC)
-		fv.fallbacks = [Fonts.TC, Fonts.JP, Fonts.KR]
+		fv.base_font = WENKAI
+		fv.spacing_glyph = 0
+		fv.fallbacks = [NOTO_SERIF, Fonts.TC]
 		_cached_serif = fv
 	return _cached_serif
 
 
+static func bold_font() -> Font:
+	if _cached_bold == null:
+		var fv := FontVariation.new()
+		fv.base_font = WENKAI_BOLD
+		fv.fallbacks = [NOTO_SERIF, Fonts.TC]
+		_cached_bold = fv
+	return _cached_bold
+
+
 static func sans_font() -> Font:
 	if _cached_sans == null:
-		_cached_sans = Fonts.cjk()
+		var fv := FontVariation.new()
+		fv.base_font = WENKAI
+		fv.fallbacks = [Fonts.TC]
+		_cached_sans = fv
 	return _cached_sans
 
 
@@ -63,15 +92,24 @@ static func panel_box(bg: Color = PAPER, border: Color = INK_SOFT, border_w: int
 	return sb
 
 
-static func make_label(text_: String, px: int = 20, color: Color = INK, use_serif: bool = true, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+static func make_label(text_: String, px: int = 20, color: Color = INK, use_serif: bool = true, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, use_display: bool = false) -> Label:
 	var l := Label.new()
 	l.text = text_
 	l.horizontal_alignment = align
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_font_override("font", serif_font() if use_serif else sans_font())
+	var font := serif_font() if use_serif else sans_font()
+	if use_display:
+		font = display_font()
+	l.add_theme_font_override("font", font)
+	if px >= 18:
+		l.add_theme_constant_override("line_spacing", 6)
 	Settings.track_font(l, px)
 	return l
+
+
+static func make_display_label(text_: String, px: int = 28, color: Color = INK, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	return make_label(text_, px, color, true, align, true)
 
 
 static func make_rich(bbcode: String = "", px: int = 20, color: Color = INK, use_serif: bool = true) -> RichTextLabel:
@@ -83,8 +121,9 @@ static func make_rich(bbcode: String = "", px: int = 20, color: Color = INK, use
 	r.add_theme_color_override("default_color", color)
 	var f := serif_font() if use_serif else sans_font()
 	r.add_theme_font_override("normal_font", f)
-	r.add_theme_font_override("bold_font", f)
+	r.add_theme_font_override("bold_font", bold_font())
 	r.add_theme_font_override("italics_font", f)
+	r.add_theme_constant_override("line_separation", 7)
 	Settings.track_font(r, px)
 	return r
 

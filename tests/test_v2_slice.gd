@@ -38,6 +38,7 @@ func _run() -> void:
 		return
 
 	_test_zero_fourth_wall_breaks()
+	_test_opening_pacing()
 	await _test_full_scene_boot_and_flow()
 	_test_quit_drain_wait()
 	_test_quit_paths()
@@ -134,6 +135,7 @@ func _test_zero_fourth_wall_breaks() -> void:
 	var banned := ["時間壓縮", "遊戲的曝光模型", "重建場景", "非歷史照片", "示意重建", "推測重建", "這是虛構的"]
 	var batches: Array = [
 		StoryScript.act1_opening(),
+		StoryScript.act1_empty_desk(),
 		StoryScript.act1_kit_hint(false, false),
 		StoryScript.act1_kit_hint(true, false),
 		StoryScript.act1_kit_hint(true, true),
@@ -146,6 +148,7 @@ func _test_zero_fourth_wall_breaks() -> void:
 		StoryScript.act2_post_totality(0, 0, 0),
 		StoryScript.act2_post_totality(3, 2, 0),
 		StoryScript.act2_post_totality(2, 0, 1),
+		StoryScript.act2_post_totality(1, 0, 0),
 		StoryScript.act3_darkroom_intro(0),
 		StoryScript.act3_darkroom_intro(4),
 		StoryScript.act3_after_develop(0),
@@ -156,11 +159,55 @@ func _test_zero_fourth_wall_breaks() -> void:
 		StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "none", 0),
 	]
 	for batch in batches:
-		for entry in batch:
-			var txt := str(entry.get("t", ""))
+		_audit_dialogue(batch, banned)
+	var cards := StoryScript.interlude_cards()
+	_check(cards.size() == 3, "Interlude has exactly 3 copperplate cards")
+	for card in cards:
+		for word in banned:
+			_check(not (card.title + card.body).contains(word), "Voyage cards avoid " + word)
+	for script in ["act1_cambridge", "desk_lightbox", "act2_principe", "desk_eclipse_station", "act3_darkroom"]:
+		var source := FileAccess.get_file_as_string("res://scripts/v2/%s.gd" % script)
+		_check(not source.is_empty(), "Audit gameplay UI in " + script)
+		for word in banned:
+			_check(not source.contains(word), "%s UI avoids %s" % [script, word])
+
+
+func _audit_dialogue(entries: Array, banned: Array) -> void:
+	for entry in entries:
+		var lines: Array = [entry.t] + entry.get("choices", [])
+		for line in lines:
 			for word in banned:
-				_check(not txt.contains(word), "Dialogue must not contain fourth-wall word '%s': %s" % [word, txt])
-	_check(StoryScript.interlude_cards().size() == 3, "Interlude has exactly 3 copperplate cards")
+				_check(not line.contains(word), "Dialogue must not contain '%s': %s" % [word, line])
+		for branch in entry.get("then", []):
+			_audit_dialogue(branch, banned)
+
+
+func _test_opening_pacing() -> void:
+	var opening := StoryScript.act1_opening()
+	var choice_beats := opening.filter(func(entry): return entry.has("choices"))
+	_check(opening.size() + 2 >= 8 and opening.size() + 2 <= 11, "Opening gives 8–11 lines including both replies")
+	_check(choice_beats.map(func(entry): return entry.key) == ["opening_tea", "opening_room"], "Two warm choices before light-box work")
+	for beat in choice_beats:
+		_check(beat.choices.size() == 2 and beat.then.size() == 2, "Each opening choice has two replies")
+	_check(StoryScript.act1_empty_desk().size() == 2, "Empty desk is a two-line optional reflection")
+	var clash := StoryScript.act1_climax_clash(true)
+	var text := "\n".join(clash.map(func(entry): return entry.t))
+	_check(text.find("蘋果") < text.find("鐵球") and text.find("鐵球") < text.find("硬幣")
+		and text.find("硬幣") < text.find("0.87″"), "Familiar pictures precede the numerical predictions")
+	var question: Dictionary = clash.filter(func(entry): return entry.get("key") == "light_question")[0]
+	_check(question.then[0][0].t.contains("日全食") and question.then[1][0].t.contains("兩張一疊"),
+		"The two questions lead with different plain-language answers")
+	_audit_dialogue(opening + clash + StoryScript.act2_arrival(true) + StoryScript.act3_after_develop(2),
+		["星場複核", "經典微粒", "定天鏡", "時鐘驅動", "閃爍比對", "測微旋鈕", "誤差棒"])
+
+
+func _finish_dialogue(dialogue: Control, choices: Dictionary = {}) -> void:
+	while dialogue.active:
+		dialogue._finish_reveal()
+		if dialogue._current.has("choices"):
+			dialogue._pick_choice(choices[dialogue._current.key])
+		else:
+			dialogue._advance_or_reveal()
 
 
 func _test_full_scene_boot_and_flow() -> void:
@@ -196,13 +243,43 @@ func _test_full_scene_boot_and_flow() -> void:
 	await process_frame
 	_check(root_scene._notes.visible == false, "HistoricalNotes closes cleanly")
 
-	# Verify Act 1 Lightbox math & alignment state.
-	var desk := (load("res://scenes/v2/desk_lightbox.tscn") as PackedScene).instantiate()
-	root.add_child(desk)
-	await process_frame
+	# Drive the Cambridge opening through the actual room and light-box.
+	var cambridge := (load("res://scenes/v2/act1_cambridge.tscn") as PackedScene).instantiate()
+	root.add_child(cambridge)
+	var dialogue: Control = root_scene._dialogue
+	cambridge.start_act(dialogue, root_scene._audio)
+	var hotspots: Dictionary = cambridge._stage._hotspots
+	var empty_desk: Button = hotspots["empty_desk"]
+	_check(not empty_desk.is_visible_in_tree(), "Room opens only after the intro")
+	_finish_dialogue(dialogue, {"opening_tea": 1, "opening_room": 0})
+	_check(empty_desk.is_visible_in_tree(), "Optional empty desk appears after the intro")
+	empty_desk.pressed.emit()
+	_check(dialogue.active and dialogue._current == StoryScript.act1_empty_desk()[0], "Empty desk opens its reflection")
+	_finish_dialogue(dialogue)
+	hotspots.kit.pressed.emit()
+	_check(dialogue.active, "Kit is available before the desk")
+	_finish_dialogue(dialogue)
+	hotspots.lightbox.pressed.emit()
+	var desk: Control = cambridge._desk
+	_check(desk.visible and desk._status.text.contains("拖曳描圖紙"), "Light-box opens with a plain-language prompt")
 	_check(not OverlayMath.alignment(false, 0.0, Vector2.ZERO), "Unflipped tracing is not aligned")
 	_check(OverlayMath.alignment(true, OverlayMath.SOURCE_TILT_DEG, Vector2.ZERO), "Flipped + 3.2 deg tracing aligns all 17 stars")
-	desk.queue_free()
+	desk._flip()
+	desk._leave_button.pressed.emit()
+	_check(not desk.visible and hotspots.kit.is_visible_in_tree(), "Leaving the light-box restores the Kit hotspot")
+	hotspots.kit.pressed.emit()
+	_check(dialogue._current.t.contains("鏡子裡"), "Kit gives the flip hint before the tracing is aligned")
+	_finish_dialogue(dialogue)
+	hotspots.lightbox.pressed.emit()
+	_check(desk.visible and desk.flipped, "Reopening the light-box preserves the tracing")
+	desk._rotate(3.0)
+	_check(desk.aligned and desk._report_button.is_visible_in_tree(), "Alignment unlocks the report to Kit")
+	var bets: Array[int] = []
+	cambridge.act_finished.connect(func(bet: int): bets.append(bet))
+	desk._report_button.pressed.emit()
+	_finish_dialogue(dialogue, {"light_question": 1, "bet_1917": 2})
+	_check(bets == [2], "Climax choices preserve the recorded bet index")
+	cambridge.queue_free()
 
 	# Verify Act 2 Eclipse Station full simulation integration (seed 77).
 	var sim := Sim.new(77)
@@ -211,7 +288,16 @@ func _test_full_scene_boot_and_flow() -> void:
 	var station := (load("res://scenes/v2/desk_eclipse_station.tscn") as PackedScene).instantiate()
 	root.add_child(station)
 	await process_frame
-	station.start_station(sim, root_scene._audio, true)
+	station.start_station(sim, root_scene._audio)
+	for dimensions in [Vector2(1280, 720), Vector2(1600, 900)]:
+		station.size = dimensions
+		await process_frame
+		await process_frame
+		var console: PanelContainer = station._console
+		_check(console.get_rect().end.x <= dimensions.x and console.get_rect().end.y <= dimensions.y,
+			"Eclipse instruments fit at %s" % dimensions)
+	_check(station._clock.text == "定天鏡校準熱身" and station._drive_note.text.contains("Shift 微調"), "Warmup shows the drive controls")
+	station._begin_hush()
 	# Wait for 2.2s hush tween or advance totality directly in headless verification.
 	_check(station._phase == station.Phase.HUSH, "Station enters 2nd-contact hush")
 	station._begin_totality()
@@ -249,15 +335,25 @@ func _test_full_scene_boot_and_flow() -> void:
 	darkroom.start_act(sim, root_scene._dialogue, root_scene._audio, 1)
 	await process_frame
 	_check(darkroom._stage == darkroom.Stage.DEVELOP, "Act 3 starts in red-light developing tray")
-	# Record a micrometer reading matching plate 0's value and verify combined() & Judgment.
-	var p0: Dictionary = sim.plates[0]
-	p0.reading = sim.reading_for_value(p0.value)
-	p0.read = true
-	p0.included = true
+	_check(darkroom._develop_label.text.contains("在盤上來回移動"), "Developing tray explains how to reveal the stars")
+	_finish_dialogue(dialogue)
+	darkroom._skip_develop()
+	_finish_dialogue(dialogue)
+	_check(darkroom._stage == darkroom.Stage.MEASURE, "Developed plates reach the measurement desk")
+	darkroom._blink.button_pressed = true
+	_check(darkroom._blink.text.contains("牛津參考片"), "Blink tool names the photo it displays")
+	darkroom._blink.button_pressed = false
+	darkroom._dial.value = sim.plates[0].value
+	darkroom._record_reading()
 	var comb := sim.combined()
-	_check(comb.n == 1, "Combined measurement includes player's read plate")
-	var grade := Judgment.grade(sim, "hopeful", "measured")
-	_check(grade.has("fit"), "Judgment grades player's telegraph wire")
+	_check(comb.n == 1 and darkroom._summary.text.contains("±"), "Combined measurement includes player's read plate")
+	darkroom._lock_result()
+	darkroom._choose_wire(Judgment.TELEGRAMS[1])
+	darkroom._choose_reason("measured")
+	_check(not darkroom._send.disabled, "Telegraph can be sent after choosing a wire and a reason")
+	darkroom._send.pressed.emit()
+	_finish_dialogue(dialogue)
+	_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
 	darkroom.queue_free()
 	# Tear down this in-process fixture. Quit requests run in child processes.
 	await root_scene._audio.stop_and_drain()

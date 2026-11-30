@@ -60,7 +60,7 @@ func _play_route() -> bool:
 		return false
 	if not await _finish_dialogue("Príncipe arrival"):
 		return false
-	if not await _press(_stages, "前往觀測台・校準定天鏡"):
+	if not await _press(_stages, "前往觀測台・試調銅鏡追蹤"):
 		return false
 	if not await _press(_stages, "略過熱身，直接進入全食"):
 		return false
