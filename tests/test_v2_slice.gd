@@ -265,11 +265,15 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(not OverlayMath.alignment(false, 0.0, Vector2.ZERO), "Unflipped tracing is not aligned")
 	_check(OverlayMath.alignment(true, OverlayMath.SOURCE_TILT_DEG, Vector2.ZERO), "Flipped + 3.2 deg tracing aligns all 17 stars")
 	desk._flip()
-	desk._rotate(3.0)
-	desk.help_requested.emit()
-	_check(not desk.visible and dialogue._current.t.contains("十七顆"), "Kit gives an alignment-aware hint while at the desk")
+	desk._leave_button.pressed.emit()
+	_check(not desk.visible and hotspots.kit.is_visible_in_tree(), "Leaving the light-box restores the Kit hotspot")
+	hotspots.kit.pressed.emit()
+	_check(dialogue._current.t.contains("鏡子裡"), "Kit gives the flip hint before the tracing is aligned")
 	_finish_dialogue(dialogue)
-	_check(desk.visible and desk.aligned, "The hint returns to the desk with the tracing in place")
+	hotspots.lightbox.pressed.emit()
+	_check(desk.visible and desk.flipped, "Reopening the light-box preserves the tracing")
+	desk._rotate(3.0)
+	_check(desk.aligned and desk._report_button.is_visible_in_tree(), "Alignment unlocks the report to Kit")
 	var bets: Array[int] = []
 	cambridge.act_finished.connect(func(bet: int): bets.append(bet))
 	desk._report_button.pressed.emit()
@@ -292,7 +296,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		var console: PanelContainer = station._console
 		_check(console.get_rect().end.x <= dimensions.x and console.get_rect().end.y <= dimensions.y,
 			"Eclipse instruments fit at %s" % dimensions)
-	_check(station._clock.text == "全食前熱身：跟緊星點" and station._drive_note.text.contains("白點"), "Warmup explains where to aim")
+	_check(station._clock.text == "定天鏡校準熱身" and station._drive_note.text.contains("Shift 微調"), "Warmup shows the drive controls")
 	station._begin_hush()
 	# Wait for 2.2s hush tween or advance totality directly in headless verification.
 	_check(station._phase == station.Phase.HUSH, "Station enters 2nd-contact hush")
@@ -331,13 +335,13 @@ func _test_full_scene_boot_and_flow() -> void:
 	darkroom.start_act(sim, root_scene._dialogue, root_scene._audio, 1)
 	await process_frame
 	_check(darkroom._stage == darkroom.Stage.DEVELOP, "Act 3 starts in red-light developing tray")
-	_check(darkroom._develop_label.text.contains("左右輕晃"), "Developing tray explains how to reveal the stars")
+	_check(darkroom._develop_label.text.contains("在盤上來回移動"), "Developing tray explains how to reveal the stars")
 	_finish_dialogue(dialogue)
 	darkroom._skip_develop()
 	_finish_dialogue(dialogue)
 	_check(darkroom._stage == darkroom.Stage.MEASURE, "Developed plates reach the measurement desk")
 	darkroom._blink.button_pressed = true
-	_check(darkroom._blink.text.contains("一月夜空參考片"), "Blink tool names the photo it displays")
+	_check(darkroom._blink.text.contains("牛津參考片"), "Blink tool names the photo it displays")
 	darkroom._blink.button_pressed = false
 	darkroom._dial.value = sim.plates[0].value
 	darkroom._record_reading()
