@@ -25,9 +25,7 @@ func _ready() -> void:
 		return
 	_script_path = main_script.resource_path
 	if OS.get_environment("EDD_FAILFAST") != "0":
-		_logger = ScriptErrorLogger.new()
-		_logger.report = _on_script_error
-		OS.add_logger(_logger)
+		require_script_error_checks()
 	if OS.has_environment("EDD_TEST_DEADLINE"):
 		_deadline_seconds = OS.get_environment("EDD_TEST_DEADLINE").to_float()
 	elif not (_script_path.begins_with("res://tests/test_") and _script_path.ends_with(".gd")):
@@ -35,6 +33,13 @@ func _ready() -> void:
 	_deadline_msec = Time.get_ticks_msec() + int(_deadline_seconds * 1000.0)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(true)
+
+
+func require_script_error_checks() -> void:
+	if _logger == null:
+		_logger = ScriptErrorLogger.new()
+		_logger.report = _on_script_error
+		OS.add_logger(_logger)
 
 
 func _on_script_error(file: String, line: int, message: String) -> void:

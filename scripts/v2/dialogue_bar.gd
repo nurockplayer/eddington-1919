@@ -112,7 +112,6 @@ func _ready() -> void:
 	header.add_child(_speaker_lbl)
 
 	var log_hint := P.make_label("v2.dialogue.log_hint", 14, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
-	P.bind_caption(log_hint, P.sans_font)
 	log_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	log_hint.size_flags_horizontal = Control.SIZE_SHRINK_END
 	header.add_child(log_hint)
@@ -128,7 +127,6 @@ func _ready() -> void:
 	vbox.add_child(_choices_box)
 
 	_continue_lbl = P.make_label("v2.dialogue.continue_hint", 15, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
-	P.bind_caption(_continue_lbl, P.sans_font)
 	vbox.add_child(_continue_lbl)
 
 	_build_log_drawer()
@@ -151,11 +149,9 @@ func _build_log_drawer() -> void:
 	var top := HBoxContainer.new()
 	v.add_child(top)
 	var title := P.make_display_label("v2.dialogue.log_title", 24, P.INK)
-	P.bind_caption(title, P.display_font)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	_log_close = P.make_button("v2.dialogue.log_close", "compact", 16, Vector2(110, 36))
-	P.bind_caption(_log_close, P.sans_font)
 	_log_close.pressed.connect(func(): toggle_log(false))
 	top.add_child(_log_close)
 
@@ -285,6 +281,12 @@ func _render_line_text() -> void:
 	_body_lbl.add_theme_font_override("bold_font", P.bold_font())
 	_speaker_lbl.text = _resolve_text(_current.get("s", ""))
 	_full_text = _resolve_text(_current.get("t", ""))
+	var args: Array = _current.get("args", [])
+	if not args.is_empty():
+		_full_text = _full_text % args.map(func(value):
+			if value is Callable:
+				return value.call()
+			return _resolve_text(value) if value is String else value)
 	_body_lbl.text = _full_text
 
 

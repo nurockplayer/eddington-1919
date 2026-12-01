@@ -62,12 +62,14 @@ func _ready() -> void:
 	heading.add_theme_constant_override("separation", 0)
 	heading.mouse_filter = MOUSE_FILTER_IGNORE
 	plaque.add_child(heading)
-	heading.add_child(P.make_label(L.t("v2.cambridge.lightbox.heading"), 26, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
+	heading.add_child(P.make_label("v2.cambridge.lightbox.heading", 26, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
 	_status = P.make_label("", 17, P.BRASS_BRIGHT, true, HORIZONTAL_ALIGNMENT_CENTER)
+	P.bind_caption(_status, P.serif_font, _alignment_caption)
 	_status.autowrap_mode = TextServer.AUTOWRAP_OFF
 	heading.add_child(_status)
 
 	_log = P.make_label("", 16, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
+	P.bind_caption(_log, P.serif_font, func(): return "\n".join(_clues.map(L.t)))
 	_log.anchor_left = 0.10
 	_log.anchor_right = 0.90
 	_log.anchor_top = 0.81
@@ -83,14 +85,14 @@ func _ready() -> void:
 	actions.add_theme_constant_override("separation", 10)
 	actions.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(actions)
-	_add_action(actions, L.t("v2.cambridge.lightbox.flip"), _flip)
+	_add_action(actions, "v2.cambridge.lightbox.flip", _flip)
 	_add_action(actions, "Q −0.5°", _rotate.bind(-0.5))
 	_add_action(actions, "+0.5° E", _rotate.bind(0.5))
-	_loupe_button = _add_action(actions, L.t("v2.cambridge.lightbox.loupe"), _toggle_loupe)
+	_loupe_button = _add_action(actions, "v2.cambridge.lightbox.loupe", _toggle_loupe)
 	_loupe_button.toggle_mode = true
-	_add_action(actions, L.t("v2.menu.reset"), _reset)
-	_leave_button = _add_action(actions, L.t("v2.cambridge.lightbox.leave"), _leave)
-	_report_button = _add_action(actions, L.t("v2.cambridge.lightbox.report"), _report, "brass")
+	_add_action(actions, "v2.menu.reset", _reset)
+	_leave_button = _add_action(actions, "v2.cambridge.lightbox.leave", _leave)
+	_report_button = _add_action(actions, "v2.cambridge.lightbox.report", _report, "brass")
 
 	resized.connect(queue_redraw)
 	_update_alignment()
@@ -366,15 +368,18 @@ func _update_alignment() -> void:
 			_align_tween.kill()
 			_align_tween = null
 		_align_progress = 0.0
-	if aligned:
-		_status.text = L.t("v2.cambridge.lightbox.aligned")
-	elif flipped:
-		_status.text = L.t("v2.cambridge.lightbox.flipped_prompt")
-	else:
-		_status.text = L.t("v2.cambridge.lightbox.align_prompt")
+	P.refresh_caption(_status)
 	_report_button.visible = aligned
 	_leave_button.visible = not aligned
 	queue_redraw()
+
+
+func _alignment_caption() -> String:
+	if aligned:
+		return L.t("v2.cambridge.lightbox.aligned")
+	if flipped:
+		return L.t("v2.cambridge.lightbox.flipped_prompt")
+	return L.t("v2.cambridge.lightbox.align_prompt")
 
 
 func _set_align_progress(progress: float) -> void:
@@ -392,19 +397,19 @@ func _inspect(point: Vector2) -> void:
 	if not _loupe.visible:
 		return
 	if not flipped and point.distance_to(_paper_point(COPY_NUMBER)) < 30.0:
-		_log_clue(L.t("v2.cambridge.lightbox.mirrored_number"))
+		_log_clue("v2.cambridge.lightbox.mirrored_number")
 	var tilt := deg_to_rad(OverlayMath.SOURCE_TILT_DEG)
 	if point.distance_to(_plate_point(((NORTH_TAIL + NORTH_TIP) * 0.5).rotated(tilt))) < 42.0:
-		_log_clue(L.t("v2.cambridge.lightbox.tilted_arrow"))
+		_log_clue("v2.cambridge.lightbox.tilted_arrow")
 	if aligned and point.distance_to(_plate_point(OverlayMath.speck_point())) < 19.0:
 		speck_found = true
-		_log_clue(L.t("v2.cambridge.lightbox.faint_speck"))
+		_log_clue("v2.cambridge.lightbox.faint_speck")
 
 
 func _log_clue(clue: String) -> void:
 	if clue not in _clues:
 		_clues.append(clue)
-		_log.text = "\n".join(_clues)
+		P.refresh_caption(_log)
 
 
 func _leave() -> void:

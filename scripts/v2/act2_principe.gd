@@ -17,8 +17,8 @@ var _from_cambridge := false
 func _ready() -> void:
 	_camp.set_stage_texture("res://assets/art/stages/principe_camp.jpg")
 	_camp.set_atmosphere(0.32, Color(0.18, 0.20, 0.22, 0.14))
-	_camp.add_hotspot("coelostat", Vector2(0.45, 0.56), L.t("v2.principe.hotspot.coelostat"), "", true)
-	_camp.add_hotspot("eddington", Vector2(0.72, 0.52), L.t("v2.principe.hotspot.eddington"))
+	_camp.add_hotspot("coelostat", Vector2(0.45, 0.56), "v2.principe.hotspot.coelostat", "", true)
+	_camp.add_hotspot("eddington", Vector2(0.72, 0.52), "v2.principe.hotspot.eddington")
 	_camp.set_hotspots_interactive(false)
 	_camp.hotspot_clicked.connect(_on_hotspot)
 

@@ -57,6 +57,9 @@ var _lever_tween: Tween
 var _callout_tween: Tween
 var _totality_callout_counts := {}
 var _last_callout_id := ""
+var _callout_speaker_id := ""
+var _callout_line_id := ""
+var _callout_args := []
 var _contact_tween: Tween
 
 var _clock: Label
@@ -109,11 +112,11 @@ func _ready() -> void:
 	lines.add_child(_callout_speaker)
 	lines.add_child(_callout_line)
 
-	_ready_button = _brass_button(L.t("v2.station.warmup.ready"))
+	_ready_button = _brass_button("v2.station.warmup.ready")
 	_ready_button.hide()
 	_ready_button.pressed.connect(_begin_hush)
 	_warmup_actions.add_child(_ready_button)
-	var skip := _brass_button(L.t("v2.station.warmup.skip"))
+	var skip := _brass_button("v2.station.warmup.skip")
 	skip.pressed.connect(_begin_hush)
 	_warmup_actions.add_child(skip)
 	_warmup_actions.hide()
@@ -129,7 +132,7 @@ func _ready() -> void:
 
 
 func _build_instruments() -> void:
-	var drive := _module(L.t("v2.station.drive.title"))
+	var drive := _module("v2.station.drive.title")
 	_gauge = _instrument_face(drive)
 	_gauge.draw.connect(_draw_drive)
 	_drive_note = P.make_label(L.t("v2.station.drive.keys"), 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -138,8 +141,8 @@ func _build_instruments() -> void:
 	var trims := HBoxContainer.new()
 	trims.add_theme_constant_override("separation", 8)
 	drive.add_child(trims)
-	_slower = _brass_button(L.t("v2.station.drive.slower"))
-	_faster = _brass_button(L.t("v2.station.drive.faster"))
+	_slower = _brass_button("v2.station.drive.slower")
+	_faster = _brass_button("v2.station.drive.faster")
 	for button: Button in [_slower, _faster]:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.disabled = true
@@ -147,7 +150,7 @@ func _build_instruments() -> void:
 	_slower.button_down.connect(func(): _trim(-1.0, 0.045))
 	_faster.button_down.connect(func(): _trim(1.0, 0.045))
 
-	var shutter := _module(L.t("v2.station.shutter.title"))
+	var shutter := _module("v2.station.shutter.title")
 	_stopwatch = _instrument_face(shutter)
 	_stopwatch.draw.connect(_draw_shutter)
 	_exposure_note = P.make_label(L.t("v2.station.shutter.closed"), 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -158,7 +161,7 @@ func _build_instruments() -> void:
 	_lever.disabled = true
 	shutter.add_child(_lever)
 
-	var holders := _module(L.t("v2.station.plates.title"))
+	var holders := _module("v2.station.plates.title")
 	_rack = _instrument_face(holders)
 	_rack.draw.connect(_draw_holders)
 	_exchange_progress = ProgressBar.new()
@@ -221,10 +224,19 @@ func start_station(p_sim, p_audio: Node, skip_warmup: bool = false) -> void:
 		_begin_hush()
 	else:
 		_warmup_actions.show()
-		_callout_speaker.text = L.t(StoryZH.C)
-		_callout_line.text = L.t("v2.station.callout.warmup_rule")
+		_set_callout(StoryZH.C, "v2.station.callout.warmup_rule", [])
 		_callout.modulate.a = 1.0
 	_refresh_console()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _sim != null:
+		for control in [_clock, _holder_label, _shutter_status, _drive_note, _exposure_note,
+				_lever, _exchange, _callout_speaker, _callout_line]:
+			control.add_theme_font_override("font", P.serif_font())
+		_engraving_font = P.serif_font()
+		_refresh_console()
+		_refresh_callout()
 
 
 func _process(delta: float) -> void:
@@ -381,11 +393,11 @@ func _toggle_shutter() -> void:
 		return
 	if _holder_spent:
 		if _change_left > 0.0:
-			_show_callout(StoryZH.E, L.t("v2.station.status.changing"))
+			_show_callout(StoryZH.E, "v2.station.status.changing")
 		elif _holder == MAX_HOLDERS - 1:
-			_show_callout(StoryZH.E, L.t("v2.station.plates.empty") % _exposure)
+			_show_callout(StoryZH.E, "v2.station.plates.empty", [_exposure])
 		else:
-			_show_callout(StoryZH.E, L.t("v2.station.callout.shutter_spent"))
+			_show_callout(StoryZH.E, "v2.station.callout.shutter_spent")
 		return
 	if _sim.is_exposing():
 		_close_shutter(false)
@@ -474,19 +486,31 @@ func _say(speaker: String, line_id: String) -> void:
 			return
 		_totality_callout_counts[line_id] = shown + 1
 	_last_callout_id = line_id
-	_show_callout(speaker, L.t(line_id))
+	_show_callout(speaker, line_id)
 
 
-func _show_callout(speaker: String, line: String) -> void:
+func _show_callout(speaker: String, line_id: String, args := []) -> void:
 	if _callout_tween:
 		_callout_tween.kill()
-	_callout_speaker.text = L.t(speaker)
-	_callout_line.text = line
+	_set_callout(speaker, line_id, args)
 	_callout.modulate.a = 0.0
 	_callout_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_callout_tween.tween_property(_callout, "modulate:a", 1.0, 0.18)
 	_callout_tween.tween_interval(2.15)
 	_callout_tween.tween_property(_callout, "modulate:a", 0.0, 0.38)
+
+
+func _set_callout(speaker: String, line_id: String, args: Array) -> void:
+	_callout_speaker_id = speaker
+	_callout_line_id = line_id
+	_callout_args = args
+	_refresh_callout()
+
+
+func _refresh_callout() -> void:
+	_callout_speaker.text = L.t(_callout_speaker_id)
+	var line := L.t(_callout_line_id)
+	_callout_line.text = line if _callout_args.is_empty() else line % _callout_args
 
 
 func _refresh_console() -> void:

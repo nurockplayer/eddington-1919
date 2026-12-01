@@ -65,10 +65,10 @@ func _ready() -> void:
 	var title_box := VBoxContainer.new()
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title_box)
-	title_box.add_child(P.make_label(L.t("v2.notes.heading"), 28, P.INK, true))
-	title_box.add_child(P.make_label(L.t("v2.notes.subtitle"), 15, P.INK_MUTED, false))
+	title_box.add_child(P.make_label("v2.notes.heading", 28, P.INK, true))
+	title_box.add_child(P.make_label("v2.notes.subtitle", 15, P.INK_MUTED, false))
 
-	var close_btn := P.make_button(L.t("v2.notes.back"), "primary", 18, Vector2(120, 42))
+	var close_btn := P.make_button("v2.notes.back", "primary", 18, Vector2(120, 42))
 	close_btn.pressed.connect(close)
 	top.add_child(close_btn)
 
@@ -77,7 +77,7 @@ func _ready() -> void:
 	tab_row.add_theme_constant_override("separation", 8)
 	root_v.add_child(tab_row)
 	for i in TABS.size():
-		var btn := P.make_button(L.t(TABS[i].title), "paper", 17, Vector2(0, 40))
+		var btn := P.make_button(TABS[i].title, "paper", 17, Vector2(0, 40))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_select_tab.bind(i))
 		tab_row.add_child(btn)

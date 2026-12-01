@@ -25,7 +25,7 @@ func _ready() -> void:
 	_progress = footer.get_child(0)
 	_progress.size_flags_horizontal = SIZE_EXPAND_FILL
 	_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var next := P.make_button(L.t("v2.voyage.continue"), "brass", 20, Vector2(148, 48))
+	var next := P.make_button("v2.voyage.continue", "brass", 20, Vector2(148, 48))
 	next.pressed.connect(_advance)
 	footer.add_child(next)
 
@@ -77,10 +77,10 @@ func _show_card() -> void:
 	var copy := VBoxContainer.new()
 	copy.add_theme_constant_override("separation", 12)
 	text_panel.add_child(copy)
-	copy.add_child(P.make_label(L.t(entry.date), 18, P.BRASS_DARK, false))
+	copy.add_child(P.make_label(entry.date, 18, P.BRASS_DARK, false))
 	copy.add_child(P.make_divider())
-	copy.add_child(P.make_label(L.t(entry.title), 32))
-	copy.add_child(P.make_label(L.t(entry.body), 21, P.INK_SOFT))
+	copy.add_child(P.make_label(entry.title, 32))
+	copy.add_child(P.make_label(entry.body, 21, P.INK_SOFT))
 	var dots := PackedStringArray()
 	for page in _cards.size():
 		dots.append("●" if page == _index else "○")
