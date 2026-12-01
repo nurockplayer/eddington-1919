@@ -90,7 +90,12 @@ func _observe(state := "") -> void:
 			if L.current() == "en":
 				_check(station._lever.text == "Close shutter [Space]", "Literal English shutter input")
 			if L.current() == "ko":
-				_check(station._exposure_note.text == "9.0초 · 긴 노출, 위험 증가", "Literal Korean long exposure readout")
+				var catalog := load("res://locale/ko.po") as Translation
+				var readout := String(catalog.get_message("v2.station.exposure.readout"))
+				var risk := String(catalog.get_message("v2.station.exposure.risk"))
+				var hangul := RegEx.create_from_string("[가-힣]")
+				_check(hangul.search(readout) != null and hangul.search(risk) != null
+					and station._exposure_note.text == (readout % [9.0, risk]), "Korean long exposure readout matches the catalog")
 		"measurement":
 			var darkroom: Control = game._stage
 			var captions: Dictionary = darkroom._chart_captions(darkroom._sim.included_usable())
