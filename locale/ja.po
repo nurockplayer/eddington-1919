@@ -6090,7 +6090,7 @@ msgid "v2.station.callout.shutter_closed"
 msgstr "もう息をついていい。"
 
 msgid "v2.station.callout.shutter_spent"
-msgstr "この乾板は露光済みだ。R で替えよう。"
+msgstr "乾板は露光済み。Rで替えよう。"
 
 msgid "v2.station.callout.shutter_open"
 msgstr "シャッターが開いた。"
