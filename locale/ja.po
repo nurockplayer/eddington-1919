@@ -6685,3 +6685,15 @@ msgstr "あなたは作業帳を閉じる。1917年の雨の夜、台帳に残�
 
 msgid "v2.story.telegram.close.blank"
 msgstr "あなたは作業帳を閉じる。1917年の雨の夜、台帳に残した空白の一行はそのままだ。アシュビー先生の署名も。その横に、プリンシペでの5月29日の観測記録が加わった。窓の外が白みはじめる。"
+
+msgid "v2.dialogue.log_hint"
+msgstr "[Tab] 記録"
+
+msgid "v2.dialogue.continue_hint"
+msgstr "クリックまたは Space で進む ▸"
+
+msgid "v2.dialogue.log_title"
+msgstr "会話記録"
+
+msgid "v2.dialogue.log_close"
+msgstr "閉じる [Tab]"

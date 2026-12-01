@@ -6685,3 +6685,15 @@ msgstr "당신은 작업 공책을 덮는다. 1917년 비 오던 밤 장부에 �
 
 msgid "v2.story.telegram.close.blank"
 msgstr "당신은 작업 공책을 덮는다. 1917년 비 오던 밤 장부에 남긴 빈 줄은 그대로 있다. 애슈비 선생님의 서명도. 그 옆에 프린시페 5월 29일의 관측 기록이 더해졌다. 창밖이 희끄무레 밝아 온다."
+
+msgid "v2.dialogue.log_hint"
+msgstr "[Tab] 기록"
+
+msgid "v2.dialogue.continue_hint"
+msgstr "클릭하거나 스페이스를 눌러 계속 ▸"
+
+msgid "v2.dialogue.log_title"
+msgstr "대화 기록"
+
+msgid "v2.dialogue.log_close"
+msgstr "닫기 [Tab]"

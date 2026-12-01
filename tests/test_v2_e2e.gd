@@ -23,6 +23,10 @@ func _run() -> void:
 		L.apply(locale)
 		print("Title to London: " + locale)
 		var catalog := load("res://locale/%s.po" % locale) as Translation
+		if not _check(change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) == OK, "Boot configured main scene"):
+			quit(1)
+			return
+		await scene_changed
 		if not await _play_route(catalog):
 			failures += 1
 		elif locale == locales[0]:
@@ -35,16 +39,18 @@ func _run() -> void:
 	quit(0 if failures == 0 else 1)
 
 
-func _play_route(catalog: Translation) -> bool:
-	var main_scene := str(ProjectSettings.get_setting("application/run/main_scene"))
-	if not _check(change_scene_to_file(main_scene) == OK, "Boot configured main scene"):
-		return false
-	await scene_changed
+func _play_route(catalog: Translation, usable := false) -> bool:
 	_stages = current_scene.get_node("StageContainer")
 	_curtain = current_scene.get_node("FadeCurtain")
 	_dialogue = current_scene.get_node("DialogueBar")
 
 	if not await _arrive("Main scene → Title", "title_screen"):
+		return false
+	await _observe("title")
+	if not await _press(_stages, L.t("v2.menu.settings")):
+		return false
+	await _observe("settings")
+	if not await _press(current_scene._settings, L.t("v2.menu.close")):
 		return false
 	if not await _press(_stages, L.t("v2.title.start_journey")):
 		return false
@@ -57,6 +63,7 @@ func _play_route(catalog: Translation) -> bool:
 	_key(KEY_F)
 	for i in 6:
 		_key(KEY_E)
+	await _observe("lightbox")
 	if not await _press(_stages, L.t("v2.cambridge.lightbox.report")):
 		return false
 	if not await _finish_dialogue("Cambridge prediction"):
@@ -66,6 +73,7 @@ func _play_route(catalog: Translation) -> bool:
 		return false
 	var pages := _stages.get_node("InterludeVoyage/Pages")
 	for card in 3:
+		await _observe("voyage" if card == 0 else "")
 		if not await _press(_stages, L.t("v2.voyage.continue")):
 			return false
 		if card < 2 and not await _expect("Voyage card %d settles" % (card + 2),
@@ -78,19 +86,30 @@ func _play_route(catalog: Translation) -> bool:
 		return false
 	if not await _press(_stages, L.t("v2.principe.hotspot.coelostat")):
 		return false
+	var station: Control = current_scene._stage._station
 	if not await _press(_stages, L.t("v2.station.warmup.skip")):
 		return false
 	var shutter_key := L.t("v2.station.key.space")
 	if not await _expect("Totality enables the shutter",
 			func(): return _button(_stages, L.t("v2.station.shutter.open") % shutter_key) != null):
 		return false
-	# Third contact spoils this plate, giving a deterministic development and
-	# no-results telegram route regardless of the randomly chosen sky.
+	if usable:
+		# The third gap is the long, clear window in every generated sky.
+		var gap: Dictionary = station._sim.gaps[2]
+		station._advance_totality((gap.t - station._t_game) / Sim.TIME_SCALE)
 	_key(KEY_SPACE)
 	if not _check(_button(_stages, L.t("v2.station.shutter.close") % shutter_key) != null, "Open the eclipse shutter"):
 		return false
+	station._advance_totality(9.0 / Sim.TIME_SCALE)
+	station._refresh_console()
+	await _observe("station")
+	if usable:
+		station._advance_totality(2.0 / Sim.TIME_SCALE)
+		_key(KEY_SPACE)
+	# Leaving the shutter open through third contact spoils the no-results plate.
+	station._advance_totality(Sim.TOTALITY_S / Sim.TIME_SCALE)
 	if not await _expect("Third contact starts the observation debrief",
-			func(): return _dialogue.active, 75.0):
+			func(): return _dialogue.active):
 		return false
 	if not await _finish_dialogue("Príncipe debrief"):
 		return false
@@ -99,14 +118,31 @@ func _play_route(catalog: Translation) -> bool:
 		return false
 	if not await _finish_dialogue("Darkroom introduction"):
 		return false
+	await _observe("development")
 	if not await _press(_stages, L.t("v2.darkroom.develop.skip")):
 		return false
 	if not await _finish_dialogue("Darkroom development"):
 		return false
-	if not await _press(_stages, "CLOUD. NO RESULTS."):
-		return false
 	var darkroom := _stages.get_child(0)
-	if not await _press(_stages, Judgment.reasons_for(darkroom._sim)[3].text):
+	if usable:
+		if not _check(darkroom._stage == darkroom.Stage.MEASURE, "Usable plate reaches the measurement bench"):
+			return false
+		darkroom._dial.value = 1.74
+		if not await _press(_stages, L.t("v2.darkroom.viewer.record")):
+			return false
+		if not _check(darkroom._sim.combined().n == 1, "Recorded plate contributes to the result"):
+			return false
+		await _observe("measurement")
+		if not await _press(_stages, L.t("v2.darkroom.chart.lock")) or not await _expect(
+				"Result opens the telegram briefing", func(): return _dialogue.active):
+			return false
+		if not await _finish_dialogue("Telegram briefing"):
+			return false
+	await _observe("telegram")
+	var wire: Dictionary = Judgment.TELEGRAMS[1 if usable else 3]
+	if not await _press(_stages, wire.text):
+		return false
+	if not await _press(_stages, Judgment.reasons_for(darkroom._sim)[0 if usable else 3].text):
 		return false
 	if not await _press(_stages, darkroom._send.text):
 		return false
@@ -117,7 +153,7 @@ func _play_route(catalog: Translation) -> bool:
 	if not _check(_dialogue._body_lbl.text == message.call(annotation + "prompt"), "London annotation prompt"):
 		return false
 	_key(KEY_E)
-	var own_choice: String = message.call(annotation + "no_result")
+	var own_choice: String = _dialogue._choice_labels[0] if usable else message.call(annotation + "no_result")
 	var published_choice: String = message.call(annotation + "published")
 	if not _check(_button(_dialogue, "2.  " + published_choice) != null, "Available published-results annotation"):
 		return false
@@ -125,6 +161,7 @@ func _play_route(catalog: Translation) -> bool:
 		return false
 	if not _check(not _dialogue.active, "London annotation completes"):
 		return false
+	await _observe("london")
 	var page: Control = darkroom._page
 	var news := _visible_labels(page.get_child(0))
 	var ledger := _visible_labels(page.get_child(1))
@@ -134,20 +171,24 @@ func _play_route(catalog: Translation) -> bool:
 		"ja": "あなたの乾板からの読み取り　測定できる乾板なし",
 		"ko": "당신의 건판에서 읽은 값　측정할 수 있는 건판 없음",
 	}
-	var cable: String = "CLOUD. NO RESULTS." if catalog.locale == "en" else message.call("v2.telegram.gloss.none")
+	var no_result: String = message.call("v2.darkroom.result.no_usable")
+	var result: String = darkroom._combined_text(no_result)
+	var cable: String = wire.text if catalog.locale == "en" else message.call(wire.gloss)
 	var bet: String = message.call("v2.london.ledger.bet_value") % [message.call("v2.ledger.no_bend"), "0″"]
 	var ashby: String = message.call("v2.london.ledger.ashby_quote") % message.call("v2.story.london.ashby.cloud_wire")
 	var kit: String = message.call("v2.story.london.page_read.kit") % message.call("v2.story.principe.page.white_fire")
+	var own_reading: String = message.call("v2.london.own") % result if usable else own_without_result[catalog.locale]
 	var expected_news := [
 		message.call("v2.london.date"), message.call("v2.london.report"), message.call("v2.london.published"),
-		message.call("v2.london.record"), own_without_result[catalog.locale],
+		message.call("v2.london.record"), own_reading,
 		message.call("v2.london.arcsecond"), message.call("v2.london.cable") % cable,
 	]
 	if catalog.locale != "en":
-		expected_news.append("CLOUD. NO RESULTS.")
-	if not _check(news == expected_news, "London news column shows localized published figures and no own result"):
+		expected_news.append(wire.text)
+	if not _check(news == expected_news and (result != no_result) == usable,
+			"London news column shows localized published figures and the run's result"):
 		return false
-	if not _check(ledger == [
+	if not usable and not _check(ledger == [
 		message.call("v2.london.ledger.heading"), message.call("v2.london.ledger.bet") % bet,
 		message.call("v2.london.ledger.annotation") % own_choice, message.call("v2.london.ledger.ashby_intro"),
 		ashby, kit, message.call("v2.story.london.closing.kit_rain"), message.call("v2.story.london.closing.ned"),
@@ -156,6 +197,16 @@ func _play_route(catalog: Translation) -> bool:
 	for id in ["v2.london.notes", "v2.london.replay_same", "v2.london.replay_new", "v2.menu.return_to_title"]:
 		if not _check(_button(page, message.call(id)) != null, "London action: " + str(message.call(id))):
 			return false
+	if not await _press(page, message.call("v2.london.notes")):
+		return false
+	var notes: Control = current_scene._notes
+	if not _check(notes.visible, "Historical Notes opens from London"):
+		return false
+	await _observe("notes")
+	for i in range(1, notes._tab_buttons.size()):
+		notes._tab_buttons[i].pressed.emit()
+		await _observe()
+	_key(KEY_ESCAPE)
 	return true
 
 
@@ -274,6 +325,10 @@ func _reach_london(message: String) -> bool:
 	)
 
 
+func _observe(_state := "") -> void:
+	pass
+
+
 func _visible_labels(scope: Node) -> Array[String]:
 	var captions: Array[String] = []
 	for label: Label in scope.find_children("*", "Label", true, false):
@@ -293,6 +348,12 @@ func _finish_dialogue(beat: String, next_choice := "") -> bool:
 		return false
 	for i in 100:
 		_key(KEY_E)
+		await _observe()
+		if _dialogue._current.get("key") == "opening_tea" and _dialogue._choices_box.visible:
+			await _observe("dialogue-choice")
+			_dialogue.toggle_log(true)
+			await _observe("dialogue-log")
+			_dialogue.toggle_log(false)
 		if not next_choice.is_empty() and _dialogue._current.get("key") == next_choice:
 			return _check(true, beat + " completes")
 		if _dialogue.active:
@@ -362,6 +423,7 @@ func _button(scope: Node, caption: String) -> Button:
 
 
 func _press(scope: Node, caption: String) -> bool:
+	await _observe()
 	var button := _button(scope, caption)
 	if not _check(button != null, "Available button: " + caption):
 		return false

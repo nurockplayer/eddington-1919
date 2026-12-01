@@ -1,0 +1,143 @@
+class_name V2LocaleMatrix
+extends "res://tests/test_v2_e2e.gd"
+## Run with --main-loop so the engine boots the main scene and reads saved language.
+
+var _failures := 0
+var _ja_choice_seen := false
+var _seen := {}
+var _glyphs := {}
+var _raw_id := RegEx.create_from_string(r"\bv2\.[\w.-]+")
+var _cjk := RegEx.create_from_string(r"[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}\x{3001}-\x{303F}\x{FF01}-\x{FF60}]")
+var _bold := RegEx.create_from_string(r"(?s)\[b\](.*?)\[/b\]")
+
+
+func _run() -> void:
+	Engine.time_scale = 8.0
+	var args := OS.get_cmdline_user_args()
+	var locale := args[1]
+	var game = current_scene
+	if args[0] == "select":
+		if _check(await _press(game._stage, L.t("v2.menu.settings")), "Open title language selector"):
+			var language: OptionButton = game._language_option
+			language.get_popup().index_pressed.emit(L.LOCALES.find(locale))
+			_check(L.current() == locale, "Title language selector applies " + locale)
+	else:
+		if _check(L.current() == locale and GameSettings.language == locale, "Relaunch restores " + locale):
+			var catalog := load("res://locale/%s.po" % locale) as Translation
+			_check_catalog(catalog)
+			_check(await _play_route(catalog, args[0] == "usable"), "Title → London " + args[0])
+			if locale == "ja":
+				_check(_ja_choice_seen, "The Japanese dialogue and choice checkpoint was reached")
+	await game._audio.stop_and_drain()
+	print("v2 locale %s %s: %d checks, %d failures" % [locale, args[0], _checks, _failures])
+	quit(int(_failures != 0))
+
+
+func _check_catalog(catalog: Translation) -> void:
+	var source := load("res://locale/zh_TW.po") as Translation
+	var problems: Array[String] = []
+	for id in source.get_message_list():
+		if not id.begins_with("v2."):
+			continue
+		if id == "v2.telegram.reason.measured_readout":
+			for count in [1, 2]:
+				var form := String(catalog.get_plural_message(id, id, count))
+				if form.is_empty() or form == id or L.tn(id, count) != form:
+					problems.append("%s (%d)" % [id, count])
+		else:
+			var direct := String(catalog.get_message(id))
+			if direct.is_empty() or direct == id or L.t(id) != direct:
+				problems.append(id)
+	_check(problems.is_empty(), "Active translations match the direct %s catalog: %s" % [catalog.locale, problems])
+
+
+func _observe(state := "") -> void:
+	var game = current_scene
+	for control: Control in game.find_children("*", "Control", true, false):
+		if not control.is_visible_in_tree():
+			continue
+		if control is RichTextLabel:
+			# The v2 rich text uses the normal face for italics and a separate bold face.
+			var normal := _bold.sub(control.text, "", true)
+			if normal == control.text:
+				_text(control.get_parsed_text(), control.get_theme_font("normal_font"), control)
+			else:
+				for span in _bold.search_all(control.text):
+					_text(_dialogue._strip_bbcode(span.get_string(1)), control.get_theme_font("bold_font"), control)
+				_text(_dialogue._strip_bbcode(normal), control.get_theme_font("normal_font"), control)
+		elif control is Label or control is Button:
+			_text(control.text, control.get_theme_font("font"), control, control == game._language_option)
+			if control is OptionButton:
+				for i in control.item_count:
+					_text(control.get_item_text(i), control.get_popup().get_theme_font("font"), control,
+						control == game._language_option)
+		if not control.tooltip_text.is_empty():
+			_text(control.tooltip_text, control.get_theme_font("font", "TooltipLabel"), control)
+	match state:
+		"title":
+			if L.current() == "en":
+				_check(game._stage.heading.text == "Beyond the Clouds", "Literal English title")
+		"dialogue-choice":
+			if L.current() == "ja":
+				_ja_choice_seen = true
+				_check(_dialogue._body_lbl.get_parsed_text() == "はい、どうぞ。配給の砂糖はスプーン半分しか残っていなくて、全部そっちに入れたの。熱いうちに飲んで。"
+					and _dialogue._choice_buttons[0].text == "1.  「じゃあ、甘さが長く残るように、ゆっくり飲もう。」", "Literal Japanese dialogue and choice")
+		"lightbox":
+			var desk: Control = game._stage._desk
+			_text("14N", desk._font, desk)
+		"station":
+			var station: Control = game._stage._station
+			_text("0123456789+-", station._engraving_font, station)
+			if L.current() == "en":
+				_check(station._lever.text == "Close shutter [Space]", "Literal English shutter input")
+			if L.current() == "ko":
+				_check(station._exposure_note.text == "9.0초 · 긴 노출, 위험 증가", "Literal Korean long exposure readout")
+		"measurement":
+			var darkroom: Control = game._stage
+			var captions: Dictionary = darkroom._chart_captions(darkroom._sim.included_usable())
+			for caption in captions.references + captions.ticks + captions.rows + [captions.combined]:
+				_text(caption, V2Palette.sans_font(), darkroom._chart)
+		"notes":
+			if L.current() == "zh_TW":
+				_check(game._notes._body_rich.get_parsed_text().contains("英國皇家天文學會與皇家學會派出兩支觀測隊。"),
+					"Literal Traditional Chinese expedition Notes body")
+
+
+func _text(value: String, font: Font, control: Control, autonym := false) -> void:
+	if value.is_empty():
+		return
+	var key := [value, font.get_instance_id(), autonym]
+	if _seen.has(key):
+		return
+	_seen[key] = true
+	var location := "%s %s %s" % [L.current(), current_scene._stage.scene_file_path.get_file(), control.name]
+	var raw := _raw_id.search(value)
+	if raw:
+		_check(false, "%s displays raw ID %s" % [location, raw.get_string()])
+	if L.current() == "en" and _cjk.search(value) and not (autonym and value in L.NAMES.values()):
+		_check(false, "%s displays CJK: %s" % [location, value])
+	if not _glyphs.has(font):
+		_glyphs[font] = _bundled_chars(font)
+	var chars: Dictionary = _glyphs[font]
+	for glyph in value:
+		if glyph.unicode_at(0) > 32 and not chars.has(glyph):
+			_check(false, "%s lacks bundled glyph %s (U+%04X) in %s" % [location, glyph, glyph.unicode_at(0), value])
+			chars[glyph] = true # Report a missing glyph once for this face.
+
+
+func _bundled_chars(font: Font) -> Dictionary:
+	var chars := {}
+	if font is FontFile:
+		for glyph in font.get_supported_chars():
+			chars[glyph] = true
+	elif font is FontVariation:
+		chars.merge(_bundled_chars(font.base_font))
+	for fallback in font.fallbacks:
+		chars.merge(_bundled_chars(fallback))
+	return chars
+
+
+func _check(ok: bool, message: String) -> bool:
+	if not ok:
+		_failures += 1
+	return super._check(ok, message)

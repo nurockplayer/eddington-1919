@@ -1530,3 +1530,15 @@ msgstr "你合上工作簿。1917 年那個雨夜留在帳本上的「%s」還�
 
 msgid "v2.story.telegram.close.blank"
 msgstr "你合上工作簿。1917 年那個雨夜留在帳本上的那一行空白還在，Ashby 先生的簽名也在。旁邊多了普林西比 5 月 29 日的觀測紀錄。窗外漸漸泛白。"
+
+msgid "v2.dialogue.log_hint"
+msgstr "[Tab] 紀錄"
+
+msgid "v2.dialogue.continue_hint"
+msgstr "點擊或按 空白鍵 繼續 ▸"
+
+msgid "v2.dialogue.log_title"
+msgstr "對話手記"
+
+msgid "v2.dialogue.log_close"
+msgstr "關閉 [Tab]"

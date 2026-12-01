@@ -6694,3 +6694,15 @@ msgstr "You close the workbook. The \"%s\" left in the ledger that rainy night i
 
 msgid "v2.story.telegram.close.blank"
 msgstr "You close the workbook. The blank line left in the ledger that rainy night in 1917 is still there, and so is Mr Ashby's signature. Beside them now is the record of the observations on Príncipe on 29 May. The window is turning pale."
+
+msgid "v2.dialogue.log_hint"
+msgstr "[Tab] Log"
+
+msgid "v2.dialogue.continue_hint"
+msgstr "Click or press Space to continue ▸"
+
+msgid "v2.dialogue.log_title"
+msgstr "Dialogue Log"
+
+msgid "v2.dialogue.log_close"
+msgstr "Close [Tab]"
