@@ -54,6 +54,7 @@ var _tray_print: TextureRect
 var _develop_label: Label
 var _agitate: Button
 var _next_plate: Button
+var _shortcut: Button
 var _agitate_held := false
 var _motion_time := 0.0
 var _progress := 0.0
@@ -211,8 +212,8 @@ func _show_develop() -> void:
 	_agitate.button_down.connect(func(): _agitate_held = true)
 	_agitate.button_up.connect(func(): _agitate_held = false)
 	_next_plate = _button(buttons, "", _advance_plate, "safelight")
-	var shortcut := _button(controls, L.t("v2.darkroom.develop.skip"), _skip_develop, "safelight", 15)
-	shortcut.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_shortcut = _button(controls, L.t("v2.darkroom.develop.skip"), _skip_develop, "safelight", 15)
+	_shortcut.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_develop_index = 0
 	_load_tray()
 
@@ -259,6 +260,10 @@ func _process(delta: float) -> void:
 			_develop_label.text = L.t("v2.darkroom.develop.done") % [p.number, p.duration]
 			_agitate.disabled = true
 			_next_plate.disabled = false
+			if _develop_index + 1 == _sim.plates.size():
+				if _shortcut.has_focus():
+					_next_plate.grab_focus()
+				_shortcut.hide()
 	_update_developer()
 
 
@@ -286,6 +291,7 @@ func _skip_develop() -> void:
 
 
 func _finish_develop() -> void:
+	_shortcut.hide()
 	var usable: int = _sim.plates.filter(func(p): return p.usable).size()
 	_narrate(ScriptZH.act3_after_develop(usable, _bet), _show_measure if usable > 0 else _show_telegraph)
 
