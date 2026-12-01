@@ -125,7 +125,7 @@ func _finish_journey(expected: String) -> bool:
 		return false
 	_finish_dialogue()
 	if not (_press(_game._stage, "CLOUD. NO RESULTS.")
-			and _press(_game._stage, L.t("v2.telegram.reason.nostars"))
+			and _press(_game._stage, L.t("v2.telegram.reason.no_plate"))
 			and _press(_game._stage, L.t("v2.telegram.form.send"))):
 		return false
 	_finish_dialogue()

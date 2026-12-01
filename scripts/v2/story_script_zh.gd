@@ -311,6 +311,8 @@ static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, b
 					seq.append({"s": E, "t": "v2.story.telegram.hopeful.cambridge"})
 				else:
 					seq.append({"s": E, "t": "v2.story.telegram.hopeful.standalone"})
+				if grade_res.get("measured_count", 0) == 1:
+					seq.append({"s": E, "t": "v2.story.telegram.hopeful.one_plate"})
 				if not clean:
 					seq.append({"s": E, "t": "v2.story.telegram.hopeful.selection"})
 			else:
@@ -330,22 +332,13 @@ static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, b
 	var basis := ""
 	match reason_id:
 		"measured":
-			if grade_res.reason_ok:
-				basis = "v2.story.telegram.basis.measured"
-			else:
-				basis = "v2.story.telegram.basis.measured_unsupported"
+			basis = "v2.story.telegram.basis.measured"
 		"uncertain":
 			basis = "v2.story.telegram.basis.uncertain"
 		"corona":
 			basis = "v2.story.telegram.basis.corona"
-		"nostars":
-			if not grade_res.reason_ok:
-				basis = "v2.story.telegram.basis.nostars_unsupported"
 		"trailed":
-			if grade_res.reason_ok:
-				basis = "v2.story.telegram.basis.trailed"
-			else:
-				basis = "v2.story.telegram.basis.trailed_unsupported"
+			basis = "v2.story.telegram.basis.trailed"
 	if not basis.is_empty():
 		seq.append({"s": E, "t": basis})
 	if bet_1917 >= 0:

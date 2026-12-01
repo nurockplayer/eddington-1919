@@ -252,10 +252,11 @@ func _init() -> void:
 	]
 	_read(rs)
 	var reasons: Array = Judgment.reasons_for(rs)
-	check(reasons.map(func(r): return r.id) == Judgment.REASONS.map(func(r): return r.id), "reason ids retain their order")
-	check(reasons[0].text.contains("2.00″ ± 0.42″"), "measured reason quotes the combined value and sigma")
-	check(reasons[0].text.contains("（1 張）"), "measured reason quotes the included plate count")
-	check(reasons[1].text.contains("2.00″ ± 0.42″"), "uncertain reason quotes the combined value and sigma")
+	check(reasons.map(func(r): return r.id) == ["measured", "uncertain", "corona", "nostars", "trailed"], "reason ids retain their order")
+	var bounds := Judgment.interval_bounds(rs)
+	check(reasons[0].text.contains("%.2f″" % bounds.lo) and reasons[0].text.contains("%.2f″" % bounds.hi),
+		"measured reason quotes the recorded range")
+	check(reasons[0].text.contains("1 張"), "measured reason quotes the included plate count")
 	check(Judgment.grade(rs, "hopeful", "measured").reason_ok, "measured reason still fits 2.00±0.41")
 	check(rs.evidence_class() == "favors_e", "2.00±0.41 is favors_e, not ambiguous (%s)" % rs.evidence_class())
 	rs.plates[1].included = true
@@ -263,8 +264,8 @@ func _init() -> void:
 	rs.plates[0].included = false
 	rs.plates[1].included = false
 	var empty_reasons: Array = Judgment.reasons_for(rs)
-	for i in Judgment.REASONS.size():
-		check(empty_reasons[i].text == L.t(Judgment.REASONS[i].text), "unmeasured reason %d retains the default text" % i)
+	check(empty_reasons[0].disabled and empty_reasons[1].text == L.t("v2.telegram.reason.excluded"),
+		"excluding the reading removes the range and explains why")
 	check(not Judgment.grade(rs, "none", "nostars").reason_ok, "'no stars' is not accepted when a usable plate exists")
 	var good_unmeasured = Sim.new(4)
 	good_unmeasured.plates = [
@@ -287,35 +288,15 @@ func _init() -> void:
 		{"number": 2, "usable": true, "quality": "poor", "included": true, "trail": 0.6, "value": 0.87, "sigma": 0.2},
 	]
 	_read(trail_case_sim)
-	check(Judgment.grade(trail_case_sim, "undecided", "trailed").reason_ok, "unchecked drive and trailed low values support the instrument reason")
+	check(Judgment.grade(trail_case_sim, "undecided", "trailed").reason_ok,
+		"included streaked plates support the streak basis")
 	trail_case_sim.drive_rate_checked = true
-	trail_case_sim.drive_error = 0.0 if true else 1.0
-	trail_case_sim.drive_wound = true
-	var checked_trail: Dictionary = Judgment.grade(trail_case_sim, "undecided", "trailed")
-	check(not checked_trail.reason_ok, "checked drive rejects the instrument reason for the same plates")
-	check(checked_trail.lines.any(func(line): return line.contains("走速校過了")), "checked drive explains why the instrument reason is rejected")
-	# Checked drive but a very long exposure still trails: the line must not deny the trail.
-	check(checked_trail.lines.any(func(line): return line.contains("是曝光太久，不是走速沒校")), "checked drive with trailed plates blames the exposure length")
-	# Trailing biases low; an ambiguous result above 1.75″ is not that bias.
-	var high = Sim.new(6)
-	high.plates = [{"number": 1, "usable": true, "quality": "poor", "included": true, "trail": 0.5, "value": 1.90, "sigma": 0.6}]
-	_read(high)
-	check(high.evidence_class() == "ambiguous" and not Judgment.trailed_case(high), "a high ambiguous value is not credited to trailing")
-	var empty = Sim.new(6)
-	empty.plates = []
-	var empty_line: Dictionary = Judgment.grade(empty, "none", "trailed")
-	check(not empty_line.reason_ok and empty_line.lines.any(func(l): return l.contains("還沒有量出任何數字")), "with nothing measured the instrument reason gets no talk of numbers")
-	var high_line: Dictionary = Judgment.grade(high, "undecided", "trailed")
-	check(high_line.lines.any(func(l): return l.contains("星像確實拖長了")) and not high_line.lines.any(func(l): return l.contains("沒有拖長")),
-		"trailed plates with a high value are called trailed, not untrailed")
-	# Unchecked drive, low result, but the measured plates did not trail.
-	trail_case_sim.drive_rate_checked = false
-	trail_case_sim.drive_error = 0.0 if false else 1.0
+	check(Judgment.grade(trail_case_sim, "undecided", "trailed").reason_ok,
+		"the streak basis describes the glass even when the drive was checked")
 	for p in trail_case_sim.plates:
 		p.trail = 0.1
-	var untrailed: Dictionary = Judgment.grade(trail_case_sim, "undecided", "trailed")
-	check(not untrailed.reason_ok and untrailed.lines.any(func(line): return line.contains("星像沒有拖長")),
-		"untrailed low plates reject the instrument reason and say the plates did not trail")
+	check(Judgment.reasons_for(trail_case_sim)[4].text == L.t("v2.telegram.reason.low"),
+		"a low range on clear glass supports only the low reading")
 
 	# Use real exposures from seed 7 for clean and contaminated selections.
 	var strict_clean := "你照著量之前寫下的規則選片。結果合不合期望，都沒有人能說你是看了數字才挑的。"
@@ -365,7 +346,7 @@ func _init() -> void:
 
 	# Every telegram × reason × evidence combination produces text.
 	for t in Judgment.TELEGRAMS:
-		for r in Judgment.REASONS:
+		for r in Judgment.reasons_for(sim):
 			var res: Dictionary = Judgment.grade(sim, t.id, r.id)
 			check(res.lines.size() >= 2 and res.title != "", "grade %s/%s has lines and a title" % [t.id, r.id])
 
