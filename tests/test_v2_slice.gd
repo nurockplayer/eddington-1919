@@ -357,13 +357,19 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	var prompt := String(catalog.get_message(debrief + ("ask_kit_page" if game._from_cambridge else "ask_workbook")))
 	_check(dialogue._body_lbl.text == prompt, route + " asks the localized page question")
 	dialogue._finish_reveal()
-	var choices := ["white_fire", "watched_the_star", "leave_blank"]
-	var pick := (L.LOCALES.find(catalog.locale) + int(not game._from_cambridge)) % choices.size()
-	var chosen := String(catalog.get_message("v2.story.principe.page." + choices[pick]))
+	# Exact labels ensure every choice stays with the desk, or leaves the page blank.
+	var page_lines := {
+		"zh_TW": ["「天黑得像有人把蓋子闔上。濕袖口貼著手腕，手背發涼。」", "「我沒抬頭。我看的是星點和雲縫。」", "「先空著。等照片洗出來再寫。」"],
+		"en": ["“It went dark as if someone had shut a lid. My wet cuff clung to my wrist, and the back of my hand felt cold.”", "“I didn't look up. I was watching the star and the gaps in the cloud.”", "“Leave it blank for now. I'll write when the photographs are developed.”"],
+		"ja": ["「だれかが蓋を閉じたように暗くなった。濡れた袖口が手首に貼りつき、手の甲が冷えた。」", "「顔は上げなかった。見ていたのは、星の点と雲の切れ間。」", "「まだ空けておく。写真が現像できてから書く。」"],
+		"ko": ["“누가 뚜껑을 덮은 것처럼 어두워졌다. 젖은 소맷부리가 손목에 달라붙고 손등이 서늘했다.”", "“고개를 들지 않았다. 내가 본 건 별과 구름 틈이다.”", "“일단 비워 둔다. 사진이 현상되면 쓰겠다.”"],
+	}
+	var choices: Array = page_lines[catalog.locale]
+	var pick := 0 if game._from_cambridge else 1 + L.LOCALES.find(catalog.locale) % 2
+	var chosen: String = choices[pick]
 	for index in choices.size():
-		var label := String(catalog.get_message("v2.story.principe.page." + choices[index]))
-		_check(dialogue._choice_buttons[index].text == "%d.  %s" % [index + 1, label],
-			"%s shows localized page choice %d in order" % [route, index + 1])
+		_check(dialogue._choice_buttons[index].text == "%d.  %s" % [index + 1, choices[index]],
+			"%s shows truthful localized page choice %d in order" % [route, index + 1])
 	dialogue._choice_buttons[pick].pressed.emit()
 	dialogue.toggle_log(true)
 	var log: String = dialogue._log_rich.get_parsed_text()
@@ -1219,9 +1225,9 @@ func _test_full_scene_boot_and_flow() -> void:
 				asked.append_array(dialogue._choice_labels)
 		)
 		var debrief := _finish_dialogue(dialogue, {"kit_page": 1})
-		_check(asked == ["「天黑得像有人把蓋子闔上。雲的邊上有一圈白火。」", "「我沒抬頭。我看的是星點和雲縫。」", "「先空著。等照片洗出來再寫。」"],
+		_check(asked == ["「天黑得像有人把蓋子闔上。濕袖口貼著手腕，手背發涼。」", "「我沒抬頭。我看的是星點和雲縫。」", "「先空著。等照片洗出來再寫。」"],
 			"After totality Eddington offers three true lines for the page")
-		_check(debrief.contains("我沒看到日食") and debrief.contains("你要寫什麼") and debrief.contains("寫下來") and debrief.contains("要的就是這個"),
+		_check(debrief.contains("我沒看到日食") and debrief.contains("桌邊") and debrief.contains("你要寫什麼") and debrief.contains("你能如實說的那一點"),
 			"Eddington asks for the page and takes any answer the same way")
 		_check(debrief.contains("Kit 那一頁") == from_cambridge and debrief.contains("Kit") == from_cambridge,
 			"Only players who met Kit are asked for Kit's page")
