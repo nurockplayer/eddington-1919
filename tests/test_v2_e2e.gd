@@ -171,6 +171,12 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 		"ja": "あなたの乾板からの読み取り　測定できる乾板なし",
 		"ko": "당신의 건판에서 읽은 값　측정할 수 있는 건판 없음",
 	}
+	var principe_observers := {
+		"zh_TW": "愛丁頓和科廷漢姆",
+		"en": "Eddington and Cottingham",
+		"ja": "エディントンとコッティンガム",
+		"ko": "에딩턴과 코팅엄",
+	}
 	var no_result: String = message.call("v2.darkroom.result.no_usable")
 	var result: String = darkroom._combined_text(no_result)
 	var cable: String = wire.text if catalog.locale == "en" else message.call(wire.gloss)
@@ -187,6 +193,8 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 		expected_news.append(wire.text)
 	if not _check(news == expected_news and (result != no_result) == usable,
 			"London news column shows localized published figures and the run's result"):
+		return false
+	if not _check(news[2].contains(principe_observers[catalog.locale]), "London report names both Príncipe observers"):
 		return false
 	if not usable and not _check(ledger == [
 		message.call("v2.london.ledger.heading"), message.call("v2.london.ledger.bet") % bet,

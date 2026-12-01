@@ -6340,13 +6340,13 @@ msgid "v2.london.date"
 msgstr "런던 1919년 11월 6일"
 
 msgid "v2.london.report"
-msgstr "다이슨은 두 곳의 사진을 책상에 나란히 놓았다. 브라질의 소브랄, 서아프리카의 프린시페. 바다 하나를 사이에 둔 두 곳의 측정값은 모두 '절반'보다 '온전히'에 가까웠다."
+msgstr "1919년 보고서에는 에딩턴과 코팅엄이 프린시페에서 찍은 건판 중 쓸 수 있는 두 장이 쓰였다. 그 결과도 브라질 소브랄의 결과도 ‘절반’보다 ‘온전히’에 가까웠다. 이번 여정에서 얻은 측정 결과는 아래에 따로 적는다."
 
 msgid "v2.london.ledger.heading"
 msgstr "장부, 1917년의 그 쪽"
 
 msgid "v2.london.ledger.ashby_intro"
-msgstr "애슈비 선생님은 자신의 '절반'을 지우지 않았다. 그 옆에 한 줄을 덧붙였다."
+msgstr "애슈비 선생님의 펜이 ‘절반’ 옆에서 멈춘다. 원래 줄을 그대로 두고 그 옆에 쓴다."
 
 msgid "v2.story.london.ashby.glass"
 msgstr "내가 잘못 걸었네. 사진은 자네가 찍은 것이고, 그 돋보기로 들여다보았네."
@@ -6361,10 +6361,10 @@ msgid "v2.story.london.ashby.half"
 msgstr "자네 사진은 내 쪽으로 기울었네. 브라질 것은 그렇지 않고, 그날 브라질은 맑았지. 나는 고치겠네."
 
 msgid "v2.story.london.ashby.cloud_wire"
-msgstr "자네가 가져온 건 구름이었고, 자네가 적은 것도 구름뿐이었네. 브라질 사진은 보았네. 나는 고치겠네."
+msgstr "자네는 ‘결과 없음’이라고 전보를 보냈지. 브라질 사진은 보았네. 내 생각을 고치겠네."
 
 msgid "v2.story.london.ashby.cloud"
-msgstr "자네가 가져온 건 구름이었네. 브라질 사진은 보았네. 나는 고치겠네."
+msgstr "자네 건판에서는 읽어 낸 값이 없네. 브라질 사진은 보았네. 내 생각을 고치겠네."
 
 msgid "v2.story.london.closing.ned"
 msgstr "네드의 14번 성도는 서랍에 들어 있다. 종이 위의 물음표는 그대로다."
@@ -6382,7 +6382,7 @@ msgid "v2.story.london.annotation.bet"
 msgstr "자네 줄에는 ‘%s’라고 적혀 있네."
 
 msgid "v2.story.london.annotation.prompt"
-msgstr "펜을 원래 줄 옆으로 옮긴다."
+msgstr "펜을 원래 줄 옆으로 옮긴다. 내 건판에서 무엇을 읽었는지, 또는 원정대가 무엇을 발표했는지 적을 수 있다."
 
 msgid "v2.story.london.annotation.no_result"
 msgstr "내게 있던 건판에서는 측정값을 얻지 못했다."
@@ -6412,7 +6412,7 @@ msgid "v2.story.london.annotation.published_agrees"
 msgstr "%s 원정대가 발표한 수치는 자네가 건 쪽에 가깝네."
 
 msgid "v2.story.london.annotation.published_differs"
-msgstr "%s 원정대가 발표한 수치는 다른 쪽, ‘온전히’에 더 가깝네."
+msgstr "%s 원정대가 발표한 수치는 ‘온전히’에 더 가깝네. 이제 그 줄 옆에 뭐라고 적겠나?"
 
 msgid "v2.london.own"
 msgstr "당신의 건판에서 읽은 값　%s"

@@ -1430,10 +1430,11 @@ func _test_full_scene_boot_and_flow() -> void:
 	var london := _labels(darkroom._page)
 	_check(sim.evidence_class() == "favors_e", "Fixture: one clear plate read at its true value separates the two answers")
 	_check(london.contains("Kit 把那一頁念了兩遍：「我沒抬頭。我看的是星點和雲縫。」"), "London reads back the chosen line word for word")
-	_check(london.contains("沒有擦掉他的「彎一半」") and london.contains("旁邊補了一行") and london.contains("「我押錯了。照片是你拍的，我用那支放大鏡看過了。」"),
+	_check(london.contains("筆停在「彎一半」旁邊") and london.contains("讓原來那行字留著，在旁邊寫下") and london.contains("「我押錯了。照片是你拍的，我用那支放大鏡看過了。」"),
 		"Ashby keeps his line and adds beside it")
 	_check(london.contains("從雨開始講") and london.contains("問號還在"), "Kit asks to hear it from the rain; Ned's question mark stays")
-	_check(london.contains("都比「彎一半」更靠近「彎足」") and london.contains("遠征隊在倫敦公布的量測")
+	_check(london.contains("愛丁頓和科廷漢姆在普林西比拍下的兩張可用底片") and london.contains("你這一趟的量測另記在下方")
+		and london.contains("都比「彎一半」更靠近「彎足」") and london.contains("遠征隊在倫敦公布的量測")
 		and london.contains("普林西比隊的兩張底片　1.61″ ± 0.30″") and london.contains("你手上底片的讀數　%.2f″ ± %.2f″" % [comb.value, comb.sigma]),
 		"London says what happened in plain words, then the numbers")
 	_check(not london.contains("勝出") and not london.contains("宣告"), "Nobody announces a winner")
@@ -1463,7 +1464,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(unsure.ledger.contains("你那一行　彎足（1.75″）") and unsure.ledger.contains("你補的一行　我在普林西比的讀數，還不足以定下彎了多少。"),
 		"An ambiguous reading stays inconclusive even when the bet agrees with the expedition")
 	var half := await _to_london(root_scene, sim, Sim.HALF, "undecided", "uncertain", 1, 0)
-	_check(sim.evidence_class() == "favors_half" and half.reply.contains("遠征隊公布的數字朝另一邊去了")
+	_check(sim.evidence_class() == "favors_half" and half.reply.contains("你現在想在自己押的那一行旁邊寫什麼？")
 		and half.ledger.contains("你那一行　彎一半（0.87″）") and half.ledger.contains("你補的一行　我在普林西比量到的，偏向「彎一半」。"),
 		"A half reading matching the bet can be recorded alongside the expedition's full result")
 	var direct := await _to_london(root_scene, sim, Sim.EINSTEIN, "hopeful", "measured", -1, 2)
@@ -1472,8 +1473,10 @@ func _test_full_scene_boot_and_flow() -> void:
 		and not direct.ledger.contains("你補的一行"),
 		"A direct start gets the same close without people or things from Cambridge")
 	var clouded := await _to_london(root_scene, Sim.new(77), 0.0, "none", "nostars", 0, 1)
-	_check(clouded.ledger.contains("「你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。」") and clouded.ledger.contains("我沒抬頭"),
-		"No plates: Ashby names whose photographs changed his line and what the trip wrote")
+	_check(clouded.ledger.contains("「你把『無結果』發了回來。巴西的照片我看了。我改。」") and clouded.ledger.contains("我沒抬頭"),
+		"No plates: Ashby names the wire the player sent and the photographs that changed his line")
+	_check(clouded.reply.contains("你那行寫的是「不彎」。遠征隊公布的數字較靠近「彎足」。你現在想在自己押的那一行旁邊寫什麼？"),
+		"Ashby addresses the zero wager and invites another line beside it")
 	_check(clouded.ledger.contains("你那一行　不彎（0″）") and clouded.ledger.contains("你補的一行　我手上的底片沒有量出結果。")
 		and clouded.ledger.contains("你手上底片的讀數　無可量測底片") and not clouded.reply.contains("星點與雲"),
 		"Without plates, the player can record no result beside the original bet")
@@ -1500,7 +1503,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	for locale: String in L.LOCALES:
 		L.apply(locale)
 		var catalog := load("res://locale/%s.po" % locale) as Translation
-		var measured := await _to_london(root_scene, sim, 1.72, "hopeful", "measured", 2, 1)
+		var measured := await _to_london(root_scene, sim, 1.72, "hopeful", "measured", 0, 1)
 		var total: Dictionary = sim.combined()
 		var value := "%.2f″ ± %.2f″" % [total.value, total.sigma]
 		var own: String = own_labels[locale] % value
@@ -1510,6 +1513,14 @@ func _test_full_scene_boot_and_flow() -> void:
 			"%s London identifies the published plates and the player's reading" % locale)
 		_check(measured.reply.contains(catalog.get_message("v2.story.london.annotation.prompt"))
 			and measured.ledger.contains(annotation), "%s London keeps the usable-plate annotation" % locale)
+		var entry := String(catalog.get_message("v2.story.london.annotation.bet")) % catalog.get_message("v2.ledger.no_bend")
+		var response := String(catalog.get_message("v2.story.london.annotation.published_differs")) % entry
+		_check(measured.reply.contains(response), "%s Ashby addresses the zero wager on the measured route" % locale)
+		var workbook := await _to_london(root_scene, sim, 1.72, "hopeful", "measured", -1, 2)
+		var readback := String(catalog.get_message("v2.story.london.page_read.workbook")) % catalog.get_message(StoryScript.KIT_PAGE_LINES[2])
+		_check(workbook.ledger.contains(records[locale]) and workbook.ledger.contains(own)
+			and workbook.ledger.contains(catalog.get_message("v2.london.report")) and workbook.ledger.contains(readback),
+			"%s direct start separates the readings and keeps the workbook close" % locale)
 	L.apply("zh_TW")
 	# Tear down this in-process fixture. Quit requests run in child processes.
 	await root_scene._audio.stop_and_drain()

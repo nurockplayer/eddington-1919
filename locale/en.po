@@ -6348,13 +6348,13 @@ msgid "v2.london.date"
 msgstr "London, 6 November 1919"
 
 msgid "v2.london.report"
-msgstr "Dyson laid the photographs from both places side by side on the table: Sobral in Brazil, Príncipe off West Africa. A whole ocean apart, and what each measured lies nearer Full than Half."
+msgstr "The 1919 report used two usable plates from Eddington and Cottingham’s work on Príncipe. Their result and Sobral’s in Brazil both came closer to Full than Half. Your trip’s reading goes below."
 
 msgid "v2.london.ledger.heading"
 msgstr "The ledger, the page from 1917"
 
 msgid "v2.london.ledger.ashby_intro"
-msgstr "Mr Ashby has not erased his “Half”. Beside it he has added a line:"
+msgstr "Mr Ashby’s pen pauses beside his “Half”. He leaves the old line in place and writes beside it —"
 
 msgid "v2.story.london.ashby.glass"
 msgstr "I backed the wrong one. The plates are yours, and I looked at them through that glass."
@@ -6369,10 +6369,10 @@ msgid "v2.story.london.ashby.half"
 msgstr "Your plates lean my way. Brazil's do not, and Brazil had a clear sky that day. I'm changing mine."
 
 msgid "v2.story.london.ashby.cloud_wire"
-msgstr "You brought back cloud, and cloud is all you wrote. I have seen Brazil's plates. I'm changing mine."
+msgstr "You wired “No results”. I have seen Brazil’s plates. I’m changing my mind."
 
 msgid "v2.story.london.ashby.cloud"
-msgstr "You brought back cloud. I have seen Brazil's plates. I'm changing mine."
+msgstr "There’s no reading from your plates. I have seen Brazil’s. I’m changing my mind."
 
 msgid "v2.story.london.closing.ned"
 msgstr "Ned's chart 14 is in its drawer. The question mark is still on the paper."
@@ -6390,7 +6390,7 @@ msgid "v2.story.london.annotation.bet"
 msgstr "You wrote “%s” on your line."
 
 msgid "v2.story.london.annotation.prompt"
-msgstr "I move my pen beside the original line."
+msgstr "I move my pen beside the old line. I can write what I could read from my plates, or what the expedition published."
 
 msgid "v2.story.london.annotation.no_result"
 msgstr "The plates I had yielded no reading."
@@ -6420,7 +6420,7 @@ msgid "v2.story.london.annotation.published_agrees"
 msgstr "%s The figures the expedition published lean the way you bet."
 
 msgid "v2.story.london.annotation.published_differs"
-msgstr "%s The expedition's published figures lean the other way, closer to full."
+msgstr "%s The expedition’s figures came closer to full. What would you put beside your wager now?"
 
 msgid "v2.london.own"
 msgstr "Reading from your plates: %s"
