@@ -37,6 +37,8 @@ jobs:
         run: ./tools/all_suites.sh
       - name: Verify checkpoint and display settings across relaunches
         run: bash tools/test_v2_relaunch.sh
+      - name: Verify language settings across relaunches
+        run: bash tools/test_v2_language.sh
 
   provenance:
     runs-on: ubuntu-24.04

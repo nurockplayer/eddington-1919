@@ -19,7 +19,7 @@ for locale in en ja zh_TW ko; do
   esac
   mkdir "$scratch/$locale"
   export EDD_SETTINGS_PATH="$scratch/$locale/settings.cfg"
-  run_godot --script tests/test_v2_language.gd -- "$locale"
+  run_godot --script tests/language_driver.gd -- "$locale"
   if ! run_godot -- --package-smoke >"$scratch/relaunch.log" 2>&1 ||
      ! grep -Fxq "locale=$locale" "$scratch/relaunch.log" ||
      ! grep -Fxq "PACKAGE_SMOKE title_caption=$caption" "$scratch/relaunch.log" ||
