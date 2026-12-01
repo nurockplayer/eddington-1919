@@ -165,14 +165,20 @@ Serif TC variable face match the linked Google Fonts blobs.
 | `assets/fonts/NotoSansJP-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073` |
 | `assets/fonts/NotoSansKR-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68` |
 | `assets/fonts/NotoSansTC-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/TC/NotoSansTC-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537` |
-| `assets/fonts/NotoSerifJP-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Japanese/NotoSerifCJKjp-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `c980290e348e9ffe0abf4dc2b4f597cf270d8399f11dd631cb16abfd33b57eed` |
-| `assets/fonts/NotoSerifKR-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Korean/NotoSerifCJKkr-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `1aa74979a89f1136760545e84215e7960b9c3fba050e66836d74395663d8d051` |
-| `assets/fonts/NotoSerifTC-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/TraditionalChinese/NotoSerifCJKtc-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `353e2e48a863ad2dbc935646ed685f4c62097c35ac395217dddfd7a831a1936f` |
+| `assets/fonts/NotoSerifJP-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Japanese/NotoSerifCJKjp-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `3067f56effaa4bb4a56f51f5758e58bbb7b188d1e83a229eae2f2e7e07ac7d9f` |
+| `assets/fonts/NotoSerifKR-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Korean/NotoSerifCJKkr-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `1043b7d8e0f8505d9e541d865bfd7ef6511a39fbb0eb10e44efa771059443640` |
+| `assets/fonts/NotoSerifTC-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/TraditionalChinese/NotoSerifCJKtc-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `02fa1a47573f89fcbeb6b3e032c829708f6d44858b2a6279b3424ee1f40a63b4` |
 | `assets/fonts/NotoSerifTC-Variable.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf) | Adobe and Google | SIL OFL 1.1 | `0077e18f57c6908f4a000969880940bdb0dad057c0e8d98b49dc364c3d1b09c6` |
 
 The release includes the [Noto CJK licence](../assets/fonts/OFL.txt),
 [LXGW WenKai TC licence](../assets/fonts/LXGWWenKaiTC-OFL.txt), and
 [Noto Serif TC Variable licence](../assets/fonts/NotoSerifTC-Variable-OFL.txt).
+
+To regenerate the Game subsets after editing a catalogue, save the three linked
+Serif 2.003 OTFs in one directory under their upstream names. From the repo root
+run `uv run --no-project --with fonttools==4.61.1 python tools/subset_locale_serifs.py /path/to/otfs`.
+The script adds translated PO characters, including plural forms, to the
+existing repertoire. Update the three subset hashes above after regeneration.
 
 ## Audio
 

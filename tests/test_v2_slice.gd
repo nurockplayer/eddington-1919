@@ -50,6 +50,7 @@ func _run() -> void:
 	_test_opening_pacing()
 	_test_story_language()
 	_test_title_captions()
+	_test_korean_wrap()
 	await _test_notes_locales()
 	await _test_cambridge_locales()
 	await _test_full_scene_boot_and_flow()
@@ -314,16 +315,61 @@ func _test_cambridge_lightbox(desk: Control, catalog: Translation) -> void:
 func _test_voyage_locale(voyage: Control, catalog: Translation) -> void:
 	var next: Button = voyage.get_node("Footer").get_child(1)
 	_check(next.text == catalog.get_message("v2.voyage.continue"), "%s localizes the voyage advance button" % catalog.locale)
+	var smallest := Vector2(GameSettings.RESOLUTIONS[0])
+	var parent_size: Vector2 = voyage.get_parent().size
+	voyage.offset_right = smallest.x - parent_size.x
+	voyage.offset_bottom = smallest.y - parent_size.y
+	var original_scale := GameSettings.text_scale
 	for card: String in ["tribunal", "workbook", "blank_page"]:
 		var fields: Array[String] = []
 		for field: String in ["date", "title", "body"]:
 			fields.append(String(catalog.get_message("v2.voyage.%s.%s" % [card, field])))
 		_check(_labels(voyage._card) == "\n".join(fields) + "\n",
 			"%s renders the %s card in date, title, body order" % [catalog.locale, card])
+		for text_scale: float in GameSettings.TEXT_SCALES:
+			GameSettings.text_scale = text_scale
+			GameSettings.refresh_fonts(self)
+			await process_frame
+			await process_frame
+			var button_rect := next.get_global_rect()
+			var bounds := voyage.get_global_rect()
+			var fits := bounds.size == smallest and bounds.encloses(button_rect)
+			for caption: Label in voyage._card.find_children("*", "Label", true, false):
+				var rect := caption.get_global_rect()
+				fits = fits and bounds.encloses(rect) and rect.end.y <= button_rect.position.y \
+					and caption.get_line_count() == caption.get_visible_line_count()
+			_check(fits, "%s %s voyage fits above Continue at %s and %.2f×" %
+				[catalog.locale, card, smallest, text_scale])
+		GameSettings.text_scale = original_scale
+		GameSettings.refresh_fonts(self)
 		next.pressed.emit()
 		if card != "blank_page":
 			while voyage._turning:
 				await process_frame
+
+
+func _test_korean_wrap() -> void:
+	var original_locale := L.current()
+	L.apply("ko")
+	var text := "이것은 한국어로"
+	var label := V2Palette.make_label(text)
+	var rich := V2Palette.make_rich(text)
+	var font := label.get_theme_font("font")
+	var px := label.get_theme_font_size("font_size")
+	var width := ceilf(font.get_string_size("이것은 한", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 1
+	for control: Control in [label, rich]:
+		root.add_child(control)
+		control.size = Vector2(width, 140)
+	_check(label.get_line_count() == 2
+		and label.get_character_bounds(4).position.y > label.get_character_bounds(0).position.y
+		and label.get_character_bounds(4).position.y == label.get_character_bounds(7).position.y,
+		"Korean Label wraps the whole second word to the next line")
+	_check(rich.get_line_count() == 2 and rich.get_character_line(4) == 1
+		and rich.get_character_line(7) == 1,
+		"Korean RichTextLabel wraps the whole second word to the next line")
+	label.free()
+	rich.free()
+	L.apply(original_locale)
 
 
 func _test_principe_locale(game: Control, catalog: Translation) -> void:
@@ -344,12 +390,21 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	hotspots.eddington.pressed.emit()
 	_check(dialogue._body_lbl.text == catalog.get_message(arrival + "shutter_advice"), route + " localizes the shutter advice")
 	_finish_dialogue(dialogue)
+	var sim: Sim = game._sim
+	# Cover both skies across the two existing routes. Generated skies always have gaps.
+	if not game._from_cambridge:
+		sim.gaps.clear()
+		sim._make_clouds()
 	hotspots.coelostat.pressed.emit()
 	var station: Control = camp._station
 	station._begin_hush()
 	station._begin_totality()
-	station._t_game = Sim.TOTALITY_S - 0.1
-	station._advance_totality(0.1)
+	var saw_gap := false
+	while station._phase == station.Phase.TOTALITY:
+		station._advance_totality(0.2)
+		saw_gap = saw_gap or sim.cloud_over_sun(station._t_game) < 0.4
+	_check(saw_gap == game._from_cambridge and sim.plates.is_empty(),
+		route + " finishes with the intended sky and zero exposures")
 	while not dialogue.active:
 		await process_frame
 
@@ -358,7 +413,14 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	_check(dialogue._body_lbl.text == sunlight, route + " shows the localized return of sunlight")
 	dialogue._finish_reveal()
 	dialogue._advance_or_reveal()
-	_check(dialogue._body_lbl.text == catalog.get_message(debrief + "no_plates"), route + " reports the outcome in the bar")
+	var zero_exposures := {
+		"zh_TW": "一張都沒拍到。手上沒有底片，今天就沒得量。",
+		"en": "We never got a plate. With nothing in hand, there's nothing to measure today.",
+		"ja": "一枚も撮れなかった。乾板がなければ、今日は何も測れない。",
+		"ko": "한 장도 못 찍었네. 손에 건판이 없으니 오늘은 잴 것도 없어.",
+	}
+	_check(dialogue._body_lbl.text == zero_exposures[catalog.locale],
+		route + " reports zero exposures without making a claim about cloud gaps")
 	dialogue._finish_reveal()
 	dialogue._advance_or_reveal()
 	var prompt := String(catalog.get_message(debrief + ("ask_kit_page" if game._from_cambridge else "ask_workbook")))

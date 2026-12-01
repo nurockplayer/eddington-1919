@@ -5985,7 +5985,7 @@ msgid "v2.station.warmup.ready"
 msgstr "◆ 곧 개기일식 — 준비 완료 [Enter/클릭]"
 
 msgid "v2.station.warmup.skip"
-msgstr "연습을 건너뛰고 개기일식 시작"
+msgstr "조정을 멈추고 개기일식을 기다린다"
 
 msgid "v2.station.drive.title"
 msgstr "실로스탯"
@@ -6027,7 +6027,7 @@ msgid "v2.station.exposure.longer"
 msgstr "노출 연장 중"
 
 msgid "v2.station.exposure.risk"
-msgstr "긴 노출, 위험 증가"
+msgstr "구름이 돌아오면 건판에 안개가 낄 수 있어"
 
 msgid "v2.station.plates.title"
 msgstr "건판"
@@ -6084,7 +6084,7 @@ msgid "v2.station.callout.drift"
 msgstr "별이 또 벗어났네."
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "셔터가 닫혔네."
+msgstr "이제 숨 좀 돌리게."
 
 msgid "v2.station.callout.shutter_open"
 msgstr "셔터가 열렸네."

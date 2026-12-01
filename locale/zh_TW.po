@@ -830,7 +830,7 @@ msgid "v2.station.warmup.ready"
 msgstr "◆ 全食即將開始 — 就位 [Enter/點擊]"
 
 msgid "v2.station.warmup.skip"
-msgstr "略過熱身，直接進入全食"
+msgstr "不再校準，等全食"
 
 msgid "v2.station.drive.title"
 msgstr "定天鏡"
@@ -872,7 +872,7 @@ msgid "v2.station.exposure.longer"
 msgstr "曝光拉長"
 
 msgid "v2.station.exposure.risk"
-msgstr "長曝光風險高"
+msgstr "雲再遮過來，底片可能起霧"
 
 msgid "v2.station.plates.title"
 msgstr "底片"
@@ -929,7 +929,7 @@ msgid "v2.station.callout.drift"
 msgstr "星點又偏了。"
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "快門闔上了。"
+msgstr "可以喘口氣了。"
 
 msgid "v2.station.callout.shutter_open"
 msgstr "快門開了。"

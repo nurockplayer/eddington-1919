@@ -5,7 +5,7 @@ extends RefCounted
 
 const Fonts := preload("res://scripts/fonts.gd")
 const Settings := preload("res://scripts/settings.gd")
-const NOTO_SERIF := Fonts.SERIF_FACES["zh_TW"]
+const NOTO_SERIF := preload("res://assets/fonts/NotoSerifTC-Variable.ttf")
 const WENKAI := preload("res://assets/fonts/LXGWWenKaiTC-Regular.ttf")
 const WENKAI_BOLD := preload("res://assets/fonts/LXGWWenKaiTC-Bold.ttf")
 
@@ -44,7 +44,7 @@ static func display_font() -> Font:
 		fv.variation_opentype = {"wght": 620}
 		fv.spacing_glyph = 1
 		fv.fallbacks = [WENKAI_BOLD, Fonts.TC, Fonts.JP, Fonts.KR]
-		if locale in ["ja", "ko"]:
+		if Fonts.SERIF_FACES.has(locale):
 			fv.variation_embolden = 0.5
 			fv.fallbacks = [Fonts.cjk()]
 		_cached_display[locale] = fv
@@ -58,7 +58,7 @@ static func serif_font() -> Font:
 		fv.base_font = WENKAI
 		fv.spacing_glyph = 0
 		fv.fallbacks = [NOTO_SERIF, Fonts.TC, Fonts.JP, Fonts.KR]
-		if locale in ["ja", "ko"]:
+		if Fonts.SERIF_FACES.has(locale):
 			fv.base_font = Fonts.SERIF_FACES[locale]
 			fv.fallbacks = [Fonts.cjk()]
 		_cached_serif[locale] = fv
@@ -71,7 +71,7 @@ static func bold_font() -> Font:
 		var fv := FontVariation.new()
 		fv.base_font = WENKAI_BOLD
 		fv.fallbacks = [NOTO_SERIF, Fonts.TC]
-		if locale in ["ja", "ko"]:
+		if Fonts.SERIF_FACES.has(locale):
 			fv.base_font = Fonts.SERIF_FACES[locale]
 			fv.variation_embolden = 0.5
 			fv.fallbacks = [Fonts.cjk()]
@@ -110,7 +110,7 @@ static func make_label(text_: String, px: int = 20, color: Color = INK, use_seri
 	var l := Label.new()
 	l.text = text_
 	l.horizontal_alignment = align
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_set_wrap(l)
 	l.add_theme_color_override("font_color", color)
 	var font := serif_font() if use_serif else sans_font()
 	if use_display:
@@ -134,6 +134,8 @@ static func bind_caption(control: Control, font: Callable) -> void:
 
 static func refresh_captions(panel: Control) -> void:
 	for control: Control in panel.find_children("*", "Control", true, false):
+		if (control is Label or control is RichTextLabel) and control.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			_set_wrap(control)
 		if control.has_meta("caption_id"):
 			_refresh_caption(control)
 
@@ -144,8 +146,16 @@ static func _refresh_caption(control: Control) -> void:
 	control.add_theme_font_override("font", font.call())
 
 
+static func _set_wrap(control: Control) -> void:
+	var korean := L.current() == "ko"
+	# ICU's Korean phrase line breaks keep Hangul syllables in the same word together.
+	control.language = "ko@lw=phrase" if korean else ""
+	control.autowrap_mode = TextServer.AUTOWRAP_WORD if korean else TextServer.AUTOWRAP_WORD_SMART
+
+
 static func make_rich(bbcode: String = "", px: int = 20, color: Color = INK, use_serif: bool = true) -> RichTextLabel:
 	var r := RichTextLabel.new()
+	_set_wrap(r)
 	r.bbcode_enabled = true
 	r.fit_content = true
 	r.scroll_active = false
