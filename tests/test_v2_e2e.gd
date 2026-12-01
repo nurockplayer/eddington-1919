@@ -194,7 +194,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 	if not _check(news == expected_news and (result != no_result) == usable,
 			"London news column shows localized published figures and the run's result"):
 		return false
-	if not _check(news[2].contains(principe_observers[catalog.locale]), "London report names both Príncipe observers"):
+	if not _check(news[1].contains(principe_observers[catalog.locale]), "London report names both Príncipe observers"):
 		return false
 	if not usable and not _check(ledger == [
 		message.call("v2.london.ledger.heading"), message.call("v2.london.ledger.bet") % bet,
