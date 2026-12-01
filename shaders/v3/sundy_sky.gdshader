@@ -106,7 +106,10 @@ void fragment() {
 
 	vec2 along = normalize(wind);
 	vec2 across = vec2(-along.y, along.x);
-	vec2 c_uv = sun_uv - wind * cloud_time + (along * delta_px.x + across * delta_px.y) * 0.00025;
+	// At contact and totality the long corona rays share the solar cloud bank.
+	// Sample a wider projection of that field while keeping the Sun on its forecast track.
+	float cloud_scale = mix(0.00025, 0.018 / viewport_size.y, smoothstep(0.0, 0.1, max(night, diamond)));
+	vec2 c_uv = sun_uv - wind * cloud_time + (along * delta_px.x + across * delta_px.y) * cloud_scale;
 	float density = sample_cloud_with_seam(c_uv, cloud_time);
 	float transmittance = 1.0 - density;
 
