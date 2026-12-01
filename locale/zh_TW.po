@@ -523,6 +523,12 @@ msgstr "減少動態"
 msgid "v2.settings.resolution"
 msgstr "解析度"
 
+msgid "v2.settings.language"
+msgstr "語言"
+
+msgid "v2.settings.language_save_error"
+msgstr "無法儲存語言設定。"
+
 msgid "v2.settings.slower_totality"
 msgstr "慢速全食"
 

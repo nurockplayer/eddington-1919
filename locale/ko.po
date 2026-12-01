@@ -5678,6 +5678,12 @@ msgstr "움직임 줄이기"
 msgid "v2.settings.resolution"
 msgstr "해상도"
 
+msgid "v2.settings.language"
+msgstr "언어"
+
+msgid "v2.settings.language_save_error"
+msgstr "언어 설정을 저장하지 못했습니다."
+
 msgid "v2.settings.slower_totality"
 msgstr "개기일식 시간을 늘리기"
 

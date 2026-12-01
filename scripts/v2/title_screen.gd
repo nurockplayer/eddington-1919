@@ -13,6 +13,8 @@ signal notes_pressed
 signal settings_pressed
 signal quit_pressed
 
+var heading: Label
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var ckpt := Checkpoint.peek()
@@ -62,21 +64,24 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 14)
 	add_child(col)
 
-	var epigraph := P.make_label(L.t("v2.title.epigraph"), 15, P.BRASS_BRIGHT, false)
+	var epigraph := P.make_label("v2.title.epigraph", 15, P.BRASS_BRIGHT, false)
+	P.bind_caption(epigraph, P.sans_font)
 	col.add_child(epigraph)
 
-	var title := P.make_display_label(L.t("v2.title.heading"), 68, P.PAPER_SOFT)
-	title.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.015, 0.65))
-	title.add_theme_constant_override("shadow_offset_x", 0)
-	title.add_theme_constant_override("shadow_offset_y", 3)
-	col.add_child(title)
+	heading = P.make_display_label("v2.title.heading", 68, P.PAPER_SOFT)
+	P.bind_caption(heading, P.display_font)
+	heading.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.015, 0.65))
+	heading.add_theme_constant_override("shadow_offset_x", 0)
+	heading.add_theme_constant_override("shadow_offset_y", 3)
+	col.add_child(heading)
 
 	var subtitle := P.make_display_label("EDDINGTON 1919", 24, P.BRASS_BRIGHT)
 	col.add_child(subtitle)
 
 	col.add_child(P.make_divider(Color(P.BRASS.r, P.BRASS.g, P.BRASS.b, 0.55)))
 
-	var tagline := P.make_label(L.t("v2.title.tagline"), 21, Color(0.94, 0.90, 0.82, 0.92), true)
+	var tagline := P.make_label("v2.title.tagline", 21, Color(0.94, 0.90, 0.82, 0.92), true)
+	P.bind_caption(tagline, P.serif_font)
 	col.add_child(tagline)
 
 	var spacer := Control.new()
@@ -89,21 +94,21 @@ func _ready() -> void:
 
 	var continue_btn: Button
 	if ckpt in ["principe", "darkroom"]:
-		var caption := L.t("v2.title.continue_principe") if ckpt == "principe" else L.t("v2.title.continue_darkroom")
+		var caption := "v2.title.continue_principe" if ckpt == "principe" else "v2.title.continue_darkroom"
 		continue_btn = P.make_button(caption, "brass", 21, Vector2(310, 50))
 		continue_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		continue_btn.pressed.connect(continue_pressed.emit)
 		btn_box.add_child(continue_btn)
 
 	var has_continue := continue_btn != null
-	var start_btn := P.make_button(L.t("v2.title.start_journey"),
+	var start_btn := P.make_button("v2.title.start_journey",
 		"dark" if has_continue else "brass", 19 if has_continue else 21,
 		Vector2(310, 46 if has_continue else 52))
 	start_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	start_btn.pressed.connect(func(): start_full_pressed.emit())
 	btn_box.add_child(start_btn)
 
-	var principe_btn := P.make_button(L.t("v2.title.start_eclipse"), "dark", 19, Vector2(310, 46))
+	var principe_btn := P.make_button("v2.title.start_eclipse", "dark", 19, Vector2(310, 46))
 	principe_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	principe_btn.pressed.connect(func(): start_principe_pressed.emit())
 	btn_box.add_child(principe_btn)
@@ -112,20 +117,23 @@ func _ready() -> void:
 	sub_row.add_theme_constant_override("separation", 8)
 	btn_box.add_child(sub_row)
 
-	var notes_btn := P.make_button(L.t("v2.title.notes"), "dark", 16, Vector2(0, 40))
+	var notes_btn := P.make_button("v2.title.notes", "dark", 16, Vector2(0, 40))
 	notes_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notes_btn.pressed.connect(func(): notes_pressed.emit())
 	sub_row.add_child(notes_btn)
 
-	var set_btn := P.make_button(L.t("v2.menu.settings"), "dark", 16, Vector2(0, 40))
+	var set_btn := P.make_button("v2.menu.settings", "dark", 16, Vector2(0, 40))
 	set_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	set_btn.pressed.connect(func(): settings_pressed.emit())
 	sub_row.add_child(set_btn)
 
-	var quit_btn := P.make_button(L.t("v2.title.quit"), "dark", 16, Vector2(0, 40))
+	var quit_btn := P.make_button("v2.title.quit", "dark", 16, Vector2(0, 40))
 	quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quit_btn.pressed.connect(func(): quit_pressed.emit())
 	sub_row.add_child(quit_btn)
+
+	for button: Button in btn_box.find_children("*", "Button", true, false):
+		P.bind_caption(button, P.serif_font)
 
 	var ver := P.make_label("v2.0", 13, Color(0.82, 0.78, 0.70, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT)
 	ver.anchor_left = 0.85

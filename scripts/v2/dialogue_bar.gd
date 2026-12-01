@@ -214,21 +214,16 @@ func _show_next() -> void:
 		return
 
 	_current = _queue.pop_front()
-	var speaker_id: String = _current.get("s", "")
-	var speaker := _resolve_text(speaker_id)
-	var portrait_key: String = _current.get("portrait", speaker_id)
-
-	_speaker_lbl.text = speaker
+	_render_line_text()
 	_speaker_lbl.visible = true
 
+	var portrait_key: String = _current.get("portrait", _current.get("s", ""))
 	if PORTRAITS.has(portrait_key):
 		_portrait_rect.texture = P.load_tex(PORTRAITS[portrait_key])
 		_portrait_frame.visible = _portrait_rect.texture != null
 	else:
 		_portrait_frame.visible = false
 
-	_full_text = _resolve_text(_current.get("t", ""))
-	_body_lbl.text = _full_text
 	if Settings.reduced_motion:
 		_body_lbl.visible_ratio = 1.0
 		_revealing = false
@@ -237,9 +232,36 @@ func _show_next() -> void:
 		_reveal = 0.0
 		_revealing = true
 
-	history.append({"s": speaker, "t": _full_text})
+	history.append({"s": _speaker_lbl.text, "t": _full_text})
 	_rebuild_choices()
 	line_shown.emit(_current)
+
+
+func refresh_captions() -> void:
+	if not active:
+		return
+
+	var visible_ratio := _body_lbl.visible_ratio
+	_render_line_text()
+	_body_lbl.visible_ratio = visible_ratio
+	if _revealing:
+		_reveal = visible_ratio * _body_lbl.get_total_character_count()
+	history[-1] = {"s": _speaker_lbl.text, "t": _full_text}
+	for i in _choice_buttons.size():
+		var label := _resolve_text(_current.choices[i])
+		_choice_labels[i] = label
+		_choice_buttons[i].text = "%d.  %s" % [i + 1, label]
+		_choice_buttons[i].add_theme_font_override("font", P.serif_font())
+
+
+func _render_line_text() -> void:
+	_speaker_lbl.add_theme_font_override("font", P.display_font())
+	_body_lbl.add_theme_font_override("normal_font", P.serif_font())
+	_body_lbl.add_theme_font_override("italics_font", P.serif_font())
+	_body_lbl.add_theme_font_override("bold_font", P.bold_font())
+	_speaker_lbl.text = _resolve_text(_current.get("s", ""))
+	_full_text = _resolve_text(_current.get("t", ""))
+	_body_lbl.text = _full_text
 
 
 func _rebuild_choices() -> void:

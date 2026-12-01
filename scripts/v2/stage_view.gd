@@ -152,7 +152,7 @@ func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String 
 	btn.anchor_bottom = norm_pos.y
 	btn.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	btn.grow_vertical = Control.GROW_DIRECTION_BOTH
-	btn.text = ("✦ " + title) if emphasized else ("◇ " + title)
+	_set_hotspot_caption(btn, title, emphasized)
 	if not subtitle.is_empty():
 		btn.tooltip_text = subtitle
 	P.style_button(btn, "brass" if emphasized else "paper", 18)
@@ -172,9 +172,24 @@ func set_hotspot_state(id: String, visible_: bool, title: String = "", emphasize
 	var btn: Button = _hotspots[id]
 	btn.visible = visible_
 	if not title.is_empty():
-		btn.text = ("✦ " + title) if emphasized else ("◇ " + title)
+		_set_hotspot_caption(btn, title, emphasized)
 		P.style_button(btn, "brass" if emphasized else "paper", 18)
 		btn.set_meta("emphasized", emphasized)
+		btn.set_meta("base_title", title)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		for btn: Button in _hotspots.values():
+			var title: String = btn.get_meta("base_title")
+			if title.begins_with("v2."):
+				_set_hotspot_caption(btn, title, btn.get_meta("emphasized"))
+				btn.add_theme_font_override("font", P.serif_font())
+
+
+func _set_hotspot_caption(btn: Button, title: String, emphasized: bool) -> void:
+	var caption := L.t(title) if title.begins_with("v2.") else title
+	btn.text = ("✦ " if emphasized else "◇ ") + caption
 
 
 func set_hotspots_interactive(enabled: bool) -> void:

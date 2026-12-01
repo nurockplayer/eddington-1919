@@ -5678,6 +5678,12 @@ msgstr "動きを抑える"
 msgid "v2.settings.resolution"
 msgstr "解像度"
 
+msgid "v2.settings.language"
+msgstr "言語"
+
+msgid "v2.settings.language_save_error"
+msgstr "言語設定を保存できませんでした。"
+
 msgid "v2.settings.slower_totality"
 msgstr "皆既時間を延ばす"
 

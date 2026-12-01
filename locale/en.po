@@ -5686,6 +5686,12 @@ msgstr "Reduce motion"
 msgid "v2.settings.resolution"
 msgstr "Resolution"
 
+msgid "v2.settings.language"
+msgstr "Language"
+
+msgid "v2.settings.language_save_error"
+msgstr "Could not save the language setting."
+
 msgid "v2.settings.slower_totality"
 msgstr "Slower totality"
 

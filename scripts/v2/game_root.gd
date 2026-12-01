@@ -27,6 +27,8 @@ var _resume_button: Button
 var _settings_done: Button
 var _display_mode_option: OptionButton
 var _resolution_option: OptionButton
+var _language_option: OptionButton
+var _language_error: Label
 
 @onready var _story: Node = get_node("/root/Story")
 @onready var _audio: Node = $AudioDirector
@@ -56,6 +58,7 @@ func _smoke_title_to_cambridge() -> void:
 	await get_tree().process_frame
 	if _stage.scene_file_path == "res://scenes/v2/title_screen.tscn":
 		print("PACKAGE_SMOKE title")
+		print("PACKAGE_SMOKE title_caption=%s" % _stage.heading.text)
 		_stage.start_full_pressed.emit()
 		while _transitioning:
 			await get_tree().process_frame
@@ -221,9 +224,9 @@ func _mount_act(path: String) -> Node:
 	if ResourceLoader.exists(path):
 		return _mount(load(path))
 	var center := _mount(null)
-	var panel := _journal(center, L.t("v2.menu.act_missing"))
+	var panel := _journal(center, "v2.menu.act_missing")
 	panel.add_child(P.make_label(path.get_file(), 18, P.INK_MUTED))
-	_menu_button(panel, L.t("v2.menu.return_to_title"), _return_to_title)
+	_menu_button(panel, "v2.menu.return_to_title", _return_to_title)
 	return null
 
 
@@ -287,6 +290,8 @@ func _open_settings() -> void:
 	GameSettings.sync_fullscreen()
 	_display_mode_option.select(1 if GameSettings.fullscreen else 0)
 	_resolution_option.select(GameSettings.RESOLUTIONS.find(GameSettings.resolution))
+	_sync_language_option()
+	_language_error.hide()
 	_settings.show()
 	_sync_overlays()
 	_settings_done.grab_focus()
@@ -306,16 +311,16 @@ func _sync_overlays() -> void:
 
 
 func _build_pause() -> void:
-	var menu := _journal(_pause.get_node("Center"), L.t("v2.pause.heading"))
-	_resume_button = _menu_button(menu, L.t("v2.pause.resume"), _toggle_pause)
-	_menu_button(menu, L.t("v2.pause.notes"), _open_notes)
-	_menu_button(menu, L.t("v2.menu.settings"), _open_settings)
-	_menu_button(menu, L.t("v2.menu.return_to_title"), _return_to_title)
-	_menu_button(menu, L.t("v2.pause.quit"), _quit_game)
+	var menu := _journal(_pause.get_node("Center"), "v2.pause.heading")
+	_resume_button = _menu_button(menu, "v2.pause.resume", _toggle_pause)
+	_menu_button(menu, "v2.pause.notes", _open_notes)
+	_menu_button(menu, "v2.menu.settings", _open_settings)
+	_menu_button(menu, "v2.menu.return_to_title", _return_to_title)
+	_menu_button(menu, "v2.pause.quit", _quit_game)
 
 
 func _build_settings() -> void:
-	var menu := _journal(_settings.get_node("Center"), L.t("v2.menu.settings"))
+	var menu := _journal(_settings.get_node("Center"), "v2.menu.settings")
 	var frame: PanelContainer = menu.get_parent()
 	frame.custom_minimum_size.x = 460
 	for bus: String in GameSettings.VOLUME_KEYS:
@@ -325,21 +330,36 @@ func _build_settings() -> void:
 		slider.value = GameSettings.volumes[bus]
 		slider.size_flags_horizontal = SIZE_EXPAND_FILL
 		slider.value_changed.connect(_set_volume.bind(bus))
-		_settings_row(menu, L.t(VOLUME_CAPTIONS[bus]), slider)
+		_settings_row(menu, VOLUME_CAPTIONS[bus], slider)
 
 	_display_mode_option = OptionButton.new()
 	_display_mode_option.add_item(L.t("v2.settings.windowed"))
 	_display_mode_option.add_item(L.t("v2.settings.fullscreen"))
 	P.style_button(_display_mode_option, "compact", 18)
 	_display_mode_option.item_selected.connect(_set_display_mode)
-	_settings_row(menu, L.t("v2.settings.display_mode"), _display_mode_option)
+	_settings_row(menu, "v2.settings.display_mode", _display_mode_option)
 
 	_resolution_option = OptionButton.new()
 	for resolution: Vector2i in GameSettings.RESOLUTIONS:
 		_resolution_option.add_item(GameSettings.resolution_label(resolution))
 	P.style_button(_resolution_option, "compact", 18)
 	_resolution_option.item_selected.connect(_set_resolution)
-	_settings_row(menu, L.t("v2.settings.resolution"), _resolution_option)
+	_settings_row(menu, "v2.settings.resolution", _resolution_option)
+
+	_language_option = OptionButton.new()
+	for locale: String in L.LOCALES:
+		_language_option.add_item(L.NAMES[locale])
+	P.style_button(_language_option, "compact", 18)
+	var language_font := Fonts.for_locale("zh_TW")
+	_language_option.add_theme_font_override("font", language_font)
+	_language_option.get_popup().add_theme_font_override("font", language_font)
+	_language_option.item_selected.connect(_set_language)
+	_settings_row(menu, "v2.settings.language", _language_option)
+
+	_language_error = P.make_label("v2.settings.language_save_error", 17, P.ACCENT_ALERT)
+	P.bind_caption(_language_error, P.serif_font)
+	_language_error.hide()
+	menu.add_child(_language_error)
 
 	var scales := OptionButton.new()
 	for scale_factor: float in GameSettings.TEXT_SCALES:
@@ -347,17 +367,18 @@ func _build_settings() -> void:
 	scales.select(GameSettings.TEXT_SCALES.find(GameSettings.text_scale))
 	P.style_button(scales, "compact", 18)
 	scales.item_selected.connect(_set_text_scale)
-	_settings_row(menu, L.t("v2.settings.text_size"), scales)
+	_settings_row(menu, "v2.settings.text_size", scales)
 
-	_add_checkbox(menu, L.t("v2.settings.slower_totality"), GameSettings.slower_totality, _set_slower_totality)
-	_add_checkbox(menu, L.t("v2.settings.reduced_motion"), GameSettings.reduced_motion, _set_reduced_motion)
-	_settings_done = _menu_button(menu, L.t("v2.menu.close"), _close_settings)
+	_add_checkbox(menu, "v2.settings.slower_totality", GameSettings.slower_totality, _set_slower_totality)
+	_add_checkbox(menu, "v2.settings.reduced_motion", GameSettings.reduced_motion, _set_reduced_motion)
+	_settings_done = _menu_button(menu, "v2.menu.close", _close_settings)
 
 
 func _settings_row(menu: VBoxContainer, caption: String, control: Control) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	var label := P.make_label(caption, 19)
+	P.bind_caption(label, P.serif_font)
 	label.custom_minimum_size.x = 126
 	row.add_child(label)
 	row.add_child(control)
@@ -368,7 +389,7 @@ func _add_checkbox(menu: VBoxContainer, caption: String, value: bool, action: Ca
 	var checkbox := CheckBox.new()
 	checkbox.text = caption
 	checkbox.button_pressed = value
-	checkbox.add_theme_font_override("font", P.serif_font())
+	P.bind_caption(checkbox, P.serif_font)
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		checkbox.add_theme_color_override(state, P.INK)
 	GameSettings.track_font(checkbox, 19)
@@ -386,6 +407,33 @@ func _set_display_mode(index: int) -> void:
 
 func _set_resolution(index: int) -> void:
 	GameSettings.set_resolution(GameSettings.RESOLUTIONS[index])
+
+
+func _sync_language_option() -> void:
+	var saved := GameSettings.language
+	_language_option.select(L.LOCALES.find(saved if saved in L.LOCALES else L.current()))
+
+
+func _set_language(index: int) -> void:
+	var previous := GameSettings.language
+	GameSettings.language = L.LOCALES[index]
+	if GameSettings.save_language() != OK:
+		GameSettings.language = previous
+		_sync_language_option()
+		_language_error.show()
+		return
+
+	_language_error.hide()
+	L.apply(GameSettings.language)
+	if _on_title:
+		P.refresh_captions(_stage)
+	else:
+		_dialogue.refresh_captions()
+	P.refresh_captions(_pause)
+	P.refresh_captions(_settings)
+	_display_mode_option.set_item_text(0, L.t("v2.settings.windowed"))
+	_display_mode_option.set_item_text(1, L.t("v2.settings.fullscreen"))
+	_display_mode_option.add_theme_font_override("font", P.sans_font())
 
 
 func _set_text_scale(index: int) -> void:
@@ -412,13 +460,16 @@ func _journal(center: CenterContainer, heading: String) -> VBoxContainer:
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 12)
 	frame.add_child(menu)
-	menu.add_child(P.make_label(heading, 30, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER))
+	var title := P.make_label(heading, 30, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	P.bind_caption(title, P.serif_font)
+	menu.add_child(title)
 	menu.add_child(P.make_divider())
 	return menu
 
 
 func _menu_button(menu: VBoxContainer, caption: String, action: Callable) -> Button:
 	var button := P.make_button(caption, "paper", 19)
+	P.bind_caption(button, P.serif_font)
 	button.pressed.connect(action)
 	menu.add_child(button)
 	return button
