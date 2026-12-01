@@ -820,8 +820,8 @@ msgstr "第 %d 張／備有 %d 張"
 msgid "v2.station.status.standby"
 msgstr "待機"
 
-msgid "v2.station.status.exposing"
-msgstr "快門已開 %.1f 秒"
+msgid "v2.station.status.close_on_cloud"
+msgstr "雲回來就關快門"
 
 msgid "v2.station.status.changing"
 msgstr "換片中"
@@ -830,7 +830,7 @@ msgid "v2.station.warmup.ready"
 msgstr "◆ 全食即將開始 — 就位 [Enter/點擊]"
 
 msgid "v2.station.warmup.skip"
-msgstr "不再校準，等全食"
+msgstr "略過校準，星點可能拖糊"
 
 msgid "v2.station.drive.title"
 msgstr "定天鏡"
@@ -880,8 +880,8 @@ msgstr "底片"
 msgid "v2.station.plates.exchange"
 msgstr "換片 [R]"
 
-msgid "v2.station.plates.exchange_needed"
-msgstr "已曝光 %.1f 秒 · 按 R 換片才能再拍"
+msgid "v2.station.plates.exposed"
+msgstr "已曝光 %.1f 秒"
 
 msgid "v2.station.plates.exchange_timer"
 msgstr "換片中 · %.1f s"
@@ -889,29 +889,23 @@ msgstr "換片中 · %.1f s"
 msgid "v2.station.plates.empty"
 msgstr "已曝光 %.1f 秒 · 底片用完了"
 
-msgid "v2.station.callout.warmup"
-msgstr "把星點調進中央刻線，穩住別動。"
-
-msgid "v2.station.callout.warmup_steady"
-msgstr "星點穩住了。等天一黑：雲開就開快門，雲厚就闔上，闔上就換片。"
+msgid "v2.station.callout.warmup_rule"
+msgstr "把星點穩在中央。雲開就開快門，雲回來就關，關了再換片。"
 
 msgid "v2.station.callout.totality_start"
 msgstr "太陽全遮住了。全食開始。"
 
 msgid "v2.station.callout.first_gap"
-msgstr "左邊的雲薄了，手放到快門上。"
+msgstr "左邊的雲薄了。"
 
 msgid "v2.station.callout.second_gap"
-msgstr "雲裡透了點光。等那道縫再開些。"
+msgstr "雲裡透了點光，縫還很窄。"
 
 msgid "v2.station.callout.third_gap"
-msgstr "這道雲縫夠寬，準備開快門！"
+msgstr "這道雲縫夠寬！"
 
 msgid "v2.station.callout.fourth_gap"
-msgstr "還有一道雲縫，快門準備！"
-
-msgid "v2.station.callout.gap_change_plate"
-msgstr "雲要開了。先換片，快門才能再開。"
+msgstr "還有一道雲縫！"
 
 msgid "v2.station.callout.cold"
 msgstr "衣袖還濕著。天一黑，連手背都覺得涼。"
@@ -924,6 +918,9 @@ msgstr "剩三十秒。別看我，看雲。"
 
 msgid "v2.station.callout.ten_seconds"
 msgstr "再十秒，陽光要回來了！快闔上快門！"
+
+msgid "v2.station.callout.ten_seconds_closed"
+msgstr "再十秒，陽光要回來了！"
 
 msgid "v2.station.callout.gear_slip"
 msgstr "齒輪滑了。"
