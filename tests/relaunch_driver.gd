@@ -92,7 +92,7 @@ func _save_journey() -> bool:
 	_finish_dialogue()
 	if not await _arrive("interlude_voyage"):
 		return false
-	for card in 3:
+	for card in 5:
 		if not _press(_game._stage, L.t("v2.voyage.continue")):
 			return false
 		while _game._stage._turning and not _game._transitioning:
