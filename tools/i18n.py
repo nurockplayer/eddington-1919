@@ -693,6 +693,54 @@ def _translated_problems(locale: str, msgid: str, msgstr: str) -> int:
     return problems
 
 
+def _bbcode(text: str) -> list[str]:
+    return [match.group() for match in TAG_RE.finditer(text)]
+
+
+def check_v2_catalogs(found: dict[str, dict], locales: tuple[str, ...] = LOCALES) -> int:
+    """Report stable v2 translation problems against the zh_TW source."""
+    used = {msgid: entry for msgid, entry in found.items()
+            if V2_MSGID_RE.fullmatch(msgid)}
+    catalogs = {}
+    for locale in ("zh_TW", *locales):
+        fuzzy: set[str] = set()
+        _, entries = parse_po(PO_DIR / f"{locale}.po", fuzzy=fuzzy)
+        catalogs[locale] = entries, fuzzy
+
+    failures = 0
+    for msgid, entry in sorted(used.items()):
+        source = catalogs["zh_TW"][0].get(msgid)
+        kinds = entry["kinds"]
+        plural = "tn" in kinds or ("t" not in kinds and isinstance(source, list))
+        reference = source[0] if isinstance(source, list) and source else source
+
+        for locale, (entries, fuzzy) in catalogs.items():
+            value = entries.get(msgid)
+            forms = value if isinstance(value, list) else [value]
+            problems = []
+            if value is None:
+                problems.append("missing entry")
+            else:
+                if msgid in fuzzy:
+                    problems.append("fuzzy entry")
+                expected_count = plural_forms(locale) if plural else 1
+                if plural != isinstance(value, list) or len(forms) != expected_count:
+                    problems.append("incorrect plural forms")
+                if any(not form.strip() for form in forms):
+                    problems.append("empty translation")
+                if isinstance(reference, str) and reference.strip():
+                    for form in forms:
+                        if placeholders(reference) != placeholders(form):
+                            problems.append("placeholders differ from zh_TW")
+                        if _bbcode(reference) != _bbcode(form):
+                            problems.append("BBCode differs from zh_TW")
+            for problem in problems:
+                print(f"{locale}: {msgid}: {problem}")
+                failures += 1
+
+    print(f"v2 catalogs: {len(used)} IDs across {len(catalogs)} catalogs, {failures} problems")
+    return failures
+
 # --- pseudo ---------------------------------------------------------------
 
 # Full-width ASCII (U+FF01–U+FF5E) folds to its ASCII counterpart.
@@ -908,8 +956,9 @@ def command_check(args: argparse.Namespace) -> int:
             if unknown:
                 print("UNKNOWN LOCALE: %s" % ", ".join(unknown))
                 return 1
-        # Stable v2 messages are checked against zh_TW by test_v2_i18n.py.
-        found = {msgid: entry for msgid, entry in collect_msgids().items()
+        found = collect_msgids()
+        failures += check_v2_catalogs(found, locales)
+        found = {msgid: entry for msgid, entry in found.items()
                  if not V2_MSGID_RE.fullmatch(msgid)}
         plurals = {msgid for msgid, entry in found.items() if "tn" in entry["kinds"]}
         for locale in locales:
@@ -950,9 +999,9 @@ def main(argv: list[str]) -> int:
     sub.add_parser("extract", help="write messages.pot and merge the .po files")
     check = sub.add_parser("check", help="gate unwrapped literals and translations")
     check.add_argument("--require-translated", action="store_true",
-                       help="also require a translated msgstr in en, ja and ko")
+                       help="also check translations, including stable v2 IDs")
     check.add_argument("--locales", default=None,
-                       help="comma-separated catalogues for --require-translated (default all)")
+                       help="comma-separated en, ja and ko catalogues (default all, v2 also checks zh_TW)")
     apply = sub.add_parser("apply", help="write a JSON batch into one catalogue")
     apply.add_argument("locale")
     apply.add_argument("file")
