@@ -157,7 +157,7 @@ func _voyage() -> void:
 	var voyage: Control = _game._stage
 	await _pad(JOY_BUTTON_B)
 	_check(voyage._index == 0 and not paused, "B leaves the voyage card in place")
-	for card in [1, 2]:
+	for card in range(1, 5):
 		await _pad(JOY_BUTTON_A)
 		_check(voyage._index == card, "A continues to voyage card %d" % (card + 1))
 		await create_timer(0.45).timeout
