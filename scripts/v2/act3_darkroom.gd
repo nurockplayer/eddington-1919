@@ -335,10 +335,11 @@ func _show_measure() -> void:
 	columns.add_theme_constant_override("separation", 16)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	desk.add_child(columns)
+	_selected = 0
 	_build_plate_list(columns)
 	_build_viewer(columns)
 	_build_chart(columns)
-	_select_plate(0)
+	_select_plate(_selected)
 
 
 func _build_plate_list(columns: HBoxContainer) -> void:

@@ -886,6 +886,8 @@ func _test_station_clarity() -> void:
 	var exchange := InputEventKey.new()
 	exchange.keycode = KEY_R
 	exchange.pressed = true
+	var dialogue := preload("res://scenes/v2/dialogue_bar.tscn").instantiate()
+	root.add_child(dialogue)
 	for locale in ["zh_TW", "en"]:
 		L.apply(locale)
 		var debriefs: Array[String] = []
@@ -897,7 +899,7 @@ func _test_station_clarity() -> void:
 			camp.add_child(sink)
 			camp._sim = sim
 			camp._audio = sink
-			camp._dialogue = sink
+			camp._dialogue = dialogue
 			camp._from_cambridge = true
 			camp._on_hotspot("coelostat")
 			var station: Control = camp._station
@@ -939,17 +941,20 @@ func _test_station_clarity() -> void:
 					station._input(space)
 			advance.call(Sim.TOTALITY_S)
 			await station.totality_finished
-			debriefs.append(sink.lines[1].t)
+			dialogue._finish_reveal()
+			dialogue._advance_or_reveal()
+			debriefs.append(dialogue._body_lbl.text)
 			_check(sim.plates.size() == (2 if route == "swap and shoot" else 1) and sim.plates[0].stars == 0
 				and (route != "swap and shoot" or sim.plates[1].stars == 9),
 				"%s seed 74526 keeps the expected plate count and stars (%s)" % [locale, route])
-			sink.finished.emit({"kit_page": 0})
+			_finish_dialogue(dialogue, {"kit_page": 0})
 			camp.queue_free()
-		_check(debriefs[0] == "v2.story.principe.debrief.holder_unchanged"
-			and debriefs[1] == "v2.story.principe.debrief.only_one_plate",
+		_check(debriefs[0] == L.t("v2.story.principe.debrief.holder_unchanged")
+			and debriefs[1] == L.t("v2.story.principe.debrief.only_one_plate"),
 			locale + " one-plate debrief distinguishes whether the holder changed")
 		_check(debriefs[2] == L.t("v2.story.principe.debrief.clouded_plates") % 2,
 			locale + " Cottingham reports two plates after a gap-3 exposure")
+	dialogue.queue_free()
 	L.apply(original_locale)
 
 
@@ -1371,6 +1376,8 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		_check(not shortcut.visible, "%s shortcut disappears when it finishes the only usable plate" % locale)
 		_finish_dialogue(dialogue)
 		_check(darkroom._stage == darkroom.Stage.MEASURE, "%s shortcut reaches the measurement desk" % locale)
+		_check(darkroom._select_buttons[0].button_pressed and darkroom._plate_notes.text.contains(plate_text[1]),
+			"%s reopening with one exposure selects and describes the available plate" % locale)
 		_check(darkroom._inclusions[0].text == expected[1], "%s use this plate's reading" % locale)
 		darkroom._blink.button_pressed = true
 		_check(darkroom._blink.text == ui.call("viewer.oxford") and darkroom._zoom.text == ui.call("viewer.zoom"),
