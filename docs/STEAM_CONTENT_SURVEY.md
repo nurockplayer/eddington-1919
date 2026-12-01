@@ -2,19 +2,25 @@
 
 ## Pre-generated AI content
 
-> We used OpenAI ImageGen in Codex under a ChatGPT Pro plan to create fixed copperplate-style artwork
-> during development. This includes the title eclipse illustration and its
-> derived layers, reconstructed dialogue portraits of Arthur Eddington and
-> Edwin Cottingham, historical and voyage illustrations, the voyage chart
-> table, darkroom bench and tray illustrations. The build also bundles
-> ImageGen instrument vignettes, including the bench seen in the darkroom.
-> For REL-05, we used the OpenAI Images API to regenerate the Kit dialogue
-> portrait, Kit figure in the Cambridge study foreground, and Sobral square
-> plate from documented clean inputs.
-> We used Antigravity's
-> `generate_image` tool under a paid personal Google AI Pro account for the Ashby dialogue portrait and
-> the Cambridge study, Príncipe camp, and London press desk backdrops.
-> The Cambridge study layers and rain mask derive from that backdrop.
+> The v2 build's pre-generated visual content and the generation tool named by
+> each provenance record are:
+>
+> | Shipped asset | Tool |
+> | --- | --- |
+> | `assets/art/plates/burlington_house.jpg`, `assets/art/plates/cambridge_exterior.jpg`, `assets/art/plates/cambridge_tribunal.jpg`, `assets/art/plates/cargo_steamer.jpg`, `assets/art/plates/sundy_arrival.jpg`, `assets/art/plates/title_totality.jpg` | OpenAI ImageGen in Codex |
+> | `assets/art/portraits/cottingham_engraving.jpg`, `eddington_engraving.jpg` | OpenAI ImageGen in Codex |
+> | `assets/art/stages/darkroom_bench.jpg`, `assets/art/stages/darkroom_tray.jpg`, `assets/art/stages/voyage_chart_table.jpg` | OpenAI ImageGen in Codex |
+> | `assets/art/vignettes/coelostat.jpg`, `assets/art/vignettes/darkroom_bench.jpg`, `assets/art/vignettes/micrometer.jpg`, `assets/art/vignettes/plate_box_loupe.jpg` | OpenAI ImageGen in Codex |
+> | `assets/art/portraits/ashby_engraving.jpg`, `assets/art/stages/cambridge_study_night.jpg`, `assets/art/stages/principe_camp.jpg`, `assets/art/stages/london_press_desk.jpg` | Antigravity `generate_image` |
+> | `assets/art/portraits/kit_engraving.jpg`, `assets/art/depth/cambridge-front.png` (Kit figure), `assets/art/plates/sobral_square.jpg` | OpenAI Images API |
+>
+> The Kit dialogue portrait and Cambridge study foreground figure were both
+> generated with the OpenAI Images API; neither is attributed to Codex ImageGen
+> or Antigravity. The Cambridge depth layers derive from the Antigravity study
+> backdrop, while `cambridge-front.png` also contains the API-generated Kit
+> figure. Other depth layers derive from their source illustrations. The
+> [rights inventory](ASSET_RIGHTS_V2.md#visuals) links each shipped path to its
+> source record, including bundled vignettes and derived layers.
 >
 > We used Antigravity to assist with the Traditional Chinese screenplay
 > rewrite and Claude Fable 5.2 through Claude Code to assist with a later
