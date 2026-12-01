@@ -6,7 +6,7 @@ var _failures := 0
 var _ja_choice_seen := false
 var _seen := {}
 var _glyphs := {}
-var _raw_id := RegEx.create_from_string(r"\bv2\.[\w.-]+")
+var _raw_id := RegEx.create_from_string(r"\bv2\.[A-Za-z_][\w-]*(?:\.[\w-]+)*")
 var _cjk := RegEx.create_from_string(r"[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}\x{3001}-\x{303F}\x{FF01}-\x{FF60}]")
 var _bold := RegEx.create_from_string(r"(?s)\[b\](.*?)\[/b\]")
 
