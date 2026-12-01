@@ -6409,7 +6409,7 @@ msgid "v2.story.london.annotation.published_differs"
 msgstr "%s遠征隊の公表した値は逆のほう、「いっぱい」に近い。"
 
 msgid "v2.london.own"
-msgstr "あなたがプリンシペで測った値　%s"
+msgstr "あなたの乾板からの読み取り　%s"
 
 msgid "v2.london.cable"
 msgstr "あなたが送った電報　%s"
@@ -6421,7 +6421,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "あなたが書き足した行　%s"
 
 msgid "v2.london.record"
-msgstr "ソブラル（4インチ望遠鏡）　1.98″ ± 0.12″\nプリンシペ　1.61″ ± 0.30″"
+msgstr "ソブラルの4インチ望遠鏡の乾板　1.98″ ± 0.12″\nプリンシペ隊の乾板2枚　1.61″ ± 0.30″"
 
 msgid "v2.london.arcsecond"
 msgstr "「″」は角秒。空の上のごくわずかな間隔を測る単位だ。"

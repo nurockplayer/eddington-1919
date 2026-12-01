@@ -1254,7 +1254,7 @@ msgid "v2.story.london.annotation.published_differs"
 msgstr "%s遠征隊公布的數字朝另一邊去了，較靠近「彎足」。"
 
 msgid "v2.london.own"
-msgstr "你在普林西比的量測　%s"
+msgstr "你手上底片的讀數　%s"
 
 msgid "v2.london.cable"
 msgstr "你發的電報　%s"
@@ -1266,7 +1266,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "你補的一行　%s"
 
 msgid "v2.london.record"
-msgstr "索布拉爾 4 吋望遠鏡　1.98″ ± 0.12″\n普林西比　1.61″ ± 0.30″"
+msgstr "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比隊的兩張底片　1.61″ ± 0.30″"
 
 msgid "v2.london.arcsecond"
 msgstr "「″」念角秒，是量天上一丁點距離用的。"

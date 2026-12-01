@@ -6409,7 +6409,7 @@ msgid "v2.story.london.annotation.published_differs"
 msgstr "%s 원정대가 발표한 수치는 다른 쪽, ‘온전히’에 더 가깝네."
 
 msgid "v2.london.own"
-msgstr "프린시페에서 당신이 잰 값　%s"
+msgstr "당신의 건판에서 읽은 값　%s"
 
 msgid "v2.london.cable"
 msgstr "당신이 보낸 전보　%s"
@@ -6421,7 +6421,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "당신이 덧붙인 줄　%s"
 
 msgid "v2.london.record"
-msgstr "소브랄 4인치 망원경　1.98″ ± 0.12″\n프린시페　1.61″ ± 0.30″"
+msgstr "소브랄 4인치 망원경 건판　1.98″ ± 0.12″\n프린시페 원정대 건판 두 장　1.61″ ± 0.30″"
 
 msgid "v2.london.arcsecond"
 msgstr "‘″’은 각초로, 하늘에서 아주 작은 간격을 재는 단위다."
