@@ -1384,10 +1384,10 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "拍了 %d 張。雲一直沒散開，有一張留下夠多的星，就有得量了。"
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "我沒看到日食。我還記得手背上那股冷意。桌邊那幾分鐘，你記得什麼？Kit 那一頁，你要寫什麼？"
+msgstr "我沒看到日食。我還記得手背發涼。桌邊那幾分鐘，你記得什麼？Kit 那一頁，你要寫什麼？"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "我沒看到日食。我還記得手背上那股冷意。桌邊那幾分鐘，你記得什麼？工作簿上今天這一頁，你要寫什麼？"
+msgstr "我沒看到日食。我還記得手背發涼。桌邊那幾分鐘，你記得什麼？工作簿上今天這一頁，你要寫什麼？"
 
 msgid "v2.story.principe.page.white_fire"
 msgstr "「天黑得像有人把蓋子闔上。濕袖口貼著手腕，手背發涼。」"
