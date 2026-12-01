@@ -6196,7 +6196,7 @@ msgid "v2.story.darkroom.intro.developer"
 msgstr "Lower the glass into the developer and rock the tray gently. Wait for the picture to rise."
 
 msgid "v2.story.darkroom.develop.clouded"
-msgstr "(looking at the grey glass on the rack) Not one plate has five stars. There's no figure here we could stand behind. The cloud was too thick today."
+msgstr "(holding the glass up to the red light) There aren't five stars to measure. I can't get a reading from this glass."
 
 msgid "v2.story.darkroom.develop.no_figure"
 msgstr "Don't force a number. We write only what the plates can say."
@@ -6246,7 +6246,7 @@ msgid "v2.story.darkroom.develop.oxford_arcseconds"
 msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The ″ mark means arcseconds. We use them to measure tiny distances across the sky."
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The way you turned Ned's sheet."
+msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The way you turned Ned's sheet. The ″ mark means arcseconds. We use them to measure tiny distances across the sky."
 
 msgid "v2.darkroom.develop.title"
 msgstr "Developing under red light"
@@ -6255,7 +6255,7 @@ msgid "v2.darkroom.develop.agitate"
 msgstr "Rock the tray"
 
 msgid "v2.darkroom.develop.skip"
-msgstr "Develop all remaining plates"
+msgstr "Finish developing now"
 
 msgid "v2.darkroom.develop.progress"
 msgstr "Plate %d of %d · Move across the tray or press A / D"
@@ -6285,7 +6285,7 @@ msgid "v2.darkroom.plates.unmeasured"
 msgstr "Unmeasured"
 
 msgid "v2.darkroom.plates.include"
-msgstr "Include"
+msgstr "Use this plate's reading"
 
 msgid "v2.darkroom.plates.notes"
 msgstr "Exposure notes"
@@ -6613,7 +6613,7 @@ msgid "v2.telegram.reason.corona"
 msgstr "The corona was so clear—we must have succeeded."
 
 msgid "v2.telegram.reason.nostars"
-msgstr "The cloud was too thick. There aren't enough star images on the plates to measure."
+msgstr "We couldn't find five star images to measure."
 
 msgid "v2.telegram.reason.trailed"
 msgstr "The stars left short streaks, and we haven't checked how fast the clock runs. The reading may be low because the plate didn't keep up with the stars."
@@ -6627,7 +6627,7 @@ msgid "v2.telegram.reason.uncertain_readout"
 msgstr "%s\n%.2f″ ± %.2f″"
 
 msgid "v2.telegram.reason.trailed_readout"
-msgstr "%s\nMean trail: %.2f"
+msgstr "%s\nAverage star streaking: %.2f (higher means longer streaks)"
 
 msgid "v2.story.telegram.readers.standalone"
 msgstr "This goes to London first, to Dyson's desk. He'll put it in print, and everyone at the Cambridge Observatory will read it. Every word has to be one we can stand behind."

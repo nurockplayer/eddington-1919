@@ -6188,7 +6188,7 @@ msgid "v2.story.darkroom.intro.developer"
 msgstr "유리판을 현상액에 담그고 접시를 살살 흔들게. 사진이 천천히 떠오를 때까지 기다려."
 
 msgid "v2.story.darkroom.develop.clouded"
-msgstr "(선반의 잿빛 유리판을 바라보며) 어느 장에도 별 다섯이 다 안 나왔네. 내놓을 만한 숫자는 못 얻겠어. 오늘 구름이 너무 두꺼웠어."
+msgstr "(붉은 등불에 유리판을 비춰 보며) 잴 수 있는 별이 다섯 개가 안 되는군. 이 유리판에서는 값을 읽을 수 없겠어."
 
 msgid "v2.story.darkroom.develop.no_figure"
 msgstr "숫자를 억지로 맞추지 말게. 건판이 말해 주는 것만 적는 거야."
@@ -6238,7 +6238,7 @@ msgid "v2.story.darkroom.develop.oxford_arcseconds"
 msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. ‘″’은 각초라고 읽네. 하늘에서 아주 작은 간격을 잴 때 쓰는 단위야."
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. 네드의 종이를 뒤집어 보던 것처럼."
+msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. 네드의 종이를 뒤집어 보던 것처럼. ‘″’은 각초라고 읽네. 하늘에서 아주 작은 간격을 잴 때 쓰는 단위야."
 
 msgid "v2.darkroom.develop.title"
 msgstr "붉은 등 아래 현상"
@@ -6247,7 +6247,7 @@ msgid "v2.darkroom.develop.agitate"
 msgstr "현상 접시 흔들기"
 
 msgid "v2.darkroom.develop.skip"
-msgstr "남은 건판 한꺼번에 현상"
+msgstr "현상 바로 마치기"
 
 msgid "v2.darkroom.develop.progress"
 msgstr "%d장째 / 총 %d장 · 접시 위에서 좌우로 움직이거나 A / D 누르기"
@@ -6277,7 +6277,7 @@ msgid "v2.darkroom.plates.unmeasured"
 msgstr "측정 전"
 
 msgid "v2.darkroom.plates.include"
-msgstr "결과에 포함"
+msgstr "이 건판의 측정값 채택"
 
 msgid "v2.darkroom.plates.notes"
 msgstr "노출 기록 보기"
@@ -6605,7 +6605,7 @@ msgid "v2.telegram.reason.corona"
 msgstr "코로나가 그렇게 선명했는데—우리는 분명히 성공했습니다."
 
 msgid "v2.telegram.reason.nostars"
-msgstr "구름이 너무 두꺼워서, 건판에는 잴 만한 별이 충분하지 않았습니다."
+msgstr "측정에 필요한 별 다섯 개를 찾지 못했습니다."
 
 msgid "v2.telegram.reason.trailed"
 msgstr "별점이 짧은 선으로 늘어졌고 시계 속도는 아직 확인하지 않았다. 건판이 별을 따라가지 못해 읽은 값이 작게 나왔을 수도 있다."
@@ -6618,7 +6618,7 @@ msgid "v2.telegram.reason.uncertain_readout"
 msgstr "%s\n%.2f″ ± %.2f″"
 
 msgid "v2.telegram.reason.trailed_readout"
-msgstr "%s\n별점이 늘어난 길이(평균) %.2f"
+msgstr "%s\n별점이 늘어난 길이(평균) %.2f (숫자가 클수록 더 길게 늘어남)"
 
 msgid "v2.story.telegram.readers.standalone"
 msgstr "이 전보는 먼저 런던, 다이슨의 책상에 닿네. 그가 인쇄에 부치면 케임브리지 천문대 사람들이 다 읽을 거야. 한 글자 한 글자가 우리가 책임질 수 있는 말이어야 해."

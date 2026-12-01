@@ -842,9 +842,21 @@ func _check_station_layout(station: Control, state: String) -> void:
 
 func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 	var original_locale := L.current()
+	# Shortcut, inclusion, failed tray, cable reason, trail scale, and the Oxford unit.
+	var copy := {
+		"en": ["Finish developing now", "Use this plate's reading", "There aren't five stars to measure.",
+			"We couldn't find five star images to measure.", "higher means longer streaks", "″ mark means arcseconds"],
+		"ja": ["現像をすぐ終える", "この乾板の読みを採用", "測るのに要る星が五つそろわない。",
+			"測るのに要る星像が五つそろいませんでした。", "数字が大きいほど長く伸びる", "「″」は角秒"],
+		"zh_TW": ["直接完成顯影", "採用這張的讀數", "五顆星都湊不齊。這裡量不出數字。",
+			"找不齊五顆星，沒有足夠的星點可量。", "數字越大，拖得越長", "「″」念角秒"],
+		"ko": ["현상 바로 마치기", "이 건판의 측정값 채택", "잴 수 있는 별이 다섯 개가 안 되는군.",
+			"측정에 필요한 별 다섯 개를 찾지 못했습니다.", "숫자가 클수록 더 길게 늘어남", "‘″’은 각초"],
+	}
 	for locale: String in L.LOCALES:
 		L.apply(locale)
 		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var expected: Array = copy[locale]
 		var ui := func(id: String) -> String: return catalog.get_message("v2.darkroom." + id)
 		var story := func(id: String) -> String: return catalog.get_message("v2.story.darkroom." + id)
 		var darkroom := preload("res://scenes/v2/act3_darkroom.tscn").instantiate()
@@ -861,24 +873,31 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		var intro := _finish_dialogue(dialogue)
 		_check(intro.contains(story.call("intro.multiple_plates") % 2)
 			and intro.contains(story.call("intro.developer")), "%s development instructions" % locale)
+		var shortcut: Button = darkroom._page.find_children("*", "Button", true, false).back()
 		_check(darkroom._develop_label.text == (ui.call("develop.progress") % [1, 2])
 			and darkroom._agitate.text == ui.call("develop.agitate")
-			and darkroom._next_plate.text == ui.call("develop.next"), "%s first tray captions" % locale)
+			and darkroom._next_plate.text == ui.call("develop.next")
+			and shortcut.visible and shortcut.text == expected[0], "%s first tray captions" % locale)
 		await _check_darkroom_layout(darkroom, "%s tray" % locale)
 		darkroom._agitate.button_down.emit()
 		darkroom._process(2.3)
 		_check(darkroom._develop_label.text == (ui.call("develop.done") % [clear.number, clear.duration])
-			and not darkroom._next_plate.disabled, "%s developed plate readout" % locale)
+			and not darkroom._next_plate.disabled and shortcut.visible, "%s developed plate with another to go" % locale)
 		darkroom._next_plate.pressed.emit()
 		_check(darkroom._develop_label.text == (ui.call("develop.progress") % [2, 2])
-			and darkroom._next_plate.text == ui.call("develop.finish"), "%s last tray captions" % locale)
+			and darkroom._next_plate.text == ui.call("develop.finish")
+			and shortcut.visible, "%s unfinished last tray" % locale)
+		shortcut.grab_focus()
 		darkroom._agitate.button_down.emit()
 		darkroom._process(2.3)
+		_check(not shortcut.visible and not darkroom._next_plate.disabled and darkroom._next_plate.has_focus(),
+			"%s hides the shortcut after the last plate and passes focus to Finish" % locale)
 		darkroom._next_plate.pressed.emit()
 		var ledger := _finish_dialogue(dialogue)
 		var full := String(catalog.get_message("v2.ledger.full"))
 		_check(ledger.contains(story.call("ledger.player") % full)
-			and ledger.contains(story.call("develop.oxford_ned")), "%s ledger and Oxford instructions" % locale)
+			and ledger.contains(story.call("develop.oxford_ned"))
+			and ledger.contains(expected[5]), "%s ledger and Oxford instructions explain arcseconds" % locale)
 		_check(darkroom._stage == darkroom.Stage.MEASURE
 			and darkroom._select_buttons[0].text == (ui.call("plates.exposure") % [clear.number, clear.duration])
 			and darkroom._statuses[0].text == ui.call("plates.unmeasured")
@@ -891,7 +910,16 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		_check(notes_button.text == ui.call("plates.notes") and notes.visible
 			and notes.text == (ui.call("plates.note") % [clouded.number, clouded.duration, ui.call("plates.drive_unchecked")]),
 			"%s exposure notes show the selected exposure and drive state" % locale)
-		darkroom._select_buttons[0].pressed.emit()
+		sim.plates = [clear]
+		darkroom.start_act(sim, dialogue, audio, 2)
+		_finish_dialogue(dialogue)
+		shortcut = darkroom._page.find_children("*", "Button", true, false).back()
+		_check(shortcut.visible and not shortcut.disabled, "%s shortcut is available for one usable plate" % locale)
+		shortcut.pressed.emit()
+		_check(not shortcut.visible, "%s shortcut disappears when it finishes the only usable plate" % locale)
+		_finish_dialogue(dialogue)
+		_check(darkroom._stage == darkroom.Stage.MEASURE, "%s shortcut reaches the measurement desk" % locale)
+		_check(darkroom._inclusions[0].text == expected[1], "%s use this plate's reading" % locale)
 		darkroom._blink.button_pressed = true
 		_check(darkroom._blink.text == ui.call("viewer.oxford") and darkroom._zoom.text == ui.call("viewer.zoom"),
 			"%s Oxford reference and loupe captions" % locale)
@@ -932,17 +960,25 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		var recap: String = (ui.call("result.principe") % value) + "     " + (ui.call("result.bounds") % [bounds.lo, bounds.hi])
 		_check(_labels(darkroom._page).contains(recap), "%s measurement recap and interval" % locale)
 		_check_telegram_form(darkroom, catalog, total, clear.trail)
+		var reason_buttons: Array[Node] = darkroom._page.find_children("*", "Button", true, false)
+		_check(reason_buttons[8].text.contains(expected[4]), "%s cable explains how to read the trail number" % locale)
 
 		sim.plates = [clouded]
 		darkroom.start_act(sim, dialogue, audio, 2)
 		_finish_dialogue(dialogue)
-		darkroom._skip_develop()
+		shortcut = darkroom._page.find_children("*", "Button", true, false).back()
+		darkroom._agitate.button_down.emit()
+		darkroom._process(2.3)
+		_check(not shortcut.visible, "%s shortcut disappears after developing the only unusable plate" % locale)
+		darkroom._next_plate.pressed.emit()
 		var empty := _finish_dialogue(dialogue)
 		var empty_recap: String = ui.call("result.principe") % ui.call("result.no_usable")
-		_check(empty.contains(story.call("develop.clouded")) and empty.contains(story.call("develop.no_figure"))
+		_check(empty.contains(expected[2]) and empty.contains(story.call("develop.no_figure"))
 			and darkroom._stage == darkroom.Stage.TELEGRAPH and _labels(darkroom._page).contains(empty_recap),
 			"%s clouded plate reaches the localized no-usable-plates result" % locale)
 		_check_telegram_form(darkroom, catalog, sim.combined(), 0.0)
+		reason_buttons = darkroom._page.find_children("*", "Button", true, false)
+		_check(reason_buttons[7].text == expected[3], "%s no-reading cable gives the observed star shortfall" % locale)
 		_check_telegram_replies(darkroom, dialogue, catalog, clear)
 		darkroom.free()
 	L.apply(original_locale)

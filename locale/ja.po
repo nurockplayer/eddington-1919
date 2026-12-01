@@ -6188,7 +6188,7 @@ msgid "v2.story.darkroom.intro.developer"
 msgstr "ガラスを現像液に浸して、皿をそっと揺らす。像がゆっくり浮かぶまで待つんだ。"
 
 msgid "v2.story.darkroom.develop.clouded"
-msgstr "（棚の灰色のガラスを見やって）どの一枚にも星が五つそろわない。胸を張れる数字は出せないな。今日の雲は厚すぎた。"
+msgstr "（赤い灯にガラスをかざして）測るのに要る星が五つそろわない。このガラスからは読みが取れないな。"
 
 msgid "v2.story.darkroom.develop.no_figure"
 msgstr "数字をこしらえてはいけない。乾板が言えることだけを書く。"
@@ -6238,7 +6238,7 @@ msgid "v2.story.darkroom.develop.oxford_arcseconds"
 msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。「″」は角秒と読む。空の上のごくわずかな間隔を測る単位だ。"
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。ネッドの紙を裏返したときのように。"
+msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。ネッドの紙を裏返したときのように。 「″」は角秒と読む。空の上のごくわずかな間隔を測る単位だ。"
 
 msgid "v2.darkroom.develop.title"
 msgstr "赤い灯の下で現像"
@@ -6247,7 +6247,7 @@ msgid "v2.darkroom.develop.agitate"
 msgstr "バットを揺らす"
 
 msgid "v2.darkroom.develop.skip"
-msgstr "残りをまとめて現像"
+msgstr "現像をすぐ終える"
 
 msgid "v2.darkroom.develop.progress"
 msgstr "%d枚目／全%d枚・バットの上で左右に動かすか、A／Dを押す"
@@ -6277,7 +6277,7 @@ msgid "v2.darkroom.plates.unmeasured"
 msgstr "未測定"
 
 msgid "v2.darkroom.plates.include"
-msgstr "結果に入れる"
+msgstr "この乾板の読みを採用"
 
 msgid "v2.darkroom.plates.notes"
 msgstr "露光メモを見る"
@@ -6605,7 +6605,7 @@ msgid "v2.telegram.reason.corona"
 msgstr "コロナがあれほどはっきり見えた——きっと成功したのだ。"
 
 msgid "v2.telegram.reason.nostars"
-msgstr "雲が厚すぎて、乾板に測れるだけの星点がない。"
+msgstr "測るのに要る星像が五つそろいませんでした。"
 
 msgid "v2.telegram.reason.trailed"
 msgstr "星が短い線に伸びている。時計の進み具合はまだ確かめていない。読みが小さいのは、乾板が星の動きに追いつかなかったせいかもしれない。"
@@ -6618,7 +6618,7 @@ msgid "v2.telegram.reason.uncertain_readout"
 msgstr "%s\n%.2f″ ± %.2f″"
 
 msgid "v2.telegram.reason.trailed_readout"
-msgstr "%s\n星像の伸び（平均）%.2f"
+msgstr "%s\n星像の伸び（平均）%.2f（数字が大きいほど長く伸びる）"
 
 msgid "v2.story.telegram.readers.standalone"
 msgstr "この電報はまずロンドンの、ダイソンの机に届く。彼はそれを活字にし、ケンブリッジ天文台の皆が読む。一語残らず、私たちが責任を持てる言葉でなければ。"
