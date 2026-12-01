@@ -17,14 +17,6 @@ static func telegram_choices() -> Array:
 		return TELEGRAMS.map(func(t): return t.text)
 	return TELEGRAMS.map(func(t): return "%s\n%s" % [t.text, L.t(t.gloss)])
 
-const REASONS := [
-	{"id": "measured", "text": "v2.telegram.reason.measured"},
-	{"id": "uncertain", "text": "v2.telegram.reason.uncertain"},
-	{"id": "corona", "text": "v2.telegram.reason.corona"},
-	{"id": "nostars", "text": "v2.telegram.reason.nostars"},
-	{"id": "trailed", "text": "v2.telegram.reason.trailed"},
-]
-
 ## How well each telegram fits each evidence class: 2 best, 1 defensible, 0 wrong.
 const FIT := {
 	"none": {"confirmed": 0, "hopeful": 0, "undecided": 1, "none": 2},
@@ -35,14 +27,6 @@ const FIT := {
 
 ## A single plate at least this long could have been two usable plates.
 const SPLIT_MIN_S := 14.0
-
-const REASON_FIT := {
-	"none": ["nostars", "uncertain"],
-	"favors_e": ["measured", "uncertain"],
-	"ambiguous": ["uncertain"],
-	"favors_half": ["uncertain"],
-}
-
 
 static func interval_bounds(sim) -> Dictionary:
 	var c: Dictionary = sim.combined()
@@ -104,34 +88,44 @@ static func interval_holds_neither(sim) -> bool:
 
 
 static func reasons_for(sim) -> Array:
-	var reasons := REASONS.duplicate(true)
-	for reason in reasons:
-		reason.text = L.t(reason.text)
 	var c: Dictionary = sim.combined()
+	var any_usable: bool = sim.plates.any(func(p): return p.usable)
+	var measured := L.t("v2.telegram.reason.measured_unavailable")
+	var uncertain := L.t("v2.telegram.reason.uncertain")
+	var trailed := L.t("v2.telegram.reason.trailed_no_reading")
+	var streaks := false
+	var low := false
 	if c.n > 0:
-		reasons[0].text = L.tn("v2.telegram.reason.measured_readout", c.n) % [reasons[0].text, c.value, c.sigma, c.n]
-		reasons[1].text = L.t("v2.telegram.reason.uncertain_readout") % [reasons[1].text, c.value, c.sigma]
-		reasons[4].text = L.t("v2.telegram.reason.trailed_readout") % [reasons[4].text, _mean_trail(sim)]
-	return reasons
-
-
-static func trailed_case(sim) -> bool:
-	if sim.drive_rate_checked or sim.evidence_class() not in ["favors_half", "ambiguous"]:
-		return false
-	# Trailing biases the fit low; a value at or above 1.75″ is not that bias.
-	if sim.combined().value >= sim.EINSTEIN:
-		return false
-	return _mean_trail(sim) >= 0.35
-
-
-static func _mean_trail(sim) -> float:
-	var plates: Array = sim.included_usable()
-	if plates.is_empty():
-		return 0.0
-	var trail_sum := 0.0
-	for p in plates:
-		trail_sum += p.get("trail", 0.0)
-	return trail_sum / plates.size()
+		var bounds := interval_bounds(sim)
+		measured = L.tn("v2.telegram.reason.measured_readout", c.n) % [c.n, bounds.lo, bounds.hi]
+		streaks = sim.included_usable().any(func(p): return p.get("trail", 0.0) >= 0.35)
+		low = bounds.hi < sim.EINSTEIN
+		if streaks:
+			trailed = L.t("v2.telegram.reason.trailed")
+		elif low:
+			trailed = L.t("v2.telegram.reason.low")
+		else:
+			trailed = L.t("v2.telegram.reason.trailed_unavailable")
+	elif sim.plates.is_empty():
+		uncertain = L.t("v2.telegram.reason.no_plate")
+	elif not any_usable:
+		uncertain = L.t("v2.telegram.reason.no_usable")
+	elif sim.plates.any(func(p): return p.usable and p.get("read", false)):
+		uncertain = L.t("v2.telegram.reason.excluded")
+	else:
+		uncertain = L.t("v2.telegram.reason.unread")
+	var nostars := L.t("v2.telegram.reason.nostars")
+	if sim.plates.is_empty():
+		nostars = L.t("v2.telegram.reason.nostars_no_plate")
+	elif any_usable:
+		nostars = L.t("v2.telegram.reason.nostars_unavailable")
+	return [
+		{"id": "measured", "text": measured, "disabled": c.n == 0},
+		{"id": "uncertain", "text": uncertain, "disabled": false},
+		{"id": "corona", "text": L.t("v2.telegram.reason.corona"), "disabled": false},
+		{"id": "nostars", "text": nostars, "disabled": sim.plates.is_empty() or any_usable},
+		{"id": "trailed", "text": trailed, "disabled": not (streaks or low)},
+	]
 
 
 static func grade(sim, telegram_id: String, reason_id: String) -> Dictionary:
@@ -140,11 +134,8 @@ static func grade(sim, telegram_id: String, reason_id: String) -> Dictionary:
 	var fit: int = FIT[ev][telegram_id]
 	var any_usable: bool = sim.plates.any(func(p): return p.usable)
 	var any_good: bool = sim.plates.any(func(p): return p.usable and p.quality == "good")
-	var reason_ok: bool = reason_id in REASON_FIT[ev]
-	if reason_id == "trailed":
-		reason_ok = trailed_case(sim)
-	if reason_id == "nostars" and any_usable:
-		reason_ok = false  # the stars are there, just not measured
+	var reason: Dictionary = reasons_for(sim).filter(func(row): return row.id == reason_id)[0]
+	var reason_ok: bool = not reason.disabled and reason_id != "corona"
 	if ev == "none" and telegram_id == "none" and any_usable:
 		fit = 0  # usable plates exist, they just weren't measured
 	var sel: Dictionary = sim.selection_report()
@@ -152,12 +143,12 @@ static func grade(sim, telegram_id: String, reason_id: String) -> Dictionary:
 	var clean: bool = sel.omitted_good.is_empty() and (sel.included_poor.is_empty() or poor_allowed) and sel.included_unusable.is_empty() and (not sel.reselected or sel.reselect_justified)
 	var lines: Array[String] = []
 	lines.append_array(_telegram_lines(ev, telegram_id, any_usable, any_good, sim))
-	lines.append(_reason_line(ev, reason_id, reason_ok, sim))
+	lines.append(_reason_line(reason_id, reason_ok))
 	var presentation: Array[String] = ["\n\n".join(lines)]
 	lines.append_array(_selection_lines(sel, clean, sim, presentation))
 	var title := _title(ev, telegram_id, fit, reason_ok, clean, any_usable)
 	return {
-		"evidence": ev, "fit": fit, "reason_ok": reason_ok, "clean": clean,
+		"evidence": ev, "measured_count": sim.combined().n, "fit": fit, "reason_ok": reason_ok, "clean": clean,
 		"score": fit + (1 if reason_ok else 0) + (1 if clean else 0),
 		"lines": lines, "presentation": presentation, "title": title,
 	}
@@ -218,7 +209,7 @@ static func _telegram_lines(ev: String, t: String, any_usable: bool, any_good: b
 	return out
 
 
-static func _reason_line(ev: String, reason_id: String, ok: bool, sim) -> String:
+static func _reason_line(reason_id: String, ok: bool) -> String:
 	if reason_id == "corona":
 		return L.t("日冕很美，我也看了一眼。但美不是量測——量測在底片上。")
 	if ok:
@@ -230,27 +221,8 @@ static func _reason_line(ev: String, reason_id: String, ok: bool, sim) -> String
 			"nostars":
 				return L.t("你按星點數判斷，而不是按心情。")
 			"trailed":
-				return L.t("你分得出哪些偏差是我們自己帶進去的。Cottingham 會記得這句。")
-	match reason_id:
-		"measured":
-			return L.t("你說接近 1.75″——可是看看圖上的誤差，它沒有你說的那麼肯定。")
-		"nostars":
-			return L.t("可是你的底片上明明有五顆以上的星。")
-		"trailed":
-			if sim.drive_rate_checked:
-				if _mean_trail(sim) >= 0.35:
-					return L.t("走速校過了。星像還是拖長，是曝光太久，不是走速沒校。")
-				return L.t("走速校過了，星像沒有拖。別把不合期望的數字推給儀器。")
-			# Unchecked drive: say what the measured plates actually show.
-			if ev == "none":
-				return L.t("還沒有量出任何數字，談不上偏低，也就輪不到儀器來解釋。")
-			if _mean_trail(sim) >= 0.35:
-				return L.t("星像確實拖長了——可是拖長只會把數字拉低，這個結果並沒有偏低。")
-			if ev in ["favors_half", "ambiguous"]:
-				return L.t("你量的這幾張星像沒有拖長——偏差不是走速帶進來的。別替不合期望的結果先找好理由。")
-			return L.t("數字沒有偏到需要儀器來解釋。別替不合期望的結果先找好理由。")
-		_:
-			return L.t("你的理由和你寫下的電報不太對得上。")
+				return L.t("v2.story.telegram.basis.trailed")
+	return L.t("你的理由和你寫下的電報不太對得上。")
 
 
 static func _selection_lines(sel: Dictionary, clean: bool, sim, presentation: Array[String]) -> Array[String]:

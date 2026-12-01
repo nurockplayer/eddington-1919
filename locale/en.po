@@ -6609,11 +6609,8 @@ msgstr "Through cloud, stars few, inconclusive"
 msgid "v2.telegram.gloss.none"
 msgstr "Cloud, no results"
 
-msgid "v2.telegram.reason.measured"
-msgstr "The range from the plates fits a full bend (1.75″) and rules out half (0.87″)."
-
 msgid "v2.telegram.reason.uncertain"
-msgstr "We have few plates and the range is still too wide. We need Brazil's result and a closer measurement back home."
+msgstr "We still need Brazil’s plates to check this reading."
 
 msgid "v2.telegram.reason.corona"
 msgstr "The corona was so clear—we must have succeeded."
@@ -6622,18 +6619,45 @@ msgid "v2.telegram.reason.nostars"
 msgstr "We couldn't find five star images to measure."
 
 msgid "v2.telegram.reason.trailed"
-msgstr "The stars left short streaks, and we haven't checked how fast the clock runs. The reading may be low because the plate didn't keep up with the stars."
+msgstr "Stars left streaks on glass we measured and included."
 
 msgid "v2.telegram.reason.measured_readout"
 msgid_plural "v2.telegram.reason.measured_readout"
-msgstr[0] "%s\n%.2f″ ± %.2f″ (%d plate)"
-msgstr[1] "%s\n%.2f″ ± %.2f″ (%d plates)"
+msgstr[0] "Range from %d plate  ·  %.2f″–%.2f″"
+msgstr[1] "Range from %d plates  ·  %.2f″–%.2f″"
 
-msgid "v2.telegram.reason.uncertain_readout"
-msgstr "%s\n%.2f″ ± %.2f″"
+msgid "v2.telegram.form.no_reading"
+msgstr "No reading included"
 
-msgid "v2.telegram.reason.trailed_readout"
-msgstr "%s\nAverage star streaking: %.2f (higher means longer streaks)"
+msgid "v2.telegram.reason.measured_unavailable"
+msgstr "Measured range — No numbers recorded for the cable."
+
+msgid "v2.telegram.reason.no_plate"
+msgstr "There is no plate to measure."
+
+msgid "v2.telegram.reason.no_usable"
+msgstr "None of our plates could be measured."
+
+msgid "v2.telegram.reason.unread"
+msgstr "There are stars we could measure, but we took no readings."
+
+msgid "v2.telegram.reason.excluded"
+msgstr "We took readings but left them out of the result."
+
+msgid "v2.telegram.reason.nostars_no_plate"
+msgstr "Too few stars — No plate to check."
+
+msgid "v2.telegram.reason.nostars_unavailable"
+msgstr "Too few stars — Some glass has enough stars to measure."
+
+msgid "v2.telegram.reason.trailed_no_reading"
+msgstr "Low reading or trails — No reading included."
+
+msgid "v2.telegram.reason.trailed_unavailable"
+msgstr "Low reading or trails — Our readings show neither."
+
+msgid "v2.telegram.reason.low"
+msgstr "The measured range falls below the full bend."
 
 msgid "v2.story.telegram.readers.standalone"
 msgstr "This goes to London first, to Dyson's desk. He'll put it in print, and everyone at the Cambridge Observatory will read it. Every word has to be one we can stand behind."
@@ -6652,6 +6676,9 @@ msgstr "\"Through cloud, hopeful.\" It's the question mark you drew in Cambridge
 
 msgid "v2.story.telegram.hopeful.standalone"
 msgstr "\"Through cloud, hopeful.\" It's a question mark, honestly drawn. This time it goes to London."
+
+msgid "v2.story.telegram.hopeful.one_plate"
+msgstr "This one plate favours the full bend. “Hopeful” leaves room to check it against Brazil before we say “confirmed.”"
 
 msgid "v2.story.telegram.hopeful.selection"
 msgstr "Back in Cambridge we account for it plate by plate: what we saw clearly, and which plates we left out. Others must be able to check it after us."
@@ -6675,10 +6702,7 @@ msgid "v2.story.telegram.none.underclaim"
 msgstr "There are still stars on the rack that could be measured. The cable says less than the plates do. At home these plates still have to be shown."
 
 msgid "v2.story.telegram.basis.measured"
-msgstr "Our range fits full and rules out half. Write that range in the book and check it when both teams can put their plates together."
-
-msgid "v2.story.telegram.basis.measured_unsupported"
-msgstr "The readings we have don't yet bear out the claim that the range fits full and rules out half."
+msgstr "Write that range in the book. We’ll compare it with Brazil’s when we can put both sets of plates on the table."
 
 msgid "v2.story.telegram.basis.uncertain"
 msgstr "Keep our station's record. When the Brazilian plates arrive, we'll lay the two records side by side."
@@ -6686,14 +6710,8 @@ msgstr "Keep our station's record. When the Brazilian plates arrive, we'll lay t
 msgid "v2.story.telegram.basis.corona"
 msgstr "However clear that white ring around the Sun was, it can't tell us how far the stars moved."
 
-msgid "v2.story.telegram.basis.nostars_unsupported"
-msgstr "There are still plates on the rack with five stars to count. We can't say the clouds hid them all."
-
 msgid "v2.story.telegram.basis.trailed"
-msgstr "The stars left short streaks. That could have lowered the reading. Let's check how fast the clock runs before we discuss this figure."
-
-msgid "v2.story.telegram.basis.trailed_unsupported"
-msgstr "We can't yet put the difference in the readings down to the clock."
+msgstr "Keep the reading with the plate. We can check both when we get home."
 
 msgid "v2.story.telegram.close.signed"
 msgstr "You close the workbook. The \"%s\" left in the ledger that rainy night in 1917 is still there, and so is Mr Ashby's signature. Beside them now is the record of the observations on Príncipe on 29 May. The window is turning pale."

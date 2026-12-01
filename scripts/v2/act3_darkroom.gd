@@ -685,7 +685,10 @@ func _show_telegraph() -> void:
 	form.add_child(heading)
 	var recap := _folio(form, Color.TRANSPARENT, Engraving.OXIDE, 9)
 	recap.get_parent().add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Engraving.OXIDE, 2, 9, 9, 0, 0))
-	var result := L.t("v2.darkroom.result.principe") % _combined_text(L.t("v2.darkroom.result.no_usable"))
+	var empty := L.t("v2.darkroom.result.no_usable")
+	if _sim.plates.any(func(p): return p.usable):
+		empty = L.t("v2.telegram.form.no_reading")
+	var result := L.t("v2.darkroom.result.principe") % _combined_text(empty)
 	if _sim.combined().n > 0:
 		var bounds := Judgment.interval_bounds(_sim)
 		result += "     " + (L.t("v2.darkroom.result.bounds") % [bounds.lo, bounds.hi])
@@ -717,6 +720,7 @@ func _show_telegraph() -> void:
 		var r: Dictionary = reasons[i]
 		var card := _button(lines, r.text, _choose_reason.bind(r.id), "compact", 16)
 		Engraving.form_choice(card, i + 1)
+		card.disabled = r.disabled
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.toggle_mode = true
 		card.button_group = reason_group

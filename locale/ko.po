@@ -6604,11 +6604,8 @@ msgstr "구름에 가려 별이 적음, 미정"
 msgid "v2.telegram.gloss.none"
 msgstr "구름뿐, 결과 없음"
 
-msgid "v2.telegram.reason.measured"
-msgstr "사진에서 잰 범위에는 ‘온전히’(1.75″)가 들어가고 ‘절반’(0.87″)은 들어가지 않는다."
-
 msgid "v2.telegram.reason.uncertain"
-msgstr "손에 든 건판이 너무 적어 잰 범위가 아직 너무 넓다. 브라질 결과를 기다리고 귀국해서 자세히 재야 한다."
+msgstr "이 측정값을 확인하려면 브라질 건판이 필요하다."
 
 msgid "v2.telegram.reason.corona"
 msgstr "코로나가 그렇게 선명했는데—우리는 분명히 성공했습니다."
@@ -6617,17 +6614,44 @@ msgid "v2.telegram.reason.nostars"
 msgstr "측정에 필요한 별 다섯 개를 찾지 못했습니다."
 
 msgid "v2.telegram.reason.trailed"
-msgstr "별점이 짧은 선으로 늘어졌고 시계 속도는 아직 확인하지 않았다. 건판이 별을 따라가지 못해 읽은 값이 작게 나왔을 수도 있다."
+msgstr "측정해 채택한 건판에 별이 길게 찍혔다."
 
 msgid "v2.telegram.reason.measured_readout"
 msgid_plural "v2.telegram.reason.measured_readout"
-msgstr[0] "%s\n%.2f″ ± %.2f″ (%d장)"
+msgstr[0] "건판 %d장으로 측정한 범위　%.2f″~%.2f″"
 
-msgid "v2.telegram.reason.uncertain_readout"
-msgstr "%s\n%.2f″ ± %.2f″"
+msgid "v2.telegram.form.no_reading"
+msgstr "채택한 측정값 없음"
 
-msgid "v2.telegram.reason.trailed_readout"
-msgstr "%s\n별점이 늘어난 길이(평균) %.2f (숫자가 클수록 더 길게 늘어남)"
+msgid "v2.telegram.reason.measured_unavailable"
+msgstr "측정 범위 — 전보에 쓸 수치가 없다."
+
+msgid "v2.telegram.reason.no_plate"
+msgstr "잴 건판이 없다."
+
+msgid "v2.telegram.reason.no_usable"
+msgstr "측정할 수 있는 건판이 한 장도 없었다."
+
+msgid "v2.telegram.reason.unread"
+msgstr "잴 수 있는 별은 있지만 아직 재지 않았다."
+
+msgid "v2.telegram.reason.excluded"
+msgstr "측정은 했지만 결과에 넣은 값은 없다."
+
+msgid "v2.telegram.reason.nostars_no_plate"
+msgstr "별이 너무 적음 — 확인할 건판이 없다."
+
+msgid "v2.telegram.reason.nostars_unavailable"
+msgstr "별이 너무 적음 — 측정에 충분한 별이 찍힌 건판이 있다."
+
+msgid "v2.telegram.reason.trailed_no_reading"
+msgstr "낮은 측정값 또는 별 자국 — 채택한 측정값이 없다."
+
+msgid "v2.telegram.reason.trailed_unavailable"
+msgstr "낮은 측정값 또는 별 자국 — 채택한 건판에 둘 다 없다."
+
+msgid "v2.telegram.reason.low"
+msgstr "잰 범위가 ‘온전히’ 휘는 값보다 낮다."
 
 msgid "v2.story.telegram.readers.standalone"
 msgstr "이 전보는 먼저 런던, 다이슨의 책상에 닿네. 그가 인쇄에 부치면 케임브리지 천문대 사람들이 다 읽을 거야. 한 글자 한 글자가 우리가 책임질 수 있는 말이어야 해."
@@ -6646,6 +6670,9 @@ msgstr "\"구름 너머, 희망 있음.\" 자네가 케임브리지에서 그린
 
 msgid "v2.story.telegram.hopeful.standalone"
 msgstr "\"구름 너머, 희망 있음.\" 정직하게 그린 물음표일세. 이번에는 런던까지 가는군."
+
+msgid "v2.story.telegram.hopeful.one_plate"
+msgstr "이 한 장은 ‘온전히’ 휘는 쪽을 가리키네. ‘희망 있음’이라 쓰고, ‘입증’은 브라질 건판과 맞춰 본 뒤에 말하세."
 
 msgid "v2.story.telegram.hopeful.selection"
 msgstr "케임브리지에 돌아가면 한 장 한 장 밝혀야 하네. 무엇이 또렷이 보였는지, 어느 사진을 뺐는지. 다른 사람이 따라서 확인할 수 있게."
@@ -6669,10 +6696,7 @@ msgid "v2.story.telegram.none.underclaim"
 msgstr "선반에는 아직 잴 수 있는 별이 남아 있네. 이 전보는 사진보다 적게 말한 거야. 돌아가면 이 사진들은 그래도 다들 앞에 내놓아야 하네."
 
 msgid "v2.story.telegram.basis.measured"
-msgstr "우리가 잰 범위에 ‘온전히’는 들어가고 ‘절반’은 들어가지 않아. 이 범위를 공책에 남겨 두세. 두 팀의 건판을 나란히 놓을 수 있을 때 확인하자고."
-
-msgid "v2.story.telegram.basis.measured_unsupported"
-msgstr "‘온전히’는 들어가고 ‘절반’은 빠진다고 하기엔, 지금 읽은 값으로는 아직 부족하네."
+msgstr "그 범위를 공책에 적어 두세. 두 팀의 건판을 나란히 놓을 때 브라질 수치와 비교하자고."
 
 msgid "v2.story.telegram.basis.uncertain"
 msgstr "우리 관측지의 기록은 남겨 두세. 브라질 건판이 도착하면 양쪽 기록을 나란히 놓고 보자고."
@@ -6680,14 +6704,8 @@ msgstr "우리 관측지의 기록은 남겨 두세. 브라질 건판이 도착�
 msgid "v2.story.telegram.basis.corona"
 msgstr "태양 둘레의 흰 고리가 아무리 선명해도 별점이 얼마나 움직였는지는 잴 수 없네."
 
-msgid "v2.story.telegram.basis.nostars_unsupported"
-msgstr "선반에 아직 별을 다섯 개 셀 수 있는 건판이 있네. 구름이 별을 다 가렸다고는 할 수 없어."
-
 msgid "v2.story.telegram.basis.trailed"
-msgstr "별점이 짧은 선으로 늘어졌으니 그 때문에 값이 작게 나왔을 수도 있겠어. 시계 속도를 확인한 뒤에 이 수치를 얘기하세."
-
-msgid "v2.story.telegram.basis.trailed_unsupported"
-msgstr "지금으로서는 읽은 값의 차이가 그 시계 때문이라고 할 수 없네."
+msgstr "읽은 값은 건판과 함께 남겨 두세. 돌아가서 둘 다 확인하자고."
 
 msgid "v2.story.telegram.close.signed"
 msgstr "당신은 작업 공책을 덮는다. 1917년 비 오던 밤 장부에 남긴 ‘%s’는 그대로 있다. 애슈비 선생님의 서명도. 그 옆에 프린시페 5월 29일의 관측 기록이 더해졌다. 창밖이 희끄무레 밝아 온다."
