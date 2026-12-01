@@ -6054,7 +6054,7 @@ msgid "v2.station.callout.first_gap"
 msgstr "左の雲が薄くなった。"
 
 msgid "v2.station.callout.second_gap"
-msgstr "雲から少し光が漏れている。まだ隙間は狭い。"
+msgstr "雲から少し光が漏れている。隙間はまだ小さい。"
 
 msgid "v2.station.callout.third_gap"
 msgstr "今度は切れ間が広いぞ。"
