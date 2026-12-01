@@ -1727,9 +1727,7 @@ func _test_full_scene_boot_and_flow() -> void:
 			_check(post._callout_line.text.contains("別看我，看雲"), "The last thirty seconds point at the sky")
 			post._t_game = Sim.TOTALITY_S - 0.1
 			post._advance_totality(0.1)
-		var sunrise := Time.get_ticks_msec() + 8000
-		while not dialogue.active and Time.get_ticks_msec() < sunrise:
-			await process_frame
+		await post.totality_finished
 		_check(dialogue._body_lbl.text == "陽光回來了。你聽見海，然後才聽見自己的呼吸。", "Sunlight returns without fireworks")
 		var asked: Array[String] = []
 		dialogue.line_shown.connect(func(entry: Dictionary):
