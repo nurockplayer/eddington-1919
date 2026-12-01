@@ -43,10 +43,11 @@ func setup(entry: Dictionary, p_height: float, material: ShaderMaterial = null) 
 
 
 ## Local darkness at the figure's feet (0 day .. 1 totality).
-func set_light(dark: float, hatch_pitch: float) -> void:
+func set_light(dark: float, hatch_pitch: float, rim_light: float) -> void:
 	if _material:
 		_material.set_shader_parameter("eclipse_t", dark)
 		_material.set_shader_parameter("hatch_pitch", hatch_pitch)
+		_material.set_shader_parameter("rim_light", rim_light)
 
 
 func set_pose(p_pose: String, delay := 0.0) -> void:

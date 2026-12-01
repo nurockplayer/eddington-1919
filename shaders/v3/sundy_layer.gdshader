@@ -12,6 +12,7 @@ uniform float west_dim : hint_range(0.0, 1.0) = 0.0;   // west side darkens firs
 uniform float umbra_x = -10.0;        // ellipse centre, layer heights from layer centre
 uniform vec2 umbra_radius = vec2(2.4, 1.5);
 uniform float umbra_soft = 0.30;
+uniform float daylight_return : hint_range(0.0, 1.0) = 0.0;
 uniform float layer_aspect = 1.8;     // texture width / height
 uniform vec3 day_paper : source_color = vec3(0.925, 0.875, 0.775);
 uniform vec3 day_ink : source_color = vec3(0.30, 0.205, 0.125);
@@ -23,7 +24,8 @@ uniform float sky_key = 0.0;          // 1 keys pale paper sky out of a placehol
 uniform vec2 sky_key_y = vec2(0.36, 0.52);
 uniform float sky_key_lum = 0.80;
 uniform float horizon_glow : hint_range(0.0, 1.0) = 0.0;
-uniform float horizon_y = 0.6;
+uniform float horizon_y = 1.0;
+uniform float rim_light : hint_range(0.0, 1.0) = 0.0;
 uniform float bands : hint_range(0.0, 1.0) = 0.0;
 uniform float ground_y = 0.7;
 uniform float band_time = 0.0;
@@ -66,19 +68,24 @@ void fragment() {
 	float ell = length(q / umbra_radius);
 	float umbra = 1.0 - smoothstep(1.0 - umbra_soft, 1.0 + umbra_soft, ell);
 	float dim = clamp(eclipse_t + west_dim * (1.0 - UV.x) * 0.35, 0.0, 1.0);
-	float dark = mix(dim, 1.0, umbra);
+	float p = daylight_return;
+	float stage = 6.0 * (p + 0.8 * p * (1.0 - p) * (0.5 - UV.x));
+	float daylight = (floor(stage) + smoothstep(0.0, 1.0, fract(stage))) / 6.0;
+	float dark = mix(dim, 1.0, umbra) * (1.0 - daylight);
 
 	vec3 paper = mix(day_paper, night_paper, dark);
 	vec3 ink = mix(day_ink, night_ink, dark);
 	// Keep the source engraving's own lines; tone comes from the cuts below.
-	float base = mix(1.0, smoothstep(0.08, 0.92, lum), 0.82);
+	float ground_night = dark * step(horizon_y, UV.y);
+	float base = mix(1.0, smoothstep(0.08, 0.92, lum), mix(0.82, 0.65, ground_night));
 	vec3 col = mix(ink, paper, base);
 
 	float tone = lum * (1.0 - 0.62 * dark);
-	float w = hatch_pitch * 0.17;
-	float h1 = ruled(dot(px, vec2(0.954, -0.300)), hatch_pitch, w, fpx);
-	float h2 = ruled(dot(px, vec2(0.300, 0.954)), hatch_pitch, w * 1.1, fpx);
-	float h3 = ruled(dot(px, vec2(0.707, 0.707)), hatch_pitch * 0.9, w * 1.25, fpx);
+	float pitch = hatch_pitch * mix(1.0, 0.68, ground_night);
+	float w = pitch * 0.17;
+	float h1 = ruled(dot(px, vec2(0.954, -0.300)), pitch, w, fpx);
+	float h2 = ruled(dot(px, vec2(0.300, 0.954)), pitch, w * 1.1, fpx);
+	float h3 = ruled(dot(px, vec2(0.707, 0.707)), pitch * 0.9, w * 1.25, fpx);
 	float cover = h1 * smoothstep(0.0, 0.12, 0.82 - tone);
 	cover = max(cover, h2 * smoothstep(0.0, 0.12, 0.58 - tone));
 	cover = max(cover, h3 * smoothstep(0.0, 0.12, 0.36 - tone));
@@ -109,6 +116,12 @@ void fragment() {
 		float band = 1.0 - smoothstep(0.0, 0.055, abs(UV.y - horizon_y));
 		float hz = ruled(px.y, hatch_pitch * 0.9, hatch_pitch * 0.15, fpx);
 		col = mix(col, warm_ink, hz * band * horizon_glow * 0.85);
+	}
+
+	if (rim_light > 0.0) {
+		vec2 lit_uv = UV - vec2(0.5, 2.0) * fpx * TEXTURE_PIXEL_SIZE;
+		float rim = clamp(src.a - texture(TEXTURE, lit_uv).a, 0.0, 1.0);
+		col = mix(col, mix(night_paper, warm_ink, 0.28), rim * rim_light * 0.8);
 	}
 
 	float key = sky_key * (1.0 - smoothstep(sky_key_y.x, sky_key_y.y, UV.y))

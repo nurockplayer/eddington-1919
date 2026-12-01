@@ -110,6 +110,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	var strip_frac := 1.0
 	var strip_visible_in_work := false
 	var cheer_at_1s := 0
+	var corona_at_1s := -1.0
+	var dark_at_1_5s := -1.0
 	var exit_lit_west_first := false
 	var edge_violation := ""
 	var workers_working_t10 := false
@@ -195,9 +197,12 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 				burst_at_contact = ctl.birds_burst.all(func(p): return p.emitting)
 			if ctl.exit_s >= 1.0 and cheer_at_1s == 0:
 				cheer_at_1s = ctl._figures.filter(func(f): return f.pose == "cheer" or f.pose == "kneel").size()
-			if ctl.exit_s >= 1.5 and not b5_light_done:
+				corona_at_1s = ctl.light.night
+			if ctl.exit_s >= 1.5 and dark_at_1_5s < 0.0:
+				dark_at_1_5s = ctl.dark_at("mid", Vector2(0.1, 0.7))
+			if ctl.exit_s >= 4.5 and not b5_light_done:
 				b5_light_done = true
-				exit_lit_west_first = ctl.dark_at("mid", Vector2(0.1, 0.7)) + 0.2 < ctl.dark_at("mid", Vector2(0.9, 0.7))
+				exit_lit_west_first = ctl.dark_at("mid", Vector2(0.1, 0.7)) + 0.12 < ctl.dark_at("mid", Vector2(0.9, 0.7))
 		if edge_violation == "":
 			var edges: Array = ctl.layers_with_visible_edge()
 			if not edges.is_empty():
@@ -252,6 +257,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 		tag + "Eddington shows relief at the receipt")
 	# B5 third contact.
 	_check(cheer_at_1s >= 3, tag + ">=3 figures cheer or kneel within 1 s of third contact (got %d)" % cheer_at_1s)
+	_check(corona_at_1s > 0.2 and corona_at_1s < 0.8, tag + "corona is partway through its fade at C3+1 s")
+	_check(dark_at_1_5s >= 0.8, tag + "the west is still mostly dark at C3+1.5 s")
 	_check(exit_lit_west_first, tag + "daylight washes back from the west side first")
 	_check(ctl.last_closed and not ctl.sim.is_exposing(), tag + "last shutter closed before the receipt")
 
@@ -294,6 +301,9 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(cfg.load(SAVE) == OK and int(cfg.get_value("kit_page", "kit_page_line", -1)) == choice,
 		tag + "Kit's-page choice stored under kit_page_line")
 	_check(bool(cfg.get_value("run", "rehearsed", false)), tag + "rehearsal marked done for skip on later plays")
+	_check(ctl.dark_at("mid", Vector2(0.9, 0.7)) > 0.05, tag + "daylight is still returning as the receipt opens")
+	ctl.step(10.0 - ctl.exit_s - ctl.beat_time + DT)
+	_check(is_zero_approx(ctl.dark_at("mid", Vector2(0.9, 0.7))), tag + "daylight has returned by C3+10 s")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	ctl.queue_free()
 	await process_frame
