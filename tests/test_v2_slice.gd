@@ -849,23 +849,30 @@ func _test_station_clarity() -> void:
 			station._begin_totality()
 			var advance := func(seconds: float):
 				while seconds - station._t_game > 0.5:
-					station._advance_totality(0.5 / speed)
-				station._advance_totality((seconds - station._t_game) / speed)
+					station._process(0.5 / speed)
+				station._process((seconds - station._t_game) / speed)
 			advance.call(1.0 / 6.0)
 			station._input(space)
 			advance.call(26.0 / 6.0)
 			station._input(space)
 			if route == "no swap":
-				for gap: Dictionary in sim.gaps:
+				var gap_ids := ["first_gap", "second_gap", "third_gap", "fourth_gap"]
+				for i in sim.gaps.size():
+					var gap: Dictionary = sim.gaps[i]
 					advance.call(float(gap.t) - 7.9)
-					_check(station._callout_line.text == L.t("v2.station.callout.gap_change_plate"),
-						locale + " spent holder forecast asks for a fresh plate")
-					station._callout_tween.custom_step(3.0)
-					station._input(space)
-					station._callout_tween.custom_step(0.18)
-					_check(not sim.is_exposing() and station._callout.modulate.a > 0.0
-						and station._callout_line.text == L.t("v2.station.callout.shutter_spent"),
-						locale + " Space with a spent holder shows feedback and leaves the shutter closed")
+					_check(station._callout_line.text == L.t("v2.station.callout." + gap_ids[i]),
+						locale + " spent holder still gets the distinct sky forecast")
+					_check(station._shutter_status.text == L.t("v2.station.plates.exchange"),
+						locale + " change-plate status stays up across forecasts")
+				station._callout_tween.custom_step(3.0)
+				station._input(space)
+				station._callout_tween.custom_step(0.18)
+				_check(not sim.is_exposing() and station._callout.modulate.a > 0.0
+					and station._callout_line.text == L.t("v2.station.callout.shutter_spent"),
+					locale + " Space with a spent holder shows feedback and leaves the shutter closed")
+				advance.call(292.01)
+				_check(station._callout_line.text == L.t("v2.station.callout.ten_seconds_closed"),
+					locale + " final countdown leaves out the close instruction when shut")
 			else:
 				advance.call(220.0)
 				station._input(exchange)
@@ -926,6 +933,8 @@ func _check_totality_callouts(station: Control) -> void:
 
 func _test_station_locales(audio: Node) -> void:
 	var original_locale := L.current()
+	var original_scale := GameSettings.text_scale
+	GameSettings.text_scale = 1.2
 	var settings := preload("res://scripts/settings.gd")
 	var speed := Sim.TIME_SCALE * (0.5 if settings.slower_totality else 1.0)
 	for locale: String in L.LOCALES:
@@ -953,11 +962,13 @@ func _test_station_locales(audio: Node) -> void:
 				for word in ["接觸", "走速", "拉板", "遮光板", "定天鏡", "匣", "綠區", "白點"]:
 					_check(not station._callout_line.text.contains(word), "Eclipse callout %s avoids '%s'" % [id, word])
 
-		callout.call("warmup", StoryScript.C)
+		callout.call("warmup_rule", StoryScript.C)
 		var drive: VBoxContainer = station._gauge.get_parent()
 		var shutter: VBoxContainer = station._stopwatch.get_parent()
 		var holders: VBoxContainer = station._rack.get_parent()
 		var skip: Button = station._warmup_actions.get_child(1)
+		if locale == "en":
+			_check(skip.text == "Skip calibration · Stars may blur", "The skip choice names the cost before selection")
 		for caption in [
 			[station._clock, "clock.warmup"], [station._drive_note, "drive.keys"],
 			[drive.get_child(0), "drive.title"], [shutter.get_child(0), "shutter.title"],
@@ -972,8 +983,9 @@ func _test_station_locales(audio: Node) -> void:
 			and station._lever.text == (message.call("shutter.open") % space), "%s first plate and Space hint" % locale)
 		station._trim(-1.0, 0.48 / 0.62)
 		station._process(1.5)
-		callout.call("warmup_steady", StoryScript.C)
-		_check(station._ready_button.visible, "%s warmup exposes Enter hint" % locale)
+		callout.call("warmup_rule", StoryScript.C)
+		_check(station._ready_button.visible and station._callout.modulate.a > 0.0,
+			"%s rule is visible before finishing calibration" % locale)
 		await _check_station_layout(station, "%s warmup" % locale)
 		press.call(KEY_ENTER)
 		callout.call("totality_start", StoryScript.E)
@@ -985,14 +997,15 @@ func _test_station_locales(audio: Node) -> void:
 		callout.call("cold", "")
 		advance.call(8.25)
 		_check(station._lever.text == (message.call("shutter.close") % space)
-			and station._shutter_status.text == (message.call("status.exposing") % 8.25)
+			and station._shutter_status.text == message.call("status.close_on_cloud")
 			and station._exposure_note.text == (message.call("exposure.readout") % [8.25, message.call("exposure.risk")]),
-			"%s open shutter shows live exposure and Space hint" % locale)
+			"%s open shutter shows elapsed time only below and a cloud cue above" % locale)
 		await _check_station_layout(station, "%s exposing" % locale)
 		press.call(KEY_SPACE)
 		callout.call("shutter_closed", StoryScript.E)
-		_check(station._exposure_note.text == (message.call("plates.exchange_needed") % 8.25),
-			"%s spent plate shows its exposure" % locale)
+		_check(station._shutter_status.text == message.call("plates.exchange")
+			and station._exposure_note.text == (message.call("plates.exposed") % 8.25),
+			"%s spent plate puts the exchange action in the status slot" % locale)
 		await _check_station_layout(station, "%s spent plate" % locale)
 		press.call(KEY_R)
 		callout.call("exchange", StoryScript.E)
@@ -1007,7 +1020,7 @@ func _test_station_locales(audio: Node) -> void:
 			and station._exchange.text == message.call("plates.exchange"), "%s second plate and R hint" % locale)
 
 		var beats := [[82.0, "gear_slip", StoryScript.C], [192.0, "drift", StoryScript.C],
-			[272.0, "thirty_seconds", StoryScript.E], [292.0, "ten_seconds", StoryScript.C]]
+			[272.0, "thirty_seconds", StoryScript.E]]
 		var gap_ids := ["first_gap", "second_gap", "third_gap", "fourth_gap"]
 		for i in sim.gaps.size():
 			beats.append([sim.gaps[i].t - 8.0, gap_ids[i], StoryScript.E])
@@ -1015,11 +1028,38 @@ func _test_station_locales(audio: Node) -> void:
 		for beat in beats:
 			advance.call(beat[0] + 0.01)
 			callout.call(beat[1], beat[2])
+			if beat[1] == "gear_slip":
+				advance.call(88.25)
+				_check(station._drive_note.text == message.call("drive.recenter"),
+					"%s recenter guidance outlasts the gear-slip warning" % locale)
+				station._trim(-1.0, sim.drive_error / 0.62)
+				station._process(0.0)
+				_check(station._drive_note.text == message.call("drive.keys"),
+					"%s centring the drive clears the recenter guidance" % locale)
+		advance.call(291.9)
+		press.call(KEY_SPACE)
+		advance.call(292.01)
+		callout.call("ten_seconds", StoryScript.C)
+		press.call(KEY_SPACE)
+		_check(station._callout_line.text != message.call("callout.ten_seconds"),
+			"%s close-shutter call clears when the shutter closes" % locale)
 		advance.call(302.01)
 		_check(station._phase == station.Phase.FLASH and station._clock.text == (message.call("clock.remaining") % [0, 0]),
 			"%s expiry shows 00:00" % locale)
 		station.free()
+
+		var skipped := preload("res://scenes/v2/desk_eclipse_station.tscn").instantiate()
+		root.add_child(skipped)
+		skipped.start_station(Sim.new(77), audio)
+		skipped.set_process(false)
+		skipped._process(4.0)
+		_check(skipped._callout_line.text == message.call("callout.warmup_rule")
+			and skipped._callout.modulate.a > 0.0, "%s rule is visible before skipping calibration" % locale)
+		skipped._warmup_actions.get_child(1).pressed.emit()
+		_check(skipped._phase == skipped.Phase.HUSH, "%s skip still enters the hush" % locale)
+		skipped.free()
 	L.apply(original_locale)
+	GameSettings.text_scale = original_scale
 
 
 func _check_station_layout(station: Control, state: String) -> void:
@@ -1550,8 +1590,8 @@ func _test_full_scene_boot_and_flow() -> void:
 	station._t_game = 291.9
 	station._advance_totality(0.1)
 	station._callout_tween.custom_step(0.18)
-	_check(station._callout.modulate.a > 0.0 and station._callout_line.text.begins_with("再十秒，陽光要回來了"),
-		"Third-contact countdown is visible before contact")
+	_check(station._callout.modulate.a > 0.0 and station._callout_line.text == L.t("v2.station.callout.ten_seconds_closed"),
+		"Third-contact countdown with a closed shutter leaves out the close instruction")
 	station._t_game = Sim.TOTALITY_S - 0.1
 	station._advance_totality(0.1)
 	_check(station._phase == station.Phase.FLASH and station._callout.modulate.a == 0.0

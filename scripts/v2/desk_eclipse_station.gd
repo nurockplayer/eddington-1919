@@ -220,7 +220,9 @@ func start_station(p_sim, p_audio: Node, skip_warmup: bool = false) -> void:
 		_begin_hush()
 	else:
 		_warmup_actions.show()
-		_say(StoryZH.C, "v2.station.callout.warmup")
+		_callout_speaker.text = L.t(StoryZH.C)
+		_callout_line.text = L.t("v2.station.callout.warmup_rule")
+		_callout.modulate.a = 1.0
 	_refresh_console()
 
 
@@ -238,7 +240,6 @@ func _process(delta: float) -> void:
 			if _steady >= 1.5:
 				_sim.drive_rate_checked = true
 				_ready_button.show()
-				_say(StoryZH.C, "v2.station.callout.warmup_steady")
 		if _warmup_elapsed >= WARMUP_S:
 			_begin_hush()
 	elif _phase == Phase.TOTALITY:
@@ -332,10 +333,7 @@ func _advance_totality(delta: float) -> void:
 	for i in _sim.gaps.size():
 		var forecast := float(_sim.gaps[i].t) - 8.0
 		if previous < forecast and _t_game >= forecast:
-			if _holder_spent and _holder < MAX_HOLDERS - 1 and _change_left == 0.0:
-				_show_callout(StoryZH.E, L.t("v2.station.callout.gap_change_plate"))
-			else:
-				_say(StoryZH.E, CLOUD_CALLOUTS[i])
+			_say(StoryZH.E, CLOUD_CALLOUTS[i])
 	if previous < 5.0 and _t_game >= 5.0:
 		_say("", "v2.station.callout.cold")
 	if previous < 12.0 and _t_game >= 12.0:
@@ -353,7 +351,7 @@ func _advance_totality(delta: float) -> void:
 		var lead_in := 0.85 if Settings.reduced_motion else 0.45
 		_set_diamond(_diamond_at_contact() * (1.0 - smoothstep(0.0, lead_in, seconds_to_contact)))
 		if previous < 292.0 and _t_game >= 292.0:
-			_say(StoryZH.C, "v2.station.callout.ten_seconds")
+			_say(StoryZH.C, "v2.station.callout.ten_seconds" if _sim.is_exposing() else "v2.station.callout.ten_seconds_closed")
 		if previous < 298.5 and _t_game >= 298.5:
 			_audio.play_sfx("diamond_ring")
 	if _t_game >= EclipseSim.TOTALITY_S:
@@ -385,7 +383,10 @@ func _toggle_shutter() -> void:
 		return
 	if _sim.is_exposing():
 		_close_shutter(false)
-		_say(StoryZH.E, "v2.station.callout.shutter_closed")
+		if _last_callout_id == "v2.station.callout.ten_seconds":
+			_say(StoryZH.C, "v2.station.callout.ten_seconds_closed")
+		else:
+			_say(StoryZH.E, "v2.station.callout.shutter_closed")
 	else:
 		_sim.open_shutter(_t_game)
 		_move_lever(-0.70)
@@ -486,16 +487,23 @@ func _refresh_console() -> void:
 	var active := _phase == Phase.TOTALITY
 	var open := _sim.is_exposing()
 	var changing := _change_left > 0.0
-	var centered := absf(_sim.drive_error) <= EclipseSim.DRIVE_DEADBAND
+	var needs_recenter := active and absf(_sim.drive_error) > EclipseSim.DRIVE_DEADBAND
 	var left := ceili(EclipseSim.TOTALITY_S - _t_game)
 	_clock.text = L.t("v2.station.clock.warmup") if _phase == Phase.WARMUP else L.t("v2.station.clock.remaining") % [left / 60, left % 60]
 	_holder_label.text = L.t("v2.station.plates.count") % [_holder + 1, MAX_HOLDERS]
-	_shutter_status.text = L.t("v2.station.status.exposing") % _exposure if open else (L.t("v2.station.status.changing") if changing else L.t("v2.station.status.standby"))
+	if open:
+		_shutter_status.text = L.t("v2.station.status.close_on_cloud")
+	elif changing:
+		_shutter_status.text = L.t("v2.station.status.changing")
+	elif active and _holder_spent and _holder < MAX_HOLDERS - 1:
+		_shutter_status.text = L.t("v2.station.plates.exchange")
+	else:
+		_shutter_status.text = L.t("v2.station.status.standby")
 	_shutter_status.add_theme_color_override("font_color", OXIDE if open else P.INK_SOFT)
 	_slower.disabled = not (active or _phase == Phase.WARMUP)
 	_faster.disabled = _slower.disabled
-	_drive_note.text = L.t("v2.station.drive.recenter") if _slip_left > 0.0 and not centered else L.t("v2.station.drive.keys")
-	_drive_note.add_theme_color_override("font_color", OXIDE if _slip_left > 0.0 and not centered else P.INK)
+	_drive_note.text = L.t("v2.station.drive.recenter") if needs_recenter else L.t("v2.station.drive.keys")
+	_drive_note.add_theme_color_override("font_color", OXIDE if needs_recenter else P.INK)
 	_lever.disabled = not active or _holder_spent or changing
 	_lever.text = L.t("v2.station.shutter.close" if open else "v2.station.shutter.open") % L.t("v2.station.key.space")
 	if open:
@@ -504,7 +512,7 @@ func _refresh_console() -> void:
 	elif changing:
 		_exposure_note.text = L.t("v2.station.status.changing")
 	elif _holder_spent:
-		var readout := "v2.station.plates.empty" if _holder == MAX_HOLDERS - 1 else "v2.station.plates.exchange_needed"
+		var readout := "v2.station.plates.empty" if _holder == MAX_HOLDERS - 1 else "v2.station.plates.exposed"
 		_exposure_note.text = L.t(readout) % _exposure
 	else:
 		_exposure_note.text = L.t("v2.station.shutter.closed")

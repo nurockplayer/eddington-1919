@@ -5983,8 +5983,8 @@ msgstr "Plate %d / %d"
 msgid "v2.station.status.standby"
 msgstr "Standby"
 
-msgid "v2.station.status.exposing"
-msgstr "Shutter open %.1f s"
+msgid "v2.station.status.close_on_cloud"
+msgstr "Close on cloud"
 
 msgid "v2.station.status.changing"
 msgstr "Changing plate"
@@ -5993,7 +5993,7 @@ msgid "v2.station.warmup.ready"
 msgstr "◆ Totality near — Ready [Enter/click]"
 
 msgid "v2.station.warmup.skip"
-msgstr "Stop adjusting and wait for totality"
+msgstr "Skip calibration · Stars may blur"
 
 msgid "v2.station.drive.title"
 msgstr "Coelostat"
@@ -6043,8 +6043,8 @@ msgstr "Plates"
 msgid "v2.station.plates.exchange"
 msgstr "Change plate [R]"
 
-msgid "v2.station.plates.exchange_needed"
-msgstr "Exposed %.1f s · R for a fresh plate"
+msgid "v2.station.plates.exposed"
+msgstr "Exposed %.1f s"
 
 msgid "v2.station.plates.exchange_timer"
 msgstr "Changing plate · %.1f s"
@@ -6052,29 +6052,23 @@ msgstr "Changing plate · %.1f s"
 msgid "v2.station.plates.empty"
 msgstr "Exposed %.1f s · No plates left"
 
-msgid "v2.station.callout.warmup"
-msgstr "Bring the star between the centre marks and hold it steady."
-
-msgid "v2.station.callout.warmup_steady"
-msgstr "The star is holding. When it goes dark: cloud opens, open the shutter; cloud thickens, close it; once it's closed, change the plate."
+msgid "v2.station.callout.warmup_rule"
+msgstr "Hold the star at centre. Open in the gap, close when cloud returns, change plates once closed."
 
 msgid "v2.station.callout.totality_start"
 msgstr "The Sun is covered. Totality."
 
 msgid "v2.station.callout.first_gap"
-msgstr "The cloud on the left is thinning. Hand on the shutter."
+msgstr "The cloud on the left is thinning."
 
 msgid "v2.station.callout.second_gap"
-msgstr "A little light through the cloud. Wait for that gap to widen."
+msgstr "A little light through the cloud. The gap's still narrow."
 
 msgid "v2.station.callout.third_gap"
-msgstr "That's a wide gap. Ready on the shutter!"
+msgstr "That's a wide gap."
 
 msgid "v2.station.callout.fourth_gap"
-msgstr "Another gap. Ready on the shutter!"
-
-msgid "v2.station.callout.gap_change_plate"
-msgstr "The cloud's thinning. Change plates before opening the shutter."
+msgstr "Another gap in the cloud."
 
 msgid "v2.station.callout.cold"
 msgstr "Your sleeves are still wet. As the sky goes dark, even the backs of your hands feel cold."
@@ -6087,6 +6081,9 @@ msgstr "Thirty seconds left. Don't look at me. Look at the cloud."
 
 msgid "v2.station.callout.ten_seconds"
 msgstr "Ten seconds and the sunlight's back! Close the shutter!"
+
+msgid "v2.station.callout.ten_seconds_closed"
+msgstr "Ten seconds and the sunlight's back!"
 
 msgid "v2.station.callout.gear_slip"
 msgstr "The gear slipped."
