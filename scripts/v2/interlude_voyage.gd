@@ -43,7 +43,7 @@ func _show_card() -> void:
 
 	var texture := TRIBUNAL if _index == 0 else P.load_tex(entry.plate)
 	var fit := AspectRatioContainer.new()
-	fit.anchor_right = 0.64
+	fit.anchor_right = 0.41
 	fit.anchor_bottom = 1.0
 	fit.ratio = 1.5
 	_card.add_child(fit)
@@ -62,17 +62,19 @@ func _show_card() -> void:
 	crop.add_child(_engraving)
 	_zoom_time = 0.0
 
+	var text_column := VBoxContainer.new()
+	text_column.anchor_left = 0.44
+	text_column.anchor_right = 1.0
+	text_column.anchor_bottom = 1.0
+	text_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	_card.add_child(text_column)
+
 	var text_panel := PanelContainer.new()
-	text_panel.anchor_left = 0.67
-	text_panel.anchor_top = 0.21
-	text_panel.anchor_right = 1.0
-	text_panel.anchor_bottom = 0.79
-	text_panel.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 1, 25, 24, 3, 10))
-	_card.add_child(text_panel)
+	text_panel.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 1, 22, 20, 3, 10))
+	text_column.add_child(text_panel)
 
 	var copy := VBoxContainer.new()
-	copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	copy.add_theme_constant_override("separation", 15)
+	copy.add_theme_constant_override("separation", 12)
 	text_panel.add_child(copy)
 	copy.add_child(P.make_label(L.t(entry.date), 18, P.BRASS_DARK, false))
 	copy.add_child(P.make_divider())
@@ -92,8 +94,8 @@ func _process(delta: float) -> void:
 		_engraving.scale = Vector2.ONE * (1.0 + 0.065 * minf(_zoom_time / 16.0, 1.0))
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event.is_echo() and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		_advance()
 
