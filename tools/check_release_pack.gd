@@ -1,5 +1,18 @@
 extends SceneTree
-## Read the PCK directory directly; do not mount it or enumerate res://.
+## Read the PCK directory directly so only packaged paths are inventoried.
+
+const MEDIA := [
+	"bmp", "dds", "exr", "hdr", "icns", "ico", "jpeg", "jpg", "ktx", "ktx2",
+	"png", "svg", "svgz", "tga", "webp", "gif", "avif", "psd",
+	"flac", "mp3", "ogg", "wav", "opus", "aif", "aiff", "m4a",
+	"fnt", "font", "otf", "ttc", "ttf", "woff", "woff2", "pfb", "pfm",
+]
+const IMPORTED_MEDIA := ["ctex", "ctexarray", "ctex3d", "fontdata", "mp3str", "oggvorbisstr", "sample"]
+const REPLACEMENTS := [
+	"assets/art/portraits/kit_engraving.jpg",
+	"assets/art/depth/cambridge-front.png",
+	"assets/art/plates/sobral_square.jpg",
+]
 
 static func read_paths(path: String) -> PackedStringArray:
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -83,10 +96,92 @@ static func _has_translation(paths: PackedStringArray, locale: String) -> bool:
 	return false
 
 
+static func _import_paths(metadata: String) -> Dictionary:
+	var config := ConfigFile.new()
+	if config.load(metadata) != OK:
+		return {}
+	var paths := {}
+	for key in config.get_section_keys("remap"):
+		if key == "path" or key.begins_with("path."):
+			paths[key] = config.get_value("remap", key)
+	return paths
+
+
+static func _asset_violations(paths: PackedStringArray, pack: String, archive: String, root: String) -> PackedStringArray:
+	var ledger := FileAccess.open(root.path_join("docs/ASSET_RIGHTS_V2.md"), FileAccess.READ)
+	if ledger == null:
+		return ["Cannot read docs/ASSET_RIGHTS_V2.md"]
+	var cleared := {}
+	for line in ledger.get_as_text().split("\n"):
+		var cells := line.split("|")
+		if cells.size() >= 7 and cells[0].is_empty():
+			var verdict := cells[5].strip_edges()
+			if verdict == "Covered" or verdict == "Cleared" or verdict.begins_with("Cleared — "):
+				cleared[cells[1].strip_edges().trim_prefix("`").trim_suffix("`")] = true
+
+	var zip := ZIPReader.new()
+	if zip.open(archive) != OK:
+		return ["Cannot read release ZIP: " + archive]
+	if not ProjectSettings.load_resource_pack(pack):
+		return ["Cannot mount release PCK: " + pack]
+
+	var errors := PackedStringArray()
+	var assets := {}
+	var imports := {}
+	var payloads := {}
+	for entry in paths:
+		var source := entry.trim_prefix("res://").trim_suffix(".import")
+		if MEDIA.has(source.get_extension().to_lower()):
+			assets[source] = true
+			if entry.ends_with(".import"):
+				var remaps := _import_paths(entry)
+				imports[source] = remaps
+				if remaps.is_empty():
+					errors.append("No imported payload listed for " + source)
+				for payload: String in remaps.values():
+					payloads[payload] = true
+					if not paths.has(payload):
+						errors.append("Missing imported payload for " + source + ": " + payload)
+		elif IMPORTED_MEDIA.has(entry.get_extension().to_lower()) and not entry.begins_with("res://.godot/imported/"):
+			assets[source] = true
+	for entry in paths:
+		if entry.begins_with("res://.godot/imported/") and IMPORTED_MEDIA.has(entry.get_extension().to_lower()) and not payloads.has(entry):
+			errors.append("Imported asset has no source mapping: " + entry)
+	for entry in zip.get_files():
+		if MEDIA.has(entry.get_extension().to_lower()) or IMPORTED_MEDIA.has(entry.get_extension().to_lower()):
+			assets[entry] = true
+	for asset: String in assets:
+		if not cleared.has(asset):
+			errors.append("No cleared rights row for " + asset)
+
+	# REL-05 retired the original Kit portrait and replaced three shipped files.
+	for asset: String in assets:
+		if asset.get_file().to_lower() == "kit_neutral.jpg":
+			errors.append("Retired Kit portrait shipped: " + asset)
+	for source: String in REPLACEMENTS:
+		var expected := root.path_join(source)
+		if not assets.has(source):
+			errors.append("Missing REL-05 replacement: " + source)
+		if zip.file_exists(source) and zip.read_file(source) != FileAccess.get_file_as_bytes(expected):
+			errors.append("Stale REL-05 replacement in ZIP: " + source)
+		if paths.has("res://" + source) and FileAccess.get_sha256("res://" + source) != FileAccess.get_sha256(expected):
+			errors.append("Stale REL-05 replacement in PCK: " + source)
+		if imports.has(source):
+			var expected_remaps := _import_paths(expected + ".import")
+			for key: String in imports[source]:
+				var actual_hash := FileAccess.get_sha256(imports[source][key])
+				var expected_hash := FileAccess.get_sha256(root.path_join(str(expected_remaps.get(key, "")).trim_prefix("res://")))
+				if actual_hash.is_empty() or actual_hash != expected_hash:
+					errors.append("Stale REL-05 replacement in PCK: %s (%s)" % [source, key])
+	if errors.is_empty():
+		print("REL-05 PASS: %d shipped image/audio/font paths cleared, 3 replacement hashes match, retired Kit portrait absent" % assets.size())
+	return errors
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1:
-		push_error("Expected one release PCK path")
+	if args.size() != 1 and args.size() != 3:
+		push_error("Expected release PCK path [release ZIP path, project root]")
 		quit(1)
 		return
 	var paths := read_paths(args[0])
@@ -94,6 +189,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var errors := violations(paths)
+	if args.size() == 3:
+		errors.append_array(_asset_violations(paths, args[0], args[1], args[2]))
 	for error in errors:
 		push_error(error)
 	print("Release PCK: notices and OFL present, forbidden paths absent" if errors.is_empty() else "Release PCK rejected")

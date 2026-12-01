@@ -50,5 +50,9 @@ python3 -I tools/release_zip.py list "$archive"
 
 # Locate the separate PCK in the release ZIP and parse its directory.
 python3 -I tools/release_zip.py extract-pck "$archive" "$scratch/release.pck"
-godot --headless --path "$scratch" --script "$PWD/tools/check_release_pack.gd" -- "$scratch/release.pck"
+if [[ "$platform" == Linux ]]; then
+    godot --headless --path "$scratch" --script "$PWD/tools/check_release_pack.gd" -- "$scratch/release.pck" "$PWD/$archive" "$PWD"
+else
+    godot --headless --path "$scratch" --script "$PWD/tools/check_release_pack.gd" -- "$scratch/release.pck"
+fi
 echo "Release package checked: $archive"
