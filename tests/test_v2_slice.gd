@@ -1304,9 +1304,10 @@ func _test_full_scene_boot_and_flow() -> void:
 		if card < 2:
 			voyage._advance()
 			await create_timer(0.6).timeout
-	_check(cards[0].contains("字條") and cards[0].contains("繼續做天文工作，就能免服兵役。")
+	_check(cards[0].contains("字條") and cards[0].contains("不肯拿槍，本來可能要坐牢")
+		and cards[0].contains("繼續做天文工作，就能免服兵役。")
 		and cards[0].strip_edges().ends_with("紙上只准了一年。") and "".join(cards).count("紙上只准了一年") == 1,
-		"Only the July note gives the one-year limit on Eddington's exemption")
+		"The July note gives the stakes and the one-year limit on Eddington's exemption")
 	_check(cards[1].contains("工作簿") and cards[1].contains("另一隊去巴西，各自拍同一場日食")
 		and cards[1].contains("只有雲，巴西那隊或許還能拍到") and cards[1].contains("回來念給我聽"),
 		"Card 2 recalls Kit's request and says who can still photograph the eclipse")

@@ -6472,7 +6472,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "A note Kit left on your desk"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "The Director is excused from military service as long as he keeps to his astronomy.\nThe paper grants just one year."
+msgstr "The Director could have gone to prison for refusing to carry a rifle. He’s excused from military service as long as he keeps to his astronomy.\nThe paper grants just one year."
 
 msgid "v2.voyage.workbook.date"
 msgstr "8 March 1919, Liverpool"

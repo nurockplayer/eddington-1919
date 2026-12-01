@@ -6467,7 +6467,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "키트가 당신 책상에 두고 간 쪽지"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "소장님은 천문 일을 계속하는 조건으로 병역을 면제받으셨어.\n종이에 적힌 건 딱 일 년이야."
+msgstr "소장님은 총을 들지 않겠다고 하셔서 감옥에 가실 수도 있었어. 천문 일을 계속하는 조건으로 병역을 면제받으셨어.\n종이에 적힌 건 딱 일 년이야."
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919년 3월 8일・리버풀"

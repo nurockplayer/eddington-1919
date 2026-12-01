@@ -1309,7 +1309,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "Kit 留在你桌上的字條"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "台長只要繼續做天文工作，就能免服兵役。\n紙上只准了一年。"
+msgstr "台長不肯拿槍，本來可能要坐牢。現在只要繼續做天文工作，就能免服兵役。\n紙上只准了一年。"
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919 年 3 月 8 日・利物浦"

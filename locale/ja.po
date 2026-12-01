@@ -6464,7 +6464,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "キットがあなたの机に残した書き置き"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "台長は天文の仕事を続けることを条件に、兵役を免除されたよ。\n紙に書いてあるのは、一年だけ。"
+msgstr "台長は銃を取らないから、牢に入れられるかもしれなかった。天文の仕事を続けることを条件に、兵役を免除されたよ。\n紙に書いてあるのは、一年だけ。"
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919年3月8日・リヴァプール"
