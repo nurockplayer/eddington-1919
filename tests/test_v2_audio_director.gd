@@ -54,7 +54,8 @@ func _run() -> void:
 	await process_frame
 	audio.set_mood("totality_active")
 	await create_timer(3.35).timeout
-	_check_player(audio._active_music, true, -16.5, "Totality score after fast changes")
+	_check(not audio._music_a.playing and not audio._music_b.playing,
+		"totality_active must not use departure_promise or any other score")
 	_check_player(audio._beds["surf"], true, -28.0, "Totality surf after fast changes")
 
 	audio.set_mood("darkroom")
