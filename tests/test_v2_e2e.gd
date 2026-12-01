@@ -3,11 +3,14 @@ extends SceneTree
 
 const Judgment := preload("res://scripts/judgment.gd")
 const Sim := preload("res://scripts/eclipse_sim.gd")
+const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 
 var _stages: Control
 var _curtain: Control
 var _dialogue: Control
 var _checks := 0
+var _live_locale := false
+var _locale_failures := 0
 
 
 func _initialize() -> void:
@@ -21,6 +24,7 @@ func _run() -> void:
 	var locales := L.LOCALES if OS.get_environment("EDD_LOCALE").is_empty() else [L.current()]
 	for locale: String in locales:
 		L.apply(locale)
+		_live_locale = locale == "zh_TW"
 		print("Title to London: " + locale)
 		var catalog := load("res://locale/%s.po" % locale) as Translation
 		if not _check(change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) == OK, "Boot configured main scene"):
@@ -35,6 +39,7 @@ func _run() -> void:
 				failures += 1
 		if current_scene != null:
 			await current_scene._audio.stop_and_drain()
+	failures += _locale_failures
 	print("v2 end-to-end suite: %d checks, %d failures" % [_checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -65,6 +70,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 	for i in 6:
 		_key(KEY_E)
 	await _observe("lightbox")
+	await _switch_locale("Cambridge lightbox")
 	if not await _press(_stages, L.t("v2.cambridge.lightbox.report")):
 		return false
 	if not await _finish_dialogue("Cambridge prediction"):
@@ -85,9 +91,11 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 		return false
 	if not await _finish_dialogue("Príncipe arrival"):
 		return false
+	await _switch_locale("Príncipe camp")
 	if not await _press(_stages, L.t("v2.principe.hotspot.coelostat")):
 		return false
 	var station: Control = current_scene._stage._station
+	await _switch_locale("Station warmup")
 	if not await _press(_stages, L.t("v2.station.warmup.skip")):
 		return false
 	var shutter_key := L.t("v2.station.key.space")
@@ -104,6 +112,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 	station._advance_totality(9.0 / Sim.TIME_SCALE)
 	station._refresh_console()
 	await _observe("station")
+	await _switch_locale("Station totality")
 	if usable:
 		station._advance_totality(2.0 / Sim.TIME_SCALE)
 		_key(KEY_SPACE)
@@ -117,6 +126,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 
 	if not await _arrive("Príncipe → Darkroom", "act3_darkroom"):
 		return false
+	await _switch_locale("Darkroom")
 	if not await _finish_dialogue("Darkroom introduction"):
 		return false
 	await _observe("development")
@@ -145,6 +155,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 		return false
 	if not await _press(_stages, Judgment.reasons_for(darkroom._sim)[0 if usable else 3].text):
 		return false
+	await _switch_locale("Telegram")
 	if not await _press(_stages, darkroom._send.text):
 		return false
 	if not await _finish_dialogue("Telegram response", "london_annotation"):
@@ -163,6 +174,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 	if not _check(not _dialogue.active, "London annotation completes"):
 		return false
 	await _observe("london")
+	await _switch_locale("London")
 	var page: Control = darkroom._page
 	var news := _visible_labels(page.get_child(0))
 	var ledger := _visible_labels(page.get_child(1))
@@ -306,6 +318,7 @@ func _play_measurable_route() -> bool:
 	if not _check(sim.combined().n == 1 and sim.plates[0].read and sim.plates[0].included,
 			"Recorded plate is included in the combined measurement"):
 		return false
+	await _switch_locale("Darkroom measurement")
 	if not await _press(_stages, L.t("v2.darkroom.chart.lock")):
 		return false
 	if not await _finish_dialogue("Telegraph readers line"):
@@ -335,6 +348,126 @@ func _reach_london(message: String) -> bool:
 
 func _observe(_state := "") -> void:
 	pass
+
+
+func _switch_locale(state: String) -> void:
+	if not _live_locale:
+		return
+	var game := current_scene
+	# Give keyboard navigation a focus target even when the previous mouse click left none.
+	if root.gui_get_focus_owner() == null:
+		_key(KEY_TAB)
+	var focus := root.gui_get_focus_owner()
+	_key(KEY_ESCAPE)
+	if not await _press(game._pause, L.t("v2.menu.settings")):
+		_locale_failures += 1
+		_key(KEY_ESCAPE)
+		return
+	var option: OptionButton = game._language_option
+	option.grab_focus()
+	for locale in ["en", "ja", "ko", "zh_TW"]:
+		option.get_popup().index_pressed.emit(L.LOCALES.find(locale))
+		await process_frame
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var expected := _locale_captions(state, catalog)
+		var actual: Array[String] = []
+		for scope in [_stages, _dialogue]:
+			for control: Control in scope.find_children("*", "Control", true, false):
+				if control.is_visible_in_tree() and (control is Label or control is Button or control is RichTextLabel):
+					if not control.text.is_empty():
+						actual.append(control.text)
+		for caption in actual:
+			if caption in expected:
+				expected.erase(caption)
+			elif not _check(false, "%s %s stale or unexpected: %s" % [state, locale, caption]):
+				_locale_failures += 1
+		if not _check(expected.is_empty(), "%s %s catalog captions missing: %s" % [state, locale, expected]):
+			_locale_failures += 1
+		if not _check(L.current() == locale and paused and root.gui_get_focus_owner() == option,
+				"%s %s settings retains focus while paused" % [state, locale]):
+			_locale_failures += 1
+	_key(KEY_ESCAPE)
+	_key(KEY_ESCAPE)
+	if not _check(not paused and root.gui_get_focus_owner() == focus, state + " restores gameplay focus"):
+		_locale_failures += 1
+
+
+func _locale_captions(state: String, catalog: Translation) -> Array[String]:
+	var message := func(id: String) -> String: return catalog.get_message("v2." + id)
+	var act = _stages.get_child(0)
+	var keys: Array[String] = []
+	var expected: Array[String] = []
+	match state:
+		"Cambridge lightbox":
+			keys = ["cambridge.lightbox.heading", "cambridge.lightbox.aligned", "cambridge.lightbox.flip",
+				"cambridge.lightbox.loupe", "menu.reset", "cambridge.lightbox.report"]
+			expected.assign(["Q −0.5°", "+0.5° E"])
+		"Príncipe camp":
+			expected.assign(["◆ " + message.call("principe.hotspot.coelostat"), "◇ " + message.call("principe.hotspot.eddington")])
+		"Station warmup", "Station totality":
+			var station = act._station
+			var warmup := state == "Station warmup"
+			keys = ["station.drive.title", "station.drive.slower", "station.drive.faster",
+				"station.shutter.title", "station.plates.title", "station.plates.exchange"]
+			expected.append(message.call("station.plates.count") % [station._holder + 1, station.MAX_HOLDERS])
+			var lever := "station.shutter.open" if warmup else "station.shutter.close"
+			expected.append(message.call(lever) % message.call("station.key.space"))
+			if warmup:
+				keys.append_array(["station.clock.warmup", "station.status.standby", "station.drive.keys",
+					"station.shutter.closed", "station.warmup.skip", "station.callout.warmup_rule"])
+				expected.append(catalog.get_message(StoryScript.C))
+				if station._ready_button.visible:
+					keys.append("station.warmup.ready")
+			else:
+				keys.append_array(["station.status.close_on_cloud",
+					"station.drive.recenter" if absf(station._sim.drive_error) > Sim.DRIVE_DEADBAND else "station.drive.keys"])
+				var left := ceili(Sim.TOTALITY_S - station._t_game)
+				expected.append(message.call("station.clock.remaining") % [left / 60, left % 60])
+				var risk := "short" if station._exposure < 6.0 else ("risk" if station._exposure >= 8.0 else "longer")
+				expected.append(message.call("station.exposure.readout") % [station._exposure, message.call("station.exposure." + risk)])
+				expected.append(catalog.get_message(station._last_callout_id))
+				if station._last_callout_id != "v2.station.callout.cold":
+					expected.append(catalog.get_message(StoryScript.C if station._last_callout_id in [
+						"v2.station.callout.birds", "v2.station.callout.shutter_open"] else StoryScript.E))
+		"Darkroom":
+			keys = ["darkroom.develop.title", "darkroom.develop.agitate", "darkroom.develop.skip",
+				"darkroom.develop.finish", "dialogue.continue_hint", "dialogue.log_hint"]
+			expected.append(message.call("darkroom.develop.progress") % [1, 1])
+			expected.append(catalog.get_message(_dialogue._current.t))
+		"Darkroom measurement":
+			keys = ["darkroom.measure.title", "darkroom.plates.title", "darkroom.plates.measured",
+				"darkroom.plates.include", "darkroom.plates.notes", "darkroom.viewer.blink",
+				"darkroom.viewer.zoom", "darkroom.viewer.record", "darkroom.chart.title", "darkroom.chart.lock"]
+			var plate: Dictionary = act._sim.plates[0]
+			expected.append(message.call("darkroom.plates.exposure") % [plate.number, plate.duration])
+			expected.append(message.call("darkroom.viewer.dial") % act._dial.value)
+			var total: Dictionary = act._sim.combined()
+			expected.append(message.call("darkroom.chart.summary") % [message.call("darkroom.chart.combined"),
+				"%.2f″ ± %.2f″" % [total.value, total.sigma]])
+		"Telegram":
+			keys = ["telegram.form.heading", "telegram.form.wire", "telegram.form.reason", "telegram.form.send",
+				"telegram.reason.measured_unavailable", "telegram.reason.no_usable", "telegram.reason.corona",
+				"telegram.reason.nostars", "telegram.reason.trailed_no_reading"]
+			expected.append(message.call("darkroom.result.principe") % message.call("darkroom.result.no_usable"))
+			for wire: Dictionary in Judgment.TELEGRAMS:
+				expected.append(wire.text if catalog.locale == "en" else "%s\n%s" % [wire.text, catalog.get_message(wire.gloss)])
+		"London":
+			keys = ["london.date", "london.report", "london.published", "london.record", "london.ledger.heading",
+				"london.ledger.ashby_intro", "story.london.closing.kit_rain", "story.london.closing.ned",
+				"london.notes", "london.replay_same", "london.replay_new", "menu.return_to_title"]
+			var wire: Dictionary = Judgment.TELEGRAMS[3]
+			var cable: String = wire.text if catalog.locale == "en" else catalog.get_message(wire.gloss)
+			expected.append(message.call("london.cable") % cable)
+			if catalog.locale != "en":
+				expected.append(wire.text)
+			expected.append(message.call("london.own") % message.call("darkroom.result.no_usable"))
+			expected.append(message.call("london.ledger.bet") % (message.call("london.ledger.bet_value") % [message.call("ledger.no_bend"), "0″"]))
+			expected.append(message.call("london.ledger.annotation") % message.call("story.london.annotation.no_result"))
+			expected.append(message.call("london.ledger.ashby_quote") % message.call("story.london.ashby.cloud_wire"))
+			expected.append(message.call("story.london.page_read.kit") % message.call("story.principe.page.white_fire"))
+	for id in keys:
+		expected.append(message.call(id))
+	return expected
 
 
 func _visible_labels(scope: Node) -> Array[String]:
