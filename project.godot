@@ -34,6 +34,229 @@ import/use_multiple_threads.linux=false
 
 enabled=PackedStringArray("res://addons/release_notices/plugin.cfg")
 
+[input]
+
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194309),
+Object(InputEventKey,"keycode":4194310),
+Object(InputEventKey,"keycode":32),
+Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194305),
+Object(InputEventJoypadButton,"device":-1,"button_index":1)]
+}
+pause={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194305),
+Object(InputEventJoypadButton,"device":-1,"button_index":6)]
+}
+open_log={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194306),
+Object(InputEventJoypadButton,"device":-1,"button_index":4)]
+}
+dlg_advance={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":32),
+Object(InputEventKey,"keycode":4194309),
+Object(InputEventKey,"keycode":4194310),
+Object(InputEventKey,"keycode":69),
+Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+voyage_continue={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":32),
+Object(InputEventKey,"keycode":4194309),
+Object(InputEventKey,"keycode":4194310),
+Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+dlg_choice_1={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":49)]
+}
+dlg_choice_2={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":50)]
+}
+dlg_choice_3={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":51)]
+}
+dlg_choice_4={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":52)]
+}
+dlg_choice_5={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":53)]
+}
+dlg_choice_6={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":54)]
+}
+dlg_choice_7={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":55)]
+}
+dlg_choice_8={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":56)]
+}
+dlg_choice_9={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":57)]
+}
+lb_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194319),
+Object(InputEventKey,"keycode":65),
+Object(InputEventJoypadButton,"device":-1,"button_index":13),
+Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
+}
+lb_loupe_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194319),
+Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
+}
+lb_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194321),
+Object(InputEventKey,"keycode":68),
+Object(InputEventJoypadButton,"device":-1,"button_index":14),
+Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
+}
+lb_loupe_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194321),
+Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
+}
+lb_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194320),
+Object(InputEventKey,"keycode":87),
+Object(InputEventJoypadButton,"device":-1,"button_index":11),
+Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0)]
+}
+lb_loupe_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194320),
+Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":-1.0)]
+}
+lb_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194322),
+Object(InputEventKey,"keycode":83),
+Object(InputEventJoypadButton,"device":-1,"button_index":12),
+Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0)]
+}
+lb_loupe_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194322),
+Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":1.0)]
+}
+lb_fine={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194325),
+Object(InputEventJoypadButton,"device":-1,"button_index":9),
+Object(InputEventJoypadButton,"device":-1,"button_index":10)]
+}
+lb_rot_ccw={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":81),
+Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0)]
+}
+lb_rot_cw={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":69),
+Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
+}
+lb_flip={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":70),
+Object(InputEventJoypadButton,"device":-1,"button_index":3)]
+}
+lb_loupe={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":76),
+Object(InputEventJoypadButton,"device":-1,"button_index":2)]
+}
+lb_reset={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":82),
+Object(InputEventJoypadButton,"device":-1,"button_index":4)]
+}
+lb_confirm={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194309),
+Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+st_trim_slower={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":65),
+Object(InputEventKey,"keycode":4194319),
+Object(InputEventJoypadButton,"device":-1,"button_index":13),
+Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
+}
+st_trim_faster={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":68),
+Object(InputEventKey,"keycode":4194321),
+Object(InputEventJoypadButton,"device":-1,"button_index":14),
+Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
+}
+st_fine={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194325),
+Object(InputEventJoypadButton,"device":-1,"button_index":9),
+Object(InputEventJoypadButton,"device":-1,"button_index":10)]
+}
+st_begin={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194309),
+Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+st_shutter={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":32),
+Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+st_holder={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":82),
+Object(InputEventJoypadButton,"device":-1,"button_index":2)]
+}
+dr_agitate={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":65),
+Object(InputEventKey,"keycode":68),
+Object(InputEventJoypadButton,"device":-1,"button_index":2)]
+}
+dr_dial_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194319),
+Object(InputEventJoypadButton,"device":-1,"button_index":13),
+Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
+}
+dr_dial_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194321),
+Object(InputEventJoypadButton,"device":-1,"button_index":14),
+Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
+}
+dr_blink={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":66),
+Object(InputEventJoypadButton,"device":-1,"button_index":2)]
+}
+dr_zoom={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":90),
+Object(InputEventJoypadButton,"device":-1,"button_index":3)]
+}
+
 [internationalization]
 
 locale/translations=PackedStringArray("res://locale/en.po", "res://locale/ja.po", "res://locale/ko.po", "res://locale/zh_TW.po")
