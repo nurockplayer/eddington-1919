@@ -1324,7 +1324,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "你的工作簿"
 
 msgid "v2.voyage.workbook.body"
-msgstr "兩隊上了同一條船。船上的糖不用配給。\n我只加了半匙。糖還堆得滿滿的。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+msgstr "兩隊上了同一條船。船上的糖不用配給。\n我只加了半匙。糖還是滿的。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
 
 msgid "v2.voyage.funchal.date"
 msgstr "1919 年 3 月 14 日・豐沙爾"
