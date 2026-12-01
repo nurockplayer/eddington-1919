@@ -419,11 +419,11 @@ func _test_voyage_locale(voyage: Control, catalog: Translation) -> void:
 		GameSettings.text_scale = original_scale
 		GameSettings.refresh_fonts(self)
 		if card == "funchal":
-			var accept := InputEventAction.new()
-			accept.action = "ui_accept"
+			var accept := InputEventKey.new()
+			accept.keycode = KEY_ENTER
 			accept.pressed = true
 			root.push_input(accept)
-			_check(voyage._turning, "ui_accept turns the Funchal page")
+			_check(voyage._turning, "Enter turns the Funchal page")
 		else:
 			next.pressed.emit()
 		if card != "blank_page":
