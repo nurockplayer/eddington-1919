@@ -6044,7 +6044,7 @@ msgid "v2.station.plates.exchange"
 msgstr "Change plate [R]"
 
 msgid "v2.station.plates.exchange_needed"
-msgstr "Exposed %.1f s · Press R to change plate before shooting again"
+msgstr "Exposed %.1f s · R for a fresh plate"
 
 msgid "v2.station.plates.exchange_timer"
 msgstr "Changing plate · %.1f s"
