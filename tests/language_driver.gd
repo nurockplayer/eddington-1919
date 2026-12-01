@@ -57,7 +57,7 @@ func _run() -> void:
 	_check(dialogue._choices_box.visible and current.get("key") == "opening_room",
 		"Cambridge's second choice is on screen when pausing")
 	_check_caption(dialogue._body_lbl.text, first_catalog, OPENING + "rain_record")
-	_check_caption(hotspot.text.trim_prefix("✦ "), first_catalog, HOTSPOT)
+	_check_caption(hotspot.text.trim_prefix("◆ "), first_catalog, HOTSPOT)
 
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
@@ -93,7 +93,7 @@ func _run() -> void:
 	_check_caption(dialogue._body_lbl.text, catalog, OPENING + "room_listen_reply")
 	_advance_dialogue(dialogue, 4)
 	_check(hotspot.is_visible_in_tree(), "The same hotspot is visible once dialogue ends")
-	_check_caption(hotspot.text.trim_prefix("✦ "), catalog, HOTSPOT)
+	_check_caption(hotspot.text.trim_prefix("◆ "), catalog, HOTSPOT)
 
 	var saved := ConfigFile.new()
 	_check(saved.load(GameSettings.settings_path()) == OK and saved.get_value("video", "width") == 1280,

@@ -84,7 +84,7 @@ func _save_journey() -> bool:
 	if not _press(_game._stage, L.t("v2.title.start_journey")) or not await _arrive("act1_cambridge"):
 		return false
 	_finish_dialogue()
-	if not _press(_game._stage, "✦ " + L.t("v2.cambridge.hotspot.lightbox")):
+	if not _press(_game._stage, "◆ " + L.t("v2.cambridge.hotspot.lightbox")):
 		return false
 	var desk = _game._stage._desk
 	desk._flip()
@@ -117,7 +117,7 @@ func _finish_journey(expected: String) -> bool:
 		return false
 	print("RELAUNCH_RESTORED " + restored)
 	_finish_dialogue()
-	if not _press(_game._stage, "✦ " + L.t("v2.principe.hotspot.coelostat")):
+	if not _press(_game._stage, "◆ " + L.t("v2.principe.hotspot.coelostat")):
 		return false
 	# Fast-forward the observation without exposing a plate, then send the no-results wire.
 	_game._stage._station._finish_observation()

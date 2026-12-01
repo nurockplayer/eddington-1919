@@ -107,7 +107,8 @@ func _ready() -> void:
 	_speaker_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_speaker_lbl)
 
-	var log_hint := P.make_label("[Tab] 紀錄", 14, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	var log_hint := P.make_label("v2.dialogue.log_hint", 14, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	P.bind_caption(log_hint, P.sans_font)
 	log_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	log_hint.size_flags_horizontal = Control.SIZE_SHRINK_END
 	header.add_child(log_hint)
@@ -122,7 +123,8 @@ func _ready() -> void:
 	_choices_box.visible = false
 	vbox.add_child(_choices_box)
 
-	_continue_lbl = P.make_label("點擊或按 空白鍵 繼續 ▸", 15, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	_continue_lbl = P.make_label("v2.dialogue.continue_hint", 15, P.INK_MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	P.bind_caption(_continue_lbl, P.sans_font)
 	vbox.add_child(_continue_lbl)
 
 	_build_log_drawer()
@@ -144,10 +146,12 @@ func _build_log_drawer() -> void:
 
 	var top := HBoxContainer.new()
 	v.add_child(top)
-	var title := P.make_display_label("對話手記", 24, P.INK)
+	var title := P.make_display_label("v2.dialogue.log_title", 24, P.INK)
+	P.bind_caption(title, P.display_font)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
-	var close_btn := P.make_button("關閉 [Tab]", "compact", 16, Vector2(110, 36))
+	var close_btn := P.make_button("v2.dialogue.log_close", "compact", 16, Vector2(110, 36))
+	P.bind_caption(close_btn, P.sans_font)
 	close_btn.pressed.connect(func(): toggle_log(false))
 	top.add_child(close_btn)
 
@@ -238,6 +242,10 @@ func _show_next() -> void:
 
 
 func refresh_captions() -> void:
+	P.refresh_captions(self)
+	_log_rich.add_theme_font_override("normal_font", P.serif_font())
+	_log_rich.add_theme_font_override("italics_font", P.serif_font())
+	_log_rich.add_theme_font_override("bold_font", P.bold_font())
 	if not active:
 		return
 

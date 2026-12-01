@@ -5891,16 +5891,16 @@ msgid "v2.story.cambridge.climax.sign_ledger"
 msgstr "(opens the observing ledger, writes \"half, 0.87\", and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase."
 
 msgid "v2.story.cambridge.climax.bet_no_bend"
-msgstr "No bend (0) ｜ light goes straight on"
+msgstr "No bend (0) | light goes straight on"
 
 msgid "v2.story.cambridge.climax.bet_half"
-msgstr "Half (0.87) ｜ Newton's sums"
+msgstr "Half (0.87) | Newton's sums"
 
 msgid "v2.story.cambridge.climax.bet_full"
-msgstr "Full (1.75) ｜ Einstein's sums"
+msgstr "Full (1.75) | Einstein's sums"
 
 msgid "v2.story.cambridge.climax.bet_blank"
-msgstr "Leave it blank ｜ let the photographs speak"
+msgstr "Leave it blank | let the photographs speak"
 
 msgid "v2.story.cambridge.climax.reply_no_bend"
 msgstr "(signs beside your line) Good. It stays."
@@ -5951,7 +5951,7 @@ msgid "v2.cambridge.lightbox.leave"
 msgstr "Step away"
 
 msgid "v2.cambridge.lightbox.report"
-msgstr "✦ Close lightbox and tell Kit"
+msgstr "◆ Close lightbox and tell Kit"
 
 msgid "v2.cambridge.lightbox.aligned"
 msgstr "All 17 stars aligned"
@@ -5990,7 +5990,7 @@ msgid "v2.station.status.changing"
 msgstr "Changing plate"
 
 msgid "v2.station.warmup.ready"
-msgstr "✦ Totality near — Ready [Enter/click]"
+msgstr "◆ Totality near — Ready [Enter/click]"
 
 msgid "v2.station.warmup.skip"
 msgstr "Skip practice and start totality"
@@ -6496,7 +6496,7 @@ msgid "v2.voyage.blank_page.body"
 msgstr "Rain since midnight. Red earth holds on to our shoes. Two hours to totality.\nThe page Kit dated is still white."
 
 msgid "v2.voyage.continue"
-msgstr "Continue ▸"
+msgstr "Continue ▶"
 
 msgid "v2.story.principe.arrival.two_years"
 msgstr "Two years and two seas, for five minutes. That's Cottingham, our instrument man. He sets the mirror so the stars stay in place."
@@ -6589,7 +6589,7 @@ msgid "v2.telegram.form.reason"
 msgstr "Reason for sending"
 
 msgid "v2.telegram.form.send"
-msgstr "⚡ Send to London"
+msgstr "Send to London"
 
 msgid "v2.telegram.gloss.confirmed"
 msgstr "Eclipse splendid, Einstein confirmed"
@@ -6694,3 +6694,15 @@ msgstr "You close the workbook. The \"%s\" left in the ledger that rainy night i
 
 msgid "v2.story.telegram.close.blank"
 msgstr "You close the workbook. The blank line left in the ledger that rainy night in 1917 is still there, and so is Mr Ashby's signature. Beside them now is the record of the observations on Príncipe on 29 May. The window is turning pale."
+
+msgid "v2.dialogue.log_hint"
+msgstr "[Tab] Log"
+
+msgid "v2.dialogue.continue_hint"
+msgstr "Click or press Space to continue ▶"
+
+msgid "v2.dialogue.log_title"
+msgstr "Dialogue Log"
+
+msgid "v2.dialogue.log_close"
+msgstr "Close [Tab]"
