@@ -1,25 +1,18 @@
-# Provenance: `worker_woman_kneeling.png`
+# Provenance for `worker_woman_kneeling.png`
 
-- **Asset**: `assets/art/v3/neon/worker_woman_kneeling.png` (374×589 RGBA PNG, native scale)
-- **Subject**: Roça Sundy worker 2 (woman with headscarf) kneeling while looking up
-- **Part**: Part B (consistency — kneeling looking up)
-- **Parent sheet**: `assets/art/v3/neon/part_b3_kneeling.png` (see [`part_b3_kneeling.png.md`](part_b3_kneeling.png.md) for full multi-pass history if applicable)
-- **Account / Plan**: Owner's Google AI Pro plan (Antigravity `image-generator` subagent, `generate_image` tool; planner `gemini-4-hydrogen-tiered-high`)
-- **Date (JST)**: 2026-12-01 02:15:07 JST (cutout verified 2026-12-01 08:56 JST)
-- **Blindness compliance**: Zero Codex figure assets were opened or referenced.
-- **References used**:
-- `assets/art/v3/neon/part_a_sheet.png (own Part A sheet only)`
-- **Post-processing**: Extracted at 100% native pixel scale from `part_b3_kneeling.png` via whole-sheet exterior background flood-fill (`dist < 24` from corner median ivory paper RGB) + 2D connected-component isolation + 1 px outer-rim alpha color-unmixing de-halo toward sepia ink (zero resizing, 4 px transparent padding). Visually inspected on a dark Prussian-indigo checkerboard backdrop.
+Edited image-to-image from Neon #764 worker_woman_kneeling.png per edd-art F1–F4 (board v3-figures-neon-20261201)
 
-## Verbatim Prompt (Final Generation Pass)
+- Model `gpt-image-2.6-sunburst` via `openai-image edit`, 1024 × 1536, `xhigh` quality, transparent background.
+- Generated 2026-12-01 10:13:12 JST.
+- Selection attempt 1. API spend for this edit US$0.099118.
+- Image 1 (edit input) `assets/art/v3/neon/worker_woman_kneeling.png` from Neon #764 (`079928fd`).
+- Image 2 (reference) `assets/art/stages/principe_camp.jpg` from `origin/v3/sundy` (`6f183762`), crop `(426, 348, 660, 613)` resized 2× with Lanczos to `principe_camp_posts_drive_2x.png`.
+- Image 3 (reference) `assets/art/plates/sundy_arrival.jpg` from `origin/v3/sundy` (`6f183762`).
+- Image 4 (identity reference) `assets/art/v3/neon/worker_woman_working.png` (accepted Step 1b set, `e6820dfd`).
+- Post-processing removed alpha values below 8/255, cropped to the remaining alpha bounds, resized to the original 581 px artwork height with Lanczos, and added 4 px of transparent padding. The API alpha was retained for enclosed openings. The cutout was checked on cream and solid navy.
+
+## Verbatim prompt
 
 ```text
-Edit the first image (the 3 kneeling figures pose sheet) while maintaining strict fidelity to the copperplate engraving style, faces, clothing, ink color (#261B15), and completely flat solid warm cream background (#FAF1DF) of the second reference image.
-
-Keep the exact composition, identities, faces, clothing, upward gazes, and poses of all three kneeling figures from the first image, and make ONLY these precise corrections:
-1. REMOVE ALL horizontal ground-shadow hatching lines and marks on the floor beneath all three figures' boots, shoes, and knees. Just like the second reference image, the area beneath and around every boot, shoe, and knee must be 100% pure, blank, solid uniform cream (#FAF1DF) with zero floor lines or shadows.
-2. Fix the center woman's feet for natural anatomy (only two feet, never three): remove the two extra shoe toes poking out beneath the front/bottom edge of her dark pleated underskirt so the pleated skirt hem drapes cleanly onto the invisible baseline, with her kneeling legs/shoes tucked naturally behind her beneath her skirt (keeping the single visible shoe/foot behind her knees, or two shoes side-by-side behind her).
-3. Slightly scale down all three figures together by about 8% toward the bottom baseline so each kneeling figure occupies roughly 62%–68% of the image height, matching the exact native head/torso scale of the standing figures in the second reference image, with generous empty solid cream space above their heads and between the figures.
-
-No borders, no text, no labels, no gradients, no ground shadows anywhere.
+Keep the exact face, hair, expression, hat or headscarf and clothing from image 1, including their shapes and tonal values. Treat the face as protected. Preserve the distinctive period clothing and dignified expression. Image 4 is the accepted working sprite of the same woman. Use it for the printmaking hand and to preserve her facial identity, headscarf and apron across poses. Keep the light paper apron and dark underlying clothing where they appear in image 1. Make a restrained copperplate engraving edit to image 1, the complete Neon sprite. Preserve its exact pose, proportions, gaze, gesture, clothing folds, props and silhouette. Match the original region by region in lightness, contrast and warm sepia color. It must have the same dark and light shapes at 270 pixels tall. Image 2 shows the engraving of the shadowed camp posts and clockwork box, and image 3 is a secondary period style reference. Use opaque black-brown ink in legible, long, continuous, directional tapered parallel strokes like the engraved strokes on the wooden posts, crossed by a second tapered family in the shadows. Retain more ink than paper in the deepest shadows. Give the smallest marks visible length and direction at a 600-pixel full-sprite scale. Absolutely no grain, stipple, fabric texture, fabric weave, dots, halftone, speckling, wash, airbrush or noise. Thin and taper the contour, with brief breaks along lit edges. Keep lit clothing as warm paper, with sparse open hatching in the folds only. Show the complete original figure and props with margin. Use genuine transparency outside and through all enclosed negative spaces between arms, body and props. No scenery, ground shadow, framing, halos, or extras.
 ```
