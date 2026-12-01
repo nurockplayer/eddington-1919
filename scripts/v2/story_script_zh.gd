@@ -286,8 +286,8 @@ static func act3_plate_excluded(bet_1917: int = -1) -> Array:
 ## Who will read the cable. Said before the key is pressed.
 static func act3_telegram_readers(bet_1917: int = -1) -> Array:
 	if bet_1917 < 0:
-		return [{"s": E, "t": "這封電報先到倫敦，戴森桌上。他會把它印出來，劍橋天文台的人都會讀到。每一個字都得是我們站得住的。"}]
-	return [{"s": E, "t": "這封電報先到戴森桌上，他會把它印出來。Kit 會在劍橋讀到，Ashby 先生也會。每一個字都得是我們站得住的。"}]
+		return [{"s": E, "t": "v2.story.telegram.readers.standalone"}]
+	return [{"s": E, "t": "v2.story.telegram.readers.cambridge"}]
 
 
 ## Replies say what the cable sets in motion. They never grade the player.
@@ -299,55 +299,57 @@ static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, b
 	match telegram_id:
 		"confirmed":
 			if fit == 2:
-				seq.append({"s": E, "t": "發出去了。戴森會照這一句印。等巴西索布拉爾的數字到了，兩邊的照片要擺在同一張桌上。"})
+				seq.append({"s": E, "t": "v2.story.telegram.confirmed.fit"})
 			else:
-				seq.append({"s": E, "t": "發出去了。回程的船上我們得想好：Ashby 先生問「哪一張照片說的」，我們怎麼答。"})
+				seq.append({"s": E, "t": "v2.story.telegram.confirmed.overclaim"})
 		"hopeful":
 			if fit == 2:
 				if bet_1917 >= 0:
-					seq.append({"s": E, "t": "「隔著雲，有希望。」這是你在劍橋畫的那個問號。這次它要發到倫敦去。"})
+					seq.append({"s": E, "t": "v2.story.telegram.hopeful.cambridge"})
 				else:
-					seq.append({"s": E, "t": "「隔著雲，有希望。」這是一個老實畫下的問號。這次它要發到倫敦去。"})
+					seq.append({"s": E, "t": "v2.story.telegram.hopeful.standalone"})
 				if not clean:
-					seq.append({"s": E, "t": "回劍橋以後，我們得一張張交代：看清了什麼，哪些照片沒算進去。別人要能跟著查一遍。"})
+					seq.append({"s": E, "t": "v2.story.telegram.hopeful.selection"})
 			else:
-				seq.append({"s": E, "t": "我也想發這一句。可是照片給的比這少一點。回去以後，這少的一點要由我們自己說出來。"})
+				seq.append({"s": E, "t": "v2.story.telegram.hopeful.overclaim"})
 		"undecided":
 			if fit == 2:
-				seq.append({"s": E, "t": "「隔著雲，星少，未定。」大西洋另一邊還有一隊人。這句話是留給他們接下去的。"})
+				seq.append({"s": E, "t": "v2.story.telegram.undecided.fit"})
 			else:
-				seq.append({"s": E, "t": "發出去了。照片其實比這句話多說了一點。那一點，回倫敦再攤在桌上給人看。"})
+				seq.append({"s": E, "t": "v2.story.telegram.undecided.underclaim"})
 		"none":
 			if fit == 2:
-				seq.append({"s": E, "t": "「全是雲，無結果。」兩年，兩片海，換這幾個字。"})
-				seq.append({"s": E, "t": "空白也是紀錄。戴森印出來的，會是今天真正的天空。"})
+				seq.append({"s": E, "t": "v2.story.telegram.none.fit"})
+				seq.append({"s": E, "t": "v2.story.telegram.none.blank_record"})
 			else:
-				seq.append({"s": E, "t": "架上還有星點能量。這封電報說的比照片少。回去以後，這些照片還是得拿出來給大家看。"})
+				seq.append({"s": E, "t": "v2.story.telegram.none.underclaim"})
 
 	var basis := ""
 	match reason_id:
 		"measured":
 			if grade_res.reason_ok:
-				basis = "我們量到的範圍容得下「彎足」，容不下「彎一半」。先把這個範圍留在簿上，等兩隊的底片能放在一起再核對。"
+				basis = "v2.story.telegram.basis.measured"
 			else:
-				basis = "「容得下彎足，容不下彎一半」這句，手上的讀數還撐不起來。"
+				basis = "v2.story.telegram.basis.measured_unsupported"
 		"uncertain":
-			basis = "我們這一站的紀錄先留著，等巴西的底片到了，再把兩邊的紀錄攤在一起。"
+			basis = "v2.story.telegram.basis.uncertain"
 		"corona":
-			basis = "太陽外頭那圈白光再清楚，也量不出星點挪了多遠。"
+			basis = "v2.story.telegram.basis.corona"
 		"nostars":
 			if not grade_res.reason_ok:
-				basis = "架上還有找得齊五顆星的底片，不能說雲把星全遮住了。"
+				basis = "v2.story.telegram.basis.nostars_unsupported"
 		"trailed":
 			if grade_res.reason_ok:
-				basis = "星點拖成了短線，讀數可能因此偏小。等我們查過鐘走得快慢，再談這個數字。"
+				basis = "v2.story.telegram.basis.trailed"
 			else:
-				basis = "眼下還不能把讀數的差異歸到那座鐘上。"
+				basis = "v2.story.telegram.basis.trailed_unsupported"
 	if not basis.is_empty():
 		seq.append({"s": E, "t": basis})
 	if bet_1917 >= 0:
-		var line := "那一行空白" if bet_1917 >= BET_WORDS.size() else "「%s」" % BET_WORDS[bet_1917]
-		seq.append({"s": "", "t": "你合上工作簿。1917 年那個雨夜留在帳本上的%s還在，Ashby 先生的簽名也在。旁邊多了普林西比 5 月 29 日的觀測紀錄。窗外漸漸泛白。" % line})
+		var close := "v2.story.telegram.close.blank"
+		if bet_1917 < LEDGER_TERMS.size():
+			close = L.t("v2.story.telegram.close.signed") % L.t(LEDGER_TERMS[bet_1917])
+		seq.append({"s": "", "t": close})
 	return seq
 
 

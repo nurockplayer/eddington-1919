@@ -264,7 +264,7 @@ func _init() -> void:
 	rs.plates[1].included = false
 	var empty_reasons: Array = Judgment.reasons_for(rs)
 	for i in Judgment.REASONS.size():
-		check(empty_reasons[i].text == Judgment.REASONS[i].text, "unmeasured reason %d retains the default text" % i)
+		check(empty_reasons[i].text == L.t(Judgment.REASONS[i].text), "unmeasured reason %d retains the default text" % i)
 	check(not Judgment.grade(rs, "none", "nostars").reason_ok, "'no stars' is not accepted when a usable plate exists")
 	var good_unmeasured = Sim.new(4)
 	good_unmeasured.plates = [
