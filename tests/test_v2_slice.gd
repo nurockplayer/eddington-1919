@@ -1382,7 +1382,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(clouded.ledger.contains("「你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。」") and clouded.ledger.contains("我沒抬頭"),
 		"No plates: Ashby names whose photographs changed his line and what the trip wrote")
 	_check(clouded.ledger.contains("你那一行　不彎（0″）") and clouded.ledger.contains("你補的一行　我手上的底片沒有量出結果。")
-		and clouded.ledger.contains("你在普林西比的量測　無可量測底片") and not clouded.reply.contains("星點與雲"),
+		and clouded.ledger.contains("你手上底片的讀數　無可量測底片") and not clouded.reply.contains("星點與雲"),
 		"Without plates, the player can record no result beside the original bet")
 	var blank := await _to_london(root_scene, Sim.new(77), 0.0, "none", "nostars", 3, 0, 1)
 	_check(blank.reply.contains("你那行一直留著空白") and blank.ledger.contains("你那一行　留白未押")
