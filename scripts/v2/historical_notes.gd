@@ -4,6 +4,7 @@ extends Control
 ## inside title screens, character portraits, or dialogue lines.
 
 const P := preload("res://scripts/v2/theme_palette.gd")
+const Actions := preload("res://scripts/v2/input_actions.gd")
 
 signal closed
 
@@ -117,6 +118,7 @@ func _ready() -> void:
 func open(tab_index: int = 0) -> void:
 	_select_tab(clampi(tab_index, 0, TABS.size() - 1))
 	visible = true
+	_tab_buttons[_active_tab].grab_focus.call_deferred()
 
 
 func close() -> void:
@@ -136,6 +138,6 @@ func _select_tab(idx: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	if event.is_action_pressed(Actions.CANCEL):
 		close()
 		get_viewport().set_input_as_handled()

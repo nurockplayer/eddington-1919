@@ -3,6 +3,7 @@ extends Control
 signal finished
 
 const P := preload("res://scripts/v2/theme_palette.gd")
+const Actions := preload("res://scripts/v2/input_actions.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 const TRIBUNAL := preload("res://assets/art/plates/cambridge_tribunal.jpg")
 
@@ -95,7 +96,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept"):
+	if event.is_action_pressed(Actions.VOYAGE_CONTINUE):
 		get_viewport().set_input_as_handled()
 		_advance()
 

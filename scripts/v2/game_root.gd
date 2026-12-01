@@ -1,6 +1,7 @@
 extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
+const Actions := preload("res://scripts/v2/input_actions.gd")
 const EclipseSim := preload("res://scripts/eclipse_sim.gd")
 const Checkpoint := preload("res://scripts/checkpoint.gd")
 const TITLE := preload("res://scenes/v2/title_screen.tscn")
@@ -24,6 +25,7 @@ var _transitioning := false
 var _bet_1917 := -1
 var _kit_page: int
 var _resume_button: Button
+var _stage_focus: Control
 var _settings_done: Button
 var _display_mode_option: OptionButton
 var _resolution_option: OptionButton
@@ -263,13 +265,28 @@ func _input(event: InputEvent) -> void:
 	if _transitioning:
 		get_viewport().set_input_as_handled()
 		return
-	if not (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
+	if not get_tree().paused and _dialogue.visible and _dialogue.is_processing_unhandled_input():
+		if event.is_action_pressed(Actions.OPEN_LOG):
+			_dialogue.toggle_log()
+			get_viewport().set_input_as_handled()
+			return
+		if _dialogue.is_log_open() and (event.is_action("ui_accept") or event.is_action(Actions.DIALOGUE_ADVANCE)):
+			get_viewport().set_input_as_handled()
+			return
+	var cancel := event.is_action_pressed(Actions.CANCEL)
+	var pause := event.is_action_pressed(Actions.PAUSE)
+	if not (pause or cancel):
 		return
 	if _notes.visible:
-		_notes.close()
+		if cancel:
+			_notes.close()
 	elif _settings.visible:
-		_close_settings()
-	elif not _on_title:
+		if cancel:
+			_close_settings()
+	elif _dialogue.is_log_open():
+		if cancel:
+			_dialogue.toggle_log(false)
+	elif not _on_title and (pause or (_paused and cancel)):
 		_toggle_pause()
 	else:
 		return
@@ -304,10 +321,17 @@ func _close_settings() -> void:
 
 func _sync_overlays() -> void:
 	var modal_open := _notes.visible or _settings.visible
+	var was_paused := get_tree().paused
+	if not was_paused:
+		_stage_focus = get_viewport().gui_get_focus_owner()
 	_pause.visible = _paused and not modal_open
 	get_tree().paused = _paused or modal_open
 	if _pause.visible:
 		_resume_button.grab_focus()
+	elif was_paused and not get_tree().paused:
+		if is_instance_valid(_stage_focus) and _stage_focus.is_visible_in_tree():
+			_stage_focus.grab_focus()
+		_stage_focus = null
 
 
 func _build_pause() -> void:

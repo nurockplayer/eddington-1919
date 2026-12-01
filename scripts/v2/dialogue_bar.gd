@@ -4,6 +4,7 @@ extends Control
 ## typewriter reveal, choice cards with 1-4 hotkeys, and a Tab history log drawer.
 
 const P := preload("res://scripts/v2/theme_palette.gd")
+const Actions := preload("res://scripts/v2/input_actions.gd")
 const Settings := preload("res://scripts/settings.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 
@@ -297,6 +298,8 @@ func _rebuild_choices() -> void:
 		btn.mouse_entered.connect(_on_choice_hover)
 		_choices_box.add_child(btn)
 		_choice_buttons.append(btn)
+	if not _revealing:
+		_choice_buttons[0].grab_focus()
 
 
 func _on_choice_hover() -> void:
@@ -369,27 +372,17 @@ func _on_backdrop_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_TAB:
-			toggle_log()
-			get_viewport().set_input_as_handled()
-			return
-		if _log_modal.visible:
-			if event.keycode == KEY_ESCAPE:
-				toggle_log(false)
-				get_viewport().set_input_as_handled()
-			return
-		if not active:
-			return
-		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E]:
-			_advance_or_reveal()
-			get_viewport().set_input_as_handled()
-			return
-		if not _revealing and not _choice_buttons.is_empty():
-			var idx: int = int(event.keycode) - int(KEY_1)
-			if idx >= 0 and idx < _choice_buttons.size():
+	if is_log_open() or not active:
+		return
+	if event.is_action_pressed(Actions.DIALOGUE_ADVANCE):
+		_advance_or_reveal()
+		get_viewport().set_input_as_handled()
+	elif not _revealing:
+		for idx in _choice_buttons.size():
+			if event.is_action_pressed(Actions.DIALOGUE_CHOICES[idx]):
 				_pick_choice(idx)
 				get_viewport().set_input_as_handled()
+				return
 
 
 static func _resolve_text(value: String) -> String:
