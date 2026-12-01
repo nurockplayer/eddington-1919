@@ -63,3 +63,15 @@ Keep the same light, weather, line density, black-brown ink, and warm cream pape
 2026-12-02 06:20:19 JST. Pillow cropped the 1536×1024 output at (80, 128, 1456, 896). The crop registered directly to the original. Thirty-two named landmark templates on the saved JPEG matched within 2.24 px. The third edit supplied the weather, fixed features and plate-holder box. Its Eddington was traced, resized to 211 px tall, and placed beside the right trestle. The second edit, original camp, and neighboring puddle linework supplied the revealed background. The new ground shadow uses hatched strokes and follows the shelter shadows. The artwork retains its ink and cream-paper palette. Pillow saved at 1376×768, JPEG quality 94, 4:4:4.
 
 The raw edits, guides, and registration evidence are in `/Volumes/KIOXIA/eddington-1919-cache/art-810/20261202-060401-JST`.
+
+## edd-art revision
+
+2026-12-02 06:29:07 JST. One built-in ImageGen edit. The sole input was the PR’s debrief JPEG.
+
+```text
+Make a surgical lighting and restoration edit to the existing historical Príncipe eclipse camp copperplate. Use the supplied image as the exact wide frame and fixed geometry. Clean the pale, translucent vertical ghost patch immediately left of Eddington's legs (original 1376x768 pixels x930–950, y490–565, about 68% across and 64–74% down). Replace the patch with coherent ground marks behind his legs and leave his outline unchanged. On the wet ground draw distinct, short cast shadows from one high sun at upper left. Every shadow goes toward screen right, sloping very slightly down, about one unit down for four right. Attach them to the bases of the shelter posts, the feet of both telescope trestles, the stone pier, the stacked small wooden crates left of the pier, the closed rectangular equipment case at the lower right, and both of Eddington's boots. Each shadow must be drawn from fine tapered parallel and crosshatched engraved ink cuts on the existing cream paper, visible and intentional. Shadows are angular and short, preserve broken white puddle glints. Change only the mentioned patch and the little areas of ground occupied by the new shadows. The telescope, its supports, figure, mirror, roof, landscape, composition and their original positions must be preserved. No visible changes elsewhere, no wash, no smooth gray shapes, no frame or text.
+```
+
+Only the modeled ground immediately left of Eddington was composited to remove the ghost. The shadows were hand-hatched with a common down-right slope of 0.22, from a high sun at upper left. Contact hatching starts at the posts, both trestles, pier, crates, closed plate-holder box and boots. The mask reduces the new ink over the lightest puddle glints. The final JPEG is 1376×768, quality 95, 4:4:4. All 32 landmark offsets relative to the original remain within 2.24 px using the accepted plate as a registration reference. The built-in tool did not provide an API cost receipt for this edit.
+
+The raw edit and revised check sheet are in `/Volumes/KIOXIA/eddington-1919-cache/art-810/20261202-060401-JST/edd-art-revision`.
