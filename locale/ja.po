@@ -5853,7 +5853,7 @@ msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "訊ねたいのはひとつだけです。星の光は、太陽のそばをかすめるとき曲がるのか。ニュートンの計算では、ほんの少し。ベルリンのアインシュタインは、そのちょうど倍だと言う。"
 
 msgid "v2.story.cambridge.climax.coin_at_distance"
-msgstr "どのくらいの差か。[b]三キロ先の硬貨一枚[/b]を見るようなものです。星の点が硬貨の幅の半分ずれたのか、まるごと一枚ぶんずれたのか、それを見分ける。小さな角度は角秒で測る。記号は「″」だ。"
+msgstr "どのくらいの差か。[b]三キロ先の硬貨一枚[/b]を見るようなものです。星の点が硬貨の幅の半分ずれたのか、まるごと一枚ぶんずれたのか、それを見分ける。"
 
 msgid "v2.story.cambridge.climax.how_to_see_it"
 msgstr "三キロ先の、硬貨半分。何で見るつもりだ。"
@@ -5877,7 +5877,7 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "（ライトボックスを見て）この若い人は、ネッドが間違えたと決めつけなかった。まず紙を裏返した。私はこの国に、ベルリンの一人の男に対して同じことをしてほしいのです。"
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "彼が正しければいいと思っている。だからこそ、正直に疑問符を描ける目が要るのです。島では、乾板に写ったものだけを書く。"
+msgstr "彼が正しければいいと思っている。だからこそ、正直に疑問符を描ける目が要るのです。島では、乾板に写ったものだけを書く。小さな角度は角秒で測る。記号は「″」だ。"
 
 msgid "v2.story.cambridge.climax.sign_ledger"
 msgstr "（観測台帳を開き、「半分 0.87″」と書いて署名する）私はニュートンに賭ける。下の行はきみのものだ。横に私が署名しよう。書いたものは消せない。横に書き足すだけだ。"
@@ -6334,7 +6334,7 @@ msgid "v2.darkroom.result.no_usable"
 msgstr "測定できる乾板なし"
 
 msgid "v2.darkroom.result.bounds"
-msgstr "電報に使う範囲（丸める前の±の値を2倍）：%.2f″から%.2f″"
+msgstr "電報は慎重に、測定の倍の幅を取ろう。%.2f″から%.2f″"
 
 msgid "v2.london.date"
 msgstr "ロンドン 1919年11月6日"
@@ -6428,9 +6428,6 @@ msgstr "あなたが書き足した行　%s"
 
 msgid "v2.london.record"
 msgstr "ソブラルの4インチ望遠鏡の乾板　1.98″ ± 0.12″\nプリンシペ隊の乾板2枚　1.61″ ± 0.30″"
-
-msgid "v2.london.arcsecond"
-msgstr "「″」は角秒。空の上のごくわずかな間隔を測る単位だ。"
 
 msgid "v2.london.ledger.bet_value"
 msgstr "%s（%s）"

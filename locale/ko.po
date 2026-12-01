@@ -5853,7 +5853,7 @@ msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "묻고 싶은 건 하나뿐입니다. 별빛이 태양 곁을 스칠 때 휘는가. 뉴턴의 계산으로는 아주 조금. 베를린의 아인슈타인은 꼭 그 두 배라고 합니다."
 
 msgid "v2.story.cambridge.climax.coin_at_distance"
-msgstr "얼마나 차이 나느냐. [b]삼 킬로미터 밖의 동전 한 닢[/b]을 보는 셈입니다. 별이 동전 너비의 절반만큼 옮겨 갔는지, 한 닢만큼 옮겨 갔는지를 가려내야 합니다. 작은 각도는 각초로 재지. 기호는 ‘″’이야."
+msgstr "얼마나 차이 나느냐. [b]삼 킬로미터 밖의 동전 한 닢[/b]을 보는 셈입니다. 별이 동전 너비의 절반만큼 옮겨 갔는지, 한 닢만큼 옮겨 갔는지를 가려내야 합니다."
 
 msgid "v2.story.cambridge.climax.how_to_see_it"
 msgstr "삼 킬로미터 밖의 동전 반 닢이라. 무엇으로 볼 셈인가?"
@@ -5877,7 +5877,7 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "(라이트박스를 보며) 이 젊은이는 네드가 틀렸다고 단정하지 않았습니다. 먼저 종이를 뒤집어 봤지요. 저는 이 나라가 베를린의 한 사람에게도 똑같이 해 주기를 바랍니다."
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "그가 옳기를 바라니까, 정직하게 물음표를 그릴 줄 아는 눈이 더 필요합니다. 섬에서는 건판에 있는 것만 적습니다."
+msgstr "그가 옳기를 바라니까, 정직하게 물음표를 그릴 줄 아는 눈이 더 필요합니다. 섬에서는 건판에 있는 것만 적습니다. 작은 각도는 각초로 재지. 기호는 ‘″’이야."
 
 msgid "v2.story.cambridge.climax.sign_ledger"
 msgstr "(관측 장부를 펴고 '절반 0.87″'이라 쓴 뒤 서명한다) 나는 뉴턴에 걸겠네. 아랫줄은 자네 것이고, 옆에는 내가 서명하지. 쓴 것은 지우지 못하네. 옆에 덧붙일 수만 있어."
@@ -6334,7 +6334,7 @@ msgid "v2.darkroom.result.no_usable"
 msgstr "측정할 수 있는 건판 없음"
 
 msgid "v2.darkroom.result.bounds"
-msgstr "전보에 쓸 범위 (반올림 전 ± 뒤 숫자의 두 배): %.2f″에서 %.2f″"
+msgstr "전보에는 조심해서 측정할 때의 두 배로 여유를 두세. %.2f″에서 %.2f″"
 
 msgid "v2.london.date"
 msgstr "런던 1919년 11월 6일"

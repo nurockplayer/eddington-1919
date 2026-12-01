@@ -755,7 +755,6 @@ func _show_epilogue() -> void:
 	historical.add_child(record)
 	news.add_child(P.make_divider())
 	news.add_child(P.make_label(L.t("v2.london.own") % _combined_text(L.t("v2.darkroom.result.no_usable")), 18))
-	news.add_child(P.make_label(L.t("v2.london.arcsecond"), 16, P.INK_SOFT))
 	var cable: String = _telegram.text if L.current() == "en" else L.t(_telegram.gloss)
 	news.add_child(P.make_label(L.t("v2.london.cable") % cable, 16, P.INK_SOFT))
 	if L.current() != "en":

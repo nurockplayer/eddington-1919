@@ -698,7 +698,7 @@ msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "我要問的只有一件事：星光擦過太陽身邊，會不會拐彎。牛頓的算法說彎一點點。柏林那位愛因斯坦說，彎足足兩倍。"
 
 msgid "v2.story.cambridge.climax.coin_at_distance"
-msgstr "差多少？像隔著[b]三公里看一枚硬幣[/b]，要分出星點挪了半枚寬，還是一整枚寬。「″」念角秒，用來量很小的角度。"
+msgstr "差多少？像隔著[b]三公里看一枚硬幣[/b]，要分出星點挪了半枚寬，還是一整枚寬。"
 
 msgid "v2.story.cambridge.climax.how_to_see_it"
 msgstr "三公里外的半枚硬幣。你打算拿什麼看？"
@@ -722,7 +722,7 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "（看著光箱）這位年輕人沒有先認定 Ned 錯了，先把紙翻了過來。我想請這個國家對一個柏林人做同一件事。"
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。"
+msgstr "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。「″」念角秒，用來量很小的角度。"
 
 msgid "v2.story.cambridge.climax.sign_ledger"
 msgstr "（翻開觀測帳本，寫下「彎一半 0.87″」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。"
@@ -929,7 +929,7 @@ msgid "v2.station.callout.drift"
 msgstr "星點又偏了。"
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "先呼一口氣。"
+msgstr "可以喘口氣了。"
 
 msgid "v2.station.callout.shutter_open"
 msgstr "快門開了。"
@@ -1179,7 +1179,7 @@ msgid "v2.darkroom.result.no_usable"
 msgstr "無可量測底片"
 
 msgid "v2.darkroom.result.bounds"
-msgstr "發報範圍（± 後的數字在四捨五入前加倍）：%.2f″ 到 %.2f″"
+msgstr "發電報求個穩妥，留兩倍的量測餘地。%.2f″ 到 %.2f″"
 
 msgid "v2.london.date"
 msgstr "倫敦 1919 年 11 月 6 日"
@@ -1273,9 +1273,6 @@ msgstr "你補的一行　%s"
 
 msgid "v2.london.record"
 msgstr "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比隊的兩張底片　1.61″ ± 0.30″"
-
-msgid "v2.london.arcsecond"
-msgstr "「″」念角秒，是量天上一丁點距離用的。"
 
 msgid "v2.london.ledger.bet_value"
 msgstr "%s（%s）"

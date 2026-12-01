@@ -5861,7 +5861,7 @@ msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "I'm asking one thing only: does starlight bend as it passes the Sun? Newton's sums say a little. Einstein, the man in Berlin, says twice that."
 
 msgid "v2.story.cambridge.climax.coin_at_distance"
-msgstr "How much is that? Like looking at [b]a coin from three kilometres away[/b]. We must tell whether a star has shifted by half its width or the whole of it. We write tiny angles in arcseconds, marked ″."
+msgstr "How much is that? Like looking at [b]a coin from three kilometres away[/b]. We must tell whether a star has shifted by half its width or the whole of it."
 
 msgid "v2.story.cambridge.climax.how_to_see_it"
 msgstr "Half a coin at three kilometres. And what do you mean to see it with?"
@@ -5885,7 +5885,7 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "(looking at the light-box) This young person didn't decide Ned was wrong. They turned the paper over first. I want to ask this country to do the same for a man in Berlin."
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else."
+msgstr "It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else. We write tiny angles in arcseconds, marked ″."
 
 msgid "v2.story.cambridge.climax.sign_ledger"
 msgstr "(opens the observing ledger, writes \"half, 0.87″\", and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase."
@@ -6342,7 +6342,7 @@ msgid "v2.darkroom.result.no_usable"
 msgstr "No usable plates"
 
 msgid "v2.darkroom.result.bounds"
-msgstr "Cable range (double the unrounded ± figure): %.2f″ to %.2f″"
+msgstr "Cable: twice the bench's margin, to be sure. %.2f″ to %.2f″"
 
 msgid "v2.london.date"
 msgstr "London, 6 November 1919"
@@ -6436,9 +6436,6 @@ msgstr "The line you added: %s"
 
 msgid "v2.london.record"
 msgstr "Sobral 4-inch plates  1.98″ ± 0.12″\nPríncipe team's two plates  1.61″ ± 0.30″"
-
-msgid "v2.london.arcsecond"
-msgstr "″ means arcseconds, a unit for tiny distances across the sky."
 
 msgid "v2.london.ledger.bet_value"
 msgstr "%s (%s)"
