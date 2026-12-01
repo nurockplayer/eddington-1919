@@ -58,6 +58,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 		return false
 	if not await _finish_dialogue("Cambridge opening"):
 		return false
+	await _observe("cambridge-hotspots")
 	if not await _press(_stages, L.t("v2.cambridge.hotspot.lightbox")):
 		return false
 	_key(KEY_F)
@@ -357,6 +358,8 @@ func _finish_dialogue(beat: String, next_choice := "") -> bool:
 	for i in 100:
 		_key(KEY_E)
 		await _observe()
+		if _dialogue._current.get("key") == "kit_page" and _dialogue._choices_box.visible:
+			await _observe("principe-debrief")
 		if _dialogue._current.get("key") == "opening_tea" and _dialogue._choices_box.visible:
 			await _observe("dialogue-choice")
 			_dialogue.toggle_log(true)

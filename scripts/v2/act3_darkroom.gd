@@ -346,9 +346,10 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		pick.icon = _print(i)
 		pick.add_theme_constant_override("icon_max_width", 44)
 		_select_buttons.append(pick)
-		var detail := HBoxContainer.new()
+		var detail := HFlowContainer.new()
 		card.add_child(detail)
 		var status := P.make_label(L.t("v2.darkroom.plates.measured") if p.read else L.t("v2.darkroom.plates.unmeasured"), 14, P.INK_SOFT, false)
+		status.autowrap_mode = TextServer.AUTOWRAP_OFF
 		status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail.add_child(status)
 		_statuses.append(status)

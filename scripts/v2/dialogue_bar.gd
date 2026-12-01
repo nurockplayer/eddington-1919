@@ -290,6 +290,7 @@ func _rebuild_choices() -> void:
 		var label := _resolve_text(choices[i])
 		_choice_labels.append(label)
 		var btn := P.make_button("%d.  %s" % [i + 1, label], "paper", 20, Vector2(0, 42))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.pressed.connect(_pick_choice.bind(i))
 		btn.mouse_entered.connect(_on_choice_hover)
