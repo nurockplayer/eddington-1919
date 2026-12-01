@@ -5993,7 +5993,7 @@ msgid "v2.station.warmup.ready"
 msgstr "◆ Totality near — Ready [Enter/click]"
 
 msgid "v2.station.warmup.skip"
-msgstr "Skip practice and start totality"
+msgstr "Stop adjusting and wait for totality"
 
 msgid "v2.station.drive.title"
 msgstr "Coelostat"
@@ -6035,7 +6035,7 @@ msgid "v2.station.exposure.longer"
 msgstr "Longer exposure"
 
 msgid "v2.station.exposure.risk"
-msgstr "Long exposure, higher risk"
+msgstr "Returning cloud can fog the plate"
 
 msgid "v2.station.plates.title"
 msgstr "Plates"
@@ -6092,7 +6092,7 @@ msgid "v2.station.callout.drift"
 msgstr "The star's drifted again."
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "Shutter's closed."
+msgstr "You can breathe now."
 
 msgid "v2.station.callout.shutter_open"
 msgstr "Shutter's open."
