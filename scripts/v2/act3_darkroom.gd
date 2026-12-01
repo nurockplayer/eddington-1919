@@ -298,7 +298,8 @@ func _describe_tray_plate() -> void:
 
 func _plate_description(p: Dictionary) -> String:
 	var glass := L.t("v2.darkroom.plates.veiled") if p.fog >= 0.25 else L.t("v2.darkroom.plates.clear")
-	var stars := L.t("v2.darkroom.plates.streaked") if p.stars > 0 and p.trail >= 0.2 else L.t("v2.darkroom.plates.no_streaks")
+	var streaked: bool = p.stars > 0 and (p.trail >= 0.2 or p.get("drive_trail", 0.0) > 0.0)
+	var stars := L.t("v2.darkroom.plates.streaked") if streaked else L.t("v2.darkroom.plates.no_streaks")
 	return L.t("v2.darkroom.plates.note") % [p.stars, glass, stars]
 
 

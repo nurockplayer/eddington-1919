@@ -14,7 +14,7 @@ const TRAIL_DIR := Vector2(0.83, 0.56)
 
 static func render_example(kind: String) -> ImageTexture:
 	# A fixed teaching field, independent of the player's run and plate selection.
-	var sim := {"run_seed": 19190529, "drive_wound": false, "drive_error": 1.0, "STAR_COUNT": 12, "star_offsets": PackedVector2Array()}
+	var sim := {"run_seed": 19190529, "STAR_COUNT": 12, "star_offsets": PackedVector2Array()}
 	for i in sim.STAR_COUNT:
 		var angle: float = TAU * i / sim.STAR_COUNT
 		sim.star_offsets.append(Vector2(cos(angle), sin(angle)) * (3.2 + 0.4 * (i % 3)))
@@ -29,6 +29,10 @@ static func render_example(kind: String) -> ImageTexture:
 
 
 static func render(sim, plate) -> ImageTexture:
+	return ImageTexture.create_from_image(render_image(sim, plate))
+
+
+static func render_image(sim, plate) -> Image:
 	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGB8)
 	var buf := PackedFloat32Array()
 	buf.resize(SIZE * SIZE)
@@ -38,10 +42,8 @@ static func render(sim, plate) -> ImageTexture:
 	var fog: float = 0.0 if comparison else plate.fog
 	var stars: int = sim.STAR_COUNT if comparison else plate.stars
 	var trail: float = 0.0 if comparison else plate.trail
-	# FICTION: residual drift skews the trail in its observed direction.
-	var trail_skew := 0.0
-	if not comparison and sim.drive_wound:
-		trail_skew = (trail - 0.012 * plate.duration) * 13.0 * signf(sim.drive_error)
+	# Older plates retain their recorded trail length and have no recorded direction.
+	var trail_skew := 0.0 if comparison else float(plate.get("signed_drive_trail", 0.0)) * 13.0
 	var length := trail * 26.0
 	var steps := maxi(1, int(length * 1.5))
 	# Subtract the mean square of the evenly spaced samples so skew leaves
@@ -86,7 +88,7 @@ static func render(sim, plate) -> ImageTexture:
 		for x in SIZE:
 			var density := clampf(buf[y * SIZE + x], 0.0, 1.0)
 			img.set_pixel(x, y, Color(0.81, 0.80, 0.76).lerp(Color(0.09, 0.085, 0.08), density))
-	return ImageTexture.create_from_image(img)
+	return img
 
 
 ## The rehearsal shares the developed plate's star profile, over transparent glass.
