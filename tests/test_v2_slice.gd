@@ -380,7 +380,7 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == "none")[0])
 	darkroom._choose_reason("nostars")
 	darkroom._send.pressed.emit()
-	_finish_dialogue(dialogue)
+	_finish_dialogue(dialogue, {"london_annotation": 0})
 	var readback := {
 		"zh_TW": ["Kit 把那一頁念了兩遍：%s", "劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s"],
 		"en": ["Kit read that page aloud twice: %s", "At the Cambridge Observatory, someone read that page of your workbook aloud twice: %s"],
