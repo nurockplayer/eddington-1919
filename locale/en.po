@@ -6005,7 +6005,7 @@ msgid "v2.station.drive.title"
 msgstr "Coelostat"
 
 msgid "v2.station.drive.keys"
-msgstr "A / D or ← / → · Shift for fine trim"
+msgstr "A/D or ←/→ · Shift: fine"
 
 msgid "v2.station.drive.slower"
 msgstr "◀ Slower"

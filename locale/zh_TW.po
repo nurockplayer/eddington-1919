@@ -1592,7 +1592,7 @@ msgid "v2.dialogue.log_close"
 msgstr "關閉 [Tab]"
 
 msgid "v2.station.drive.pad"
-msgstr "調速：左搖桿或十字鍵 · 微調：LB/RB"
+msgstr "左搖桿 · LB/RB 微調"
 
 msgid "v2.station.look.keys"
 msgstr "抬頭：按住 L 或滑鼠右鍵"

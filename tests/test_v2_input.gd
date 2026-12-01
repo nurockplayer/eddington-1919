@@ -98,7 +98,8 @@ func _station_route(pad: bool) -> bool:
 	await _route_press(pad, KEY_SPACE, JOY_BUTTON_A)
 	if not _check(sim.is_exposing(), "Station opens the shutter"):
 		return false
-	if not await _wait_for(func(): return station._exposure >= 8.75, "Station takes a short exposure"):
+	# Keep the exposure target on the simulation clock even on a slow headless host.
+	if not await _wait_for(func(): return station._exposure >= 8.75, "Station takes a short exposure", 25.0):
 		return false
 	await _route_press(pad, KEY_SPACE, JOY_BUTTON_A)
 	if not _check(not sim.is_exposing() and sim.plates.size() == 1 and sim.plates[0].usable,

@@ -6747,7 +6747,7 @@ msgid "v2.dialogue.log_close"
 msgstr "閉じる [Tab]"
 
 msgid "v2.station.drive.pad"
-msgstr "調速：左スティック · 微調整：LB/RB"
+msgstr "左スティック · LB/RB 微調整"
 
 msgid "v2.station.look.keys"
 msgstr "空を見上げる：L か右クリック長押し"
