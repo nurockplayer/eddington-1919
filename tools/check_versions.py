@@ -16,7 +16,7 @@ def main() -> None:
     version = version_match.group(1)
 
     presets = (ROOT / "export_presets.cfg").read_text(encoding="utf-8")
-    fields = re.findall(r'^(application/[^\n]*version)="([^"]+)"$', presets, re.MULTILINE)
+    fields = re.findall(r'^(application/[^\n]*version)="([^"]*)"$', presets, re.MULTILINE)
     if not fields:
         raise SystemExit("No application version fields in export_presets.cfg")
 
