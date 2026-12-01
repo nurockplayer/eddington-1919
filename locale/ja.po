@@ -6363,11 +6363,35 @@ msgstr "測定できる乾板なし"
 msgid "v2.darkroom.result.bounds"
 msgstr "電報は慎重に、測定の倍の幅を取ろう。%.2f″から%.2f″"
 
+msgid "v2.london.own_plates"
+msgstr "撮影 %d 枚、測定可能 %d 枚。"
+
+msgid "v2.london.no_reading"
+msgstr "読み取り値なし"
+
+msgid "v2.london.newspaper_control"
+msgstr "新聞"
+
+msgid "v2.london.ledger_control"
+msgstr "台帳"
+
+msgid "v2.story.london.opening"
+msgstr "窓辺に椅子が二つ。台帳はアシュビーが「半分」と書いた頁で開いている。"
+
+msgid "v2.story.london.annotation.reply_wrong"
+msgstr "君は「%s」と書いた。ソブラルの値は「いっぱい」に近かった。"
+
+msgid "v2.story.london.annotation.reply_own"
+msgstr "その一行は電報のそばに置いておこう。"
+
+msgid "v2.story.london.annotation.reply_published"
+msgstr "「公表値」と書いて、一行分けておこう。"
+
 msgid "v2.london.date"
 msgstr "ロンドン 1919年11月6日"
 
 msgid "v2.london.report"
-msgstr "1919年の報告には、エディントンとコッティンガムがプリンシペで撮った乾板のうち、使える二枚が載った。その値もブラジルのソブラルの値も、「半分」より「いっぱい」に近かった。あなたの旅の測定結果は下に別に記す。"
+msgstr "一九一九年の遠征隊の報告では、エディントンとコッティンガムがプリンシペで得た値も、ブラジルのソブラルで得た値も、「半分」より「いっぱい」に近かった。"
 
 msgid "v2.london.ledger.heading"
 msgstr "台帳、1917年のあの頁"
@@ -6402,17 +6426,11 @@ msgstr "「座って。雨のところから話して。」"
 msgid "v2.london.published"
 msgstr "ロンドンで遠征隊が公表した測定値"
 
-msgid "v2.story.london.annotation.blank"
-msgstr "きみの行はずっと空白のままだったね。"
-
-msgid "v2.story.london.annotation.bet"
-msgstr "きみの行には「%s」とある。"
-
 msgid "v2.story.london.annotation.prompt"
-msgstr "元の行の横にペンを移す。自分の乾板から何が読み取れたか、それとも遠征隊が何を公表したか、ここに書ける。"
+msgstr "君の一行の横には、何と書く？"
 
 msgid "v2.story.london.annotation.no_result"
-msgstr "手元の乾板からは測定値が得られなかった。"
+msgstr "プリンシペでは値を読み取れなかった。"
 
 msgid "v2.story.london.annotation.full"
 msgstr "プリンシペで測った値は「いっぱい」に近い。"
@@ -6432,17 +6450,8 @@ msgstr "遠征隊が公表した結果は「いっぱい」に近い。"
 msgid "v2.story.london.closing.kit_rain"
 msgstr "キットがあなたの椅子の背に手を置く。「椅子はまだ窓辺にあるよ。座って。雨のところから話して。」"
 
-msgid "v2.story.london.annotation.published_default"
-msgstr "%s遠征隊が公表した値は「いっぱい」に近い。"
-
-msgid "v2.story.london.annotation.published_agrees"
-msgstr "%s遠征隊の公表した値は、きみが賭けたほうに寄っている。"
-
-msgid "v2.story.london.annotation.published_differs"
-msgstr "%s遠征隊の公表した値は「いっぱい」に近い。今なら、きみの賭けの横に何と書く？"
-
 msgid "v2.london.own"
-msgstr "あなたの乾板からの読み取り　%s"
+msgstr "プリンシペであなたが得た値　%s"
 
 msgid "v2.london.cable"
 msgstr "あなたが送った電報　%s"
@@ -6454,7 +6463,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "あなたが書き足した行　%s"
 
 msgid "v2.london.record"
-msgstr "ソブラルの4インチ望遠鏡の乾板　1.98″ ± 0.12″\nプリンシペ隊の乾板2枚　1.61″ ± 0.30″"
+msgstr "ソブラルの4インチ望遠鏡　1.98″ ± 0.12″\nプリンシペ遠征隊　1.61″ ± 0.30″"
 
 msgid "v2.london.ledger.bet_value"
 msgstr "%s（%s）"

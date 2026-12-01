@@ -379,37 +379,32 @@ static func london_ashby_addition(evidence: String, telegram_id: String, bet_191
 	match evidence:
 		"favors_e":
 			if bet_1917 < 0:
-				return L.t("v2.story.london.ashby.plates")
-			return L.t("v2.story.london.ashby.glass")
+				return "v2.story.london.ashby.plates"
+			return "v2.story.london.ashby.glass"
 		"none":
 			if telegram_id == "none":
-				return L.t("v2.story.london.ashby.cloud_wire")
-			return L.t("v2.story.london.ashby.cloud")
+				return "v2.story.london.ashby.cloud_wire"
+			return "v2.story.london.ashby.cloud"
 		"favors_half":
-			return L.t("v2.story.london.ashby.half")
-	return L.t("v2.story.london.ashby.ambiguous")
+			return "v2.story.london.ashby.half"
+	return "v2.story.london.ashby.ambiguous"
 
 
 static func london_page_read(kit_page: int, bet_1917: int) -> Array:
-	var page := L.t(KIT_PAGE_LINES[kit_page])
+	var page: String = KIT_PAGE_LINES[kit_page]
 	if bet_1917 < 0:
-		return [L.t("v2.story.london.page_read.workbook") % page, L.t("v2.story.london.closing.workbook_rain")]
+		return [
+			{"t": "v2.story.london.page_read.workbook", "args": [page]},
+			{"t": "v2.story.london.closing.workbook_rain"},
+		]
 	return [
-		L.t("v2.story.london.page_read.kit") % page,
-		L.t("v2.story.london.closing.kit_rain"),
-		L.t("v2.story.london.closing.ned"),
+		{"t": "v2.story.london.page_read.kit", "args": [page]},
+		{"t": "v2.story.london.closing.kit_rain"},
+		{"t": "v2.story.london.closing.ned"},
 	]
 
 
-static func london_player_annotation(bet: int, evidence: String, verdict: int) -> Array:
-	var entry := func():
-		return L.t("v2.story.london.annotation.blank") if bet == LEDGER_TERMS.size() else (
-			L.t("v2.story.london.annotation.bet") % L.t(LEDGER_TERMS[bet]))
-	var report := "v2.story.london.annotation.published_default"
-	if bet == 2:
-		report = "v2.story.london.annotation.published_agrees"
-	elif bet < 2:
-		report = "v2.story.london.annotation.published_differs"
+static func london_player_annotation(evidence: String, verdict: int) -> Dictionary:
 	var plate_note: String
 	match evidence:
 		"none":
@@ -422,10 +417,11 @@ static func london_player_annotation(bet: int, evidence: String, verdict: int) -
 			plate_note = "v2.story.london.annotation.ambiguous"
 	if verdict == 0:
 		plate_note = "v2.story.london.annotation.no_bend"
-	return [
-		{"s": A, "t": report, "args": [entry]},
-		{"s": YOU, "t": "v2.story.london.annotation.prompt", "key": "london_annotation", "choices": [
-			plate_note,
-			"v2.story.london.annotation.published",
-		]},
-	]
+	return {
+		"s": A, "t": "v2.story.london.annotation.prompt", "key": "london_annotation",
+		"choices": [plate_note, "v2.story.london.annotation.published"],
+		"then": [
+			[{"s": A, "t": "v2.story.london.annotation.reply_own"}],
+			[{"s": A, "t": "v2.story.london.annotation.reply_published"}],
+		],
+	}

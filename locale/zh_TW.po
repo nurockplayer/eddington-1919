@@ -1208,11 +1208,35 @@ msgstr "無可量測底片"
 msgid "v2.darkroom.result.bounds"
 msgstr "發電報求個穩妥，留兩倍的量測餘地。%.2f″ 到 %.2f″"
 
+msgid "v2.london.own_plates"
+msgstr "拍下 %d 張，可量測 %d 張。"
+
+msgid "v2.london.no_reading"
+msgstr "沒有讀數"
+
+msgid "v2.london.newspaper_control"
+msgstr "報紙"
+
+msgid "v2.london.ledger_control"
+msgstr "帳本"
+
+msgid "v2.story.london.opening"
+msgstr "窗邊有兩張椅子。帳本翻在 Ashby 寫下「彎一半」的那一頁。"
+
+msgid "v2.story.london.annotation.reply_wrong"
+msgstr "你寫的是「%s」。索布拉爾量出的數字更接近「彎足」。"
+
+msgid "v2.story.london.annotation.reply_own"
+msgstr "那一行就留在電報旁邊。"
+
+msgid "v2.story.london.annotation.reply_published"
+msgstr "註明「已公布」。另起一行。"
+
 msgid "v2.london.date"
 msgstr "倫敦 1919 年 11 月 6 日"
 
 msgid "v2.london.report"
-msgstr "1919 年的報告採用了愛丁頓和科廷漢姆在普林西比拍下的兩張可用底片。這裡和巴西索布拉爾的結果，都比「彎一半」更靠近「彎足」。你這一趟的量測另記在下方。"
+msgstr "遠征隊一九一九年的報告裡，愛丁頓和科廷漢姆在普林西比的量測，和巴西索布拉爾的量測，都比「彎一半」更靠近「彎足」。"
 
 msgid "v2.london.ledger.heading"
 msgstr "帳本，1917 年那一頁"
@@ -1247,17 +1271,11 @@ msgstr "「坐下。從雨開始講。」"
 msgid "v2.london.published"
 msgstr "遠征隊在倫敦公布的量測"
 
-msgid "v2.story.london.annotation.blank"
-msgstr "你那行一直留著空白。"
-
-msgid "v2.story.london.annotation.bet"
-msgstr "你那行寫的是「%s」。"
-
 msgid "v2.story.london.annotation.prompt"
-msgstr "我把筆移到原來那行旁邊。這裡可以記我的底片量出了什麼，也可以記遠征隊公布的數字。"
+msgstr "你那一行旁邊，要寫什麼？"
 
 msgid "v2.story.london.annotation.no_result"
-msgstr "我手上的底片沒有量出結果。"
+msgstr "我在普林西比沒有量出讀數。"
 
 msgid "v2.story.london.annotation.full"
 msgstr "我在普林西比量到的，偏向「彎足」。"
@@ -1277,17 +1295,8 @@ msgstr "遠征隊公布的結果，較靠近「彎足」。"
 msgid "v2.story.london.closing.kit_rain"
 msgstr "Kit 把手搭在你的椅背上。「椅子還在窗邊。坐下，從雨開始講。」"
 
-msgid "v2.story.london.annotation.published_default"
-msgstr "%s遠征隊公布的數字較靠近「彎足」。"
-
-msgid "v2.story.london.annotation.published_agrees"
-msgstr "%s遠征隊公布的數字靠著你押的那一邊。"
-
-msgid "v2.story.london.annotation.published_differs"
-msgstr "%s遠征隊公布的數字較靠近「彎足」。你現在想在自己押的那一行旁邊寫什麼？"
-
 msgid "v2.london.own"
-msgstr "你手上底片的讀數　%s"
+msgstr "你在普林西比的讀數　%s"
 
 msgid "v2.london.cable"
 msgstr "你發的電報　%s"
@@ -1299,7 +1308,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "你補的一行　%s"
 
 msgid "v2.london.record"
-msgstr "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比隊的兩張底片　1.61″ ± 0.30″"
+msgstr "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比遠征隊　1.61″ ± 0.30″"
 
 msgid "v2.london.ledger.bet_value"
 msgstr "%s（%s）"

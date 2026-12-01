@@ -6363,11 +6363,35 @@ msgstr "측정할 수 있는 건판 없음"
 msgid "v2.darkroom.result.bounds"
 msgstr "전보에는 조심해서 측정할 때의 두 배로 여유를 두세. %.2f″에서 %.2f″"
 
+msgid "v2.london.own_plates"
+msgstr "촬영 %d장, 측정 가능 %d장."
+
+msgid "v2.london.no_reading"
+msgstr "읽은 값 없음"
+
+msgid "v2.london.newspaper_control"
+msgstr "신문"
+
+msgid "v2.london.ledger_control"
+msgstr "장부"
+
+msgid "v2.story.london.opening"
+msgstr "창가에 의자 두 개. 장부는 애슈비가 ‘절반’이라 적은 쪽에 펼쳐져 있다."
+
+msgid "v2.story.london.annotation.reply_wrong"
+msgstr "자네는 ‘%s’라 썼지. 소브랄에서 읽은 값은 ‘온전히’에 더 가까웠네."
+
+msgid "v2.story.london.annotation.reply_own"
+msgstr "그 줄은 전보 옆에 두게."
+
+msgid "v2.story.london.annotation.reply_published"
+msgstr "‘발표값’이라고 적고, 줄을 따로 쓰게."
+
 msgid "v2.london.date"
 msgstr "런던 1919년 11월 6일"
 
 msgid "v2.london.report"
-msgstr "1919년 보고서에는 에딩턴과 코팅엄이 프린시페에서 찍은 건판 중 쓸 수 있는 두 장이 쓰였다. 그 결과도 브라질 소브랄의 결과도 ‘절반’보다 ‘온전히’에 가까웠다. 이번 여정에서 얻은 측정 결과는 아래에 따로 적는다."
+msgstr "1919년 원정대 보고서에서 에딩턴과 코팅엄이 프린시페에서 얻은 값과 브라질 소브랄에서 얻은 값은 모두 ‘절반’보다 ‘온전히’에 가까웠다."
 
 msgid "v2.london.ledger.heading"
 msgstr "장부, 1917년의 그 쪽"
@@ -6402,17 +6426,11 @@ msgstr "\"앉아. 비 얘기부터 해 줘.\""
 msgid "v2.london.published"
 msgstr "원정대가 런던에서 발표한 측정값"
 
-msgid "v2.story.london.annotation.blank"
-msgstr "자네 줄은 줄곧 비워 두었지."
-
-msgid "v2.story.london.annotation.bet"
-msgstr "자네 줄에는 ‘%s’라고 적혀 있네."
-
 msgid "v2.story.london.annotation.prompt"
-msgstr "펜을 원래 줄 옆으로 옮긴다. 내 건판에서 무엇을 읽었는지, 또는 원정대가 무엇을 발표했는지 적을 수 있다."
+msgstr "자네가 쓴 줄 옆에 뭐라고 적겠나?"
 
 msgid "v2.story.london.annotation.no_result"
-msgstr "내게 있던 건판에서는 측정값을 얻지 못했다."
+msgstr "프린시페에서는 값을 읽지 못했다."
 
 msgid "v2.story.london.annotation.full"
 msgstr "프린시페에서 내가 잰 값은 ‘온전히’ 쪽에 가깝다."
@@ -6432,17 +6450,8 @@ msgstr "원정대가 발표한 결과는 ‘온전히’에 더 가깝다."
 msgid "v2.story.london.closing.kit_rain"
 msgstr "키트가 당신 의자 등받이에 손을 얹는다. “의자는 아직 창가에 있어. 앉아. 비 얘기부터 해 줘.”"
 
-msgid "v2.story.london.annotation.published_default"
-msgstr "%s 원정대가 발표한 수치는 ‘온전히’에 더 가깝네."
-
-msgid "v2.story.london.annotation.published_agrees"
-msgstr "%s 원정대가 발표한 수치는 자네가 건 쪽에 가깝네."
-
-msgid "v2.story.london.annotation.published_differs"
-msgstr "%s 원정대가 발표한 수치는 ‘온전히’에 더 가깝네. 이제 그 줄 옆에 뭐라고 적겠나?"
-
 msgid "v2.london.own"
-msgstr "당신의 건판에서 읽은 값　%s"
+msgstr "프린시페에서 당신이 읽은 값　%s"
 
 msgid "v2.london.cable"
 msgstr "당신이 보낸 전보　%s"
@@ -6454,7 +6463,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "당신이 덧붙인 줄　%s"
 
 msgid "v2.london.record"
-msgstr "소브랄 4인치 망원경 건판　1.98″ ± 0.12″\n프린시페 원정대 건판 두 장　1.61″ ± 0.30″"
+msgstr "소브랄 4인치 망원경　1.98″ ± 0.12″\n프린시페 원정대　1.61″ ± 0.30″"
 
 msgid "v2.london.arcsecond"
 msgstr "″은 각초로, 하늘에서 아주 작은 간격을 재는 단위다."
