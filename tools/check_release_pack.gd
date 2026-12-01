@@ -167,6 +167,13 @@ static func _asset_violations(paths: PackedStringArray, pack: String, archive: S
 		if paths.has("res://" + source) and FileAccess.get_sha256("res://" + source) != FileAccess.get_sha256(expected):
 			errors.append("Stale REL-05 replacement in PCK: " + source)
 		if imports.has(source):
+			# The editor records the source digest alongside its imported payloads.
+			var cache_name := "%s-%s.md5" % [source.get_file(), ("res://" + source).md5_text()]
+			var import_hashes := ConfigFile.new()
+			var source_md5 := FileAccess.get_md5(expected)
+			if source_md5.is_empty() or import_hashes.load(root.path_join(".godot/imported").path_join(cache_name)) != OK or import_hashes.get_value("", "source_md5", "") != source_md5:
+				errors.append("Stale or missing local import for REL-05 replacement: " + source)
+				continue
 			var expected_remaps := _import_paths(expected + ".import")
 			for key: String in imports[source]:
 				var actual_hash := FileAccess.get_sha256(imports[source][key])
