@@ -673,9 +673,10 @@ func _test_opening_pacing() -> void:
 	for speck_found in [true, false]:
 		var route := StoryScript.act1_climax_clash(speck_found)
 		var dialogue := "\n".join(route.map(func(entry): return ZH_CATALOG.get_message(entry.t)))
-		var unit := "「″」念角秒"
-		_check(dialogue.count(unit) == 1 and dialogue.find(unit) < dialogue.find("0.87″"),
-			"Cambridge defines arcseconds once before the wager (speck found: %s)" % speck_found)
+		var heading := "偏折角（角秒，″）"
+		var ledger := String(ZH_CATALOG.get_message("v2.story.cambridge.climax.sign_ledger"))
+		_check(dialogue.count("角秒") == 1 and ledger.find(heading) >= 0 and ledger.find(heading) < ledger.find("0.87″"),
+			"Cambridge names arcseconds once in the ledger before the first figure (speck found: %s)" % speck_found)
 	var question: Dictionary = clash.filter(func(entry): return entry.get("key") == "light_question")[0]
 	_check(String(ZH_CATALOG.get_message(question.then[0][0].t)).contains("日全食")
 		and String(ZH_CATALOG.get_message(question.then[1][0].t)).contains("兩張一疊"),
@@ -1303,12 +1304,12 @@ func _test_full_scene_boot_and_flow() -> void:
 		if card < 2:
 			voyage._advance()
 			await create_timer(0.6).timeout
-	_check(cards[0].contains("字條") and cards[0].contains("免服一年兵役，條件是繼續做天文工作")
-		and cards[0].contains("信仰不肯拿槍") and cards[0].contains("戴森") and cards[0].contains("日食需要他"),
-		"Card 1 says why Eddington did not go to war and what let him stay")
+	_check(cards[0].contains("字條") and cards[0].contains("繼續做天文工作，就能免服兵役。")
+		and cards[0].strip_edges().ends_with("紙上只准了一年。") and "".join(cards).count("紙上只准了一年") == 1,
+		"Only the July note gives the one-year limit on Eddington's exemption")
 	_check(cards[1].contains("工作簿") and cards[1].contains("另一隊去巴西，各自拍同一場日食")
-		and cards[1].contains("只有雲，巴西那隊或許還能拍到"),
-		"Card 2 says who has the question if Príncipe has only cloud")
+		and cards[1].contains("只有雲，巴西那隊或許還能拍到") and cards[1].contains("回來念給我聽"),
+		"Card 2 recalls Kit's request and says who can still photograph the eclipse")
 	_check(cards[2].contains("Kit 寫了日期的那一頁，還是白的"), "Card 3 carries the blank page to the island")
 	_check(not "".join(cards).contains("市政廳"), "No card is told from the town hall")
 	voyage.queue_free()
@@ -1327,10 +1328,11 @@ func _test_full_scene_boot_and_flow() -> void:
 		_check(arrival.begins_with("兩年，兩片海，換五分鐘") and arrival.contains("我修了一輩子的鐘"),
 			"The morning opens on the cost, and Cottingham speaks as a clockmaker")
 		if from_cambridge:
-			_check(not arrival.contains("戴森") and not arrival.contains("「″」念角秒"),
+			_check(not arrival.contains("戴森") and not arrival.contains("角秒"),
 				"Players from Cambridge do not hear the stake or the unit again")
 		else:
-			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("空間彎曲") and arrival.contains("「″」念角秒")
+			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("空間彎曲") and arrival.contains("角秒（″）")
+				and arrival.count("角秒") == 1
 				and arrival.contains("皇家天文學家戴森在倫敦等") and arrival.contains("一個字也不能多")
 				and not arrival.contains("Kit") and not arrival.contains("Ashby") and not arrival.contains("劍橋"),
 				"A direct start hears what the five minutes decide, the unit, and who waits for the cable")

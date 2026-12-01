@@ -5885,10 +5885,10 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "(looking at the light-box) This young person didn't decide Ned was wrong. They turned the paper over first. I want to ask this country to do the same for a man in Berlin."
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else. We write tiny angles in arcseconds, marked ″."
+msgstr "It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else."
 
 msgid "v2.story.cambridge.climax.sign_ledger"
-msgstr "(opens the observing ledger, writes \"half, 0.87″\", and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase."
+msgstr "(opens the observing ledger to “Angle of deflection (arcseconds, ″)”, writes “half, 0.87″”, and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase."
 
 msgid "v2.story.cambridge.climax.bet_no_bend"
 msgstr "No bend (0″) | light goes straight on"
@@ -6472,7 +6472,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "A note Kit left on your desk"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "The tribunal let the Director stay. His first exemption was withdrawn. Then Dyson wrote that the eclipse needs him. A year’s exemption from service, if he keeps to his astronomy. You know he won't carry a rifle. He's a Quaker.\nThe paper grants just one year."
+msgstr "The Director is excused from military service as long as he keeps to his astronomy.\nThe paper grants just one year."
 
 msgid "v2.voyage.workbook.date"
 msgstr "8 March 1919, Liverpool"
@@ -6481,7 +6481,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "Your workbook"
 
 msgid "v2.voyage.workbook.body"
-msgstr "Four months after the Armistice, Eddington steps aboard. I think of Kit's note: “Just one year.” At Madeira we part for Príncipe and Brazil. If we see only cloud, the other team in Brazil may still photograph the eclipse.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
+msgstr "Four months after the Armistice. As we cast off, I hear Kit. “Tell me what you saw when you get back.” At Madeira we part for Príncipe and Brazil. If our sky is all cloud, Brazil may still photograph the eclipse.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
 
 msgid "v2.voyage.blank_page.date"
 msgstr "Early morning, 29 May 1919, Roça Sundy"
@@ -6499,7 +6499,7 @@ msgid "v2.story.principe.arrival.two_years"
 msgstr "Two years and two seas, for five minutes. That's Cottingham, our instrument man. He sets the mirror so the stars stay in place."
 
 msgid "v2.story.principe.arrival.starlight"
-msgstr "When it goes dark, the stars beside the Sun come out. We photograph them and see whether their light bent by half in passing the Sun, or in full. Half is Newton's sums. Full is Einstein's, the man in Berlin. Newton's calculation counts the Sun's pull. Einstein also counts how the Sun bends the space around it, which adds just as much again. We write tiny angles in arcseconds, marked ″."
+msgstr "When it goes dark, the stars beside the Sun come out. We photograph them and measure the bend in arcseconds (″) to see whether their light bent by half in passing the Sun, or in full. Half is Newton's sums. Full is Einstein's, the man in Berlin. Newton's calculation counts the Sun's pull. Einstein also counts how the Sun bends the space around it, which adds just as much again."
 
 msgid "v2.story.principe.arrival.dyson"
 msgstr "Dyson, the Astronomer Royal, is waiting in London for one cable from us, and he will print it as it stands. So we write what is on the plates. What isn't there gets not one word."

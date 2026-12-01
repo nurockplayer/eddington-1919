@@ -722,10 +722,10 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "（看著光箱）這位年輕人沒有先認定 Ned 錯了，先把紙翻了過來。我想請這個國家對一個柏林人做同一件事。"
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。「″」念角秒，用來量很小的角度。"
+msgstr "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。"
 
 msgid "v2.story.cambridge.climax.sign_ledger"
-msgstr "（翻開觀測帳本，寫下「彎一半 0.87″」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。"
+msgstr "（翻開觀測帳本，在「偏折角（角秒，″）」底下寫了「彎一半 0.87″」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。"
 
 msgid "v2.story.cambridge.climax.bet_no_bend"
 msgstr "不彎（0″）｜光一路直走"
@@ -1309,7 +1309,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "Kit 留在你桌上的字條"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "台長能留下來了。先前的免役被撤了，戴森寫了信，說日食需要他。台長獲准免服一年兵役，條件是繼續做天文工作。你也知道，他是貴格會信徒，因信仰不肯拿槍。\n紙上只准了一年。"
+msgstr "台長只要繼續做天文工作，就能免服兵役。\n紙上只准了一年。"
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919 年 3 月 8 日・利物浦"
@@ -1318,7 +1318,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "你的工作簿"
 
 msgid "v2.voyage.workbook.body"
-msgstr "停戰四個月了。看台長上船，我想起 Kit 字條的最後一句：「紙上只准了一年。」到馬德拉再分開，我們去普林西比，另一隊去巴西，各自拍同一場日食。要是我們這裡只有雲，巴西那隊或許還能拍到。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+msgstr "停戰四個月了。船一離岸，我就想起 Kit 那句「回來念給我聽」。到馬德拉再分開，我們去普林西比，另一隊去巴西，各自拍同一場日食。要是我們這裡只有雲，巴西那隊或許還能拍到。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
 
 msgid "v2.voyage.blank_page.date"
 msgstr "1919 年 5 月 29 日清晨・Roça Sundy"
@@ -1336,7 +1336,7 @@ msgid "v2.story.principe.arrival.two_years"
 msgstr "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"
 
 msgid "v2.story.principe.arrival.starlight"
-msgstr "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。「″」念角秒，用來量很小的角度。"
+msgstr "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，量星光擦過太陽時偏了多少角秒（″），看它彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。"
 
 msgid "v2.story.principe.arrival.dyson"
 msgstr "皇家天文學家戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"
