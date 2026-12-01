@@ -67,6 +67,7 @@ func _ready() -> void:
 	margin.anchor_bottom = 1.0
 	margin.offset_top = -360
 	margin.offset_bottom = -22
+	margin.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
 
