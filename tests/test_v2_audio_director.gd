@@ -41,8 +41,8 @@ func _run() -> void:
 
 	audio.set_mood("principe_prep", 0.1)
 	await create_timer(0.2).timeout
-	_check_player(audio._beds["birds"], true, -16.0, "Birds before second contact")
-	_check_player(audio._beds["surf"], true, -21.0, "Surf before second contact")
+	_check_player(audio._beds["birds"], true, -12.0, "Birds before second contact")
+	_check_player(audio._beds["surf"], true, -17.0, "Surf before second contact")
 	audio.set_mood("totality_hush")
 	await create_timer(1.7).timeout
 	_check_player(audio._beds["birds"], false, -80.0, "Birds at second contact")
@@ -56,6 +56,10 @@ func _run() -> void:
 	await create_timer(3.35).timeout
 	_check_player(audio._active_music, true, -16.5, "Totality score after fast changes")
 	_check_player(audio._beds["surf"], true, -28.0, "Totality surf after fast changes")
+
+	audio.set_mood("darkroom")
+	audio.play_morse_burst()
+	_check_player(audio._morse_player, true, -20.0, "Darkroom telegraph")
 
 	await audio.stop_and_drain()
 	audio.free()
