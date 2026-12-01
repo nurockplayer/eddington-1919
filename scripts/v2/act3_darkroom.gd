@@ -77,6 +77,7 @@ var _zoom: Button
 var _dial: HSlider
 var _dial_label: Label
 var _blink_spoken := false
+var _blank_blink_spoken := false
 var _exclusion_spoken := false
 var _plot_anim := 1.0
 var _plot_tween: Tween
@@ -101,6 +102,7 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_k
 	_kit_page = p_kit_page
 	_prints.clear()
 	_blink_spoken = false
+	_blank_blink_spoken = false
 	_exclusion_spoken = false
 	_backdrop.set_atmosphere(0.55, Color(0.18, 0.03, 0.025, 0.56), Vector2(0.28, 0.35), Color(0.95, 0.32, 0.22), 0.55, 0.08)
 	_audio.set_mood("darkroom")
@@ -256,8 +258,7 @@ func _process(delta: float) -> void:
 		_progress = minf(1.0, _progress + delta / 2.2)
 		if _progress >= 1.0:
 			_audio.play_sfx("settle")
-			var p: Dictionary = _sim.plates[_develop_index]
-			_develop_label.text = L.t("v2.darkroom.develop.done") % [p.number, p.duration]
+			_describe_tray_plate()
 			_agitate.disabled = true
 			_next_plate.disabled = false
 			if _develop_index + 1 == _sim.plates.size():
@@ -287,7 +288,18 @@ func _skip_develop() -> void:
 		_energy = 0.0
 		_update_developer()
 		_audio.play_sfx("settle")
+	_describe_tray_plate()
 	_finish_develop()
+
+
+func _describe_tray_plate() -> void:
+	_develop_label.text = _plate_description(_sim.plates[_develop_index]).replace("\n", " · ")
+
+
+func _plate_description(p: Dictionary) -> String:
+	var glass := L.t("v2.darkroom.plates.veiled") if p.fog >= 0.25 else L.t("v2.darkroom.plates.clear")
+	var stars := L.t("v2.darkroom.plates.streaked") if p.stars > 0 and p.trail >= 0.2 else L.t("v2.darkroom.plates.no_streaks")
+	return L.t("v2.darkroom.plates.note") % [p.stars, glass, stars]
 
 
 func _finish_develop() -> void:
@@ -392,10 +404,14 @@ func _build_viewer(columns: HBoxContainer) -> void:
 		_blink.text = L.t("v2.darkroom.viewer.oxford") if oxford else L.t("v2.darkroom.viewer.blink")
 		_audio.play_sfx("blink")
 		_viewer.queue_redraw()
-		# The first trip to the Oxford plate and back is the moment the stars are seen to move.
-		if not oxford and not _blink_spoken:
+		if oxford or _blink_spoken:
+			return
+		if _sim.plates[_selected].stars > 0:
 			_blink_spoken = true
 			_narrate(ScriptZH.act3_first_blink(_bet))
+		elif not _blank_blink_spoken:
+			_blank_blink_spoken = true
+			_narrate([{"s": ScriptZH.E, "t": "v2.story.darkroom.blink.blank"}])
 	)
 	_zoom = _button(tools, L.t("v2.darkroom.viewer.zoom"), Callable(), "compact")
 	Engraving.face(_zoom)
@@ -428,8 +444,7 @@ func _select_plate(index: int) -> void:
 	_select_buttons[index].set_pressed_no_signal(true)
 	var p: Dictionary = _sim.plates[index]
 	_dial.set_value_no_signal(_sim.reading_value(p) if p.read else 0.0)
-	var drive := L.t("v2.darkroom.plates.drive_checked") if _sim.drive_rate_checked else (L.t("v2.darkroom.plates.drive_unchecked") if _sim.drive_wound else L.t("v2.darkroom.plates.drive_unwound"))
-	_plate_notes.text = L.t("v2.darkroom.plates.note") % [p.number, p.duration, drive]
+	_plate_notes.text = _plate_description(p)
 	_update_dial()
 
 

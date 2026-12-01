@@ -6200,7 +6200,7 @@ msgid "v2.story.darkroom.develop.clouded_ned"
 msgstr "ネッドの紙を思い出す。あの夜は裏返すと星が重なった。目の前のガラスには、五つさえ見つからない。"
 
 msgid "v2.story.darkroom.develop.single_usable"
-msgstr "星が十分に残ったのはこの一枚だけだ。近くへ。手から滑らせないように。"
+msgstr "星が十分に写ったのはこの一枚だけだ。照らし合わせる乾板はもう一枚もない。"
 
 msgid "v2.story.darkroom.develop.multiple_usable"
 msgstr "%d枚に星が十分残った。並べて、お互いに見比べよう。"
@@ -6214,12 +6214,15 @@ msgstr "（台帳を開いて）アシュビー先生は「半分」と書いた
 msgid "v2.story.darkroom.ledger.player"
 msgstr "（台帳を開いて）アシュビー先生は「半分」と書いた。きみは「%s」と書いた。二行とも、このままだ。"
 
+msgid "v2.story.darkroom.blink.blank"
+msgstr "この乾板には星が写っていない。星が十分に写った乾板を選ぼう。"
+
 msgid "v2.story.darkroom.blink.jump"
-msgstr "……外へ、跳ねた。"
+msgstr "いちばん明るい星が外にずれた。拡大鏡で印を合わせよう。"
 
 #. The player remembers Ned on the Cambridge route.
 msgid "v2.story.darkroom.blink.jump_ned"
-msgstr "……外へ跳んだ。ネッドを思い出す。あいつにも、この二枚を見比べてほしかった。"
+msgstr "いちばん明るい星が外にずれた。拡大鏡で印を合わせよう。ネッドにも見てほしかった。"
 
 msgid "v2.story.darkroom.blink.half_or_full"
 msgstr "跳ねたね。残るのは、半目盛りか、一目盛りか。それは私が代わりに言うことではない。物差しはきみの手にある。"
@@ -6261,9 +6264,6 @@ msgstr "次の乾板"
 msgid "v2.darkroom.develop.finish"
 msgstr "比較・測定台へ"
 
-msgid "v2.darkroom.develop.done"
-msgstr "現像済み：第%d号乾板・露光%.1f秒"
-
 msgid "v2.darkroom.measure.title"
 msgstr "ブリンク比較器と真鍮の測微台"
 
@@ -6286,16 +6286,19 @@ msgid "v2.darkroom.plates.notes"
 msgstr "露光メモを見る"
 
 msgid "v2.darkroom.plates.note"
-msgstr "第%d号・露光%.1f秒\nシーロスタット：%s"
+msgstr "測れる星：%d個\n%s・%s"
 
-msgid "v2.darkroom.plates.drive_checked"
-msgstr "速度確認済み"
+msgid "v2.darkroom.plates.clear"
+msgstr "かすみなし"
 
-msgid "v2.darkroom.plates.drive_unchecked"
-msgstr "ぜんまい巻き済み、速度未確認"
+msgid "v2.darkroom.plates.veiled"
+msgstr "かすみあり"
 
-msgid "v2.darkroom.plates.drive_unwound"
-msgstr "ぜんまい未巻き"
+msgid "v2.darkroom.plates.no_streaks"
+msgstr "筋なし"
+
+msgid "v2.darkroom.plates.streaked"
+msgstr "星に筋あり"
 
 msgid "v2.darkroom.viewer.blink"
 msgstr "乾板を切り替え（B）"

@@ -6208,7 +6208,7 @@ msgid "v2.story.darkroom.develop.clouded_ned"
 msgstr "You think of Ned's tracing. When you turned it over that night, the stars lined up. On the glass before you, you can't find even five."
 
 msgid "v2.story.darkroom.develop.single_usable"
-msgstr "Only this one caught enough stars. Bring it closer. Mind it doesn't slip."
+msgstr "Only this plate caught enough stars. No second exposure to check it against."
 
 msgid "v2.story.darkroom.develop.multiple_usable"
 msgstr "%d plates caught enough stars. Lay them out and we can check them against each other."
@@ -6222,12 +6222,15 @@ msgstr "(opens the ledger) Ashby wrote \"half\". Your line is still blank, with 
 msgid "v2.story.darkroom.ledger.player"
 msgstr "(opens the ledger) Ashby wrote \"half\". You wrote \"%s\". Both lines stay."
 
+msgid "v2.story.darkroom.blink.blank"
+msgstr "No stars on this plate. Choose a plate that caught enough stars."
+
 msgid "v2.story.darkroom.blink.jump"
-msgstr "...They jump outward."
+msgstr "The brightest star jumps outward. I'll line it up with the loupe."
 
 #. The player remembers Ned on the Cambridge route.
 msgid "v2.story.darkroom.blink.jump_ned"
-msgstr "…They jumped outwards. I think of Ned. I wish he could look back and forth between these two."
+msgstr "The brightest star jumps outward. I'll line it up with the loupe. I wish Ned could see it."
 
 msgid "v2.story.darkroom.blink.half_or_full"
 msgstr "They do. What's left is whether it's half a step or a whole one. I can't say that for you. The rule is in your hand."
@@ -6269,9 +6272,6 @@ msgstr "Next plate"
 msgid "v2.darkroom.develop.finish"
 msgstr "Go to the measuring bench"
 
-msgid "v2.darkroom.develop.done"
-msgstr "Developed: plate %d · %.1f s exposure"
-
 msgid "v2.darkroom.measure.title"
 msgstr "Blink comparator and brass micrometer"
 
@@ -6294,16 +6294,19 @@ msgid "v2.darkroom.plates.notes"
 msgstr "Exposure notes"
 
 msgid "v2.darkroom.plates.note"
-msgstr "No. %d · Exposure %.1f s\nCoelostat: %s"
+msgstr "Stars to measure: %d\n%s · %s"
 
-msgid "v2.darkroom.plates.drive_checked"
-msgstr "Rate checked"
+msgid "v2.darkroom.plates.clear"
+msgstr "Clear glass"
 
-msgid "v2.darkroom.plates.drive_unchecked"
-msgstr "Wound, rate unchecked"
+msgid "v2.darkroom.plates.veiled"
+msgstr "Veiled glass"
 
-msgid "v2.darkroom.plates.drive_unwound"
-msgstr "Unwound"
+msgid "v2.darkroom.plates.no_streaks"
+msgstr "No streaks"
+
+msgid "v2.darkroom.plates.streaked"
+msgstr "Streaked stars"
 
 msgid "v2.darkroom.viewer.blink"
 msgstr "Blink plates (B)"
