@@ -6347,3 +6347,114 @@ msgstr "Half"
 
 msgid "v2.ledger.full"
 msgstr "Full"
+
+msgid "v2.voyage.tribunal.date"
+msgstr "July 1918, Cambridge"
+
+msgid "v2.voyage.tribunal.title"
+msgstr "A note Kit left on your desk"
+
+msgid "v2.voyage.tribunal.body"
+msgstr "Director Eddington will not carry a rifle, for his faith. The tribunal that grants exemptions from military service asked why he should stay. Dyson wrote on his behalf, saying next year's eclipse needs him. Today they said yes: one year, so long as he keeps to his astronomy.\nSo what you bring back is more than a few photographs."
+
+msgid "v2.voyage.workbook.date"
+msgstr "8 March 1919, Liverpool"
+
+msgid "v2.voyage.workbook.title"
+msgstr "Your workbook"
+
+msgid "v2.voyage.workbook.body"
+msgstr "Four months since the Armistice. Sugar is still rationed. Two parties board one ship and part at Madeira: Crommelin and Davidson for Brazil, we for Príncipe. One question, two skies. If ours is only cloud, there is still theirs.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
+
+msgid "v2.voyage.blank_page.date"
+msgstr "Early morning, 29 May 1919, Roça Sundy"
+
+msgid "v2.voyage.blank_page.title"
+msgstr "The page with only a date"
+
+msgid "v2.voyage.blank_page.body"
+msgstr "Rain since midnight. Red earth holds on to our shoes. Two hours to totality.\nThe page Kit dated is still white."
+
+msgid "v2.voyage.continue"
+msgstr "Continue ▸"
+
+msgid "v2.story.principe.arrival.two_years"
+msgstr "Two years and two seas, for five minutes. That's Cottingham, our instrument man. He sets the mirror so the stars stay in place."
+
+msgid "v2.story.principe.arrival.starlight"
+msgstr "When it goes dark, the stars beside the Sun come out. We photograph them and see whether their light bent by half in passing the Sun, or in full. Half is Newton's sums. Full is Einstein's, the man in Berlin. Newton's calculation counts the Sun's pull. Einstein also counts how the Sun bends the space around it, which adds just as much again."
+
+msgid "v2.story.principe.arrival.dyson"
+msgstr "Dyson, the Astronomer Royal, is waiting in London for one cable from us, and he will print it as it stands. So we write what is on the plates. What isn't there gets not one word."
+
+msgid "v2.story.principe.arrival.clockmaker"
+msgstr "I've mended clocks all my life and not one has ever stopped for me. Today's won't either. Come, let your hands learn this spring first."
+
+msgid "v2.story.principe.arrival.shutter_advice"
+msgstr "Open the shutter when the cloud parts, close it when it thickens, then change the plate. If the star drifts, bring it back to the centre first, or the stars will smear. I'm right beside you."
+
+msgid "v2.principe.hotspot.coelostat"
+msgstr "Go to the Eclipse Station"
+
+msgid "v2.principe.hotspot.eddington"
+msgstr "Ask Eddington"
+
+msgid "v2.story.principe.debrief.sunlight"
+msgstr "The sunlight is back. You hear the sea, and only then your own breathing."
+
+msgid "v2.story.principe.debrief.no_plates"
+msgstr "We never got a plate. With nothing in hand, there's nothing to measure today."
+
+msgid "v2.story.principe.debrief.only_plate_sunlit"
+msgstr "We took one plate, and the returning sunlight got into it. We'll have to develop it to see if any stars are left."
+
+msgid "v2.story.principe.debrief.only_one_plate"
+msgstr "Just one plate. There's no second eclipse plate to check it against. Let's develop it and see if there are enough stars."
+
+msgid "v2.story.principe.debrief.last_plate_sunlit"
+msgstr "We took %d plates. The last caught the returning sunlight. I hope the earlier ones still hold some stars."
+
+msgid "v2.story.principe.debrief.compare_plates"
+msgstr "We took %d plates. If two of them develop with enough stars, we can see whether their measurements agree."
+
+msgid "v2.story.principe.debrief.clouded_plates"
+msgstr "We took %d plates. The cloud never cleared. If even one kept enough stars, we'll have something to measure."
+
+msgid "v2.story.principe.debrief.ask_kit_page"
+msgstr "I didn't see the eclipse. Five minutes changing plates; I looked up twice. And you? What goes on Kit's page?"
+
+msgid "v2.story.principe.debrief.ask_workbook"
+msgstr "I didn't see the eclipse. Five minutes changing plates; I looked up twice. And you? What goes on today's page of the workbook?"
+
+msgid "v2.story.principe.page.white_fire"
+msgstr "“It went dark as if someone had shut a lid. There was a ring of white fire at the edge of the cloud.”"
+
+msgid "v2.story.principe.page.watched_the_star"
+msgstr "“I didn't look up. I was watching the star and the gaps in the cloud.”"
+
+msgid "v2.story.principe.page.leave_blank"
+msgstr "“Leave it blank for now. I'll write when the photographs are developed.”"
+
+msgid "v2.story.principe.debrief.write_for_kit"
+msgstr "Write it down. That is exactly what Kit asked for."
+
+msgid "v2.story.principe.debrief.write_for_cambridge"
+msgstr "Write it down. That is exactly what the people waiting in Cambridge want."
+
+msgid "v2.story.principe.debrief.blank_record"
+msgstr "A blank is a record too. To the darkroom. Today's sky has to go down as it was."
+
+msgid "v2.story.principe.debrief.let_developer_tell"
+msgstr "No guessing. Into the darkroom, and let the developer tell us."
+
+msgid "v2.story.principe.debrief.wait_for_development"
+msgstr "Not a word until they're developed. Come, the darkroom."
+
+msgid "v2.story.principe.debrief.into_darkroom"
+msgstr "To the darkroom. We'll know today what is on the plates."
+
+msgid "v2.story.london.page_read.kit"
+msgstr "Kit read that page aloud twice: %s"
+
+msgid "v2.story.london.page_read.workbook"
+msgstr "At the Cambridge Observatory, someone read that page of your workbook aloud twice: %s"

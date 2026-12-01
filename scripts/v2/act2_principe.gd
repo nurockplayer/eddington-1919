@@ -17,8 +17,8 @@ var _from_cambridge := false
 func _ready() -> void:
 	_camp.set_stage_texture("res://assets/art/stages/principe_camp.jpg")
 	_camp.set_atmosphere(0.32, Color(0.18, 0.20, 0.22, 0.14))
-	_camp.add_hotspot("coelostat", Vector2(0.45, 0.56), "前往觀測台", "", true)
-	_camp.add_hotspot("eddington", Vector2(0.72, 0.52), "請教愛丁頓")
+	_camp.add_hotspot("coelostat", Vector2(0.45, 0.56), L.t("v2.principe.hotspot.coelostat"), "", true)
+	_camp.add_hotspot("eddington", Vector2(0.72, 0.52), L.t("v2.principe.hotspot.eddington"))
 	_camp.set_hotspots_interactive(false)
 	_camp.hotspot_clicked.connect(_on_hotspot)
 
@@ -37,7 +37,7 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, from_cambridge: bool) -> 
 func _on_hotspot(id: String) -> void:
 	_camp.set_hotspots_interactive(false)
 	if id == "eddington":
-		_dialogue.play([{"s": ScriptZH.E, "t": "有雲縫就開快門，雲一厚就關，關了再換片。要是星點偏了，先把它調回中央，星星才不會拍糊。我就在旁邊。"}])
+		_dialogue.play([{"s": ScriptZH.E, "t": "v2.story.principe.arrival.shutter_advice"}])
 		await _dialogue.finished
 		_camp.set_hotspots_interactive(true)
 		return

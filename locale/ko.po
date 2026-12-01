@@ -6339,3 +6339,114 @@ msgstr "절반"
 
 msgid "v2.ledger.full"
 msgstr "온전히"
+
+msgid "v2.voyage.tribunal.date"
+msgstr "1918년 7월・케임브리지"
+
+msgid "v2.voyage.tribunal.title"
+msgstr "키트가 당신 책상에 두고 간 쪽지"
+
+msgid "v2.voyage.tribunal.body"
+msgstr "에딩턴 소장님은 신앙 때문에 총을 들지 않으셔. 병역 면제를 심사하는 위원회가 왜 남아야 하느냐고 물었어. 다이슨이 그분을 위해 편지를 썼어. 내년 일식에 그분이 필요하다고. 오늘 허락이 났어. 일 년, 지금 하는 천문 일을 계속한다는 조건으로.\n그러니까 너희가 가지고 돌아올 건 사진 몇 장만이 아니야."
+
+msgid "v2.voyage.workbook.date"
+msgstr "1919년 3월 8일・리버풀"
+
+msgid "v2.voyage.workbook.title"
+msgstr "당신의 작업 공책"
+
+msgid "v2.voyage.workbook.body"
+msgstr "휴전한 지 넉 달. 설탕은 아직 배급이다. 두 팀이 같은 배에 올라 마데이라에서 갈라진다. 크로믈린과 데이비드슨은 브라질로, 우리는 프린시페로. 물음은 하나, 하늘은 둘. 우리 머리 위가 구름뿐이어도 그들이 있다.\n애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다."
+
+msgid "v2.voyage.blank_page.date"
+msgstr "1919년 5월 29일 이른 아침・호사 순디"
+
+msgid "v2.voyage.blank_page.title"
+msgstr "날짜만 적힌 그 한 쪽"
+
+msgid "v2.voyage.blank_page.body"
+msgstr "비는 한밤부터 지금까지 내린다. 붉은 흙이 신발에 들러붙는다. 개기일식까지 두 시간.\n키트가 날짜를 적어 둔 그 쪽은 아직 하얗다."
+
+msgid "v2.voyage.continue"
+msgstr "계속 ▸"
+
+msgid "v2.story.principe.arrival.two_years"
+msgstr "이 년, 바다 둘을 건너 오 분일세. 저분이 우리 기기 담당 코팅엄이야. 저분이 거울을 맞춰 주면 별이 제자리에 있네."
+
+msgid "v2.story.principe.arrival.starlight"
+msgstr "어두워지면 태양 곁의 별들이 드러나네. 그걸 찍어서, 별빛이 태양을 스칠 때 '절반' 휘었는지 '온전히' 휘었는지 보는 걸세. 절반은 뉴턴의 계산이고, 온전히는 베를린의 아인슈타인의 계산이야. 뉴턴의 계산에는 태양의 끌어당기는 힘이 들어가네. 아인슈타인은 태양이 주위 공간을 휘게 하는 몫까지 셌고, 그만큼이 한 번 더해지지."
+
+msgid "v2.story.principe.arrival.dyson"
+msgstr "왕립 천문관 다이슨이 런던에서 우리 전보 한 통을 기다리고 있네. 그는 그대로 인쇄할 거야. 그러니 건판에 있는 것만 적는 걸세. 없는 건 한 글자도 보태지 않고."
+
+msgid "v2.story.principe.arrival.clockmaker"
+msgstr "평생 시계를 고쳤지만 나를 위해 멈춰 준 건 하나도 없었네. 오늘 이 녀석은 더더욱 그렇겠지. 자, 먼저 이 태엽을 손에 익히게."
+
+msgid "v2.story.principe.arrival.shutter_advice"
+msgstr "구름이 갈라지면 셔터를 열고, 두꺼워지면 닫고, 닫았으면 건판을 갈게. 별이 벗어나면 먼저 가운데로 되돌려야 해. 그래야 별이 번지지 않네. 나는 바로 옆에 있어."
+
+msgid "v2.principe.hotspot.coelostat"
+msgstr "관측대로 가기"
+
+msgid "v2.principe.hotspot.eddington"
+msgstr "에딩턴에게 묻기"
+
+msgid "v2.story.principe.debrief.sunlight"
+msgstr "햇빛이 돌아왔다. 바다 소리가 들리고, 그다음에야 자기 숨소리가 들린다."
+
+msgid "v2.story.principe.debrief.no_plates"
+msgstr "한 장도 못 찍었네. 손에 건판이 없으니 오늘은 잴 것도 없어."
+
+msgid "v2.story.principe.debrief.only_plate_sunlit"
+msgstr "한 장 찍었는데 돌아온 햇빛까지 들어갔네. 별이 남았는지는 현상해 봐야 알겠어."
+
+msgid "v2.story.principe.debrief.only_one_plate"
+msgstr "한 장뿐이네. 같은 결과가 나오는지 확인할 일식 건판이 한 장 더 있으면 좋았을 텐데. 먼저 현상해서 별이 충분한지 보세."
+
+msgid "v2.story.principe.debrief.last_plate_sunlit"
+msgstr "%d장 찍었네. 마지막 장에는 돌아온 햇빛이 들어갔어. 앞서 찍은 장에는 별이 남아 있으면 좋겠군."
+
+msgid "v2.story.principe.debrief.compare_plates"
+msgstr "%d장 찍었네. 두 장에 별이 충분히 나오면 잰 값이 서로 맞는지 볼 수 있겠어."
+
+msgid "v2.story.principe.debrief.clouded_plates"
+msgstr "%d장 찍었네. 구름은 걷히지 않았지만, 한 장이라도 별이 충분히 남아 있으면 잴 수 있어."
+
+msgid "v2.story.principe.debrief.ask_kit_page"
+msgstr "나는 일식을 못 봤네. 오 분 내내 건판을 갈았고, 고개는 두 번 들었을 뿐이야. 자네는? 키트의 그 쪽에 뭐라고 쓰겠나?"
+
+msgid "v2.story.principe.debrief.ask_workbook"
+msgstr "나는 일식을 못 봤네. 오 분 내내 건판을 갈았고, 고개는 두 번 들었을 뿐이야. 자네는? 작업 공책의 오늘 쪽에 뭐라고 쓰겠나?"
+
+msgid "v2.story.principe.page.white_fire"
+msgstr "“누가 뚜껑을 덮은 것처럼 어두워졌다. 구름 가장자리에 하얀 불의 고리가 있었다.”"
+
+msgid "v2.story.principe.page.watched_the_star"
+msgstr "“고개를 들지 않았다. 내가 본 건 별과 구름 틈이다.”"
+
+msgid "v2.story.principe.page.leave_blank"
+msgstr "“일단 비워 둔다. 사진이 현상되면 쓰겠다.”"
+
+msgid "v2.story.principe.debrief.write_for_kit"
+msgstr "적어 두게. 키트가 바라는 게 바로 그거야."
+
+msgid "v2.story.principe.debrief.write_for_cambridge"
+msgstr "적어 두게. 케임브리지에서 기다리는 사람들이 바라는 게 바로 그거야."
+
+msgid "v2.story.principe.debrief.blank_record"
+msgstr "빈칸도 기록일세. 암실로 가세. 오늘 하늘도 있는 그대로 적어야지."
+
+msgid "v2.story.principe.debrief.let_developer_tell"
+msgstr "짐작은 그만두세. 암실에 가서 현상액이 알려 주게 하지."
+
+msgid "v2.story.principe.debrief.wait_for_development"
+msgstr "현상하기 전에는 아무 말도 말게. 가세, 암실로."
+
+msgid "v2.story.principe.debrief.into_darkroom"
+msgstr "암실로 가세. 사진에 뭐가 있는지 오늘 알게 될 거야."
+
+msgid "v2.story.london.page_read.kit"
+msgstr "키트는 그 쪽을 두 번 소리 내어 읽었다. %s"
+
+msgid "v2.story.london.page_read.workbook"
+msgstr "케임브리지 천문대에서 누군가 당신 작업 공책의 그 쪽을 두 번 소리 내어 읽었다. %s"

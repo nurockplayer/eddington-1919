@@ -96,7 +96,7 @@ func _save_journey() -> bool:
 	if not await _arrive("interlude_voyage"):
 		return false
 	for card in 3:
-		if not _press(_game._stage, "繼續 ▸"):
+		if not _press(_game._stage, L.t("v2.voyage.continue")):
 			return false
 		while _game._stage._turning and not _game._transitioning:
 			await process_frame
@@ -117,7 +117,7 @@ func _finish_journey(expected: String) -> bool:
 		return false
 	print("RELAUNCH_RESTORED " + restored)
 	_finish_dialogue()
-	if not _press(_game._stage, "✦ 前往觀測台"):
+	if not _press(_game._stage, "✦ " + L.t("v2.principe.hotspot.coelostat")):
 		return false
 	# Fast-forward the observation without exposing a plate, then send the no-results wire.
 	_game._stage._station._finish_observation()

@@ -159,7 +159,9 @@ func _test_cambridge_locales() -> void:
 		root.add_child(game)
 		GameSettings.text_scale = 1.2
 		GameSettings.refresh_fonts(self)
-		game._show_cambridge()
+		_press_button(game._stage, String(catalog.get_message("v2.title.start_journey")))
+		while game._transitioning:
+			await process_frame
 		var dialogue: Control = game._dialogue
 		var prefix := "v2.story.cambridge."
 		_check(dialogue._body_lbl.text == catalog.get_message(prefix + "opening.rain"),
@@ -236,6 +238,20 @@ func _test_cambridge_locales() -> void:
 		_finish_dialogue(dialogue)
 		_check(game._bet_1917 == pick and root.get_node("Story").bet_1917 == {"pick": pick, "sure": 1},
 			"%s records the same ledger index selected on screen" % locale)
+		while game._transitioning:
+			await process_frame
+		await _test_voyage_locale(game._stage, catalog)
+		while game._transitioning:
+			await process_frame
+		await _test_principe_locale(game, catalog)
+		game.free()
+
+		game = preload("res://scenes/v2/game_root.tscn").instantiate()
+		root.add_child(game)
+		_press_button(game._stage, String(catalog.get_message("v2.title.start_eclipse")))
+		while game._transitioning:
+			await process_frame
+		await _test_principe_locale(game, catalog)
 		game.free()
 	L.apply(original_locale)
 	GameSettings.text_scale = original_scale
@@ -286,6 +302,97 @@ func _test_cambridge_lightbox(desk: Control, catalog: Translation) -> void:
 				and desk.get_global_rect().encloses(caption.get_global_rect())
 		_check(fits, "%s lightbox captions fit at %s with 1.2× text" % [catalog.locale, dimensions])
 	desk._report_button.pressed.emit()
+
+
+func _test_voyage_locale(voyage: Control, catalog: Translation) -> void:
+	var next: Button = voyage.get_node("Footer").get_child(1)
+	_check(next.text == catalog.get_message("v2.voyage.continue"), "%s localizes the voyage advance button" % catalog.locale)
+	for card: String in ["tribunal", "workbook", "blank_page"]:
+		var fields: Array[String] = []
+		for field: String in ["date", "title", "body"]:
+			fields.append(String(catalog.get_message("v2.voyage.%s.%s" % [card, field])))
+		_check(_labels(voyage._card) == "\n".join(fields) + "\n",
+			"%s renders the %s card in date, title, body order" % [catalog.locale, card])
+		next.pressed.emit()
+		if card != "blank_page":
+			while voyage._turning:
+				await process_frame
+
+
+func _test_principe_locale(game: Control, catalog: Translation) -> void:
+	var dialogue: Control = game._dialogue
+	var camp: Control = game._stage
+	var route := "%s %s" % [catalog.locale, "journey" if game._from_cambridge else "direct"]
+	var arrival := "v2.story.principe.arrival."
+	var first := String(catalog.get_message(arrival + "two_years"))
+	_check(dialogue._body_lbl.text == first, route + " shows the localized arrival in the bar")
+	var spoken := _finish_dialogue(dialogue)
+	var stake := String(catalog.get_message(arrival + "starlight"))
+	_check(spoken.contains(stake) == not game._from_cambridge, route + " gives the stake on direct starts")
+
+	var hotspots: Dictionary = camp._camp._hotspots
+	_check(hotspots.coelostat.text == "✦ " + String(catalog.get_message("v2.principe.hotspot.coelostat"))
+		and hotspots.eddington.text == "◇ " + String(catalog.get_message("v2.principe.hotspot.eddington")),
+		route + " localizes the camp hotspots")
+	hotspots.eddington.pressed.emit()
+	_check(dialogue._body_lbl.text == catalog.get_message(arrival + "shutter_advice"), route + " localizes the shutter advice")
+	_finish_dialogue(dialogue)
+	hotspots.coelostat.pressed.emit()
+	var station: Control = camp._station
+	station._begin_hush()
+	station._begin_totality()
+	station._t_game = Sim.TOTALITY_S - 0.1
+	station._advance_totality(0.1)
+	while not dialogue.active:
+		await process_frame
+
+	var debrief := "v2.story.principe.debrief."
+	var sunlight := String(catalog.get_message(debrief + "sunlight"))
+	_check(dialogue._body_lbl.text == sunlight, route + " shows the localized return of sunlight")
+	dialogue._finish_reveal()
+	dialogue._advance_or_reveal()
+	_check(dialogue._body_lbl.text == catalog.get_message(debrief + "no_plates"), route + " reports the outcome in the bar")
+	dialogue._finish_reveal()
+	dialogue._advance_or_reveal()
+	var prompt := String(catalog.get_message(debrief + ("ask_kit_page" if game._from_cambridge else "ask_workbook")))
+	_check(dialogue._body_lbl.text == prompt, route + " asks the localized page question")
+	dialogue._finish_reveal()
+	var choices := ["white_fire", "watched_the_star", "leave_blank"]
+	var pick := (L.LOCALES.find(catalog.locale) + int(not game._from_cambridge)) % choices.size()
+	var chosen := String(catalog.get_message("v2.story.principe.page." + choices[pick]))
+	for index in choices.size():
+		var label := String(catalog.get_message("v2.story.principe.page." + choices[index]))
+		_check(dialogue._choice_buttons[index].text == "%d.  %s" % [index + 1, label],
+			"%s shows localized page choice %d in order" % [route, index + 1])
+	dialogue._choice_buttons[pick].pressed.emit()
+	dialogue.toggle_log(true)
+	var log: String = dialogue._log_rich.get_parsed_text()
+	var player := String(catalog.get_message("v2.speaker.player"))
+	_check(log.contains(first) and log.contains(sunlight) and log.contains(prompt) and log.contains(player + "　" + chosen),
+		route + " logs the localized arrival, debrief and selected choice")
+	dialogue.toggle_log(false)
+	_finish_dialogue(dialogue)
+	while game._transitioning:
+		await process_frame
+	var darkroom: Control = game._stage
+	_check(game._kit_page == pick and darkroom._kit_page == pick, route + " carries the selected page index into the darkroom")
+	_finish_dialogue(dialogue)
+	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == "none")[0])
+	darkroom._choose_reason("nostars")
+	darkroom._send.pressed.emit()
+	_finish_dialogue(dialogue, {"london_annotation": 0})
+	var readback := {
+		"zh_TW": ["Kit 把那一頁念了兩遍：%s", "劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s"],
+		"en": ["Kit read that page aloud twice: %s", "At the Cambridge Observatory, someone read that page of your workbook aloud twice: %s"],
+		"ja": ["キットはその頁を二度読み上げた。%s", "ケンブリッジ天文台で、だれかがあなたの作業帳のその頁を二度読み上げた。%s"],
+		"ko": ["키트는 그 쪽을 두 번 소리 내어 읽었다. %s", "케임브리지 천문대에서 누군가 당신 작업 공책의 그 쪽을 두 번 소리 내어 읽었다. %s"],
+	}
+	var expected: String = readback[catalog.locale][int(not game._from_cambridge)] % chosen
+	_check(darkroom._stage == darkroom.Stage.EPILOGUE and expected in _labels(darkroom._page).split("\n"),
+		route + " renders the full localized London readback line")
+	if catalog.locale == "en":
+		var cjk := RegEx.create_from_string("[\\p{Han}\\p{Hiragana}\\p{Katakana}\\p{Hangul}]")
+		_check(cjk.search(expected) == null, route + " readback contains no CJK text")
 
 
 func _test_quit_paths() -> void:
@@ -411,8 +518,9 @@ func _test_zero_fourth_wall_breaks() -> void:
 	var cards := StoryScript.interlude_cards()
 	_check(cards.size() == 3, "Interlude has exactly 3 copperplate cards")
 	for card in cards:
+		var copy := String(ZH_CATALOG.get_message(card.title)) + String(ZH_CATALOG.get_message(card.body))
 		for word in banned:
-			_check(not (card.title + card.body).contains(word), "Voyage cards avoid " + word)
+			_check(not copy.contains(word), "Voyage cards avoid " + word)
 	for script in ["act1_cambridge", "desk_lightbox", "act2_principe", "desk_eclipse_station", "act3_darkroom"]:
 		var source := FileAccess.get_file_as_string("res://scripts/v2/%s.gd" % script)
 		_check(not source.is_empty(), "Audit gameplay UI in " + script)
@@ -1000,14 +1108,14 @@ func _test_full_scene_boot_and_flow() -> void:
 		var sunrise := Time.get_ticks_msec() + 8000
 		while not dialogue.active and Time.get_ticks_msec() < sunrise:
 			await process_frame
-		_check(dialogue._current.t == "陽光回來了。你聽見海，然後才聽見自己的呼吸。", "Sunlight returns without fireworks")
-		var asked := {}
+		_check(dialogue._body_lbl.text == "陽光回來了。你聽見海，然後才聽見自己的呼吸。", "Sunlight returns without fireworks")
+		var asked: Array[String] = []
 		dialogue.line_shown.connect(func(entry: Dictionary):
 			if entry.has("choices"):
-				asked.merge(entry, true)
+				asked.append_array(dialogue._choice_labels)
 		)
 		var debrief := _finish_dialogue(dialogue, {"kit_page": 1})
-		_check(asked.get("choices", []) == ["「天黑得像有人把蓋子闔上。雲的邊上有一圈白火。」", "「我沒抬頭。我看的是星點和雲縫。」", "「先空著。等照片洗出來再寫。」"],
+		_check(asked == ["「天黑得像有人把蓋子闔上。雲的邊上有一圈白火。」", "「我沒抬頭。我看的是星點和雲縫。」", "「先空著。等照片洗出來再寫。」"],
 			"After totality Eddington offers three true lines for the page")
 		_check(debrief.contains("我沒看到日食") and debrief.contains("你要寫什麼") and debrief.contains("寫下來") and debrief.contains("要的就是這個"),
 			"Eddington asks for the page and takes any answer the same way")
