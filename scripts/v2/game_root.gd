@@ -380,7 +380,7 @@ func _settings_row(menu: VBoxContainer, caption: String, control: Control) -> vo
 	row.add_theme_constant_override("separation", 16)
 	var label := P.make_label(caption, 19)
 	P.bind_caption(label, P.serif_font)
-	label.custom_minimum_size.x = 126
+	label.custom_minimum_size.x = 168
 	row.add_child(label)
 	row.add_child(control)
 	menu.add_child(row)

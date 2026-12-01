@@ -80,7 +80,7 @@ func _ready() -> void:
 
 	col.add_child(P.make_divider(Color(P.BRASS.r, P.BRASS.g, P.BRASS.b, 0.55)))
 
-	var tagline := P.make_label("v2.title.tagline", 21, Color(0.94, 0.90, 0.82, 0.92), true)
+	var tagline := P.make_label("v2.title.tagline", 19, Color(0.94, 0.90, 0.82, 0.92), true)
 	P.bind_caption(tagline, P.serif_font)
 	col.add_child(tagline)
 
