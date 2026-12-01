@@ -62,6 +62,8 @@ func _run() -> void:
 			_select(_game._resolution_option, GameSettings.RESOLUTIONS.find(RESOLUTION))
 			_select(_game._display_mode_option, 1)
 			_game._settings_done.pressed.emit()
+			_press(_game._pause, L.t("v2.pause.quit"))
+			return
 		"video-fullscreen", "video-windowed":
 			if not _verify_video(args[0] == "video-fullscreen"):
 				return
