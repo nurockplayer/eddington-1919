@@ -226,10 +226,10 @@ func _lightbox() -> bool:
 	_check(desk.offset == Vector2.ZERO and desk.visible, "Back resets the tracing without opening the log")
 	await _pad(JOY_BUTTON_X)
 	await _aim_loupe(desk, desk._paper_point(desk.COPY_NUMBER))
-	_check(desk._clues.has(L.t("v2.cambridge.lightbox.mirrored_number")), "Right stick reveals the copy number")
+	_check(desk._log.text.contains(L.t("v2.cambridge.lightbox.mirrored_number")), "Right stick reveals the copy number")
 	var north: Vector2 = ((desk.NORTH_TAIL + desk.NORTH_TIP) * 0.5).rotated(deg_to_rad(desk.OverlayMath.SOURCE_TILT_DEG))
 	await _aim_loupe(desk, desk._plate_point(north))
-	_check(desk._clues.has(L.t("v2.cambridge.lightbox.tilted_arrow")), "Right stick reveals the north arrow")
+	_check(desk._log.text.contains(L.t("v2.cambridge.lightbox.tilted_arrow")), "Right stick reveals the north arrow")
 	_check(desk.offset == Vector2.ZERO, "Right stick leaves the paper in place")
 	await _pad(JOY_BUTTON_Y)
 	_check(desk.flipped, "Y flips the tracing")
@@ -252,7 +252,7 @@ func _lightbox() -> bool:
 		Engine.time_scale = 8.0
 		return false
 	await _aim_loupe(desk, desk._plate_point(desk.OverlayMath.speck_point()))
-	_check(desk.speck_found and desk._clues.has(L.t("v2.cambridge.lightbox.faint_speck")), "Right stick reveals the aligned speck")
+	_check(desk.speck_found and desk._log.text.contains(L.t("v2.cambridge.lightbox.faint_speck")), "Right stick reveals the aligned speck")
 	await _pad(JOY_BUTTON_A)
 	Engine.time_scale = 8.0
 	return _check(not desk.visible and _dialogue.active, "A submits Report without any mouse input")
