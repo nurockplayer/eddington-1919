@@ -1,34 +1,17 @@
-# Provenance: `eddington_looking_up.png`
+# Provenance for `eddington_looking_up.png`
 
-- **Asset**: `assets/art/v3/neon/eddington_looking_up.png` (187×618 RGBA PNG, native scale)
-- **Subject**: Arthur Eddington looking up at the sky
-- **Part**: Part A (from scratch)
-- **Parent sheet**: `assets/art/v3/neon/part_a_sheet.png` (see [`part_a_sheet.png.md`](part_a_sheet.png.md) for full multi-pass history if applicable)
-- **Account / Plan**: Owner's Google AI Pro plan (Antigravity `image-generator` subagent, `generate_image` tool; planner `gemini-4-hydrogen-tiered-high`)
-- **Date (JST)**: 2026-12-01 02:12:17 JST (cutout verified 2026-12-01 08:56 JST)
-- **Blindness compliance**: Zero Codex figure assets were opened or referenced.
-- **References used**:
-- `assets/art/v3/sundy_panorama.png (origin/v3/sundy)`
-- `assets/art/stages/principe_camp.jpg (origin/v3/sundy)`
-- `assets/art/plates/sundy_arrival.jpg (origin/v3/sundy)`
-- **Post-processing**: Extracted at 100% native pixel scale from `part_a_sheet.png` via whole-sheet exterior background flood-fill (`dist < 24` from corner median ivory paper RGB) + 2D connected-component isolation + 1 px outer-rim alpha color-unmixing de-halo toward sepia ink (zero resizing, 4 px transparent padding). Visually inspected on a dark Prussian-indigo checkerboard backdrop.
+Edited image-to-image from Neon #764 eddington_looking_up.png per edd-art F1–F4 (board v3-figures-neon-20261201)
 
-## Verbatim Prompt (Final Generation Pass)
+- Model `gpt-image-2.6-sunburst` via `openai-image edit`, 1024 × 1536, `xhigh` quality, transparent background.
+- Generated 2026-12-01 10:05:10 JST.
+- API spend for this edit US$0.092538.
+- Image 1 (edit input) `assets/art/v3/neon/eddington_looking_up.png` from Neon #764 (`079928fd`).
+- Image 2 (reference) `assets/art/stages/principe_camp.jpg` from `origin/v3/sundy` (`6f183762`), crop `(426, 348, 660, 613)` resized 2× with Lanczos to `principe_camp_posts_drive_2x.png`.
+- Image 3 (reference) `assets/art/plates/sundy_arrival.jpg` from `origin/v3/sundy` (`6f183762`).
+- Post-processing removed alpha values below 8/255, cropped to the remaining alpha bounds, resized to the original 610 px artwork height with Lanczos, and added 4 px of transparent padding. The API alpha was retained for the enclosed openings. The cutout was checked on cream and solid navy.
+
+## Verbatim prompt
 
 ```text
-A clean 16:9 wide character sprite sheet showing a SINGLE HORIZONTAL ROW OF EXACTLY 7 FULL-BODY STANDING FIGURES arranged side by side from left to right across the width of the canvas. Match ONLY the late-Victorian / 1919 scientific journal copperplate engraving linework, crisp tapered sepia black-brown ink (#261B15) hatching, realistic human proportions, and warm ivory cream paper color (#FAF1DF) from the reference images — do NOT include any scenery, palm trees, buildings, telescopes, or ground lines.
-
-CRITICAL TECHNICAL & LAYOUT CONSTRAINTS:
-- Background must be a COMPLETELY SOLID, UNIFORM, FLAT warm ivory cream (#FAF1DF) with ZERO watercolor wash, ZERO gradients, ZERO paper grain speckles, ZERO ground shadows, ZERO cast shadows, ZERO horizon lines, ZERO borders, ZERO dividing lines, and ZERO text, numbers, or labels anywhere.
-- All 7 figures stand upright on the exact same invisible horizontal baseline, all at the same realistic human scale, each figure occupying 75% to 82% of the total image height, fully visible from top of head/hat to soles of shoes/boots, with comfortable empty ivory margin above and below and clear wide empty ivory gaps between every adjacent figure so no limbs, hats, or props touch.
-- Pure fine copperplate engraving linework and cross-hatching in deep sepia black-brown ink (#261B15) only.
-
-THE 7 STANDING FIGURES IN EXACT ORDER FROM LEFT TO RIGHT:
-1. Arthur Eddington (working): 1919 British astronomer, age 36, slim build, clean-shaven, neat short hair, round wire-rimmed spectacles, dark three-piece wool suit (jacket, waistcoat, tie, trousers, dark shoes). Three-quarter view facing slightly right, both hands holding a thin flat rectangular wooden photographic plate holder (a flat dark-slide cassette, NOT a camera with a lens) at chest/waist height as if slotting it into a stand.
-2. Arthur Eddington (looking up): The exact same man (age 36, slim, clean-shaven, round wire-rimmed spectacles, identical dark three-piece suit and shoes), standing straight, head tilted upward gazing at the sky, arms relaxed at his sides.
-3. Edwin Cottingham (working): 1919 British clockmaker, age ~50, sturdy build, neat period mustache, buttoned dark waistcoat over a white shirt with sleeves rolled to the forearms, dark trousers, leather boots. Three-quarter view leaning very slightly forward, both hands carefully holding and turning a small brass clockwork winding key/knob at waist height.
-4. Edwin Cottingham (looking up): The exact same man (age ~50, sturdy build, period mustache, buttoned dark waistcoat, white rolled-sleeve shirt, dark trousers, boots), standing straight, head tilted upward gazing at the sky, hands paused calmly near waist/sides.
-5. Roça Sundy worker 1 — man in straw hat (looking up): West African man in 1919 Príncipe period work clothes — woven wide-brim straw hat, light cotton work shirt with rolled sleeves, simple work trousers, boots — dignified natural upright stance, head tilted upward watching the sky, realistic finely engraved features, zero caricature.
-6. Roça Sundy worker 2 — woman with headscarf (looking up): West African woman in 1919 Príncipe period work clothes — neatly tied cotton headscarf, simple cotton blouse, full long work skirt and apron, simple shoes — dignified poised upright stance, head tilted upward watching the sky, realistic finely engraved features, zero caricature.
-7. Roça Sundy worker 3 — bareheaded man with rolled sleeves (looking up): West African man in 1919 Príncipe period work clothes — bareheaded with short natural hair, light cotton work shirt with open collar and rolled sleeves, dark work trousers, boots — dignified natural upright stance, head tilted upward watching the sky, realistic finely engraved features, zero caricature.
+Edit only image 1, the complete original Neon cutout of Arthur Eddington looking up. Keep his exact face, wire spectacles, head angle, gaze, hairstyle, costume silhouette, hand shapes, pose and anatomy. Make a minimal engraving revision. Keep the nearly black warm brown three-piece suit, tie and shoes as dark at 270 pixels tall as the image 1 original. Protect the bright face and shirt contrast. Image 2 shows the engraving of shadowed posts and the clockwork box from the camp plate. Image 3 is a secondary period style reference. Draw legible, continuous parallel engraved strokes, crossed by a second tapered family in dark areas, using opaque black-brown ink. Shadow marks are long directional straight or gently curved tapered lines arranged in packets, like the long engraved strokes on the wooden posts. In the darkest areas retain more ink than paper between strokes. The suit must have deliberate visible crossed ink lines at a 610-pixel full-body pixel scale. Depict the smallest hatch marks as strokes, with visible length and direction. Absolutely no dots, halftone, stippling, grain, tweed, fabric weave or material texture, pencil effect, airbrush, wash, noise, or softly shaded tone. Avoid a fine regular grid of specks. Retain the contour, cut it thinner and taper it with brief breaks only on lit edges. Preserve warm paper lights, adding open sparse strokes only in folds and on their shadow side. Full head-to-toe, centered with margin. Actual transparency around the figure and through all gaps, clean edges without halos. No scenery, ground shadow, labels or extras.
 ```
