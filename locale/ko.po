@@ -6203,7 +6203,7 @@ msgid "v2.story.darkroom.develop.clouded_ned"
 msgstr "네드의 종이가 떠오른다. 그날 밤에는 뒤집으니 별들이 맞아떨어졌다. 눈앞의 유리에서는 다섯 개도 찾을 수 없다."
 
 msgid "v2.story.darkroom.develop.single_usable"
-msgstr "별이 충분히 남은 건 이 한 장뿐이야. 가까이 가져오게. 손에서 미끄러지지 않게."
+msgstr "별이 충분히 찍힌 건 이 한 장뿐이야. 대조할 두 번째 건판이 없네."
 
 msgid "v2.story.darkroom.develop.multiple_usable"
 msgstr "별이 충분히 남은 게 %d장이야. 펼쳐 놓으면 서로 맞대어 볼 수 있겠어."
@@ -6218,11 +6218,11 @@ msgid "v2.story.darkroom.ledger.player"
 msgstr "(장부를 펴며) 애슈비 선생님은 '절반'이라고 쓰셨지. 자네는 '%s'라고 썼고. 두 줄 다 그대로 있네."
 
 msgid "v2.story.darkroom.blink.jump"
-msgstr "……바깥으로 튀었어요."
+msgstr "가장 밝은 별이 바깥으로 움직였어요. 확대경으로 눈금을 맞춰 볼게요."
 
 #. The player remembers Ned on the Cambridge route.
 msgid "v2.story.darkroom.blink.jump_ned"
-msgstr "……바깥쪽으로 뛰었어요. 네드가 생각나요. 그 애도 이 두 장을 번갈아 볼 수 있었으면 좋겠어요."
+msgstr "가장 밝은 별이 바깥으로 움직였어요. 확대경으로 눈금을 맞춰 볼게요. 네드도 봤으면 좋겠어요."
 
 msgid "v2.story.darkroom.blink.half_or_full"
 msgstr "튀었지. 남은 건 반 칸이냐 한 칸이냐일세. 그건 내가 대신 말해 줄 수 없어. 자는 자네 손에 있네."
@@ -6264,9 +6264,6 @@ msgstr "다음 건판"
 msgid "v2.darkroom.develop.finish"
 msgstr "비교 측정대로"
 
-msgid "v2.darkroom.develop.done"
-msgstr "현상 완료: %d번 건판 · 노출 %.1f초"
-
 msgid "v2.darkroom.measure.title"
 msgstr "점멸 비교기와 황동 측미대"
 
@@ -6289,16 +6286,19 @@ msgid "v2.darkroom.plates.notes"
 msgstr "노출 기록 보기"
 
 msgid "v2.darkroom.plates.note"
-msgstr "%d번 · 노출 %.1f초\n실로스탯: %s"
+msgstr "잴 수 있는 별: %d개\n%s · %s"
 
-msgid "v2.darkroom.plates.drive_checked"
-msgstr "속도 확인 완료"
+msgid "v2.darkroom.plates.clear"
+msgstr "맑은 유리"
 
-msgid "v2.darkroom.plates.drive_unchecked"
-msgstr "태엽 감음, 속도 미확인"
+msgid "v2.darkroom.plates.veiled"
+msgstr "뿌연 유리"
 
-msgid "v2.darkroom.plates.drive_unwound"
-msgstr "태엽 안 감음"
+msgid "v2.darkroom.plates.no_streaks"
+msgstr "늘어진 별 없음"
+
+msgid "v2.darkroom.plates.streaked"
+msgstr "길게 늘어진 별"
 
 msgid "v2.darkroom.viewer.blink"
 msgstr "건판 번갈아 보기 (B)"

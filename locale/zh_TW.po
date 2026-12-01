@@ -1048,7 +1048,7 @@ msgid "v2.story.darkroom.develop.clouded_ned"
 msgstr "你想起 Ned 那張紙。那晚翻過來，星星就對上了。眼前的玻璃上，連五顆也找不齊。"
 
 msgid "v2.story.darkroom.develop.single_usable"
-msgstr "只這一張留住了夠多的星。拿近些，別讓它從手上滑下去。"
+msgstr "只這一張留住了夠多的星。沒有第二張可以核對。"
 
 msgid "v2.story.darkroom.develop.multiple_usable"
 msgstr "有 %d 張留住了夠多的星。攤開來，我們能拿它們互相對照。"
@@ -1063,11 +1063,11 @@ msgid "v2.story.darkroom.ledger.player"
 msgstr "（翻開帳本）Ashby 先生寫的是「彎一半」。你寫的是「%s」。兩行都留著。"
 
 msgid "v2.story.darkroom.blink.jump"
-msgstr "……它們往外跳了。"
+msgstr "最亮的那顆星往外跳了。用放大鏡把刻線對上它。"
 
 #. The player remembers Ned on the Cambridge route.
 msgid "v2.story.darkroom.blink.jump_ned"
-msgstr "……它們往外跳了。我想起 Ned。要是他也能來回看這兩張就好了。"
+msgstr "最亮的那顆星往外跳了。用放大鏡把刻線對上它。我想起 Ned。"
 
 msgid "v2.story.darkroom.blink.half_or_full"
 msgstr "跳了。剩下的問題是跳了半格，還是一格。這個我不能替你說。尺在你手上。"
@@ -1109,9 +1109,6 @@ msgstr "下一張底片"
 msgid "v2.darkroom.develop.finish"
 msgstr "前往比對量測桌"
 
-msgid "v2.darkroom.develop.done"
-msgstr "已顯影：第 %d 號底片 · 曝光 %.1f 秒"
-
 msgid "v2.darkroom.measure.title"
 msgstr "閃爍比對鏡與黃銅測微桌"
 
@@ -1134,16 +1131,19 @@ msgid "v2.darkroom.plates.notes"
 msgstr "檢視曝光筆記"
 
 msgid "v2.darkroom.plates.note"
-msgstr "第 %d 號 · 曝光 %.1f 秒\n定天鏡：%s"
+msgstr "可量的星點：%d 顆\n%s・%s"
 
-msgid "v2.darkroom.plates.drive_checked"
-msgstr "走速已校驗"
+msgid "v2.darkroom.plates.clear"
+msgstr "底片清晰"
 
-msgid "v2.darkroom.plates.drive_unchecked"
-msgstr "已上弦，走速未校驗"
+msgid "v2.darkroom.plates.veiled"
+msgstr "底片有霧"
 
-msgid "v2.darkroom.plates.drive_unwound"
-msgstr "未上弦"
+msgid "v2.darkroom.plates.no_streaks"
+msgstr "星點無拖痕"
+
+msgid "v2.darkroom.plates.streaked"
+msgstr "星點拖長"
 
 msgid "v2.darkroom.viewer.blink"
 msgstr "來回換片（B）"
