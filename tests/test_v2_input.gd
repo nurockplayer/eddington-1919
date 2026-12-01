@@ -98,8 +98,7 @@ func _station_route(pad: bool) -> bool:
 	await _route_press(pad, KEY_SPACE, JOY_BUTTON_A)
 	if not _check(sim.is_exposing(), "Station opens the shutter"):
 		return false
-	# Keep the exposure target on the simulation clock even on a slow headless host.
-	if not await _wait_for(func(): return station._exposure >= 8.75, "Station takes a short exposure", 25.0):
+	if not await _wait_for(func(): return station._exposure >= 8.75, "Station takes a short exposure"):
 		return false
 	await _route_press(pad, KEY_SPACE, JOY_BUTTON_A)
 	if not _check(not sim.is_exposing() and sim.plates.size() == 1 and sim.plates[0].usable,
@@ -122,13 +121,28 @@ func _center_station(pad: bool, sim: Sim) -> bool:
 	var fine := _route_event(pad, KEY_SHIFT, JOY_BUTTON_LEFT_SHOULDER)
 	fine.pressed = true
 	await _input_event(fine)
-	var deadline := Time.get_ticks_msec() + 8000
-	while absf(sim.drive_error) > Sim.DRIVE_DEADBAND and Time.get_ticks_msec() < deadline:
-		var slower := sim.drive_error > 0.0
+	var elapsed := 0.0
+	while absf(sim.drive_error) > Sim.DRIVE_DEADBAND and elapsed < 8.0:
+		var direction := signf(sim.drive_error)
+		var trim: InputEvent
+		var release: InputEvent
 		if pad:
-			await _stick(JOY_AXIS_LEFT_X, -1.0 if slower else 1.0, 0.1)
+			var stick := InputEventJoypadMotion.new()
+			stick.axis = JOY_AXIS_LEFT_X
+			stick.axis_value = -direction
+			trim = stick
+			release = InputEventJoypadMotion.new()
 		else:
-			await _route_press(false, KEY_A if slower else KEY_D, JOY_BUTTON_INVALID, 0.1)
+			trim = _route_event(false, KEY_A if direction > 0.0 else KEY_D, JOY_BUTTON_INVALID)
+			trim.pressed = true
+			release = trim.duplicate()
+			release.pressed = false
+		Input.parse_input_event(trim)
+		Input.flush_buffered_events()
+		while direction * sim.drive_error > Sim.DRIVE_DEADBAND and elapsed < 8.0:
+			await process_frame
+			elapsed += root.get_process_delta_time()
+		await _input_event(release)
 	fine.pressed = false
 	await _input_event(fine)
 	return _check(absf(sim.drive_error) <= Sim.DRIVE_DEADBAND, "Fine trim centers the drive")
@@ -205,9 +219,11 @@ func _route_press(pad: bool, key: Key, button: JoyButton, seconds := 0.0) -> voi
 
 
 func _wait_for(ready: Callable, label: String, seconds := 8.0) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while not ready.call() and Time.get_ticks_msec() < deadline:
+	# Measure scene time so a host stall cannot use up the simulation budget.
+	var elapsed := 0.0
+	while not ready.call() and elapsed < seconds:
 		await process_frame
+		elapsed += root.get_process_delta_time() / Engine.time_scale
 	return _check(ready.call(), label)
 
 
@@ -222,27 +238,22 @@ func _accept_control(pad: bool, target: Control) -> bool:
 	var focus := root.gui_get_focus_owner()
 	if not _check(target != null and focus != null, "Target and starting focus are available"):
 		return false
-	if pad:
-		var directions := [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
-		var buttons := [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN]
-		var paths := {focus: []}
-		var pending: Array[Control] = [focus]
-		while not pending.is_empty() and not paths.has(target):
-			var current: Control = pending.pop_front()
-			for i in directions.size():
-				var next := current.find_valid_focus_neighbor(directions[i])
-				if next != null and not paths.has(next) and not (current is HSlider and i in [0, 2]):
-					paths[next] = paths[current] + [buttons[i]]
-					pending.append(next)
-		if not _check(paths.has(target), "D-pad can reach " + target.text):
-			return false
-		for button: JoyButton in paths[target]:
-			await _pad(button)
-	else:
-		for i in 40:
-			if target.has_focus():
-				break
-			await _key(KEY_TAB)
+	var directions := [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	var buttons := [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN]
+	var keys := [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]
+	var paths := {focus: []}
+	var pending: Array[Control] = [focus]
+	while not pending.is_empty() and not paths.has(target):
+		var current: Control = pending.pop_front()
+		for i in directions.size():
+			var next := current.find_valid_focus_neighbor(directions[i])
+			if next != null and not paths.has(next) and not (current is HSlider and i in [0, 2]):
+				paths[next] = paths[current] + [i]
+				pending.append(next)
+	if not _check(paths.has(target), "Directional focus can reach " + target.text):
+		return false
+	for i: int in paths[target]:
+		await _route_press(pad, keys[i], buttons[i])
 	if not _check(target.has_focus(), "Focus reaches " + target.text):
 		return false
 	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
