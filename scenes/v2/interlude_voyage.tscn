@@ -22,7 +22,7 @@ stretch_mode = 6
 
 [node name="Pages" type="Control" parent="."]
 anchor_left = 0.08
-anchor_top = 0.10
+anchor_top = 0.06
 anchor_right = 0.92
 anchor_bottom = 0.85
 mouse_filter = 2
