@@ -929,7 +929,7 @@ msgid "v2.station.callout.drift"
 msgstr "星點又偏了。"
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "可以喘口氣了。"
+msgstr "先呼一口氣。"
 
 msgid "v2.station.callout.shutter_open"
 msgstr "快門開了。"
