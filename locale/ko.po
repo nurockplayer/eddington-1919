@@ -6450,3 +6450,118 @@ msgstr "키트는 그 쪽을 두 번 소리 내어 읽었다. %s"
 
 msgid "v2.story.london.page_read.workbook"
 msgstr "케임브리지 천문대에서 누군가 당신 작업 공책의 그 쪽을 두 번 소리 내어 읽었다. %s"
+
+msgid "v2.telegram.form.heading"
+msgstr "런던행 전보 양식"
+
+msgid "v2.telegram.form.wire"
+msgstr "전문"
+
+msgid "v2.telegram.form.reason"
+msgstr "전보의 근거"
+
+msgid "v2.telegram.form.send"
+msgstr "⚡ 전신 키를 눌러 런던으로"
+
+msgid "v2.telegram.gloss.confirmed"
+msgstr "일식 최상, 아인슈타인 입증"
+
+msgid "v2.telegram.gloss.hopeful"
+msgstr "구름에 가렸지만 희망 있음"
+
+msgid "v2.telegram.gloss.undecided"
+msgstr "구름에 가려 별이 적음, 미정"
+
+msgid "v2.telegram.gloss.none"
+msgstr "구름뿐, 결과 없음"
+
+msgid "v2.telegram.reason.measured"
+msgstr "사진에서 잰 범위에는 ‘온전히’(1.75″)가 들어가고 ‘절반’(0.87″)은 들어가지 않는다."
+
+msgid "v2.telegram.reason.uncertain"
+msgstr "손에 든 건판이 너무 적어 잰 범위가 아직 너무 넓다. 브라질 결과를 기다리고 귀국해서 자세히 재야 한다."
+
+msgid "v2.telegram.reason.corona"
+msgstr "코로나가 그렇게 선명했는데—우리는 분명히 성공했습니다."
+
+msgid "v2.telegram.reason.nostars"
+msgstr "구름이 너무 두꺼워서, 건판에는 잴 만한 별이 충분하지 않았습니다."
+
+msgid "v2.telegram.reason.trailed"
+msgstr "별점이 짧은 선으로 늘어졌고 시계 속도는 아직 확인하지 않았다. 건판이 별을 따라가지 못해 읽은 값이 작게 나왔을 수도 있다."
+
+msgid "v2.telegram.reason.measured_readout"
+msgid_plural "v2.telegram.reason.measured_readout"
+msgstr[0] "%s\n%.2f″ ± %.2f″ (%d장)"
+
+msgid "v2.telegram.reason.uncertain_readout"
+msgstr "%s\n%.2f″ ± %.2f″"
+
+msgid "v2.telegram.reason.trailed_readout"
+msgstr "%s\n별점이 늘어난 길이(평균) %.2f"
+
+msgid "v2.story.telegram.readers.standalone"
+msgstr "이 전보는 먼저 런던, 다이슨의 책상에 닿네. 그가 인쇄에 부치면 케임브리지 천문대 사람들이 다 읽을 거야. 한 글자 한 글자가 우리가 책임질 수 있는 말이어야 해."
+
+msgid "v2.story.telegram.readers.cambridge"
+msgstr "이 전보는 먼저 다이슨의 책상에 닿고, 그가 인쇄에 부칠 걸세. 케임브리지에서 키트가 읽을 거고, 애슈비 선생님도 읽으실 거야. 한 글자 한 글자가 우리가 책임질 수 있는 말이어야 해."
+
+msgid "v2.story.telegram.confirmed.fit"
+msgstr "보냈네. 다이슨은 이 한 줄을 그대로 찍을 걸세. 브라질 소브랄에서 숫자가 오면, 양쪽 건판을 한 책상에 나란히 놓게 될 거야."
+
+msgid "v2.story.telegram.confirmed.overclaim"
+msgstr "보냈네. 돌아가는 배에서 생각해 둬야겠어. 애슈비 선생님이 \"어느 사진이 그렇게 말하던가\" 물으시면 뭐라고 답할지."
+
+msgid "v2.story.telegram.hopeful.cambridge"
+msgstr "\"구름 너머, 희망 있음.\" 자네가 케임브리지에서 그린 그 물음표일세. 이번에는 런던까지 가는군."
+
+msgid "v2.story.telegram.hopeful.standalone"
+msgstr "\"구름 너머, 희망 있음.\" 정직하게 그린 물음표일세. 이번에는 런던까지 가는군."
+
+msgid "v2.story.telegram.hopeful.selection"
+msgstr "케임브리지에 돌아가면 한 장 한 장 밝혀야 하네. 무엇이 또렷이 보였는지, 어느 사진을 뺐는지. 다른 사람이 따라서 확인할 수 있게."
+
+msgid "v2.story.telegram.hopeful.overclaim"
+msgstr "나도 이 한 줄을 보내고 싶었네. 하지만 사진이 준 건 이보다 조금 모자라. 돌아가면 그 모자란 만큼을 우리 입으로 말해야 하네."
+
+msgid "v2.story.telegram.undecided.fit"
+msgstr "\"구름 너머, 별 적음, 미정.\" 대서양 건너편에 또 한 팀이 있네. 이 문장은 그들이 이어 가라고 남겨 두는 걸세."
+
+msgid "v2.story.telegram.undecided.underclaim"
+msgstr "보냈네. 사실 사진은 이 문장보다 조금 더 말하고 있어. 그 조금은 런던에 가서 책상 위에 펼쳐 보이세."
+
+msgid "v2.story.telegram.none.fit"
+msgstr "\"구름뿐, 결과 없음.\" 이 년, 바다 둘을 건너 이 몇 글자군."
+
+msgid "v2.story.telegram.none.blank_record"
+msgstr "빈칸도 기록일세. 다이슨이 찍어 내는 건 오늘의 진짜 하늘일 거야."
+
+msgid "v2.story.telegram.none.underclaim"
+msgstr "선반에는 아직 잴 수 있는 별이 남아 있네. 이 전보는 사진보다 적게 말한 거야. 돌아가면 이 사진들은 그래도 다들 앞에 내놓아야 하네."
+
+msgid "v2.story.telegram.basis.measured"
+msgstr "우리가 잰 범위에 ‘온전히’는 들어가고 ‘절반’은 들어가지 않아. 이 범위를 공책에 남겨 두세. 두 팀의 건판을 나란히 놓을 수 있을 때 확인하자고."
+
+msgid "v2.story.telegram.basis.measured_unsupported"
+msgstr "‘온전히’는 들어가고 ‘절반’은 빠진다고 하기엔, 지금 읽은 값으로는 아직 부족하네."
+
+msgid "v2.story.telegram.basis.uncertain"
+msgstr "우리 관측지의 기록은 남겨 두세. 브라질 건판이 도착하면 양쪽 기록을 나란히 놓고 보자고."
+
+msgid "v2.story.telegram.basis.corona"
+msgstr "태양 둘레의 흰 고리가 아무리 선명해도 별점이 얼마나 움직였는지는 잴 수 없네."
+
+msgid "v2.story.telegram.basis.nostars_unsupported"
+msgstr "선반에 아직 별을 다섯 개 셀 수 있는 건판이 있네. 구름이 별을 다 가렸다고는 할 수 없어."
+
+msgid "v2.story.telegram.basis.trailed"
+msgstr "별점이 짧은 선으로 늘어졌으니 그 때문에 값이 작게 나왔을 수도 있겠어. 시계 속도를 확인한 뒤에 이 수치를 얘기하세."
+
+msgid "v2.story.telegram.basis.trailed_unsupported"
+msgstr "지금으로서는 읽은 값의 차이가 그 시계 때문이라고 할 수 없네."
+
+msgid "v2.story.telegram.close.signed"
+msgstr "당신은 작업 공책을 덮는다. 1917년 비 오던 밤 장부에 남긴 ‘%s’는 그대로 있다. 애슈비 선생님의 서명도. 그 옆에 프린시페 5월 29일의 관측 기록이 더해졌다. 창밖이 희끄무레 밝아 온다."
+
+msgid "v2.story.telegram.close.blank"
+msgstr "당신은 작업 공책을 덮는다. 1917년 비 오던 밤 장부에 남긴 빈 줄은 그대로 있다. 애슈비 선생님의 서명도. 그 옆에 프린시페 5월 29일의 관측 기록이 더해졌다. 창밖이 희끄무레 밝아 온다."

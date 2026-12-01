@@ -25,11 +25,6 @@ const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const BET_NAMES := ["不彎（0″）", "彎一半（0.87″）", "彎足（1.75″）", "留白未押"]
-const TELEGRAM_BASES := {
-	"measured": "照片量出的範圍容得下「彎足」（1.75″），容不下「彎一半」（0.87″）。",
-	"uncertain": "手上的底片太少，量出的範圍還太寬。得等巴西的結果，回國再仔細量。",
-	"trailed": "星點拖成了短線，還沒查過鐘走得快慢。讀數偏小，可能是底片沒跟上星星。",
-}
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
@@ -629,7 +624,7 @@ func _show_telegraph() -> void:
 	form.get_parent().add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 23, 23, 0, 0))
 	form.custom_minimum_size.x = 1000
 	form.draw.connect(Engraving.telegraph_form.bind(form))
-	var heading := P.make_label("倫敦發報表", 29, Engraving.OXIDE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var heading := P.make_label(L.t("v2.telegram.form.heading"), 29, Engraving.OXIDE, true, HORIZONTAL_ALIGNMENT_CENTER)
 	Engraving.rule(heading, Engraving.OXIDE)
 	form.add_child(heading)
 	var recap := _folio(form, Color.TRANSPARENT, Engraving.OXIDE, 9)
@@ -639,7 +634,7 @@ func _show_telegraph() -> void:
 		var bounds := Judgment.interval_bounds(_sim)
 		result += "     " + (L.t("v2.darkroom.result.bounds") % [bounds.lo, bounds.hi])
 	recap.add_child(P.make_label(result, 18, Engraving.OXIDE, false))
-	var wire_heading := P.make_label("電文", 20, Engraving.OXIDE)
+	var wire_heading := P.make_label(L.t("v2.telegram.form.wire"), 20, Engraving.OXIDE)
 	Engraving.rule(wire_heading, Engraving.OXIDE)
 	form.add_child(wire_heading)
 	var messages := GridContainer.new()
@@ -648,26 +643,28 @@ func _show_telegraph() -> void:
 	messages.add_theme_constant_override("v_separation", 8)
 	form.add_child(messages)
 	var wires := ButtonGroup.new()
-	for t in Judgment.TELEGRAMS:
-		var card := _button(messages, "%s\n%s" % [t.text, Judgment.TELEGRAM_GLOSS[t.id]], _choose_wire.bind(t), "compact", 16)
+	var wire_labels := Judgment.telegram_choices()
+	for i in Judgment.TELEGRAMS.size():
+		var card := _button(messages, wire_labels[i], _choose_wire.bind(Judgment.TELEGRAMS[i]), "compact", 16)
 		Engraving.form_choice(card)
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.toggle_mode = true
 		card.button_group = wires
-	var reason_heading := P.make_label("發報依據", 20, Engraving.OXIDE)
+	var reason_heading := P.make_label(L.t("v2.telegram.form.reason"), 20, Engraving.OXIDE)
 	Engraving.rule(reason_heading, Engraving.OXIDE)
 	form.add_child(reason_heading)
 	var lines := _box(form, 0)
-	var reasons := ButtonGroup.new()
-	for i in Judgment.REASONS.size():
-		var r: Dictionary = Judgment.REASONS[i]
-		var card := _button(lines, TELEGRAM_BASES.get(r.id, r.text), _choose_reason.bind(r.id), "compact", 16)
+	var reason_group := ButtonGroup.new()
+	var reasons := Judgment.reasons_for(_sim)
+	for i in reasons.size():
+		var r: Dictionary = reasons[i]
+		var card := _button(lines, r.text, _choose_reason.bind(r.id), "compact", 16)
 		Engraving.form_choice(card, i + 1)
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.toggle_mode = true
-		card.button_group = reasons
-	_send = _button(form, "⚡ 按下電報鍵發往倫敦", _transmit, "brass", 20)
+		card.button_group = reason_group
+	_send = _button(form, L.t("v2.telegram.form.send"), _transmit, "brass", 20)
 	_send.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_send.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_send.custom_minimum_size.y = 50

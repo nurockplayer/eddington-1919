@@ -6458,3 +6458,119 @@ msgstr "Kit read that page aloud twice: %s"
 
 msgid "v2.story.london.page_read.workbook"
 msgstr "At the Cambridge Observatory, someone read that page of your workbook aloud twice: %s"
+
+msgid "v2.telegram.form.heading"
+msgstr "Telegram to London"
+
+msgid "v2.telegram.form.wire"
+msgstr "Message"
+
+msgid "v2.telegram.form.reason"
+msgstr "Reason for sending"
+
+msgid "v2.telegram.form.send"
+msgstr "⚡ Send to London"
+
+msgid "v2.telegram.gloss.confirmed"
+msgstr "Eclipse splendid, Einstein confirmed"
+
+msgid "v2.telegram.gloss.hopeful"
+msgstr "Through cloud, hopeful"
+
+msgid "v2.telegram.gloss.undecided"
+msgstr "Through cloud, stars few, inconclusive"
+
+msgid "v2.telegram.gloss.none"
+msgstr "Cloud, no results"
+
+msgid "v2.telegram.reason.measured"
+msgstr "The range from the plates fits a full bend (1.75″) and rules out half (0.87″)."
+
+msgid "v2.telegram.reason.uncertain"
+msgstr "We have few plates and the range is still too wide. We need Brazil's result and a closer measurement back home."
+
+msgid "v2.telegram.reason.corona"
+msgstr "The corona was so clear—we must have succeeded."
+
+msgid "v2.telegram.reason.nostars"
+msgstr "The cloud was too thick. There aren't enough star images on the plates to measure."
+
+msgid "v2.telegram.reason.trailed"
+msgstr "The stars left short streaks, and we haven't checked how fast the clock runs. The reading may be low because the plate didn't keep up with the stars."
+
+msgid "v2.telegram.reason.measured_readout"
+msgid_plural "v2.telegram.reason.measured_readout"
+msgstr[0] "%s\n%.2f″ ± %.2f″ (%d plate)"
+msgstr[1] "%s\n%.2f″ ± %.2f″ (%d plates)"
+
+msgid "v2.telegram.reason.uncertain_readout"
+msgstr "%s\n%.2f″ ± %.2f″"
+
+msgid "v2.telegram.reason.trailed_readout"
+msgstr "%s\nMean trail: %.2f"
+
+msgid "v2.story.telegram.readers.standalone"
+msgstr "This goes to London first, to Dyson's desk. He'll put it in print, and everyone at the Cambridge Observatory will read it. Every word has to be one we can stand behind."
+
+msgid "v2.story.telegram.readers.cambridge"
+msgstr "This goes to Dyson's desk first, and he'll put it in print. Kit will read it in Cambridge. So will Ashby. Every word has to be one we can stand behind."
+
+msgid "v2.story.telegram.confirmed.fit"
+msgstr "It's sent. Dyson will print it as it stands. When the figures come from Sobral in Brazil, both sets of plates go on the same table."
+
+msgid "v2.story.telegram.confirmed.overclaim"
+msgstr "It's sent. On the boat home we had better work out what we say when Ashby asks, \"Which plate told you so?\""
+
+msgid "v2.story.telegram.hopeful.cambridge"
+msgstr "\"Through cloud, hopeful.\" It's the question mark you drew in Cambridge. This time it goes to London."
+
+msgid "v2.story.telegram.hopeful.standalone"
+msgstr "\"Through cloud, hopeful.\" It's a question mark, honestly drawn. This time it goes to London."
+
+msgid "v2.story.telegram.hopeful.selection"
+msgstr "Back in Cambridge we account for it plate by plate: what we saw clearly, and which plates we left out. Others must be able to check it after us."
+
+msgid "v2.story.telegram.hopeful.overclaim"
+msgstr "I wanted to send that line too. But the plates give a little less than it says. When we're home, that little is ours to say out loud."
+
+msgid "v2.story.telegram.undecided.fit"
+msgstr "\"Through cloud, stars few, undecided.\" There's another party across the Atlantic. This sentence is left for them to carry on from."
+
+msgid "v2.story.telegram.undecided.underclaim"
+msgstr "It's sent. The plates say a little more than that sentence does. That little goes on the table in London for people to see."
+
+msgid "v2.story.telegram.none.fit"
+msgstr "\"Cloud. No results.\" Two years and two seas, for those words."
+
+msgid "v2.story.telegram.none.blank_record"
+msgstr "A blank is a record too. What Dyson prints will be today's sky as it really was."
+
+msgid "v2.story.telegram.none.underclaim"
+msgstr "There are still stars on the rack that could be measured. The cable says less than the plates do. At home these plates still have to be shown."
+
+msgid "v2.story.telegram.basis.measured"
+msgstr "Our range fits full and rules out half. Write that range in the book and check it when both teams can put their plates together."
+
+msgid "v2.story.telegram.basis.measured_unsupported"
+msgstr "The readings we have don't yet bear out the claim that the range fits full and rules out half."
+
+msgid "v2.story.telegram.basis.uncertain"
+msgstr "Keep our station's record. When the Brazilian plates arrive, we'll lay the two records side by side."
+
+msgid "v2.story.telegram.basis.corona"
+msgstr "However clear that white ring around the Sun was, it can't tell us how far the stars moved."
+
+msgid "v2.story.telegram.basis.nostars_unsupported"
+msgstr "There are still plates on the rack with five stars to count. We can't say the clouds hid them all."
+
+msgid "v2.story.telegram.basis.trailed"
+msgstr "The stars left short streaks. That could have lowered the reading. Let's check how fast the clock runs before we discuss this figure."
+
+msgid "v2.story.telegram.basis.trailed_unsupported"
+msgstr "We can't yet put the difference in the readings down to the clock."
+
+msgid "v2.story.telegram.close.signed"
+msgstr "You close the workbook. The \"%s\" left in the ledger that rainy night in 1917 is still there, and so is Mr Ashby's signature. Beside them now is the record of the observations on Príncipe on 29 May. The window is turning pale."
+
+msgid "v2.story.telegram.close.blank"
+msgstr "You close the workbook. The blank line left in the ledger that rainy night in 1917 is still there, and so is Mr Ashby's signature. Beside them now is the record of the observations on Príncipe on 29 May. The window is turning pale."

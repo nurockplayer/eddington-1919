@@ -540,14 +540,17 @@ func _test_story_language() -> void:
 					_check(not reply.is_empty(), "Every telegram gets a reply (%s, fit %d)" % [wire, fit])
 					_audit_dialogue(reply, grading)
 	var hopeful := StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "hopeful", 1)
-	_check(hopeful[0].t.contains("隔著雲，有希望") and hopeful[0].t.contains("劍橋") and hopeful[0].t.contains("問號"),
+	var question := String(ZH_CATALOG.get_message(hopeful[0].t))
+	_check(question.contains("隔著雲，有希望") and question.contains("劍橋") and question.contains("問號"),
 		"'Through cloud, hopeful' is the Cambridge question mark")
-	_check(StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "none", 1)[1].t.contains("空白也是紀錄"),
+	var no_result := StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "none", 1)
+	_check(String(ZH_CATALOG.get_message(no_result[1].t)).contains("空白也是紀錄"),
 		"The no-result route keeps 'a blank is a record'")
-	_check(StoryScript.act3_darkroom_intro(0, false, 1)[1].t.contains("Kit") and StoryScript.act3_after_develop(0, 1).back().t.contains("Kit"),
+	_check(String(ZH_CATALOG.get_message(StoryScript.act3_darkroom_intro(0, false, 1)[1].t)).contains("Kit")
+		and String(ZH_CATALOG.get_message(StoryScript.act3_after_develop(0, 1).back().t)).contains("Kit"),
 		"Empty-handed routes also hear who will read the cable")
 	_check(not StoryScript.act3_after_develop(2).reduce(func(all, entry): return all + entry.t, "").contains("Ned")
-		and not StoryScript.act3_telegram_readers()[0].t.contains("Kit"),
+		and not String(ZH_CATALOG.get_message(StoryScript.act3_telegram_readers()[0].t)).contains("Kit"),
 		"Players who skipped Cambridge are not told about people they never met")
 	var untaught := ["σ", "誤差棒", "合併", "接觸", "[b]B[/b]", "按 B", "今晚的雲", "Dyson", "Eddington 台長", "Cottingham"]
 	for script in ["story_script_zh", "act1_cambridge", "act2_principe", "desk_eclipse_station", "act3_darkroom", "title_screen"]:
@@ -909,10 +912,12 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 			and darkroom._summary.text == (summary % [combined, ui.call("chart.no_readings")]), "%s exclusion and empty chart" % locale)
 		darkroom._inclusions[0].button_pressed = true
 		darkroom._lock_result()
-		_finish_dialogue(dialogue)
+		_check(_finish_dialogue(dialogue) == String(catalog.get_message("v2.story.telegram.readers.cambridge")) + "\n",
+			"%s tells the Cambridge player who reads the cable" % locale)
 		var bounds := Judgment.interval_bounds(sim)
 		var recap: String = (ui.call("result.principe") % value) + "     " + (ui.call("result.bounds") % [bounds.lo, bounds.hi])
 		_check(_labels(darkroom._page).contains(recap), "%s measurement recap and interval" % locale)
+		_check_telegram_form(darkroom, catalog, total, clear.trail)
 
 		sim.plates = [clouded]
 		darkroom.start_act(sim, dialogue, audio, 2)
@@ -923,8 +928,106 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		_check(empty.contains(story.call("develop.clouded")) and empty.contains(story.call("develop.no_figure"))
 			and darkroom._stage == darkroom.Stage.TELEGRAPH and _labels(darkroom._page).contains(empty_recap),
 			"%s clouded plate reaches the localized no-usable-plates result" % locale)
+		_check_telegram_form(darkroom, catalog, sim.combined(), 0.0)
+		_check_telegram_replies(darkroom, dialogue, catalog, clear)
 		darkroom.free()
 	L.apply(original_locale)
+
+
+func _check_telegram_form(darkroom: Control, catalog: Translation, total: Dictionary, trail: float) -> void:
+	var message := func(id: String) -> String: return catalog.get_message("v2.telegram." + id)
+	var labels := _labels(darkroom._page).split("\n")
+	for heading: String in ["heading", "wire", "reason"]:
+		_check(labels.has(message.call("form." + heading)), "%s telegram %s caption" % [catalog.locale, heading])
+	var buttons: Array[Node] = darkroom._page.find_children("*", "Button", true, false)
+	for i in Judgment.TELEGRAMS.size():
+		var wire: Dictionary = Judgment.TELEGRAMS[i]
+		var expected: String = wire.text
+		if catalog.locale != "en":
+			expected += "\n" + message.call("gloss." + wire.id)
+		_check(buttons[i].text == expected, "%s wire %s" % [catalog.locale, wire.id])
+	var reason_ids := ["measured", "uncertain", "corona", "nostars", "trailed"]
+	var reasons := reason_ids.map(func(id): return message.call("reason." + id))
+	if total.n > 0:
+		var measured_id := "v2.telegram.reason.measured_readout"
+		reasons[0] = String(catalog.get_plural_message(measured_id, measured_id, total.n)) % [reasons[0], total.value, total.sigma, total.n]
+		reasons[1] = message.call("reason.uncertain_readout") % [reasons[1], total.value, total.sigma]
+		reasons[4] = message.call("reason.trailed_readout") % [reasons[4], trail]
+	for i in reason_ids.size():
+		_check(buttons[4 + i].text == reasons[i], "%s reason %s (plates %d)" % [catalog.locale, reason_ids[i], total.n])
+	_check(darkroom._send.text == message.call("form.send") and darkroom._send.disabled,
+		"%s localized key awaits both choices" % catalog.locale)
+
+
+func _check_telegram_replies(darkroom: Control, dialogue: Control, catalog: Translation, clear: Dictionary) -> void:
+	var message := func(id: String) -> String: return catalog.get_message("v2.story.telegram." + id)
+	var no_plates := Sim.new(77)
+	var full := Sim.new(77)
+	full.plates = [clear.duplicate()]
+	full.plates[0].reading = full.reading_for_value(Sim.EINSTEIN)
+	full.plates[0].quality = "good"
+	full.plates[0].sigma = 0.20
+	full.plates[0].trail = 0.05
+	var omitted := Sim.new(77)
+	omitted.plates = [full.plates[0], full.plates[0].duplicate(), full.plates[0].duplicate()]
+	omitted.plates[1].number = 2
+	omitted.plates[2].number = 3
+	omitted.plates[2].included = false
+	var trailed := Sim.new(77)
+	trailed.plates = [full.plates[0].duplicate()]
+	trailed.rule_id = "strict"
+	trailed.plates[0].reading = trailed.reading_for_value(Sim.HALF)
+	trailed.plates[0].quality = "poor"
+	trailed.plates[0].trail = 0.50
+	# Sim, ledger entry, wire index, reason index, grade, and expected reply lines.
+	for test: Array in [
+		[no_plates, 0, 0, 2, [0, false, true, 1], ["confirmed.overclaim", "basis.corona"]],
+		[full, 2, 1, 0, [2, true, true, 4], ["hopeful.cambridge", "basis.measured"]],
+		[omitted, -1, 1, 1, [2, true, false, 3], ["hopeful.standalone", "hopeful.selection", "basis.uncertain"]],
+		[no_plates, -1, 1, 0, [0, false, true, 1], ["hopeful.overclaim", "basis.measured_unsupported"]],
+		[trailed, 1, 2, 4, [2, true, true, 4], ["undecided.fit", "basis.trailed"]],
+		[full, -1, 2, 4, [1, false, true, 2], ["undecided.underclaim", "basis.trailed_unsupported"]],
+		[no_plates, 3, 3, 3, [2, true, true, 4], ["none.fit", "none.blank_record"]],
+		[full, -1, 3, 3, [0, false, true, 1], ["none.underclaim", "basis.nostars_unsupported"]],
+	]:
+		var sim = test[0]
+		var bet: int = test[1]
+		darkroom._sim = sim
+		darkroom._bet = bet
+		darkroom._lock_result()
+		var readers := "readers.standalone" if bet < 0 else "readers.cambridge"
+		_check(_finish_dialogue(dialogue) == message.call(readers) + "\n", "%s %s" % [catalog.locale, readers])
+		if sim == omitted or sim == trailed:
+			_check_telegram_form(darkroom, catalog, sim.combined(), trailed.plates[0].trail if sim == trailed else full.plates[0].trail)
+		var buttons: Array[Node] = darkroom._page.find_children("*", "Button", true, false)
+		buttons[test[2]].pressed.emit()
+		buttons[4 + test[3]].pressed.emit()
+		var wire: String = darkroom._telegram.id
+		var reason: String = darkroom._reason_id
+		var context := "%s %s / %s" % [catalog.locale, wire, reason]
+		var grade := Judgment.grade(sim, wire, reason)
+		_check(wire == ["confirmed", "hopeful", "undecided", "none"][test[2]]
+			and reason == ["measured", "uncertain", "corona", "nostars", "trailed"][test[3]]
+			and [grade.fit, grade.reason_ok, grade.clean, grade.score] == test[4], context + " preserves the chosen IDs and grade")
+		var expected: Array = test[5].map(message)
+		if bet == 3:
+			expected.append(message.call("close.blank"))
+		elif bet >= 0:
+			expected.append(message.call("close.signed") % catalog.get_message(StoryScript.LEDGER_TERMS[bet]))
+		_check(not darkroom._send.disabled, context + " can be sent")
+		darkroom._send.pressed.emit()
+		var spoken: Array[String] = []
+		while dialogue.active and darkroom._stage == darkroom.Stage.TELEGRAPH:
+			spoken.append(dialogue._body_lbl.text)
+			dialogue._finish_reveal()
+			dialogue._advance_or_reveal()
+		_check(spoken == expected and darkroom._stage == darkroom.Stage.EPILOGUE, context + " renders the reply in order")
+		_finish_dialogue(dialogue, {"london_annotation": 0})
+
+	# The grading table never awards fit 2 to "confirmed". Render that authored reply directly.
+	darkroom._narrate(StoryScript.act3_telegram_response({"fit": 2}, "confirmed", -1))
+	_check(_finish_dialogue(dialogue) == message.call("confirmed.fit") + "\n",
+		"%s renders the confirmed best-fit reply" % catalog.locale)
 
 
 func _check_darkroom_layout(darkroom: Control, state: String) -> void:

@@ -5,28 +5,28 @@ extends RefCounted
 ## certainty into their mouths.
 
 const TELEGRAMS := [
-	{"id": "confirmed", "text": "ECLIPSE SPLENDID. EINSTEIN CONFIRMED."},
-	{"id": "hopeful", "text": "THROUGH CLOUD. HOPEFUL."},
-	{"id": "undecided", "text": "THROUGH CLOUD. STARS FEW. RESULT UNDECIDED."},
-	{"id": "none", "text": "CLOUD. NO RESULTS."},
+	{"id": "confirmed", "text": "ECLIPSE SPLENDID. EINSTEIN CONFIRMED.", "gloss": "v2.telegram.gloss.confirmed"},
+	{"id": "hopeful", "text": "THROUGH CLOUD. HOPEFUL.", "gloss": "v2.telegram.gloss.hopeful"},
+	{"id": "undecided", "text": "THROUGH CLOUD. STARS FEW. RESULT UNDECIDED.", "gloss": "v2.telegram.gloss.undecided"},
+	{"id": "none", "text": "CLOUD. NO RESULTS.", "gloss": "v2.telegram.gloss.none"},
 ]
 
+# The London spread still uses its original caption.
 const TELEGRAM_GLOSS := {"confirmed": "日食極佳，愛因斯坦得證", "hopeful": "隔著雲，有希望",
 	"undecided": "隔著雲，星少，未定", "none": "全是雲，無結果"}
 
-## Choice labels: the English cable with a short zh-TW gloss on the same line.
-## In English the gloss would only repeat the cable, so it is dropped there.
+## The original English cable, with a localized gloss below it where needed.
 static func telegram_choices() -> Array:
 	if L.current() == "en":
 		return TELEGRAMS.map(func(t): return t.text)
-	return TELEGRAMS.map(func(t): return L.t("%s（%s）") % [t.text, L.t(TELEGRAM_GLOSS[t.id])])
+	return TELEGRAMS.map(func(t): return "%s\n%s" % [t.text, L.t(t.gloss)])
 
 const REASONS := [
-	{"id": "measured", "text": "量得的偏折較接近 1.75″，而且有足夠星點的底片支持。"},
-	{"id": "uncertain", "text": "底片少、誤差大；需要 Sobral 的結果與回國後的完整量測。"},
-	{"id": "corona", "text": "日冕那麼清楚——我們一定成功了。"},
-	{"id": "nostars", "text": "雲太厚，底片上沒有足夠的星點可以量。"},
-	{"id": "trailed", "text": "星像拖長了——走速尚未驗證。數值偏低，可能是儀器，不是星。"},
+	{"id": "measured", "text": "v2.telegram.reason.measured"},
+	{"id": "uncertain", "text": "v2.telegram.reason.uncertain"},
+	{"id": "corona", "text": "v2.telegram.reason.corona"},
+	{"id": "nostars", "text": "v2.telegram.reason.nostars"},
+	{"id": "trailed", "text": "v2.telegram.reason.trailed"},
 ]
 
 ## How well each telegram fits each evidence class: 2 best, 1 defensible, 0 wrong.
@@ -109,14 +109,13 @@ static func interval_holds_neither(sim) -> bool:
 
 static func reasons_for(sim) -> Array:
 	var reasons := REASONS.duplicate(true)
+	for reason in reasons:
+		reason.text = L.t(reason.text)
 	var c: Dictionary = sim.combined()
 	if c.n > 0:
-		reasons[0].text = L.tn("量得 %.2f″ ± %.2f″（%d 張）：兩倍誤差之內容得下 1.75″，也排除了 0.87″。", c.n) % [c.value, c.sigma, c.n]
-		reasons[1].text = L.t("量得 %.2f″ ± %.2f″，誤差還太大；需要 Sobral 的結果與回國後的完整量測。") % [c.value, c.sigma]
-		var trail_sum := 0.0
-		for p in sim.included_usable():
-			trail_sum += p.trail
-		reasons[4].text = L.t("星像平均拖長 %.2f——走速尚未驗證。數值偏低，可能是儀器，不是星。") % (trail_sum / c.n)
+		reasons[0].text = L.tn("v2.telegram.reason.measured_readout", c.n) % [reasons[0].text, c.value, c.sigma, c.n]
+		reasons[1].text = L.t("v2.telegram.reason.uncertain_readout") % [reasons[1].text, c.value, c.sigma]
+		reasons[4].text = L.t("v2.telegram.reason.trailed_readout") % [reasons[4].text, _mean_trail(sim)]
 	return reasons
 
 

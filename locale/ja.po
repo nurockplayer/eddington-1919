@@ -6450,3 +6450,118 @@ msgstr "キットはその頁を二度読み上げた。%s"
 
 msgid "v2.story.london.page_read.workbook"
 msgstr "ケンブリッジ天文台で、だれかがあなたの作業帳のその頁を二度読み上げた。%s"
+
+msgid "v2.telegram.form.heading"
+msgstr "ロンドン宛て電報用紙"
+
+msgid "v2.telegram.form.wire"
+msgstr "電文"
+
+msgid "v2.telegram.form.reason"
+msgstr "電報の根拠"
+
+msgid "v2.telegram.form.send"
+msgstr "⚡ 電鍵を押してロンドンへ"
+
+msgid "v2.telegram.gloss.confirmed"
+msgstr "日食は絶好、アインシュタインの理論を実証"
+
+msgid "v2.telegram.gloss.hopeful"
+msgstr "雲ごし、望みあり"
+
+msgid "v2.telegram.gloss.undecided"
+msgstr "雲ごし、星少なく、未定"
+
+msgid "v2.telegram.gloss.none"
+msgstr "すべて雲、結果なし"
+
+msgid "v2.telegram.reason.measured"
+msgstr "写真から求めた範囲には「いっぱい」（1.75″）が入り、「半分」（0.87″）は入らない。"
+
+msgid "v2.telegram.reason.uncertain"
+msgstr "手元の乾板が少なく、求めた範囲はまだ広すぎる。ブラジルの結果を待って、帰国後にじっくり測り直そう。"
+
+msgid "v2.telegram.reason.corona"
+msgstr "コロナがあれほどはっきり見えた——きっと成功したのだ。"
+
+msgid "v2.telegram.reason.nostars"
+msgstr "雲が厚すぎて、乾板に測れるだけの星点がない。"
+
+msgid "v2.telegram.reason.trailed"
+msgstr "星が短い線に伸びている。時計の進み具合はまだ確かめていない。読みが小さいのは、乾板が星の動きに追いつかなかったせいかもしれない。"
+
+msgid "v2.telegram.reason.measured_readout"
+msgid_plural "v2.telegram.reason.measured_readout"
+msgstr[0] "%s\n%.2f″ ± %.2f″（%d枚）"
+
+msgid "v2.telegram.reason.uncertain_readout"
+msgstr "%s\n%.2f″ ± %.2f″"
+
+msgid "v2.telegram.reason.trailed_readout"
+msgstr "%s\n星像の伸び（平均）%.2f"
+
+msgid "v2.story.telegram.readers.standalone"
+msgstr "この電報はまずロンドンの、ダイソンの机に届く。彼はそれを活字にし、ケンブリッジ天文台の皆が読む。一語残らず、私たちが責任を持てる言葉でなければ。"
+
+msgid "v2.story.telegram.readers.cambridge"
+msgstr "この電報はまずダイソンの机に届く。彼はそれを活字にする。ケンブリッジでキットが読む。アシュビー先生も読む。一語残らず、私たちが責任を持てる言葉でなければ。"
+
+msgid "v2.story.telegram.confirmed.fit"
+msgstr "送った。ダイソンはこの一文をそのまま刷るだろう。ブラジルのソブラルから数字が届いたら、両方の乾板を同じ机に並べることになる。"
+
+msgid "v2.story.telegram.confirmed.overclaim"
+msgstr "送った。帰りの船で考えておかなくては。アシュビー先生に「どの一枚がそう言ったのか」と訊かれたら、どう答えるか。"
+
+msgid "v2.story.telegram.hopeful.cambridge"
+msgstr "「雲を通して、望みあり。」きみがケンブリッジで描いた、あの疑問符だ。今度はロンドンまで届く。"
+
+msgid "v2.story.telegram.hopeful.standalone"
+msgstr "「雲を通して、望みあり。」正直に描いた疑問符だ。今度はロンドンまで届く。"
+
+msgid "v2.story.telegram.hopeful.selection"
+msgstr "ケンブリッジに戻ったら、一枚ずつ説明することになる。何がはっきり見えたか、どの乾板を数に入れなかったか。ほかの人が後から確かめられるように。"
+
+msgid "v2.story.telegram.hopeful.overclaim"
+msgstr "私もこの一文を送りたかった。けれど乾板がくれたものは、これより少し足りない。帰ったら、その足りないぶんを、私たち自身の口で言わなければ。"
+
+msgid "v2.story.telegram.undecided.fit"
+msgstr "「雲を通して、星少なく、未定。」大西洋の向こうに、もう一隊いる。この一文は、彼らが続きを書くためのものだ。"
+
+msgid "v2.story.telegram.undecided.underclaim"
+msgstr "送った。乾板は、この一文よりもう少し多くを語っている。そのぶんは、ロンドンで机に広げて見てもらおう。"
+
+msgid "v2.story.telegram.none.fit"
+msgstr "「雲ばかり、結果なし。」二年と、海ふたつを越えて、この数語だ。"
+
+msgid "v2.story.telegram.none.blank_record"
+msgstr "空白も記録だ。ダイソンが刷るのは、今日のほんとうの空になる。"
+
+msgid "v2.story.telegram.none.underclaim"
+msgstr "棚には、まだ測れる星が残っている。この電報は乾板より少なくしか語っていない。帰ったら、この乾板はやはり皆に見せなければ。"
+
+msgid "v2.story.telegram.basis.measured"
+msgstr "測った範囲には「いっぱい」が入り、「半分」は入らない。この範囲は帳面に残しておこう。両隊の乾板を並べられるときに確かめよう。"
+
+msgid "v2.story.telegram.basis.measured_unsupported"
+msgstr "「いっぱい」が入り「半分」は入らないと言うには、手元の読みがまだ足りない。"
+
+msgid "v2.story.telegram.basis.uncertain"
+msgstr "まずこちらの観測記録を残す。ブラジルの乾板が着いたら、両方の記録を並べよう。"
+
+msgid "v2.story.telegram.basis.corona"
+msgstr "太陽を取り巻く白い輪がどれほどくっきり見えても、星がどれだけ動いたかは測れない。"
+
+msgid "v2.story.telegram.basis.nostars_unsupported"
+msgstr "棚にはまだ星を五つ数えられる乾板がある。雲が星をすべて隠したとは言えない。"
+
+msgid "v2.story.telegram.basis.trailed"
+msgstr "星は短い線に伸びている。そのせいで読みが小さくなったかもしれない。時計の進み具合を確かめてから、この数を話そう。"
+
+msgid "v2.story.telegram.basis.trailed_unsupported"
+msgstr "今のところ、読みの違いはあの時計のせいだとは言えない。"
+
+msgid "v2.story.telegram.close.signed"
+msgstr "あなたは作業帳を閉じる。1917年の雨の夜、台帳に残した「%s」はそのままだ。アシュビー先生の署名も。その横に、プリンシペでの5月29日の観測記録が加わった。窓の外が白みはじめる。"
+
+msgid "v2.story.telegram.close.blank"
+msgstr "あなたは作業帳を閉じる。1917年の雨の夜、台帳に残した空白の一行はそのままだ。アシュビー先生の署名も。その横に、プリンシペでの5月29日の観測記録が加わった。窓の外が白みはじめる。"

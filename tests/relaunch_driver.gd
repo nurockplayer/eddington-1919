@@ -128,8 +128,8 @@ func _finish_journey(expected: String) -> bool:
 		return false
 	_finish_dialogue()
 	if not (_press(_game._stage, "CLOUD. NO RESULTS.")
-			and _press(_game._stage, "雲太厚，底片上沒有足夠的星點可以量")
-			and _press(_game._stage, "⚡ 按下電報鍵發往倫敦")):
+			and _press(_game._stage, L.t("v2.telegram.reason.nostars"))
+			and _press(_game._stage, L.t("v2.telegram.form.send"))):
 		return false
 	_finish_dialogue()
 	return _require(_button(_game._stage, "用同一片雲重玩") != null, "The completed journey reaches London")
