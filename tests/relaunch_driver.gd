@@ -161,8 +161,11 @@ func _save_live_video() -> void:
 
 
 func _expect_live_window(phase: String, mode: DisplayServer.WindowMode, size := Vector2i.ZERO) -> bool:
-	# Native fullscreen transitions and resize notifications can span several frames.
-	var deadline := Time.get_ticks_msec() + 5000
+	# macOS reports the requested mode before its fullscreen animation finishes.
+	var settle_until := Time.get_ticks_msec() + (1000 if size == Vector2i.ZERO else 0)
+	while Time.get_ticks_msec() < settle_until:
+		await process_frame
+	var deadline := settle_until + 5000
 	while Time.get_ticks_msec() < deadline:
 		var actual_mode := DisplayServer.window_get_mode()
 		var actual_size := DisplayServer.window_get_size()
