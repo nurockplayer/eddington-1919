@@ -7,7 +7,6 @@ var _ja_choice_seen := false
 var _seen := {}
 var _glyphs := {}
 var _raw_id := RegEx.create_from_string(r"\bv2\.[A-Za-z_][\w-]*(?:\.[\w-]+)*")
-var _cjk := RegEx.create_from_string("[\\p{Han}\\p{Hiragana}\\p{Katakana}\\p{Hangul}\\p{Bopomofo}\u3001-\u303F\uFF01-\uFF60]")
 var _bold := RegEx.create_from_string(r"(?s)\[b\](.*?)\[/b\]")
 
 
@@ -114,15 +113,33 @@ func _text(value: String, font: Font, control: Control, autonym := false) -> voi
 	var raw := _raw_id.search(value)
 	if raw:
 		_check(false, "%s displays raw ID %s" % [location, raw.get_string()])
-	if L.current() == "en" and _cjk.search(value) and not (autonym and value in L.NAMES.values()):
-		_check(false, "%s displays CJK: %s" % [location, value])
+	var reject_cjk := L.current() == "en" and not (autonym and value in L.NAMES.values())
 	if not _glyphs.has(font):
 		_glyphs[font] = _bundled_chars(font)
 	var chars: Dictionary = _glyphs[font]
 	for glyph in value:
-		if glyph.unicode_at(0) > 32 and not chars.has(glyph):
-			_check(false, "%s lacks bundled glyph %s (U+%04X) in %s" % [location, glyph, glyph.unicode_at(0), value])
+		var codepoint: int = glyph.unicode_at(0)
+		if reject_cjk and _is_cjk(codepoint):
+			_check(false, "%s displays CJK: %s (U+%04X) in %s" % [location, glyph, codepoint, value])
+			reject_cjk = false
+		if codepoint > 32 and not chars.has(glyph):
+			_check(false, "%s lacks bundled glyph %s (U+%04X) in %s" % [location, glyph, codepoint, value])
 			chars[glyph] = true # Report a missing glyph once for this face.
+
+
+func _is_cjk(codepoint: int) -> bool:
+	# CJK letters, punctuation and width forms. Shared marks such as U+00B7
+	# and the dialogue log's ideographic space can also be used in English.
+	return codepoint != 0x3000 and (
+		(codepoint >= 0x2E80 and codepoint <= 0x9FFF)
+		or (codepoint >= 0x1100 and codepoint <= 0x11FF)
+		or (codepoint >= 0xA960 and codepoint <= 0xA97F)
+		or (codepoint >= 0xAC00 and codepoint <= 0xD7FF)
+		or (codepoint >= 0xF900 and codepoint <= 0xFAFF)
+		or (codepoint >= 0xFF00 and codepoint <= 0xFFEF)
+		or (codepoint >= 0x1B000 and codepoint <= 0x1B16F)
+		or (codepoint >= 0x20000 and codepoint <= 0x323AF)
+	)
 
 
 func _bundled_chars(font: Font) -> Dictionary:
