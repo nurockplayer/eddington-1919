@@ -5949,10 +5949,16 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "별 열일곱 개가 겹쳤다"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "별 맞추기 · 이동: 끌기, 방향키/WASD, 왼쪽 스틱/십자키 · 미세 조정: Shift/LB/RB · 회전: 휠, Q/E, LT/RT\n뒤집기: F/Y · 확대경: L/X, 방향키/오른쪽 스틱 · 초기화: R/Back"
+msgstr "별 맞추기 · 이동: 끌기 또는 방향키 · 미세 조정: Shift · 회전: 휠 또는 Q/E\n뒤집기: F · 확대경: L+방향키 · 초기화: R"
+
+msgid "v2.cambridge.lightbox.pad_align_prompt"
+msgstr "별 맞추기 · 이동: 왼쪽 스틱 또는 십자키 · 미세 조정: LB/RB · 회전: LT/RT\n뒤집기: Y · 확대경: X+오른쪽 스틱 · 초기화: Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "뒤집음 · 이동: 끌기, 방향키/WASD, 왼쪽 스틱/십자키 · 미세 조정: Shift/LB/RB · 회전: 휠, Q/E, LT/RT\n뒤집기: F/Y · 확대경: L/X, 방향키/오른쪽 스틱 · 초기화: R/Back"
+msgstr "뒤집음 · 이동: 끌기 또는 방향키 · 미세 조정: Shift · 회전: 휠 또는 Q/E\n뒤집기: F · 확대경: L+방향키 · 초기화: R"
+
+msgid "v2.cambridge.lightbox.pad_flipped_prompt"
+msgstr "뒤집음 · 이동: 왼쪽 스틱 또는 십자키 · 미세 조정: LB/RB · 회전: LT/RT\n뒤집기: Y · 확대경: X+오른쪽 스틱 · 초기화: Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "모서리의 ‘14’가 좌우로 뒤집혀 있다. 유리 뒤쪽에서 본 대로 베낀 것이다."
@@ -6301,13 +6307,13 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "길게 늘어진 별"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "건판 번갈아 보기 (B)"
+msgstr "건판 번갈아 보기"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "옥스퍼드 기준 건판 (B)"
+msgstr "옥스퍼드 기준 건판"
 
 msgid "v2.darkroom.viewer.zoom"
-msgstr "확대경 ×2 (Z)"
+msgstr "확대경 ×2"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "측미 나사  %+.2f″"
@@ -6742,3 +6748,30 @@ msgstr "대화 기록"
 
 msgid "v2.dialogue.log_close"
 msgstr "닫기 [Tab]"
+
+msgid "v2.station.drive.pad"
+msgstr "속도: 왼쪽 스틱 · 미세 조정: LB/RB"
+
+msgid "v2.station.look.keys"
+msgstr "하늘 보기: L 또는 오른쪽 클릭 길게"
+
+msgid "v2.station.look.pad"
+msgstr "하늘 보기: Y 길게"
+
+msgid "v2.station.warmup.ready_pad"
+msgstr "◆ 곧 개기일식 — 준비 완료 [A]"
+
+msgid "v2.station.plates.exchange_pad"
+msgstr "건판 교체 [X]"
+
+msgid "v2.darkroom.develop.keys"
+msgstr "현상 접시 흔들기: G 길게"
+
+msgid "v2.darkroom.develop.pad"
+msgstr "현상 접시 흔들기: X 길게"
+
+msgid "v2.darkroom.measure.keys"
+msgstr "눈금: ←/→ · 건판 전환: B · 확대경: Z"
+
+msgid "v2.darkroom.measure.pad"
+msgstr "눈금: 십자키 · 건판 전환: X · 확대경: Y"

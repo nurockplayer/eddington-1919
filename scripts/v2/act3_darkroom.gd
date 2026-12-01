@@ -5,6 +5,7 @@ signal notes_requested
 signal title_requested
 signal epilogue_reached
 
+const Actions := preload("res://scripts/v2/input_actions.gd")
 const Engraving := preload("res://scripts/v2/darkroom_engraving.gd")
 const P := preload("res://scripts/v2/theme_palette.gd")
 const StageView := preload("res://scripts/v2/stage_view.gd")
@@ -43,6 +44,9 @@ var _bet: int
 var _kit_page: int
 var _backdrop: V2StageView
 var _page: Control
+var _phase_focus: Control
+var _prompt: Label
+var _prompt_gamepad := false
 var _stage := Stage.DEVELOP
 var _locked := true
 var _prints: Dictionary = {}
@@ -122,6 +126,8 @@ func _open_page(stage: Stage) -> void:
 		remove_child(_page)
 		_page.queue_free()
 	_stage = stage
+	_phase_focus = null
+	_prompt = null
 	if stage == Stage.DEVELOP:
 		_backdrop.set_stage_texture(TRAY_ART, TRAY_CLOSEUP)
 	elif stage == Stage.MEASURE or stage == Stage.TELEGRAPH:
@@ -133,7 +139,19 @@ func _open_page(stage: Stage) -> void:
 
 func _set_locked(locked: bool) -> void:
 	_locked = locked
+	var focused := get_viewport().gui_get_focus_owner()
+	if locked and focused != null and _page.is_ancestor_of(focused):
+		_phase_focus = focused
+		focused.release_focus()
 	_page.process_mode = Node.PROCESS_MODE_DISABLED if locked else Node.PROCESS_MODE_INHERIT
+	if not locked and _phase_focus != null:
+		_phase_focus.grab_focus()
+
+
+func _focus_phase(control: Control) -> void:
+	_phase_focus = control
+	if not _locked:
+		control.grab_focus()
 
 
 func _narrate(lines: Array, next: Callable = Callable()) -> void:
@@ -207,6 +225,10 @@ func _show_develop() -> void:
 	controls.add_child(P.make_label("v2.darkroom.develop.title", 24, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
 	_develop_label = P.make_label("", 16, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
 	controls.add_child(_develop_label)
+	_prompt = P.make_label("", 15, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
+	P.bind_caption(_prompt, P.sans_font, func(): return L.t(
+		"v2.darkroom.develop.pad" if Actions.gamepad else "v2.darkroom.develop.keys"))
+	controls.add_child(_prompt)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 8)
@@ -222,6 +244,7 @@ func _show_develop() -> void:
 	P.bind_caption(_next_plate, P.serif_font, func():
 		return L.t("v2.darkroom.develop.next" if _develop_index + 1 < _sim.plates.size() else "v2.darkroom.develop.finish"))
 	_load_tray()
+	_focus_phase(_agitate)
 
 
 func _position_tray() -> void:
@@ -247,9 +270,13 @@ func _load_tray() -> void:
 
 
 func _process(delta: float) -> void:
+	if _prompt_gamepad != Actions.gamepad:
+		_prompt_gamepad = Actions.gamepad
+		if _prompt != null:
+			P.refresh_caption(_prompt)
 	if _stage != Stage.DEVELOP or _locked:
 		return
-	var moving := _agitate_held or _motion_time > 0.0 or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_D)
+	var moving := _agitate_held or _motion_time > 0.0 or Input.is_action_pressed(Actions.DR_AGITATE)
 	_motion_time = maxf(0.0, _motion_time - delta)
 	moving = moving and _progress < 1.0
 	_energy = move_toward(_energy, 1.0 if moving else 0.0, delta * 4.0)
@@ -263,11 +290,11 @@ func _process(delta: float) -> void:
 		if _progress >= 1.0:
 			_audio.play_sfx("settle")
 			_describe_tray_plate()
-			_agitate.disabled = true
 			_next_plate.disabled = false
+			if _agitate.has_focus() or (_develop_index + 1 == _sim.plates.size() and _shortcut.has_focus()):
+				_next_plate.grab_focus()
+			_agitate.disabled = true
 			if _develop_index + 1 == _sim.plates.size():
-				if _shortcut.has_focus():
-					_next_plate.grab_focus()
 				_shortcut.hide()
 	_update_developer()
 
@@ -284,6 +311,7 @@ func _advance_plate() -> void:
 	else:
 		_develop_index += 1
 		_load_tray()
+		_focus_phase(_agitate)
 
 
 func _skip_develop() -> void:
@@ -330,6 +358,10 @@ func _show_measure() -> void:
 	desk.draw.connect(Engraving.bench.bind(desk))
 	var title := P.make_label("v2.darkroom.measure.title", 27, P.PAPER)
 	desk.add_child(title)
+	_prompt = P.make_label("", 15, P.PAPER, false)
+	P.bind_caption(_prompt, P.sans_font, func(): return L.t(
+		"v2.darkroom.measure.pad" if Actions.gamepad else "v2.darkroom.measure.keys"))
+	desk.add_child(_prompt)
 	desk.add_child(P.make_divider(Engraving.METAL_LIGHT))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 16)
@@ -340,6 +372,7 @@ func _show_measure() -> void:
 	_build_viewer(columns)
 	_build_chart(columns)
 	_select_plate(_selected)
+	_focus_phase(_dial)
 
 
 func _build_plate_list(columns: HBoxContainer) -> void:
@@ -444,6 +477,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	_dial_label.custom_minimum_size.x = 132
 	dial_row.add_child(_dial_label)
 	_dial = HSlider.new()
+	_dial.focus_mode = FOCUS_ALL
 	_dial.min_value = -0.5
 	_dial.max_value = 3.0
 	_dial.step = 0.02
@@ -507,6 +541,7 @@ func _include_plate(included: bool, index: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	Actions.track_family(event)
 	if _locked:
 		return
 	if _stage == Stage.DEVELOP and event is InputEventMouseMotion:
@@ -514,21 +549,14 @@ func _input(event: InputEvent) -> void:
 		var point := motion.position / _page.size * TRAY_LAYOUT
 		if absf(event.relative.x) >= 1.0 and Geometry2D.is_point_in_polygon(point, PackedVector2Array(TRAY_BASIN)):
 			_motion_time = 0.18
-	if _stage != Stage.MEASURE or not event is InputEventKey or not event.pressed:
+	if _stage != Stage.MEASURE:
 		return
-	match event.keycode:
-		KEY_B:
-			if not event.echo:
-				_blink.button_pressed = not _blink.button_pressed
-		KEY_Z:
-			if not event.echo:
-				_zoom.button_pressed = not _zoom.button_pressed
-		KEY_LEFT:
-			_dial.value -= _dial.step
-		KEY_RIGHT:
-			_dial.value += _dial.step
-		_:
-			return
+	if event.is_action_pressed(Actions.DR_BLINK):
+		_blink.button_pressed = not _blink.button_pressed
+	elif event.is_action_pressed(Actions.DR_ZOOM):
+		_zoom.button_pressed = not _zoom.button_pressed
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 
@@ -728,6 +756,8 @@ func _show_telegraph() -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.toggle_mode = true
 		card.button_group = wires
+		if i == 0:
+			_focus_phase(card)
 	var reason_heading := P.make_label("v2.telegram.form.reason", 20, Engraving.OXIDE)
 	Engraving.rule(reason_heading, Engraving.OXIDE)
 	form.add_child(reason_heading)
@@ -842,7 +872,7 @@ func _show_epilogue() -> void:
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 8)
 	_page.add_child(bar)
-	_button(bar, "v2.london.notes", notes_requested.emit, "brass")
+	_focus_phase(_button(bar, "v2.london.notes", notes_requested.emit, "brass"))
 	_button(bar, "v2.london.replay_same", func(): replay_requested.emit(true))
 	_button(bar, "v2.london.replay_new", func(): replay_requested.emit(false))
 	_button(bar, "v2.menu.return_to_title", title_requested.emit)

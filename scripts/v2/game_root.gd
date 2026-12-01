@@ -262,6 +262,7 @@ func _quit_game() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	Actions.track_family(event)
 	if _transitioning:
 		get_viewport().set_input_as_handled()
 		return

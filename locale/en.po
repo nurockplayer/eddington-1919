@@ -5957,10 +5957,16 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "All 17 stars aligned"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "Align the stars · Move: drag, arrows/WASD, left stick/D-pad · Fine: Shift/LB/RB · Turn: wheel, Q/E, LT/RT\nFlip: F/Y · Loupe: L/X, arrows/right stick · Reset: R/Back"
+msgstr "Align stars · Move: drag or arrows · Fine: Shift · Turn: wheel or Q/E\nFlip: F · Loupe: L + arrows · Reset: R"
+
+msgid "v2.cambridge.lightbox.pad_align_prompt"
+msgstr "Align stars · Move: stick or D-pad · Fine: LB/RB · Turn: LT/RT\nFlip: Y · Loupe: X + right stick · Reset: Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "Flipped · Move: drag, arrows/WASD, left stick/D-pad · Fine: Shift/LB/RB · Turn: wheel, Q/E, LT/RT\nFlip: F/Y · Loupe: L/X, arrows/right stick · Reset: R/Back"
+msgstr "Flipped · Move: drag or arrows · Fine: Shift · Turn: wheel or Q/E\nFlip: F · Loupe: L + arrows · Reset: R"
+
+msgid "v2.cambridge.lightbox.pad_flipped_prompt"
+msgstr "Flipped · Move: stick or D-pad · Fine: LB/RB · Turn: LT/RT\nFlip: Y · Loupe: X + right stick · Reset: Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "The \"14\" in the corner is mirrored. The tracing was made through the back of the glass."
@@ -6309,13 +6315,13 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "Streaked stars"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "Blink plates (B)"
+msgstr "Blink plates"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "Oxford reference (B)"
+msgstr "Oxford reference"
 
 msgid "v2.darkroom.viewer.zoom"
-msgstr "Loupe ×2 (Z)"
+msgstr "Loupe ×2"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "Micrometer  %+.2f″"
@@ -6748,3 +6754,30 @@ msgstr "Dialogue Log"
 
 msgid "v2.dialogue.log_close"
 msgstr "Close [Tab]"
+
+msgid "v2.station.drive.pad"
+msgstr "Trim: stick or D-pad · Fine: LB/RB"
+
+msgid "v2.station.look.keys"
+msgstr "Look up: hold L or RMB"
+
+msgid "v2.station.look.pad"
+msgstr "Look up: hold Y"
+
+msgid "v2.station.warmup.ready_pad"
+msgstr "◆ Totality near — Ready [A]"
+
+msgid "v2.station.plates.exchange_pad"
+msgstr "Change plate [X]"
+
+msgid "v2.darkroom.develop.keys"
+msgstr "Rock tray: hold G"
+
+msgid "v2.darkroom.develop.pad"
+msgstr "Rock tray: hold X"
+
+msgid "v2.darkroom.measure.keys"
+msgstr "Dial: ←/→ · Blink: B · Loupe: Z"
+
+msgid "v2.darkroom.measure.pad"
+msgstr "Dial: D-pad · Blink: X · Loupe: Y"

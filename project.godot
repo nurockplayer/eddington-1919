@@ -224,6 +224,7 @@ Object(InputEventJoypadButton,"device":-1,"button_index":10)]
 st_begin={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"keycode":4194309),
+Object(InputEventKey,"keycode":4194310),
 Object(InputEventJoypadButton,"device":-1,"button_index":0)]
 }
 st_shutter={
@@ -236,10 +237,17 @@ st_holder={
 "events": [Object(InputEventKey,"keycode":82),
 Object(InputEventJoypadButton,"device":-1,"button_index":2)]
 }
+st_look_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":76),
+Object(InputEventMouseButton,"button_index":2),
+Object(InputEventJoypadButton,"device":-1,"button_index":3)]
+}
 dr_agitate={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":65),
-Object(InputEventKey,"keycode":68),
+"events": [Object(InputEventKey,"physical_keycode":65),
+Object(InputEventKey,"physical_keycode":68),
+Object(InputEventKey,"keycode":71),
 Object(InputEventJoypadButton,"device":-1,"button_index":2)]
 }
 dr_dial_left={

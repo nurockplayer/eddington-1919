@@ -5949,10 +5949,16 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "星が17個重なった"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "星を重ねる · 移動：ドラッグ、矢印／WASD、左スティック／方向パッド · 微調整：Shift／LB／RB · 回転：ホイール、Q／E、LT／RT\n裏返す：F／Y · ルーペ：L／X、矢印／右スティック · 戻す：R／Back"
+msgstr "星を重ねる · 移動：ドラッグか矢印 · 微調整：Shift · 回転：ホイールか Q/E\n裏返す：F · ルーペ：L＋矢印 · 戻す：R"
+
+msgid "v2.cambridge.lightbox.pad_align_prompt"
+msgstr "星を重ねる · 移動：左スティックか方向パッド · 微調整：LB/RB · 回転：LT/RT\n裏返す：Y · ルーペ：X＋右スティック · 戻す：Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "裏返した · 移動：ドラッグ、矢印／WASD、左スティック／方向パッド · 微調整：Shift／LB／RB · 回転：ホイール、Q／E、LT／RT\n裏返す：F／Y · ルーペ：L／X、矢印／右スティック · 戻す：R／Back"
+msgstr "裏返した · 移動：ドラッグか矢印 · 微調整：Shift · 回転：ホイールか Q/E\n裏返す：F · ルーペ：L＋矢印 · 戻す：R"
+
+msgid "v2.cambridge.lightbox.pad_flipped_prompt"
+msgstr "裏返した · 移動：左スティックか方向パッド · 微調整：LB/RB · 回転：LT/RT\n裏返す：Y · ルーペ：X＋右スティック · 戻す：Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "隅の「14」は左右が逆だ。ガラスの裏側から写したのだ。"
@@ -6301,13 +6307,13 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "星に筋あり"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "乾板を切り替え（B）"
+msgstr "乾板を切り替え"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "オックスフォード参照乾板（B）"
+msgstr "オックスフォード参照乾板"
 
 msgid "v2.darkroom.viewer.zoom"
-msgstr "拡大鏡 ×2（Z）"
+msgstr "拡大鏡 ×2"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "測微ねじ  %+.2f″"
@@ -6739,3 +6745,30 @@ msgstr "会話記録"
 
 msgid "v2.dialogue.log_close"
 msgstr "閉じる [Tab]"
+
+msgid "v2.station.drive.pad"
+msgstr "調速：左スティック · 微調整：LB/RB"
+
+msgid "v2.station.look.keys"
+msgstr "空を見上げる：L か右クリック長押し"
+
+msgid "v2.station.look.pad"
+msgstr "空を見上げる：Y 長押し"
+
+msgid "v2.station.warmup.ready_pad"
+msgstr "◆ まもなく皆既 — 準備完了 [A]"
+
+msgid "v2.station.plates.exchange_pad"
+msgstr "乾板を替える [X]"
+
+msgid "v2.darkroom.develop.keys"
+msgstr "現像皿を揺らす：G 長押し"
+
+msgid "v2.darkroom.develop.pad"
+msgstr "現像皿を揺らす：X 長押し"
+
+msgid "v2.darkroom.measure.keys"
+msgstr "目盛り：←/→ · 乾板切替：B · ルーペ：Z"
+
+msgid "v2.darkroom.measure.pad"
+msgstr "目盛り：方向パッド · 乾板切替：X · ルーペ：Y"

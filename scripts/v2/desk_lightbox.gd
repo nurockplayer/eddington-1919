@@ -37,8 +37,11 @@ var _clues: Array[String] = []
 var _stars := OverlayMath.star_points()
 var _font := P.serif_font()
 var _status: Label
+var _prompt_gamepad := false
 var _log: Label
 var _loupe_button: Button
+var _rotate_left: Button
+var _rotate_right: Button
 var _report_button: Button
 var _leave_button: Button
 
@@ -86,8 +89,10 @@ func _ready() -> void:
 	actions.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(actions)
 	_add_action(actions, "v2.cambridge.lightbox.flip", _flip)
-	_add_action(actions, "Q −0.5°", _rotate.bind(-0.5))
-	_add_action(actions, "+0.5° E", _rotate.bind(0.5))
+	_rotate_left = _add_action(actions, "", _rotate.bind(-0.5))
+	P.bind_caption(_rotate_left, P.serif_font, func(): return "LT −0.5°" if Actions.gamepad else "Q −0.5°")
+	_rotate_right = _add_action(actions, "", _rotate.bind(0.5))
+	P.bind_caption(_rotate_right, P.serif_font, func(): return "+0.5° RT" if Actions.gamepad else "+0.5° E")
 	_loupe_button = _add_action(actions, "v2.cambridge.lightbox.loupe", _toggle_loupe)
 	_loupe_button.toggle_mode = true
 	_add_action(actions, "v2.menu.reset", _reset)
@@ -104,6 +109,7 @@ func open_desk(p_audio: Node) -> void:
 	_loupe_by_mouse = true
 	_rotation_direction = 0.0
 	show()
+	P.refresh_caption(_status)
 
 
 func _add_action(row: HBoxContainer, title: String, action: Callable, variant := "paper") -> Button:
@@ -243,6 +249,7 @@ func _gui_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	Actions.track_family(event)
 	if event is InputEventMouseMotion:
 		_loupe_by_mouse = true
 		return
@@ -282,6 +289,11 @@ func _direction_event(event: InputEvent, actions: Array) -> bool:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if _prompt_gamepad != Actions.gamepad:
+		_prompt_gamepad = Actions.gamepad
+		P.refresh_caption(_status)
+		P.refresh_caption(_rotate_left)
+		P.refresh_caption(_rotate_right)
 	var arrows := Input.get_vector.callv(Actions.LB_ARROWS) as Vector2
 	var pan := Input.get_vector.callv(Actions.LB_PAN) as Vector2
 	if not _loupe.visible:
@@ -378,8 +390,8 @@ func _alignment_caption() -> String:
 	if aligned:
 		return L.t("v2.cambridge.lightbox.aligned")
 	if flipped:
-		return L.t("v2.cambridge.lightbox.flipped_prompt")
-	return L.t("v2.cambridge.lightbox.align_prompt")
+		return L.t("v2.cambridge.lightbox.pad_flipped_prompt" if Actions.gamepad else "v2.cambridge.lightbox.flipped_prompt")
+	return L.t("v2.cambridge.lightbox.pad_align_prompt" if Actions.gamepad else "v2.cambridge.lightbox.align_prompt")
 
 
 func _set_align_progress(progress: float) -> void:
