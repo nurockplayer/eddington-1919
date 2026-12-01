@@ -1469,7 +1469,7 @@ msgid "v2.story.telegram.readers.standalone"
 msgstr "這封電報先到倫敦，戴森桌上。他會把它印出來，劍橋天文台的人都會讀到。每一個字都得是我們站得住的。"
 
 msgid "v2.story.telegram.readers.cambridge"
-msgstr "這封電報先到戴森桌上，他會把它印出來。Kit 會在劍橋讀到，Ashby 先生也會。每一個字都得是我們站得住的。"
+msgstr "這封電報先到戴森桌上，他會把它印出來。Kit 會在劍橋讀到，在你那一行旁簽了名的 Ashby 先生也會。他們等著我們帶個答案回去。多寫一兩個字，就能讓人以為已有定論。每一個字都得是我們站得住的。"
 
 msgid "v2.story.telegram.confirmed.fit"
 msgstr "發出去了。戴森會照這一句印。等巴西索布拉爾的數字到了，兩邊的照片要擺在同一張桌上。"

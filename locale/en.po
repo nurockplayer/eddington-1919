@@ -6633,7 +6633,7 @@ msgid "v2.story.telegram.readers.standalone"
 msgstr "This goes to London first, to Dyson's desk. He'll put it in print, and everyone at the Cambridge Observatory will read it. Every word has to be one we can stand behind."
 
 msgid "v2.story.telegram.readers.cambridge"
-msgstr "This goes to Dyson's desk first, and he'll put it in print. Kit will read it in Cambridge. So will Ashby. Every word has to be one we can stand behind."
+msgstr "This goes to Dyson's desk first, and he'll put it in print. Kit will read it in Cambridge. So will Mr Ashby, who signed beside your entry. They're waiting for us to bring back an answer. A word or two could make it sound settled. Every word has to be one we can stand behind."
 
 msgid "v2.story.telegram.confirmed.fit"
 msgstr "It's sent. Dyson will print it as it stands. When the figures come from Sobral in Brazil, both sets of plates go on the same table."
