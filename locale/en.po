@@ -6475,7 +6475,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "A note Kit left on your desk"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "Director Eddington was excused from military service today for one year, so long as he keeps to his astronomy. His faith won't let him carry a rifle. Dyson, the Astronomer Royal, wrote on his behalf. He said next year's eclipse needs him.\nThe paper grants just one year."
+msgstr "The tribunal let the Director stay. His first exemption was withdrawn. Then Dyson wrote that the eclipse needs him. A year’s exemption from service, if he keeps to his astronomy. You know he won't carry a rifle. He's a Quaker.\nThe paper grants just one year."
 
 msgid "v2.voyage.workbook.date"
 msgstr "8 March 1919, Liverpool"
@@ -6484,7 +6484,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "Your workbook"
 
 msgid "v2.voyage.workbook.body"
-msgstr "Four months since the Armistice. Sugar is still rationed. Two teams board one ship and part at Madeira. We go to Príncipe, the other team to Brazil. We'll each photograph the same eclipse. If our sky is all cloud, they may still get a photograph.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
+msgstr "Four months after the Armistice, Eddington steps aboard. I think of Kit's note: “Just one year.” At Madeira we part for Príncipe and Brazil. If we see only cloud, the other team in Brazil may still photograph the eclipse.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
 
 msgid "v2.voyage.blank_page.date"
 msgstr "Early morning, 29 May 1919, Roça Sundy"

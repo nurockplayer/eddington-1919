@@ -1312,7 +1312,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "Kit 留在你桌上的字條"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "愛丁頓台長今天獲准免服一年兵役，條件是繼續做天文工作。他因為信仰不肯拿槍。皇家天文學家戴森替他寫了信，說明年的日食需要他。\n紙上只准了一年。"
+msgstr "台長能留下來了。先前的免役被撤了，戴森寫了信，說日食需要他。台長獲准免服一年兵役，條件是繼續做天文工作。你也知道，他是貴格會信徒，因信仰不肯拿槍。\n紙上只准了一年。"
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919 年 3 月 8 日・利物浦"
@@ -1321,7 +1321,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "你的工作簿"
 
 msgid "v2.voyage.workbook.body"
-msgstr "停戰四個月。糖還是配給。兩隊人上同一條船，到馬德拉再分開。我們去普林西比，另一隊去巴西，各自拍同一場日食。要是我們這裡只有雲，巴西那隊或許還能拍到。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+msgstr "停戰四個月了。看台長上船，我想起 Kit 字條的最後一句：「紙上只准了一年。」到馬德拉再分開，我們去普林西比，另一隊去巴西，各自拍同一場日食。要是我們這裡只有雲，巴西那隊或許還能拍到。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
 
 msgid "v2.voyage.blank_page.date"
 msgstr "1919 年 5 月 29 日清晨・Roça Sundy"
