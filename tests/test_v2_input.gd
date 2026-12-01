@@ -103,14 +103,20 @@ func _dialogue_and_pause() -> bool:
 	_check(_dialogue.is_log_open() and not paused, "Start leaves the log open")
 	await _pad(JOY_BUTTON_A)
 	_check(not _dialogue.is_log_open() and _dialogue._answers.is_empty(), "A activates the focused log Close")
+	if _dialogue.is_log_open():
+		await _pad(JOY_BUTTON_B)
 	await _key(KEY_TAB)
 	close.grab_focus()
 	await _key(KEY_ENTER)
 	_check(not _dialogue.is_log_open() and _dialogue._answers.is_empty(), "Enter activates the focused log Close")
+	if _dialogue.is_log_open():
+		await _pad(JOY_BUTTON_B)
 	await _key(KEY_TAB)
 	close.grab_focus()
 	await _key(KEY_SPACE)
 	_check(not _dialogue.is_log_open() and _dialogue._answers.is_empty(), "Space activates the focused log Close")
+	if _dialogue.is_log_open():
+		await _pad(JOY_BUTTON_B)
 	await _pad(JOY_BUTTON_BACK)
 	await _pad(JOY_BUTTON_B)
 	_check(not _dialogue.is_log_open() and not _game._paused, "B closes only the log")
@@ -169,19 +175,22 @@ func _lightbox() -> bool:
 	if not _check(desk.visible, "Enter opens the lightbox from the study"):
 		return false
 	Engine.time_scale = 1.0
-	await _hold_key(KEY_D)
-	var normal: float = desk.offset.x
-	_check(normal > 0.04, "WASD pans the tracing")
+	var nudge := InputEventKey.new()
+	nudge.keycode = KEY_D
+	var normal := await _nudge_speed(desk, nudge)
+	_check(normal > 0.3, "WASD pans the tracing")
 	await _key(KEY_R)
 	_check(desk.offset == Vector2.ZERO, "R resets the tracing")
 	var shift := InputEventKey.new()
 	shift.keycode = KEY_SHIFT
 	shift.pressed = true
 	await _input_event(shift)
-	await _hold_key(KEY_RIGHT, true)
+	nudge.keycode = KEY_RIGHT
+	nudge.shift_pressed = true
+	var fine := await _nudge_speed(desk, nudge)
 	shift.pressed = false
 	await _input_event(shift)
-	_check(desk.offset.x > normal * 0.12 and desk.offset.x < normal * 0.42, "Shift and an arrow pan at about quarter speed")
+	_check(fine > normal * 0.20 and fine < normal * 0.30, "Shift and an arrow pan at about quarter speed")
 	await _key(KEY_Q)
 	_check(is_equal_approx(desk.angle_deg, -0.5), "Q rotates the tracing left")
 	await _key(KEY_E)
@@ -192,26 +201,27 @@ func _lightbox() -> bool:
 	_check(not desk.flipped and desk.offset == Vector2.ZERO, "R resets flip and pan")
 	await _key(KEY_L)
 	var loupe_start: Vector2 = desk._loupe_point
-	await _hold_key(KEY_UP)
+	var up := InputEventKey.new()
+	up.keycode = KEY_UP
+	await _press(up, 0.18)
 	_check(desk._loupe.visible and desk._loupe_point.y < loupe_start.y - 20.0
 		and desk.offset == Vector2.ZERO, "L enables the loupe and arrows move it without moving the paper")
 	await _pad(JOY_BUTTON_X)
 	_check(not desk._loupe.visible, "X toggles the loupe off")
 
 	await _stick(JOY_AXIS_LEFT_X, 1.0, 0.18)
-	normal = desk.offset.x
-	_check(normal > 0.04, "Left stick pans the tracing")
+	_check(desk.offset.x > 0.04, "Left stick pans the tracing")
+	var dpad := InputEventJoypadButton.new()
+	dpad.button_index = JOY_BUTTON_DPAD_LEFT
+	normal = absf(await _nudge_speed(desk, dpad))
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_LEFT_SHOULDER
 	shoulder.pressed = true
 	await _input_event(shoulder)
-	var dpad := InputEventJoypadButton.new()
-	dpad.button_index = JOY_BUTTON_DPAD_LEFT
-	await _press(dpad, 0.18)
+	fine = absf(await _nudge_speed(desk, dpad))
 	shoulder.pressed = false
 	await _input_event(shoulder)
-	var fine: float = normal - desk.offset.x
-	_check(fine > normal * 0.12 and fine < normal * 0.42, "LB and the D-pad pan at about quarter speed")
+	_check(normal > 0.3 and fine > normal * 0.20 and fine < normal * 0.30, "LB and the D-pad pan at about quarter speed")
 	await _pad(JOY_BUTTON_BACK)
 	_check(desk.offset == Vector2.ZERO and desk.visible, "Back resets the tracing without opening the log")
 	await _pad(JOY_BUTTON_X)
@@ -254,28 +264,38 @@ func _lightbox() -> bool:
 	return _check(not desk.visible and _dialogue.active, "A submits Report without any mouse input")
 
 
-func _hold_key(code: Key, shift := false) -> void:
-	var event := InputEventKey.new()
-	event.keycode = code
-	event.shift_pressed = shift
-	await _press(event, 0.18)
+func _nudge_speed(desk: Control, event: InputEvent) -> float:
+	await process_frame
+	var start: float = desk.offset.x
+	event.pressed = true
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	var held := 0.0
+	while held < 0.18:
+		held += desk.get_process_delta_time()
+		await process_frame
+	event = event.duplicate()
+	event.pressed = false
+	await _input_event(event)
+	return (desk.offset.x - start) / held
 
 
 func _aim_loupe(desk: Control, target: Vector2) -> void:
 	for component in 2:
-		var direction := signf(target[component] - desk._loupe_point[component])
-		if direction == 0.0:
-			continue
-		var event := InputEventJoypadMotion.new()
-		event.axis = JOY_AXIS_RIGHT_X if component == 0 else JOY_AXIS_RIGHT_Y
-		event.axis_value = direction
-		await _input_event(event)
-		var deadline := Time.get_ticks_msec() + 3000
-		while (target[component] - desk._loupe_point[component]) * direction > 0.0 and Time.get_ticks_msec() < deadline:
+		var axis := JOY_AXIS_RIGHT_X if component == 0 else JOY_AXIS_RIGHT_Y
+		var remaining: float = target[component] - desk._loupe_point[component]
+		var deadline := Time.get_ticks_msec() + 6500
+		while absf(remaining) > 3.0 and Time.get_ticks_msec() < deadline:
+			var event := InputEventJoypadMotion.new()
+			event.axis = axis
+			event.axis_value = signf(remaining) * lerpf(0.5, 1.0, minf(absf(remaining) / 80.0, 1.0))
+			Input.parse_input_event(event)
+			Input.flush_buffered_events()
 			await process_frame
-		event = event.duplicate()
-		event.axis_value = 0.0
-		await _input_event(event)
+			remaining = target[component] - desk._loupe_point[component]
+		var release := InputEventJoypadMotion.new()
+		release.axis = axis
+		await _input_event(release)
 
 
 func _lightbox_hints() -> void:
