@@ -5,6 +5,9 @@ signal act_finished(sim, kit_page: int)
 const EclipseStation := preload("res://scenes/v2/desk_eclipse_station.tscn")
 const ScriptZH := preload("res://scripts/v2/story_script_zh.gd")
 const Settings := preload("res://scripts/settings.gd")
+const STAGES := "res://assets/art/stages/"
+const ARRIVAL := "principe_camp_arrival.jpg"
+const DEBRIEF := "principe_camp_debrief.jpg"
 
 @onready var _camp: V2StageView = $Camp
 var _sim
@@ -15,12 +18,17 @@ var _from_cambridge := false
 
 
 func _ready() -> void:
-	_camp.set_stage_texture("res://assets/art/stages/principe_camp.jpg")
-	_camp.set_atmosphere(0.32, Color(0.18, 0.20, 0.22, 0.14))
-	_camp.add_hotspot("coelostat", Vector2(0.45, 0.56), L.t("v2.principe.hotspot.coelostat"), "", true)
-	_camp.add_hotspot("eddington", Vector2(0.72, 0.52), L.t("v2.principe.hotspot.eddington"))
+	_camp.set_stage_texture(STAGES + ARRIVAL)
+	_camp.set_atmosphere(0.32, Color(0.18, 0.20, 0.22, 0.0))
+	var marks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STAGES + "principe_camp_marks.json"))[ARRIVAL]
+	_camp.add_hotspot("coelostat", _mark_center(marks.coelostat), "v2.principe.hotspot.coelostat", "", true, 0.0, true)
+	_camp.add_hotspot("eddington", _mark_center(marks.eddington_torso), "v2.principe.hotspot.eddington", "", false, 0.0, true)
 	_camp.set_hotspots_interactive(false)
 	_camp.hotspot_clicked.connect(_on_hotspot)
+
+
+func _mark_center(rect: Array) -> Vector2:
+	return Vector2(rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5)
 
 
 func start_act(p_sim, p_dialogue: Node, p_audio: Node, from_cambridge: bool) -> void:
@@ -54,6 +62,7 @@ func _on_hotspot(id: String) -> void:
 
 func _on_totality_finished(sim) -> void:
 	var holder_changed: bool = _station.has_changed_holder()
+	_camp.set_stage_texture(STAGES + DEBRIEF)
 	_station.hide()
 	_station.queue_free()
 	var good := 0
