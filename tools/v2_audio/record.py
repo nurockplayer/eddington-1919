@@ -19,8 +19,8 @@ CLIPS = Path("/Volumes/KIOXIA/eddington-1919-cache/clips")
 
 def integrated_lufs(clip, start, end):
     result = subprocess.run(
-        ["ffmpeg", "-nostdin", "-hide_banner", "-ss", str(start),
-         "-t", str(end - start), "-i", clip, "-af", "loudnorm=print_format=json",
+        ["ffmpeg", "-nostdin", "-hide_banner", "-ss", f"{start:.6f}",
+         "-t", f"{end - start:.6f}", "-i", clip, "-af", "loudnorm=print_format=json",
          "-f", "null", "-"],
         check=True, capture_output=True, text=True,
     )
