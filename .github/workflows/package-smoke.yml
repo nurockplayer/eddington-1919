@@ -10,6 +10,7 @@ on:
     paths:
       - addons/release_notices/**
       - assets/**
+      - docs/ASSET_RIGHTS_V2.md
       - scenes/v2/**
       - scripts/v2/**
       - scripts/settings.gd
