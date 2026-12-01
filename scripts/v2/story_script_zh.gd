@@ -9,6 +9,8 @@ const A := "v2.speaker.ashby"
 const E := "v2.speaker.eddington"
 const C := "v2.speaker.cottingham"
 const YOU := "v2.speaker.player"
+const DOUBLE_BEND := "牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。"
+const ARCSECOND := "「″」念角秒，是量天上一丁點距離用的。"
 
 
 # ===========================================================================
@@ -165,7 +167,7 @@ static func act2_arrival(from_cambridge: bool) -> Array:
 	var seq: Array = [{"s": E, "t": "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"}]
 	if not from_cambridge:
 		seq.append_array([
-			{"s": E, "t": "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。"},
+			{"s": E, "t": "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。" + DOUBLE_BEND},
 			{"s": E, "t": "皇家天文學家戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"},
 		])
 	seq.append({"s": C, "t": "我修了一輩子的鐘，沒有一座肯為我停。今天這座更不會。來，先讓你的手認得這只發條。"})
@@ -226,9 +228,11 @@ static func act3_darkroom_intro(plate_count: int, bet_1917: int = -1) -> Array:
 			act3_telegram_readers(bet_1917)[0],
 			{"s": E, "t": "去發報桌吧。兩手空空，也得給他們一句實話。"},
 		]
+	var count := "兩年，兩片海。盤裡就這一張玻璃。" if plate_count == 1 else "桌上是 %d 張玻璃。哪張留住了星星，等藥水告訴我們。" % plate_count
 	return [
 		{"s": "", "t": "木板搭的小暗房沒有窗。紅燈底下，盤裡的藥水泛著微光，聞起來有點酸。"},
-		{"s": E, "t": "我們拍了 [b]%d 張[/b]。把玻璃片浸在藥水裡，輕輕晃動盤子，等照片慢慢浮上來。" % plate_count},
+		{"s": "", "t": count},
+		{"s": E, "t": "把玻璃片浸在藥水裡，輕輕晃動盤子，等照片慢慢浮上來。"},
 	]
 
 
@@ -236,33 +240,40 @@ static func act3_darkroom_intro(plate_count: int, bet_1917: int = -1) -> Array:
 ## over each other the way the player turned Ned's tracing in Cambridge.
 static func act3_after_develop(usable_count: int, bet_1917: int = -1) -> Array:
 	if usable_count == 0:
-		return [
+		var lines := [
 			{"s": E, "t": "（望向架上一片灰白的玻璃）每張都找不齊五顆星，量不出站得住的數字。今天的雲太厚了。"},
 			{"s": E, "t": "別硬湊數字。底片說得出口的，我們才寫。"},
 			act3_telegram_readers(bet_1917)[0],
 		]
+		if bet_1917 >= 0:
+			lines.insert(1, {"s": "", "t": "你想起 Ned 那張紙。那晚翻過來，星星就對上了。眼前的玻璃上，連五顆也找不齊。"})
+		return lines
 	var ledger: String
-	var overlay: String
+	var overlay := "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看"
 	if bet_1917 < 0:
 		ledger = "（翻開帳本）Ashby 先生在劍橋寫的是「彎一半」，牛頓的算法。柏林的愛因斯坦說「彎足」，多一倍。兩行都留著。"
-		overlay = "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看。"
+		overlay += "。" + ARCSECOND
 	else:
 		if bet_1917 >= BET_WORDS.size():
 			ledger = "（翻開帳本）Ashby 先生寫的是「彎一半」。你那行還空著，他的簽名在旁邊。兩行都留著。"
 		else:
 			ledger = "（翻開帳本）Ashby 先生寫的是「彎一半」。你寫的是「%s」。兩行都留著。" % BET_WORDS[bet_1917]
-		overlay = "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看，就像你翻 Ned 那張紙。"
+		overlay += "，就像你翻 Ned 那張紙。"
+	var count := "只這一張留住了夠多的星。拿近些，別讓它從手上滑下去。" if usable_count == 1 else "有 %d 張留住了夠多的星。攤開來，我們能拿它們互相對照。" % usable_count
 	return [
-		{"s": E, "t": "有 [b]%d 張[/b]留了夠多的星點。" % usable_count},
+		{"s": E, "t": count},
 		{"s": E, "t": ledger},
 		{"s": E, "t": overlay},
 	]
 
 
 ## Played once, when the player first goes to the Oxford plate and back.
-static func act3_first_blink() -> Array:
+static func act3_first_blink(bet_1917: int = -1) -> Array:
+	var jump := "……它們往外跳了。"
+	if bet_1917 >= 0:
+		jump += "我想起 Ned。要是他也能來回看這兩張就好了。"
 	return [
-		{"s": YOU, "t": "……它們往外跳了。"},
+		{"s": YOU, "t": jump},
 		{"s": E, "t": "跳了。剩下的問題是跳了半格，還是一格。這個我不能替你說。尺在你手上。"},
 		{"s": E, "t": "拉動尺對準星點，記下讀到的數字。尺上的 0.87 是彎一半，1.75 是彎足。圖上的橫線越短，那張照片說得越準；「±」後面的數字也是這個意思。"},
 	]
@@ -283,7 +294,7 @@ static func act3_telegram_readers(bet_1917: int = -1) -> Array:
 
 
 ## Replies say what the cable sets in motion. They never grade the player.
-static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, bet_1917: int) -> Array:
+static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, bet_1917: int, reason_id := "") -> Array:
 	var fit: int = int(grade_res.get("fit", 1))
 	var clean: bool = bool(grade_res.get("clean", true))
 	var seq: Array = []
@@ -316,9 +327,30 @@ static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, b
 			else:
 				seq.append({"s": E, "t": "架上還有星點能量。這封電報說的比照片少。回去以後，這些照片還是得拿出來給大家看。"})
 
+	var basis := ""
+	match reason_id:
+		"measured":
+			if grade_res.reason_ok:
+				basis = "我們量到的範圍容得下「彎足」，容不下「彎一半」。先把這個範圍留在簿上，等兩隊的底片能放在一起再核對。"
+			else:
+				basis = "「容得下彎足，容不下彎一半」這句，手上的讀數還撐不起來。"
+		"uncertain":
+			basis = "我們這一站的紀錄先留著，等巴西的底片到了，再把兩邊的紀錄攤在一起。"
+		"corona":
+			basis = "太陽外頭那圈白光再清楚，也量不出星點挪了多遠。"
+		"nostars":
+			if not grade_res.reason_ok:
+				basis = "架上還有找得齊五顆星的底片，不能說雲把星全遮住了。"
+		"trailed":
+			if grade_res.reason_ok:
+				basis = "星點拖成了短線，讀數可能因此偏小。等我們查過鐘走得快慢，再談這個數字。"
+			else:
+				basis = "眼下還不能把讀數的差異歸到那座鐘上。"
+	if not basis.is_empty():
+		seq.append({"s": E, "t": basis})
 	if bet_1917 >= 0:
 		var line := "那一行空白" if bet_1917 >= BET_WORDS.size() else "「%s」" % BET_WORDS[bet_1917]
-		seq.append({"s": "", "t": "你合上工作簿。1917 年那個雨夜留在帳本上的%s還在，Ashby 先生的簽名也在。旁邊多了普林西比 5 月 29 日的星點與雲。窗外漸漸泛白。" % line})
+		seq.append({"s": "", "t": "你合上工作簿。1917 年那個雨夜留在帳本上的%s還在，Ashby 先生的簽名也在。旁邊多了普林西比 5 月 29 日的觀測紀錄。窗外漸漸泛白。" % line})
 	return seq
 
 
@@ -353,6 +385,34 @@ static func london_page_read(kit_page: int, bet_1917: int) -> Array:
 		return ["劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：「%s」" % page, "「坐下。從雨開始講。」"]
 	return [
 		"Kit 把那一頁念了兩遍：「%s」" % page,
-		"「椅子還在窗邊。坐下，從雨開始講。」",
+		"Kit 把手搭在你的椅背上。「椅子還在窗邊。坐下，從雨開始講。」",
 		"Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。",
+	]
+
+
+static func london_player_annotation(bet: int, evidence: String, verdict: int) -> Array:
+	var entry := "你那行一直留著空白。" if bet == BET_WORDS.size() else "你那行寫的是「%s」。" % BET_WORDS[bet]
+	var report := "遠征隊公布的數字較靠近「彎足」。"
+	if bet == 2:
+		report = "遠征隊公布的數字靠著你押的那一邊。"
+	elif bet < 2:
+		report = "遠征隊公布的數字朝另一邊去了，較靠近「彎足」。"
+	var plate_note: String
+	match evidence:
+		"none":
+			plate_note = "我手上的底片沒有量出結果。"
+		"favors_e":
+			plate_note = "我在普林西比量到的，偏向「彎足」。"
+		"favors_half":
+			plate_note = "我在普林西比量到的，偏向「彎一半」。"
+		"ambiguous":
+			plate_note = "我在普林西比的讀數，還不足以定下彎了多少。"
+	if verdict == 0:
+		plate_note = "我手上的讀數只容得下「不彎」，還得再查。"
+	return [
+		{"s": A, "t": entry + report},
+		{"s": YOU, "t": "我把筆移到原來那行旁邊。", "key": "london_annotation", "choices": [
+			plate_note,
+			"遠征隊公布的結果，較靠近「彎足」。",
+		]},
 	]

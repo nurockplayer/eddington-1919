@@ -514,3 +514,48 @@ English: *Through the cloud I wrote only what I could see. It changed a line wri
 | Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。 | Ned's chart 14 is in its drawer. The question mark is still on the paper. | ネッドの14番の星図は引き出しにしまってある。紙の上の疑問符は、そのままだ。 | 네드의 14번 성도는 서랍에 들어 있다. 종이 위의 물음표는 그대로다. |
 | 劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：「%s」 | At the Cambridge Observatory, someone read that page of your workbook aloud twice: "%s" | ケンブリッジ天文台で、だれかがあなたの作業帳のその頁を二度読み上げた。「%s」 | 케임브리지 천문대에서 누군가 당신 작업 공책의 그 쪽을 두 번 소리 내어 읽었다. "%s" |
 | 「坐下。從雨開始講。」 | "Sit down. Start with the rain." | 「座って。雨のところから話して。」 | "앉아. 비 얘기부터 해 줘." |
+
+### A.14 新手盲讀回修（Story fix 3a）
+
+這裡的譯文沿用前幾節的同一場景。有改動的舊句以這節為準。「為什麼差兩倍」接在劍橋提案或直入路線的抵達台詞後。暗房的牛津參考片沿用 A.5 的同一段介紹，劍橋路線接 Ned 的描圖紙，直入路線接角秒的說明。
+
+| zh-TW（新增或替換） | en | ja | ko |
+|---|---|---|---|
+| 牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。 | Newton's calculation counts the Sun's pull. Einstein also counts how the Sun bends the space around it, which adds just as much again. | ニュートンの計算には太陽の引力が入る。アインシュタインは太陽が周りの空間を曲げる分も数えた。それで同じだけ曲がりが増える。 | 뉴턴의 계산에는 태양의 끌어당기는 힘이 들어가네. 아인슈타인은 태양이 주위 공간을 휘게 하는 몫까지 셌고, 그만큼이 한 번 더해지지. |
+| 「″」念角秒，是量天上一丁點距離用的。 | The ″ mark means arcseconds. We use them to measure tiny distances across the sky. | 「″」は角秒と読む。空の上のごくわずかな間隔を測る単位だ。 | ‘″’은 각초라고 읽네. 하늘에서 아주 작은 간격을 잴 때 쓰는 단위야. |
+| 兩年，兩片海。盤裡就這一張玻璃。 | Two years, two seas. All that's in the tray is this one piece of glass. | 二年、ふたつの海。皿にあるのは、この一枚のガラスだけだ。 | 두 해, 두 바다. 현상 접시에는 이 유리 한 장뿐이다. |
+| 桌上是 %d 張玻璃。哪張留住了星星，等藥水告訴我們。 | There are %d glass plates on the table. The developer will tell us which ones kept their stars. | 机の上にはガラスが%d枚。星をとどめたのがどの一枚かは、現像液が教えてくれる。 | 탁자 위에는 유리판이 %d장 놓여 있다. 어느 건판에 별이 남았는지는 현상액이 알려 줄 것이다. |
+| 把玻璃片浸在藥水裡，輕輕晃動盤子，等照片慢慢浮上來。 | Lower the glass into the developer and rock the tray gently. Wait for the picture to rise. | ガラスを現像液に浸して、皿をそっと揺らす。像がゆっくり浮かぶまで待つんだ。 | 유리판을 현상액에 담그고 접시를 살살 흔들게. 사진이 천천히 떠오를 때까지 기다려. |
+| 只這一張留住了夠多的星。拿近些，別讓它從手上滑下去。 | Only this one caught enough stars. Bring it closer. Mind it doesn't slip. | 星が十分に残ったのはこの一枚だけだ。近くへ。手から滑らせないように。 | 별이 충분히 남은 건 이 한 장뿐이야. 가까이 가져오게. 손에서 미끄러지지 않게. |
+| 有 %d 張留住了夠多的星。攤開來，我們能拿它們互相對照。 | %d plates caught enough stars. Lay them out and we can check them against each other. | %d枚に星が十分残った。並べて、お互いに見比べよう。 | 별이 충분히 남은 게 %d장이야. 펼쳐 놓으면 서로 맞대어 볼 수 있겠어. |
+| 你想起 Ned 那張紙。那晚翻過來，星星就對上了。眼前的玻璃上，連五顆也找不齊。 | You think of Ned's tracing. When you turned it over that night, the stars lined up. On the glass before you, you can't find even five. | ネッドの紙を思い出す。あの夜は裏返すと星が重なった。目の前のガラスには、五つさえ見つからない。 | 네드의 종이가 떠오른다. 그날 밤에는 뒤집으니 별들이 맞아떨어졌다. 눈앞의 유리에서는 다섯 개도 찾을 수 없다. |
+| ……它們往外跳了。我想起 Ned。要是他也能來回看這兩張就好了。 | …They jumped outwards. I think of Ned. I wish he could look back and forth between these two. | ……外へ跳んだ。ネッドを思い出す。あいつにも、この二枚を見比べてほしかった。 | ……바깥쪽으로 뛰었어요. 네드가 생각나요. 그 애도 이 두 장을 번갈아 볼 수 있었으면 좋겠어요. |
+| 照片量出的範圍容得下「彎足」（1.75″），容不下「彎一半」（0.87″）。 | The range from the plates fits a full bend (1.75″) and rules out half (0.87″). | 写真から求めた範囲には「いっぱい」（1.75″）が入り、「半分」（0.87″）は入らない。 | 사진에서 잰 범위에는 ‘온전히’(1.75″)가 들어가고 ‘절반’(0.87″)은 들어가지 않는다. |
+| 手上的底片太少，量出的範圍還太寬。得等巴西的結果，回國再仔細量。 | We have few plates and the range is still too wide. We need Brazil's result and a closer measurement back home. | 手元の乾板が少なく、求めた範囲はまだ広すぎる。ブラジルの結果を待って、帰国後にじっくり測り直そう。 | 손에 든 건판이 너무 적어 잰 범위가 아직 너무 넓다. 브라질 결과를 기다리고 귀국해서 자세히 재야 한다. |
+| 星點拖成了短線，還沒查過鐘走得快慢。讀數偏小，可能是底片沒跟上星星。 | The stars left short streaks, and we haven't checked how fast the clock runs. The reading may be low because the plate didn't keep up with the stars. | 星が短い線に伸びている。時計の進み具合はまだ確かめていない。読みが小さいのは、乾板が星の動きに追いつかなかったせいかもしれない。 | 별점이 짧은 선으로 늘어졌고 시계 속도는 아직 확인하지 않았다. 건판이 별을 따라가지 못해 읽은 값이 작게 나왔을 수도 있다. |
+| 我們量到的範圍容得下「彎足」，容不下「彎一半」。先把這個範圍留在簿上，等兩隊的底片能放在一起再核對。 | Our range fits full and rules out half. Write that range in the book and check it when both teams can put their plates together. | 測った範囲には「いっぱい」が入り、「半分」は入らない。この範囲は帳面に残しておこう。両隊の乾板を並べられるときに確かめよう。 | 우리가 잰 범위에 ‘온전히’는 들어가고 ‘절반’은 들어가지 않아. 이 범위를 공책에 남겨 두세. 두 팀의 건판을 나란히 놓을 수 있을 때 확인하자고. |
+| 「容得下彎足，容不下彎一半」這句，手上的讀數還撐不起來。 | The readings we have don't yet bear out the claim that the range fits full and rules out half. | 「いっぱい」が入り「半分」は入らないと言うには、手元の読みがまだ足りない。 | ‘온전히’는 들어가고 ‘절반’은 빠진다고 하기엔, 지금 읽은 값으로는 아직 부족하네. |
+| 我們這一站的紀錄先留著，等巴西的底片到了，再把兩邊的紀錄攤在一起。 | Keep our station's record. When the Brazilian plates arrive, we'll lay the two records side by side. | まずこちらの観測記録を残す。ブラジルの乾板が着いたら、両方の記録を並べよう。 | 우리 관측지의 기록은 남겨 두세. 브라질 건판이 도착하면 양쪽 기록을 나란히 놓고 보자고. |
+| 太陽外頭那圈白光再清楚，也量不出星點挪了多遠。 | However clear that white ring around the Sun was, it can't tell us how far the stars moved. | 太陽を取り巻く白い輪がどれほどくっきり見えても、星がどれだけ動いたかは測れない。 | 태양 둘레의 흰 고리가 아무리 선명해도 별점이 얼마나 움직였는지는 잴 수 없네. |
+| 架上還有找得齊五顆星的底片，不能說雲把星全遮住了。 | There are still plates on the rack with five stars to count. We can't say the clouds hid them all. | 棚にはまだ星を五つ数えられる乾板がある。雲が星をすべて隠したとは言えない。 | 선반에 아직 별을 다섯 개 셀 수 있는 건판이 있네. 구름이 별을 다 가렸다고는 할 수 없어. |
+| 星點拖成了短線，讀數可能因此偏小。等我們查過鐘走得快慢，再談這個數字。 | The stars left short streaks. That could have lowered the reading. Let's check how fast the clock runs before we discuss this figure. | 星は短い線に伸びている。そのせいで読みが小さくなったかもしれない。時計の進み具合を確かめてから、この数を話そう。 | 별점이 짧은 선으로 늘어졌으니 그 때문에 값이 작게 나왔을 수도 있겠어. 시계 속도를 확인한 뒤에 이 수치를 얘기하세. |
+| 眼下還不能把讀數的差異歸到那座鐘上。 | We can't yet put the difference in the readings down to the clock. | 今のところ、読みの違いはあの時計のせいだとは言えない。 | 지금으로서는 읽은 값의 차이가 그 시계 때문이라고 할 수 없네. |
+| 旁邊多了普林西比 5 月 29 日的觀測紀錄。窗外漸漸泛白。 | Beside them now is the record of the observations on Príncipe on 29 May. The window is turning pale. | その横に、プリンシペでの5月29日の観測記録が加わった。窓の外が白みはじめる。 | 그 옆에 프린시페 5월 29일의 관측 기록이 더해졌다. 창밖이 희끄무레 밝아 온다. |
+| 遠征隊在倫敦公布的量測 | The expedition's measurements published in London | ロンドンで遠征隊が公表した測定値 | 원정대가 런던에서 발표한 측정값 |
+| 你在普林西比的量測 | Your measurements on Príncipe | あなたがプリンシペで測った値 | 프린시페에서 당신이 잰 값 |
+| 你發的電報 | The cable you sent | あなたが送った電報 | 당신이 보낸 전보 |
+| 你那一行 | Your line | あなたの行 | 당신의 줄 |
+| 你補的一行 | The line you added | あなたが書き足した行 | 당신이 덧붙인 줄 |
+| 你那行一直留著空白。 | You left your line blank. | きみの行はずっと空白のままだったね。 | 자네 줄은 줄곧 비워 두었지. |
+| 你那行寫的是「%s」。 | You wrote “%s” on your line. | きみの行には「%s」とある。 | 자네 줄에는 ‘%s’라고 적혀 있네. |
+| 遠征隊公布的數字較靠近「彎足」。 | The expedition's published figures are closer to full. | 遠征隊が公表した値は「いっぱい」に近い。 | 원정대가 발표한 수치는 ‘온전히’에 더 가깝네. |
+| 遠征隊公布的數字靠著你押的那一邊。 | The figures the expedition published lean the way you bet. | 遠征隊の公表した値は、きみが賭けたほうに寄っている。 | 원정대가 발표한 수치는 자네가 건 쪽에 가깝네. |
+| 遠征隊公布的數字朝另一邊去了，較靠近「彎足」。 | The expedition's published figures lean the other way, closer to full. | 遠征隊の公表した値は逆のほう、「いっぱい」に近い。 | 원정대가 발표한 수치는 다른 쪽, ‘온전히’에 더 가깝네. |
+| 我把筆移到原來那行旁邊。 | I move my pen beside the original line. | 元の行の横にペンを移す。 | 펜을 원래 줄 옆으로 옮긴다. |
+| 我手上的底片沒有量出結果。 | The plates I had yielded no reading. | 手元の乾板からは測定値が得られなかった。 | 내게 있던 건판에서는 측정값을 얻지 못했다. |
+| 我在普林西比量到的，偏向「彎足」。 | What I measured on Príncipe leans toward full. | プリンシペで測った値は「いっぱい」に近い。 | 프린시페에서 내가 잰 값은 ‘온전히’ 쪽에 가깝다. |
+| 我在普林西比量到的，偏向「彎一半」。 | What I measured on Príncipe leans toward half. | プリンシペで測った値は「半分」に近い。 | 프린시페에서 내가 잰 값은 ‘절반’ 쪽에 가깝다. |
+| 我在普林西比的讀數，還不足以定下彎了多少。 | My Príncipe readings aren't enough to say how much the light bent. | プリンシペでの読みでは、光がどれだけ曲がったか、まだ決められない。 | 프린시페에서 읽은 값만으로는 빛이 얼마나 휘었는지 아직 정할 수 없다. |
+| 我手上的讀數只容得下「不彎」，還得再查。 | My readings fit only no bend. They still need checking. | 手元の読みで当てはまるのは「曲がらない」だけだ。まだ確かめる必要がある。 | 내 측정값에 들어맞는 건 ‘안 휨’뿐이다. 더 확인해야 한다. |
+| 遠征隊公布的結果，較靠近「彎足」。 | The expedition's published results are closer to full. | 遠征隊が公表した結果は「いっぱい」に近い。 | 원정대가 발표한 결과는 ‘온전히’에 더 가깝다. |
+| Kit 把手搭在你的椅背上。「椅子還在窗邊。坐下，從雨開始講。」 | Kit puts a hand on the back of your chair. “The chair's still by the window. Sit down. Start with the rain.” | キットがあなたの椅子の背に手を置く。「椅子はまだ窓辺にあるよ。座って。雨のところから話して。」 | 키트가 당신 의자 등받이에 손을 얹는다. “의자는 아직 창가에 있어. 앉아. 비 얘기부터 해 줘.” |
