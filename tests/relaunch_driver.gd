@@ -54,7 +54,10 @@ func _run() -> void:
 				return
 			print("UX-03 PASS: resumed the Príncipe checkpoint and cleared Continue after London")
 		"video-save":
-			if not _press(_game._stage, L.t("v2.menu.settings")):
+			if not _press(_game._stage, L.t("v2.title.start_journey")) or not await _arrive("act1_cambridge"):
+				return
+			_game._toggle_pause()
+			if not _press(_game._pause, L.t("v2.menu.settings")):
 				return
 			_select(_game._resolution_option, GameSettings.RESOLUTIONS.find(RESOLUTION))
 			_select(_game._display_mode_option, 1)

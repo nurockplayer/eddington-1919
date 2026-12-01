@@ -6,14 +6,13 @@
 > during development. This includes the title eclipse illustration and its
 > derived layers, reconstructed dialogue portraits of Arthur Eddington and
 > Edwin Cottingham, historical and voyage illustrations, the voyage chart
-> table, darkroom bench and tray illustrations, and the figure of Kit
-> composited into the Cambridge study foreground. The build also bundles
+> table, darkroom bench and tray illustrations. The build also bundles
 > ImageGen instrument vignettes, including the bench seen in the darkroom.
 > For REL-05, we used the OpenAI Images API to regenerate the Kit dialogue
 > portrait, Kit figure in the Cambridge study foreground, and Sobral square
 > plate from documented clean inputs.
 > We used Antigravity's
-> `generate_image` tool under a paid personal Google AI Pro account for the Ashby and Kit dialogue portraits and
+> `generate_image` tool under a paid personal Google AI Pro account for the Ashby dialogue portrait and
 > the Cambridge study, Príncipe camp, and London press desk backdrops.
 > The Cambridge study layers and rain mask derive from that backdrop.
 >
