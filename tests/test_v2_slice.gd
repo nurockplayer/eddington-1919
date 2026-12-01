@@ -13,6 +13,7 @@ const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
 const Judgment := preload("res://scripts/judgment.gd")
 const ZH_CATALOG := preload("res://locale/zh_TW.po")
 const Checkpoint := preload("res://scripts/checkpoint.gd")
+const Plate := preload("res://scripts/plate_render.gd")
 
 class MorseSink extends Node:
 	var pattern := ""
@@ -75,6 +76,13 @@ func _run() -> void:
 			print("Station clarity: %d checks, %d failures" % [passed, failed])
 			quit(0 if failed == 0 else 1)
 			return
+		if args[0] == "drive drift":
+			L.apply("zh_TW")
+			_test_drive_drift()
+			await _test_checkpoint_continue()
+			print("Drive drift and checkpoint: %d checks, %d failures" % [passed, failed])
+			quit(0 if failed == 0 else 1)
+			return
 		if args[0] == "drain timing":
 			await _run_drain_timing_case()
 		else:
@@ -89,6 +97,7 @@ func _run() -> void:
 	await _test_notes_locales()
 	await _test_cambridge_locales()
 	await _test_station_clarity()
+	_test_drive_drift()
 	await _test_full_scene_boot_and_flow()
 	await _test_checkpoint_continue()
 	await _test_video_settings_persistence()
@@ -936,6 +945,89 @@ func _check_totality_callouts(station: Control) -> void:
 			over_limit.append(line)
 	_check(adjacent.is_empty(), "Totality callouts never repeat back to back: %s" % ", ".join(adjacent))
 	_check(over_limit.is_empty(), "No totality callout plays more than twice: %s" % ", ".join(over_limit))
+
+
+func _test_drive_drift() -> void:
+	var audio := StationSink.new()
+	root.add_child(audio)
+	var speed := Sim.TIME_SCALE * (0.5 if GameSettings.slower_totality else 1.0)
+	var shutter := InputEventKey.new()
+	shutter.keycode = KEY_SPACE
+	shutter.pressed = true
+	var plates: Array[Dictionary] = []
+	var glass: Array[PackedByteArray] = []
+	var notes: Array[String] = []
+	for route in ["centred", "recovered", "after close", "recovered later", "short and cloudy"]:
+		var sim := Sim.new(77)
+		var station := preload("res://scenes/v2/desk_eclipse_station.tscn").instantiate()
+		root.add_child(station)
+		station.start_station(sim, audio, true)
+		station._begin_totality()
+		station.set_process(false)
+		var recentre := func():
+			station._trim(-signf(sim.drive_error), absf(sim.drive_error) / 0.62)
+		recentre.call()
+		if route == "short and cloudy":
+			station._advance_totality(1.0 / speed)
+			station._input(shutter)
+			station._advance_totality(4.2 / speed)
+			station._input(shutter)
+			station._advance_totality(82.0 / speed)
+		else:
+			# Recover from the two scheduled slips before opening on the late gap.
+			station._advance_totality((float(sim.gaps[2].t) + 1.0) / speed)
+			recentre.call()
+			station._input(shutter)
+			station._advance_totality(1.1 / speed)
+			if route in ["recovered", "recovered later"]:
+				station._gear_slip(-0.38)
+			station._advance_totality(8.2 / speed)
+			if route == "recovered":
+				recentre.call()
+			station._advance_totality(2.7 / speed)
+			station._input(shutter)
+			if route == "after close":
+				station._gear_slip(0.32)
+		var plate: Dictionary = sim.plates[0]
+		var pixels := Plate.render_image(sim, plate).get_data()
+		if route == "recovered later":
+			var original := plate.duplicate()
+			recentre.call()
+			_check(plate == original and Plate.render_image(sim, plate).get_data() == pixels,
+				"Later recentering preserves the earlier plate and its glass")
+		var darkroom := preload("res://scenes/v2/act3_darkroom.tscn").instantiate()
+		root.add_child(darkroom)
+		darkroom.start_act(sim, audio, audio)
+		audio.finished.emit({})
+		darkroom._agitate.button_down.emit()
+		darkroom._process(2.3)
+		plates.append(plate)
+		glass.append(pixels)
+		notes.append(darkroom._develop_label.text)
+		if route == "short and cloudy":
+			darkroom._next_plate.pressed.emit()
+			audio.finished.emit({})
+			_check(is_equal_approx(plate.duration, 4.2) and plate.stars == 0
+				and darkroom._stage == darkroom.Stage.TELEGRAPH and not plate.read
+				and notes.back().contains(L.t("v2.darkroom.plates.note").get_slice("\n", 0) % 0),
+				"The 4.2-second cloudy plate shows no stars and proceeds without a reading")
+			audio.finished.emit({})
+		darkroom.free()
+		station.free()
+	audio.free()
+
+	var centred := plates[0]
+	var recovered := plates[1]
+	_check(centred.usable and centred.quality == "good" and notes[0].contains(L.t("v2.darkroom.plates.no_streaks")),
+		"The late clear exposure is usable and clean after the earlier slips")
+	_check(recovered.fog == centred.fog and recovered.stars == centred.stars,
+		"The matched exposures collect the same light and fog")
+	_check(is_equal_approx(recovered.trail - centred.trail, 8.2 * 0.038 * 0.38)
+		and glass[1] != glass[0] and notes[1].contains(L.t("v2.darkroom.plates.streaked"))
+		and recovered.sigma > centred.sigma,
+		"A slip followed by an open-shutter recovery leaves a visible streak and widens the measurement")
+	_check(plates[2] == centred and glass[2] == glass[0] and notes[2] == notes[0],
+		"A slip after closing leaves the plate, glass, note and measurement identical")
 
 
 func _test_station_locales(audio: Node) -> void:
@@ -1920,9 +2012,14 @@ func _test_checkpoint_continue() -> void:
 
 func _test_legacy_darkroom_continue(scene: PackedScene) -> void:
 	var sim := Sim.new(1919)
+	sim.drive_wound = true
+	sim.drive_error = 0.0
+	sim.drive_rate_checked = true
 	sim.open_shutter(220.0)
 	sim.accumulate(5.0, 0.0)
 	var plate := sim.close_shutter()
+	plate.erase("drive_trail")
+	plate.erase("signed_drive_trail")
 	var story = root.get_node("Story")
 	story.reset()
 	var saved_story: Dictionary = story.to_save()
@@ -1952,6 +2049,10 @@ func _test_legacy_darkroom_continue(scene: PackedScene) -> void:
 		_finish_dialogue(game._dialogue)
 		_press_button(darkroom._page, L.t("v2.darkroom.develop.skip"))
 		_finish_dialogue(game._dialogue)
+		var note: Label = darkroom._plate_notes
+		_check(darkroom._stage == darkroom.Stage.MEASURE and note.text ==
+			L.t("v2.darkroom.plates.note") % [plate.stars, L.t("v2.darkroom.plates.clear"), L.t("v2.darkroom.plates.no_streaks")],
+			"Legacy %s Continue describes the saved glass without claiming the drive was checked" % route)
 		if darkroom._stage == darkroom.Stage.MEASURE:
 			_press_button(darkroom._page, L.t("v2.darkroom.chart.lock"))
 			_finish_dialogue(game._dialogue)

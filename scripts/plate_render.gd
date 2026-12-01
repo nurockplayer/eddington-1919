@@ -29,6 +29,10 @@ static func render_example(kind: String) -> ImageTexture:
 
 
 static func render(sim, plate) -> ImageTexture:
+	return ImageTexture.create_from_image(render_image(sim, plate))
+
+
+static func render_image(sim, plate) -> Image:
 	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGB8)
 	var buf := PackedFloat32Array()
 	buf.resize(SIZE * SIZE)
@@ -86,7 +90,7 @@ static func render(sim, plate) -> ImageTexture:
 		for x in SIZE:
 			var density := clampf(buf[y * SIZE + x], 0.0, 1.0)
 			img.set_pixel(x, y, Color(0.81, 0.80, 0.76).lerp(Color(0.09, 0.085, 0.08), density))
-	return ImageTexture.create_from_image(img)
+	return img
 
 
 ## The rehearsal shares the developed plate's star profile, over transparent glass.
