@@ -106,9 +106,9 @@ func set_mood(mood: String, fade_s: float = 1.6) -> void:
 			_fade_player(_rain_player, -80.0, fade_s)
 		"principe_prep":
 			_crossfade_music("", -80.0, false, fade_s)
-			_fade_bed("birds", -16.0, fade_s)
-			_fade_bed("insects", -19.0, fade_s)
-			_fade_bed("surf", -21.0, fade_s)
+			_fade_bed("birds", -12.0, fade_s)
+			_fade_bed("insects", -15.0, fade_s)
+			_fade_bed("surf", -17.0, fade_s)
 			_fade_player(_rain_player, -80.0, fade_s)
 		"totality_hush":
 			# Dramatic 2nd-contact silence: tropical birds & surf vanish!
@@ -174,7 +174,7 @@ func play_sfx(kind: String, vol_db: float = -4.0, pitch: float = 1.0) -> void:
 
 func play_morse_burst(dots_dashes: String = "-.-. .-.. --- ..- -..") -> void:
 	_morse_player.stream = _synth_morse(dots_dashes)
-	_morse_player.volume_db = -8.0
+	_morse_player.volume_db = -20.0
 	_morse_player.play()
 
 
