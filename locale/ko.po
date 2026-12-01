@@ -6542,10 +6542,10 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "%d장 찍었네. 구름은 걷히지 않았지만, 한 장이라도 별이 충분히 남아 있으면 잴 수 있어."
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "나는 일식을 못 봤네. 손에 닿던 찬 공기가 기억나네. 관측대 앞에서 보낸 그 몇 분, 뭐가 기억나나? 키트의 그 쪽에 뭐라고 쓰겠나?"
+msgstr "나는 일식을 못 봤네. 오 분 내내 건판대 앞에 있었고, 고개는 두 번 들었을 뿐이야. 관측대 앞에서 보낸 그 몇 분, 뭐가 기억나나? 키트의 그 쪽에 뭐라고 쓰겠나?"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "나는 일식을 못 봤네. 손에 닿던 찬 공기가 기억나네. 관측대 앞에서 보낸 그 몇 분, 뭐가 기억나나? 작업 공책의 오늘 쪽에 뭐라고 쓰겠나?"
+msgstr "나는 일식을 못 봤네. 오 분 내내 건판대 앞에 있었고, 고개는 두 번 들었을 뿐이야. 관측대 앞에서 보낸 그 몇 분, 뭐가 기억나나? 작업 공책의 오늘 쪽에 뭐라고 쓰겠나?"
 
 msgid "v2.story.principe.page.white_fire"
 msgstr "“누가 뚜껑을 덮은 것처럼 어두워졌다. 젖은 소맷부리가 손목에 달라붙고 손등이 서늘했다.”"

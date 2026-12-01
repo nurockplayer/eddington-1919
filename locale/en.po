@@ -6547,10 +6547,10 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "We took %d plates. The cloud never cleared. If even one kept enough stars, we'll have something to measure."
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "I didn't see the eclipse. I remember the cold air on my hands. What do you remember from those minutes at the desk? What goes on Kit's page?"
+msgstr "I didn't see the eclipse. Five minutes at the plate rack. I looked up twice. What do you remember from those minutes at the desk? What goes on Kit's page?"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "I didn't see the eclipse. I remember the cold air on my hands. What do you remember from those minutes at the desk? What goes on today's page of the workbook?"
+msgstr "I didn't see the eclipse. Five minutes at the plate rack. I looked up twice. What do you remember from those minutes at the desk? What goes on today's page of the workbook?"
 
 msgid "v2.story.principe.page.white_fire"
 msgstr "“It went dark as if someone had shut a lid. My wet cuff clung to my wrist, and the back of my hand felt cold.”"
