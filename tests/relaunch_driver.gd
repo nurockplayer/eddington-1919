@@ -54,10 +54,7 @@ func _run() -> void:
 				return
 			print("UX-03 PASS: resumed the Príncipe checkpoint and cleared Continue after London")
 		"video-save":
-			if not _press(_game._stage, L.t("v2.title.start_journey")) or not await _arrive("act1_cambridge"):
-				return
-			_game._toggle_pause()
-			if not _press(_game._pause, L.t("v2.menu.settings")):
+			if not await _open_pause_settings():
 				return
 			_select(_game._resolution_option, GameSettings.RESOLUTIONS.find(RESOLUTION))
 			_select(_game._display_mode_option, 1)
@@ -135,17 +132,23 @@ func _finish_journey(expected: String) -> bool:
 	return _require(_button(_game._stage, L.t("v2.london.replay_same")) != null, "The completed journey reaches London")
 
 
-func _save_live_video() -> void:
-	if not _require(DisplayServer.get_name() != "headless", "UX-04 needs a real game window"):
-		return
+func _open_pause_settings() -> bool:
 	if not _press(_game._stage, L.t("v2.title.start_journey")) or not await _arrive("act1_cambridge"):
-		return
+		return false
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true
 	Input.parse_input_event(escape)
 	await process_frame
 	if not _press(_game._pause, L.t("v2.menu.settings")):
+		return false
+	return _require(_game._settings.is_visible_in_tree(), "Pause-menu Settings opens the Settings panel")
+
+
+func _save_live_video() -> void:
+	if not _require(DisplayServer.get_name() != "headless", "UX-04 needs a real game window"):
+		return
+	if not await _open_pause_settings():
 		return
 	_select(_game._display_mode_option, 1)
 	if not await _expect_live_window("Settings: fullscreen", DisplayServer.WINDOW_MODE_FULLSCREEN):
