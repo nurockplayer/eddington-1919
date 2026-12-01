@@ -35,6 +35,8 @@ jobs:
           rm "$zip" SHA512-SUMS.txt
       - name: Run all suites
         run: ./tools/all_suites.sh
+      - name: Verify checkpoint and display settings across relaunches
+        run: bash tools/test_v2_relaunch.sh
 
   provenance:
     runs-on: ubuntu-24.04
