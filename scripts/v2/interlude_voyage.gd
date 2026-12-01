@@ -81,7 +81,10 @@ func _show_card() -> void:
 	copy.add_child(P.make_divider())
 	copy.add_child(P.make_label(L.t(entry.title), 32))
 	copy.add_child(P.make_label(L.t(entry.body), 21, P.INK_SOFT))
-	_progress.text = "%s    %d / %d" % [["● ○ ○", "○ ● ○", "○ ○ ●"][_index], _index + 1, _cards.size()]
+	var dots := PackedStringArray()
+	for page in _cards.size():
+		dots.append("●" if page == _index else "○")
+	_progress.text = "%s    %d / %d" % [" ".join(dots), _index + 1, _cards.size()]
 
 
 func _process(delta: float) -> void:

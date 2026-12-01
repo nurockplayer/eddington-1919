@@ -129,7 +129,7 @@ static func act1_climax_clash(speck_found: bool) -> Array:
 
 
 # ===========================================================================
-# VOYAGE INTERLUDE (3 COPPERPLATE CARDS: A NOTE, A WORKBOOK, A BLANK PAGE)
+# VOYAGE INTERLUDE (FIVE WORKBOOK PAGES)
 # ===========================================================================
 
 static func interlude_cards() -> Array:
@@ -145,6 +145,18 @@ static func interlude_cards() -> Array:
 			"date": "v2.voyage.workbook.date",
 			"title": "v2.voyage.workbook.title",
 			"body": "v2.voyage.workbook.body",
+		},
+		{
+			"plate": "res://assets/art/plates/funchal-v1.jpg",
+			"date": "v2.voyage.funchal.date",
+			"title": "v2.voyage.funchal.title",
+			"body": "v2.voyage.funchal.body",
+		},
+		{
+			"plate": "res://assets/art/plates/principe_santo_antonio-v1.jpg",
+			"date": "v2.voyage.principe.date",
+			"title": "v2.voyage.principe.title",
+			"body": "v2.voyage.principe.body",
 		},
 		{
 			"plate": "res://assets/art/plates/sundy_arrival.jpg",

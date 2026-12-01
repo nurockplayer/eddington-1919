@@ -358,17 +358,50 @@ func _test_cambridge_lightbox(desk: Control, catalog: Translation) -> void:
 func _test_voyage_locale(voyage: Control, catalog: Translation) -> void:
 	var next: Button = voyage.get_node("Footer").get_child(1)
 	_check(next.text == catalog.get_message("v2.voyage.continue"), "%s localizes the voyage advance button" % catalog.locale)
+	var protected_lines: Array = {
+		"en": ["Mr Ashby did not come to see us off. The magnifying glass is in my pocket.", "The page Kit dated is still white."],
+		"ja": ["アシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。", "キットが日付を書いたあの頁は、まだ白い。"],
+		"zh_TW": ["Ashby 先生沒有來送行。放大鏡在我口袋裡。", "Kit 寫了日期的那一頁，還是白的。"],
+		"ko": ["애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다.", "키트가 날짜를 적어 둔 그 쪽은 아직 하얗다."],
+	}[catalog.locale]
+	var pages := ["tribunal", "workbook", "funchal", "principe", "blank_page"]
+	var progress: Label = voyage.get_node("Footer").get_child(0)
+	var has_five_pages := progress.text == "● ○ ○ ○ ○    1 / 5"
+	_check(has_five_pages, "%s starts the voyage on page 1 of 5" % catalog.locale)
+	if not has_five_pages:
+		return
 	var smallest := Vector2(GameSettings.RESOLUTIONS[0])
 	var parent_size: Vector2 = voyage.get_parent().size
 	voyage.offset_right = smallest.x - parent_size.x
 	voyage.offset_bottom = smallest.y - parent_size.y
 	var original_scale := GameSettings.text_scale
-	for card: String in ["tribunal", "workbook", "blank_page"]:
+	var motion := GameSettings.reduced_motion
+	GameSettings.reduced_motion = false
+	voyage._process(16.0)
+	_check(voyage._engraving.scale.x > 1.0, "Voyage plate zooms with motion enabled")
+	GameSettings.reduced_motion = true
+	voyage._process(16.0)
+	_check(voyage._engraving.scale == Vector2.ONE, "Reduced motion suppresses voyage plate zoom")
+	GameSettings.reduced_motion = motion
+	for index in pages.size():
+		var card: String = pages[index]
 		var fields: Array[String] = []
 		for field: String in ["date", "title", "body"]:
 			fields.append(String(catalog.get_message("v2.voyage.%s.%s" % [card, field])))
-		_check(_labels(voyage._card) == "\n".join(fields) + "\n",
-			"%s renders the %s card in date, title, body order" % [catalog.locale, card])
+		var copy := _labels(voyage._card)
+		_check(copy == "\n".join(fields) + "\n",
+			"%s renders %s as voyage page %d" % [catalog.locale, card, index + 1])
+		var dots := progress.text.split(" ", false)
+		_check(dots.size() == 8 and dots[index] == "●" and dots.count("○") == 4
+			and progress.text.ends_with("%d / 5" % (index + 1)),
+			"%s shows five progress dots and the fraction for %s" % [catalog.locale, card])
+		if card == "workbook" or card == "blank_page":
+			var line: String = protected_lines[0 if card == "workbook" else 1]
+			_check(copy.strip_edges().ends_with(line), "%s preserves the last line of %s" % [catalog.locale, card])
+		if card == "tribunal" and catalog.locale == "zh_TW":
+			_check(copy.contains("條件是繼續做手上的天文工作")
+				and copy.strip_edges().ends_with("紙上只准了一年。") and not copy.contains("監獄"),
+				"Kit's note ties the one-year exemption to continuing the work")
 		for text_scale: float in GameSettings.TEXT_SCALES:
 			GameSettings.text_scale = text_scale
 			GameSettings.refresh_fonts(self)
@@ -385,7 +418,14 @@ func _test_voyage_locale(voyage: Control, catalog: Translation) -> void:
 				[catalog.locale, card, smallest, text_scale])
 		GameSettings.text_scale = original_scale
 		GameSettings.refresh_fonts(self)
-		next.pressed.emit()
+		if card == "funchal":
+			var accept := InputEventKey.new()
+			accept.keycode = KEY_ENTER
+			accept.pressed = true
+			root.push_input(accept)
+			_check(voyage._turning, "Enter turns the Funchal page")
+		else:
+			next.pressed.emit()
 		if card != "blank_page":
 			while voyage._turning:
 				await process_frame
@@ -419,6 +459,7 @@ func _test_principe_locale(game: Control, catalog: Translation, entry: String) -
 	var dialogue: Control = game._dialogue
 	var camp: Control = game._stage
 	var route := "%s %s" % [catalog.locale, entry]
+	_check(camp.scene_file_path == "res://scenes/v2/act2_principe.tscn", route + " reaches the camp scene")
 	var arrival := "v2.story.principe.arrival."
 	var arrival_ids := [arrival + "two_years", arrival + "twice_the_bend"]
 	if not game._from_cambridge:
@@ -658,7 +699,6 @@ func _test_zero_fourth_wall_breaks() -> void:
 	for batch in batches:
 		_audit_dialogue(batch, banned)
 	var cards := StoryScript.interlude_cards()
-	_check(cards.size() == 3, "Interlude has exactly 3 copperplate cards")
 	for card in cards:
 		var copy := String(ZH_CATALOG.get_message(card.title)) + String(ZH_CATALOG.get_message(card.body))
 		for word in banned:
@@ -1524,27 +1564,6 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(bets == [2], "Climax choices preserve the recorded bet index")
 	cambridge.queue_free()
 
-	# STORY_V3_REVIEW #7: the three cards are a note, a workbook and a blank page.
-	var voyage := (load("res://scenes/v2/interlude_voyage.tscn") as PackedScene).instantiate()
-	root.add_child(voyage)
-	voyage.start_interlude(root_scene._audio)
-	var cards: Array[String] = []
-	for card in 3:
-		cards.append(_labels(voyage._card))
-		if card < 2:
-			voyage._advance()
-			await create_timer(0.6).timeout
-	_check(cards[0].contains("字條") and cards[0].contains("不肯拿槍，本來可能被關進監獄")
-		and cards[0].contains("繼續做天文工作，就能免服兵役。")
-		and cards[0].strip_edges().ends_with("紙上只准了一年。") and "".join(cards).count("紙上只准了一年") == 1,
-		"The July note gives the stakes and the one-year limit on Eddington's exemption")
-	_check(cards[1].contains("工作簿") and cards[1].contains("另一隊去巴西，各自拍同一場日食")
-		and cards[1].contains("只有雲，巴西那隊或許還能拍到") and cards[1].contains("回來念給我聽"),
-		"Card 2 recalls Kit's request and says who can still photograph the eclipse")
-	_check(cards[2].contains("Kit 寫了日期的那一頁，還是白的"), "Card 3 carries the blank page to the island")
-	_check(not "".join(cards).contains("市政廳"), "No card is told from the town hall")
-	voyage.queue_free()
-
 	# STORY_V3_REVIEW #6 and #5: the island morning and Kit's page, in the real camp.
 	for from_cambridge in [true, false]:
 		var camp := (load("res://scenes/v2/act2_principe.tscn") as PackedScene).instantiate()
@@ -1881,7 +1900,7 @@ func _test_checkpoint_continue() -> void:
 	_press_button(game._stage, "繼續旅程　·　普林西比")
 	while game._transitioning:
 		await process_frame
-	_check(game._stage.scene_file_path == "res://scenes/v2/act2_principe.tscn", "Continue opens Príncipe")
+	_check(game._stage.scene_file_path == "res://scenes/v2/act2_principe.tscn", "Príncipe resume skips the voyage")
 	_check(game._bet_1917 == 2 and game._from_cambridge, "Príncipe restores the Cambridge prediction and route")
 	var sim: Sim = game._sim
 	_check(sim.run_seed == saved_seed, "Príncipe restores the same sky")

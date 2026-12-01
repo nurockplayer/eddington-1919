@@ -73,11 +73,11 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 	if not await _arrive("Cambridge → Voyage", "interlude_voyage"):
 		return false
 	var pages := _stages.get_node("InterludeVoyage/Pages")
-	for card in 3:
+	for card in 5:
 		await _observe("voyage" if card == 0 else "")
 		if not await _press(_stages, L.t("v2.voyage.continue")):
 			return false
-		if card < 2 and not await _expect("Voyage card %d settles" % (card + 2),
+		if card < 4 and not await _expect("Voyage page %d settles" % (card + 2),
 				func(): return pages.get_child_count() == 1):
 			return false
 
