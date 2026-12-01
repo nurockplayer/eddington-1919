@@ -1398,7 +1398,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		"Ashby keeps his line and adds beside it")
 	_check(london.contains("從雨開始講") and london.contains("問號還在"), "Kit asks to hear it from the rain; Ned's question mark stays")
 	_check(london.contains("都比「彎一半」更靠近「彎足」") and london.contains("遠征隊在倫敦公布的量測")
-		and london.contains("普林西比　1.61″ ± 0.30″") and london.contains("你在普林西比的量測　%.2f″ ± %.2f″" % [comb.value, comb.sigma]),
+		and london.contains("普林西比隊的兩張底片　1.61″ ± 0.30″") and london.contains("你手上底片的讀數　%.2f″ ± %.2f″" % [comb.value, comb.sigma]),
 		"London says what happened in plain words, then the numbers")
 	_check(not london.contains("勝出") and not london.contains("宣告"), "Nobody announces a winner")
 	_check(_london_fits(darkroom), "The London page fits above its buttons")
@@ -1439,7 +1439,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(clouded.ledger.contains("「你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。」") and clouded.ledger.contains("我沒抬頭"),
 		"No plates: Ashby names whose photographs changed his line and what the trip wrote")
 	_check(clouded.ledger.contains("你那一行　不彎（0″）") and clouded.ledger.contains("你補的一行　我手上的底片沒有量出結果。")
-		and clouded.ledger.contains("你在普林西比的量測　無可量測底片") and not clouded.reply.contains("星點與雲"),
+		and clouded.ledger.contains("你手上底片的讀數　無可量測底片") and not clouded.reply.contains("星點與雲"),
 		"Without plates, the player can record no result beside the original bet")
 	var blank := await _to_london(root_scene, Sim.new(77), 0.0, "none", "nostars", 3, 0, 1)
 	_check(blank.reply.contains("你那行一直留著空白") and blank.ledger.contains("你那一行　留白未押")
@@ -1449,17 +1449,29 @@ func _test_full_scene_boot_and_flow() -> void:
 	for evidence in ["favors_e", "ambiguous", "none", "favors_half"]:
 		additions[StoryScript.london_ashby_addition(evidence, "none", 1)] = true
 	_check(additions.size() == 4, "Each evidence state gets its own addition")
+	var records := {
+		"zh_TW": "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比隊的兩張底片　1.61″ ± 0.30″",
+		"en": "Sobral 4-inch plates  1.98″ ± 0.12″\nPríncipe team's two plates  1.61″ ± 0.30″",
+		"ja": "ソブラルの4インチ望遠鏡の乾板　1.98″ ± 0.12″\nプリンシペ隊の乾板2枚　1.61″ ± 0.30″",
+		"ko": "소브랄 4인치 망원경 건판　1.98″ ± 0.12″\n프린시페 원정대 건판 두 장　1.61″ ± 0.30″",
+	}
+	var own_labels := {
+		"zh_TW": "你手上底片的讀數　%s",
+		"en": "Reading from your plates: %s",
+		"ja": "あなたの乾板からの読み取り　%s",
+		"ko": "당신의 건판에서 읽은 값　%s",
+	}
 	for locale: String in L.LOCALES:
 		L.apply(locale)
 		var catalog := load("res://locale/%s.po" % locale) as Translation
 		var measured := await _to_london(root_scene, sim, 1.72, "hopeful", "measured", 2, 1)
 		var total: Dictionary = sim.combined()
 		var value := "%.2f″ ± %.2f″" % [total.value, total.sigma]
-		var own := String(catalog.get_message("v2.london.own")) % value
+		var own: String = own_labels[locale] % value
 		var note := String(catalog.get_message("v2.story.london.annotation.full"))
 		var annotation := String(catalog.get_message("v2.london.ledger.annotation")) % note
-		_check(total.n > 0 and measured.ledger.contains(own) and measured.ledger.contains("1.61″ ± 0.30″"),
-			"%s London separates the published and player measurements" % locale)
+		_check(total.n > 0 and measured.ledger.contains(records[locale]) and measured.ledger.contains(own),
+			"%s London identifies the published plates and the player's reading" % locale)
 		_check(measured.reply.contains(catalog.get_message("v2.story.london.annotation.prompt"))
 			and measured.ledger.contains(annotation), "%s London keeps the usable-plate annotation" % locale)
 	L.apply("zh_TW")

@@ -128,14 +128,19 @@ func _play_route(catalog: Translation) -> bool:
 	var page: Control = darkroom._page
 	var news := _visible_labels(page.get_child(0))
 	var ledger := _visible_labels(page.get_child(1))
-	var no_result: String = message.call("v2.darkroom.result.no_usable")
+	var own_without_result := {
+		"zh_TW": "你手上底片的讀數　無可量測底片",
+		"en": "Reading from your plates: No usable plates",
+		"ja": "あなたの乾板からの読み取り　測定できる乾板なし",
+		"ko": "당신의 건판에서 읽은 값　측정할 수 있는 건판 없음",
+	}
 	var cable: String = "CLOUD. NO RESULTS." if catalog.locale == "en" else message.call("v2.telegram.gloss.none")
 	var bet: String = message.call("v2.london.ledger.bet_value") % [message.call("v2.ledger.no_bend"), "0″"]
 	var ashby: String = message.call("v2.london.ledger.ashby_quote") % message.call("v2.story.london.ashby.cloud_wire")
 	var kit: String = message.call("v2.story.london.page_read.kit") % message.call("v2.story.principe.page.white_fire")
 	var expected_news := [
 		message.call("v2.london.date"), message.call("v2.london.report"), message.call("v2.london.published"),
-		message.call("v2.london.record"), message.call("v2.london.own") % no_result,
+		message.call("v2.london.record"), own_without_result[catalog.locale],
 		message.call("v2.london.arcsecond"), message.call("v2.london.cable") % cable,
 	]
 	if catalog.locale != "en":

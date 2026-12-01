@@ -6423,7 +6423,7 @@ msgid "v2.story.london.annotation.published_differs"
 msgstr "%s The expedition's published figures lean the other way, closer to full."
 
 msgid "v2.london.own"
-msgstr "Your measurements on Príncipe: %s"
+msgstr "Reading from your plates: %s"
 
 msgid "v2.london.cable"
 msgstr "The cable you sent: %s"
@@ -6435,7 +6435,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "The line you added: %s"
 
 msgid "v2.london.record"
-msgstr "Sobral (4-inch telescope)  1.98″ ± 0.12″\nPríncipe  1.61″ ± 0.30″"
+msgstr "Sobral 4-inch plates  1.98″ ± 0.12″\nPríncipe team's two plates  1.61″ ± 0.30″"
 
 msgid "v2.london.arcsecond"
 msgstr "″ means arcseconds, a unit for tiny distances across the sky."
