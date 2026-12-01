@@ -1,5 +1,5 @@
 #!/bin/bash
-# Import the project first. Each phase starts and normally quits the configured main scene.
+# Each phase starts and normally quits the configured main scene.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,6 +23,8 @@ run_phase() {
   run_godot "$series" --fixed-fps 60 --main-loop V2RelaunchDriver -- "$@"
 }
 
+# Refresh Godot's global class cache so --main-loop can find V2RelaunchDriver.
+run_godot journey --import
 run_godot journey --check-only --script tests/relaunch_driver.gd
 
 run_phase journey journey-save | tee "$scratch/journey.log"
