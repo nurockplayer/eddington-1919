@@ -1324,7 +1324,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "你的工作簿"
 
 msgid "v2.voyage.workbook.body"
-msgstr "兩隊上了同一條船。船上的糖不用配給。\n我舀了半匙。糖罐還是滿的。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+msgstr "兩隊上了同一條船。船上的糖不用配給。\n我只加了半匙。糖還堆得滿滿的。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
 
 msgid "v2.voyage.funchal.date"
 msgstr "1919 年 3 月 14 日・豐沙爾"
@@ -1333,7 +1333,7 @@ msgid "v2.voyage.funchal.title"
 msgstr "寫給 Kit 的信"
 
 msgid "v2.voyage.funchal.body"
-msgstr "Kit：\n過了里斯本，今天在豐沙爾靠岸。午飯叫了四份。\n吃完，那兩位搭小艇回大船，往巴西的索布拉爾去。我們留在這裡等船。\n兩隊都要拍五月二十九日那場日食。普林西比要是只有雲，還有他們的底片。"
+msgstr "Kit：\n過了里斯本，今天在豐沙爾靠岸。午餐叫了四份。\n吃完，那兩位搭小艇回大船，往巴西的索布拉爾去。我們留在這裡等船。\n兩隊都要拍五月二十九日那場日食。普林西比要是只有雲，還有他們的底片。"
 
 msgid "v2.voyage.principe.date"
 msgstr "1919 年 4 月 23–28 日・普林西比"
@@ -1351,7 +1351,7 @@ msgid "v2.voyage.blank_page.title"
 msgstr "只寫了日期的那一頁"
 
 msgid "v2.voyage.blank_page.body"
-msgstr "雨才歇。紅泥黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。"
+msgstr "雨剛停。紅土黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。"
 
 msgid "v2.voyage.continue"
 msgstr "繼續 ▶"

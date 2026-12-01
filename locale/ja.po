@@ -6479,7 +6479,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "あなたの作業帳"
 
 msgid "v2.voyage.workbook.body"
-msgstr "二つの隊が同じ船に乗った。船では砂糖が配給じゃない。\nスプーンに半分だけすくった。砂糖壺はまだいっぱいだ。\nアシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。"
+msgstr "二つの隊が同じ船に乗った。船では砂糖が配給じゃない。\nスプーンに半分だけすくった。砂糖はまだたっぷりある。\nアシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。"
 
 msgid "v2.voyage.funchal.date"
 msgstr "1919年3月14日・フンシャル"
@@ -6506,7 +6506,7 @@ msgid "v2.voyage.blank_page.title"
 msgstr "日付だけの一頁"
 
 msgid "v2.voyage.blank_page.body"
-msgstr "雨がやんだ。赤い泥が靴に貼りつく。皆既まで二時間。\nキットが日付を書いたあの頁は、まだ白い。"
+msgstr "雨がやんだ。赤土が靴に貼りつく。皆既まで二時間。\nキットが日付を書いたあの頁は、まだ白い。"
 
 msgid "v2.voyage.continue"
 msgstr "続ける ▶"
