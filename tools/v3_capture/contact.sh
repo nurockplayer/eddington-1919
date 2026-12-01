@@ -38,7 +38,9 @@ read -r first count < "$attempt/movie-range"
 start=$(awk -v frames="$first" 'BEGIN {printf "%.9f", frames / 60}')
 duration=$(awk -v frames="$count" 'BEGIN {printf "%.9f", frames / 60}')
 ffmpeg -nostdin -hide_banner -loglevel error -i "$scratch/raw.avi" \
-  -ss "$start" -t "$duration" -frames:v "$count" -c:v libx264 -threads 2 -preset veryfast \
+  -vf "trim=start_frame=$first:end_frame=$((first + count)),setpts=PTS-STARTPTS" \
+  -af "atrim=start=$start:duration=$duration,asetpts=PTS-STARTPTS" \
+  -c:v libx264 -threads 2 -preset veryfast \
   -crf 15 -pix_fmt yuv420p -c:a aac -movflags +faststart "$scratch/clip.mp4"
 metadata=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames \
   -of csv=p=0 "$scratch/clip.mp4")
@@ -55,8 +57,8 @@ cat > "$out/index.md" <<EOF
 # Sundy N1–N5
 
 Seed 77. All stills and the clip are 1920×1080. Locale zh_TW, text scale 100%, reduced motion off.
-Baseline 6f183762 from `$baseline`; candidate $sha.
-Baseline command `tools/v3_capture/capture.sh 77`. Candidate command `tachi-run --heavy --host --est 40m -- tools/v3_capture/contact.sh $baseline`.
+Baseline 6f183762 from \`$baseline\`; candidate $sha.
+Baseline command \`tools/v3_capture/capture.sh 77\`. Candidate command \`tachi-run --heavy --host --est 40m -- tools/v3_capture/contact.sh $baseline\`.
 Frame states and JST timestamps are in [before](before/frames.md) and [after]($after/frames.md). The [launcher log]($after/render.log) records the Godot arguments.
 
 | Issue | State | Before | After |

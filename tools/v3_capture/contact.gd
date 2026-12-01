@@ -21,6 +21,7 @@ func _run() -> void:
 	ctl.save_path = out.path_join("receipt.cfg")
 	root.add_child(ctl)
 	var bot := Autoplay.new()
+	await process_frame
 	while ctl.eclipse_clock < -30.0:
 		bot.tick(ctl, DT)
 		ctl.step(DT)
@@ -30,8 +31,10 @@ func _run() -> void:
 	var first := Engine.get_process_frames()
 	print("CAPTURE draw expected")
 	await RenderingServer.frame_post_draw
-	assert(root.get_texture().get_size() == Vector2(1920, 1080))
-	assert(root.get_texture().get_image().save_png(out.path_join("clip-start.png")) == OK)
+	var first_image := root.get_texture().get_image()
+	assert(first_image.get_size() == Vector2i(1920, 1080),
+		"Expected a native 1920×1080 frame, got %s" % first_image.get_size())
+	assert(first_image.save_png(out.path_join("clip-start.png")) == OK, "Could not save clip-start.png")
 	print("CAPTURE first frame saved")
 
 	var since_c3 := -1.0
