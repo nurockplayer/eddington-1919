@@ -172,10 +172,11 @@ func play_sfx(kind: String, vol_db: float = -4.0, pitch: float = 1.0) -> void:
 	p.play()
 
 
-func play_morse_burst(dots_dashes: String = "-.-. .-.. --- ..- -..") -> void:
+func play_morse_burst(dots_dashes: String = "-.-. .-.. --- ..- -..") -> float:
 	_morse_player.stream = _synth_morse(dots_dashes)
 	_morse_player.volume_db = -20.0
 	_morse_player.play()
+	return _morse_player.stream.get_length()
 
 
 func _crossfade_music(filename: String, target_db: float, loop: bool, fade_s: float) -> void:
