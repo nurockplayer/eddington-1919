@@ -6162,3 +6162,177 @@ msgstr "当時の遠征、写真、観測結果をたどる"
 
 msgid "v2.notes.back"
 msgstr "戻る [Esc]"
+
+msgid "v2.story.darkroom.intro.no_plates"
+msgstr "赤い灯はついているのに、バットは空だ。今日は雲の向こうから一枚も取れなかった。"
+
+msgid "v2.story.darkroom.intro.empty_handoff"
+msgstr "電信の机へ行こう。手ぶらでも、ほんとうのことをひと言、伝えなければ。"
+
+msgid "v2.story.darkroom.intro.single_plate"
+msgstr "二年、ふたつの海。皿にあるのは、この一枚のガラスだけだ。"
+
+msgid "v2.story.darkroom.intro.multiple_plates"
+msgstr "机の上にはガラスが%d枚。星をとどめたのがどの一枚かは、現像液が教えてくれる。"
+
+msgid "v2.story.darkroom.intro.developer"
+msgstr "ガラスを現像液に浸して、皿をそっと揺らす。像がゆっくり浮かぶまで待つんだ。"
+
+msgid "v2.story.darkroom.develop.clouded"
+msgstr "（棚の灰色のガラスを見やって）どの一枚にも星が五つそろわない。胸を張れる数字は出せないな。今日の雲は厚すぎた。"
+
+msgid "v2.story.darkroom.develop.no_figure"
+msgstr "数字をこしらえてはいけない。乾板が言えることだけを書く。"
+
+msgid "v2.story.darkroom.develop.clouded_ned"
+msgstr "ネッドの紙を思い出す。あの夜は裏返すと星が重なった。目の前のガラスには、五つさえ見つからない。"
+
+msgid "v2.story.darkroom.develop.single_usable"
+msgstr "星が十分に残ったのはこの一枚だけだ。近くへ。手から滑らせないように。"
+
+msgid "v2.story.darkroom.develop.multiple_usable"
+msgstr "%d枚に星が十分残った。並べて、お互いに見比べよう。"
+
+msgid "v2.story.darkroom.ledger.standalone"
+msgstr "（台帳を開いて）ケンブリッジでアシュビー先生は「半分」と書いた。ニュートンの計算だ。ベルリンのアインシュタインは「いっぱい」、その倍だと言う。二行とも、このままだ。"
+
+msgid "v2.story.darkroom.ledger.blank"
+msgstr "（台帳を開いて）アシュビー先生は「半分」と書いた。きみの行はまだ空いていて、横に先生の署名がある。二行とも、このままだ。"
+
+msgid "v2.story.darkroom.ledger.player"
+msgstr "（台帳を開いて）アシュビー先生は「半分」と書いた。きみは「%s」と書いた。二行とも、このままだ。"
+
+msgid "v2.story.darkroom.blink.jump"
+msgstr "……外へ、跳ねた。"
+
+#. The player remembers Ned on the Cambridge route.
+msgid "v2.story.darkroom.blink.jump_ned"
+msgstr "……外へ跳んだ。ネッドを思い出す。あいつにも、この二枚を見比べてほしかった。"
+
+msgid "v2.story.darkroom.blink.half_or_full"
+msgstr "跳ねたね。残るのは、半目盛りか、一目盛りか。それは私が代わりに言うことではない。物差しはきみの手にある。"
+
+msgid "v2.story.darkroom.blink.ruler"
+msgstr "物差しを星の点に合わせて、読んだ数字を書き留める。目盛りの 0.87 が「半分」、1.75 が「いっぱい」だ。図の横線が短いほど、その一枚の言うことは確かになる。「±」のあとの数字も同じ意味だよ。"
+
+msgid "v2.story.darkroom.exclude.standalone"
+msgstr "見きわめられないなら、疑問符を描く。数に入れなかった一枚も棚に残す。捨てはしない。"
+
+msgid "v2.story.darkroom.exclude.cambridge"
+msgstr "見きわめられないなら、疑問符を描く。ケンブリッジで一度やったことだ。"
+
+#. Darkroom dialogue and narration are dramatized.
+msgid "v2.story.darkroom.intro.room"
+msgstr "板張りの小さな暗室に窓はない。赤い灯の下、バットの現像液がかすかに光る。少し酸っぱい匂いがする。"
+
+msgid "v2.story.darkroom.develop.oxford_arcseconds"
+msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。「″」は角秒と読む。空の上のごくわずかな間隔を測る単位だ。"
+
+msgid "v2.story.darkroom.develop.oxford_ned"
+msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。ネッドの紙を裏返したときのように。"
+
+msgid "v2.darkroom.develop.title"
+msgstr "赤い灯の下で現像"
+
+msgid "v2.darkroom.develop.agitate"
+msgstr "バットを揺らす"
+
+msgid "v2.darkroom.develop.skip"
+msgstr "残りをまとめて現像"
+
+msgid "v2.darkroom.develop.progress"
+msgstr "%d枚目／全%d枚・バットの上で左右に動かすか、A／Dを押す"
+
+msgid "v2.darkroom.develop.next"
+msgstr "次の乾板"
+
+msgid "v2.darkroom.develop.finish"
+msgstr "比較・測定台へ"
+
+msgid "v2.darkroom.develop.done"
+msgstr "現像済み：第%d号乾板・露光%.1f秒"
+
+msgid "v2.darkroom.measure.title"
+msgstr "ブリンク比較器と真鍮の測微台"
+
+msgid "v2.darkroom.plates.title"
+msgstr "現像済みの乾板"
+
+msgid "v2.darkroom.plates.exposure"
+msgstr "第%d号・%.1fs"
+
+msgid "v2.darkroom.plates.measured"
+msgstr "✓ 測定済み"
+
+msgid "v2.darkroom.plates.unmeasured"
+msgstr "未測定"
+
+msgid "v2.darkroom.plates.include"
+msgstr "結果に入れる"
+
+msgid "v2.darkroom.plates.notes"
+msgstr "露光メモを見る"
+
+msgid "v2.darkroom.plates.note"
+msgstr "第%d号・露光%.1f秒\nシーロスタット：%s"
+
+msgid "v2.darkroom.plates.drive_checked"
+msgstr "速度確認済み"
+
+msgid "v2.darkroom.plates.drive_unchecked"
+msgstr "ぜんまい巻き済み、速度未確認"
+
+msgid "v2.darkroom.plates.drive_unwound"
+msgstr "ぜんまい未巻き"
+
+msgid "v2.darkroom.viewer.blink"
+msgstr "乾板を切り替え（B）"
+
+msgid "v2.darkroom.viewer.oxford"
+msgstr "オックスフォード参照乾板（B）"
+
+msgid "v2.darkroom.viewer.zoom"
+msgstr "拡大鏡 ×2（Z）"
+
+msgid "v2.darkroom.viewer.dial"
+msgstr "測微ねじ  %+.2f″"
+
+msgid "v2.darkroom.viewer.record"
+msgstr "この乾板の値を記録"
+
+msgid "v2.darkroom.chart.title"
+msgstr "乾板ごとに見た星のずれ"
+
+msgid "v2.darkroom.chart.contemplation"
+msgstr "これが、きみの乾板の語ることだ。"
+
+msgid "v2.darkroom.chart.lock"
+msgstr "この結果で電報を打つ →"
+
+msgid "v2.darkroom.chart.combined"
+msgstr "統合"
+
+msgid "v2.darkroom.chart.summary"
+msgstr "%s：%s"
+
+msgid "v2.darkroom.chart.no_readings"
+msgstr "結果に入れた値はまだない"
+
+msgid "v2.darkroom.result.principe"
+msgstr "プリンシペ・%s"
+
+msgid "v2.darkroom.result.no_usable"
+msgstr "測定できる乾板なし"
+
+msgid "v2.darkroom.result.bounds"
+msgstr "乾板が示す範囲：%.2f″から%.2f″"
+
+#. Short Cambridge ledger terms, also drawn in 74 px chart slots.
+msgid "v2.ledger.no_bend"
+msgstr "曲がらない"
+
+msgid "v2.ledger.half"
+msgstr "半分"
+
+msgid "v2.ledger.full"
+msgstr "いっぱい"

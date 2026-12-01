@@ -6170,3 +6170,177 @@ msgstr "The expedition, its photographs and its findings"
 
 msgid "v2.notes.back"
 msgstr "Back [Esc]"
+
+msgid "v2.story.darkroom.intro.no_plates"
+msgstr "The red lamp is on and the tray is empty. We took nothing from behind the cloud today."
+
+msgid "v2.story.darkroom.intro.empty_handoff"
+msgstr "To the telegraph desk. Empty-handed, we still owe them one true sentence."
+
+msgid "v2.story.darkroom.intro.single_plate"
+msgstr "Two years, two seas. All that's in the tray is this one piece of glass."
+
+msgid "v2.story.darkroom.intro.multiple_plates"
+msgstr "There are %d glass plates on the table. The developer will tell us which ones kept their stars."
+
+msgid "v2.story.darkroom.intro.developer"
+msgstr "Lower the glass into the developer and rock the tray gently. Wait for the picture to rise."
+
+msgid "v2.story.darkroom.develop.clouded"
+msgstr "(looking at the grey glass on the rack) Not one plate has five stars. There's no figure here we could stand behind. The cloud was too thick today."
+
+msgid "v2.story.darkroom.develop.no_figure"
+msgstr "Don't force a number. We write only what the plates can say."
+
+msgid "v2.story.darkroom.develop.clouded_ned"
+msgstr "You think of Ned's tracing. When you turned it over that night, the stars lined up. On the glass before you, you can't find even five."
+
+msgid "v2.story.darkroom.develop.single_usable"
+msgstr "Only this one caught enough stars. Bring it closer. Mind it doesn't slip."
+
+msgid "v2.story.darkroom.develop.multiple_usable"
+msgstr "%d plates caught enough stars. Lay them out and we can check them against each other."
+
+msgid "v2.story.darkroom.ledger.standalone"
+msgstr "(opens the ledger) In Cambridge, Ashby wrote \"half\": Newton's sums. Einstein in Berlin says \"full\", twice as much. Both lines stay."
+
+msgid "v2.story.darkroom.ledger.blank"
+msgstr "(opens the ledger) Ashby wrote \"half\". Your line is still blank, with his signature beside it. Both lines stay."
+
+msgid "v2.story.darkroom.ledger.player"
+msgstr "(opens the ledger) Ashby wrote \"half\". You wrote \"%s\". Both lines stay."
+
+msgid "v2.story.darkroom.blink.jump"
+msgstr "...They jump outward."
+
+#. The player remembers Ned on the Cambridge route.
+msgid "v2.story.darkroom.blink.jump_ned"
+msgstr "…They jumped outwards. I think of Ned. I wish he could look back and forth between these two."
+
+msgid "v2.story.darkroom.blink.half_or_full"
+msgstr "They do. What's left is whether it's half a step or a whole one. I can't say that for you. The rule is in your hand."
+
+msgid "v2.story.darkroom.blink.ruler"
+msgstr "Slide the rule onto the star and write down what it reads. On the rule, 0.87 is \"half\" and 1.75 is \"full\". The shorter a bar on the chart, the more surely that plate speaks; the number after \"±\" means the same."
+
+msgid "v2.story.darkroom.exclude.standalone"
+msgstr "If you can't be sure, draw a question mark. The plate you leave out stays on the rack. We don't throw it away."
+
+msgid "v2.story.darkroom.exclude.cambridge"
+msgstr "If you can't be sure, draw a question mark. You did it once in Cambridge."
+
+#. Darkroom dialogue and narration are dramatized.
+msgid "v2.story.darkroom.intro.room"
+msgstr "The little plank-walled darkroom has no windows. Under the red lamp, the developer glimmers in its tray. It smells faintly sour."
+
+msgid "v2.story.darkroom.develop.oxford_arcseconds"
+msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The ″ mark means arcseconds. We use them to measure tiny distances across the sky."
+
+msgid "v2.story.darkroom.develop.oxford_ned"
+msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The way you turned Ned's sheet."
+
+msgid "v2.darkroom.develop.title"
+msgstr "Developing under red light"
+
+msgid "v2.darkroom.develop.agitate"
+msgstr "Rock the tray"
+
+msgid "v2.darkroom.develop.skip"
+msgstr "Develop all remaining plates"
+
+msgid "v2.darkroom.develop.progress"
+msgstr "Plate %d of %d · Move across the tray or press A / D"
+
+msgid "v2.darkroom.develop.next"
+msgstr "Next plate"
+
+msgid "v2.darkroom.develop.finish"
+msgstr "Go to the measuring bench"
+
+msgid "v2.darkroom.develop.done"
+msgstr "Developed: plate %d · %.1f s exposure"
+
+msgid "v2.darkroom.measure.title"
+msgstr "Blink comparator and brass micrometer"
+
+msgid "v2.darkroom.plates.title"
+msgstr "Developed plates"
+
+msgid "v2.darkroom.plates.exposure"
+msgstr "No. %d · %.1fs"
+
+msgid "v2.darkroom.plates.measured"
+msgstr "✓ Measured"
+
+msgid "v2.darkroom.plates.unmeasured"
+msgstr "Unmeasured"
+
+msgid "v2.darkroom.plates.include"
+msgstr "Include"
+
+msgid "v2.darkroom.plates.notes"
+msgstr "Exposure notes"
+
+msgid "v2.darkroom.plates.note"
+msgstr "No. %d · Exposure %.1f s\nCoelostat: %s"
+
+msgid "v2.darkroom.plates.drive_checked"
+msgstr "Rate checked"
+
+msgid "v2.darkroom.plates.drive_unchecked"
+msgstr "Wound, rate unchecked"
+
+msgid "v2.darkroom.plates.drive_unwound"
+msgstr "Unwound"
+
+msgid "v2.darkroom.viewer.blink"
+msgstr "Blink plates (B)"
+
+msgid "v2.darkroom.viewer.oxford"
+msgstr "Oxford reference (B)"
+
+msgid "v2.darkroom.viewer.zoom"
+msgstr "Loupe ×2 (Z)"
+
+msgid "v2.darkroom.viewer.dial"
+msgstr "Micrometer  %+.2f″"
+
+msgid "v2.darkroom.viewer.record"
+msgstr "Record this reading"
+
+msgid "v2.darkroom.chart.title"
+msgstr "How far the stars moved on each plate"
+
+msgid "v2.darkroom.chart.contemplation"
+msgstr "That's what your plates say."
+
+msgid "v2.darkroom.chart.lock"
+msgstr "Use this result. Send cable →"
+
+msgid "v2.darkroom.chart.combined"
+msgstr "Result"
+
+msgid "v2.darkroom.chart.summary"
+msgstr "%s: %s"
+
+msgid "v2.darkroom.chart.no_readings"
+msgstr "No readings included"
+
+msgid "v2.darkroom.result.principe"
+msgstr "Príncipe · %s"
+
+msgid "v2.darkroom.result.no_usable"
+msgstr "No usable plates"
+
+msgid "v2.darkroom.result.bounds"
+msgstr "The plates give a range of %.2f″ to %.2f″"
+
+#. Short Cambridge ledger terms, also drawn in 74 px chart slots.
+msgid "v2.ledger.no_bend"
+msgstr "No bend"
+
+msgid "v2.ledger.half"
+msgstr "Half"
+
+msgid "v2.ledger.full"
+msgstr "Full"

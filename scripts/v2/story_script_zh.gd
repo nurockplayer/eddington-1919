@@ -218,21 +218,22 @@ static func act2_post_totality(exposed_count: int, good_count: int, spoiled_coun
 # ===========================================================================
 
 ## What the player wrote in the 1917 ledger, in the words used at the Cambridge table.
+const LEDGER_TERMS := ["v2.ledger.no_bend", "v2.ledger.half", "v2.ledger.full"]
 const BET_WORDS := ["不彎", "彎一半", "彎足"]
 
 
 static func act3_darkroom_intro(plate_count: int, bet_1917: int = -1) -> Array:
 	if plate_count == 0:
 		return [
-			{"s": E, "t": "紅燈亮著，顯影盤卻是空的。今天我們沒能從雲後面搶下一張底片。"},
+			{"s": E, "t": "v2.story.darkroom.intro.no_plates"},
 			act3_telegram_readers(bet_1917)[0],
-			{"s": E, "t": "去發報桌吧。兩手空空，也得給他們一句實話。"},
+			{"s": E, "t": "v2.story.darkroom.intro.empty_handoff"},
 		]
-	var count := "兩年，兩片海。盤裡就這一張玻璃。" if plate_count == 1 else "桌上是 %d 張玻璃。哪張留住了星星，等藥水告訴我們。" % plate_count
+	var count := "v2.story.darkroom.intro.single_plate" if plate_count == 1 else L.t("v2.story.darkroom.intro.multiple_plates") % plate_count
 	return [
-		{"s": "", "t": "木板搭的小暗房沒有窗。紅燈底下，盤裡的藥水泛著微光，聞起來有點酸。"},
+		{"s": "", "t": "v2.story.darkroom.intro.room"},
 		{"s": "", "t": count},
-		{"s": E, "t": "把玻璃片浸在藥水裡，輕輕晃動盤子，等照片慢慢浮上來。"},
+		{"s": E, "t": "v2.story.darkroom.intro.developer"},
 	]
 
 
@@ -241,25 +242,24 @@ static func act3_darkroom_intro(plate_count: int, bet_1917: int = -1) -> Array:
 static func act3_after_develop(usable_count: int, bet_1917: int = -1) -> Array:
 	if usable_count == 0:
 		var lines := [
-			{"s": E, "t": "（望向架上一片灰白的玻璃）每張都找不齊五顆星，量不出站得住的數字。今天的雲太厚了。"},
-			{"s": E, "t": "別硬湊數字。底片說得出口的，我們才寫。"},
+			{"s": E, "t": "v2.story.darkroom.develop.clouded"},
+			{"s": E, "t": "v2.story.darkroom.develop.no_figure"},
 			act3_telegram_readers(bet_1917)[0],
 		]
 		if bet_1917 >= 0:
-			lines.insert(1, {"s": "", "t": "你想起 Ned 那張紙。那晚翻過來，星星就對上了。眼前的玻璃上，連五顆也找不齊。"})
+			lines.insert(1, {"s": "", "t": "v2.story.darkroom.develop.clouded_ned"})
 		return lines
 	var ledger: String
-	var overlay := "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看"
+	var overlay := "v2.story.darkroom.develop.oxford_ned"
 	if bet_1917 < 0:
-		ledger = "（翻開帳本）Ashby 先生在劍橋寫的是「彎一半」，牛頓的算法。柏林的愛因斯坦說「彎足」，多一倍。兩行都留著。"
-		overlay += "。" + ARCSECOND
+		ledger = "v2.story.darkroom.ledger.standalone"
+		overlay = "v2.story.darkroom.develop.oxford_arcseconds"
 	else:
-		if bet_1917 >= BET_WORDS.size():
-			ledger = "（翻開帳本）Ashby 先生寫的是「彎一半」。你那行還空著，他的簽名在旁邊。兩行都留著。"
+		if bet_1917 >= LEDGER_TERMS.size():
+			ledger = "v2.story.darkroom.ledger.blank"
 		else:
-			ledger = "（翻開帳本）Ashby 先生寫的是「彎一半」。你寫的是「%s」。兩行都留著。" % BET_WORDS[bet_1917]
-		overlay += "，就像你翻 Ned 那張紙。"
-	var count := "只這一張留住了夠多的星。拿近些，別讓它從手上滑下去。" if usable_count == 1 else "有 %d 張留住了夠多的星。攤開來，我們能拿它們互相對照。" % usable_count
+			ledger = L.t("v2.story.darkroom.ledger.player") % L.t(LEDGER_TERMS[bet_1917])
+	var count := "v2.story.darkroom.develop.single_usable" if usable_count == 1 else L.t("v2.story.darkroom.develop.multiple_usable") % usable_count
 	return [
 		{"s": E, "t": count},
 		{"s": E, "t": ledger},
@@ -269,21 +269,19 @@ static func act3_after_develop(usable_count: int, bet_1917: int = -1) -> Array:
 
 ## Played once, when the player first goes to the Oxford plate and back.
 static func act3_first_blink(bet_1917: int = -1) -> Array:
-	var jump := "……它們往外跳了。"
-	if bet_1917 >= 0:
-		jump += "我想起 Ned。要是他也能來回看這兩張就好了。"
+	var jump := "v2.story.darkroom.blink.jump_ned" if bet_1917 >= 0 else "v2.story.darkroom.blink.jump"
 	return [
 		{"s": YOU, "t": jump},
-		{"s": E, "t": "跳了。剩下的問題是跳了半格，還是一格。這個我不能替你說。尺在你手上。"},
-		{"s": E, "t": "拉動尺對準星點，記下讀到的數字。尺上的 0.87 是彎一半，1.75 是彎足。圖上的橫線越短，那張照片說得越準；「±」後面的數字也是這個意思。"},
+		{"s": E, "t": "v2.story.darkroom.blink.half_or_full"},
+		{"s": E, "t": "v2.story.darkroom.blink.ruler"},
 	]
 
 
 ## Played once, the first time the player leaves a plate out of the result.
 static func act3_plate_excluded(bet_1917: int = -1) -> Array:
 	if bet_1917 < 0:
-		return [{"s": E, "t": "看不準，就畫問號。沒算進去的那張也留在架上，不丟。"}]
-	return [{"s": E, "t": "看不準，就畫問號。你在劍橋做過一次了。"}]
+		return [{"s": E, "t": "v2.story.darkroom.exclude.standalone"}]
+	return [{"s": E, "t": "v2.story.darkroom.exclude.cambridge"}]
 
 
 ## Who will read the cable. Said before the key is pressed.

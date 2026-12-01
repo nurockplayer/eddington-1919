@@ -6162,3 +6162,177 @@ msgstr "당시의 원정과 사진, 관측 결과를 살펴봅니다"
 
 msgid "v2.notes.back"
 msgstr "돌아가기 [Esc]"
+
+msgid "v2.story.darkroom.intro.no_plates"
+msgstr "붉은 등은 켜져 있는데 현상 접시는 비어 있네. 오늘은 구름 뒤에서 한 장도 건지지 못했어."
+
+msgid "v2.story.darkroom.intro.empty_handoff"
+msgstr "전신 책상으로 가세. 빈손이어도 사실 한 줄은 보내야지."
+
+msgid "v2.story.darkroom.intro.single_plate"
+msgstr "두 해, 두 바다. 현상 접시에는 이 유리 한 장뿐이다."
+
+msgid "v2.story.darkroom.intro.multiple_plates"
+msgstr "탁자 위에는 유리판이 %d장 놓여 있다. 어느 건판에 별이 남았는지는 현상액이 알려 줄 것이다."
+
+msgid "v2.story.darkroom.intro.developer"
+msgstr "유리판을 현상액에 담그고 접시를 살살 흔들게. 사진이 천천히 떠오를 때까지 기다려."
+
+msgid "v2.story.darkroom.develop.clouded"
+msgstr "(선반의 잿빛 유리판을 바라보며) 어느 장에도 별 다섯이 다 안 나왔네. 내놓을 만한 숫자는 못 얻겠어. 오늘 구름이 너무 두꺼웠어."
+
+msgid "v2.story.darkroom.develop.no_figure"
+msgstr "숫자를 억지로 맞추지 말게. 건판이 말해 주는 것만 적는 거야."
+
+msgid "v2.story.darkroom.develop.clouded_ned"
+msgstr "네드의 종이가 떠오른다. 그날 밤에는 뒤집으니 별들이 맞아떨어졌다. 눈앞의 유리에서는 다섯 개도 찾을 수 없다."
+
+msgid "v2.story.darkroom.develop.single_usable"
+msgstr "별이 충분히 남은 건 이 한 장뿐이야. 가까이 가져오게. 손에서 미끄러지지 않게."
+
+msgid "v2.story.darkroom.develop.multiple_usable"
+msgstr "별이 충분히 남은 게 %d장이야. 펼쳐 놓으면 서로 맞대어 볼 수 있겠어."
+
+msgid "v2.story.darkroom.ledger.standalone"
+msgstr "(장부를 펴며) 케임브리지에서 애슈비 선생님은 '절반'이라고 쓰셨네. 뉴턴의 계산이지. 베를린의 아인슈타인은 '온전히', 그 두 배라고 하고. 두 줄 다 그대로 있어."
+
+msgid "v2.story.darkroom.ledger.blank"
+msgstr "(장부를 펴며) 애슈비 선생님은 '절반'이라고 쓰셨지. 자네 줄은 아직 비어 있고, 옆에 선생님 서명이 있네. 두 줄 다 그대로야."
+
+msgid "v2.story.darkroom.ledger.player"
+msgstr "(장부를 펴며) 애슈비 선생님은 '절반'이라고 쓰셨지. 자네는 '%s'라고 썼고. 두 줄 다 그대로 있네."
+
+msgid "v2.story.darkroom.blink.jump"
+msgstr "……바깥으로 튀었어요."
+
+#. The player remembers Ned on the Cambridge route.
+msgid "v2.story.darkroom.blink.jump_ned"
+msgstr "……바깥쪽으로 뛰었어요. 네드가 생각나요. 그 애도 이 두 장을 번갈아 볼 수 있었으면 좋겠어요."
+
+msgid "v2.story.darkroom.blink.half_or_full"
+msgstr "튀었지. 남은 건 반 칸이냐 한 칸이냐일세. 그건 내가 대신 말해 줄 수 없어. 자는 자네 손에 있네."
+
+msgid "v2.story.darkroom.blink.ruler"
+msgstr "자를 별에 맞추고 읽은 숫자를 적게. 눈금의 0.87이 '절반', 1.75가 '온전히'일세. 그림의 가로줄이 짧을수록 그 사진의 말이 확실한 거야. '±' 뒤의 숫자도 같은 뜻이고."
+
+msgid "v2.story.darkroom.exclude.standalone"
+msgstr "확실히 안 보이면 물음표를 그리게. 빼놓은 그 장도 선반에 둔다네. 버리지 않아."
+
+msgid "v2.story.darkroom.exclude.cambridge"
+msgstr "확실히 안 보이면 물음표를 그리게. 케임브리지에서 한 번 해 봤잖나."
+
+#. Darkroom dialogue and narration are dramatized.
+msgid "v2.story.darkroom.intro.room"
+msgstr "판자로 지은 작은 암실에는 창이 없다. 붉은 등 아래 접시의 현상액이 희미하게 빛난다. 살짝 시큼한 냄새가 난다."
+
+msgid "v2.story.darkroom.develop.oxford_arcseconds"
+msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. ‘″’은 각초라고 읽네. 하늘에서 아주 작은 간격을 잴 때 쓰는 단위야."
+
+msgid "v2.story.darkroom.develop.oxford_ned"
+msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. 네드의 종이를 뒤집어 보던 것처럼."
+
+msgid "v2.darkroom.develop.title"
+msgstr "붉은 등 아래 현상"
+
+msgid "v2.darkroom.develop.agitate"
+msgstr "현상 접시 흔들기"
+
+msgid "v2.darkroom.develop.skip"
+msgstr "남은 건판 한꺼번에 현상"
+
+msgid "v2.darkroom.develop.progress"
+msgstr "%d장째 / 총 %d장 · 접시 위에서 좌우로 움직이거나 A / D 누르기"
+
+msgid "v2.darkroom.develop.next"
+msgstr "다음 건판"
+
+msgid "v2.darkroom.develop.finish"
+msgstr "비교 측정대로"
+
+msgid "v2.darkroom.develop.done"
+msgstr "현상 완료: %d번 건판 · 노출 %.1f초"
+
+msgid "v2.darkroom.measure.title"
+msgstr "점멸 비교기와 황동 측미대"
+
+msgid "v2.darkroom.plates.title"
+msgstr "현상한 건판"
+
+msgid "v2.darkroom.plates.exposure"
+msgstr "%d번 · %.1f초"
+
+msgid "v2.darkroom.plates.measured"
+msgstr "✓ 측정 완료"
+
+msgid "v2.darkroom.plates.unmeasured"
+msgstr "측정 전"
+
+msgid "v2.darkroom.plates.include"
+msgstr "결과에 포함"
+
+msgid "v2.darkroom.plates.notes"
+msgstr "노출 기록 보기"
+
+msgid "v2.darkroom.plates.note"
+msgstr "%d번 · 노출 %.1f초\n실로스탯: %s"
+
+msgid "v2.darkroom.plates.drive_checked"
+msgstr "속도 확인 완료"
+
+msgid "v2.darkroom.plates.drive_unchecked"
+msgstr "태엽 감음, 속도 미확인"
+
+msgid "v2.darkroom.plates.drive_unwound"
+msgstr "태엽 안 감음"
+
+msgid "v2.darkroom.viewer.blink"
+msgstr "건판 번갈아 보기 (B)"
+
+msgid "v2.darkroom.viewer.oxford"
+msgstr "옥스퍼드 기준 건판 (B)"
+
+msgid "v2.darkroom.viewer.zoom"
+msgstr "확대경 ×2 (Z)"
+
+msgid "v2.darkroom.viewer.dial"
+msgstr "측미 나사  %+.2f″"
+
+msgid "v2.darkroom.viewer.record"
+msgstr "이 건판의 측정값 기록"
+
+msgid "v2.darkroom.chart.title"
+msgstr "건판마다 별이 움직인 거리"
+
+msgid "v2.darkroom.chart.contemplation"
+msgstr "자네 건판이 말해 주는 게 이거야."
+
+msgid "v2.darkroom.chart.lock"
+msgstr "이 결과로 전보 보내기 →"
+
+msgid "v2.darkroom.chart.combined"
+msgstr "종합"
+
+msgid "v2.darkroom.chart.summary"
+msgstr "%s: %s"
+
+msgid "v2.darkroom.chart.no_readings"
+msgstr "포함한 측정값 없음"
+
+msgid "v2.darkroom.result.principe"
+msgstr "프린시페 · %s"
+
+msgid "v2.darkroom.result.no_usable"
+msgstr "측정할 수 있는 건판 없음"
+
+msgid "v2.darkroom.result.bounds"
+msgstr "건판이 보여 주는 범위: %.2f″에서 %.2f″"
+
+#. Short Cambridge ledger terms, also drawn in 74 px chart slots.
+msgid "v2.ledger.no_bend"
+msgstr "안 휨"
+
+msgid "v2.ledger.half"
+msgstr "절반"
+
+msgid "v2.ledger.full"
+msgstr "온전히"

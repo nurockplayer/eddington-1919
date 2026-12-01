@@ -1007,3 +1007,177 @@ msgstr "翻一翻當年的遠征、照片和結果"
 
 msgid "v2.notes.back"
 msgstr "返回 [Esc]"
+
+msgid "v2.story.darkroom.intro.no_plates"
+msgstr "紅燈亮著，顯影盤卻是空的。今天我們沒能從雲後面搶下一張底片。"
+
+msgid "v2.story.darkroom.intro.empty_handoff"
+msgstr "去發報桌吧。兩手空空，也得給他們一句實話。"
+
+msgid "v2.story.darkroom.intro.single_plate"
+msgstr "兩年，兩片海。盤裡就這一張玻璃。"
+
+msgid "v2.story.darkroom.intro.multiple_plates"
+msgstr "桌上是 %d 張玻璃。哪張留住了星星，等藥水告訴我們。"
+
+msgid "v2.story.darkroom.intro.developer"
+msgstr "把玻璃片浸在藥水裡，輕輕晃動盤子，等照片慢慢浮上來。"
+
+msgid "v2.story.darkroom.develop.clouded"
+msgstr "（望向架上一片灰白的玻璃）每張都找不齊五顆星，量不出站得住的數字。今天的雲太厚了。"
+
+msgid "v2.story.darkroom.develop.no_figure"
+msgstr "別硬湊數字。底片說得出口的，我們才寫。"
+
+msgid "v2.story.darkroom.develop.clouded_ned"
+msgstr "你想起 Ned 那張紙。那晚翻過來，星星就對上了。眼前的玻璃上，連五顆也找不齊。"
+
+msgid "v2.story.darkroom.develop.single_usable"
+msgstr "只這一張留住了夠多的星。拿近些，別讓它從手上滑下去。"
+
+msgid "v2.story.darkroom.develop.multiple_usable"
+msgstr "有 %d 張留住了夠多的星。攤開來，我們能拿它們互相對照。"
+
+msgid "v2.story.darkroom.ledger.standalone"
+msgstr "（翻開帳本）Ashby 先生在劍橋寫的是「彎一半」，牛頓的算法。柏林的愛因斯坦說「彎足」，多一倍。兩行都留著。"
+
+msgid "v2.story.darkroom.ledger.blank"
+msgstr "（翻開帳本）Ashby 先生寫的是「彎一半」。你那行還空著，他的簽名在旁邊。兩行都留著。"
+
+msgid "v2.story.darkroom.ledger.player"
+msgstr "（翻開帳本）Ashby 先生寫的是「彎一半」。你寫的是「%s」。兩行都留著。"
+
+msgid "v2.story.darkroom.blink.jump"
+msgstr "……它們往外跳了。"
+
+#. The player remembers Ned on the Cambridge route.
+msgid "v2.story.darkroom.blink.jump_ned"
+msgstr "……它們往外跳了。我想起 Ned。要是他也能來回看這兩張就好了。"
+
+msgid "v2.story.darkroom.blink.half_or_full"
+msgstr "跳了。剩下的問題是跳了半格，還是一格。這個我不能替你說。尺在你手上。"
+
+msgid "v2.story.darkroom.blink.ruler"
+msgstr "拉動尺對準星點，記下讀到的數字。尺上的 0.87 是彎一半，1.75 是彎足。圖上的橫線越短，那張照片說得越準；「±」後面的數字也是這個意思。"
+
+msgid "v2.story.darkroom.exclude.standalone"
+msgstr "看不準，就畫問號。沒算進去的那張也留在架上，不丟。"
+
+msgid "v2.story.darkroom.exclude.cambridge"
+msgstr "看不準，就畫問號。你在劍橋做過一次了。"
+
+#. Darkroom dialogue and narration are dramatized.
+msgid "v2.story.darkroom.intro.room"
+msgstr "木板搭的小暗房沒有窗。紅燈底下，盤裡的藥水泛著微光，聞起來有點酸。"
+
+msgid "v2.story.darkroom.develop.oxford_arcseconds"
+msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看。「″」念角秒，是量天上一丁點距離用的。"
+
+msgid "v2.story.darkroom.develop.oxford_ned"
+msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看，就像你翻 Ned 那張紙。"
+
+msgid "v2.darkroom.develop.title"
+msgstr "紅燈顯影"
+
+msgid "v2.darkroom.develop.agitate"
+msgstr "輕晃顯影盤"
+
+msgid "v2.darkroom.develop.skip"
+msgstr "一次顯影其餘底片"
+
+msgid "v2.darkroom.develop.progress"
+msgstr "第 %d 張／共 %d 張 · 在盤上來回移動，或按 A／D"
+
+msgid "v2.darkroom.develop.next"
+msgstr "下一張底片"
+
+msgid "v2.darkroom.develop.finish"
+msgstr "前往比對量測桌"
+
+msgid "v2.darkroom.develop.done"
+msgstr "已顯影：第 %d 號底片 · 曝光 %.1f 秒"
+
+msgid "v2.darkroom.measure.title"
+msgstr "閃爍比對鏡與黃銅測微桌"
+
+msgid "v2.darkroom.plates.title"
+msgstr "已顯影底片"
+
+msgid "v2.darkroom.plates.exposure"
+msgstr "第 %d 號 · %.1fs"
+
+msgid "v2.darkroom.plates.measured"
+msgstr "✓ 已讀數"
+
+msgid "v2.darkroom.plates.unmeasured"
+msgstr "待量測"
+
+msgid "v2.darkroom.plates.include"
+msgstr "算進結果"
+
+msgid "v2.darkroom.plates.notes"
+msgstr "檢視曝光筆記"
+
+msgid "v2.darkroom.plates.note"
+msgstr "第 %d 號 · 曝光 %.1f 秒\n定天鏡：%s"
+
+msgid "v2.darkroom.plates.drive_checked"
+msgstr "走速已校驗"
+
+msgid "v2.darkroom.plates.drive_unchecked"
+msgstr "已上弦，走速未校驗"
+
+msgid "v2.darkroom.plates.drive_unwound"
+msgstr "未上弦"
+
+msgid "v2.darkroom.viewer.blink"
+msgstr "來回換片（B）"
+
+msgid "v2.darkroom.viewer.oxford"
+msgstr "牛津參考片（B）"
+
+msgid "v2.darkroom.viewer.zoom"
+msgstr "放大鏡 ×2（Z）"
+
+msgid "v2.darkroom.viewer.dial"
+msgstr "測微旋鈕  %+.2f″"
+
+msgid "v2.darkroom.viewer.record"
+msgstr "記下此片讀數"
+
+msgid "v2.darkroom.chart.title"
+msgstr "每張照片說星星挪了多少"
+
+msgid "v2.darkroom.chart.contemplation"
+msgstr "這就是你的底片說的話。"
+
+msgid "v2.darkroom.chart.lock"
+msgstr "就寫這個數字，去發電報 →"
+
+msgid "v2.darkroom.chart.combined"
+msgstr "合起來"
+
+msgid "v2.darkroom.chart.summary"
+msgstr "%s：%s"
+
+msgid "v2.darkroom.chart.no_readings"
+msgstr "還沒有算進來的讀數"
+
+msgid "v2.darkroom.result.principe"
+msgstr "普林西比 · %s"
+
+msgid "v2.darkroom.result.no_usable"
+msgstr "無可量測底片"
+
+msgid "v2.darkroom.result.bounds"
+msgstr "照片只能說：在 %.2f″ 到 %.2f″ 之間"
+
+#. Short Cambridge ledger terms, also drawn in 74 px chart slots.
+msgid "v2.ledger.no_bend"
+msgstr "不彎"
+
+msgid "v2.ledger.half"
+msgstr "彎一半"
+
+msgid "v2.ledger.full"
+msgstr "彎足"

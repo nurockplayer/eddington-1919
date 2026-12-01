@@ -193,18 +193,18 @@ func _show_develop() -> void:
 	footer.offset_bottom = -12
 	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var controls := _folio(footer, P.SAFELIGHT_BG, P.SAFELIGHT_RED, 8)
-	controls.add_child(P.make_label("紅燈顯影", 28, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+	controls.add_child(P.make_label(L.t("v2.darkroom.develop.title"), 28, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
 	_develop_label = P.make_label("", 17, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
 	controls.add_child(_develop_label)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 8)
 	controls.add_child(buttons)
-	_agitate = _button(buttons, "輕晃顯影盤", Callable(), "safelight")
+	_agitate = _button(buttons, L.t("v2.darkroom.develop.agitate"), Callable(), "safelight")
 	_agitate.button_down.connect(func(): _agitate_held = true)
 	_agitate.button_up.connect(func(): _agitate_held = false)
 	_next_plate = _button(buttons, "", _advance_plate, "safelight")
-	var shortcut := _button(controls, "一次顯影其餘底片", _skip_develop, "safelight", 15)
+	var shortcut := _button(controls, L.t("v2.darkroom.develop.skip"), _skip_develop, "safelight", 15)
 	shortcut.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_develop_index = 0
 	_load_tray()
@@ -226,9 +226,9 @@ func _load_tray() -> void:
 	_motion_time = 0.0
 	_agitate_held = false
 	_update_developer()
-	_develop_label.text = "第 %d 張／共 %d 張 · 在盤上來回移動，或按 A／D" % [_develop_index + 1, _sim.plates.size()]
+	_develop_label.text = L.t("v2.darkroom.develop.progress") % [_develop_index + 1, _sim.plates.size()]
 	_agitate.disabled = false
-	_next_plate.text = "下一張底片" if _develop_index + 1 < _sim.plates.size() else "前往比對量測桌"
+	_next_plate.text = L.t("v2.darkroom.develop.next") if _develop_index + 1 < _sim.plates.size() else L.t("v2.darkroom.develop.finish")
 	_next_plate.disabled = true
 
 
@@ -249,7 +249,7 @@ func _process(delta: float) -> void:
 		if _progress >= 1.0:
 			_audio.play_sfx("settle")
 			var p: Dictionary = _sim.plates[_develop_index]
-			_develop_label.text = "已顯影：第 %d 號底片 · 曝光 %.1f 秒" % [p.number, p.duration]
+			_develop_label.text = L.t("v2.darkroom.develop.done") % [p.number, p.duration]
 			_agitate.disabled = true
 			_next_plate.disabled = false
 	_update_developer()
@@ -292,7 +292,7 @@ func _show_measure() -> void:
 	_page.add_child(margin)
 	var desk := _folio(margin, Color.TRANSPARENT, Color.TRANSPARENT)
 	desk.draw.connect(Engraving.bench.bind(desk))
-	var title := P.make_label("閃爍比對鏡與黃銅測微桌", 27, P.PAPER)
+	var title := P.make_label(L.t("v2.darkroom.measure.title"), 27, P.PAPER)
 	desk.add_child(title)
 	desk.add_child(P.make_divider(Engraving.METAL_LIGHT))
 	var columns := HBoxContainer.new()
@@ -309,7 +309,7 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 	var left := _box(columns)
 	left.custom_minimum_size.x = 258
 	left.draw.connect(Engraving.plate_envelope.bind(left))
-	left.add_child(P.make_label("已顯影底片", 21))
+	left.add_child(P.make_label(L.t("v2.darkroom.plates.title"), 21))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -325,7 +325,7 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		var p: Dictionary = _sim.plates[i]
 		var card := _folio(cards, P.PAPER_CARD, P.PAPER_DARK, 6)
 		card.get_parent().add_theme_stylebox_override("panel", P.panel_box(P.PAPER_CARD, Engraving.METAL_SHADE, 1, 6, 6, 0, 2))
-		var pick := _button(card, "第 %d 號 · %.1fs" % [p.number, p.duration], _select_plate.bind(i), "compact", 16)
+		var pick := _button(card, L.t("v2.darkroom.plates.exposure") % [p.number, p.duration], _select_plate.bind(i), "compact", 16)
 		Engraving.face(pick)
 		pick.toggle_mode = true
 		pick.button_group = group
@@ -335,12 +335,12 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		_select_buttons.append(pick)
 		var detail := HBoxContainer.new()
 		card.add_child(detail)
-		var status := P.make_label("✓ 已讀數" if p.read else "待量測", 14, P.INK_SOFT, false)
+		var status := P.make_label(L.t("v2.darkroom.plates.measured") if p.read else L.t("v2.darkroom.plates.unmeasured"), 14, P.INK_SOFT, false)
 		status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail.add_child(status)
 		_statuses.append(status)
 		var include := CheckBox.new()
-		include.text = "算進結果"
+		include.text = L.t("v2.darkroom.plates.include")
 		P.style_button(include, "compact", 14)
 		include.disabled = not p.usable
 		include.button_pressed = p.included
@@ -348,7 +348,7 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		detail.add_child(include)
 		_inclusions.append(include)
 	left.add_child(P.make_divider())
-	var notes := _button(left, "檢視曝光筆記", Callable(), "compact", 16)
+	var notes := _button(left, L.t("v2.darkroom.plates.notes"), Callable(), "compact", 16)
 	Engraving.face(notes)
 	notes.toggle_mode = true
 	_plate_notes = P.make_label("", 15, P.INK_SOFT, false)
@@ -371,11 +371,11 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
 	tools.add_theme_constant_override("separation", 8)
 	middle.add_child(tools)
-	_blink = _button(tools, "來回換片（B）", Callable(), "compact")
+	_blink = _button(tools, L.t("v2.darkroom.viewer.blink"), Callable(), "compact")
 	Engraving.face(_blink)
 	_blink.toggle_mode = true
 	_blink.toggled.connect(func(oxford: bool):
-		_blink.text = "牛津參考片（B）" if oxford else "來回換片（B）"
+		_blink.text = L.t("v2.darkroom.viewer.oxford") if oxford else L.t("v2.darkroom.viewer.blink")
 		_audio.play_sfx("blink")
 		_viewer.queue_redraw()
 		# The first trip to the Oxford plate and back is the moment the stars are seen to move.
@@ -383,7 +383,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 			_blink_spoken = true
 			_narrate(ScriptZH.act3_first_blink(_bet))
 	)
-	_zoom = _button(tools, "放大鏡 ×2（Z）", Callable(), "compact")
+	_zoom = _button(tools, L.t("v2.darkroom.viewer.zoom"), Callable(), "compact")
 	Engraving.face(_zoom)
 	_zoom.toggle_mode = true
 	_zoom.toggled.connect(func(_on: bool): _viewer.queue_redraw())
@@ -406,7 +406,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 		_update_dial()
 	)
 	dial_row.add_child(_dial)
-	Engraving.face(_button(middle, "記下此片讀數", _record_reading, "brass"))
+	Engraving.face(_button(middle, L.t("v2.darkroom.viewer.record"), _record_reading, "brass"))
 
 
 func _select_plate(index: int) -> void:
@@ -414,14 +414,14 @@ func _select_plate(index: int) -> void:
 	_select_buttons[index].set_pressed_no_signal(true)
 	var p: Dictionary = _sim.plates[index]
 	_dial.set_value_no_signal(_sim.reading_value(p) if p.read else 0.0)
-	var drive := "走速已校驗" if _sim.drive_rate_checked else ("已上弦，走速未校驗" if _sim.drive_wound else "未上弦")
-	_plate_notes.text = "第 %d 號 · 曝光 %.1f 秒\n定天鏡：%s" % [p.number, p.duration, drive]
+	var drive := L.t("v2.darkroom.plates.drive_checked") if _sim.drive_rate_checked else (L.t("v2.darkroom.plates.drive_unchecked") if _sim.drive_wound else L.t("v2.darkroom.plates.drive_unwound"))
+	_plate_notes.text = L.t("v2.darkroom.plates.note") % [p.number, p.duration, drive]
 	_update_dial()
 
 
 func _update_dial() -> void:
 	_dial.queue_redraw()
-	_dial_label.text = "測微旋鈕  %+.2f″" % _dial.value
+	_dial_label.text = L.t("v2.darkroom.viewer.dial") % _dial.value
 	_viewer.queue_redraw()
 
 
@@ -432,7 +432,7 @@ func _record_reading() -> void:
 	if p.usable:
 		p.included = true
 		_inclusions[_selected].set_pressed_no_signal(true)
-	_statuses[_selected].text = "✓ 已讀數"
+	_statuses[_selected].text = L.t("v2.darkroom.plates.measured")
 	_refresh_chart()
 
 
@@ -501,7 +501,7 @@ func _build_chart(columns: HBoxContainer) -> void:
 	var right := _box(columns)
 	right.custom_minimum_size.x = 340
 	right.draw.connect(Engraving.graph_sheet.bind(right))
-	right.add_child(P.make_label("每張照片說星星挪了多少", 21))
+	right.add_child(P.make_label(L.t("v2.darkroom.chart.title"), 21))
 	right.add_child(P.make_divider())
 	_chart = Control.new()
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -512,7 +512,7 @@ func _build_chart(columns: HBoxContainer) -> void:
 	_contemplation.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_contemplation.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_chart.add_child(_contemplation)
-	_folio(_contemplation, P.PAPER_SOFT).add_child(P.make_label("這就是你的底片說的話。", 19))
+	_folio(_contemplation, P.PAPER_SOFT).add_child(P.make_label(L.t("v2.darkroom.chart.contemplation"), 19))
 	_contemplation.hide()
 	_summary = P.make_label("", 22, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var bold := FontVariation.new()
@@ -520,17 +520,28 @@ func _build_chart(columns: HBoxContainer) -> void:
 	bold.variation_embolden = 0.45
 	_summary.add_theme_font_override("font", bold)
 	right.add_child(_summary)
-	Engraving.face(_button(right, "就寫這個數字，去發電報 →", _lock_result, "primary"))
+	Engraving.face(_button(right, L.t("v2.darkroom.chart.lock"), _lock_result, "primary"))
 	_refresh_chart()
 
 
 func _refresh_chart() -> void:
-	_summary.text = "合起來：%s" % _combined_text("還沒有算進來的讀數")
+	_summary.text = L.t("v2.darkroom.chart.summary") % [L.t("v2.darkroom.chart.combined"),
+		_combined_text(L.t("v2.darkroom.chart.no_readings"))]
 	_chart.queue_redraw()
 
 
 func _chart_x(value: float) -> float:
 	return lerpf(44.0, _chart.size.x - 22.0, clampf(value / AXIS_END, 0.0, 1.0))
+
+
+## Text handed to the canvas, with numeric ticks and plate numbers kept verbatim.
+func _chart_captions(readings: Array) -> Dictionary:
+	return {
+		"references": ScriptZH.LEDGER_TERMS.map(func(id): return L.t(id)),
+		"ticks": ["0.0″", "0.87″", "1.75″", "2.6″"],
+		"rows": readings.map(func(p): return "#%d" % p.number),
+		"combined": L.t("v2.darkroom.chart.combined"),
+	}
 
 
 func _draw_chart() -> void:
@@ -544,26 +555,25 @@ func _draw_chart() -> void:
 		_chart.draw_line(Vector2(grid.position.x, y), Vector2(grid.end.x, y), ruling, 1.0)
 	_chart.draw_rect(grid, Color(REFERENCE_INK, 0.45), false, 1.0)
 	var font := P.sans_font()
-	var references := ["不彎", "彎一半", "彎足"]
-	var values := ["0.0″", "0.87″", "1.75″"]
+	var readings: Array = _sim.plates.filter(func(p): return p.read)
+	var captions := _chart_captions(readings)
 	for i in PREDICTIONS.size():
 		var x := _chart_x(PREDICTIONS[i])
-		_chart.draw_string(font, Vector2(x - 37, 18), references[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
-		_chart.draw_string(font, Vector2(x - 37, bottom + 18), values[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
+		_chart.draw_string(font, Vector2(x - 37, 18), captions.references[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
+		_chart.draw_string(font, Vector2(x - 37, bottom + 18), captions.ticks[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
 		_chart.draw_dashed_line(Vector2(x, 38), Vector2(x, bottom), P.INK_MUTED, 1.0, 4.0)
 		if _bet == i:
 			var p := Vector2(x, 31)
 			_chart.draw_colored_polygon(PackedVector2Array([p + Vector2.UP * 6, p + Vector2.RIGHT * 6, p + Vector2.DOWN * 6, p + Vector2.LEFT * 6]), P.BRASS)
 	_chart.draw_line(Vector2(_chart_x(0.0), bottom), Vector2(_chart_x(AXIS_END), bottom), P.INK_MUTED, 1.0, true)
-	_chart.draw_string(font, Vector2(_chart_x(AXIS_END) - 32, bottom + 18), "2.6″", HORIZONTAL_ALIGNMENT_RIGHT, 43, 14, P.INK_MUTED)
+	_chart.draw_string(font, Vector2(_chart_x(AXIS_END) - 32, bottom + 18), captions.ticks[3], HORIZONTAL_ALIGNMENT_RIGHT, 43, 14, P.INK_MUTED)
 
-	var readings: Array = _sim.plates.filter(func(p): return p.read)
 	var spacing := minf(31.0, (bottom - 76.0) / maxf(1.0, readings.size()))
 	for i in readings.size():
 		var p: Dictionary = readings[i]
 		var y := 47.0 + spacing * (i + 0.5)
 		var ink := P.INK_SOFT if p.included else Color(P.INK_MUTED, 0.48)
-		_chart.draw_string(font, Vector2(3, y + 5), "#%d" % p.number, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+		_chart.draw_string(font, Vector2(3, y + 5), captions.rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
 		var reading: Dictionary = _sim.measurement(p)
 		_draw_error_bar(reading.value, reading.sigma, y, ink, 1.5)
 		_draw_chart_point(reading.value, y, ink, 3.1)
@@ -571,7 +581,7 @@ func _draw_chart() -> void:
 	var total: Dictionary = _sim.combined()
 	if total.n > 0:
 		var y := bottom - 15.0
-		_chart.draw_string(font, Vector2(3, y + 5), "合起來", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
+		_chart.draw_string(font, Vector2(3, y + 5), captions.combined, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
 		_draw_error_bar(total.value, total.sigma * 2.0, y, P.BRASS_DARK, 1.0)
 		_draw_error_bar(total.value, total.sigma, y, P.BRASS_DARK, 4.0)
 		_draw_chart_point(total.value, y, P.INK, 4.2)
@@ -606,7 +616,7 @@ func _lock_result() -> void:
 	_narrate(ScriptZH.act3_telegram_readers(_bet))
 
 
-func _combined_text(empty := "無可量測底片") -> String:
+func _combined_text(empty: String) -> String:
 	var total: Dictionary = _sim.combined()
 	return empty if total.n == 0 else "%.2f″ ± %.2f″" % [total.value, total.sigma]
 
@@ -624,10 +634,10 @@ func _show_telegraph() -> void:
 	form.add_child(heading)
 	var recap := _folio(form, Color.TRANSPARENT, Engraving.OXIDE, 9)
 	recap.get_parent().add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Engraving.OXIDE, 2, 9, 9, 0, 0))
-	var result := "普林西比 · " + _combined_text()
+	var result := L.t("v2.darkroom.result.principe") % _combined_text(L.t("v2.darkroom.result.no_usable"))
 	if _sim.combined().n > 0:
 		var bounds := Judgment.interval_bounds(_sim)
-		result += "     照片只能說：在 %.2f″ 到 %.2f″ 之間" % [bounds.lo, bounds.hi]
+		result += "     " + (L.t("v2.darkroom.result.bounds") % [bounds.lo, bounds.hi])
 	recap.add_child(P.make_label(result, 18, Engraving.OXIDE, false))
 	var wire_heading := P.make_label("電文", 20, Engraving.OXIDE)
 	Engraving.rule(wire_heading, Engraving.OXIDE)
@@ -705,7 +715,7 @@ func _show_epilogue() -> void:
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	historical.add_child(record)
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label("你在普林西比的量測　" + _combined_text(), 18))
+	news.add_child(P.make_label("你在普林西比的量測　" + _combined_text("無可量測底片"), 18))
 	news.add_child(P.make_label(ScriptZH.ARCSECOND, 16, P.INK_SOFT))
 	news.add_child(P.make_label("你發的電報　" + Judgment.TELEGRAM_GLOSS[_telegram.id], 16, P.INK_SOFT))
 	news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
