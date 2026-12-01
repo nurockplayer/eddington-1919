@@ -67,6 +67,13 @@ func _run() -> void:
 		"video-fullscreen", "video-windowed":
 			if not _verify_video(args[0] == "video-fullscreen"):
 				return
+		"live-video-save":
+			await _save_live_video()
+			return
+		"live-video-relaunch":
+			if not await _expect_live_window("Relaunch", DisplayServer.WINDOW_MODE_WINDOWED, RESOLUTION):
+				return
+			print("UX-04 PASS: the relaunched game window is windowed at 1280 × 720")
 		_:
 			_require(false, "Unknown relaunch phase: " + args[0])
 			return
@@ -126,6 +133,49 @@ func _finish_journey(expected: String) -> bool:
 		return false
 	_finish_dialogue()
 	return _require(_button(_game._stage, "用同一片雲重玩") != null, "The completed journey reaches London")
+
+
+func _save_live_video() -> void:
+	if not _require(DisplayServer.get_name() != "headless", "UX-04 needs a real game window"):
+		return
+	if not _press(_game._stage, L.t("v2.title.start_journey")) or not await _arrive("act1_cambridge"):
+		return
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	Input.parse_input_event(escape)
+	await process_frame
+	if not _press(_game._pause, L.t("v2.menu.settings")):
+		return
+	_select(_game._display_mode_option, 1)
+	if not await _expect_live_window("Settings: fullscreen", DisplayServer.WINDOW_MODE_FULLSCREEN):
+		return
+	_select(_game._display_mode_option, 0)
+	if not await _expect_live_window("Settings: windowed", DisplayServer.WINDOW_MODE_WINDOWED):
+		return
+	_select(_game._resolution_option, GameSettings.RESOLUTIONS.find(RESOLUTION))
+	if not await _expect_live_window("Settings: resize", DisplayServer.WINDOW_MODE_WINDOWED, RESOLUTION):
+		return
+	_game._settings_done.pressed.emit()
+	_press(_game._pause, L.t("v2.pause.quit"))
+
+
+func _expect_live_window(phase: String, mode: DisplayServer.WindowMode, size := Vector2i.ZERO) -> bool:
+	# macOS reports the requested mode before its fullscreen animation finishes.
+	var settle_until := Time.get_ticks_msec() + (1000 if size == Vector2i.ZERO else 0)
+	while Time.get_ticks_msec() < settle_until:
+		await process_frame
+	var deadline := settle_until + 5000
+	while Time.get_ticks_msec() < deadline:
+		var actual_mode := DisplayServer.window_get_mode()
+		var actual_size := DisplayServer.window_get_size()
+		if actual_mode == mode and (size == Vector2i.ZERO or actual_size == size):
+			print("%s: live game window mode=%s size=%s" % [phase, actual_mode, actual_size])
+			return true
+		await process_frame
+	var expected_size := "" if size == Vector2i.ZERO else " at %s" % size
+	return _require(false, "%s: expected live window mode %s%s (got mode %s at %s)" % [
+		phase, mode, expected_size, DisplayServer.window_get_mode(), DisplayServer.window_get_size()])
 
 
 func _verify_video(fullscreen: bool) -> bool:
