@@ -1,28 +1,30 @@
-import contextlib
-import io
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
-
-import check_versions
 
 
 class CheckVersionsTest(unittest.TestCase):
     def test_empty_export_preset_version_fails_and_names_field(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            tools = root / "tools"
+            tools.mkdir()
+            checker = tools / "check_versions.py"
+            shutil.copyfile(Path(__file__).with_name(checker.name), checker)
             (root / "project.godot").write_text('config/version="2.0.0"\n', encoding="utf-8")
             (root / "export_presets.cfg").write_text(
-                '[preset.0]\napplication/version=""\n', encoding="utf-8"
+                '[preset.0.options]\napplication/short_version="2.0.0"\napplication/version=""\n',
+                encoding="utf-8",
             )
-            output = io.StringIO()
-            with patch.object(check_versions, "ROOT", root), contextlib.redirect_stdout(output):
-                with self.assertRaises(SystemExit) as result:
-                    check_versions.main()
+            result = subprocess.run(
+                [sys.executable, "-I", str(checker)], capture_output=True, text=True
+            )
 
-        self.assertNotEqual(result.exception.code, 0)
-        self.assertIn("application/version", output.getvalue())
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("application/version=''", result.stdout)
 
 
 if __name__ == "__main__":
