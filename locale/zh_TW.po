@@ -722,19 +722,19 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "（看著光箱）這位年輕人沒有先認定 Ned 錯了，先把紙翻了過來。我想請這個國家對一個柏林人做同一件事。"
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。"
+msgstr "正因為我希望他是對的，我才更需要一雙肯老實畫問號的眼睛。到了島上，底片上有什麼，我們就寫什麼。「″」念角秒，用來量很小的角度。"
 
 msgid "v2.story.cambridge.climax.sign_ledger"
-msgstr "（翻開觀測帳本，寫下「彎一半 0.87」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。"
+msgstr "（翻開觀測帳本，寫下「彎一半 0.87″」，簽了名）我押牛頓。底下這行給你，旁邊我替你簽。寫了就不能擦，只能在旁邊補。"
 
 msgid "v2.story.cambridge.climax.bet_no_bend"
-msgstr "不彎（0）｜光一路直走"
+msgstr "不彎（0″）｜光一路直走"
 
 msgid "v2.story.cambridge.climax.bet_half"
-msgstr "彎一半（0.87）｜牛頓的算法"
+msgstr "彎一半（0.87″）｜牛頓的算法"
 
 msgid "v2.story.cambridge.climax.bet_full"
-msgstr "彎足（1.75）｜愛因斯坦的算法"
+msgstr "彎足（1.75″）｜愛因斯坦的算法"
 
 msgid "v2.story.cambridge.climax.bet_blank"
 msgstr "先留白｜等照片說話"
@@ -1080,10 +1080,10 @@ msgid "v2.story.darkroom.intro.room"
 msgstr "木板搭的小暗房沒有窗。紅燈底下，盤裡的藥水泛著微光，聞起來有點酸。"
 
 msgid "v2.story.darkroom.develop.oxford_arcseconds"
-msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看。「″」念角秒，是量天上一丁點距離用的。"
+msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看。"
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看，就像你翻 Ned 那張紙。「″」念角秒，是量天上一丁點距離用的。"
+msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看，就像你翻 Ned 那張紙。"
 
 msgid "v2.darkroom.develop.title"
 msgstr "紅燈顯影"
@@ -1179,7 +1179,7 @@ msgid "v2.darkroom.result.no_usable"
 msgstr "無可量測底片"
 
 msgid "v2.darkroom.result.bounds"
-msgstr "照片只能說：在 %.2f″ 到 %.2f″ 之間"
+msgstr "發電報求個穩妥，留兩倍的量測餘地。%.2f″ 到 %.2f″"
 
 msgid "v2.london.date"
 msgstr "倫敦 1919 年 11 月 6 日"
@@ -1274,9 +1274,6 @@ msgstr "你補的一行　%s"
 msgid "v2.london.record"
 msgstr "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比隊的兩張底片　1.61″ ± 0.30″"
 
-msgid "v2.london.arcsecond"
-msgstr "「″」念角秒，是量天上一丁點距離用的。"
-
 msgid "v2.london.ledger.bet_value"
 msgstr "%s（%s）"
 
@@ -1339,7 +1336,7 @@ msgid "v2.story.principe.arrival.two_years"
 msgstr "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"
 
 msgid "v2.story.principe.arrival.starlight"
-msgstr "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。"
+msgstr "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，看星光擦過太陽時彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。「″」念角秒，用來量很小的角度。"
 
 msgid "v2.story.principe.arrival.dyson"
 msgstr "皇家天文學家戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"

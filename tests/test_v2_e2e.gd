@@ -187,8 +187,7 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 	var own_reading: String = message.call("v2.london.own") % result if usable else own_without_result[catalog.locale]
 	var expected_news := [
 		message.call("v2.london.date"), message.call("v2.london.report"), message.call("v2.london.published"),
-		message.call("v2.london.record"), own_reading,
-		message.call("v2.london.arcsecond"), message.call("v2.london.cable") % cable,
+		message.call("v2.london.record"), own_reading, message.call("v2.london.cable") % cable,
 	]
 	if catalog.locale != "en":
 		expected_news.append(wire.text)

@@ -5885,19 +5885,19 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "(looking at the light-box) This young person didn't decide Ned was wrong. They turned the paper over first. I want to ask this country to do the same for a man in Berlin."
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else."
+msgstr "It is because I hope he is right that I need eyes willing to draw an honest question mark. On the island we write what is on the plates, and nothing else. We write tiny angles in arcseconds, marked ″."
 
 msgid "v2.story.cambridge.climax.sign_ledger"
-msgstr "(opens the observing ledger, writes \"half, 0.87\", and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase."
+msgstr "(opens the observing ledger, writes \"half, 0.87″\", and signs) I'm for Newton. The line below is yours, and I'll sign beside it. What's written stays. You may add next to it; you may not erase."
 
 msgid "v2.story.cambridge.climax.bet_no_bend"
-msgstr "No bend (0) | light goes straight on"
+msgstr "No bend (0″) | light goes straight on"
 
 msgid "v2.story.cambridge.climax.bet_half"
-msgstr "Half (0.87) | Newton's sums"
+msgstr "Half (0.87″) | Newton's sums"
 
 msgid "v2.story.cambridge.climax.bet_full"
-msgstr "Full (1.75) | Einstein's sums"
+msgstr "Full (1.75″) | Einstein's sums"
 
 msgid "v2.story.cambridge.climax.bet_blank"
 msgstr "Leave it blank | let the photographs speak"
@@ -6243,10 +6243,10 @@ msgid "v2.story.darkroom.intro.room"
 msgstr "The little plank-walled darkroom has no windows. Under the red lamp, the developer glimmers in its tray. It smells faintly sour."
 
 msgid "v2.story.darkroom.develop.oxford_arcseconds"
-msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The ″ mark means arcseconds. We use them to measure tiny distances across the sky."
+msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth."
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The way you turned Ned's sheet. The ″ mark means arcseconds. We use them to measure tiny distances across the sky."
+msgstr "Hold off on measuring. This is the Oxford reference plate. The same stars, photographed in Oxford in January when the Sun was elsewhere. Lay it over today's plate and look back and forth. The way you turned Ned's sheet."
 
 msgid "v2.darkroom.develop.title"
 msgstr "Developing under red light"
@@ -6342,7 +6342,7 @@ msgid "v2.darkroom.result.no_usable"
 msgstr "No usable plates"
 
 msgid "v2.darkroom.result.bounds"
-msgstr "The plates give a range of %.2f″ to %.2f″"
+msgstr "Cable: twice the bench's margin, to be sure. %.2f″ to %.2f″"
 
 msgid "v2.london.date"
 msgstr "London, 6 November 1919"
@@ -6437,9 +6437,6 @@ msgstr "The line you added: %s"
 msgid "v2.london.record"
 msgstr "Sobral 4-inch plates  1.98″ ± 0.12″\nPríncipe team's two plates  1.61″ ± 0.30″"
 
-msgid "v2.london.arcsecond"
-msgstr "″ means arcseconds, a unit for tiny distances across the sky."
-
 msgid "v2.london.ledger.bet_value"
 msgstr "%s (%s)"
 
@@ -6502,7 +6499,7 @@ msgid "v2.story.principe.arrival.two_years"
 msgstr "Two years and two seas, for five minutes. That's Cottingham, our instrument man. He sets the mirror so the stars stay in place."
 
 msgid "v2.story.principe.arrival.starlight"
-msgstr "When it goes dark, the stars beside the Sun come out. We photograph them and see whether their light bent by half in passing the Sun, or in full. Half is Newton's sums. Full is Einstein's, the man in Berlin. Newton's calculation counts the Sun's pull. Einstein also counts how the Sun bends the space around it, which adds just as much again."
+msgstr "When it goes dark, the stars beside the Sun come out. We photograph them and see whether their light bent by half in passing the Sun, or in full. Half is Newton's sums. Full is Einstein's, the man in Berlin. Newton's calculation counts the Sun's pull. Einstein also counts how the Sun bends the space around it, which adds just as much again. We write tiny angles in arcseconds, marked ″."
 
 msgid "v2.story.principe.arrival.dyson"
 msgstr "Dyson, the Astronomer Royal, is waiting in London for one cable from us, and he will print it as it stands. So we write what is on the plates. What isn't there gets not one word."

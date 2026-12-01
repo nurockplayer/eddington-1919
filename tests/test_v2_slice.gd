@@ -225,13 +225,16 @@ func _test_cambridge_locales() -> void:
 				dialogue._choice_buttons[pick % 3].pressed.emit()
 			else:
 				dialogue._advance_or_reveal()
-		_check(dialogue._body_lbl.text == catalog.get_message(climax + "sign_ledger"),
+		_check(dialogue._body_lbl.text == catalog.get_message(climax + "sign_ledger")
+			and dialogue._body_lbl.text.contains("0.87″"),
 			"%s displays Ashby's localized ledger rule" % locale)
 		dialogue._finish_reveal()
 		var entries := ["no_bend", "half", "full", "blank"]
+		var units := ["0″", "0.87″", "1.75″"]
 		for index in entries.size():
 			var caption := String(catalog.get_message(climax + "bet_" + entries[index]))
-			_check(dialogue._choice_buttons[index].text == "%d.  %s" % [index + 1, caption],
+			_check(dialogue._choice_buttons[index].text == "%d.  %s" % [index + 1, caption]
+				and (index == units.size() or caption.contains(units[index])),
 				"%s displays ledger entry %d in order" % [locale, index + 1])
 		var chosen := String(catalog.get_message(climax + "bet_" + entries[pick]))
 		var signed := String(catalog.get_message(climax + "reply_" + entries[pick]))
@@ -665,8 +668,14 @@ func _test_opening_pacing() -> void:
 	_check(text.contains("Ned") and "\n".join(opening.map(func(entry): return ZH_CATALOG.get_message(entry.t))).contains("Ned"),
 		"The dead student is named on the required path")
 	_check(text.find("海王星") >= 0 and text.find("海王星") < text.find("星光擦過太陽")
-		and text.find("星光擦過太陽") < text.find("硬幣") and text.find("硬幣") < text.find("0.87"),
-		"Ashby's reason for Newton comes before the physics, and the picture before the number")
+		and text.find("星光擦過太陽") < text.find("硬幣"),
+		"Ashby's reason comes before the physics and the coin")
+	for speck_found in [true, false]:
+		var route := StoryScript.act1_climax_clash(speck_found)
+		var dialogue := "\n".join(route.map(func(entry): return ZH_CATALOG.get_message(entry.t)))
+		var unit := "「″」念角秒"
+		_check(dialogue.count(unit) == 1 and dialogue.find(unit) < dialogue.find("0.87″"),
+			"Cambridge defines arcseconds once before the wager (speck found: %s)" % speck_found)
 	var question: Dictionary = clash.filter(func(entry): return entry.get("key") == "light_question")[0]
 	_check(String(ZH_CATALOG.get_message(question.then[0][0].t)).contains("日全食")
 		and String(ZH_CATALOG.get_message(question.then[1][0].t)).contains("兩張一疊"),
@@ -904,16 +913,16 @@ func _check_station_layout(station: Control, state: String) -> void:
 
 func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 	var original_locale := L.current()
-	# Shortcut, inclusion, failed tray, cable reason, trail scale, and the Oxford unit.
+	# Shortcut, inclusion, failed tray, cable reason, trail scale, and the wider cable range.
 	var copy := {
 		"en": ["Finish developing now", "Use this plate's reading", "There aren't five stars to measure.",
-			"We couldn't find five star images to measure.", "higher means longer streaks", "″ mark means arcseconds"],
+			"We couldn't find five star images to measure.", "higher means longer streaks", "twice the bench's margin"],
 		"ja": ["現像をすぐ終える", "この乾板の読みを採用", "測るのに要る星が五つそろわない。",
-			"測るのに要る星像が五つそろいませんでした。", "数字が大きいほど長く伸びる", "「″」は角秒"],
+			"測るのに要る星像が五つそろいませんでした。", "数字が大きいほど長く伸びる", "測定の倍の幅"],
 		"zh_TW": ["直接完成顯影", "採用這張的讀數", "五顆星都湊不齊。這裡量不出數字。",
-			"找不齊五顆星，沒有足夠的星點可量。", "數字越大，拖得越長", "「″」念角秒"],
+			"找不齊五顆星，沒有足夠的星點可量。", "數字越大，拖得越長", "兩倍的量測餘地"],
 		"ko": ["현상 바로 마치기", "이 건판의 측정값 채택", "잴 수 있는 별이 다섯 개가 안 되는군.",
-			"측정에 필요한 별 다섯 개를 찾지 못했습니다.", "숫자가 클수록 더 길게 늘어남", "″은 각초"],
+			"측정에 필요한 별 다섯 개를 찾지 못했습니다.", "숫자가 클수록 더 길게 늘어남", "측정할 때의 두 배"],
 	}
 	for locale: String in L.LOCALES:
 		L.apply(locale)
@@ -959,7 +968,7 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		var full := String(catalog.get_message("v2.ledger.full"))
 		_check(ledger.contains(story.call("ledger.player") % full)
 			and ledger.contains(story.call("develop.oxford_ned"))
-			and ledger.contains(expected[5]), "%s ledger and Oxford instructions explain arcseconds" % locale)
+			and not ledger.contains("″"), "%s Oxford instructions avoid repeating the unit" % locale)
 		_check(darkroom._stage == darkroom.Stage.MEASURE
 			and darkroom._select_buttons[0].text == (ui.call("plates.exposure") % [clear.number, clear.duration])
 			and darkroom._statuses[0].text == ui.call("plates.unmeasured")
@@ -1020,7 +1029,8 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 			"%s tells the Cambridge player who reads the cable" % locale)
 		var bounds := Judgment.interval_bounds(sim)
 		var recap: String = (ui.call("result.principe") % value) + "     " + (ui.call("result.bounds") % [bounds.lo, bounds.hi])
-		_check(_labels(darkroom._page).contains(recap), "%s measurement recap and interval" % locale)
+		_check(_labels(darkroom._page).contains(recap) and recap.contains(expected[5]),
+			"%s measurement recap and interval explain the wider range" % locale)
 		_check_telegram_form(darkroom, catalog, total, clear.trail)
 		var reason_buttons: Array[Node] = darkroom._page.find_children("*", "Button", true, false)
 		_check(reason_buttons[8].text.contains(expected[4]), "%s cable explains how to read the trail number" % locale)
@@ -1317,12 +1327,13 @@ func _test_full_scene_boot_and_flow() -> void:
 		_check(arrival.begins_with("兩年，兩片海，換五分鐘") and arrival.contains("我修了一輩子的鐘"),
 			"The morning opens on the cost, and Cottingham speaks as a clockmaker")
 		if from_cambridge:
-			_check(not arrival.contains("戴森"), "Players from Cambridge are not told the stake twice")
+			_check(not arrival.contains("戴森") and not arrival.contains("「″」念角秒"),
+				"Players from Cambridge do not hear the stake or the unit again")
 		else:
-			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("空間彎曲")
+			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("空間彎曲") and arrival.contains("「″」念角秒")
 				and arrival.contains("皇家天文學家戴森在倫敦等") and arrival.contains("一個字也不能多")
 				and not arrival.contains("Kit") and not arrival.contains("Ashby") and not arrival.contains("劍橋"),
-				"A direct start hears what the five minutes decide, who waits, and why only the truth may be cabled")
+				"A direct start hears what the five minutes decide, the unit, and who waits for the cable")
 		telescope.pressed.emit()
 		var post: Control = camp._station
 		await process_frame
@@ -1467,7 +1478,8 @@ func _test_full_scene_boot_and_flow() -> void:
 	var recap := ""
 	for label: Label in darkroom.find_children("*", "Label", true, false):
 		recap += label.text + "\n"
-	_check(recap.contains("照片只能說：在") and not recap.contains("σ"), "The form states the range in plain words")
+	_check(recap.contains("發電報求個穩妥，留兩倍的量測餘地") and not recap.contains("σ"),
+		"The form explains the wider range in plain words")
 	var morse := MorseSink.new()
 	var expected_patterns := [
 		". .. -. ... - . .. -.", ".... --- .--. . ..-. ..- .-..",

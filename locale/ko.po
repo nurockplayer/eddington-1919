@@ -5877,19 +5877,19 @@ msgid "v2.story.cambridge.climax.turn_the_paper"
 msgstr "(라이트박스를 보며) 이 젊은이는 네드가 틀렸다고 단정하지 않았습니다. 먼저 종이를 뒤집어 봤지요. 저는 이 나라가 베를린의 한 사람에게도 똑같이 해 주기를 바랍니다."
 
 msgid "v2.story.cambridge.climax.honest_question_mark"
-msgstr "그가 옳기를 바라니까, 정직하게 물음표를 그릴 줄 아는 눈이 더 필요합니다. 섬에서는 건판에 있는 것만 적습니다."
+msgstr "그가 옳기를 바라니까, 정직하게 물음표를 그릴 줄 아는 눈이 더 필요합니다. 섬에서는 건판에 있는 것만 적습니다. 작은 각도는 각초로 재지. 기호는 ‘″’이야."
 
 msgid "v2.story.cambridge.climax.sign_ledger"
-msgstr "(관측 장부를 펴고 '절반 0.87'이라 쓴 뒤 서명한다) 나는 뉴턴에 걸겠네. 아랫줄은 자네 것이고, 옆에는 내가 서명하지. 쓴 것은 지우지 못하네. 옆에 덧붙일 수만 있어."
+msgstr "(관측 장부를 펴고 '절반 0.87″'이라 쓴 뒤 서명한다) 나는 뉴턴에 걸겠네. 아랫줄은 자네 것이고, 옆에는 내가 서명하지. 쓴 것은 지우지 못하네. 옆에 덧붙일 수만 있어."
 
 msgid "v2.story.cambridge.climax.bet_no_bend"
-msgstr "안 휨 (0) ｜ 빛은 곧게 간다"
+msgstr "안 휨 (0″) ｜ 빛은 곧게 간다"
 
 msgid "v2.story.cambridge.climax.bet_half"
-msgstr "절반 (0.87) ｜ 뉴턴의 계산"
+msgstr "절반 (0.87″) ｜ 뉴턴의 계산"
 
 msgid "v2.story.cambridge.climax.bet_full"
-msgstr "온전히 (1.75) ｜ 아인슈타인의 계산"
+msgstr "온전히 (1.75″) ｜ 아인슈타인의 계산"
 
 msgid "v2.story.cambridge.climax.bet_blank"
 msgstr "비워 둔다 ｜ 사진이 말하게 둔다"
@@ -6238,7 +6238,7 @@ msgid "v2.story.darkroom.develop.oxford_arcseconds"
 msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. ″은 각초라고 읽네. 하늘에서 아주 작은 간격을 잴 때 쓰는 단위야."
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. 네드의 종이를 뒤집어 보던 것처럼. ″은 각초라고 읽네. 하늘에서 아주 작은 간격을 잴 때 쓰는 단위야."
+msgstr "아직 재지 말게. 이건 옥스퍼드 기준 건판이야. 일월에 옥스퍼드에서 같은 별들을 찍었지. 그때는 태양이 곁에 없었어. 오늘 것과 겹쳐 놓고 번갈아 보게. 네드의 종이를 뒤집어 보던 것처럼."
 
 msgid "v2.darkroom.develop.title"
 msgstr "붉은 등 아래 현상"
@@ -6334,7 +6334,7 @@ msgid "v2.darkroom.result.no_usable"
 msgstr "측정할 수 있는 건판 없음"
 
 msgid "v2.darkroom.result.bounds"
-msgstr "건판이 보여 주는 범위: %.2f″에서 %.2f″"
+msgstr "전보에는 조심해서 측정할 때의 두 배로 여유를 두세. %.2f″에서 %.2f″"
 
 msgid "v2.london.date"
 msgstr "런던 1919년 11월 6일"
@@ -6494,7 +6494,7 @@ msgid "v2.story.principe.arrival.two_years"
 msgstr "이 년, 바다 둘을 건너 오 분일세. 저분이 우리 기기 담당 코팅엄이야. 저분이 거울을 맞춰 주면 별이 제자리에 있네."
 
 msgid "v2.story.principe.arrival.starlight"
-msgstr "어두워지면 태양 곁의 별들이 드러나네. 그걸 찍어서, 별빛이 태양을 스칠 때 ‘절반’ 휘었는지 ‘온전히’ 휘었는지 보는 걸세. 절반은 뉴턴의 계산이고, 온전히는 베를린의 아인슈타인의 계산이야. 뉴턴의 계산에는 태양의 끌어당기는 힘이 들어가네. 아인슈타인은 태양이 주위 공간을 휘게 하는 몫까지 셌고, 그만큼이 한 번 더해지지."
+msgstr "어두워지면 태양 곁의 별들이 드러나네. 그걸 찍어서, 별빛이 태양을 스칠 때 ‘절반’ 휘었는지 ‘온전히’ 휘었는지 보는 걸세. 절반은 뉴턴의 계산이고, 온전히는 베를린의 아인슈타인의 계산이야. 뉴턴의 계산에는 태양의 끌어당기는 힘이 들어가네. 아인슈타인은 태양이 주위 공간을 휘게 하는 몫까지 셌고, 그만큼이 한 번 더해지지. 작은 각도는 각초로 재지. 기호는 ‘″’이야."
 
 msgid "v2.story.principe.arrival.dyson"
 msgstr "왕립 천문관 다이슨이 런던에서 우리 전보 한 통을 기다리고 있네. 그는 그대로 인쇄할 거야. 그러니 건판에 있는 것만 적는 걸세. 없는 건 한 글자도 보태지 않고."
