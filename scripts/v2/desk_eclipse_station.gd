@@ -334,7 +334,9 @@ func _advance_totality(delta: float) -> void:
 		var seconds_before := int(_exposure)
 		_exposure = _t_game - _opened_at
 		for tick in range(seconds_before, int(_exposure)):
-			_audio.play_sfx("metronome")
+			_audio.play_sfx("brass_tick", -14.0)
+	elif int(previous / speed) < int(_t_game / speed):
+		_audio.play_sfx("brass_tick", -20.0)
 	if _change_left > 0.0:
 		_change_left = maxf(0.0, _change_left - elapsed)
 		if _change_left == 0.0:

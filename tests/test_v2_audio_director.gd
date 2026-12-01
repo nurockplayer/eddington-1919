@@ -56,7 +56,8 @@ func _run() -> void:
 	await create_timer(3.35).timeout
 	_check(not audio._music_a.playing and not audio._music_b.playing,
 		"totality_active must not use departure_promise or any other score")
-	_check_player(audio._beds["surf"], true, -28.0, "Totality surf after fast changes")
+	_check_player(audio._beds["insects"], true, -32.0, "Faint insects during totality")
+	_check_player(audio._beds["surf"], true, -38.0, "Faint surf during totality")
 
 	audio.set_mood("darkroom")
 	audio.play_morse_burst()

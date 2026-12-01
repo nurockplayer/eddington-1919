@@ -118,10 +118,10 @@ func set_mood(mood: String, fade_s: float = 1.6) -> void:
 			_fade_bed("surf", -38.0, 1.4)
 			_fade_player(_rain_player, -80.0, 0.8)
 		"totality_active":
-			_crossfade_music("departure_promise.ogg", -16.5, true, 3.2)
+			_crossfade_music("", -80.0, false, 1.2)
 			_fade_bed("birds", -80.0, 0.5)
-			_fade_bed("insects", -24.0, 2.5)
-			_fade_bed("surf", -28.0, 3.0)
+			_fade_bed("insects", -32.0, 1.6)
+			_fade_bed("surf", -38.0, 1.4)
 		"darkroom":
 			_crossfade_music("", -80.0, false, fade_s)
 			_fade_bed("birds", -80.0, fade_s)
@@ -240,7 +240,6 @@ func _build_foley_bank() -> void:
 	_foley_bank["shutter_open"] = _synth_shutter(true)
 	_foley_bank["shutter_close"] = _synth_shutter(false)
 	_foley_bank["plate_slide"]  = _synth_plate_slide()
-	_foley_bank["metronome"]    = _synth_wood_click(860.0, 0.055, 0.62, 0.004, 72.0)
 	_foley_bank["gear_slip"]    = _synth_gear_slip()
 	_foley_bank["slosh"]        = _synth_slosh()
 	_foley_bank["blink"]        = _synth_brass_click(980.0, 0.028, 0.42)
