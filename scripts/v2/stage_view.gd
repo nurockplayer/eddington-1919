@@ -141,7 +141,7 @@ func clear_hotspots() -> void:
 	_hotspots.clear()
 
 
-func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String = "", emphasized: bool = false, depth := 0.0) -> Button:
+func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String = "", emphasized: bool = false, depth := 0.0, plate_relative := false) -> Button:
 	var btn := Button.new()
 	btn.name = "Hotspot_" + id
 	btn.focus_mode = Control.FOCUS_ALL
@@ -160,6 +160,7 @@ func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String 
 	btn.set_meta("emphasized", emphasized)
 	btn.set_meta("base_title", title)
 	btn.set_meta("depth", depth)
+	btn.set_meta("plate_relative", plate_relative)
 	btn.pressed.connect(func(): hotspot_clicked.emit(id))
 	_hotspot_layer.add_child(btn)
 	_hotspots[id] = btn
@@ -226,8 +227,15 @@ func _process(delta: float) -> void:
 	var inset := Vector2(8, 8)
 	for btn: Button in _hotspots.values():
 		btn.size = btn.get_combined_minimum_size()
-		var anchor := Vector2(btn.anchor_left, btn.anchor_top) * bounds
-		if not _depth_layers.is_empty():
+		var norm_pos := Vector2(btn.anchor_left, btn.anchor_top)
+		var anchor := norm_pos * bounds
+		if btn.get_meta("plate_relative"):
+			var tex_size := _bg_rect.texture.get_size()
+			var cover := _bg_rect.size / tex_size
+			var drawn_size := tex_size * maxf(cover.x, cover.y)
+			anchor = _bg_holder.position + _bg_rect.position + _bg_rect.size * 0.5
+			anchor += (norm_pos - Vector2(0.5, 0.5)) * drawn_size - btn.size * 0.5
+		elif not _depth_layers.is_empty():
 			anchor += _cur_parallax * float(btn.get_meta("depth"))
 		else:
 			anchor -= btn.size * 0.5
