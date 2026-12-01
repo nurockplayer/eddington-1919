@@ -441,11 +441,13 @@ func _press(scope: Node, caption: String) -> bool:
 
 
 func _expect(message: String, ready: Callable, seconds := 8.0) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000)
+	# Use the scene clock so asset loading and host stalls do not consume tween time.
+	var elapsed := 0.0
 	while not ready.call():
-		if Time.get_ticks_msec() >= deadline:
+		if elapsed >= seconds:
 			return _check(false, message)
 		await process_frame
+		elapsed += root.get_process_delta_time() / Engine.time_scale
 	return _check(true, message)
 
 

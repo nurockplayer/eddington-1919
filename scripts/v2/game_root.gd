@@ -336,6 +336,7 @@ func _build_settings() -> void:
 	_display_mode_option.add_item(L.t("v2.settings.windowed"))
 	_display_mode_option.add_item(L.t("v2.settings.fullscreen"))
 	P.style_button(_display_mode_option, "compact", 18)
+	_display_mode_option.get_popup().add_theme_font_override("font", P.sans_font())
 	_display_mode_option.item_selected.connect(_set_display_mode)
 	_settings_row(menu, "v2.settings.display_mode", _display_mode_option)
 
@@ -433,6 +434,7 @@ func _set_language(index: int) -> void:
 	_display_mode_option.set_item_text(0, L.t("v2.settings.windowed"))
 	_display_mode_option.set_item_text(1, L.t("v2.settings.fullscreen"))
 	_display_mode_option.add_theme_font_override("font", P.sans_font())
+	_display_mode_option.get_popup().add_theme_font_override("font", P.sans_font())
 
 
 func _set_text_scale(index: int) -> void:
