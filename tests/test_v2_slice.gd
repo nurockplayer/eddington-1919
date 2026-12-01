@@ -981,7 +981,14 @@ func _check_totality_callouts(station: Control) -> void:
 func _test_station_locales(audio: Node) -> void:
 	var original_locale := L.current()
 	var original_scale := GameSettings.text_scale
-	GameSettings.text_scale = 1.2
+	for scale in [1.0, 1.2]:
+		GameSettings.text_scale = scale
+		await _test_station_locales_at_scale(audio)
+	L.apply(original_locale)
+	GameSettings.text_scale = original_scale
+
+
+func _test_station_locales_at_scale(audio: Node) -> void:
 	var settings := preload("res://scripts/settings.gd")
 	var speed := Sim.TIME_SCALE * (0.5 if settings.slower_totality else 1.0)
 	for locale: String in L.LOCALES:
@@ -1033,7 +1040,7 @@ func _test_station_locales(audio: Node) -> void:
 		callout.call("warmup_rule", StoryScript.C)
 		_check(station._ready_button.visible and station._callout.modulate.a > 0.0,
 			"%s rule is visible before finishing calibration" % locale)
-		await _check_station_layout(station, "%s warmup" % locale)
+		await _check_station_layout(station, "warmup")
 		press.call(KEY_ENTER)
 		callout.call("totality_start", StoryScript.E)
 		station._contact_tween.custom_step(2.25)
@@ -1047,20 +1054,21 @@ func _test_station_locales(audio: Node) -> void:
 			and station._shutter_status.text == message.call("status.close_on_cloud")
 			and station._exposure_note.text == (message.call("exposure.readout") % [8.25, message.call("exposure.risk")]),
 			"%s open shutter shows elapsed time only below and a cloud cue above" % locale)
-		await _check_station_layout(station, "%s exposing" % locale)
+		await _check_station_layout(station, "exposing")
 		press.call(KEY_SPACE)
-		callout.call("shutter_closed", StoryScript.E)
+		press.call(KEY_SPACE)
+		callout.call("shutter_spent", StoryScript.E)
 		_check(station._shutter_status.text == message.call("plates.exchange")
 			and station._exposure_note.text == (message.call("plates.exposed") % 8.25),
 			"%s spent plate puts the exchange action in the status slot" % locale)
-		await _check_station_layout(station, "%s spent plate" % locale)
+		await _check_station_layout(station, "spent plate")
 		press.call(KEY_R)
 		callout.call("exchange", StoryScript.E)
 		var changing: String = message.call("status.changing")
 		_check(station._shutter_status.text == changing and station._exposure_note.text == changing
 			and station._exchange.text == (message.call("plates.exchange_timer") % 4.0),
 			"%s plate exchange shows four seconds" % locale)
-		await _check_station_layout(station, "%s exchange" % locale)
+		await _check_station_layout(station, "exchange")
 		advance.call(12.5)
 		callout.call("birds", StoryScript.C)
 		_check(station._holder_label.text == (message.call("plates.count") % [2, 8])
@@ -1105,8 +1113,6 @@ func _test_station_locales(audio: Node) -> void:
 		skipped._warmup_actions.get_child(1).pressed.emit()
 		_check(skipped._phase == skipped.Phase.HUSH, "%s skip still enters the hush" % locale)
 		skipped.free()
-	L.apply(original_locale)
-	GameSettings.text_scale = original_scale
 
 
 func _check_station_layout(station: Control, state: String) -> void:
@@ -1114,6 +1120,8 @@ func _check_station_layout(station: Control, state: String) -> void:
 		station.size = dimensions
 		await process_frame
 		await process_frame
+		var locale := L.current()
+		var context := "%s %s at %.1fx, %s" % [locale, state, GameSettings.text_scale, dimensions]
 		var hud: Control = station.get_node("SkyViewport/ObservationHUD")
 		var clipped: Array[String] = []
 		for caption in station.find_children("*", "Label", true, false) + station.find_children("*", "Button", true, false):
@@ -1124,7 +1132,20 @@ func _check_station_layout(station: Control, state: String) -> void:
 					or (caption is Label and caption.get_visible_line_count() < caption.get_line_count()):
 				clipped.append(caption.text)
 		_check(clipped.is_empty() and not hud.get_global_rect().intersects(station._callout.get_global_rect()),
-			"%s at %s has no clipped or overlapping captions: %s" % [state, dimensions, clipped])
+			"%s has no clipped or overlapping captions: %s" % [context, clipped])
+		if state == "spent plate" and locale in ["ja", "zh_TW", "ko"]:
+			var label: Label = station._callout_line
+			var end := label.text.strip_edges(false).length() - 1
+			var last_y := label.get_character_bounds(end).position.y
+			var start := end
+			while start > 0 and label.get_character_bounds(start - 1).position.y == last_y:
+				start -= 1
+			var last_line := label.text.substr(start, end - start + 1).strip_edges()
+			_check(label.get_line_count() == 1 or last_line.length() >= 3,
+				"%s shutter_spent has no orphan last line: '%s'" % [context, last_line])
+		if state == "exchange" and locale == "en":
+			_check(station._exposure_note.get_line_count() == 1,
+				"%s exchange readout stays on one line" % context)
 
 
 func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
