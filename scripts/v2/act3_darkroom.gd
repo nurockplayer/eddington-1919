@@ -104,6 +104,8 @@ var _telegram: Dictionary
 var _reason_id: String
 var _send: Button
 var _english_wire: Label
+var _tape: PanelContainer
+var _tape_text: Label
 var _london_folios: HBoxContainer
 var _open_folio: PanelContainer
 var _folio_opener: Button
@@ -967,8 +969,25 @@ func _show_telegraph() -> void:
 	_send.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_send.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_send.custom_minimum_size.y = 50
+	_send.toggle_mode = true
 	Engraving.telegraph_key(_send)
 	_send.disabled = true
+	var feed := Control.new()
+	feed.custom_minimum_size = Vector2(720, 96)
+	feed.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed.clip_contents = true
+	form.add_child(feed)
+	_tape = PanelContainer.new()
+	_tape.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 1, 18, 6, 0, 4))
+	_tape.size = Vector2(720, 68)
+	_tape.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed.add_child(_tape)
+	_tape.hide()
+	_tape_text = P.make_label("", 20, P.INK, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_tape_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_tape_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tape.add_child(_tape_text)
 
 
 func _telegram_recap() -> String:
@@ -992,9 +1011,24 @@ func _choose_reason(reason: String) -> void:
 
 
 func _transmit() -> void:
-	var morse_pattern: String = TELEGRAM_MORSE[_telegram.id]
-	_audio.play_morse_burst(morse_pattern)
+	if _locked:
+		return
+	_set_locked(true)
+	_send.disabled = true
+	_send.add_theme_stylebox_override("disabled", _send.get_theme_stylebox("pressed"))
+	_tape_text.text = _telegram.text if L.current() == "en" else "%s\n%s" % [_telegram.text, L.t(_telegram.gloss)]
+	_tape.show()
+
+	var pattern: String = TELEGRAM_MORSE[_telegram.id]
+	var first_letters := pattern.get_slice(" ", 0) + " " + pattern.get_slice(" ", 1)
+	var beat := create_tween().set_parallel()
+	beat.tween_callback(_audio.play_morse_burst.bind(first_letters)).set_delay(0.11)
+	beat.tween_interval(2.0)
+	if not GameSettings.reduced_motion:
+		_tape.position.x = -_tape.size.x
+		beat.tween_property(_tape, "position:x", 0.0, 1.4)
 	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
+	await beat.finished
 	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_epilogue)
 
 

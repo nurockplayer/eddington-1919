@@ -185,14 +185,15 @@ static func telegraph_key(button: Button) -> void:
 		plate.set_corner_radius_all(0)
 		button.add_theme_stylebox_override(state, plate)
 	button.draw.connect(func():
-		var y := button.size.y * 0.5 + (2 if button.button_pressed else 0)
-		var ink := Color(P.INK_SOFT, 0.55 if button.disabled else 1.0)
+		var y := button.size.y * 0.5
+		var down := 6.0 if button.button_pressed else 0.0
+		var ink := Color(P.INK_SOFT, 0.55 if button.disabled and not button.button_pressed else 1.0)
 		brass(button, Rect2(12, y - 18, 91, 32))
 		button.draw_rect(Rect2(16, y + 7, 83, 6), END_GRAIN)
 		button.draw_rect(Rect2(20, y + 4, 73, 4), METAL_SHADE)
 		button.draw_rect(Rect2(73, y - 5, 10, 12), ink)
-		button.draw_line(Vector2(28, y - 8), Vector2(89, y - 3), ink, 4.0, true)
-		button.draw_line(Vector2(31, y - 9), Vector2(88, y - 4), METAL_LIGHT, 1.0, true)
-		button.draw_rect(Rect2(24, y - 13, 18, 6), ink)
-		button.draw_line(Vector2(26, y - 12), Vector2(40, y - 12), METAL_LIGHT, 1.0)
+		button.draw_line(Vector2(28, y - 8 + down), Vector2(89, y - 3), ink, 4.0, true)
+		button.draw_line(Vector2(31, y - 9 + down), Vector2(88, y - 4), METAL_LIGHT, 1.0, true)
+		button.draw_rect(Rect2(24, y - 13 + down, 18, 6), ink)
+		button.draw_line(Vector2(26, y - 12 + down), Vector2(40, y - 12 + down), METAL_LIGHT, 1.0)
 	)

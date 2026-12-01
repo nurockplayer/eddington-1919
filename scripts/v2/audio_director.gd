@@ -434,6 +434,7 @@ func _synth_morse(pattern: String) -> AudioStreamWAV:
 			var env := _attack(lt, 0.008) * _attack(dur - lt, 0.008)
 			s[i] = 0.42 * env * sin(TAU * 760.0 * lt)
 		cursor += dur + unit * 0.9
+	s.resize(int(cursor * SAMPLE_RATE))
 	return _pack_wav(s)
 
 
