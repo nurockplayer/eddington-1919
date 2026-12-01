@@ -6430,7 +6430,7 @@ msgid "v2.london.record"
 msgstr "소브랄 4인치 망원경 건판　1.98″ ± 0.12″\n프린시페 원정대 건판 두 장　1.61″ ± 0.30″"
 
 msgid "v2.london.arcsecond"
-msgstr "‘″’은 각초로, 하늘에서 아주 작은 간격을 재는 단위다."
+msgstr "″은 각초로, 하늘에서 아주 작은 간격을 재는 단위다."
 
 msgid "v2.london.ledger.bet_value"
 msgstr "%s(%s)"
