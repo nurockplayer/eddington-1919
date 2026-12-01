@@ -578,6 +578,18 @@ func _check_loupe_layout(loupe: Control) -> bool:
 	await process_frame
 	return ok
 func _send_telegram(darkroom: Control, device: String, morse: String) -> bool:
+	var min_contrast := INF
+	for row: Button in darkroom._page.find_children("*", "Button", true, false):
+		if not row.toggle_mode or row == darkroom._send:
+			continue
+		for state in ["pressed", "hover_pressed"]:
+			var fill := row.get_theme_stylebox(state) as StyleBoxFlat
+			var background := (fill.bg_color if fill.bg_color.a > 0.0 else Color("#eaddbf")).srgb_to_linear().get_luminance()
+			var ink := row.get_theme_color("font_%s_color" % state).srgb_to_linear().get_luminance()
+			min_contrast = minf(min_contrast, (maxf(ink, background) + 0.05) / (minf(ink, background) + 0.05))
+	if not _check(min_contrast >= 4.5, "%s selected cable and reason rows have legible ink (%.2f:1)" %
+			[L.current(), min_contrast]):
+		return false
 	var audio = current_scene._audio
 	var player: AudioStreamPlayer = audio._morse_player
 	var previous_stream := player.stream
