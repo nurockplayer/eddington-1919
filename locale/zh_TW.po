@@ -1062,6 +1062,9 @@ msgstr "（翻開帳本）Ashby 先生寫的是「彎一半」。你那行還空
 msgid "v2.story.darkroom.ledger.player"
 msgstr "（翻開帳本）Ashby 先生寫的是「彎一半」。你寫的是「%s」。兩行都留著。"
 
+msgid "v2.story.darkroom.blink.blank"
+msgstr "這張沒有星點。換一張拍到夠多星點的底片。"
+
 msgid "v2.story.darkroom.blink.jump"
 msgstr "最亮的那顆星往外跳了。用放大鏡把刻線對上它。"
 

@@ -6217,6 +6217,9 @@ msgstr "（台帳を開いて）アシュビー先生は「半分」と書いた
 msgid "v2.story.darkroom.ledger.player"
 msgstr "（台帳を開いて）アシュビー先生は「半分」と書いた。きみは「%s」と書いた。二行とも、このままだ。"
 
+msgid "v2.story.darkroom.blink.blank"
+msgstr "この乾板には星が写っていない。星が十分に写った乾板を選ぼう。"
+
 msgid "v2.story.darkroom.blink.jump"
 msgstr "いちばん明るい星が外にずれた。拡大鏡で印を合わせよう。"
 

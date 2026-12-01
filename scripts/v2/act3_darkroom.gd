@@ -77,6 +77,7 @@ var _zoom: Button
 var _dial: HSlider
 var _dial_label: Label
 var _blink_spoken := false
+var _blank_blink_spoken := false
 var _exclusion_spoken := false
 var _plot_anim := 1.0
 var _plot_tween: Tween
@@ -101,6 +102,7 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_k
 	_kit_page = p_kit_page
 	_prints.clear()
 	_blink_spoken = false
+	_blank_blink_spoken = false
 	_exclusion_spoken = false
 	_backdrop.set_atmosphere(0.55, Color(0.18, 0.03, 0.025, 0.56), Vector2(0.28, 0.35), Color(0.95, 0.32, 0.22), 0.55, 0.08)
 	_audio.set_mood("darkroom")
@@ -402,10 +404,14 @@ func _build_viewer(columns: HBoxContainer) -> void:
 		_blink.text = L.t("v2.darkroom.viewer.oxford") if oxford else L.t("v2.darkroom.viewer.blink")
 		_audio.play_sfx("blink")
 		_viewer.queue_redraw()
-		# The first trip to the Oxford plate and back is the moment the stars are seen to move.
-		if not oxford and not _blink_spoken:
+		if oxford or _blink_spoken:
+			return
+		if _sim.plates[_selected].stars > 0:
 			_blink_spoken = true
 			_narrate(ScriptZH.act3_first_blink(_bet))
+		elif not _blank_blink_spoken:
+			_blank_blink_spoken = true
+			_narrate([{"s": ScriptZH.E, "t": "v2.story.darkroom.blink.blank"}])
 	)
 	_zoom = _button(tools, L.t("v2.darkroom.viewer.zoom"), Callable(), "compact")
 	Engraving.face(_zoom)

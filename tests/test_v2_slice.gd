@@ -1030,6 +1030,12 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		"ko": ["잴 수 있는 별: 1개\n뿌연 유리 · 길게 늘어진 별", "맑은 유리 · 늘어진 별 없음",
 			"대조할 두 번째 건판이 없네.", "가장 밝은 별이 바깥으로 움직였어요. 확대경으로 눈금을 맞춰 볼게요."],
 	}
+	var blank_blink := {
+		"en": "No stars on this plate. Choose a plate that caught enough stars.",
+		"ja": "この乾板には星が写っていない。星が十分に写った乾板を選ぼう。",
+		"zh_TW": "這張沒有星點。換一張拍到夠多星點的底片。",
+		"ko": "이 건판엔 별이 안 찍혔네. 별이 충분히 찍힌 건판을 골라 보게.",
+	}
 	for locale: String in L.LOCALES:
 		L.apply(locale)
 		var catalog := load("res://locale/%s.po" % locale) as Translation
@@ -1096,6 +1102,33 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		darkroom._select_buttons[0].pressed.emit()
 		_check(notes.text != plate_text[0] and notes.text.contains(plate_text[1]),
 			"%s selecting the clear plate changes the exposure notes" % locale)
+
+		var blank_first := Sim.new(77)
+		blank_first.drive_wound = true
+		blank_first.drive_error = 0.0
+		blank_first.open_shutter(0.0)
+		blank_first.accumulate(0.2, 1.0)
+		blank_first.close_shutter()
+		blank_first.open_shutter(20.0)
+		blank_first.accumulate(12.5, 0.0)
+		blank_first.close_shutter()
+		darkroom.start_act(blank_first, dialogue, audio, 2)
+		_finish_dialogue(dialogue)
+		shortcut = darkroom._page.find_children("*", "Button", true, false).back()
+		shortcut.pressed.emit()
+		_finish_dialogue(dialogue)
+		_check(darkroom._stage == darkroom.Stage.MEASURE and darkroom._select_buttons[0].button_pressed,
+			"%s opens the bench on the blank first exposure" % locale)
+		darkroom._blink.button_pressed = true
+		darkroom._blink.button_pressed = false
+		_check(_finish_dialogue(dialogue) == blank_blink[locale] + "\n",
+			"%s first blink on blank glass directs the player to another plate" % locale)
+		darkroom._select_buttons[1].pressed.emit()
+		darkroom._blink.button_pressed = true
+		darkroom._blink.button_pressed = false
+		_check(_finish_dialogue(dialogue).begins_with(plate_text[3]),
+			"%s blinking the star-bearing plate still gives the loupe instruction" % locale)
+
 		sim.plates = [clear]
 		darkroom.start_act(sim, dialogue, audio, 2)
 		_finish_dialogue(dialogue)

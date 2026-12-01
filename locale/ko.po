@@ -6217,6 +6217,9 @@ msgstr "(장부를 펴며) 애슈비 선생님은 '절반'이라고 쓰셨지. �
 msgid "v2.story.darkroom.ledger.player"
 msgstr "(장부를 펴며) 애슈비 선생님은 '절반'이라고 쓰셨지. 자네는 '%s'라고 썼고. 두 줄 다 그대로 있네."
 
+msgid "v2.story.darkroom.blink.blank"
+msgstr "이 건판엔 별이 안 찍혔네. 별이 충분히 찍힌 건판을 골라 보게."
+
 msgid "v2.story.darkroom.blink.jump"
 msgstr "가장 밝은 별이 바깥으로 움직였어요. 확대경으로 눈금을 맞춰 볼게요."
 

@@ -6225,6 +6225,9 @@ msgstr "(opens the ledger) Ashby wrote \"half\". Your line is still blank, with 
 msgid "v2.story.darkroom.ledger.player"
 msgstr "(opens the ledger) Ashby wrote \"half\". You wrote \"%s\". Both lines stay."
 
+msgid "v2.story.darkroom.blink.blank"
+msgstr "No stars on this plate. Choose a plate that caught enough stars."
+
 msgid "v2.story.darkroom.blink.jump"
 msgstr "The brightest star jumps outward. I'll line it up with the loupe."
 
