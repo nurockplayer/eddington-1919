@@ -22,7 +22,7 @@ func _run() -> void:
 
 
 func _observe(state := "") -> void:
-	if state.is_empty():
+	if state.is_empty() or state in ["cambridge-hotspots", "principe-debrief"]:
 		return
 	await process_frame
 	if _frames == 0:

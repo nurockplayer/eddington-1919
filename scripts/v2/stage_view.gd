@@ -222,9 +222,15 @@ func _process(delta: float) -> void:
 		_atmosphere_mat.set_shader_parameter("lamp_center", _lamp_center + _cur_parallax * MIDDLE_DEPTH / size)
 		_atmosphere_mat.set_shader_parameter("lamp_flicker", 0.0 if Settings.reduced_motion else _lamp_flicker)
 
+	var bounds := _hotspot_layer.size
+	var inset := Vector2(8, 8)
 	for btn: Button in _hotspots.values():
+		btn.size = btn.get_combined_minimum_size()
+		var anchor := Vector2(btn.anchor_left, btn.anchor_top) * bounds
 		if not _depth_layers.is_empty():
-			var anchor := Vector2(btn.anchor_left, btn.anchor_top) * _hotspot_layer.size
-			btn.position = anchor + _cur_parallax * float(btn.get_meta("depth"))
+			anchor += _cur_parallax * float(btn.get_meta("depth"))
+		else:
+			anchor -= btn.size * 0.5
+		btn.position = anchor.clamp(inset, bounds - btn.size - inset)
 		if btn.get_meta("emphasized", false):
 			btn.modulate.a = 1.0 if Settings.reduced_motion else 0.92 + 0.08 * sin(_time * 3.1)
