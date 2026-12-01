@@ -545,7 +545,7 @@ msgid "v2.title.continue_principe"
 msgstr "繼續旅程　·　普林西比"
 
 msgid "v2.title.epigraph"
-msgstr "CAMBRIDGE 1917  —  PRÍNCIPE 1919"
+msgstr "劍橋 1917　—　普林西比 1919"
 
 msgid "v2.title.heading"
 msgstr "雲層之後"
