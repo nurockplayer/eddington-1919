@@ -41,7 +41,7 @@ Use the row IDs in PRs. `pass` means the cited run or code establishes the state
 | ID | Acceptance check | Status | Evidence |
 | --- | --- | --- | --- |
 | LOC-01 | Select en, ja, zh-TW, and ko from in-game Settings and verify the selection survives relaunch. | pass | [`tools/test_v2_language.sh`](../tools/test_v2_language.sh) exercises the real Settings UI in each locale, checks visible text changes in place, and verifies persistence across four fresh-process relaunches (38 checks per locale); reverting the save makes the test fail. The test runs as its own step in the CI [`suites` job](../.github/workflows/all-suites.yml#L20-L41). Merged in #759 on 2026-12-01 09:56 JST. |
-| LOC-02 | Play title to London in each required language. Menus, dialogue and choices, instruments, Notes, and epilogue use the selected language with no missing glyphs or clipped text. | fail | [`story_script_zh.gd:18`](../scripts/v2/story_script_zh.gd#L18-L31) supplies the Cambridge opening and choices in zh-TW. [`dialogue_bar.gd:215`](../scripts/v2/dialogue_bar.gd#L215-L258) uses those strings and builds numbered choices. The opening line and Start Journey caption have no matching `msgid` in en, ja, or ko. |
+| LOC-02 | Play title to London in each required language. Menus, dialogue and choices, instruments, Notes, and epilogue use the selected language with no missing glyphs or clipped text. | pass | Merged fixes: [#786](https://github.com/nurockplayer/eddington-1919/pull/786) (serif glyph coverage; [edd-art acceptance](https://github.com/nurockplayer/eddington-1919/pull/786#issuecomment-7302414750)), [#787](https://github.com/nurockplayer/eddington-1919/pull/787) (voyage overflow; [edd-art acceptance](https://github.com/nurockplayer/eddington-1919/pull/787#issuecomment-7302415189)), [#795](https://github.com/nurockplayer/eddington-1919/pull/795) (minors; [edd-art acceptance](https://github.com/nurockplayer/eddington-1919/pull/795#issuecomment-7304159024)), and [#798](https://github.com/nurockplayer/eddington-1919/pull/798) (zh-TW serif regenerated for 喘). The four-locale Title-to-London route matrix passes with zero missing glyphs in en, ja, zh-TW, and ko ([matrix step](../tools/test_v2_locale_matrix.sh)). |
 
 ## Steam/release
 
@@ -57,7 +57,6 @@ Use the row IDs in PRs. `pass` means the cited run or code establishes the state
 ## Gaps
 
 1. **Steamworks and scheduling (REL-06).** Onboarding, App ID, store and build approvals, and the Coming Soon period still need Owner confirmation.
-2. **Required languages (LOC-02).** The opening dialogue and title start caption lack matching en, ja, and ko entries.
 3. **macOS distribution (REL-02).** The v2 export preset disables notarization for a required launch platform.
 6. **Hardware and input checks (REL-03, UX-05).** A v2 playthrough on survey hardware with physical input is pending.
 7. **Art and audio sign-off (VIS-01, VIS-02, AUDIO-01).** The visual review belongs to edd-art and the audio mix still needs a listening pass.
