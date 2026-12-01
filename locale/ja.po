@@ -5985,7 +5985,7 @@ msgid "v2.station.warmup.ready"
 msgstr "◆ まもなく皆既 — 準備完了 [Enter／クリック]"
 
 msgid "v2.station.warmup.skip"
-msgstr "練習を飛ばして皆既へ"
+msgstr "調整はここまで。皆既を待つ"
 
 msgid "v2.station.drive.title"
 msgstr "シーロスタット"
@@ -6027,7 +6027,7 @@ msgid "v2.station.exposure.longer"
 msgstr "露光延長中"
 
 msgid "v2.station.exposure.risk"
-msgstr "長時間露光、失敗しやすい"
+msgstr "雲が戻ると乾板がかぶることがある"
 
 msgid "v2.station.plates.title"
 msgstr "乾板"
@@ -6084,7 +6084,7 @@ msgid "v2.station.callout.drift"
 msgstr "星の点がまたずれた。"
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "シャッターは閉じた。"
+msgstr "もう息をついていい。"
 
 msgid "v2.station.callout.shutter_open"
 msgstr "シャッターが開いた。"
