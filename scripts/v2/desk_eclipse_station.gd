@@ -332,7 +332,10 @@ func _advance_totality(delta: float) -> void:
 	for i in _sim.gaps.size():
 		var forecast := float(_sim.gaps[i].t) - 8.0
 		if previous < forecast and _t_game >= forecast:
-			_say(StoryZH.E, CLOUD_CALLOUTS[i])
+			if _holder_spent and _holder < MAX_HOLDERS - 1 and _change_left == 0.0:
+				_show_callout(StoryZH.E, L.t("v2.station.callout.gap_change_plate"))
+			else:
+				_say(StoryZH.E, CLOUD_CALLOUTS[i])
 	if previous < 5.0 and _t_game >= 5.0:
 		_say("", "v2.station.callout.cold")
 	if previous < 12.0 and _t_game >= 12.0:
@@ -370,7 +373,15 @@ func _sample_exposure(step: float) -> void:
 
 
 func _toggle_shutter() -> void:
-	if _phase != Phase.TOTALITY or _holder_spent or _change_left > 0.0:
+	if _phase != Phase.TOTALITY:
+		return
+	if _holder_spent:
+		if _change_left > 0.0:
+			_show_callout(StoryZH.E, L.t("v2.station.status.changing"))
+		elif _holder == MAX_HOLDERS - 1:
+			_show_callout(StoryZH.E, L.t("v2.station.plates.empty") % _exposure)
+		else:
+			_show_callout(StoryZH.E, L.t("v2.station.callout.shutter_spent"))
 		return
 	if _sim.is_exposing():
 		_close_shutter(false)
@@ -437,6 +448,10 @@ func _finish_observation() -> void:
 	)
 
 
+func has_changed_holder() -> bool:
+	return _holder > 0
+
+
 func _diamond_at_contact() -> float:
 	return 0.30 if Settings.reduced_motion else 0.18
 
@@ -451,11 +466,15 @@ func _say(speaker: String, line_id: String) -> void:
 		if line_id == _last_callout_id or shown == 2:
 			return
 		_totality_callout_counts[line_id] = shown + 1
+	_last_callout_id = line_id
+	_show_callout(speaker, L.t(line_id))
+
+
+func _show_callout(speaker: String, line: String) -> void:
 	if _callout_tween:
 		_callout_tween.kill()
 	_callout_speaker.text = L.t(speaker)
-	_last_callout_id = line_id
-	_callout_line.text = L.t(line_id)
+	_callout_line.text = line
 	_callout.modulate.a = 0.0
 	_callout_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_callout_tween.tween_property(_callout, "modulate:a", 1.0, 0.18)
@@ -485,7 +504,8 @@ func _refresh_console() -> void:
 	elif changing:
 		_exposure_note.text = L.t("v2.station.status.changing")
 	elif _holder_spent:
-		_exposure_note.text = L.t("v2.station.plates.empty") if _holder == MAX_HOLDERS - 1 else L.t("v2.station.plates.exchange_needed") % _exposure
+		var readout := "v2.station.plates.empty" if _holder == MAX_HOLDERS - 1 else "v2.station.plates.exchange_needed"
+		_exposure_note.text = L.t(readout) % _exposure
 	else:
 		_exposure_note.text = L.t("v2.station.shutter.closed")
 	_exposure_note.add_theme_color_override("font_color", OXIDE if open and _exposure >= 8.0 else P.INK)

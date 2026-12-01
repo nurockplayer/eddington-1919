@@ -53,6 +53,7 @@ func _on_hotspot(id: String) -> void:
 
 
 func _on_totality_finished(sim) -> void:
+	var holder_changed: bool = _station.has_changed_holder()
 	_station.hide()
 	_station.queue_free()
 	var good := 0
@@ -60,6 +61,6 @@ func _on_totality_finished(sim) -> void:
 	for plate: Dictionary in sim.plates:
 		good += int(plate.quality == "good")
 		spoiled += int(plate.sunlit)
-	_dialogue.play(ScriptZH.act2_post_totality(sim.plates.size(), good, spoiled, _from_cambridge))
+	_dialogue.play(ScriptZH.act2_post_totality(sim.plates.size(), good, spoiled, _from_cambridge, holder_changed))
 	var answers: Dictionary = await _dialogue.finished
 	act_finished.emit(sim, answers.kit_page)

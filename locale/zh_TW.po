@@ -821,7 +821,7 @@ msgid "v2.station.status.standby"
 msgstr "待機"
 
 msgid "v2.station.status.exposing"
-msgstr "曝光中 %.1fs"
+msgstr "快門已開 %.1f 秒"
 
 msgid "v2.station.status.changing"
 msgstr "換片中"
@@ -863,7 +863,7 @@ msgid "v2.station.key.space"
 msgstr "空白鍵"
 
 msgid "v2.station.exposure.readout"
-msgstr "%.1f s · %s"
+msgstr "快門已開 %.1f 秒 · %s"
 
 msgid "v2.station.exposure.short"
 msgstr "短曝光"
@@ -881,13 +881,13 @@ msgid "v2.station.plates.exchange"
 msgstr "換片 [R]"
 
 msgid "v2.station.plates.exchange_needed"
-msgstr "%.1f s · 請換片"
+msgstr "已曝光 %.1f 秒 · 按 R 換片才能再拍"
 
 msgid "v2.station.plates.exchange_timer"
 msgstr "換片中 · %.1f s"
 
 msgid "v2.station.plates.empty"
-msgstr "底片用完了"
+msgstr "已曝光 %.1f 秒 · 底片用完了"
 
 msgid "v2.station.callout.warmup"
 msgstr "把星點調進中央刻線，穩住別動。"
@@ -910,6 +910,9 @@ msgstr "這道雲縫夠寬，準備開快門！"
 msgid "v2.station.callout.fourth_gap"
 msgstr "還有一道雲縫，快門準備！"
 
+msgid "v2.station.callout.gap_change_plate"
+msgstr "雲要開了。先換片，快門才能再開。"
+
 msgid "v2.station.callout.cold"
 msgstr "衣袖還濕著。天一黑，連手背都覺得涼。"
 
@@ -930,6 +933,9 @@ msgstr "星點又偏了。"
 
 msgid "v2.station.callout.shutter_closed"
 msgstr "可以喘口氣了。"
+
+msgid "v2.station.callout.shutter_spent"
+msgstr "這張已經曝光了。按 R 換片。"
 
 msgid "v2.station.callout.shutter_open"
 msgstr "快門開了。"
@@ -1360,10 +1366,13 @@ msgid "v2.story.principe.debrief.no_plates"
 msgstr "一張都沒拍到。手上沒有底片，今天就沒得量。"
 
 msgid "v2.story.principe.debrief.only_plate_sunlit"
-msgstr "只拍到一張，偏又照進了回來的陽光。得洗了才知道還看不看得見星。"
+msgstr "快門只開了一次，第一張也沒換下來，還照進了回來的陽光。得洗了才知道還看不看得見星。"
 
 msgid "v2.story.principe.debrief.only_one_plate"
 msgstr "只拍到一張，沒有第二張能相互印證。先洗出來，看星點夠不夠。"
+
+msgid "v2.story.principe.debrief.holder_unchanged"
+msgstr "只曝光了一張。第一張沒換下來，快門也就沒再開。洗出來看看。"
 
 msgid "v2.story.principe.debrief.last_plate_sunlit"
 msgstr "拍了 %d 張，最後一張照進了回來的陽光。但願前面的還留得住星點。"
@@ -1375,10 +1384,10 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "拍了 %d 張。雲一直沒散開，有一張留下夠多的星，就有得量了。"
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。桌邊那幾分鐘，你記得什麼？Kit 那一頁，你要寫什麼？"
+msgstr "我沒看到日食。我還記得手背上那股冷意。桌邊那幾分鐘，你記得什麼？Kit 那一頁，你要寫什麼？"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。桌邊那幾分鐘，你記得什麼？工作簿上今天這一頁，你要寫什麼？"
+msgstr "我沒看到日食。我還記得手背上那股冷意。桌邊那幾分鐘，你記得什麼？工作簿上今天這一頁，你要寫什麼？"
 
 msgid "v2.story.principe.page.white_fire"
 msgstr "「天黑得像有人把蓋子闔上。濕袖口貼著手腕，手背發涼。」"

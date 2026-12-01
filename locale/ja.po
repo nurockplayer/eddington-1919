@@ -5976,7 +5976,7 @@ msgid "v2.station.status.standby"
 msgstr "待機"
 
 msgid "v2.station.status.exposing"
-msgstr "露光中 %.1f 秒"
+msgstr "シャッター開放 %.1f 秒"
 
 msgid "v2.station.status.changing"
 msgstr "乾板交換中"
@@ -6018,7 +6018,7 @@ msgid "v2.station.key.space"
 msgstr "Space"
 
 msgid "v2.station.exposure.readout"
-msgstr "%.1f 秒 · %s"
+msgstr "シャッター開放 %.1f 秒 · %s"
 
 msgid "v2.station.exposure.short"
 msgstr "短時間露光"
@@ -6036,13 +6036,13 @@ msgid "v2.station.plates.exchange"
 msgstr "乾板を替える [R]"
 
 msgid "v2.station.plates.exchange_needed"
-msgstr "%.1f 秒 · 乾板を交換"
+msgstr "露光 %.1f 秒 · 次の撮影前に R で乾板交換"
 
 msgid "v2.station.plates.exchange_timer"
 msgstr "乾板交換中 · %.1f 秒"
 
 msgid "v2.station.plates.empty"
-msgstr "乾板がなくなった"
+msgstr "露光 %.1f 秒 · 残りの乾板なし"
 
 msgid "v2.station.callout.warmup"
 msgstr "星の点を中央の目盛りに合わせて、そのまま保って。"
@@ -6065,6 +6065,9 @@ msgstr "今度は広いぞ。シャッター用意！"
 msgid "v2.station.callout.fourth_gap"
 msgstr "もうひとつ切れ間だ。シャッター用意！"
 
+msgid "v2.station.callout.gap_change_plate"
+msgstr "雲が薄くなる。シャッターを開ける前に乾板を替えよう。"
+
 msgid "v2.station.callout.cold"
 msgstr "袖はまだ濡れている。空が暗くなると、手の甲まで冷える。"
 
@@ -6085,6 +6088,9 @@ msgstr "星の点がまたずれた。"
 
 msgid "v2.station.callout.shutter_closed"
 msgstr "もう息をついていい。"
+
+msgid "v2.station.callout.shutter_spent"
+msgstr "この乾板は露光済みだ。R で替えよう。"
 
 msgid "v2.station.callout.shutter_open"
 msgstr "シャッターが開いた。"
@@ -6515,10 +6521,13 @@ msgid "v2.story.principe.debrief.no_plates"
 msgstr "一枚も撮れなかった。乾板がなければ、今日は何も測れない。"
 
 msgid "v2.story.principe.debrief.only_plate_sunlit"
-msgstr "撮れたのは一枚だけで、戻ってきた日差しまで入った。星がまだ見えるか、現像してみないと。"
+msgstr "シャッターは一度しか開けず、乾板も替えなかった。その一枚に戻ってきた日差しが入った。星がまだ見えるか、現像してみないと。"
 
 msgid "v2.story.principe.debrief.only_one_plate"
 msgstr "一枚だけか。確かめるための日食乾板がもう一枚あればな。まず現像して、星が足りるか見てみよう。"
+
+msgid "v2.story.principe.debrief.holder_unchanged"
+msgstr "露光したのは一枚だけだ。最初の乾板を替えなかったから、シャッターは二度と開かなかった。現像してみよう。"
 
 msgid "v2.story.principe.debrief.last_plate_sunlit"
 msgstr "%d枚撮った。最後の一枚に戻ってきた日差しが入った。前の乾板に星が残っているといいが。"
@@ -6530,10 +6539,10 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "%d枚撮った。雲は晴れなかったが、一枚でも星が十分残っていれば測れる。"
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。観測机で過ごしたあの数分で、何を覚えている？ キットのあの頁に、何を書く？"
+msgstr "私は日食を見ていない。手に当たる空気の冷たさは覚えている。観測机で過ごしたあの数分で、何を覚えている？ キットのあの頁に、何を書く？"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。観測机で過ごしたあの数分で、何を覚えている？ 作業帳の今日の頁に、何を書く？"
+msgstr "私は日食を見ていない。手に当たる空気の冷たさは覚えている。観測机で過ごしたあの数分で、何を覚えている？ 作業帳の今日の頁に、何を書く？"
 
 msgid "v2.story.principe.page.white_fire"
 msgstr "「だれかが蓋を閉じたように暗くなった。濡れた袖口が手首に貼りつき、手の甲が冷えた。」"
