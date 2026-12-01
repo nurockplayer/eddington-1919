@@ -5835,7 +5835,7 @@ msgid "v2.story.cambridge.climax.compare_photographs"
 msgstr "먼저 밤에 같은 별들을 찍어 둡니다. 그때는 태양이 곁에 없지요. 개기일식 때 한 장 더. 두 장을 겹쳐서, 방금 자네가 한 것처럼, 별이 바깥으로 옮겨 갔는지 봅니다."
 
 msgid "v2.story.cambridge.climax.sheet_analogy"
-msgstr "팽팽하게 당긴 홑이불에 쇠공을 놓아 보게. 천이 움푹 꺼지면 그 위에 그어 둔 곧은 선도 따라 휘지. 아인슈타인은 그 몫을 더한 걸세."
+msgstr "팽팽하게 당긴 홑이불에 쇠공을 놓아 보게. 천이 꺼지면 그 위에 그어 둔 곧은 선도 따라 휘지. 아인슈타인은 그 몫을 더한 걸세."
 
 msgid "v2.story.cambridge.climax.keep_question_mark"
 msgstr "꼼꼼히 그렸군. 자네도 꼼꼼히 봐 주었고. 물음표는 그대로 두게."
