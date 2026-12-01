@@ -144,6 +144,12 @@ func _dialogue_and_pause() -> bool:
 
 
 func _voyage() -> void:
+	for line in 12:
+		if not _dialogue.active:
+			break
+		await _key(KEY_E)
+	if not _check(not _dialogue.active, "Cambridge dialogue finishes before entering Voyage"):
+		return
 	# Enter via Cambridge's completion signal. Lightbox input is a later pass.
 	_game._stage.act_finished.emit(1)
 	if not await _arrive("interlude_voyage", "Cambridge completion mounts Voyage"):
