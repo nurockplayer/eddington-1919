@@ -344,12 +344,21 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	hotspots.eddington.pressed.emit()
 	_check(dialogue._body_lbl.text == catalog.get_message(arrival + "shutter_advice"), route + " localizes the shutter advice")
 	_finish_dialogue(dialogue)
+	var sim: Sim = game._sim
+	# Cover both skies across the two existing routes. Generated skies always have gaps.
+	if not game._from_cambridge:
+		sim.gaps.clear()
+		sim._make_clouds()
 	hotspots.coelostat.pressed.emit()
 	var station: Control = camp._station
 	station._begin_hush()
 	station._begin_totality()
-	station._t_game = Sim.TOTALITY_S - 0.1
-	station._advance_totality(0.1)
+	var saw_gap := false
+	while station._phase == station.Phase.TOTALITY:
+		station._advance_totality(0.2)
+		saw_gap = saw_gap or sim.cloud_over_sun(station._t_game) < 0.4
+	_check(saw_gap == game._from_cambridge and sim.plates.is_empty(),
+		route + " finishes with the intended sky and zero exposures")
 	while not dialogue.active:
 		await process_frame
 
@@ -358,7 +367,14 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	_check(dialogue._body_lbl.text == sunlight, route + " shows the localized return of sunlight")
 	dialogue._finish_reveal()
 	dialogue._advance_or_reveal()
-	_check(dialogue._body_lbl.text == catalog.get_message(debrief + "no_plates"), route + " reports the outcome in the bar")
+	var zero_exposures := {
+		"zh_TW": "一張都沒拍到。手上沒有底片，今天就沒得量。",
+		"en": "We never got a plate. With nothing in hand, there's nothing to measure today.",
+		"ja": "一枚も撮れなかった。乾板がなければ、今日は何も測れない。",
+		"ko": "한 장도 못 찍었네. 손에 건판이 없으니 오늘은 잴 것도 없어.",
+	}
+	_check(dialogue._body_lbl.text == zero_exposures[catalog.locale],
+		route + " reports zero exposures without making a claim about cloud gaps")
 	dialogue._finish_reveal()
 	dialogue._advance_or_reveal()
 	var prompt := String(catalog.get_message(debrief + ("ask_kit_page" if game._from_cambridge else "ask_workbook")))
