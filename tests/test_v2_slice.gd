@@ -391,8 +391,8 @@ func _test_zero_fourth_wall_breaks() -> void:
 		StoryScript.act2_post_totality(3, 2, 0, true),
 		StoryScript.act2_post_totality(2, 0, 1, false),
 		StoryScript.act2_post_totality(1, 0, 0, false),
-		StoryScript.act3_darkroom_intro(0),
-		StoryScript.act3_darkroom_intro(4),
+		StoryScript.act3_darkroom_intro(0, false),
+		StoryScript.act3_darkroom_intro(4, true),
 		StoryScript.act3_after_develop(0),
 		StoryScript.act3_after_develop(2),
 		StoryScript.act3_after_develop(2, 3),
@@ -436,7 +436,7 @@ func _test_story_language() -> void:
 		"'Through cloud, hopeful' is the Cambridge question mark")
 	_check(StoryScript.act3_telegram_response({"fit": 2, "clean": true}, "none", 1)[1].t.contains("空白也是紀錄"),
 		"The no-result route keeps 'a blank is a record'")
-	_check(StoryScript.act3_darkroom_intro(0, 1)[1].t.contains("Kit") and StoryScript.act3_after_develop(0, 1).back().t.contains("Kit"),
+	_check(StoryScript.act3_darkroom_intro(0, false, 1)[1].t.contains("Kit") and StoryScript.act3_after_develop(0, 1).back().t.contains("Kit"),
 		"Empty-handed routes also hear who will read the cable")
 	_check(not StoryScript.act3_after_develop(2).reduce(func(all, entry): return all + entry.t, "").contains("Ned")
 		and not StoryScript.act3_telegram_readers()[0].t.contains("Kit"),
@@ -840,6 +840,40 @@ func _check_darkroom_layout(darkroom: Control, state: String) -> void:
 	GameSettings.refresh_fonts(self)
 
 
+func _test_zero_exposure_darkroom(dialogue: Control, audio: Node) -> void:
+	var station_scene := preload("res://scenes/v2/desk_eclipse_station.tscn")
+	var darkroom_scene := preload("res://scenes/v2/act3_darkroom.tscn")
+	for has_gaps in [true, false]:
+		var sim := Sim.new(77)
+		if not has_gaps:
+			# Every generated seed has gaps today. Rebuild the sky without its scheduled thinning.
+			sim.gaps.clear()
+			sim._make_clouds()
+		_check(not sim.gaps.is_empty() == has_gaps, "Zero-exposure fixture has the intended sky")
+		var station := station_scene.instantiate()
+		root.add_child(station)
+		station.start_station(sim, audio)
+		station._begin_totality()
+		var settings := preload("res://scripts/settings.gd")
+		var speed := Sim.TIME_SCALE * (0.5 if settings.slower_totality else 1.0)
+		for _tick in ceili(Sim.TOTALITY_S / (0.2 * speed)) + 1:
+			station._advance_totality(0.2)
+			if station._phase == station.Phase.FLASH:
+				break
+		var finished_sim: Sim = await station.totality_finished
+		_check(sim.plates.is_empty(), "The shutter stays closed through totality")
+		station.queue_free()
+
+		var darkroom := darkroom_scene.instantiate()
+		root.add_child(darkroom)
+		darkroom.start_act(finished_sim, dialogue, audio)
+		var expected := "紅燈亮著，顯影盤卻是空的。雲開過一會兒，快門一直闔著，底片還是空白。" if has_gaps else "紅燈亮著，顯影盤卻是空的。今天我們沒能從雲後面搶下一張底片。"
+		_check(dialogue._body_lbl.text == expected,
+			"Zero-exposure darkroom tells the truth about gaps (%s): %s" % [has_gaps, dialogue._body_lbl.text])
+		_finish_dialogue(dialogue)
+		darkroom.queue_free()
+
+
 func _test_full_scene_boot_and_flow() -> void:
 	# Verify all v2 scenes load cleanly.
 	var scene_paths := [
@@ -871,6 +905,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	var cambridge := (load("res://scenes/v2/act1_cambridge.tscn") as PackedScene).instantiate()
 	root.add_child(cambridge)
 	var dialogue: Control = root_scene._dialogue
+	await _test_zero_exposure_darkroom(dialogue, root_scene._audio)
 	cambridge.start_act(dialogue, root_scene._audio)
 	var hotspots: Dictionary = cambridge._stage._hotspots
 	var empty_desk: Button = hotspots["empty_desk"]

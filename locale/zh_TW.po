@@ -1011,6 +1011,9 @@ msgstr "返回 [Esc]"
 msgid "v2.story.darkroom.intro.no_plates"
 msgstr "紅燈亮著，顯影盤卻是空的。今天我們沒能從雲後面搶下一張底片。"
 
+msgid "v2.story.darkroom.intro.shutter_stayed_closed"
+msgstr "紅燈亮著，顯影盤卻是空的。雲開過一會兒，快門一直闔著，底片還是空白。"
+
 msgid "v2.story.darkroom.intro.empty_handoff"
 msgstr "去發報桌吧。兩手空空，也得給他們一句實話。"
 
