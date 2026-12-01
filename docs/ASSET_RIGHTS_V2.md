@@ -198,9 +198,9 @@ URL and SHA-256 for every row. The shipped notices are
 | `assets/fonts/NotoSansJP-Regular.otf` | Noto CJK Sans 2.004, JP OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/NotoSansKR-Regular.otf` | Noto CJK Sans 2.004, KR OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/NotoSansTC-Regular.otf` | Noto CJK Sans 2.004, TC OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
-| `assets/fonts/NotoSerifJP-Game.otf` | Noto CJK Serif 2.003, JP OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered | No |
-| `assets/fonts/NotoSerifKR-Game.otf` | Noto CJK Serif 2.003, KR OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered | No |
-| `assets/fonts/NotoSerifTC-Game.otf` | Noto CJK Serif 2.003, TC OTF, FontTools subset | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSerifJP-Game.otf` | Noto CJK Serif 2.003, JP OTF, FontTools subset with ja PO coverage | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSerifKR-Game.otf` | Noto CJK Serif 2.003, KR OTF, FontTools subset with ko PO coverage | Adobe and Google | SIL OFL 1.1 | Covered | No |
+| `assets/fonts/NotoSerifTC-Game.otf` | Noto CJK Serif 2.003, TC OTF, FontTools subset with zh_TW PO coverage | Adobe and Google | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/NotoSerifTC-Variable.ttf` | Google Fonts, Noto Serif TC variable | Adobe and Google | SIL OFL 1.1 | Covered | No |
 
 ## Audio
