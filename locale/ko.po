@@ -5835,7 +5835,7 @@ msgid "v2.story.cambridge.climax.compare_photographs"
 msgstr "먼저 밤에 같은 별들을 찍어 둡니다. 그때는 태양이 곁에 없지요. 개기일식 때 한 장 더. 두 장을 겹쳐서, 방금 자네가 한 것처럼, 별이 바깥으로 옮겨 갔는지 봅니다."
 
 msgid "v2.story.cambridge.climax.sheet_analogy"
-msgstr "팽팽하게 당긴 홑이불에 쇠공을 놓으면 천이 꺼지지요. 아인슈타인은 태양 둘레의 공간도 그렇게 꺼져 있다고 합니다. 빛이 거기를 지나면 그만큼 더 휩니다."
+msgstr "팽팽하게 당긴 홑이불에 쇠공을 놓아 보게. 천이 꺼지면 그 위에 그어 둔 곧은 선도 따라 휘지. 아인슈타인은 그 몫을 더한 걸세."
 
 msgid "v2.story.cambridge.climax.keep_question_mark"
 msgstr "꼼꼼히 그렸군. 자네도 꼼꼼히 봐 주었고. 물음표는 그대로 두게."
@@ -6499,11 +6499,11 @@ msgstr "계속 ▶"
 msgid "v2.story.principe.arrival.two_years"
 msgstr "이 년, 바다 둘을 건너 오 분일세. 저분이 우리 기기 담당 코팅엄이야. 저분이 거울을 맞춰 주면 별이 제자리에 있네."
 
-msgid "v2.story.principe.arrival.starlight"
-msgstr "어두워지면 태양 곁의 별들이 드러나네. 그걸 찍어서 태양을 스친 별빛이 몇 각초(″)나 휘었는지 재는 걸세. ‘절반’인지 ‘온전히’인지 보는 거야. 절반은 뉴턴의 계산이고, 온전히는 베를린의 아인슈타인의 계산이야. 뉴턴의 계산에는 태양의 끌어당기는 힘이 들어가네. 아인슈타인은 태양이 주위 공간을 휘게 하는 몫까지 셌고, 그만큼이 한 번 더해지지."
+msgid "v2.story.principe.arrival.twice_the_bend"
+msgstr "뉴턴은 태양이 끌어당기는 힘을 셌네. 아인슈타인은 태양이 주위 공간을 휘게 하는 몫까지 셌지. 그래서 별빛이 두 배로 휘는 걸세."
 
 msgid "v2.story.principe.arrival.dyson"
-msgstr "왕립 천문관 다이슨이 런던에서 우리 전보 한 통을 기다리고 있네. 그는 그대로 인쇄할 거야. 그러니 건판에 있는 것만 적는 걸세. 없는 건 한 글자도 보태지 않고."
+msgstr "어두워지면 태양 곁의 별들을 찍어서 빛이 몇 각초(″) 휘었는지 잴 걸세. 왕립 천문관 다이슨이 런던에서 전보를 기다리고 있네. 그대로 인쇄할 테니 건판에 나온 것만 적세."
 
 msgid "v2.story.principe.arrival.clockmaker"
 msgstr "평생 시계를 고쳤지만 나를 위해 멈춰 준 건 하나도 없었네. 오늘 이 녀석은 더더욱 그렇겠지. 자, 먼저 이 태엽을 손에 익히게."

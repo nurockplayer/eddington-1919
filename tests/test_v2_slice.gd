@@ -54,6 +54,11 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
+		if args[0] == "arrival routes":
+			await _test_cambridge_locales()
+			print("Arrival routes: %d checks, %d failures" % [passed, failed])
+			quit(0 if failed == 0 else 1)
+			return
 		if args[0] == "station clarity":
 			await _test_station_clarity()
 			var audio := StationSink.new()
@@ -243,12 +248,16 @@ func _test_cambridge_locales() -> void:
 		_check(dialogue._body_lbl.text == catalog.get_message(climax + "visitors_arrive"),
 			"%s opens the proposal with localized narration" % locale)
 		var pick := L.LOCALES.find(locale)
+		var light_question := pick % 3
+		var saw_sheet := false
 		while dialogue.active and dialogue._current.get("key", "") != "bet_1917":
+			saw_sheet = saw_sheet or dialogue._body_lbl.text == catalog.get_message(climax + "sheet_analogy")
 			dialogue._finish_reveal()
 			if dialogue._current.get("key", "") == "light_question":
-				dialogue._choice_buttons[pick % 3].pressed.emit()
+				dialogue._choice_buttons[light_question].pressed.emit()
 			else:
 				dialogue._advance_or_reveal()
+		_check(saw_sheet == (light_question == 2), "%s shows the sheet analogy on question 3 only" % locale)
 		_check(dialogue._body_lbl.text == catalog.get_message(climax + "sign_ledger")
 			and dialogue._body_lbl.text.contains("0.87″"),
 			"%s displays Ashby's localized ledger rule" % locale)
@@ -278,7 +287,7 @@ func _test_cambridge_locales() -> void:
 		await _test_voyage_locale(game._stage, catalog)
 		while game._transitioning:
 			await process_frame
-		await _test_principe_locale(game, catalog)
+		await _test_principe_locale(game, catalog, "Cambridge question %d" % (light_question + 1))
 		game.free()
 
 		game = preload("res://scenes/v2/game_root.tscn").instantiate()
@@ -286,7 +295,7 @@ func _test_cambridge_locales() -> void:
 		_press_button(game._stage, String(catalog.get_message("v2.title.start_eclipse")))
 		while game._transitioning:
 			await process_frame
-		await _test_principe_locale(game, catalog)
+		await _test_principe_locale(game, catalog, "direct")
 		game.free()
 	L.apply(original_locale)
 	GameSettings.text_scale = original_scale
@@ -399,16 +408,40 @@ func _test_korean_wrap() -> void:
 	L.apply(original_locale)
 
 
-func _test_principe_locale(game: Control, catalog: Translation) -> void:
+func _test_principe_locale(game: Control, catalog: Translation, entry: String) -> void:
 	var dialogue: Control = game._dialogue
 	var camp: Control = game._stage
-	var route := "%s %s" % [catalog.locale, "journey" if game._from_cambridge else "direct"]
+	var route := "%s %s" % [catalog.locale, entry]
 	var arrival := "v2.story.principe.arrival."
-	var first := String(catalog.get_message(arrival + "two_years"))
-	_check(dialogue._body_lbl.text == first, route + " shows the localized arrival in the bar")
-	var spoken := _finish_dialogue(dialogue)
-	var stake := String(catalog.get_message(arrival + "starlight"))
-	_check(spoken.contains(stake) == not game._from_cambridge, route + " gives the stake on direct starts")
+	var arrival_ids := [arrival + "two_years", arrival + "twice_the_bend"]
+	if not game._from_cambridge:
+		arrival_ids.append(arrival + "dyson")
+	arrival_ids.append(arrival + "clockmaker")
+	var previous_size := game.size
+	var previous_scale := GameSettings.text_scale
+	game.size = Vector2(1280, 720)
+	GameSettings.text_scale = 1.2
+	GameSettings.refresh_fonts(self)
+	var spoken: Array[String] = []
+	while dialogue.active:
+		dialogue._finish_reveal()
+		await process_frame
+		await process_frame
+		spoken.append(dialogue._body_lbl.text)
+		_check(game.get_global_rect().encloses(dialogue._dock.get_global_rect())
+			and dialogue._body_lbl.get_visible_line_count() == dialogue._body_lbl.get_line_count(),
+			route + " arrival card %d fits at 1280 × 720 and 1.2×" % spoken.size())
+		if dialogue._current.t == arrival + "twice_the_bend":
+			_check(dialogue._speaker_lbl.text == catalog.get_message(StoryScript.E),
+				route + " hears Eddington explain the bend")
+		dialogue._advance_or_reveal()
+	var localized: Array[String] = []
+	for id: String in arrival_ids:
+		localized.append(String(catalog.get_message(id)))
+	_check(spoken == localized, route + " hears one explanation before Cottingham")
+	game.size = previous_size
+	GameSettings.text_scale = previous_scale
+	GameSettings.refresh_fonts(self)
 
 	var hotspots: Dictionary = camp._camp._hotspots
 	_check(hotspots.coelostat.text == "◆ " + String(catalog.get_message("v2.principe.hotspot.coelostat"))
@@ -470,7 +503,7 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	dialogue.toggle_log(true)
 	var log: String = dialogue._log_rich.get_parsed_text()
 	var player := String(catalog.get_message("v2.speaker.player"))
-	_check(log.contains(first) and log.contains(sunlight) and log.contains(prompt) and log.contains(player + "　" + chosen),
+	_check(log.contains(localized[0]) and log.contains(sunlight) and log.contains(prompt) and log.contains(player + "　" + chosen),
 		route + " logs the localized arrival, debrief and selected choice")
 	dialogue.toggle_log(false)
 	_finish_dialogue(dialogue)
@@ -1425,9 +1458,9 @@ func _test_full_scene_boot_and_flow() -> void:
 			"The morning opens on the cost, and Cottingham speaks as a clockmaker")
 		if from_cambridge:
 			_check(not arrival.contains("戴森") and not arrival.contains("角秒"),
-				"Players from Cambridge do not hear the stake or the unit again")
+				"Players from Cambridge skip the observing brief")
 		else:
-			_check(arrival.contains("彎了一半，還是彎足") and arrival.contains("空間彎曲") and arrival.contains("角秒（″）")
+			_check(arrival.contains("星光就多彎一倍") and arrival.contains("空間彎曲") and arrival.contains("角秒（″）")
 				and arrival.count("角秒") == 1
 				and arrival.contains("皇家天文學家戴森在倫敦等") and arrival.contains("一個字也不能多")
 				and not arrival.contains("Kit") and not arrival.contains("Ashby") and not arrival.contains("劍橋"),

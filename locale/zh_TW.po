@@ -680,7 +680,7 @@ msgid "v2.story.cambridge.climax.compare_photographs"
 msgstr "先在夜裡拍下同一片星空，那時太陽不在旁邊。全食時再拍一張。兩張一疊，就像你剛才做的，看星點有沒有往外挪。"
 
 msgid "v2.story.cambridge.climax.sheet_analogy"
-msgstr "把鐵球放在拉緊的床單上，布面會凹下去。愛因斯坦說太陽四周的空間也是這樣凹的，光走過去，就多彎一份。"
+msgstr "把鐵球放在拉緊的床單上。布面一凹，原先畫在布上的直線也跟著彎。愛因斯坦多算的就是這一份。"
 
 msgid "v2.story.cambridge.climax.keep_question_mark"
 msgstr "這張圖他畫得仔細。你也替他看得仔細。問號就留著。"
@@ -1341,11 +1341,11 @@ msgstr "繼續 ▶"
 msgid "v2.story.principe.arrival.two_years"
 msgstr "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"
 
-msgid "v2.story.principe.arrival.starlight"
-msgstr "天一黑，太陽旁邊的星星會露出來。我們把它們拍下來，量星光擦過太陽時偏了多少角秒（″），看它彎了一半，還是彎足。一半是牛頓的算法，彎足是柏林那位愛因斯坦的。牛頓的算法算了太陽的引力；愛因斯坦還算了太陽讓周圍的空間彎曲，多出來的恰好是另一半。"
+msgid "v2.story.principe.arrival.twice_the_bend"
+msgstr "牛頓算了太陽的引力。愛因斯坦還算了太陽讓周圍空間彎曲的影響，星光就多彎一倍。"
 
 msgid "v2.story.principe.arrival.dyson"
-msgstr "皇家天文學家戴森在倫敦等我們一封電報，他會照著印出來。所以底片上有什麼，我們就寫什麼。沒有的，一個字也不能多。"
+msgstr "天一黑，我們就拍下太陽旁的星星，量星光偏了多少角秒（″）。皇家天文學家戴森在倫敦等我們的電報，他會照著印。底片上沒有的，一個字也不能多。"
 
 msgid "v2.story.principe.arrival.clockmaker"
 msgstr "我修了一輩子的鐘，沒有一座肯為我停。今天這座更不會。來，先讓你的手認得這只發條。"

@@ -159,15 +159,14 @@ static func interlude_cards() -> Array:
 # ACT 2: PRÍNCIPE CAMP & 302-SECOND TOTALITY STATION
 # ===========================================================================
 
-## The cost comes first; the instruments are taught by the warm-up and the
-## console. Players who start here get the stake Cambridge would have given.
+## The cost and the bend come first. Direct starts also get the observing brief.
 static func act2_arrival(from_cambridge: bool) -> Array:
-	var seq: Array = [{"s": E, "t": "v2.story.principe.arrival.two_years"}]
+	var seq: Array = [
+		{"s": E, "t": "v2.story.principe.arrival.two_years"},
+		{"s": E, "t": "v2.story.principe.arrival.twice_the_bend"},
+	]
 	if not from_cambridge:
-		seq.append_array([
-			{"s": E, "t": "v2.story.principe.arrival.starlight"},
-			{"s": E, "t": "v2.story.principe.arrival.dyson"},
-		])
+		seq.append({"s": E, "t": "v2.story.principe.arrival.dyson"})
 	seq.append({"s": C, "t": "v2.story.principe.arrival.clockmaker"})
 	return seq
 

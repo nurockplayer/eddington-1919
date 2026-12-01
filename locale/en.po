@@ -5843,7 +5843,7 @@ msgid "v2.story.cambridge.climax.compare_photographs"
 msgstr "First photograph the same stars at night, when the Sun is elsewhere. Then again during the eclipse. Lay one on the other, as you did just now, and see whether the stars have moved outward."
 
 msgid "v2.story.cambridge.climax.sheet_analogy"
-msgstr "Put an iron ball on a sheet pulled tight and the cloth dips. Einstein says space dips like that around the Sun, and light crossing it bends one share more."
+msgstr "Put an iron ball on a taut sheet. The cloth dips, and a straight line drawn across it bends with it. That dip is the extra part of Einstein's sum."
 
 msgid "v2.story.cambridge.climax.keep_question_mark"
 msgstr "He drew it with care. You read it with care. Leave the question mark."
@@ -6504,11 +6504,11 @@ msgstr "Continue ▶"
 msgid "v2.story.principe.arrival.two_years"
 msgstr "Two years and two seas, for five minutes. That's Cottingham, our instrument man. He sets the mirror so the stars stay in place."
 
-msgid "v2.story.principe.arrival.starlight"
-msgstr "When it goes dark, the stars beside the Sun come out. We photograph them and measure the bend in arcseconds (″) to see whether their light bent by half in passing the Sun, or in full. Half is Newton's sums. Full is Einstein's, the man in Berlin. Newton's calculation counts the Sun's pull. Einstein also counts how the Sun bends the space around it, which adds just as much again."
+msgid "v2.story.principe.arrival.twice_the_bend"
+msgstr "Newton counts the Sun's pull. Einstein also counts how the Sun curves the space around it. That doubles the bend."
 
 msgid "v2.story.principe.arrival.dyson"
-msgstr "Dyson, the Astronomer Royal, is waiting in London for one cable from us, and he will print it as it stands. So we write what is on the plates. What isn't there gets not one word."
+msgstr "When it goes dark, we'll photograph the stars beside the Sun and measure the bend in arcseconds (″). Dyson, the Astronomer Royal, is waiting in London for our cable. He'll print it word for word. We write only what's on the plates."
 
 msgid "v2.story.principe.arrival.clockmaker"
 msgstr "I've mended clocks all my life and not one has ever stopped for me. Today's won't either. Come, let your hands learn this spring first."
