@@ -1231,9 +1231,11 @@ func _test_full_scene_boot_and_flow() -> void:
 		if card < 2:
 			voyage._advance()
 			await create_timer(0.6).timeout
-	_check(cards[0].contains("字條") and cards[0].contains("信仰不肯拿槍") and cards[0].contains("戴森") and cards[0].contains("日食需要他"),
+	_check(cards[0].contains("字條") and cards[0].contains("免服一年兵役，條件是繼續做天文工作")
+		and cards[0].contains("信仰不肯拿槍") and cards[0].contains("戴森") and cards[0].contains("日食需要他"),
 		"Card 1 says why Eddington did not go to war and what let him stay")
-	_check(cards[1].contains("工作簿") and cards[1].contains("巴西") and cards[1].contains("只有雲，還有他們"),
+	_check(cards[1].contains("工作簿") and cards[1].contains("另一隊去巴西，各自拍同一場日食")
+		and cards[1].contains("只有雲，巴西那隊或許還能拍到"),
 		"Card 2 says who has the question if Príncipe has only cloud")
 	_check(cards[2].contains("Kit 寫了日期的那一頁，還是白的"), "Card 3 carries the blank page to the island")
 	_check(not "".join(cards).contains("市政廳"), "No card is told from the town hall")

@@ -5903,7 +5903,7 @@ msgid "v2.story.cambridge.climax.bet_blank"
 msgstr "Leave it blank | let the photographs speak"
 
 msgid "v2.story.cambridge.climax.reply_no_bend"
-msgstr "(signs beside your line) Good. It stays."
+msgstr "No bend at all? Not even the half I'm betting on. (Signs beside your line.) It stays."
 
 msgid "v2.story.cambridge.climax.reply_half"
 msgstr "The same line as mine. (He signs beside it all the same.)"
@@ -6475,7 +6475,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "A note Kit left on your desk"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "Director Eddington will not carry a rifle, for his faith. The tribunal that grants exemptions from military service asked why he should stay. Dyson wrote on his behalf, saying next year's eclipse needs him. Today they said yes: one year, so long as he keeps to his astronomy.\nSo what you bring back is more than a few photographs."
+msgstr "Director Eddington was excused from military service today for one year, so long as he keeps to his astronomy. His faith won't let him carry a rifle. Dyson, the Astronomer Royal, wrote on his behalf. He said next year's eclipse needs him.\nThe paper grants just one year."
 
 msgid "v2.voyage.workbook.date"
 msgstr "8 March 1919, Liverpool"
@@ -6484,7 +6484,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "Your workbook"
 
 msgid "v2.voyage.workbook.body"
-msgstr "Four months since the Armistice. Sugar is still rationed. Two parties board one ship and part at Madeira: Crommelin and Davidson for Brazil, we for Príncipe. One question, two skies. If ours is only cloud, there is still theirs.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
+msgstr "Four months since the Armistice. Sugar is still rationed. Two teams board one ship and part at Madeira. We go to Príncipe, the other team to Brazil. We'll each photograph the same eclipse. If our sky is all cloud, they may still get a photograph.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
 
 msgid "v2.voyage.blank_page.date"
 msgstr "Early morning, 29 May 1919, Roça Sundy"

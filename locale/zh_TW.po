@@ -740,7 +740,7 @@ msgid "v2.story.cambridge.climax.bet_blank"
 msgstr "先留白｜等照片說話"
 
 msgid "v2.story.cambridge.climax.reply_no_bend"
-msgstr "（在你那行旁邊簽了名）好。留著。"
+msgstr "一點也不彎？連我那半格也省了。（在你那行旁邊簽了名）留著。"
 
 msgid "v2.story.cambridge.climax.reply_half"
 msgstr "跟我同一行。（他還是在旁邊簽了名）"
@@ -1312,7 +1312,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "Kit 留在你桌上的字條"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "愛丁頓台長因為信仰不肯拿槍。管免兵役的審裁庭問他為什麼該留下。戴森替他寫了信，說明年的日食需要他。今天准了：一年，條件是他繼續做手上的天文工作。\n所以你們要帶回來的，不只是幾張照片。"
+msgstr "愛丁頓台長今天獲准免服一年兵役，條件是繼續做天文工作。他因為信仰不肯拿槍。皇家天文學家戴森替他寫了信，說明年的日食需要他。\n紙上只准了一年。"
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919 年 3 月 8 日・利物浦"
@@ -1321,7 +1321,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "你的工作簿"
 
 msgid "v2.voyage.workbook.body"
-msgstr "停戰四個月。糖還是配給。兩隊人上同一條船，到馬德拉再分開：克羅姆林和戴維森去巴西，我們去普林西比。同一個問題，兩片天。我們頭上要是只有雲，還有他們。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+msgstr "停戰四個月。糖還是配給。兩隊人上同一條船，到馬德拉再分開。我們去普林西比，另一隊去巴西，各自拍同一場日食。要是我們這裡只有雲，巴西那隊或許還能拍到。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
 
 msgid "v2.voyage.blank_page.date"
 msgstr "1919 年 5 月 29 日清晨・Roça Sundy"
