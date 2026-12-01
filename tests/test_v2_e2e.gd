@@ -2,6 +2,7 @@ extends SceneTree
 ## Play the configured game through its on-screen controls and keyboard shortcuts.
 
 const Judgment := preload("res://scripts/judgment.gd")
+const Sim := preload("res://scripts/eclipse_sim.gd")
 
 var _stages: Control
 var _curtain: Control
@@ -24,6 +25,10 @@ func _run() -> void:
 		var catalog := load("res://locale/%s.po" % locale) as Translation
 		if not await _play_route(catalog):
 			failures += 1
+		elif locale == locales[0]:
+			print("Measurable plate to London: " + locale)
+			if not await _play_measurable_route():
+				failures += 1
 		if current_scene != null:
 			await current_scene._audio.stop_and_drain()
 	print("v2 end-to-end suite: %d checks, %d failures" % [_checks, failures])
@@ -149,6 +154,121 @@ func _play_route(catalog: Translation) -> bool:
 	return true
 
 
+func _play_measurable_route() -> bool:
+	if not await _press(_stages, L.t("v2.menu.return_to_title")) or not await _arrive("London → Title", "title_screen"):
+		return false
+	if not await _press(_stages, L.t("v2.title.start_eclipse")) or not await _arrive("Title → Príncipe", "act2_principe"):
+		return false
+	if not await _finish_dialogue("Príncipe direct arrival"):
+		return false
+	if not await _press(_stages, L.t("v2.principe.hotspot.coelostat")):
+		return false
+	if not await _press(_stages, L.t("v2.station.warmup.skip")):
+		return false
+
+	var station: Control = _stages.get_child(0)._station
+	var sim: Sim = station._sim
+	var gap: Dictionary = sim.gaps[2]
+	# Trim after the last humidity slip. Use normal frame deltas for the
+	# held key and the short exposure, then speed up the rest of the route.
+	if not await _expect("Station approaches the late clear gap",
+			func(): return station._t_game >= float(gap.t) - 6.0, 45.0):
+		return false
+	Engine.time_scale = 1.0
+	if not await _center_drive_with_keys(sim):
+		return false
+	if not await _expect("Late clear gap reaches the Sun",
+			func(): return station._t_game >= float(gap.t) + 1.0):
+		return false
+	_key(KEY_SPACE)
+	if not _check(sim.is_exposing(), "Space opens the shutter in the clear gap"):
+		return false
+	# The fifth star needs 3.90625 effective clear seconds. Give it about
+	# 3.5 seconds of play at the station's 2.5× simulation rate.
+	var exposure := 3.5 * Sim.TIME_SCALE
+	if not await _expect("Shutter stays open for the short exposure",
+			func(): return sim.is_exposing() and station._exposure >= exposure):
+		return false
+	_key(KEY_SPACE)
+	if not _check(not sim.is_exposing() and sim.plates.size() == 1
+			and sim.plates[0].usable and not sim.plates[0].sunlit
+			and float(sim.plates[0].duration) <= exposure + 0.75,
+			"Space closes a usable short exposure before third contact (seed %d, plate %s)" % [sim.run_seed, sim.plates.front()]):
+		return false
+	_key(KEY_R)
+	if not _check(station._change_left > 0.0, "R starts the plate exchange"):
+		return false
+	if not await _expect("A fresh holder locks in", func():
+		return station._holder == 1 and not station._holder_spent and station._change_left == 0.0
+	):
+		return false
+
+	Engine.time_scale = 8.0
+	if not await _expect("Measurable route reaches the third-contact debrief", func(): return _dialogue.active, 25.0):
+		return false
+	if not await _finish_dialogue("Príncipe measurable-plate debrief"):
+		return false
+	if not await _arrive("Príncipe → Darkroom with a usable plate", "act3_darkroom"):
+		return false
+	if not await _finish_dialogue("Measurable darkroom introduction"):
+		return false
+	var darkroom: Control = _stages.get_child(0)
+	if not await _hold_key_until(KEY_D, "D physically agitates the developing tray",
+			func(): return darkroom._progress > 0.0):
+		return false
+	if not await _press(_stages, L.t("v2.darkroom.develop.skip")) or not await _finish_dialogue("Usable plate develops"):
+		return false
+	if not await _expect("Developed plate reaches the measurement desk",
+			func(): return darkroom._stage == darkroom.Stage.MEASURE):
+		return false
+	_key(KEY_B)
+	if not _check(darkroom._blink.text == L.t("v2.darkroom.viewer.oxford"), "B shows the Oxford reference plate"):
+		return false
+	_key(KEY_B)
+	if not _check(darkroom._blink.text == L.t("v2.darkroom.viewer.blink"), "B returns to the eclipse plate"):
+		return false
+	if not await _finish_dialogue("First blink back from the Oxford plate"):
+		return false
+	var zoomed: bool = darkroom._zoom.button_pressed
+	_key(KEY_Z)
+	if not _check(darkroom._zoom.button_pressed != zoomed, "Z toggles the measurement loupe"):
+		return false
+	var reading: float = darkroom._dial.value
+	_key(KEY_RIGHT)
+	if not _check(darkroom._dial.value > reading, "Right nudges the micrometer forward"):
+		return false
+	if not await _press(_stages, L.t("v2.darkroom.viewer.record")):
+		return false
+	if not _check(sim.combined().n == 1 and sim.plates[0].read and sim.plates[0].included,
+			"Recorded plate is included in the combined measurement"):
+		return false
+	if not await _press(_stages, L.t("v2.darkroom.chart.lock")):
+		return false
+	if not await _finish_dialogue("Telegraph readers line"):
+		return false
+	if not await _press(_stages, "THROUGH CLOUD. STARS FEW. RESULT UNDECIDED."):
+		return false
+	if not await _press(_stages, Judgment.reasons_for(sim)[1].text):
+		return false
+	if not await _press(_stages, L.t("v2.telegram.form.send")):
+		return false
+	if not _check(darkroom._telegram.id == "undecided" and darkroom._reason_id == "uncertain",
+			"Mouse selects the cautious telegram and its evidence"):
+		return false
+	if not await _finish_dialogue("Measurable telegram response"):
+		return false
+	return await _reach_london("Measurable route → London epilogue")
+
+
+func _reach_london(message: String) -> bool:
+	return await _expect(message, func():
+		for label: Label in _stages.find_children("*", "Label", true, false):
+			if label.is_visible_in_tree() and label.text == L.t("v2.london.date"):
+				return true
+		return false
+	)
+
+
 func _visible_labels(scope: Node) -> Array[String]:
 	var captions: Array[String] = []
 	for label: Label in scope.find_children("*", "Label", true, false):
@@ -181,11 +301,52 @@ func _finish_dialogue(beat: String, next_choice := "") -> bool:
 func _key(code: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
+	event.physical_keycode = code
 	event.pressed = true
 	root.push_input(event)
 	var release := InputEventKey.new()
 	release.keycode = code
+	release.physical_keycode = code
 	root.push_input(release)
+
+
+func _set_held_key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _center_drive_with_keys(sim: Sim) -> bool:
+	# Hold Shift for fine trim and reverse A/D if a slow frame overshoots the deadband.
+	_set_held_key(KEY_SHIFT, true)
+	var active_key := KEY_NONE
+	var deadline := Time.get_ticks_msec() + 12000
+	var ok := false
+	while Time.get_ticks_msec() < deadline:
+		if sim.drive_rate_checked and absf(sim.drive_error) <= Sim.DRIVE_DEADBAND:
+			ok = true
+			break
+		var want_key := KEY_A if sim.drive_error > 0.0 else KEY_D
+		if want_key != active_key:
+			if active_key != KEY_NONE:
+				_set_held_key(active_key, false)
+			_set_held_key(want_key, true)
+			active_key = want_key
+		await process_frame
+	if active_key != KEY_NONE:
+		_set_held_key(active_key, false)
+	_set_held_key(KEY_SHIFT, false)
+	return _check(ok, "A/D centers the eclipse drive")
+
+
+func _hold_key_until(code: Key, message: String, ready: Callable) -> bool:
+	_set_held_key(code, true)
+	var ok := await _expect(message, ready)
+	_set_held_key(code, false)
+	return ok
 
 
 func _button(scope: Node, caption: String) -> Button:

@@ -208,15 +208,15 @@ static func style_button(btn: Button, variant: String = "paper", px: int = 20) -
 			fg_h = Color(1.0, 0.94, 0.88, 1.0)
 			fg_d = Color(0.58, 0.42, 0.38, 0.65)
 		"dark":
-			bg_n = Color(0.11, 0.14, 0.22, 0.92)
-			bg_h = Color(0.17, 0.21, 0.32, 0.98)
-			bg_p = Color(0.24, 0.29, 0.42, 1.0)
-			bg_d = Color(0.08, 0.10, 0.15, 0.6)
-			bd_n = Color(0.55, 0.62, 0.75, 0.7)
+			bg_n = Color(0.125, 0.105, 0.088, 0.90)
+			bg_h = Color(0.195, 0.160, 0.125, 0.96)
+			bg_p = Color(0.265, 0.210, 0.148, 1.0)
+			bg_d = Color(0.095, 0.082, 0.070, 0.60)
+			bd_n = Color(0.58, 0.47, 0.32, 0.68)
 			bd_h = BRASS_BRIGHT
 			fg_n = PAPER
 			fg_h = Color(1.0, 0.98, 0.92, 1.0)
-			fg_d = Color(0.5, 0.54, 0.62, 0.65)
+			fg_d = Color(0.56, 0.50, 0.44, 0.65)
 		_:
 			# "paper" / "compact"
 			bg_n = PAPER_CARD

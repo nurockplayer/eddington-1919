@@ -5951,6 +5951,9 @@ msgstr "별 열일곱 개가 겹쳤다"
 msgid "v2.cambridge.lightbox.align_prompt"
 msgstr "종이를 끌어 별 맞추기"
 
+msgid "v2.cambridge.lightbox.flipped_prompt"
+msgstr "뒤집음 · 트레이싱지를 끌고 Q/E 또는 휠로 각도를 미세 조정"
+
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "모서리의 ‘14’가 좌우로 뒤집혀 있다. 유리 뒤쪽에서 본 대로 베낀 것이다."
 
@@ -6140,6 +6143,9 @@ msgstr ""
 "• [b]Kit[/b]　케임브리지에서 함께 야간 근무를 하는 동료. 전쟁 중 천문대를 지키며 날마다 기록을 정리하던 사람들을 떠올리게 한다.\n"
 "• [b]애슈비 선생님[/b]　케임브리지의 원로 천문학자. 뉴턴의 계산법은 200년 넘게 잘 들어맞았다. 애슈비는 사진을 먼저 보고 나서 생각을 바꿀지 결정하려 한다.\n"
 "• [b]네드[/b]　이야기 속에서 시계 옆 책상에 앉던 학생. 1915년에 프랑스로 가서 돌아오지 못했다. 그와 14번 성도는 모두 지어낸 것으로, 전쟁 때 천문대를 떠나 전선으로 간 젊은이들을 떠올리게 한다."
+
+msgid "v2.darkroom.chart.bet_1917"
+msgstr "1917년 예측"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "시뮬레이션과 그림"

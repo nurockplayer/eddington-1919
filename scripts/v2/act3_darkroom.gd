@@ -27,6 +27,12 @@ const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
+const TELEGRAM_MORSE := {
+	"confirmed": ". .. -. ... - . .. -.",
+	"hopeful": ".... --- .--. . ..-. ..- .-..",
+	"undecided": "..- -. -.-. .-.. . .- .-.",
+	"none": "-.-. .-.. --- ..- -..",
+}
 
 enum Stage { DEVELOP, MEASURE, TELEGRAPH, EPILOGUE }
 
@@ -71,6 +77,9 @@ var _dial: HSlider
 var _dial_label: Label
 var _blink_spoken := false
 var _exclusion_spoken := false
+var _plot_anim := 1.0
+var _plot_tween: Tween
+var _last_recorded_plate := -1
 
 var _telegram: Dictionary
 var _reason_id: String
@@ -102,6 +111,9 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_k
 
 
 func _open_page(stage: Stage) -> void:
+	if _plot_tween:
+		_plot_tween.kill()
+		_plot_tween = null
 	if is_instance_valid(_page):
 		remove_child(_page)
 		_page.queue_free()
@@ -183,12 +195,13 @@ func _show_develop() -> void:
 	var footer := CenterContainer.new()
 	_page.add_child(footer)
 	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	footer.offset_top = -181
-	footer.offset_bottom = -12
+	footer.offset_top = -146
+	footer.offset_bottom = -8
 	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var controls := _folio(footer, P.SAFELIGHT_BG, P.SAFELIGHT_RED, 8)
-	controls.add_child(P.make_label(L.t("v2.darkroom.develop.title"), 28, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
-	_develop_label = P.make_label("", 17, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
+	controls.add_theme_constant_override("separation", 4)
+	controls.add_child(P.make_label(L.t("v2.darkroom.develop.title"), 24, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+	_develop_label = P.make_label("", 16, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
 	controls.add_child(_develop_label)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -427,7 +440,20 @@ func _record_reading() -> void:
 		p.included = true
 		_inclusions[_selected].set_pressed_no_signal(true)
 	_statuses[_selected].text = L.t("v2.darkroom.plates.measured")
+	_audio.play_sfx("settle", -6.0, 1.08)
+	_last_recorded_plate = p.number
+	if _plot_tween:
+		_plot_tween.kill()
+	_plot_anim = 1.0 if GameSettings.reduced_motion else 0.0
+	if not GameSettings.reduced_motion:
+		_plot_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_plot_tween.tween_method(_set_plot_anim, 0.0, 1.0, 0.85)
 	_refresh_chart()
+
+
+func _set_plot_anim(progress: float) -> void:
+	_plot_anim = progress
+	_chart.queue_redraw()
 
 
 func _include_plate(included: bool, index: int) -> void:
@@ -555,10 +581,12 @@ func _draw_chart() -> void:
 		var x := _chart_x(PREDICTIONS[i])
 		_chart.draw_string(font, Vector2(x - 37, 18), captions.references[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
 		_chart.draw_string(font, Vector2(x - 37, bottom + 18), captions.ticks[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
-		_chart.draw_dashed_line(Vector2(x, 38), Vector2(x, bottom), P.INK_MUTED, 1.0, 4.0)
-		if _bet == i:
-			var p := Vector2(x, 31)
-			_chart.draw_colored_polygon(PackedVector2Array([p + Vector2.UP * 6, p + Vector2.RIGHT * 6, p + Vector2.DOWN * 6, p + Vector2.LEFT * 6]), P.BRASS)
+		var is_bet := _bet == i
+		_chart.draw_dashed_line(Vector2(x, 38), Vector2(x, bottom), P.BRASS_DARK if is_bet else P.INK_MUTED, 1.6 if is_bet else 1.0, 4.0)
+		if is_bet:
+			var p := Vector2(x, 30)
+			_chart.draw_colored_polygon(PackedVector2Array([p + Vector2.UP * 4, p + Vector2.RIGHT * 4, p + Vector2.DOWN * 4, p + Vector2.LEFT * 4]), P.BRASS)
+			_chart.draw_string(font, p + Vector2(8, 4), L.t("v2.darkroom.chart.bet_1917"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.BRASS_DARK)
 	_chart.draw_line(Vector2(_chart_x(0.0), bottom), Vector2(_chart_x(AXIS_END), bottom), P.INK_MUTED, 1.0, true)
 	_chart.draw_string(font, Vector2(_chart_x(AXIS_END) - 32, bottom + 18), captions.ticks[3], HORIZONTAL_ALIGNMENT_RIGHT, 43, 14, P.INK_MUTED)
 
@@ -569,16 +597,23 @@ func _draw_chart() -> void:
 		var ink := P.INK_SOFT if p.included else Color(P.INK_MUTED, 0.48)
 		_chart.draw_string(font, Vector2(3, y + 5), captions.rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
 		var reading: Dictionary = _sim.measurement(p)
+		var reveal := _plot_anim if p.number == _last_recorded_plate else 1.0
+		if reveal < 1.0:
+			var center := Vector2(_chart_x(reading.value), y)
+			_chart.draw_arc(center, lerpf(4.0, 17.0, reveal), 0.0, TAU, 24, Color(P.BRASS_DARK, 1.0 - reveal), 1.5, true)
+			ink.a *= reveal
 		_draw_error_bar(reading.value, reading.sigma, y, ink, 1.5)
-		_draw_chart_point(reading.value, y, ink, 3.1)
+		_draw_chart_point(reading.value, y, ink, 3.1 * reveal)
 
 	var total: Dictionary = _sim.combined()
 	if total.n > 0:
 		var y := bottom - 15.0
 		_chart.draw_string(font, Vector2(3, y + 5), captions.combined, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
-		_draw_error_bar(total.value, total.sigma * 2.0, y, P.BRASS_DARK, 1.0)
-		_draw_error_bar(total.value, total.sigma, y, P.BRASS_DARK, 4.0)
-		_draw_chart_point(total.value, y, P.INK, 4.2)
+		y -= 8.0 * (1.0 - _plot_anim)
+		var brass := Color(P.BRASS_DARK, _plot_anim)
+		_draw_error_bar(total.value, total.sigma * 2.0, y, brass, 1.0)
+		_draw_error_bar(total.value, total.sigma, y, brass, 4.0)
+		_draw_chart_point(total.value, y, Color(P.INK, _plot_anim), 4.2)
 
 
 func _draw_error_bar(value: float, sigma: float, y: float, ink: Color, width: float) -> void:
@@ -682,7 +717,8 @@ func _choose_reason(reason: String) -> void:
 
 
 func _transmit() -> void:
-	_audio.play_morse_burst()
+	var morse_pattern: String = TELEGRAM_MORSE[_telegram.id]
+	_audio.play_morse_burst(morse_pattern)
 	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
 	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_epilogue)
 
