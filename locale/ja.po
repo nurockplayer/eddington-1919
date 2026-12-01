@@ -6048,7 +6048,7 @@ msgid "v2.station.callout.warmup_steady"
 msgstr "星の点が落ち着いた。暗くなったら、雲が切れればシャッターを開け、厚くなれば閉じ、閉じたら乾板を替える。"
 
 msgid "v2.station.callout.totality_start"
-msgstr "太陽がすっかり隠れた。皆既だ、私の合図で。"
+msgstr "太陽がすっかり隠れた。皆既だ。"
 
 msgid "v2.station.callout.first_gap"
 msgstr "左の雲が薄くなった。シャッターに手を。"
@@ -6075,19 +6075,19 @@ msgid "v2.station.callout.ten_seconds"
 msgstr "あと十秒で日が戻る！ シャッターを閉じて！"
 
 msgid "v2.station.callout.gear_slip"
-msgstr "歯車が滑った！ 星の点を真ん中に戻して！"
+msgstr "歯車が滑った。"
 
 msgid "v2.station.callout.drift"
-msgstr "星の点がまたずれた。ゆっくり戻して。"
+msgstr "星の点がまたずれた。"
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "シャッターは閉じた！ 乾板交換の準備を。"
+msgstr "シャッターは閉じた。"
 
 msgid "v2.station.callout.shutter_open"
-msgstr "シャッターが開いた。星の点を逃がすな！"
+msgstr "シャッターが開いた。"
 
 msgid "v2.station.callout.exchange"
-msgstr "乾板交換！ 四秒だ、奥まで差し込むから待って。"
+msgstr "乾板を替えている。四秒だ。"
 
 msgid "v2.notes.expedition.title"
 msgstr "1919年の日食遠征"
@@ -6216,7 +6216,7 @@ msgid "v2.story.darkroom.blink.half_or_full"
 msgstr "跳ねたね。残るのは、半目盛りか、一目盛りか。それは私が代わりに言うことではない。物差しはきみの手にある。"
 
 msgid "v2.story.darkroom.blink.ruler"
-msgstr "物差しを星の点に合わせて、読んだ数字を書き留める。目盛りの 0.87 が「半分」、1.75 が「いっぱい」だ。図の横線が短いほど、その一枚の言うことは確かになる。「±」のあとの数字も同じ意味だよ。"
+msgstr "物差しをそっと動かし、目盛りを星の点に重ねて、その位置を書き留める。図の横線と「±」のあとの数字は、この乾板で読みをどこまで絞れるかを示している。"
 
 msgid "v2.story.darkroom.exclude.standalone"
 msgstr "見きわめられないなら、疑問符を描く。数に入れなかった一枚も棚に残す。捨てはしない。"
@@ -6413,13 +6413,13 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "%d枚撮った。雲は晴れなかったが、一枚でも星が十分残っていれば測れる。"
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。きみは？ キットのあの頁に、何を書く？"
+msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。観測机で過ごしたあの数分で、何を覚えている？ キットのあの頁に、何を書く？"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。きみは？ 作業帳の今日の頁に、何を書く？"
+msgstr "私は日食を見ていない。五分間ずっと乾板を替えていて、顔を上げたのは二度だけだ。観測机で過ごしたあの数分で、何を覚えている？ 作業帳の今日の頁に、何を書く？"
 
 msgid "v2.story.principe.page.white_fire"
-msgstr "「だれかが蓋を閉じたように暗くなった。雲のふちに、白い火の輪があった。」"
+msgstr "「だれかが蓋を閉じたように暗くなった。濡れた袖口が手首に貼りつき、手の甲が冷えた。」"
 
 msgid "v2.story.principe.page.watched_the_star"
 msgstr "「顔は上げなかった。見ていたのは、星の点と雲の切れ間。」"
@@ -6428,10 +6428,10 @@ msgid "v2.story.principe.page.leave_blank"
 msgstr "「まだ空けておく。写真が現像できてから書く。」"
 
 msgid "v2.story.principe.debrief.write_for_kit"
-msgstr "書いておきなさい。キットが欲しいのは、それだ。"
+msgstr "うん。キットが聞きたいのは、きみがありのままに話せることだよ。"
 
 msgid "v2.story.principe.debrief.write_for_cambridge"
-msgstr "書いておきなさい。ケンブリッジで待つ人たちが欲しいのは、それだ。"
+msgstr "うん。この頁は、きみがありのままに話せることのためにある。"
 
 msgid "v2.story.principe.debrief.blank_record"
 msgstr "空白も記録だ。暗室へ行こう。今日の空も、ありのままに書き留めなければ。"

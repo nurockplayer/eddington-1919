@@ -6048,7 +6048,7 @@ msgid "v2.station.callout.warmup_steady"
 msgstr "별이 자리를 잡았군. 어두워지면, 구름이 열리면 셔터를 열고, 두꺼워지면 닫고, 닫았으면 건판을 갈게."
 
 msgid "v2.station.callout.totality_start"
-msgstr "태양이 다 가려졌다. 개기일식이다, 내 신호에 맞춰."
+msgstr "태양이 다 가려졌다. 개기일식이다."
 
 msgid "v2.station.callout.first_gap"
 msgstr "왼쪽 구름이 옅어졌네. 셔터에 손을 올리게."
@@ -6075,19 +6075,19 @@ msgid "v2.station.callout.ten_seconds"
 msgstr "십 초 뒤면 햇빛이 돌아와! 셔터 닫아!"
 
 msgid "v2.station.callout.gear_slip"
-msgstr "톱니가 미끄러졌어! 별을 가운데로 되돌려!"
+msgstr "톱니가 미끄러졌어."
 
 msgid "v2.station.callout.drift"
-msgstr "별이 또 벗어났네. 천천히 되돌리게."
+msgstr "별이 또 벗어났네."
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "셔터 닫았다! 건판 교체 준비."
+msgstr "셔터가 닫혔네."
 
 msgid "v2.station.callout.shutter_open"
-msgstr "셔터 열렸네, 별을 놓치지 말게!"
+msgstr "셔터가 열렸네."
 
 msgid "v2.station.callout.exchange"
-msgstr "건판 교체! 4초만, 끝까지 밀어 넣을 때까지 기다려."
+msgstr "건판을 갈고 있네. 4초 걸려."
 
 msgid "v2.notes.expedition.title"
 msgstr "1919년 일식 원정"
@@ -6216,7 +6216,7 @@ msgid "v2.story.darkroom.blink.half_or_full"
 msgstr "튀었지. 남은 건 반 칸이냐 한 칸이냐일세. 그건 내가 대신 말해 줄 수 없어. 자는 자네 손에 있네."
 
 msgid "v2.story.darkroom.blink.ruler"
-msgstr "자를 별에 맞추고 읽은 숫자를 적게. 눈금의 0.87이 '절반', 1.75가 '온전히'일세. 그림의 가로줄이 짧을수록 그 사진의 말이 확실한 거야. '±' 뒤의 숫자도 같은 뜻이고."
+msgstr "자를 천천히 움직여 눈금을 별에 맞추고 그 자리를 적게. 그림의 가로줄과 '±' 뒤의 숫자를 보면 이 유리판으로 읽은 값의 범위를 얼마나 좁힐 수 있는지 알 수 있네."
 
 msgid "v2.story.darkroom.exclude.standalone"
 msgstr "확실히 안 보이면 물음표를 그리게. 빼놓은 그 장도 선반에 둔다네. 버리지 않아."
@@ -6413,13 +6413,13 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "%d장 찍었네. 구름은 걷히지 않았지만, 한 장이라도 별이 충분히 남아 있으면 잴 수 있어."
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "나는 일식을 못 봤네. 오 분 내내 건판을 갈았고, 고개는 두 번 들었을 뿐이야. 자네는? 키트의 그 쪽에 뭐라고 쓰겠나?"
+msgstr "나는 일식을 못 봤네. 오 분 내내 건판을 갈았고, 고개는 두 번 들었을 뿐이야. 관측대 앞에서 보낸 그 몇 분, 뭐가 기억나나? 키트의 그 쪽에 뭐라고 쓰겠나?"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "나는 일식을 못 봤네. 오 분 내내 건판을 갈았고, 고개는 두 번 들었을 뿐이야. 자네는? 작업 공책의 오늘 쪽에 뭐라고 쓰겠나?"
+msgstr "나는 일식을 못 봤네. 오 분 내내 건판을 갈았고, 고개는 두 번 들었을 뿐이야. 관측대 앞에서 보낸 그 몇 분, 뭐가 기억나나? 작업 공책의 오늘 쪽에 뭐라고 쓰겠나?"
 
 msgid "v2.story.principe.page.white_fire"
-msgstr "“누가 뚜껑을 덮은 것처럼 어두워졌다. 구름 가장자리에 하얀 불의 고리가 있었다.”"
+msgstr "“누가 뚜껑을 덮은 것처럼 어두워졌다. 젖은 소맷부리가 손목에 달라붙고 손등이 서늘했다.”"
 
 msgid "v2.story.principe.page.watched_the_star"
 msgstr "“고개를 들지 않았다. 내가 본 건 별과 구름 틈이다.”"
@@ -6428,10 +6428,10 @@ msgid "v2.story.principe.page.leave_blank"
 msgstr "“일단 비워 둔다. 사진이 현상되면 쓰겠다.”"
 
 msgid "v2.story.principe.debrief.write_for_kit"
-msgstr "적어 두게. 키트가 바라는 게 바로 그거야."
+msgstr "그래. 키트는 자네가 있는 그대로 말할 수 있는 걸 듣고 싶을 거야."
 
 msgid "v2.story.principe.debrief.write_for_cambridge"
-msgstr "적어 두게. 케임브리지에서 기다리는 사람들이 바라는 게 바로 그거야."
+msgstr "그래. 이 쪽은 자네가 있는 그대로 말할 수 있는 걸 위해 남겨 두게."
 
 msgid "v2.story.principe.debrief.blank_record"
 msgstr "빈칸도 기록일세. 암실로 가세. 오늘 하늘도 있는 그대로 적어야지."

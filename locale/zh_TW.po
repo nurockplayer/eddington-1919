@@ -893,7 +893,7 @@ msgid "v2.station.callout.warmup_steady"
 msgstr "星點穩住了。等天一黑：雲開就開快門，雲厚就闔上，闔上就換片。"
 
 msgid "v2.station.callout.totality_start"
-msgstr "太陽全遮住了。全食開始，聽我的口令。"
+msgstr "太陽全遮住了。全食開始。"
 
 msgid "v2.station.callout.first_gap"
 msgstr "左邊的雲薄了，手放到快門上。"
@@ -920,19 +920,19 @@ msgid "v2.station.callout.ten_seconds"
 msgstr "再十秒，陽光要回來了！快闔上快門！"
 
 msgid "v2.station.callout.gear_slip"
-msgstr "齒輪打滑了！把星點拉回中央！"
+msgstr "齒輪滑了。"
 
 msgid "v2.station.callout.drift"
-msgstr "星點又偏了，慢慢調回來。"
+msgstr "星點又偏了。"
 
 msgid "v2.station.callout.shutter_closed"
-msgstr "快門已闔！準備換片。"
+msgstr "快門闔上了。"
 
 msgid "v2.station.callout.shutter_open"
-msgstr "快門開了，別讓星點跑掉！"
+msgstr "快門開了。"
 
 msgid "v2.station.callout.exchange"
-msgstr "換片！四秒，等我推到底。"
+msgstr "我在換片，四秒。"
 
 msgid "v2.notes.expedition.title"
 msgstr "1919 日食遠征"
@@ -1061,7 +1061,7 @@ msgid "v2.story.darkroom.blink.half_or_full"
 msgstr "跳了。剩下的問題是跳了半格，還是一格。這個我不能替你說。尺在你手上。"
 
 msgid "v2.story.darkroom.blink.ruler"
-msgstr "拉動尺對準星點，記下讀到的數字。尺上的 0.87 是彎一半，1.75 是彎足。圖上的橫線越短，那張照片說得越準；「±」後面的數字也是這個意思。"
+msgstr "慢慢拉動尺，讓刻線對準星點，再記下你讀到的位置。圖上的橫線和「±」告訴你，這塊玻璃能把讀數定在多窄的範圍裡。"
 
 msgid "v2.story.darkroom.exclude.standalone"
 msgstr "看不準，就畫問號。沒算進去的那張也留在架上，不丟。"
@@ -1258,13 +1258,13 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "拍了 %d 張。雲一直沒散開，有一張留下夠多的星，就有得量了。"
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。你呢？Kit 那一頁，你要寫什麼？"
+msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。桌邊那幾分鐘，你記得什麼？Kit 那一頁，你要寫什麼？"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。你呢？工作簿上今天這一頁，你要寫什麼？"
+msgstr "我沒看到日食。五分鐘都在換底片，只抬了兩次頭。桌邊那幾分鐘，你記得什麼？工作簿上今天這一頁，你要寫什麼？"
 
 msgid "v2.story.principe.page.white_fire"
-msgstr "「天黑得像有人把蓋子闔上。雲的邊上有一圈白火。」"
+msgstr "「天黑得像有人把蓋子闔上。濕袖口貼著手腕，手背發涼。」"
 
 msgid "v2.story.principe.page.watched_the_star"
 msgstr "「我沒抬頭。我看的是星點和雲縫。」"
@@ -1273,10 +1273,10 @@ msgid "v2.story.principe.page.leave_blank"
 msgstr "「先空著。等照片洗出來再寫。」"
 
 msgid "v2.story.principe.debrief.write_for_kit"
-msgstr "寫下來。Kit 要的就是這個。"
+msgstr "好。Kit 要的，就是你能如實說的那一點。"
 
 msgid "v2.story.principe.debrief.write_for_cambridge"
-msgstr "寫下來。等在劍橋的人，要的就是這個。"
+msgstr "好。這一頁，留給你能如實說的那一點。"
 
 msgid "v2.story.principe.debrief.blank_record"
 msgstr "空白也是紀錄。進暗房吧，今天的天空也得照實記下。"
