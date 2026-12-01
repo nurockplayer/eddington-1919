@@ -25,6 +25,7 @@ const PLATE_CHANGE_S := 4.0      # game-seconds to change a plate holder
 const BASE_PLATES := 4           # holders Eddington already loaded himself
 const MAX_EXTRA_PLATES := 8      # holders the player can fetch from the darkroom
 const FOG_FULL_S := 25.0         # cloud-seconds of scattered light that fully fogs a plate
+const CENTERED_DRIFT_RATE := 0.012
 
 var run_seed: int
 var wind := Vector2(0.0042, 0.0026)   # cloud texture uv per game-second
@@ -251,7 +252,7 @@ func plates_available() -> int:
 ## observed through an illustrative diagram; Cottingham handles the mechanism.
 func drift_rate() -> float:
 	if drive_wound:
-		return 0.012 if absf(drive_error) <= DRIVE_DEADBAND else 0.012 + 0.038 * absf(drive_error)
+		return CENTERED_DRIFT_RATE if absf(drive_error) <= DRIVE_DEADBAND else CENTERED_DRIFT_RATE + 0.038 * absf(drive_error)
 	return 0.075
 
 
@@ -263,15 +264,30 @@ func is_exposing() -> bool:
 
 
 func open_shutter(t: float) -> void:
-	_open = {"start": t, "duration": 0.0, "clear": 0.0, "cloudy": 0.0, "sunlit": false}
+	_open = {"start": t, "duration": 0.0, "clear": 0.0, "cloudy": 0.0, "sunlit": false,
+		"drive_trail": 0.0, "signed_drive_trail": 0.0}
 
 
 func accumulate(dt: float, density: float) -> void:
 	if _open.is_empty():
 		return
+	accumulate_light(dt, density)
+	accumulate_drive(dt)
+
+
+func accumulate_light(dt: float, density: float) -> void:
 	_open.duration += dt
 	_open.clear += (1.0 - density) * dt
 	_open.cloudy += density * dt
+
+
+func accumulate_drive(dt: float) -> void:
+	if _open.is_empty():
+		return
+	var extra := (drift_rate() - CENTERED_DRIFT_RATE) * dt
+	_open.drive_trail += extra
+	if drive_wound:
+		_open.signed_drive_trail += signf(drive_error) * extra
 
 
 func close_shutter(sunlit := false) -> Dictionary:
@@ -298,7 +314,8 @@ func develop(raw: Dictionary, index: int) -> Dictionary:
 		for i in STAR_COUNT:
 			if eff >= star_threshold(i):
 				stars += 1
-	var trail: float = drift_rate() * p.duration
+	# Authored exposure fixtures can still supply only light and duration.
+	var trail: float = CENTERED_DRIFT_RATE * p.duration + p.drive_trail if p.has("drive_trail") else drift_rate() * p.duration
 	p.fog = fog
 	p.stars = stars
 	p.trail = trail

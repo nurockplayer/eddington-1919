@@ -9,6 +9,7 @@ const StoryZH := preload("res://scripts/v2/story_script_zh.gd")
 const MAX_HOLDERS := 8
 const WARMUP_S := 20.0
 const SAMPLE_S := 0.25
+const GEAR_SLIPS := [[82.0, 0.32], [192.0, -0.38]]
 const CLOUD_CALLOUTS := [
 	"v2.station.callout.first_gap",
 	"v2.station.callout.second_gap",
@@ -338,10 +339,15 @@ func _advance_totality(delta: float) -> void:
 		_say("", "v2.station.callout.cold")
 	if previous < 12.0 and _t_game >= 12.0:
 		_say(StoryZH.C, "v2.station.callout.birds")
-	if previous < 82.0 and _t_game >= 82.0:
-		_gear_slip(0.32)
-	if previous < 192.0 and _t_game >= 192.0:
-		_gear_slip(-0.38)
+	# Meter drive changes at their own boundaries. Cloud samples keep their cadence.
+	var drive_from := previous
+	for slip: Array in GEAR_SLIPS:
+		var slip_at: float = slip[0]
+		if previous < slip_at and _t_game >= slip_at:
+			_sim.accumulate_drive(slip_at - drive_from)
+			_gear_slip(slip[1])
+			drive_from = slip_at
+	_sim.accumulate_drive(_t_game - drive_from)
 	if previous < 272.0 and _t_game >= 272.0:
 		_say(StoryZH.E, "v2.station.callout.thirty_seconds")
 	if _t_game >= 290.0:
@@ -366,7 +372,7 @@ func _gear_slip(adjustment: float) -> void:
 
 
 func _sample_exposure(step: float) -> void:
-	_sim.accumulate(step, _sim.cloud_over_sun(_sampled_until + step * 0.5))
+	_sim.accumulate_light(step, _sim.cloud_over_sun(_sampled_until + step * 0.5))
 	_sampled_until += step
 
 
