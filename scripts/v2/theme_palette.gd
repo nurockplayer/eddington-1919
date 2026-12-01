@@ -5,7 +5,7 @@ extends RefCounted
 
 const Fonts := preload("res://scripts/fonts.gd")
 const Settings := preload("res://scripts/settings.gd")
-const NOTO_SERIF := Fonts.SERIF_FACES["zh_TW"]
+const NOTO_SERIF := preload("res://assets/fonts/NotoSerifTC-Variable.ttf")
 const WENKAI := preload("res://assets/fonts/LXGWWenKaiTC-Regular.ttf")
 const WENKAI_BOLD := preload("res://assets/fonts/LXGWWenKaiTC-Bold.ttf")
 
@@ -44,7 +44,7 @@ static func display_font() -> Font:
 		fv.variation_opentype = {"wght": 620}
 		fv.spacing_glyph = 1
 		fv.fallbacks = [WENKAI_BOLD, Fonts.TC, Fonts.JP, Fonts.KR]
-		if locale in ["ja", "ko"]:
+		if Fonts.SERIF_FACES.has(locale):
 			fv.variation_embolden = 0.5
 			fv.fallbacks = [Fonts.cjk()]
 		_cached_display[locale] = fv
@@ -58,7 +58,7 @@ static func serif_font() -> Font:
 		fv.base_font = WENKAI
 		fv.spacing_glyph = 0
 		fv.fallbacks = [NOTO_SERIF, Fonts.TC, Fonts.JP, Fonts.KR]
-		if locale in ["ja", "ko"]:
+		if Fonts.SERIF_FACES.has(locale):
 			fv.base_font = Fonts.SERIF_FACES[locale]
 			fv.fallbacks = [Fonts.cjk()]
 		_cached_serif[locale] = fv
@@ -71,7 +71,7 @@ static func bold_font() -> Font:
 		var fv := FontVariation.new()
 		fv.base_font = WENKAI_BOLD
 		fv.fallbacks = [NOTO_SERIF, Fonts.TC]
-		if locale in ["ja", "ko"]:
+		if Fonts.SERIF_FACES.has(locale):
 			fv.base_font = Fonts.SERIF_FACES[locale]
 			fv.variation_embolden = 0.5
 			fv.fallbacks = [Fonts.cjk()]

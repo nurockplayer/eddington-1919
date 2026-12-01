@@ -10,6 +10,9 @@ run_godot() {
   perl -e 'alarm shift; exec @ARGV' 1500 godot --headless --path . --fixed-fps 60 "$@"
 }
 
+run_godot --check-only --script tools/v2_locales/primary_serif.gd
+python3 -I tools/locale_characters.py > "$scratch/characters.json"
+run_godot --script tools/v2_locales/primary_serif.gd -- "$scratch/characters.json"
 run_godot --check-only --script tools/v2_locales/matrix.gd
 for locale in en ja zh_TW ko; do
   mkdir "$scratch/$locale"
