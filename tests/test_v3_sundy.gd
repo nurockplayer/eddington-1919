@@ -32,10 +32,45 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check_thick_cloud_moon_opacity()
 	await _run_seed(77, 1, false)
 	await _run_seed(CLEAR_GAP_SEED, 0, true)
 	print("v3 sundy suite: %d checks, %d failures" % [passed, failed])
 	quit(0 if failed == 0 else 1)
+
+
+func _check_thick_cloud_moon_opacity() -> void:
+	var sim := EclipseSim.new(77)
+	var density := sim.cloud_over_sun(3.0)
+	_check(density >= 0.9, "thick cloud covers the Sun during totality (density %.2f)" % density)
+	# The headless renderer cannot sample pixels. Evaluate the actual shader's
+	# blend weight at the centre of the disc, where moon_disc and night are 1.
+	var shader := preload("res://shaders/v3/sundy_sky.gdshader")
+	var weight := shader.code.get_slice("col = mix(col, moon_paper, ", 1).get_slice(");", 0)
+	var opacity := Expression.new()
+	var parsed := opacity.parse(weight, ["moon_disc", "moon_visible", "transmittance"])
+	assert(parsed == OK, opacity.get_error_text())
+	var alpha: float = opacity.execute([1.0, 1.0, 1.0 - density])
+	_check(alpha <= 0.1, "thick cloud hides the lunar disc during totality (opacity %.2f)" % alpha)
+
+
+func _check_kneeling_heights(ctl) -> void:
+	for fig in ctl._figures:
+		if not fig.id.begins_with("worker_"):
+			continue
+		var standing: Texture2D = fig._textures["look"]
+		var kneeling: Texture2D = fig._textures["kneel"]
+		var kneeling_height := kneeling.get_image().get_used_rect().size.y
+		var native_scale: float = fig.height_px / standing.get_height()
+		var before := kneeling_height * native_scale
+		fig.set_pose("kneel")
+		var after: float = kneeling_height * fig._sprite.scale.y
+		var ratio := after / before
+		_check(fig._sprite.texture == kneeling and ratio >= 1.25 and ratio <= 1.30,
+			"%s kneeling head height is 1.25–1.30× native (got %.3f)" % [fig.id, ratio])
+		print("%s: kneeling head height %.1f -> %.1f layer px (%.2fx), standing %.1f layer px" %
+			[fig.id, before, after, ratio, standing.get_image().get_used_rect().size.y * native_scale])
+		fig.set_pose("work")
 
 
 func _expected_kind(p) -> String:
@@ -63,6 +98,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(ctl.sim.run_seed == s_seed, tag + "scene builds its EclipseSim from the seed")
 	_check(ctl._layers.size() == 3, tag + "far / mid / near layers are built (got %d)" % ctl._layers.size())
 	_check(ctl._figures.size() == 5, tag + "five figures stand in the camp")
+	if s_seed == 77:
+		_check_kneeling_heights(ctl)
 	_check(ctl._layers.all(func(l): return l.sprite.texture.get_height() == 1684), tag + "HD batch-2 layers are in use")
 	_check(ctl.birds_circling.size() == 2 and ctl.birds_circling.all(func(p): return p.emitting),
 		tag + "a flock circles each tree before T-30")

@@ -10,16 +10,21 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _run() -> void:
-	print("CAPTURE staging")
-	var out := OS.get_environment("EDD_CAPTURE_DIR")
-	var receipt_clock := -1.0
+func _make_scene(save_path: String) -> Node:
 	var ctl = preload("res://scenes/v3/sundy_totality.tscn").instantiate()
 	ctl.run_seed = 77
 	ctl.skip_rehearsal = true
 	ctl.manual = true
-	ctl.save_path = out.path_join("receipt.cfg")
+	ctl.save_path = save_path
 	root.add_child(ctl)
+	return ctl
+
+
+func _run() -> void:
+	print("CAPTURE staging")
+	var out := OS.get_environment("EDD_CAPTURE_DIR")
+	var receipt_clock := -1.0
+	var ctl = _make_scene(out.path_join("receipt.cfg"))
 	var bot := Autoplay.new()
 	await process_frame
 	while ctl.eclipse_clock < -30.0:
@@ -68,11 +73,54 @@ func _run() -> void:
 				var clock := "T%+.2f" % ctl.eclipse_clock if b <= ctl.Beat.LOCK else "t=%.2f, C3%+.2f" % [ctl.t_game, since_c3]
 				frames.store_line("| %s | %s, %s | %s JST |" % [filename, ctl.BEAT_NAMES[b], clock, Time.get_datetime_string_from_system(false, true)])
 	var count := Engine.get_process_frames() - first + 1
-	frames.close()
 	var clip_range := FileAccess.open(out.path_join("movie-range"), FileAccess.WRITE)
 	clip_range.store_line("%d %d" % [first, count])
 	clip_range.close()
 	ctl.queue_free()
 	await process_frame
+	await _capture_clouds(out, frames)
+	frames.close()
 	print("CAPTURE done")
 	quit()
+
+
+func _capture_clouds(out: String, frames: FileAccess) -> void:
+	var ctl = _make_scene(out.path_join("cloud-replay.cfg"))
+	var bot := Autoplay.new()
+	await process_frame
+	# Keep the scene at the same instant for each cloud state. Only move the
+	# seed-77 sky field, borrowing its clearest gap, a thin patch and the bank.
+	var cloud_times := {}
+	for state: String in ["clear", "thin", "thick"]:
+		var target: float = {"clear": 0.0, "thin": 0.48, "thick": 0.93}[state]
+		var closest := INF
+		for i in range(1209):
+			var t := i * 0.25
+			var difference := absf(ctl.sim.cloud_over_sun(t) - target)
+			if difference < closest:
+				cloud_times[state] = t
+				closest = difference
+		var density: float = ctl.sim.cloud_over_sun(cloud_times[state])
+		assert({"clear": density < 0.2, "thin": density > 0.4 and density < 0.55, "thick": density >= 0.9}[state])
+
+	while ctl.beat < ctl.Beat.LOOKUP or ctl.beat_time < 3.0:
+		bot.tick(ctl, DT)
+		ctl.step(DT)
+	await _cloud_frames(ctl, frames, out, "totality", "T0+3 s", cloud_times)
+	while ctl.beat < ctl.Beat.CONTACT or ctl.exit_s < 0.25:
+		bot.tick(ctl, DT)
+		ctl.step(DT)
+	await _cloud_frames(ctl, frames, out, "c3", "C3+0.25 s", cloud_times)
+	ctl.queue_free()
+
+
+func _cloud_frames(ctl, frames: FileAccess, out: String, phase: String, clock: String, cloud_times: Dictionary) -> void:
+	for state: String in cloud_times:
+		var t: float = cloud_times[state]
+		ctl._sky_mat.set_shader_parameter("cloud_time", t)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var filename := "cloud_%s_%s.png" % [phase, state]
+		assert(root.get_texture().get_image().save_png(out.path_join(filename)) == OK, "Could not save " + filename)
+		frames.store_line("| %s | %s, %s cloud (density %.3f at field time %.2f s) | %s JST |" %
+			[filename, clock, state, ctl.sim.cloud_over_sun(t), t, Time.get_datetime_string_from_system(false, true)])

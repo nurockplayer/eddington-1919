@@ -188,7 +188,7 @@ void fragment() {
 	float moon_rule = dot(px, vec2(0.82, 0.57));
 	moon_paper = mix(moon_paper, night_ink * 0.6, ruled(moon_rule, 4.6, 0.54, fpx) * mix(0.3, 0.6, moon_visible));
 	moon_paper += vec3(0.10, 0.11, 0.16) * lunar_rule;
-	col = mix(col, moon_paper, moon_disc * moon_visible);
+	col = mix(col, moon_paper, moon_disc * moon_visible * transmittance);
 
 	if (beads > 0.0 && abs(sun_edge) < 9.0) {
 		float bead_cuts = 0.0;

@@ -4,7 +4,7 @@ set -euo pipefail
 export TZ=Asia/Tokyo
 baseline=${1:?Pass the seed-77 frame directory from 6f183762}
 sha=$(rtk git rev-parse HEAD)
-out="/Volumes/KIOXIA/eddington-1919-cache/v3-sundy-n1n5/$sha"
+out="/Volumes/KIOXIA/eddington-1919-cache/director/accept/pr827/$sha"
 test -d /Volumes/KIOXIA
 mkdir -p "$out"
 scratch=$(mktemp -d "$out/movie-XXXXXX")
@@ -30,7 +30,7 @@ reduced_motion=false
 slower_totality=false
 CFG
 attempt=$(~/.local/bin/python3 tools/windowed_capture.py --settings "$scratch/settings.cfg" \
-  --wall-seconds 2100 --first-frame-seconds 120 --expect '11:*.png' --expect '1:movie-range' \
+  --wall-seconds 2100 --first-frame-seconds 120 --expect '17:*.png' --expect '6:cloud_*.png' --expect '1:movie-range' \
   --engine-arg=--resolution --engine-arg=1920x1080 --engine-arg=--language --engine-arg=zh_TW \
   --engine-arg=--write-movie --engine-arg="$scratch/raw.avi" \
   "$out" res://tools/v3_capture/contact.gd)
@@ -72,6 +72,12 @@ Frame states and JST timestamps are in [before](before/frames.md) and [after]($a
 | N4 | Ground and figures at mid-totality in the work view | [PNG](before/05_work_mid.png) | [PNG]($after/05_work_mid.png) |
 | N5 | Bottom edge at T−10 s | [PNG](before/02_t-10.png) | [PNG]($after/02_t-10.png) |
 | N5 | Plate receipt | [PNG](before/10_receipt.png) | [PNG]($after/10_receipt.png) |
+
+| Seed-77 cloud field | Totality (T0+3 s) | Third contact (C3+0.25 s) |
+| --- | --- | --- |
+| Clear | [PNG]($after/cloud_totality_clear.png) | [PNG]($after/cloud_c3_clear.png) |
+| Thin | [PNG]($after/cloud_totality_thin.png) | [PNG]($after/cloud_c3_thin.png) |
+| Thick | [PNG]($after/cloud_totality_thick.png) | [PNG]($after/cloud_c3_thick.png) |
 
 [Clip](clip.mp4) at 60 fps, $count frames from T−30 s before second contact through C3+15 s.
 EOF

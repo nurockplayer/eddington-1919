@@ -94,8 +94,10 @@ func _apply() -> void:
 			key = FALLBACK.get(pose, "look")
 		var tex: Texture2D = _textures.get(key, _textures.values()[0])
 		var ref: Texture2D = _textures.get("look", _textures.values()[0])
-		# Every pose shares the cutouts' native scale, set by the looking-up one.
+		# Anchor the adult kneeling poses at their feet, at 128% of native scale.
 		var s := height_px / float(ref.get_height())
+		if key == "kneel":
+			s *= 1.28
 		_sprite.texture = tex
 		_sprite.scale = Vector2(s, s)
 		_sprite.position = Vector2(-tex.get_width() * s * 0.5, -tex.get_height() * s)
