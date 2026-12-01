@@ -112,10 +112,11 @@ static func make_label(text_: String, px: int = 20, color: Color = INK, use_seri
 	l.horizontal_alignment = align
 	_set_wrap(l)
 	l.add_theme_color_override("font_color", color)
-	var font := serif_font() if use_serif else sans_font()
-	if use_display:
-		font = display_font()
-	l.add_theme_font_override("font", font)
+	var font: Callable = display_font if use_display else (serif_font if use_serif else sans_font)
+	if text_.begins_with("v2.") and text_.count(".") >= 2:
+		bind_caption(l, font)
+	else:
+		l.add_theme_font_override("font", font.call())
 	if px >= 18:
 		l.add_theme_constant_override("line_spacing", 6)
 	Settings.track_font(l, px)
@@ -126,22 +127,29 @@ static func make_display_label(text_: String, px: int = 28, color: Color = INK, 
 	return make_label(text_, px, color, true, align, true)
 
 
-static func bind_caption(control: Control, font: Callable) -> void:
-	control.set_meta("caption_id", control.text)
+static func bind_caption(control: Control, font: Callable, render := Callable()) -> void:
+	if render.is_valid():
+		control.set_meta("caption_render", render)
+	else:
+		control.set_meta("caption_id", control.text)
 	control.set_meta("caption_font", font)
-	_refresh_caption(control)
+	refresh_caption(control)
 
 
 static func refresh_captions(panel: Control) -> void:
 	for control: Control in panel.find_children("*", "Control", true, false):
 		if (control is Label or control is RichTextLabel) and control.autowrap_mode != TextServer.AUTOWRAP_OFF:
 			_set_wrap(control)
-		if control.has_meta("caption_id"):
-			_refresh_caption(control)
+		if control.has_meta("caption_font"):
+			refresh_caption(control)
 
 
-static func _refresh_caption(control: Control) -> void:
-	control.text = L.t(control.get_meta("caption_id"))
+static func refresh_caption(control: Control) -> void:
+	if control.has_meta("caption_render"):
+		var render: Callable = control.get_meta("caption_render")
+		control.text = render.call()
+	else:
+		control.text = L.t(control.get_meta("caption_id"))
 	var font: Callable = control.get_meta("caption_font")
 	control.add_theme_font_override("font", font.call())
 
@@ -259,6 +267,8 @@ static func make_button(text_: String, variant: String = "paper", px: int = 20, 
 	b.text = text_
 	b.custom_minimum_size = min_size
 	style_button(b, variant, px)
+	if text_.begins_with("v2.") and text_.count(".") >= 2:
+		bind_caption(b, sans_font if variant == "compact" else serif_font)
 	return b
 
 

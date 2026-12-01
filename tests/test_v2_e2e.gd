@@ -354,9 +354,12 @@ func _switch_locale(state: String) -> void:
 	if not _live_locale:
 		return
 	var game := current_scene
-	# Give keyboard navigation a focus target even when the previous mouse click left none.
+	# Give navigation a focus target when a click or dialogue left none.
 	if root.gui_get_focus_owner() == null:
-		_key(KEY_TAB)
+		for button: Button in _stages.find_children("*", "Button", true, false):
+			if button.is_visible_in_tree() and button.can_process() and not button.disabled:
+				button.grab_focus()
+				break
 	var focus := root.gui_get_focus_owner()
 	_key(KEY_ESCAPE)
 	if not await _press(game._pause, L.t("v2.menu.settings")):

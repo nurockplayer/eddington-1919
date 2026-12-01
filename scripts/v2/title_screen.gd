@@ -65,11 +65,9 @@ func _ready() -> void:
 	add_child(col)
 
 	var epigraph := P.make_label("v2.title.epigraph", 15, P.BRASS_BRIGHT, false)
-	P.bind_caption(epigraph, P.sans_font)
 	col.add_child(epigraph)
 
 	heading = P.make_display_label("v2.title.heading", 68, P.PAPER_SOFT)
-	P.bind_caption(heading, P.display_font)
 	heading.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.015, 0.65))
 	heading.add_theme_constant_override("shadow_offset_x", 0)
 	heading.add_theme_constant_override("shadow_offset_y", 3)
@@ -81,7 +79,6 @@ func _ready() -> void:
 	col.add_child(P.make_divider(Color(P.BRASS.r, P.BRASS.g, P.BRASS.b, 0.55)))
 
 	var tagline := P.make_label("v2.title.tagline", 19, Color(0.94, 0.90, 0.82, 0.92), true)
-	P.bind_caption(tagline, P.serif_font)
 	col.add_child(tagline)
 
 	var spacer := Control.new()
@@ -131,9 +128,6 @@ func _ready() -> void:
 	quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quit_btn.pressed.connect(func(): quit_pressed.emit())
 	sub_row.add_child(quit_btn)
-
-	for button: Button in btn_box.find_children("*", "Button", true, false):
-		P.bind_caption(button, P.serif_font)
 
 	var ver := P.make_label("v2.0", 13, Color(0.82, 0.78, 0.70, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT)
 	ver.anchor_left = 0.85

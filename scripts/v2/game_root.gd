@@ -385,7 +385,6 @@ func _build_settings() -> void:
 	_settings_row(menu, "v2.settings.language", _language_option)
 
 	_language_error = P.make_label("v2.settings.language_save_error", 17, P.ACCENT_ALERT)
-	P.bind_caption(_language_error, P.serif_font)
 	_language_error.hide()
 	menu.add_child(_language_error)
 
@@ -406,7 +405,6 @@ func _settings_row(menu: VBoxContainer, caption: String, control: Control) -> vo
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	var label := P.make_label(caption, 19)
-	P.bind_caption(label, P.serif_font)
 	label.custom_minimum_size.x = 168
 	row.add_child(label)
 	row.add_child(control)
@@ -489,7 +487,6 @@ func _journal(center: CenterContainer, heading: String) -> VBoxContainer:
 	menu.add_theme_constant_override("separation", 12)
 	frame.add_child(menu)
 	var title := P.make_label(heading, 30, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	P.bind_caption(title, P.serif_font)
 	menu.add_child(title)
 	menu.add_child(P.make_divider())
 	return menu
@@ -497,7 +494,6 @@ func _journal(center: CenterContainer, heading: String) -> VBoxContainer:
 
 func _menu_button(menu: VBoxContainer, caption: String, action: Callable) -> Button:
 	var button := P.make_button(caption, "paper", 19)
-	P.bind_caption(button, P.serif_font)
 	button.pressed.connect(action)
 	menu.add_child(button)
 	return button

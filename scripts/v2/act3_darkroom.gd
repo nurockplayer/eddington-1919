@@ -86,6 +86,7 @@ var _last_recorded_plate := -1
 var _telegram: Dictionary
 var _reason_id: String
 var _send: Button
+var _english_wire: Label
 
 
 func _ready() -> void:
@@ -203,20 +204,23 @@ func _show_develop() -> void:
 	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var controls := _folio(footer, P.SAFELIGHT_BG, P.SAFELIGHT_RED, 8)
 	controls.add_theme_constant_override("separation", 4)
-	controls.add_child(P.make_label(L.t("v2.darkroom.develop.title"), 24, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+	controls.add_child(P.make_label("v2.darkroom.develop.title", 24, P.SAFELIGHT_TXT, true, HORIZONTAL_ALIGNMENT_CENTER))
 	_develop_label = P.make_label("", 16, P.SAFELIGHT_TXT, false, HORIZONTAL_ALIGNMENT_CENTER)
 	controls.add_child(_develop_label)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 8)
 	controls.add_child(buttons)
-	_agitate = _button(buttons, L.t("v2.darkroom.develop.agitate"), Callable(), "safelight")
+	_agitate = _button(buttons, "v2.darkroom.develop.agitate", Callable(), "safelight")
 	_agitate.button_down.connect(func(): _agitate_held = true)
 	_agitate.button_up.connect(func(): _agitate_held = false)
 	_next_plate = _button(buttons, "", _advance_plate, "safelight")
-	_shortcut = _button(controls, L.t("v2.darkroom.develop.skip"), _skip_develop, "safelight", 15)
+	_shortcut = _button(controls, "v2.darkroom.develop.skip", _skip_develop, "safelight", 15)
 	_shortcut.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_develop_index = 0
+	P.bind_caption(_develop_label, P.sans_font, _tray_caption)
+	P.bind_caption(_next_plate, P.serif_font, func():
+		return L.t("v2.darkroom.develop.next" if _develop_index + 1 < _sim.plates.size() else "v2.darkroom.develop.finish"))
 	_load_tray()
 
 
@@ -236,9 +240,9 @@ func _load_tray() -> void:
 	_motion_time = 0.0
 	_agitate_held = false
 	_update_developer()
-	_develop_label.text = L.t("v2.darkroom.develop.progress") % [_develop_index + 1, _sim.plates.size()]
+	P.refresh_caption(_develop_label)
 	_agitate.disabled = false
-	_next_plate.text = L.t("v2.darkroom.develop.next") if _develop_index + 1 < _sim.plates.size() else L.t("v2.darkroom.develop.finish")
+	P.refresh_caption(_next_plate)
 	_next_plate.disabled = true
 
 
@@ -293,7 +297,13 @@ func _skip_develop() -> void:
 
 
 func _describe_tray_plate() -> void:
-	_develop_label.text = _plate_description(_sim.plates[_develop_index]).replace("\n", " · ")
+	P.refresh_caption(_develop_label)
+
+
+func _tray_caption() -> String:
+	if _progress >= 1.0:
+		return _plate_description(_sim.plates[_develop_index]).replace("\n", " · ")
+	return L.t("v2.darkroom.develop.progress") % [_develop_index + 1, _sim.plates.size()]
 
 
 func _plate_description(p: Dictionary) -> String:
@@ -318,7 +328,7 @@ func _show_measure() -> void:
 	_page.add_child(margin)
 	var desk := _folio(margin, Color.TRANSPARENT, Color.TRANSPARENT)
 	desk.draw.connect(Engraving.bench.bind(desk))
-	var title := P.make_label(L.t("v2.darkroom.measure.title"), 27, P.PAPER)
+	var title := P.make_label("v2.darkroom.measure.title", 27, P.PAPER)
 	desk.add_child(title)
 	desk.add_child(P.make_divider(Engraving.METAL_LIGHT))
 	var columns := HBoxContainer.new()
@@ -335,7 +345,7 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 	var left := _box(columns)
 	left.custom_minimum_size.x = 258
 	left.draw.connect(Engraving.plate_envelope.bind(left))
-	left.add_child(P.make_label(L.t("v2.darkroom.plates.title"), 21))
+	left.add_child(P.make_label("v2.darkroom.plates.title", 21))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -351,7 +361,8 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		var p: Dictionary = _sim.plates[i]
 		var card := _folio(cards, P.PAPER_CARD, P.PAPER_DARK, 6)
 		card.get_parent().add_theme_stylebox_override("panel", P.panel_box(P.PAPER_CARD, Engraving.METAL_SHADE, 1, 6, 6, 0, 2))
-		var pick := _button(card, L.t("v2.darkroom.plates.exposure") % [p.number, p.duration], _select_plate.bind(i), "compact", 16)
+		var pick := _button(card, "", _select_plate.bind(i), "compact", 16)
+		P.bind_caption(pick, P.sans_font, func(): return L.t("v2.darkroom.plates.exposure") % [p.number, p.duration])
 		Engraving.face(pick)
 		pick.toggle_mode = true
 		pick.button_group = group
@@ -361,24 +372,28 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 		_select_buttons.append(pick)
 		var detail := HFlowContainer.new()
 		card.add_child(detail)
-		var status := P.make_label(L.t("v2.darkroom.plates.measured") if p.read else L.t("v2.darkroom.plates.unmeasured"), 14, P.INK_SOFT, false)
+		var status := P.make_label("", 14, P.INK_SOFT, false)
+		P.bind_caption(status, P.sans_font, func():
+			return L.t("v2.darkroom.plates.measured" if p.read else "v2.darkroom.plates.unmeasured"))
 		status.autowrap_mode = TextServer.AUTOWRAP_OFF
 		status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail.add_child(status)
 		_statuses.append(status)
 		var include := CheckBox.new()
-		include.text = L.t("v2.darkroom.plates.include")
+		include.text = "v2.darkroom.plates.include"
 		P.style_button(include, "compact", 14)
+		P.bind_caption(include, P.sans_font)
 		include.disabled = not p.usable
 		include.button_pressed = p.included
 		include.toggled.connect(_include_plate.bind(i))
 		detail.add_child(include)
 		_inclusions.append(include)
 	left.add_child(P.make_divider())
-	var notes := _button(left, L.t("v2.darkroom.plates.notes"), Callable(), "compact", 16)
+	var notes := _button(left, "v2.darkroom.plates.notes", Callable(), "compact", 16)
 	Engraving.face(notes)
 	notes.toggle_mode = true
 	_plate_notes = P.make_label("", 15, P.INK_SOFT, false)
+	P.bind_caption(_plate_notes, P.sans_font, func(): return _plate_description(_sim.plates[_selected]))
 	_plate_notes.hide()
 	left.add_child(_plate_notes)
 	notes.toggled.connect(_plate_notes.set_visible)
@@ -398,11 +413,13 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
 	tools.add_theme_constant_override("separation", 8)
 	middle.add_child(tools)
-	_blink = _button(tools, L.t("v2.darkroom.viewer.blink"), Callable(), "compact")
+	_blink = _button(tools, "", Callable(), "compact")
 	Engraving.face(_blink)
 	_blink.toggle_mode = true
+	P.bind_caption(_blink, P.sans_font, func():
+		return L.t("v2.darkroom.viewer.oxford" if _blink.button_pressed else "v2.darkroom.viewer.blink"))
 	_blink.toggled.connect(func(oxford: bool):
-		_blink.text = L.t("v2.darkroom.viewer.oxford") if oxford else L.t("v2.darkroom.viewer.blink")
+		P.refresh_caption(_blink)
 		_audio.play_sfx("blink")
 		_viewer.queue_redraw()
 		if oxford or _blink_spoken:
@@ -414,7 +431,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 			_blank_blink_spoken = true
 			_narrate([{"s": ScriptZH.E, "t": "v2.story.darkroom.blink.blank"}])
 	)
-	_zoom = _button(tools, L.t("v2.darkroom.viewer.zoom"), Callable(), "compact")
+	_zoom = _button(tools, "v2.darkroom.viewer.zoom", Callable(), "compact")
 	Engraving.face(_zoom)
 	_zoom.toggle_mode = true
 	_zoom.toggled.connect(func(_on: bool): _viewer.queue_redraw())
@@ -437,7 +454,8 @@ func _build_viewer(columns: HBoxContainer) -> void:
 		_update_dial()
 	)
 	dial_row.add_child(_dial)
-	Engraving.face(_button(middle, L.t("v2.darkroom.viewer.record"), _record_reading, "brass"))
+	P.bind_caption(_dial_label, P.sans_font, func(): return L.t("v2.darkroom.viewer.dial") % _dial.value)
+	Engraving.face(_button(middle, "v2.darkroom.viewer.record", _record_reading, "brass"))
 
 
 func _select_plate(index: int) -> void:
@@ -445,13 +463,13 @@ func _select_plate(index: int) -> void:
 	_select_buttons[index].set_pressed_no_signal(true)
 	var p: Dictionary = _sim.plates[index]
 	_dial.set_value_no_signal(_sim.reading_value(p) if p.read else 0.0)
-	_plate_notes.text = _plate_description(p)
+	P.refresh_caption(_plate_notes)
 	_update_dial()
 
 
 func _update_dial() -> void:
 	_dial.queue_redraw()
-	_dial_label.text = L.t("v2.darkroom.viewer.dial") % _dial.value
+	P.refresh_caption(_dial_label)
 	_viewer.queue_redraw()
 
 
@@ -462,7 +480,7 @@ func _record_reading() -> void:
 	if p.usable:
 		p.included = true
 		_inclusions[_selected].set_pressed_no_signal(true)
-	_statuses[_selected].text = L.t("v2.darkroom.plates.measured")
+	P.refresh_caption(_statuses[_selected])
 	_audio.play_sfx("settle", -6.0, 1.08)
 	_last_recorded_plate = p.number
 	if _plot_tween:
@@ -544,7 +562,7 @@ func _build_chart(columns: HBoxContainer) -> void:
 	var right := _box(columns)
 	right.custom_minimum_size.x = 340
 	right.draw.connect(Engraving.graph_sheet.bind(right))
-	right.add_child(P.make_label(L.t("v2.darkroom.chart.title"), 21))
+	right.add_child(P.make_label("v2.darkroom.chart.title", 21))
 	right.add_child(P.make_divider())
 	_chart = Control.new()
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -555,21 +573,24 @@ func _build_chart(columns: HBoxContainer) -> void:
 	_contemplation.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_contemplation.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_chart.add_child(_contemplation)
-	_folio(_contemplation, P.PAPER_SOFT).add_child(P.make_label(L.t("v2.darkroom.chart.contemplation"), 19))
+	_folio(_contemplation, P.PAPER_SOFT).add_child(P.make_label("v2.darkroom.chart.contemplation", 19))
 	_contemplation.hide()
 	_summary = P.make_label("", 22, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var bold := FontVariation.new()
-	bold.base_font = P.serif_font()
 	bold.variation_embolden = 0.45
-	_summary.add_theme_font_override("font", bold)
+	var summary_font := func():
+		bold.base_font = P.serif_font()
+		return bold
+	P.bind_caption(_summary, summary_font, func():
+		return L.t("v2.darkroom.chart.summary") % [L.t("v2.darkroom.chart.combined"),
+			_combined_text(L.t("v2.darkroom.chart.no_readings"))])
 	right.add_child(_summary)
-	Engraving.face(_button(right, L.t("v2.darkroom.chart.lock"), _lock_result, "primary"))
+	Engraving.face(_button(right, "v2.darkroom.chart.lock", _lock_result, "primary"))
 	_refresh_chart()
 
 
 func _refresh_chart() -> void:
-	_summary.text = L.t("v2.darkroom.chart.summary") % [L.t("v2.darkroom.chart.combined"),
-		_combined_text(L.t("v2.darkroom.chart.no_readings"))]
+	P.refresh_caption(_summary)
 	_chart.queue_redraw()
 
 
@@ -681,20 +702,15 @@ func _show_telegraph() -> void:
 	form.get_parent().add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 23, 23, 0, 0))
 	form.custom_minimum_size.x = 1000
 	form.draw.connect(Engraving.telegraph_form.bind(form))
-	var heading := P.make_label(L.t("v2.telegram.form.heading"), 29, Engraving.OXIDE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var heading := P.make_label("v2.telegram.form.heading", 29, Engraving.OXIDE, true, HORIZONTAL_ALIGNMENT_CENTER)
 	Engraving.rule(heading, Engraving.OXIDE)
 	form.add_child(heading)
 	var recap := _folio(form, Color.TRANSPARENT, Engraving.OXIDE, 9)
 	recap.get_parent().add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Engraving.OXIDE, 2, 9, 9, 0, 0))
-	var empty := L.t("v2.darkroom.result.no_usable")
-	if _sim.plates.any(func(p): return p.usable):
-		empty = L.t("v2.telegram.form.no_reading")
-	var result := L.t("v2.darkroom.result.principe") % _combined_text(empty)
-	if _sim.combined().n > 0:
-		var bounds := Judgment.interval_bounds(_sim)
-		result += "     " + (L.t("v2.darkroom.result.bounds") % [bounds.lo, bounds.hi])
-	recap.add_child(P.make_label(result, 18, Engraving.OXIDE, false))
-	var wire_heading := P.make_label(L.t("v2.telegram.form.wire"), 20, Engraving.OXIDE)
+	var result := P.make_label("", 18, Engraving.OXIDE, false)
+	P.bind_caption(result, P.sans_font, _telegram_recap)
+	recap.add_child(result)
+	var wire_heading := P.make_label("v2.telegram.form.wire", 20, Engraving.OXIDE)
 	Engraving.rule(wire_heading, Engraving.OXIDE)
 	form.add_child(wire_heading)
 	var messages := GridContainer.new()
@@ -703,15 +719,15 @@ func _show_telegraph() -> void:
 	messages.add_theme_constant_override("v_separation", 8)
 	form.add_child(messages)
 	var wires := ButtonGroup.new()
-	var wire_labels := Judgment.telegram_choices()
 	for i in Judgment.TELEGRAMS.size():
-		var card := _button(messages, wire_labels[i], _choose_wire.bind(Judgment.TELEGRAMS[i]), "compact", 16)
+		var card := _button(messages, "", _choose_wire.bind(Judgment.TELEGRAMS[i]), "compact", 16)
+		P.bind_caption(card, P.serif_font, func(): return Judgment.telegram_choices()[i])
 		Engraving.form_choice(card)
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.toggle_mode = true
 		card.button_group = wires
-	var reason_heading := P.make_label(L.t("v2.telegram.form.reason"), 20, Engraving.OXIDE)
+	var reason_heading := P.make_label("v2.telegram.form.reason", 20, Engraving.OXIDE)
 	Engraving.rule(reason_heading, Engraving.OXIDE)
 	form.add_child(reason_heading)
 	var lines := _box(form, 0)
@@ -719,18 +735,29 @@ func _show_telegraph() -> void:
 	var reasons := Judgment.reasons_for(_sim)
 	for i in reasons.size():
 		var r: Dictionary = reasons[i]
-		var card := _button(lines, r.text, _choose_reason.bind(r.id), "compact", 16)
+		var card := _button(lines, "", _choose_reason.bind(r.id), "compact", 16)
+		P.bind_caption(card, P.sans_font, func(): return Judgment.reasons_for(_sim)[i].text)
 		Engraving.form_choice(card, i + 1)
 		card.disabled = r.disabled
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.toggle_mode = true
 		card.button_group = reason_group
-	_send = _button(form, L.t("v2.telegram.form.send"), _transmit, "brass", 20)
+	_send = _button(form, "v2.telegram.form.send", _transmit, "brass", 20)
 	_send.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_send.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_send.custom_minimum_size.y = 50
 	Engraving.telegraph_key(_send)
 	_send.disabled = true
+
+
+func _telegram_recap() -> String:
+	var empty := L.t("v2.telegram.form.no_reading" if _sim.plates.any(func(p): return p.usable)
+		else "v2.darkroom.result.no_usable")
+	var result := L.t("v2.darkroom.result.principe") % _combined_text(empty)
+	if _sim.combined().n > 0:
+		var bounds := Judgment.interval_bounds(_sim)
+		result += "     " + (L.t("v2.darkroom.result.bounds") % [bounds.lo, bounds.hi])
+	return result
 
 
 func _choose_wire(wire: Dictionary) -> void:
@@ -757,10 +784,10 @@ func _show_epilogue() -> void:
 	_audio.set_mood("epilogue")
 
 	var news := _press_folio(0.0, 0.50, 18, -6)
-	news.add_child(P.make_label(L.t("v2.london.date"), 16, P.BRASS_DARK))
+	news.add_child(P.make_label("v2.london.date", 16, P.BRASS_DARK))
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label(ScriptZH.london_report(), 19))
-	news.add_child(P.make_label(L.t("v2.london.published"), 16, P.BRASS_DARK))
+	news.add_child(P.make_label("v2.london.report", 19))
+	news.add_child(P.make_label("v2.london.published", 16, P.BRASS_DARK))
 	var historical := HBoxContainer.new()
 	historical.add_theme_constant_override("separation", 12)
 	news.add_child(historical)
@@ -770,33 +797,42 @@ func _show_epilogue() -> void:
 	sobral.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sobral.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	historical.add_child(sobral)
-	var record := P.make_label(L.t("v2.london.record"), 17, P.INK_SOFT)
+	var record := P.make_label("v2.london.record", 17, P.INK_SOFT)
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	historical.add_child(record)
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label(L.t("v2.london.own") % _combined_text(L.t("v2.darkroom.result.no_usable")), 18))
-	var cable: String = _telegram.text if L.current() == "en" else L.t(_telegram.gloss)
-	news.add_child(P.make_label(L.t("v2.london.cable") % cable, 16, P.INK_SOFT))
-	if L.current() != "en":
-		news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
+	var own := P.make_label("", 18)
+	P.bind_caption(own, P.serif_font, func():
+		return L.t("v2.london.own") % _combined_text(L.t("v2.darkroom.result.no_usable")))
+	news.add_child(own)
+	var cable := P.make_label("", 16, P.INK_SOFT)
+	P.bind_caption(cable, P.serif_font, func():
+		return L.t("v2.london.cable") % (_telegram.text if L.current() == "en" else L.t(_telegram.gloss)))
+	news.add_child(cable)
+	_english_wire = P.make_label(_telegram.text, 17, P.INK_SOFT, false)
+	_english_wire.visible = L.current() != "en"
+	news.add_child(_english_wire)
 
 	var ledger := _press_folio(0.50, 1.0, 8, -18)
-	ledger.add_child(P.make_label(L.t("v2.london.ledger.heading"), 18, P.BRASS_DARK))
+	ledger.add_child(P.make_label("v2.london.ledger.heading", 18, P.BRASS_DARK))
 	ledger.add_child(P.make_divider())
-	var prediction := L.t("v2.london.ledger.bet_blank")
-	if _bet >= 0 and _bet < PREDICTIONS.size():
-		var value: String = "0″" if _bet == 0 else "%.2f″" % PREDICTIONS[_bet]
-		prediction = L.t("v2.london.ledger.bet_value") % [L.t(ScriptZH.LEDGER_TERMS[_bet]), value]
-	ledger.add_child(P.make_label(L.t("v2.london.ledger.bet") % prediction, 16, P.INK_SOFT))
+	var bet := P.make_label("", 16, P.INK_SOFT)
+	P.bind_caption(bet, P.serif_font, _london_bet_caption)
+	ledger.add_child(bet)
 	var annotation := P.make_label("", 16, P.INK_SOFT)
 	annotation.hide()
 	ledger.add_child(annotation)
-	ledger.add_child(P.make_label(L.t("v2.london.ledger.ashby_intro"), 16))
+	ledger.add_child(P.make_label("v2.london.ledger.ashby_intro", 16))
 	var evidence: String = _sim.evidence_class()
-	ledger.add_child(P.make_label(L.t("v2.london.ledger.ashby_quote") % ScriptZH.london_ashby_addition(evidence, _telegram.id, _bet), 18))
+	var ashby := P.make_label("", 18)
+	P.bind_caption(ashby, P.serif_font, func():
+		return L.t("v2.london.ledger.ashby_quote") % ScriptZH.london_ashby_addition(evidence, _telegram.id, _bet))
+	ledger.add_child(ashby)
 	ledger.add_child(P.make_divider())
-	for line: String in ScriptZH.london_page_read(_kit_page, _bet):
-		ledger.add_child(P.make_label(line, 17))
+	for i in ScriptZH.london_page_read(_kit_page, _bet).size():
+		var line := P.make_label("", 17)
+		P.bind_caption(line, P.serif_font, func(): return ScriptZH.london_page_read(_kit_page, _bet)[i])
+		ledger.add_child(line)
 
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -805,19 +841,36 @@ func _show_epilogue() -> void:
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 8)
 	_page.add_child(bar)
-	_button(bar, L.t("v2.london.notes"), notes_requested.emit, "brass")
-	_button(bar, L.t("v2.london.replay_same"), func(): replay_requested.emit(true))
-	_button(bar, L.t("v2.london.replay_new"), func(): replay_requested.emit(false))
-	_button(bar, L.t("v2.menu.return_to_title"), title_requested.emit)
+	_button(bar, "v2.london.notes", notes_requested.emit, "brass")
+	_button(bar, "v2.london.replay_same", func(): replay_requested.emit(true))
+	_button(bar, "v2.london.replay_new", func(): replay_requested.emit(false))
+	_button(bar, "v2.menu.return_to_title", title_requested.emit)
 	epilogue_reached.emit()
 
 	if _bet >= 0:
 		var lines := ScriptZH.london_player_annotation(_bet, evidence, Judgment.verdict_truth(_sim))
 		_dialogue.finished.connect(func(answers: Dictionary):
-			annotation.text = L.t("v2.london.ledger.annotation") % L.t(lines[1].choices[answers["london_annotation"]])
+			var choice: String = lines[1].choices[answers["london_annotation"]]
+			P.bind_caption(annotation, P.serif_font, func(): return L.t("v2.london.ledger.annotation") % L.t(choice))
 			annotation.show()
 		, CONNECT_ONE_SHOT)
 		_narrate(lines)
+
+
+func _london_bet_caption() -> String:
+	var prediction := L.t("v2.london.ledger.bet_blank")
+	if _bet >= 0 and _bet < PREDICTIONS.size():
+		var value: String = "0″" if _bet == 0 else "%.2f″" % PREDICTIONS[_bet]
+		prediction = L.t("v2.london.ledger.bet_value") % [L.t(ScriptZH.LEDGER_TERMS[_bet]), value]
+	return L.t("v2.london.ledger.bet") % prediction
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		if _stage == Stage.EPILOGUE:
+			_english_wire.visible = L.current() != "en"
+		elif _stage == Stage.MEASURE:
+			_chart.queue_redraw()
 
 
 func _press_folio(left: float, right: float, left_pad: float, right_pad: float) -> VBoxContainer:

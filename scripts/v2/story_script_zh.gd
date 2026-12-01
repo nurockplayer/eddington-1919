@@ -194,6 +194,7 @@ const KIT_PAGE_LINES := [
 
 static func act2_post_totality(exposed_count: int, good_count: int, spoiled_count: int, from_cambridge: bool, holder_changed: bool) -> Array:
 	var seen: String
+	var seen_args := []
 	var onward: String
 	if exposed_count == 0:
 		seen = "v2.story.principe.debrief.no_plates"
@@ -207,19 +208,21 @@ static func act2_post_totality(exposed_count: int, good_count: int, spoiled_coun
 			seen = "v2.story.principe.debrief.holder_unchanged"
 		onward = "v2.story.principe.debrief.into_darkroom"
 	elif spoiled_count > 0 and good_count == 0:
-		seen = L.t("v2.story.principe.debrief.last_plate_sunlit") % exposed_count
+		seen = "v2.story.principe.debrief.last_plate_sunlit"
 		onward = "v2.story.principe.debrief.let_developer_tell"
 	elif good_count >= 2:
-		seen = L.t("v2.story.principe.debrief.compare_plates") % exposed_count
+		seen = "v2.story.principe.debrief.compare_plates"
 		onward = "v2.story.principe.debrief.wait_for_development"
 	else:
-		seen = L.t("v2.story.principe.debrief.clouded_plates") % exposed_count
+		seen = "v2.story.principe.debrief.clouded_plates"
 		onward = "v2.story.principe.debrief.into_darkroom"
+	if exposed_count > 1:
+		seen_args = [exposed_count]
 	var asking := "v2.story.principe.debrief.ask_kit_page" if from_cambridge else "v2.story.principe.debrief.ask_workbook"
 	var wanted := "v2.story.principe.debrief.write_for_kit" if from_cambridge else "v2.story.principe.debrief.write_for_cambridge"
 	return [
 		{"s": "", "t": "v2.story.principe.debrief.sunlight"},
-		{"s": C, "t": seen},
+		{"s": C, "t": seen, "args": seen_args},
 		{"s": E, "t": asking,
 			"key": "kit_page", "choices": KIT_PAGE_LINES},
 		{"s": E, "t": wanted},
@@ -243,10 +246,10 @@ static func act3_darkroom_intro(plate_count: int, has_gaps: bool, bet_1917: int 
 			act3_telegram_readers(bet_1917)[0],
 			{"s": E, "t": "v2.story.darkroom.intro.empty_handoff"},
 		]
-	var count := "v2.story.darkroom.intro.single_plate" if plate_count == 1 else L.t("v2.story.darkroom.intro.multiple_plates") % plate_count
+	var count := "v2.story.darkroom.intro.single_plate" if plate_count == 1 else "v2.story.darkroom.intro.multiple_plates"
 	return [
 		{"s": "", "t": "v2.story.darkroom.intro.room"},
-		{"s": "", "t": count},
+		{"s": "", "t": count, "args": [] if plate_count == 1 else [plate_count]},
 		{"s": E, "t": "v2.story.darkroom.intro.developer"},
 	]
 
@@ -264,6 +267,7 @@ static func act3_after_develop(usable_count: int, bet_1917: int = -1) -> Array:
 			lines.insert(1, {"s": "", "t": "v2.story.darkroom.develop.clouded_ned"})
 		return lines
 	var ledger: String
+	var ledger_args := []
 	var overlay := "v2.story.darkroom.develop.oxford_ned"
 	if bet_1917 < 0:
 		ledger = "v2.story.darkroom.ledger.standalone"
@@ -272,11 +276,12 @@ static func act3_after_develop(usable_count: int, bet_1917: int = -1) -> Array:
 		if bet_1917 >= LEDGER_TERMS.size():
 			ledger = "v2.story.darkroom.ledger.blank"
 		else:
-			ledger = L.t("v2.story.darkroom.ledger.player") % L.t(LEDGER_TERMS[bet_1917])
-	var count := "v2.story.darkroom.develop.single_usable" if usable_count == 1 else L.t("v2.story.darkroom.develop.multiple_usable") % usable_count
+			ledger = "v2.story.darkroom.ledger.player"
+			ledger_args = [LEDGER_TERMS[bet_1917]]
+	var count := "v2.story.darkroom.develop.single_usable" if usable_count == 1 else "v2.story.darkroom.develop.multiple_usable"
 	return [
-		{"s": E, "t": count},
-		{"s": E, "t": ledger},
+		{"s": E, "t": count, "args": [] if usable_count == 1 else [usable_count]},
+		{"s": E, "t": ledger, "args": ledger_args},
 		{"s": E, "t": overlay},
 	]
 
@@ -354,20 +359,16 @@ static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, b
 	if not basis.is_empty():
 		seq.append({"s": E, "t": basis})
 	if bet_1917 >= 0:
-		var close := "v2.story.telegram.close.blank"
 		if bet_1917 < LEDGER_TERMS.size():
-			close = L.t("v2.story.telegram.close.signed") % L.t(LEDGER_TERMS[bet_1917])
-		seq.append({"s": "", "t": close})
+			seq.append({"s": "", "t": "v2.story.telegram.close.signed", "args": [LEDGER_TERMS[bet_1917]]})
+		else:
+			seq.append({"s": "", "t": "v2.story.telegram.close.blank"})
 	return seq
 
 
 # ===========================================================================
 # LONDON, NOVEMBER 1919
 # ===========================================================================
-
-static func london_report() -> String:
-	return L.t("v2.london.report")
-
 
 ## Ashby adds beside his own 1917 line; he never erases it. What he adds
 ## depends on what the player's plates could say, not on politeness.
@@ -398,8 +399,9 @@ static func london_page_read(kit_page: int, bet_1917: int) -> Array:
 
 
 static func london_player_annotation(bet: int, evidence: String, verdict: int) -> Array:
-	var entry := L.t("v2.story.london.annotation.blank") if bet == LEDGER_TERMS.size() else (
-		L.t("v2.story.london.annotation.bet") % L.t(LEDGER_TERMS[bet]))
+	var entry := func():
+		return L.t("v2.story.london.annotation.blank") if bet == LEDGER_TERMS.size() else (
+			L.t("v2.story.london.annotation.bet") % L.t(LEDGER_TERMS[bet]))
 	var report := "v2.story.london.annotation.published_default"
 	if bet == 2:
 		report = "v2.story.london.annotation.published_agrees"
@@ -418,7 +420,7 @@ static func london_player_annotation(bet: int, evidence: String, verdict: int) -
 	if verdict == 0:
 		plate_note = "v2.story.london.annotation.no_bend"
 	return [
-		{"s": A, "t": L.t(report) % entry},
+		{"s": A, "t": report, "args": [entry]},
 		{"s": YOU, "t": "v2.story.london.annotation.prompt", "key": "london_annotation", "choices": [
 			plate_note,
 			"v2.story.london.annotation.published",
