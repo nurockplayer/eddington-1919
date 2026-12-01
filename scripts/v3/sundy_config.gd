@@ -37,6 +37,7 @@ const FIGURE_LAYER := "mid"
 ## missing pose falls back to a near one (with a lean or hop); no textures at all
 ## draws the procedural silhouette. `at` = feet in layer UV, `height` = height of
 ## the looking-up cutout as a fraction of the layer height. `b5` = third-contact reaction.
+## Kneeling scales match each person's measured standing and kneeling head spans.
 const NEON := ART + "neon/"
 const FIGURES := [
 	{"id": "eddington", "name": "愛丁頓", "at": Vector2(0.155, 0.83), "height": 0.30, "textures": {
@@ -44,13 +45,13 @@ const FIGURES := [
 		"relief": NEON + "eddington_relief.png"}},
 	{"id": "cottingham", "name": "科廷漢姆", "at": Vector2(0.335, 0.80), "height": 0.29, "textures": {
 		"work": NEON + "cottingham_working.png", "look": NEON + "cottingham_looking_up.png"}},
-	{"id": "worker_hat", "name": "工人", "at": Vector2(0.575, 0.745), "height": 0.215, "b5": "cheer", "textures": {
+	{"id": "worker_hat", "name": "工人", "at": Vector2(0.575, 0.745), "height": 0.215, "kneel_scale": 57.0 / 77.0, "b5": "cheer", "textures": {
 		"work": NEON + "worker_straw_working.png", "look": NEON + "worker_straw_looking_up.png",
 		"cheer": NEON + "worker_straw_cheering.png", "kneel": NEON + "worker_straw_kneeling.png"}},
-	{"id": "worker_headscarf", "name": "工人", "at": Vector2(0.655, 0.725), "height": 0.19, "b5": "kneel", "textures": {
+	{"id": "worker_headscarf", "name": "工人", "at": Vector2(0.655, 0.725), "height": 0.19, "kneel_scale": 81.0 / 106.0, "b5": "kneel", "textures": {
 		"work": NEON + "worker_woman_working.png", "look": NEON + "worker_woman_looking_up.png",
 		"cheer": NEON + "worker_woman_cheering.png", "kneel": NEON + "worker_woman_kneeling.png"}},
-	{"id": "worker_sleeves", "name": "工人", "at": Vector2(0.735, 0.735), "height": 0.195, "b5": "cheer", "textures": {
+	{"id": "worker_sleeves", "name": "工人", "at": Vector2(0.735, 0.735), "height": 0.195, "kneel_scale": 78.0 / 102.0, "b5": "cheer", "textures": {
 		"work": NEON + "worker_man_working.png", "look": NEON + "worker_man_looking_up.png",
 		"cheer": NEON + "worker_man_cheering.png", "kneel": NEON + "worker_man_kneeling.png"}},
 ]

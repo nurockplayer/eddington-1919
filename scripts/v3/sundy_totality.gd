@@ -177,7 +177,6 @@ func _build_sky() -> void:
 	_sky_mat.set_shader_parameter("wind", sim.wind)
 	_sky_mat.set_shader_parameter("middle_seam_time", sim.middle_seam_time)
 	_sky_mat.set_shader_parameter("star_pos", sim.star_offsets)
-	_sky_mat.set_shader_parameter("corona_floor", 0.65)
 	_palette_uniforms(_sky_mat)
 
 
@@ -1112,7 +1111,7 @@ func _update_lighting() -> void:
 			L.returning = 1.0
 			L.contact = 1.0 - 0.15 * smoothstep(0.0, 10.0, e)
 			L.beads = 1.0 - smoothstep(0.12, 0.48, e)
-			L.diamond = smoothstep(0.04, 0.22, e) * (1.0 - smoothstep(0.42, 1.15, e))
+			L.diamond = smoothstep(0.0, 0.12, e) * (1.0 - smoothstep(0.95, 1.55, e))
 			L.horizon = 1.0 - smoothstep(0.0, 7.0, e)
 			L.bands = smoothstep(0.3, 1.0, e) * (1.0 - smoothstep(3.5, 5.0, e))
 			L.flecks = 0.6 * (1.0 - smoothstep(0.0, 4.0, beat_time)) if beat == Beat.RECEIPT else smoothstep(1.0, 2.5, e)

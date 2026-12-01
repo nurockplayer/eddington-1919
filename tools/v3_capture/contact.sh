@@ -30,10 +30,15 @@ reduced_motion=false
 slower_totality=false
 CFG
 attempt=$(~/.local/bin/python3 tools/windowed_capture.py --settings "$scratch/settings.cfg" \
-  --wall-seconds 2100 --first-frame-seconds 120 --expect '17:*.png' --expect '6:cloud_*.png' --expect '1:movie-range' \
+  --wall-seconds 2100 --first-frame-seconds 120 --expect '22:*.png' --expect '9:cloud_*.png' --expect '1:kneeling-vs-standing.png' --expect '1:movie-range' \
   --engine-arg=--resolution --engine-arg=1920x1080 --engine-arg=--language --engine-arg=zh_TW \
   --engine-arg=--write-movie --engine-arg="$scratch/raw.avi" \
   "$out" res://tools/v3_capture/contact.gd)
+corona=$(~/.local/bin/python3 tools/v3_capture/check_corona.py "$attempt") || {
+  printf '%s\n' "$corona" >&2
+  exit 1
+}
+printf '%s\n' "$corona"
 read -r first count < "$attempt/movie-range"
 start=$(awk -v frames="$first" 'BEGIN {printf "%.9f", frames / 60}')
 duration=$(awk -v frames="$count" 'BEGIN {printf "%.9f", frames / 60}')
@@ -56,7 +61,7 @@ after=${attempt##*/}
 cat > "$out/index.md" <<EOF
 # Sundy N1–N5
 
-Seed 77. All stills and the clip are 1920×1080. Locale zh_TW, text scale 100%, reduced motion off.
+Seed 77. Full stills and clip are 1920×1080. The kneeling crop is 630×390 at native scale. Locale zh_TW, text scale 100%, reduced motion off.
 Baseline 6f183762 from \`$baseline\`; candidate $sha.
 Baseline command \`tools/v3_capture/capture.sh 77\`. Candidate command \`tachi-run --heavy --host --est 40m -- tools/v3_capture/contact.sh $baseline\`.
 Frame states and JST timestamps are in [before](before/frames.md) and [after]($after/frames.md). The [launcher log]($after/render.log) records the Godot arguments.
@@ -64,20 +69,24 @@ Frame states and JST timestamps are in [before](before/frames.md) and [after]($a
 | Issue | State | Before | After |
 | --- | --- | --- | --- |
 | N1 | Corona at C3−1 s | [PNG](before/07_c3-1.png) | [PNG]($after/07_c3-1.png) |
-| N1 | Dark disc and corona at C3+1 s | [PNG](before/08_c3+1.png) | [PNG]($after/08_c3+1.png) |
+| N1 | Returning limb at C3+1 s | [PNG](before/08_c3+1.png) | [PNG]($after/08_c3+1.png) |
 | N1 | Returning limb burst at C3+0.25 s | | [PNG]($after/11_c3+0.25.png) |
+| N1 | Returning limb burst at C3+0.5 s | | [PNG]($after/14_c3+0.5.png) |
 | N2 | Daylight return at C3+3 s | [PNG](before/09_c3+3.png) | [PNG]($after/09_c3+3.png) |
 | N2 | Late tonal steps and full daylight | | [C3+8 s]($after/12_c3+8.png), [C3+10 s]($after/13_c3+10.png) |
 | N3 | Left corona at T0+3 s, protected look-up | [PNG](before/04_t0+3.png) | [PNG]($after/04_t0+3.png) |
 | N4 | Ground and figures at mid-totality in the work view | [PNG](before/05_work_mid.png) | [PNG]($after/05_work_mid.png) |
+| Figures | Kneeling and standing neighbours at C3+3 s | | [Native crop]($after/kneeling-vs-standing.png) |
 | N5 | Bottom edge at T−10 s | [PNG](before/02_t-10.png) | [PNG]($after/02_t-10.png) |
 | N5 | Plate receipt | [PNG](before/10_receipt.png) | [PNG]($after/10_receipt.png) |
 
-| Seed-77 cloud field | Totality (T0+3 s) | Third contact (C3+0.25 s) |
-| --- | --- | --- |
-| Clear | [PNG]($after/cloud_totality_clear.png) | [PNG]($after/cloud_c3_clear.png) |
-| Thin | [PNG]($after/cloud_totality_thin.png) | [PNG]($after/cloud_c3_thin.png) |
-| Thick | [PNG]($after/cloud_totality_thick.png) | [PNG]($after/cloud_c3_thick.png) |
+| Seed-77 cloud field | Totality (T0+3 s) | C3+0.25 s | C3+1 s |
+| --- | --- | --- | --- |
+| Clear | [PNG]($after/cloud_totality_clear.png) | [PNG]($after/cloud_c3_clear.png) | [PNG]($after/cloud_c3p1_clear.png) |
+| Thin | [PNG]($after/cloud_totality_thin.png) | [PNG]($after/cloud_c3_thin.png) | [PNG]($after/cloud_c3p1_thin.png) |
+| Thick | [PNG]($after/cloud_totality_thick.png) | [PNG]($after/cloud_c3_thick.png) | [PNG]($after/cloud_c3p1_thick.png) |
+
+$corona
 
 [Clip](clip.mp4) at 60 fps, $count frames from T−30 s before second contact through C3+15 s.
 EOF

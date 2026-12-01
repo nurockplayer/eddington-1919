@@ -32,44 +32,34 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_check_thick_cloud_moon_opacity()
 	await _run_seed(77, 1, false)
 	await _run_seed(CLEAR_GAP_SEED, 0, true)
 	print("v3 sundy suite: %d checks, %d failures" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
 
-func _check_thick_cloud_moon_opacity() -> void:
-	var sim := EclipseSim.new(77)
-	var density := sim.cloud_over_sun(3.0)
-	_check(density >= 0.9, "thick cloud covers the Sun during totality (density %.2f)" % density)
-	# The headless renderer cannot sample pixels. Evaluate the actual shader's
-	# blend weight at the centre of the disc, where moon_disc and night are 1.
-	var shader := preload("res://shaders/v3/sundy_sky.gdshader")
-	var weight := shader.code.get_slice("col = mix(col, moon_paper, ", 1).get_slice(");", 0)
-	var opacity := Expression.new()
-	var parsed := opacity.parse(weight, ["moon_disc", "moon_visible", "transmittance"])
-	assert(parsed == OK, opacity.get_error_text())
-	var alpha: float = opacity.execute([1.0, 1.0, 1.0 - density])
-	_check(alpha <= 0.1, "thick cloud hides the lunar disc during totality (opacity %.2f)" % alpha)
-
-
 func _check_kneeling_heights(ctl) -> void:
+	# Native crown-to-chin spans, using the exposed face for the straw hat.
+	var head_spans := {"worker_hat": Vector2(57, 77), "worker_headscarf": Vector2(81, 106), "worker_sleeves": Vector2(78, 102)}
 	for fig in ctl._figures:
 		if not fig.id.begins_with("worker_"):
 			continue
-		var standing: Texture2D = fig._textures["look"]
-		var kneeling: Texture2D = fig._textures["kneel"]
-		var kneeling_height := kneeling.get_image().get_used_rect().size.y
-		var native_scale: float = fig.height_px / standing.get_height()
-		var before := kneeling_height * native_scale
+		var span: Vector2 = head_spans[fig.id]
+		fig.set_pose("look")
+		var standing: Sprite2D = fig._sprite
+		var standing_scale := standing.scale.y
+		var standing_height := standing.texture.get_image().get_used_rect().size.y * standing_scale
 		fig.set_pose("kneel")
-		var after: float = kneeling_height * fig._sprite.scale.y
-		var ratio := after / before
-		_check(fig._sprite.texture == kneeling and ratio >= 1.25 and ratio <= 1.30,
-			"%s kneeling head height is 1.25–1.30× native (got %.3f)" % [fig.id, ratio])
-		print("%s: kneeling head height %.1f -> %.1f layer px (%.2fx), standing %.1f layer px" %
-			[fig.id, before, after, ratio, standing.get_image().get_used_rect().size.y * native_scale])
+		var kneeling: Sprite2D = fig._sprite
+		var kneeling_height := kneeling.texture.get_image().get_used_rect().size.y * kneeling.scale.y
+		var head_ratio := (span.y * kneeling.scale.y) / (span.x * standing_scale)
+		var height_ratio := kneeling_height / standing_height
+		_check(kneeling.texture == fig._textures["kneel"] and is_equal_approx(head_ratio, 1.0)
+			and height_ratio >= 0.70 and height_ratio <= 0.77,
+			"%s matches standing head size and kneels lower (head %.0f%%, height %.0f%%)" %
+			[fig.id, head_ratio * 100.0, height_ratio * 100.0])
+		print("%s: kneeling head size %.0f%%, ground-to-head height %.0f%% of standing" %
+			[fig.id, head_ratio * 100.0, height_ratio * 100.0])
 		fig.set_pose("work")
 
 
@@ -148,6 +138,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	var strip_visible_in_work := false
 	var cheer_at_1s := 0
 	var corona_at_1s := -1.0
+	var diamond_at_quarter := -1.0
+	var diamond_at_1s := -1.0
 	var dark_at_1_5s := -1.0
 	var exit_lit_west_first := false
 	var edge_violation := ""
@@ -190,8 +182,7 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 				b3_night = ctl.light.night
 		elif b == ctl.Beat.WORK:
 			if absf(ctl.t_game - c3_minus_half) < 0.001:
-				var floor_strength: Variant = ctl._sky_mat.get_shader_parameter("corona_floor")
-				c3_corona_visible = floor_strength != null and float(floor_strength) >= 0.6
+				c3_corona_visible = is_equal_approx(float(ctl.light.night), 1.0)
 			strip_frac = ctl.strip.strip_height() / ctl.get_viewport().get_visible_rect().size.y
 			strip_visible_in_work = strip_visible_in_work or ctl.strip.visible
 			if ctl.look_hold and not ctl.sim.is_exposing() and not hold_checked:
@@ -232,9 +223,12 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 		elif b == ctl.Beat.CONTACT:
 			if ctl.exit_s >= 0.1 and not burst_at_contact:
 				burst_at_contact = ctl.birds_burst.all(func(p): return p.emitting)
+			if ctl.exit_s >= 0.25 and diamond_at_quarter < 0.0:
+				diamond_at_quarter = ctl.light.diamond
 			if ctl.exit_s >= 1.0 and cheer_at_1s == 0:
 				cheer_at_1s = ctl._figures.filter(func(f): return f.pose == "cheer" or f.pose == "kneel").size()
 				corona_at_1s = ctl.light.night
+				diamond_at_1s = ctl.light.diamond
 			if ctl.exit_s >= 1.5 and dark_at_1_5s < 0.0:
 				dark_at_1_5s = ctl.dark_at("mid", Vector2(0.1, 0.7))
 			if ctl.exit_s >= 4.5 and not b5_light_done:
@@ -261,7 +255,7 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(b3_looking >= 2, tag + ">=2 figures look up at T0+3 (got %d)" % b3_looking)
 	_check(b3_wide, tag + "camera has pulled out to the wide at T0+3")
 	_check(b3_night >= 1.0, tag + "corona at full visibility at T0+3")
-	_check(c3_corona_visible, tag + "corona stays visible through cloud at C3 - 0.5 s")
+	_check(c3_corona_visible, tag + "clear-sky corona stays at full strength up to C3 - 0.5 s")
 	var looks: Array = ctl.look_log
 	_check(looks.size() >= 2, tag + "protected look-up and a held look-up are logged (got %d)" % looks.size())
 	if looks.size() >= 2:
@@ -295,6 +289,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	# B5 third contact.
 	_check(cheer_at_1s >= 3, tag + ">=3 figures cheer or kneel within 1 s of third contact (got %d)" % cheer_at_1s)
 	_check(corona_at_1s > 0.2 and corona_at_1s < 0.8, tag + "corona is partway through its fade at C3+1 s")
+	_check(diamond_at_quarter >= 0.95 and diamond_at_1s >= 0.8,
+		tag + "returning diamond ring is strong at C3+0.25 s and C3+1 s")
 	_check(dark_at_1_5s >= 0.8, tag + "the west is still mostly dark at C3+1.5 s")
 	_check(exit_lit_west_first, tag + "daylight washes back from the west side first")
 	_check(ctl.last_closed and not ctl.sim.is_exposing(), tag + "last shutter closed before the receipt")

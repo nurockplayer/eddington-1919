@@ -23,7 +23,6 @@ uniform vec2 umbra_radius = vec2(2.4, 1.5);
 uniform float umbra_soft = 0.30;
 uniform float daylight_return : hint_range(0.0, 1.0) = 0.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;      // clear-sky visibility
-uniform float corona_floor : hint_range(0.0, 1.0) = 0.65;
 uniform float contact : hint_range(0.0, 1.0) = 0.6;    // 1 = moon centred on the Sun
 uniform float returning = 0.0;                          // 1 after third contact
 uniform float beads : hint_range(0.0, 1.0) = 0.0;
@@ -170,6 +169,7 @@ void fragment() {
 	float sun_rule = dot(delta_px, vec2(0.47, 0.88));
 	vec3 sun_paper = mix(vec3(1.0, 0.985, 0.95), vec3(0.89, 0.83, 0.73), ruled(sun_rule, 4.4, 0.38, fpx));
 	col = mix(col, sun_paper, crescent * pow(transmittance, 0.12));
+	vec3 clouded_sky = col;
 
 	// Corona: two interleaved families of tapered white cuts and a rim.
 	if (night > 0.0 && r > 0.97 && r < 5.3) {
@@ -177,8 +177,7 @@ void fragment() {
 			corona_cuts(angle, r, 69.0, 0.47, sun_radius_px, aa) * 0.73);
 		corona *= smoothstep(-aa, aa, sun_edge);
 		float rim = cut(sun_edge - 1.1, 1.15, aa);
-		float visibility = mix(corona_floor, 1.0, transmittance);
-		col = mix(col, line_white, night * clamp(visibility * (corona * 1.8 + rim * 1.1), 0.0, 1.0));
+		col = mix(col, line_white, night * clamp(corona * 1.8 + rim * 1.1, 0.0, 1.0));
 	}
 
 	// Moon: indigo ruled disc with an engraved limb.
@@ -188,7 +187,7 @@ void fragment() {
 	float moon_rule = dot(px, vec2(0.82, 0.57));
 	moon_paper = mix(moon_paper, night_ink * 0.6, ruled(moon_rule, 4.6, 0.54, fpx) * mix(0.3, 0.6, moon_visible));
 	moon_paper += vec3(0.10, 0.11, 0.16) * lunar_rule;
-	col = mix(col, moon_paper, moon_disc * moon_visible * transmittance);
+	col = mix(col, moon_paper, moon_disc * moon_visible);
 
 	if (beads > 0.0 && abs(sun_edge) < 9.0) {
 		float bead_cuts = 0.0;
@@ -200,7 +199,7 @@ void fragment() {
 			vec2 facet = vec2(dot(p, axis) * 0.63, dot(p, vec2(-axis.y, axis.x)));
 			bead_cuts = max(bead_cuts, engraved_star(facet, mix(1.9, 3.2, grain), aa));
 		}
-		col = mix(col, line_white, beads * bead_cuts * max(transmittance, mix(corona_floor * night, 0.85, returning)));
+		col = mix(col, line_white, beads * bead_cuts);
 	}
 
 	if (diamond > 0.0 && r < 10.0) {
@@ -212,15 +211,20 @@ void fragment() {
 		float index = floor(track + 0.5);
 		float grain = hash21(vec2(index, 29.0));
 		float fan = 1.0 - smoothstep(0.40, 1.95, abs(index) / 17.0);
-		float reach = mix(0.9 + fan * mix(2.5, 7.0, grain), 0.2 + fan * mix(0.4, 0.95, grain), returning);
+		float reach = mix(0.9 + fan * mix(2.5, 7.0, grain), 0.25 + fan * mix(0.45, 0.85, grain), returning);
 		float taper = 1.0 - smoothstep(reach * 0.38, reach, ray_r);
 		float side = (track - index - (grain - 0.5) * 0.62) / 17.0 * ray_r * sun_radius_px;
 		float ray = cut(side, mix(0.65, 1.85, grain) * mix(0.4, 1.0, taper), aa);
 		ray *= taper * smoothstep(0.0, 0.38, fan) * (1.0 - moon_disc);
-		float core = engraved_star(from_bead * sun_radius_px, 7.0, aa);
-		float sun_clear = 1.0 - sample_cloud_with_seam(sun_uv - wind * cloud_time, cloud_time);
-		col = mix(col, line_white, diamond * mix(sun_clear, 1.0, mix(0.4, 0.8, returning)) * max(ray, core));
+		float core = engraved_star(from_bead * sun_radius_px, mix(7.0, 12.0, returning), aa);
+		// The returning bead has two long burin cuts through its bright core.
+		vec2 p = from_bead * sun_radius_px;
+		float axial = cut(p.y, 1.7, aa) * (1.0 - smoothstep(7.0, 48.0, abs(p.x - 10.0)));
+		float cross_ray = cut(p.x + 0.33 * p.y, 1.45, aa) * (1.0 - smoothstep(7.0, 32.0, abs(p.y)));
+		float burst = max(max(ray, core), returning * max(axial, cross_ray));
+		col = mix(col, mix(line_white, vec3(1.0, 1.0, 0.96), returning), diamond * burst);
 	}
 
-	COLOR = vec4(col, 1.0);
+	// One cloud layer veils the corona, lunar disc and contact light together.
+	COLOR = vec4(mix(clouded_sky, col, transmittance), 1.0);
 }

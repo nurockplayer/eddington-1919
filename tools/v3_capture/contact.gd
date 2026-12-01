@@ -63,15 +63,22 @@ func _run() -> void:
 			"11_c3+0.25": b == ctl.Beat.CONTACT and since_c3 >= 0.25,
 			"12_c3+8": since_c3 >= 8.0,
 			"13_c3+10": since_c3 >= 10.0,
+			"14_c3+0.5": b == ctl.Beat.CONTACT and since_c3 >= 0.5,
 		}
 		await RenderingServer.frame_post_draw
 		for mark: String in marks:
 			if marks[mark] and not _seen.has(mark):
 				_seen[mark] = true
 				var filename := mark + ".png"
-				assert(root.get_texture().get_image().save_png(out.path_join(filename)) == OK)
+				var image := root.get_texture().get_image()
+				assert(image.save_png(out.path_join(filename)) == OK)
 				var clock := "T%+.2f" % ctl.eclipse_clock if b <= ctl.Beat.LOCK else "t=%.2f, C3%+.2f" % [ctl.t_game, since_c3]
 				frames.store_line("| %s | %s, %s | %s JST |" % [filename, ctl.BEAT_NAMES[b], clock, Time.get_datetime_string_from_system(false, true)])
+				if mark == "09_c3+3":
+					var crop := image.get_region(Rect2i(1160, 440, 630, 390))
+					assert(crop.save_png(out.path_join("kneeling-vs-standing.png")) == OK)
+					frames.store_line("| kneeling-vs-standing.png | %s, native 630×390 crop of %s | %s JST |" %
+						[clock, filename, Time.get_datetime_string_from_system(false, true)])
 	var count := Engine.get_process_frames() - first + 1
 	var clip_range := FileAccess.open(out.path_join("movie-range"), FileAccess.WRITE)
 	clip_range.store_line("%d %d" % [first, count])
@@ -111,6 +118,10 @@ func _capture_clouds(out: String, frames: FileAccess) -> void:
 		bot.tick(ctl, DT)
 		ctl.step(DT)
 	await _cloud_frames(ctl, frames, out, "c3", "C3+0.25 s", cloud_times)
+	while ctl.exit_s < 1.0:
+		bot.tick(ctl, DT)
+		ctl.step(DT)
+	await _cloud_frames(ctl, frames, out, "c3p1", "C3+1 s", cloud_times)
 	ctl.queue_free()
 
 
