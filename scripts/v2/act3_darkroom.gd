@@ -24,7 +24,6 @@ const PLATE_DOWN := Vector2(78, 52)
 const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2(87, 100)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
-const BET_NAMES := ["不彎（0″）", "彎一半（0.87″）", "彎足（1.75″）", "留白未押"]
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
@@ -695,10 +694,10 @@ func _show_epilogue() -> void:
 	_audio.set_mood("epilogue")
 
 	var news := _press_folio(0.0, 0.50, 18, -6)
-	news.add_child(P.make_label("倫敦 1919 年 11 月 6 日", 16, P.BRASS_DARK))
+	news.add_child(P.make_label(L.t("v2.london.date"), 16, P.BRASS_DARK))
 	news.add_child(P.make_divider())
 	news.add_child(P.make_label(ScriptZH.london_report(), 19))
-	news.add_child(P.make_label("遠征隊在倫敦公布的量測", 16, P.BRASS_DARK))
+	news.add_child(P.make_label(L.t("v2.london.published"), 16, P.BRASS_DARK))
 	var historical := HBoxContainer.new()
 	historical.add_theme_constant_override("separation", 12)
 	news.add_child(historical)
@@ -708,26 +707,31 @@ func _show_epilogue() -> void:
 	sobral.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sobral.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	historical.add_child(sobral)
-	var record := P.make_label("索布拉爾 4 吋望遠鏡　1.98″ ± 0.12″\n普林西比　1.61″ ± 0.30″", 17, P.INK_SOFT)
+	var record := P.make_label(L.t("v2.london.record"), 17, P.INK_SOFT)
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	historical.add_child(record)
 	news.add_child(P.make_divider())
-	news.add_child(P.make_label("你在普林西比的量測　" + _combined_text("無可量測底片"), 18))
-	news.add_child(P.make_label(ScriptZH.ARCSECOND, 16, P.INK_SOFT))
-	news.add_child(P.make_label("你發的電報　" + Judgment.TELEGRAM_GLOSS[_telegram.id], 16, P.INK_SOFT))
-	news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
+	news.add_child(P.make_label(L.t("v2.london.own") % _combined_text(L.t("v2.darkroom.result.no_usable")), 18))
+	news.add_child(P.make_label(L.t("v2.london.arcsecond"), 16, P.INK_SOFT))
+	var cable: String = _telegram.text if L.current() == "en" else L.t(_telegram.gloss)
+	news.add_child(P.make_label(L.t("v2.london.cable") % cable, 16, P.INK_SOFT))
+	if L.current() != "en":
+		news.add_child(P.make_label(_telegram.text, 17, P.INK_SOFT, false))
 
 	var ledger := _press_folio(0.50, 1.0, 8, -18)
-	ledger.add_child(P.make_label("帳本，1917 年那一頁", 18, P.BRASS_DARK))
+	ledger.add_child(P.make_label(L.t("v2.london.ledger.heading"), 18, P.BRASS_DARK))
 	ledger.add_child(P.make_divider())
-	var prediction: String = BET_NAMES[_bet] if _bet >= 0 else "留白未押"
-	ledger.add_child(P.make_label("你那一行　" + prediction, 16, P.INK_SOFT))
+	var prediction := L.t("v2.london.ledger.bet_blank")
+	if _bet >= 0 and _bet < PREDICTIONS.size():
+		var value: String = "0″" if _bet == 0 else "%.2f″" % PREDICTIONS[_bet]
+		prediction = L.t("v2.london.ledger.bet_value") % [L.t(ScriptZH.LEDGER_TERMS[_bet]), value]
+	ledger.add_child(P.make_label(L.t("v2.london.ledger.bet") % prediction, 16, P.INK_SOFT))
 	var annotation := P.make_label("", 16, P.INK_SOFT)
 	annotation.hide()
 	ledger.add_child(annotation)
-	ledger.add_child(P.make_label("Ashby 先生沒有擦掉他的「彎一半」。他在旁邊補了一行：", 16))
+	ledger.add_child(P.make_label(L.t("v2.london.ledger.ashby_intro"), 16))
 	var evidence: String = _sim.evidence_class()
-	ledger.add_child(P.make_label("「%s」" % ScriptZH.london_ashby_addition(evidence, _telegram.id, _bet), 18))
+	ledger.add_child(P.make_label(L.t("v2.london.ledger.ashby_quote") % ScriptZH.london_ashby_addition(evidence, _telegram.id, _bet), 18))
 	ledger.add_child(P.make_divider())
 	for line: String in ScriptZH.london_page_read(_kit_page, _bet):
 		ledger.add_child(P.make_label(line, 17))
@@ -739,16 +743,16 @@ func _show_epilogue() -> void:
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 8)
 	_page.add_child(bar)
-	_button(bar, "閱讀《史料與考據手記》", notes_requested.emit, "brass")
-	_button(bar, "用同一片雲重玩", func(): replay_requested.emit(true))
-	_button(bar, "挑戰新的天空", func(): replay_requested.emit(false))
-	_button(bar, "返回主選單", title_requested.emit)
+	_button(bar, L.t("v2.london.notes"), notes_requested.emit, "brass")
+	_button(bar, L.t("v2.london.replay_same"), func(): replay_requested.emit(true))
+	_button(bar, L.t("v2.london.replay_new"), func(): replay_requested.emit(false))
+	_button(bar, L.t("v2.menu.return_to_title"), title_requested.emit)
 	epilogue_reached.emit()
 
 	if _bet >= 0:
 		var lines := ScriptZH.london_player_annotation(_bet, evidence, Judgment.verdict_truth(_sim))
 		_dialogue.finished.connect(func(answers: Dictionary):
-			annotation.text = "你補的一行　" + lines[1].choices[answers["london_annotation"]]
+			annotation.text = L.t("v2.london.ledger.annotation") % L.t(lines[1].choices[answers["london_annotation"]])
 			annotation.show()
 		, CONNECT_ONE_SHOT)
 		_narrate(lines)

@@ -673,6 +673,7 @@ func _to_london(root_scene: Node, sim, value: float, wire: String, reason: Strin
 	await process_frame
 	var text := _labels(darkroom._page)
 	_check(darkroom._stage == darkroom.Stage.EPILOGUE and _london_fits(darkroom), "London page reached and fits (%s, bet %d)" % [wire, bet])
+	await _check_darkroom_layout(darkroom, "%s London (%s)" % [L.current(), wire])
 	darkroom.queue_free()
 	return {"ledger": text, "reply": reply}
 
@@ -1385,6 +1386,20 @@ func _test_full_scene_boot_and_flow() -> void:
 	for evidence in ["favors_e", "ambiguous", "none", "favors_half"]:
 		additions[StoryScript.london_ashby_addition(evidence, "none", 1)] = true
 	_check(additions.size() == 4, "Each evidence state gets its own addition")
+	for locale: String in L.LOCALES:
+		L.apply(locale)
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		var measured := await _to_london(root_scene, sim, 1.72, "hopeful", "measured", 2, 1)
+		var total: Dictionary = sim.combined()
+		var value := "%.2f″ ± %.2f″" % [total.value, total.sigma]
+		var own := String(catalog.get_message("v2.london.own")) % value
+		var note := String(catalog.get_message("v2.story.london.annotation.full"))
+		var annotation := String(catalog.get_message("v2.london.ledger.annotation")) % note
+		_check(total.n > 0 and measured.ledger.contains(own) and measured.ledger.contains("1.61″ ± 0.30″"),
+			"%s London separates the published and player measurements" % locale)
+		_check(measured.reply.contains(catalog.get_message("v2.story.london.annotation.prompt"))
+			and measured.ledger.contains(annotation), "%s London keeps the usable-plate annotation" % locale)
+	L.apply("zh_TW")
 	# Tear down this in-process fixture. Quit requests run in child processes.
 	await root_scene._audio.stop_and_drain()
 	root_scene.queue_free()

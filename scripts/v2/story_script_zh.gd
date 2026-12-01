@@ -9,7 +9,6 @@ const A := "v2.speaker.ashby"
 const E := "v2.speaker.eddington"
 const C := "v2.speaker.cottingham"
 const YOU := "v2.speaker.player"
-const ARCSECOND := "「″」念角秒，是量天上一丁點距離用的。"
 
 
 # ===========================================================================
@@ -358,7 +357,7 @@ static func act3_telegram_response(grade_res: Dictionary, telegram_id: String, b
 # ===========================================================================
 
 static func london_report() -> String:
-	return "戴森把兩處的照片並排放在桌上：巴西的索布拉爾，西非的普林西比。隔著一整片海，兩處量出來的，都比「彎一半」更靠近「彎足」。"
+	return L.t("v2.london.report")
 
 
 ## Ashby adds beside his own 1917 line; he never erases it. What he adds
@@ -367,51 +366,52 @@ static func london_ashby_addition(evidence: String, telegram_id: String, bet_191
 	match evidence:
 		"favors_e":
 			if bet_1917 < 0:
-				return "我押錯了。照片是你拍的，我一張一張看過了。"
-			return "我押錯了。照片是你拍的，我用那支放大鏡看過了。"
+				return L.t("v2.story.london.ashby.plates")
+			return L.t("v2.story.london.ashby.glass")
 		"none":
 			if telegram_id == "none":
-				return "你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。"
-			return "你帶回來的是雲。巴西的照片我看了。我改。"
+				return L.t("v2.story.london.ashby.cloud_wire")
+			return L.t("v2.story.london.ashby.cloud")
 		"favors_half":
-			return "你的照片靠我這一邊。巴西的不靠，而巴西那天是晴的。我改。"
-	return "你的照片還說不準。巴西的說得準。兩個地方指著同一邊。我改。"
+			return L.t("v2.story.london.ashby.half")
+	return L.t("v2.story.london.ashby.ambiguous")
 
 
 static func london_page_read(kit_page: int, bet_1917: int) -> Array:
 	var page := L.t(KIT_PAGE_LINES[kit_page])
 	if bet_1917 < 0:
-		return [L.t("v2.story.london.page_read.workbook") % page, "「坐下。從雨開始講。」"]
+		return [L.t("v2.story.london.page_read.workbook") % page, L.t("v2.story.london.closing.workbook_rain")]
 	return [
 		L.t("v2.story.london.page_read.kit") % page,
-		"Kit 把手搭在你的椅背上。「椅子還在窗邊。坐下，從雨開始講。」",
-		"Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。",
+		L.t("v2.story.london.closing.kit_rain"),
+		L.t("v2.story.london.closing.ned"),
 	]
 
 
 static func london_player_annotation(bet: int, evidence: String, verdict: int) -> Array:
-	var entry := "你那行一直留著空白。" if bet == BET_WORDS.size() else "你那行寫的是「%s」。" % BET_WORDS[bet]
-	var report := "遠征隊公布的數字較靠近「彎足」。"
+	var entry := L.t("v2.story.london.annotation.blank") if bet == LEDGER_TERMS.size() else (
+		L.t("v2.story.london.annotation.bet") % L.t(LEDGER_TERMS[bet]))
+	var report := "v2.story.london.annotation.published_default"
 	if bet == 2:
-		report = "遠征隊公布的數字靠著你押的那一邊。"
+		report = "v2.story.london.annotation.published_agrees"
 	elif bet < 2:
-		report = "遠征隊公布的數字朝另一邊去了，較靠近「彎足」。"
+		report = "v2.story.london.annotation.published_differs"
 	var plate_note: String
 	match evidence:
 		"none":
-			plate_note = "我手上的底片沒有量出結果。"
+			plate_note = "v2.story.london.annotation.no_result"
 		"favors_e":
-			plate_note = "我在普林西比量到的，偏向「彎足」。"
+			plate_note = "v2.story.london.annotation.full"
 		"favors_half":
-			plate_note = "我在普林西比量到的，偏向「彎一半」。"
+			plate_note = "v2.story.london.annotation.half"
 		"ambiguous":
-			plate_note = "我在普林西比的讀數，還不足以定下彎了多少。"
+			plate_note = "v2.story.london.annotation.ambiguous"
 	if verdict == 0:
-		plate_note = "我手上的讀數只容得下「不彎」，還得再查。"
+		plate_note = "v2.story.london.annotation.no_bend"
 	return [
-		{"s": A, "t": entry + report},
-		{"s": YOU, "t": "我把筆移到原來那行旁邊。", "key": "london_annotation", "choices": [
+		{"s": A, "t": L.t(report) % entry},
+		{"s": YOU, "t": "v2.story.london.annotation.prompt", "key": "london_annotation", "choices": [
 			plate_note,
-			"遠征隊公布的結果，較靠近「彎足」。",
+			"v2.story.london.annotation.published",
 		]},
 	]

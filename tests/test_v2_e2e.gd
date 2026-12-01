@@ -1,6 +1,8 @@
 extends SceneTree
 ## Play the configured game through its on-screen controls and keyboard shortcuts.
 
+const Judgment := preload("res://scripts/judgment.gd")
+
 var _stages: Control
 var _curtain: Control
 var _dialogue: Control
@@ -14,12 +16,21 @@ func _initialize() -> void:
 func _run() -> void:
 	OS.set_environment("EDD_SETTINGS_PATH", "res://.godot/v2-e2e-%d.cfg" % OS.get_process_id())
 	Engine.time_scale = 8.0
-	var ok := await _play_route()
-	print("v2 end-to-end suite: %d checks, %d failures" % [_checks, int(not ok)])
-	quit(0 if ok else 1)
+	var failures := 0
+	var locales := L.LOCALES if OS.get_environment("EDD_LOCALE").is_empty() else [L.current()]
+	for locale: String in locales:
+		L.apply(locale)
+		print("Title to London: " + locale)
+		var catalog := load("res://locale/%s.po" % locale) as Translation
+		if not await _play_route(catalog):
+			failures += 1
+		if current_scene != null:
+			await current_scene._audio.stop_and_drain()
+	print("v2 end-to-end suite: %d checks, %d failures" % [_checks, failures])
+	quit(0 if failures == 0 else 1)
 
 
-func _play_route() -> bool:
+func _play_route(catalog: Translation) -> bool:
 	var main_scene := str(ProjectSettings.get_setting("application/run/main_scene"))
 	if not _check(change_scene_to_file(main_scene) == OK, "Boot configured main scene"):
 		return false
@@ -30,18 +41,18 @@ func _play_route() -> bool:
 
 	if not await _arrive("Main scene → Title", "title_screen"):
 		return false
-	if not await _press(_stages, "開始旅程"):
+	if not await _press(_stages, L.t("v2.title.start_journey")):
 		return false
 	if not await _arrive("Title → Cambridge", "act1_cambridge"):
 		return false
 	if not await _finish_dialogue("Cambridge opening"):
 		return false
-	if not await _press(_stages, "檢視 14 號星場光箱"):
+	if not await _press(_stages, L.t("v2.cambridge.hotspot.lightbox")):
 		return false
 	_key(KEY_F)
 	for i in 6:
 		_key(KEY_E)
-	if not await _press(_stages, "合上光箱，向 Kit 報告"):
+	if not await _press(_stages, L.t("v2.cambridge.lightbox.report")):
 		return false
 	if not await _finish_dialogue("Cambridge prediction"):
 		return false
@@ -50,7 +61,7 @@ func _play_route() -> bool:
 		return false
 	var pages := _stages.get_node("InterludeVoyage/Pages")
 	for card in 3:
-		if not await _press(_stages, "繼續 ▸"):
+		if not await _press(_stages, L.t("v2.voyage.continue")):
 			return false
 		if card < 2 and not await _expect("Voyage card %d settles" % (card + 2),
 				func(): return pages.get_child_count() == 1):
@@ -60,17 +71,18 @@ func _play_route() -> bool:
 		return false
 	if not await _finish_dialogue("Príncipe arrival"):
 		return false
-	if not await _press(_stages, "前往觀測台"):
+	if not await _press(_stages, L.t("v2.principe.hotspot.coelostat")):
 		return false
-	if not await _press(_stages, "略過熱身，直接進入全食"):
+	if not await _press(_stages, L.t("v2.station.warmup.skip")):
 		return false
+	var shutter_key := L.t("v2.station.key.space")
 	if not await _expect("Totality enables the shutter",
-			func(): return _button(_stages, "開快門") != null):
+			func(): return _button(_stages, L.t("v2.station.shutter.open") % shutter_key) != null):
 		return false
 	# Third contact spoils this plate, giving a deterministic development and
 	# no-results telegram route regardless of the randomly chosen sky.
 	_key(KEY_SPACE)
-	if not _check(_button(_stages, "關快門") != null, "Open the eclipse shutter"):
+	if not _check(_button(_stages, L.t("v2.station.shutter.close") % shutter_key) != null, "Open the eclipse shutter"):
 		return false
 	if not await _expect("Third contact starts the observation debrief",
 			func(): return _dialogue.active, 75.0):
@@ -82,24 +94,67 @@ func _play_route() -> bool:
 		return false
 	if not await _finish_dialogue("Darkroom introduction"):
 		return false
-	if not await _press(_stages, "一次顯影其餘底片"):
+	if not await _press(_stages, L.t("v2.darkroom.develop.skip")):
 		return false
 	if not await _finish_dialogue("Darkroom development"):
 		return false
 	if not await _press(_stages, "CLOUD. NO RESULTS."):
 		return false
-	if not await _press(_stages, "雲太厚，底片上沒有足夠的星點可以量"):
+	var darkroom := _stages.get_child(0)
+	if not await _press(_stages, Judgment.reasons_for(darkroom._sim)[3].text):
 		return false
-	if not await _press(_stages, "按下電報鍵發往倫敦"):
+	if not await _press(_stages, darkroom._send.text):
 		return false
-	if not await _finish_dialogue("Telegram response"):
+	if not await _finish_dialogue("Telegram response", "london_annotation"):
 		return false
-	return await _expect("Darkroom → London epilogue", func():
-		for label: Label in _stages.find_children("*", "Label", true, false):
-			if label.is_visible_in_tree() and label.text.begins_with("倫敦 1919 年 11 月"):
-				return true
+	var message := func(id: String) -> String: return catalog.get_message(id)
+	var annotation := "v2.story.london.annotation."
+	if not _check(_dialogue._body_lbl.text == message.call(annotation + "prompt"), "London annotation prompt"):
 		return false
-	)
+	_key(KEY_E)
+	var own_choice: String = message.call(annotation + "no_result")
+	var published_choice: String = message.call(annotation + "published")
+	if not _check(_button(_dialogue, "2.  " + published_choice) != null, "Available published-results annotation"):
+		return false
+	if not await _press(_dialogue, "1.  " + own_choice):
+		return false
+	if not _check(not _dialogue.active, "London annotation completes"):
+		return false
+	var page: Control = darkroom._page
+	var news := _visible_labels(page.get_child(0))
+	var ledger := _visible_labels(page.get_child(1))
+	var no_result: String = message.call("v2.darkroom.result.no_usable")
+	var cable: String = "CLOUD. NO RESULTS." if catalog.locale == "en" else message.call("v2.telegram.gloss.none")
+	var bet: String = message.call("v2.london.ledger.bet_value") % [message.call("v2.ledger.no_bend"), "0″"]
+	var ashby: String = message.call("v2.london.ledger.ashby_quote") % message.call("v2.story.london.ashby.cloud_wire")
+	var kit: String = message.call("v2.story.london.page_read.kit") % message.call("v2.story.principe.page.white_fire")
+	var expected_news := [
+		message.call("v2.london.date"), message.call("v2.london.report"), message.call("v2.london.published"),
+		message.call("v2.london.record"), message.call("v2.london.own") % no_result,
+		message.call("v2.london.arcsecond"), message.call("v2.london.cable") % cable,
+	]
+	if catalog.locale != "en":
+		expected_news.append("CLOUD. NO RESULTS.")
+	if not _check(news == expected_news, "London news column shows localized published figures and no own result"):
+		return false
+	if not _check(ledger == [
+		message.call("v2.london.ledger.heading"), message.call("v2.london.ledger.bet") % bet,
+		message.call("v2.london.ledger.annotation") % own_choice, message.call("v2.london.ledger.ashby_intro"),
+		ashby, kit, message.call("v2.story.london.closing.kit_rain"), message.call("v2.story.london.closing.ned"),
+	], "London ledger shows the original bet, chosen annotation and Kit's closing"):
+		return false
+	for id in ["v2.london.notes", "v2.london.replay_same", "v2.london.replay_new", "v2.menu.return_to_title"]:
+		if not _check(_button(page, message.call(id)) != null, "London action: " + str(message.call(id))):
+			return false
+	return true
+
+
+func _visible_labels(scope: Node) -> Array[String]:
+	var captions: Array[String] = []
+	for label: Label in scope.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			captions.append(label.text)
+	return captions
 
 
 func _arrive(handoff: String, scene: String) -> bool:
@@ -108,11 +163,13 @@ func _arrive(handoff: String, scene: String) -> bool:
 	)
 
 
-func _finish_dialogue(beat: String) -> bool:
+func _finish_dialogue(beat: String, next_choice := "") -> bool:
 	if not _check(_dialogue.active, beat + " opens dialogue"):
 		return false
 	for i in 100:
 		_key(KEY_E)
+		if not next_choice.is_empty() and _dialogue._current.get("key") == next_choice:
+			return _check(true, beat + " completes")
 		if _dialogue.active:
 			_key(KEY_1)
 		if not _dialogue.active:

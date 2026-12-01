@@ -132,7 +132,7 @@ func _finish_journey(expected: String) -> bool:
 			and _press(_game._stage, L.t("v2.telegram.form.send"))):
 		return false
 	_finish_dialogue()
-	return _require(_button(_game._stage, "用同一片雲重玩") != null, "The completed journey reaches London")
+	return _require(_button(_game._stage, L.t("v2.london.replay_same")) != null, "The completed journey reaches London")
 
 
 func _save_live_video() -> void:

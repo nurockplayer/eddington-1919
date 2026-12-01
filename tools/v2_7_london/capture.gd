@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Sim := preload("res://scripts/eclipse_sim.gd")
+const Judgment := preload("res://scripts/judgment.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -21,7 +22,7 @@ func _run() -> void:
 	plate.included = true
 	plate.reading = act._sim.reading_for_value(1.42)
 	act._sim.plates.append(plate)
-	act._telegram = {"id": "hopeful", "text": "THROUGH CLOUD. HOPEFUL."}
+	act._telegram = Judgment.TELEGRAMS[1]
 	act._show_epilogue()
 	await process_frame
 	print("CAPTURE draw expected")
