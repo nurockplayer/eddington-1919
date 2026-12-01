@@ -6338,6 +6338,120 @@ msgstr "No usable plates"
 msgid "v2.darkroom.result.bounds"
 msgstr "The plates give a range of %.2f″ to %.2f″"
 
+msgid "v2.london.date"
+msgstr "London, 6 November 1919"
+
+msgid "v2.london.report"
+msgstr "Dyson laid the photographs from both places side by side on the table: Sobral in Brazil, Príncipe off West Africa. A whole ocean apart, and what each measured lies nearer Full than Half."
+
+msgid "v2.london.ledger.heading"
+msgstr "The ledger, the page from 1917"
+
+msgid "v2.london.ledger.ashby_intro"
+msgstr "Mr Ashby has not erased his “Half”. Beside it he has added a line:"
+
+msgid "v2.story.london.ashby.glass"
+msgstr "I backed the wrong one. The plates are yours, and I looked at them through that glass."
+
+msgid "v2.story.london.ashby.plates"
+msgstr "I backed the wrong one. The plates are yours, and I have looked at every one."
+
+msgid "v2.story.london.ashby.ambiguous"
+msgstr "Your plates can't say yet. Brazil's can. Two places point the same way. I'm changing mine."
+
+msgid "v2.story.london.ashby.half"
+msgstr "Your plates lean my way. Brazil's do not, and Brazil had a clear sky that day. I'm changing mine."
+
+msgid "v2.story.london.ashby.cloud_wire"
+msgstr "You brought back cloud, and cloud is all you wrote. I have seen Brazil's plates. I'm changing mine."
+
+msgid "v2.story.london.ashby.cloud"
+msgstr "You brought back cloud. I have seen Brazil's plates. I'm changing mine."
+
+msgid "v2.story.london.closing.ned"
+msgstr "Ned's chart 14 is in its drawer. The question mark is still on the paper."
+
+msgid "v2.story.london.closing.workbook_rain"
+msgstr "\"Sit down. Start with the rain.\""
+
+msgid "v2.london.published"
+msgstr "The expedition's measurements published in London"
+
+msgid "v2.story.london.annotation.blank"
+msgstr "You left your line blank."
+
+msgid "v2.story.london.annotation.bet"
+msgstr "You wrote “%s” on your line."
+
+msgid "v2.story.london.annotation.prompt"
+msgstr "I move my pen beside the original line."
+
+msgid "v2.story.london.annotation.no_result"
+msgstr "The plates I had yielded no reading."
+
+msgid "v2.story.london.annotation.full"
+msgstr "What I measured on Príncipe leans toward Full."
+
+msgid "v2.story.london.annotation.half"
+msgstr "What I measured on Príncipe leans toward Half."
+
+msgid "v2.story.london.annotation.ambiguous"
+msgstr "My Príncipe readings aren't enough to say how much the light bent."
+
+msgid "v2.story.london.annotation.no_bend"
+msgstr "My readings fit only no bend. They still need checking."
+
+msgid "v2.story.london.annotation.published"
+msgstr "The expedition's published results are closer to full."
+
+msgid "v2.story.london.closing.kit_rain"
+msgstr "Kit puts a hand on the back of your chair. “The chair's still by the window. Sit down. Start with the rain.”"
+
+msgid "v2.story.london.annotation.published_default"
+msgstr "%s The expedition's published figures are closer to full."
+
+msgid "v2.story.london.annotation.published_agrees"
+msgstr "%s The figures the expedition published lean the way you bet."
+
+msgid "v2.story.london.annotation.published_differs"
+msgstr "%s The expedition's published figures lean the other way, closer to full."
+
+msgid "v2.london.own"
+msgstr "Your measurements on Príncipe: %s"
+
+msgid "v2.london.cable"
+msgstr "The cable you sent: %s"
+
+msgid "v2.london.ledger.bet"
+msgstr "Your line: %s"
+
+msgid "v2.london.ledger.annotation"
+msgstr "The line you added: %s"
+
+msgid "v2.london.record"
+msgstr "Sobral (4-inch telescope)  1.98″ ± 0.12″\nPríncipe  1.61″ ± 0.30″"
+
+msgid "v2.london.arcsecond"
+msgstr "″ means arcseconds, a unit for tiny distances across the sky."
+
+msgid "v2.london.ledger.bet_value"
+msgstr "%s (%s)"
+
+msgid "v2.london.ledger.bet_blank"
+msgstr "Left blank"
+
+msgid "v2.london.ledger.ashby_quote"
+msgstr "“%s”"
+
+msgid "v2.london.notes"
+msgstr "Historical notes"
+
+msgid "v2.london.replay_same"
+msgstr "Replay the same sky"
+
+msgid "v2.london.replay_new"
+msgstr "Try a new sky"
+
 #. Short Cambridge ledger terms, also drawn in 74 px chart slots.
 msgid "v2.ledger.no_bend"
 msgstr "No bend"

@@ -6330,6 +6330,120 @@ msgstr "測定できる乾板なし"
 msgid "v2.darkroom.result.bounds"
 msgstr "乾板が示す範囲：%.2f″から%.2f″"
 
+msgid "v2.london.date"
+msgstr "ロンドン 1919年11月6日"
+
+msgid "v2.london.report"
+msgstr "ダイソンは二か所の写真を机に並べた。ブラジルのソブラルと、西アフリカのプリンシペ。海ひとつ隔てた二か所の測定は、どちらも「半分」より「いっぱい」に近かった。"
+
+msgid "v2.london.ledger.heading"
+msgstr "台帳、1917年のあの頁"
+
+msgid "v2.london.ledger.ashby_intro"
+msgstr "アシュビー先生は自分の「半分」を消さなかった。その横に、一行書き足してある。"
+
+msgid "v2.story.london.ashby.glass"
+msgstr "私の賭けは外れた。写真はきみが撮ったものだ。あの拡大鏡で見せてもらった。"
+
+msgid "v2.story.london.ashby.plates"
+msgstr "私の賭けは外れた。写真はきみが撮ったものだ。一枚ずつ見せてもらった。"
+
+msgid "v2.story.london.ashby.ambiguous"
+msgstr "きみの写真では、まだ言い切れない。ブラジルのは言い切れる。二か所が同じ側を指している。私は改める。"
+
+msgid "v2.story.london.ashby.half"
+msgstr "きみの写真は私の側に寄っている。ブラジルのは寄っていない。そしてあの日、ブラジルは晴れていた。私は改める。"
+
+msgid "v2.story.london.ashby.cloud_wire"
+msgstr "きみが持ち帰ったのは雲で、きみが書いたのも雲だけだった。ブラジルの写真は見た。私は改める。"
+
+msgid "v2.story.london.ashby.cloud"
+msgstr "きみが持ち帰ったのは雲だった。ブラジルの写真は見た。私は改める。"
+
+msgid "v2.story.london.closing.ned"
+msgstr "ネッドの14番の星図は引き出しにしまってある。紙の上の疑問符は、そのままだ。"
+
+msgid "v2.story.london.closing.workbook_rain"
+msgstr "「座って。雨のところから話して。」"
+
+msgid "v2.london.published"
+msgstr "ロンドンで遠征隊が公表した測定値"
+
+msgid "v2.story.london.annotation.blank"
+msgstr "きみの行はずっと空白のままだったね。"
+
+msgid "v2.story.london.annotation.bet"
+msgstr "きみの行には「%s」とある。"
+
+msgid "v2.story.london.annotation.prompt"
+msgstr "元の行の横にペンを移す。"
+
+msgid "v2.story.london.annotation.no_result"
+msgstr "手元の乾板からは測定値が得られなかった。"
+
+msgid "v2.story.london.annotation.full"
+msgstr "プリンシペで測った値は「いっぱい」に近い。"
+
+msgid "v2.story.london.annotation.half"
+msgstr "プリンシペで測った値は「半分」に近い。"
+
+msgid "v2.story.london.annotation.ambiguous"
+msgstr "プリンシペでの読みでは、光がどれだけ曲がったか、まだ決められない。"
+
+msgid "v2.story.london.annotation.no_bend"
+msgstr "手元の読みで当てはまるのは「曲がらない」だけだ。まだ確かめる必要がある。"
+
+msgid "v2.story.london.annotation.published"
+msgstr "遠征隊が公表した結果は「いっぱい」に近い。"
+
+msgid "v2.story.london.closing.kit_rain"
+msgstr "キットがあなたの椅子の背に手を置く。「椅子はまだ窓辺にあるよ。座って。雨のところから話して。」"
+
+msgid "v2.story.london.annotation.published_default"
+msgstr "%s遠征隊が公表した値は「いっぱい」に近い。"
+
+msgid "v2.story.london.annotation.published_agrees"
+msgstr "%s遠征隊の公表した値は、きみが賭けたほうに寄っている。"
+
+msgid "v2.story.london.annotation.published_differs"
+msgstr "%s遠征隊の公表した値は逆のほう、「いっぱい」に近い。"
+
+msgid "v2.london.own"
+msgstr "あなたがプリンシペで測った値　%s"
+
+msgid "v2.london.cable"
+msgstr "あなたが送った電報　%s"
+
+msgid "v2.london.ledger.bet"
+msgstr "あなたの行　%s"
+
+msgid "v2.london.ledger.annotation"
+msgstr "あなたが書き足した行　%s"
+
+msgid "v2.london.record"
+msgstr "ソブラル（4インチ望遠鏡）　1.98″ ± 0.12″\nプリンシペ　1.61″ ± 0.30″"
+
+msgid "v2.london.arcsecond"
+msgstr "「″」は角秒。空の上のごくわずかな間隔を測る単位だ。"
+
+msgid "v2.london.ledger.bet_value"
+msgstr "%s（%s）"
+
+msgid "v2.london.ledger.bet_blank"
+msgstr "空欄のまま"
+
+msgid "v2.london.ledger.ashby_quote"
+msgstr "「%s」"
+
+msgid "v2.london.notes"
+msgstr "史料ノート"
+
+msgid "v2.london.replay_same"
+msgstr "同じ空でもう一度"
+
+msgid "v2.london.replay_new"
+msgstr "新しい空に挑む"
+
 #. Short Cambridge ledger terms, also drawn in 74 px chart slots.
 msgid "v2.ledger.no_bend"
 msgstr "曲がらない"

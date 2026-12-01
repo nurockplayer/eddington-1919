@@ -6330,6 +6330,120 @@ msgstr "측정할 수 있는 건판 없음"
 msgid "v2.darkroom.result.bounds"
 msgstr "건판이 보여 주는 범위: %.2f″에서 %.2f″"
 
+msgid "v2.london.date"
+msgstr "런던 1919년 11월 6일"
+
+msgid "v2.london.report"
+msgstr "다이슨은 두 곳의 사진을 책상에 나란히 놓았다. 브라질의 소브랄, 서아프리카의 프린시페. 바다 하나를 사이에 둔 두 곳의 측정값은 모두 '절반'보다 '온전히'에 가까웠다."
+
+msgid "v2.london.ledger.heading"
+msgstr "장부, 1917년의 그 쪽"
+
+msgid "v2.london.ledger.ashby_intro"
+msgstr "애슈비 선생님은 자신의 '절반'을 지우지 않았다. 그 옆에 한 줄을 덧붙였다."
+
+msgid "v2.story.london.ashby.glass"
+msgstr "내가 잘못 걸었네. 사진은 자네가 찍은 것이고, 그 돋보기로 들여다보았네."
+
+msgid "v2.story.london.ashby.plates"
+msgstr "내가 잘못 걸었네. 사진은 자네가 찍은 것이고, 한 장 한 장 다 보았네."
+
+msgid "v2.story.london.ashby.ambiguous"
+msgstr "자네 사진으로는 아직 단정할 수 없네. 브라질 것은 할 수 있어. 두 곳이 같은 쪽을 가리키네. 나는 고치겠네."
+
+msgid "v2.story.london.ashby.half"
+msgstr "자네 사진은 내 쪽으로 기울었네. 브라질 것은 그렇지 않고, 그날 브라질은 맑았지. 나는 고치겠네."
+
+msgid "v2.story.london.ashby.cloud_wire"
+msgstr "자네가 가져온 건 구름이었고, 자네가 적은 것도 구름뿐이었네. 브라질 사진은 보았네. 나는 고치겠네."
+
+msgid "v2.story.london.ashby.cloud"
+msgstr "자네가 가져온 건 구름이었네. 브라질 사진은 보았네. 나는 고치겠네."
+
+msgid "v2.story.london.closing.ned"
+msgstr "네드의 14번 성도는 서랍에 들어 있다. 종이 위의 물음표는 그대로다."
+
+msgid "v2.story.london.closing.workbook_rain"
+msgstr "\"앉아. 비 얘기부터 해 줘.\""
+
+msgid "v2.london.published"
+msgstr "원정대가 런던에서 발표한 측정값"
+
+msgid "v2.story.london.annotation.blank"
+msgstr "자네 줄은 줄곧 비워 두었지."
+
+msgid "v2.story.london.annotation.bet"
+msgstr "자네 줄에는 ‘%s’라고 적혀 있네."
+
+msgid "v2.story.london.annotation.prompt"
+msgstr "펜을 원래 줄 옆으로 옮긴다."
+
+msgid "v2.story.london.annotation.no_result"
+msgstr "내게 있던 건판에서는 측정값을 얻지 못했다."
+
+msgid "v2.story.london.annotation.full"
+msgstr "프린시페에서 내가 잰 값은 ‘온전히’ 쪽에 가깝다."
+
+msgid "v2.story.london.annotation.half"
+msgstr "프린시페에서 내가 잰 값은 ‘절반’ 쪽에 가깝다."
+
+msgid "v2.story.london.annotation.ambiguous"
+msgstr "프린시페에서 읽은 값만으로는 빛이 얼마나 휘었는지 아직 정할 수 없다."
+
+msgid "v2.story.london.annotation.no_bend"
+msgstr "내 측정값에 들어맞는 건 ‘안 휨’뿐이다. 더 확인해야 한다."
+
+msgid "v2.story.london.annotation.published"
+msgstr "원정대가 발표한 결과는 ‘온전히’에 더 가깝다."
+
+msgid "v2.story.london.closing.kit_rain"
+msgstr "키트가 당신 의자 등받이에 손을 얹는다. “의자는 아직 창가에 있어. 앉아. 비 얘기부터 해 줘.”"
+
+msgid "v2.story.london.annotation.published_default"
+msgstr "%s 원정대가 발표한 수치는 ‘온전히’에 더 가깝네."
+
+msgid "v2.story.london.annotation.published_agrees"
+msgstr "%s 원정대가 발표한 수치는 자네가 건 쪽에 가깝네."
+
+msgid "v2.story.london.annotation.published_differs"
+msgstr "%s 원정대가 발표한 수치는 다른 쪽, ‘온전히’에 더 가깝네."
+
+msgid "v2.london.own"
+msgstr "프린시페에서 당신이 잰 값　%s"
+
+msgid "v2.london.cable"
+msgstr "당신이 보낸 전보　%s"
+
+msgid "v2.london.ledger.bet"
+msgstr "당신의 줄　%s"
+
+msgid "v2.london.ledger.annotation"
+msgstr "당신이 덧붙인 줄　%s"
+
+msgid "v2.london.record"
+msgstr "소브랄 4인치 망원경　1.98″ ± 0.12″\n프린시페　1.61″ ± 0.30″"
+
+msgid "v2.london.arcsecond"
+msgstr "‘″’은 각초로, 하늘에서 아주 작은 간격을 재는 단위다."
+
+msgid "v2.london.ledger.bet_value"
+msgstr "%s(%s)"
+
+msgid "v2.london.ledger.bet_blank"
+msgstr "비워 둠"
+
+msgid "v2.london.ledger.ashby_quote"
+msgstr "“%s”"
+
+msgid "v2.london.notes"
+msgstr "사료 노트"
+
+msgid "v2.london.replay_same"
+msgstr "같은 하늘로 다시 하기"
+
+msgid "v2.london.replay_new"
+msgstr "새로운 하늘에 도전"
+
 #. Short Cambridge ledger terms, also drawn in 74 px chart slots.
 msgid "v2.ledger.no_bend"
 msgstr "안 휨"

@@ -1175,6 +1175,120 @@ msgstr "無可量測底片"
 msgid "v2.darkroom.result.bounds"
 msgstr "照片只能說：在 %.2f″ 到 %.2f″ 之間"
 
+msgid "v2.london.date"
+msgstr "倫敦 1919 年 11 月 6 日"
+
+msgid "v2.london.report"
+msgstr "戴森把兩處的照片並排放在桌上：巴西的索布拉爾，西非的普林西比。隔著一整片海，兩處量出來的，都比「彎一半」更靠近「彎足」。"
+
+msgid "v2.london.ledger.heading"
+msgstr "帳本，1917 年那一頁"
+
+msgid "v2.london.ledger.ashby_intro"
+msgstr "Ashby 先生沒有擦掉他的「彎一半」。他在旁邊補了一行："
+
+msgid "v2.story.london.ashby.glass"
+msgstr "我押錯了。照片是你拍的，我用那支放大鏡看過了。"
+
+msgid "v2.story.london.ashby.plates"
+msgstr "我押錯了。照片是你拍的，我一張一張看過了。"
+
+msgid "v2.story.london.ashby.ambiguous"
+msgstr "你的照片還說不準。巴西的說得準。兩個地方指著同一邊。我改。"
+
+msgid "v2.story.london.ashby.half"
+msgstr "你的照片靠我這一邊。巴西的不靠，而巴西那天是晴的。我改。"
+
+msgid "v2.story.london.ashby.cloud_wire"
+msgstr "你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。"
+
+msgid "v2.story.london.ashby.cloud"
+msgstr "你帶回來的是雲。巴西的照片我看了。我改。"
+
+msgid "v2.story.london.closing.ned"
+msgstr "Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。"
+
+msgid "v2.story.london.closing.workbook_rain"
+msgstr "「坐下。從雨開始講。」"
+
+msgid "v2.london.published"
+msgstr "遠征隊在倫敦公布的量測"
+
+msgid "v2.story.london.annotation.blank"
+msgstr "你那行一直留著空白。"
+
+msgid "v2.story.london.annotation.bet"
+msgstr "你那行寫的是「%s」。"
+
+msgid "v2.story.london.annotation.prompt"
+msgstr "我把筆移到原來那行旁邊。"
+
+msgid "v2.story.london.annotation.no_result"
+msgstr "我手上的底片沒有量出結果。"
+
+msgid "v2.story.london.annotation.full"
+msgstr "我在普林西比量到的，偏向「彎足」。"
+
+msgid "v2.story.london.annotation.half"
+msgstr "我在普林西比量到的，偏向「彎一半」。"
+
+msgid "v2.story.london.annotation.ambiguous"
+msgstr "我在普林西比的讀數，還不足以定下彎了多少。"
+
+msgid "v2.story.london.annotation.no_bend"
+msgstr "我手上的讀數只容得下「不彎」，還得再查。"
+
+msgid "v2.story.london.annotation.published"
+msgstr "遠征隊公布的結果，較靠近「彎足」。"
+
+msgid "v2.story.london.closing.kit_rain"
+msgstr "Kit 把手搭在你的椅背上。「椅子還在窗邊。坐下，從雨開始講。」"
+
+msgid "v2.story.london.annotation.published_default"
+msgstr "%s遠征隊公布的數字較靠近「彎足」。"
+
+msgid "v2.story.london.annotation.published_agrees"
+msgstr "%s遠征隊公布的數字靠著你押的那一邊。"
+
+msgid "v2.story.london.annotation.published_differs"
+msgstr "%s遠征隊公布的數字朝另一邊去了，較靠近「彎足」。"
+
+msgid "v2.london.own"
+msgstr "你在普林西比的量測　%s"
+
+msgid "v2.london.cable"
+msgstr "你發的電報　%s"
+
+msgid "v2.london.ledger.bet"
+msgstr "你那一行　%s"
+
+msgid "v2.london.ledger.annotation"
+msgstr "你補的一行　%s"
+
+msgid "v2.london.record"
+msgstr "索布拉爾 4 吋望遠鏡　1.98″ ± 0.12″\n普林西比　1.61″ ± 0.30″"
+
+msgid "v2.london.arcsecond"
+msgstr "「″」念角秒，是量天上一丁點距離用的。"
+
+msgid "v2.london.ledger.bet_value"
+msgstr "%s（%s）"
+
+msgid "v2.london.ledger.bet_blank"
+msgstr "留白未押"
+
+msgid "v2.london.ledger.ashby_quote"
+msgstr "「%s」"
+
+msgid "v2.london.notes"
+msgstr "閱讀《史料與考據手記》"
+
+msgid "v2.london.replay_same"
+msgstr "用同一片雲重玩"
+
+msgid "v2.london.replay_new"
+msgstr "挑戰新的天空"
+
 #. Short Cambridge ledger terms, also drawn in 74 px chart slots.
 msgid "v2.ledger.no_bend"
 msgstr "不彎"

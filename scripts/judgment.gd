@@ -11,10 +11,6 @@ const TELEGRAMS := [
 	{"id": "none", "text": "CLOUD. NO RESULTS.", "gloss": "v2.telegram.gloss.none"},
 ]
 
-# The London spread still uses its original caption.
-const TELEGRAM_GLOSS := {"confirmed": "日食極佳，愛因斯坦得證", "hopeful": "隔著雲，有希望",
-	"undecided": "隔著雲，星少，未定", "none": "全是雲，無結果"}
-
 ## The original English cable, with a localized gloss below it where needed.
 static func telegram_choices() -> Array:
 	if L.current() == "en":
