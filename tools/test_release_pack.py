@@ -3,6 +3,7 @@
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -10,6 +11,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = Path("docs/ASSET_RIGHTS_V2.md")
 PORTRAIT = Path("assets/art/portraits/kit_engraving.jpg")
+RETIRED_PORTRAIT = Path("assets/art/portraits/kit_neutral.jpg")
 OTHER_REPLACEMENTS = (
     Path("assets/art/depth/cambridge-front.png"),
     Path("assets/art/plates/sobral_square.jpg"),
@@ -25,10 +27,10 @@ def main(archive):
             check=True,
         )
 
-        def check(label, root, status, message):
+        def check(label, root, status, message, release=archive):
             result = subprocess.run(
                 ["godot", "--headless", "--path", scratch, "--script",
-                 ROOT / "tools/check_release_pack.gd", "--", pack, archive, root],
+                 ROOT / "tools/check_release_pack.gd", "--", pack, release, root],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
             )
             if result.returncode != status or message not in result.stdout:
@@ -57,6 +59,13 @@ def main(archive):
         # Change the expected source while the package and its local import agree.
         shutil.copyfile(ROOT / OTHER_REPLACEMENTS[1], fixture / PORTRAIT)
         check("Stale replacement", fixture, 1, f"Stale or missing local import for REL-05 replacement: {PORTRAIT}")
+
+        stale_archive = scratch / "stale-original.zip"
+        shutil.copyfile(archive, stale_archive)
+        with zipfile.ZipFile(stale_archive, "a") as release:
+            release.write(ROOT / PORTRAIT, RETIRED_PORTRAIT.as_posix())
+        check("Stale original", ROOT, 1,
+              f"Retired Kit portrait shipped: {RETIRED_PORTRAIT.as_posix()}", stale_archive)
 
 
 if __name__ == "__main__":
