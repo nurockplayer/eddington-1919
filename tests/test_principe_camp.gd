@@ -23,9 +23,9 @@ func _run() -> void:
 		var dimensions: Vector2i = SIZES[i % 2]
 		var label := "%s-%s-motion-%s-%dp" % ["cambridge" if cambridge else "direct",
 			"good" if good else "zero", "reduced" if reduced else "full", dimensions.y]
+		L.apply("en")
 		change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 		await scene_changed
-		L.apply("en")
 		GameSettings.reduced_motion = reduced
 		root.size = dimensions
 		print("Camp route: ", label)
