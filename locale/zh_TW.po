@@ -1083,7 +1083,7 @@ msgid "v2.story.darkroom.develop.oxford_arcseconds"
 msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看。「″」念角秒，是量天上一丁點距離用的。"
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看，就像你翻 Ned 那張紙。 「″」念角秒，是量天上一丁點距離用的。"
+msgstr "先別量。這張是牛津參考片：一月在牛津拍下的同一片星空，那時太陽還不在旁邊。和今天這張疊起來，來回換著看，就像你翻 Ned 那張紙。「″」念角秒，是量天上一丁點距離用的。"
 
 msgid "v2.darkroom.develop.title"
 msgstr "紅燈顯影"
@@ -1185,13 +1185,13 @@ msgid "v2.london.date"
 msgstr "倫敦 1919 年 11 月 6 日"
 
 msgid "v2.london.report"
-msgstr "戴森把兩處的照片並排放在桌上：巴西的索布拉爾，西非的普林西比。隔著一整片海，兩處量出來的，都比「彎一半」更靠近「彎足」。"
+msgstr "1919 年的報告採用了愛丁頓和科廷漢姆在普林西比拍下的兩張可用底片。這裡和巴西索布拉爾的結果，都比「彎一半」更靠近「彎足」。你這一趟的量測另記在下方。"
 
 msgid "v2.london.ledger.heading"
 msgstr "帳本，1917 年那一頁"
 
 msgid "v2.london.ledger.ashby_intro"
-msgstr "Ashby 先生沒有擦掉他的「彎一半」。他在旁邊補了一行："
+msgstr "Ashby 先生的筆停在「彎一半」旁邊。他讓原來那行字留著，在旁邊寫下——"
 
 msgid "v2.story.london.ashby.glass"
 msgstr "我押錯了。照片是你拍的，我用那支放大鏡看過了。"
@@ -1206,10 +1206,10 @@ msgid "v2.story.london.ashby.half"
 msgstr "你的照片靠我這一邊。巴西的不靠，而巴西那天是晴的。我改。"
 
 msgid "v2.story.london.ashby.cloud_wire"
-msgstr "你帶回來的是雲，你也只寫了雲。巴西的照片我看了。我改。"
+msgstr "你把『無結果』發了回來。巴西的照片我看了。我改。"
 
 msgid "v2.story.london.ashby.cloud"
-msgstr "你帶回來的是雲。巴西的照片我看了。我改。"
+msgstr "你手上的底片沒有讀數。巴西的照片我看了。我改。"
 
 msgid "v2.story.london.closing.ned"
 msgstr "Ned 那張 14 號星圖收在抽屜裡。紙上的問號還在。"
@@ -1227,7 +1227,7 @@ msgid "v2.story.london.annotation.bet"
 msgstr "你那行寫的是「%s」。"
 
 msgid "v2.story.london.annotation.prompt"
-msgstr "我把筆移到原來那行旁邊。"
+msgstr "我把筆移到原來那行旁邊。這裡可以記我的底片量出了什麼，也可以記遠征隊公布的數字。"
 
 msgid "v2.story.london.annotation.no_result"
 msgstr "我手上的底片沒有量出結果。"
@@ -1257,7 +1257,7 @@ msgid "v2.story.london.annotation.published_agrees"
 msgstr "%s遠征隊公布的數字靠著你押的那一邊。"
 
 msgid "v2.story.london.annotation.published_differs"
-msgstr "%s遠征隊公布的數字朝另一邊去了，較靠近「彎足」。"
+msgstr "%s遠征隊公布的數字較靠近「彎足」。你現在想在自己押的那一行旁邊寫什麼？"
 
 msgid "v2.london.own"
 msgstr "你手上底片的讀數　%s"

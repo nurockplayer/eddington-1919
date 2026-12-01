@@ -6238,7 +6238,7 @@ msgid "v2.story.darkroom.develop.oxford_arcseconds"
 msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。「″」は角秒と読む。空の上のごくわずかな間隔を測る単位だ。"
 
 msgid "v2.story.darkroom.develop.oxford_ned"
-msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。ネッドの紙を裏返したときのように。 「″」は角秒と読む。空の上のごくわずかな間隔を測る単位だ。"
+msgstr "まだ測らないで。これはオックスフォードの参照乾板だ。一月にオックスフォードで撮った同じ星空で、そのとき太陽はそばにいなかった。今日の一枚と重ねて、交互に見てごらん。ネッドの紙を裏返したときのように。「″」は角秒と読む。空の上のごくわずかな間隔を測る単位だ。"
 
 msgid "v2.darkroom.develop.title"
 msgstr "赤い灯の下で現像"
@@ -6340,13 +6340,13 @@ msgid "v2.london.date"
 msgstr "ロンドン 1919年11月6日"
 
 msgid "v2.london.report"
-msgstr "ダイソンは二か所の写真を机に並べた。ブラジルのソブラルと、西アフリカのプリンシペ。海ひとつ隔てた二か所の測定は、どちらも「半分」より「いっぱい」に近かった。"
+msgstr "1919年の報告には、エディントンとコッティンガムがプリンシペで撮った乾板のうち、使える二枚が載った。その値もブラジルのソブラルの値も、「半分」より「いっぱい」に近かった。あなたの旅の測定結果は下に別に記す。"
 
 msgid "v2.london.ledger.heading"
 msgstr "台帳、1917年のあの頁"
 
 msgid "v2.london.ledger.ashby_intro"
-msgstr "アシュビー先生は自分の「半分」を消さなかった。その横に、一行書き足してある。"
+msgstr "アシュビー先生のペンが「半分」の横で止まる。元の行を残し、その横にこう書く――"
 
 msgid "v2.story.london.ashby.glass"
 msgstr "私の賭けは外れた。写真はきみが撮ったものだ。あの拡大鏡で見せてもらった。"
@@ -6361,10 +6361,10 @@ msgid "v2.story.london.ashby.half"
 msgstr "きみの写真は私の側に寄っている。ブラジルのは寄っていない。そしてあの日、ブラジルは晴れていた。私は改める。"
 
 msgid "v2.story.london.ashby.cloud_wire"
-msgstr "きみが持ち帰ったのは雲で、きみが書いたのも雲だけだった。ブラジルの写真は見た。私は改める。"
+msgstr "きみは『結果なし』と打電した。ブラジルの写真は見た。私は考えを改める。"
 
 msgid "v2.story.london.ashby.cloud"
-msgstr "きみが持ち帰ったのは雲だった。ブラジルの写真は見た。私は改める。"
+msgstr "きみの乾板からは読み取り値が出ていない。ブラジルの写真は見た。私は考えを改める。"
 
 msgid "v2.story.london.closing.ned"
 msgstr "ネッドの14番の星図は引き出しにしまってある。紙の上の疑問符は、そのままだ。"
@@ -6382,7 +6382,7 @@ msgid "v2.story.london.annotation.bet"
 msgstr "きみの行には「%s」とある。"
 
 msgid "v2.story.london.annotation.prompt"
-msgstr "元の行の横にペンを移す。"
+msgstr "元の行の横にペンを移す。自分の乾板から何が読み取れたか、それとも遠征隊が何を公表したか、ここに書ける。"
 
 msgid "v2.story.london.annotation.no_result"
 msgstr "手元の乾板からは測定値が得られなかった。"
@@ -6412,7 +6412,7 @@ msgid "v2.story.london.annotation.published_agrees"
 msgstr "%s遠征隊の公表した値は、きみが賭けたほうに寄っている。"
 
 msgid "v2.story.london.annotation.published_differs"
-msgstr "%s遠征隊の公表した値は逆のほう、「いっぱい」に近い。"
+msgstr "%s遠征隊の公表した値は「いっぱい」に近い。今なら、きみの賭けの横に何と書く？"
 
 msgid "v2.london.own"
 msgstr "あなたの乾板からの読み取り　%s"
