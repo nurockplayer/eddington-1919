@@ -15,6 +15,8 @@ var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
 var _active_music: AudioStreamPlayer
 var _gramophone: AudioStreamPlayer
+var _gramophone_stopping := false
+var _fades: Dictionary[AudioStreamPlayer, Tween] = {}
 var _beds := {}
 var _foley_bank := {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
@@ -135,15 +137,16 @@ func set_mood(mood: String, fade_s: float = 1.6) -> void:
 
 
 func toggle_gramophone() -> bool:
-	if _gramophone.playing:
+	if _gramophone.playing and not _gramophone_stopping:
 		stop_gramophone(0.5)
 		return false
 	if ResourceLoader.exists(GRAMOPHONE_PATH):
-		_gramophone.stream = load(GRAMOPHONE_PATH)
-		_gramophone.volume_db = -26.0
-		_gramophone.play()
-		var tw := create_tween()
-		tw.tween_property(_gramophone, "volume_db", -9.0, 0.8)
+		_gramophone_stopping = false
+		if not _gramophone.playing:
+			_gramophone.stream = load(GRAMOPHONE_PATH)
+			_gramophone.volume_db = -26.0
+			_gramophone.play()
+		_tween_volume(_gramophone, -9.0, 0.8)
 		_fade_player(_active_music, -26.0, 0.8)
 		return true
 	return false
@@ -152,9 +155,8 @@ func toggle_gramophone() -> bool:
 func stop_gramophone(fade_s: float = 0.5) -> void:
 	if not _gramophone.playing:
 		return
-	var tw := create_tween()
-	tw.tween_property(_gramophone, "volume_db", -80.0, fade_s)
-	tw.tween_callback(_gramophone.stop)
+	_gramophone_stopping = true
+	_tween_volume(_gramophone, -80.0, fade_s)
 	if _current_mood == "cambridge":
 		_fade_player(_active_music, -12.0, fade_s)
 
@@ -181,9 +183,7 @@ func _crossfade_music(filename: String, target_db: float, loop: bool, fade_s: fl
 	var new_p := _music_b if _active_music == _music_a else _music_a
 	_active_music = new_p
 	if old_p.playing:
-		var tw_out := create_tween()
-		tw_out.tween_property(old_p, "volume_db", -80.0, fade_s)
-		tw_out.tween_callback(old_p.stop)
+		_tween_volume(old_p, -80.0, fade_s)
 	if filename.is_empty():
 		return
 	var path := MUSIC_DIR + filename
@@ -198,8 +198,7 @@ func _crossfade_music(filename: String, target_db: float, loop: bool, fade_s: fl
 		new_p.stream = stream
 	new_p.volume_db = -42.0
 	new_p.play()
-	var tw_in := create_tween()
-	tw_in.tween_property(new_p, "volume_db", target_db, fade_s)
+	_tween_volume(new_p, target_db, fade_s)
 
 
 func _fade_bed(key: String, target_db: float, fade_s: float) -> void:
@@ -214,8 +213,15 @@ func _fade_player(p: AudioStreamPlayer, target_db: float, fade_s: float) -> void
 	if target_db > -70.0 and not p.playing:
 		p.volume_db = -60.0
 		p.play()
+	_tween_volume(p, target_db, maxf(fade_s, 0.05))
+
+
+func _tween_volume(p: AudioStreamPlayer, target_db: float, fade_s: float) -> void:
+	if _fades.has(p):
+		_fades[p].kill()
 	var tw := create_tween()
-	tw.tween_property(p, "volume_db", target_db, maxf(fade_s, 0.05))
+	_fades[p] = tw
+	tw.tween_property(p, "volume_db", target_db, fade_s)
 	if target_db <= -75.0:
 		tw.tween_callback(p.stop)
 
