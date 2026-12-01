@@ -19,6 +19,7 @@ on:
       - tools/export_release.sh
       - tools/godot-notices/**
       - tools/check_release_pack.gd
+      - tools/test_release_pack.py
       - tools/release_zip.py
       - THIRD_PARTY_NOTICES.md
       - locale/**
@@ -63,6 +64,8 @@ jobs:
           ./tools/export_release.sh windows
           ./tools/export_release.sh linux
           ./tools/export_release.sh macos
+      - name: Test REL-05 release-pack checks
+        run: python3 -I tools/test_release_pack.py build/*-Linux.zip
       - uses: actions/upload-artifact@v4
         with:
           name: release-zips
