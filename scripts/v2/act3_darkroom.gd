@@ -279,10 +279,10 @@ func _update_developer() -> void:
 
 
 func _advance_plate() -> void:
-	_develop_index += 1
-	if _develop_index == _sim.plates.size():
+	if _develop_index + 1 == _sim.plates.size():
 		_finish_develop()
 	else:
+		_develop_index += 1
 		_load_tray()
 
 

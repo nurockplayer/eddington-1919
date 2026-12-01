@@ -18,6 +18,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.get_node("TestGuard").require_script_error_checks()
 	OS.set_environment("EDD_SETTINGS_PATH", "res://.godot/v2-e2e-%d.cfg" % OS.get_process_id())
 	Engine.time_scale = 8.0
 	var failures := 0
@@ -130,11 +131,20 @@ func _play_route(catalog: Translation, usable := false) -> bool:
 	if not await _finish_dialogue("Darkroom introduction"):
 		return false
 	await _observe("development")
-	if not await _press(_stages, L.t("v2.darkroom.develop.skip")):
+	var darkroom := _stages.get_child(0)
+	if _live_locale:
+		if not await _hold_key_until(KEY_D, "Agitate until the final plate is developed",
+				func(): return not darkroom._next_plate.disabled):
+			return false
+		if not await _press(_stages, L.t("v2.darkroom.develop.finish")):
+			return false
+		if not _check(_dialogue.active, "Finishing the final plate opens the dialogue"):
+			return false
+		await _switch_locale("Final darkroom plate")
+	elif not await _press(_stages, L.t("v2.darkroom.develop.skip")):
 		return false
 	if not await _finish_dialogue("Darkroom development"):
 		return false
-	var darkroom := _stages.get_child(0)
 	if usable:
 		if not _check(darkroom._stage == darkroom.Stage.MEASURE, "Usable plate reaches the measurement bench"):
 			return false
@@ -432,10 +442,20 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 				if station._last_callout_id != "v2.station.callout.cold":
 					expected.append(catalog.get_message(StoryScript.C if station._last_callout_id in [
 						"v2.station.callout.birds", "v2.station.callout.shutter_open"] else StoryScript.E))
-		"Darkroom":
-			keys = ["darkroom.develop.title", "darkroom.develop.agitate", "darkroom.develop.skip",
-				"darkroom.develop.finish", "dialogue.continue_hint", "dialogue.log_hint"]
-			expected.append(message.call("darkroom.develop.progress") % [1, 1])
+		"Darkroom", "Final darkroom plate":
+			keys = ["darkroom.develop.title", "darkroom.develop.agitate", "darkroom.develop.finish",
+				"dialogue.continue_hint", "dialogue.log_hint"]
+			if state == "Darkroom":
+				keys.append("darkroom.develop.skip")
+				expected.append(message.call("darkroom.develop.progress") % [1, 1])
+			else:
+				var plate: Dictionary = act._sim.plates.back()
+				var glass := "veiled" if plate.fog >= 0.25 else "clear"
+				var streaks := "streaked" if plate.stars > 0 and (plate.trail >= 0.2 or plate.drive_trail > 0.0) else "no_streaks"
+				var note: String = message.call("darkroom.plates.note") % [plate.stars,
+					message.call("darkroom.plates." + glass), message.call("darkroom.plates." + streaks)]
+				expected.append(note.replace("\n", " · "))
+				expected.append(catalog.get_message(_dialogue._current.s))
 			expected.append(catalog.get_message(_dialogue._current.t))
 		"Darkroom measurement":
 			keys = ["darkroom.measure.title", "darkroom.plates.title", "darkroom.plates.measured",
