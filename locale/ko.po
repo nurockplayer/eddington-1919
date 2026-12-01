@@ -6166,6 +6166,9 @@ msgstr "돌아가기 [Esc]"
 msgid "v2.story.darkroom.intro.no_plates"
 msgstr "붉은 등은 켜져 있는데 현상 접시는 비어 있네. 오늘은 구름 뒤에서 한 장도 건지지 못했어."
 
+msgid "v2.story.darkroom.intro.shutter_stayed_closed"
+msgstr "붉은 등은 켜져 있는데 현상 접시는 비어 있네. 구름이 잠깐 걷혔지. 셔터는 닫힌 채였고, 건판에는 아무것도 남지 않았네."
+
 msgid "v2.story.darkroom.intro.empty_handoff"
 msgstr "전신 책상으로 가세. 빈손이어도 사실 한 줄은 보내야지."
 

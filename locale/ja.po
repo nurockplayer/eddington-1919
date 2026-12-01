@@ -6166,6 +6166,9 @@ msgstr "戻る [Esc]"
 msgid "v2.story.darkroom.intro.no_plates"
 msgstr "赤い灯はついているのに、バットは空だ。今日は雲の向こうから一枚も取れなかった。"
 
+msgid "v2.story.darkroom.intro.shutter_stayed_closed"
+msgstr "赤い灯はついているのに、バットは空だ。雲は少しの間切れた。シャッターは閉じたままで、乾板には何も写っていない。"
+
 msgid "v2.story.darkroom.intro.empty_handoff"
 msgstr "電信の机へ行こう。手ぶらでも、ほんとうのことをひと言、伝えなければ。"
 

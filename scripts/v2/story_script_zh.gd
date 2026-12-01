@@ -222,10 +222,10 @@ const LEDGER_TERMS := ["v2.ledger.no_bend", "v2.ledger.half", "v2.ledger.full"]
 const BET_WORDS := ["不彎", "彎一半", "彎足"]
 
 
-static func act3_darkroom_intro(plate_count: int, bet_1917: int = -1) -> Array:
+static func act3_darkroom_intro(plate_count: int, has_gaps: bool, bet_1917: int = -1) -> Array:
 	if plate_count == 0:
 		return [
-			{"s": E, "t": "v2.story.darkroom.intro.no_plates"},
+			{"s": E, "t": "v2.story.darkroom.intro.shutter_stayed_closed" if has_gaps else "v2.story.darkroom.intro.no_plates"},
 			act3_telegram_readers(bet_1917)[0],
 			{"s": E, "t": "v2.story.darkroom.intro.empty_handoff"},
 		]

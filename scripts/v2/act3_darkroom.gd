@@ -104,7 +104,7 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_k
 		_show_telegraph()
 	else:
 		_show_develop()
-	_narrate(ScriptZH.act3_darkroom_intro(_sim.plates.size(), _bet))
+	_narrate(ScriptZH.act3_darkroom_intro(_sim.plates.size(), not _sim.gaps.is_empty(), _bet))
 
 
 func _open_page(stage: Stage) -> void:

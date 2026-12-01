@@ -6174,6 +6174,9 @@ msgstr "Back [Esc]"
 msgid "v2.story.darkroom.intro.no_plates"
 msgstr "The red lamp is on and the tray is empty. We took nothing from behind the cloud today."
 
+msgid "v2.story.darkroom.intro.shutter_stayed_closed"
+msgstr "The red lamp is on and the tray is empty. The clouds parted for a little while. The shutter stayed closed, and the plates stayed blank."
+
 msgid "v2.story.darkroom.intro.empty_handoff"
 msgstr "To the telegraph desk. Empty-handed, we still owe them one true sentence."
 
