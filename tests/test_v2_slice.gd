@@ -25,6 +25,20 @@ var passed := 0
 var failed := 0
 
 
+class StationSink extends Node:
+	signal finished(answers: Dictionary)
+	var lines: Array
+
+	func set_mood(_mood: String) -> void:
+		pass
+
+	func play_sfx(_kind: String, _volume := -4.0, _pitch := 1.0) -> void:
+		pass
+
+	func play(dialogue: Array) -> void:
+		lines = dialogue
+
+
 func _check(cond: bool, msg: String) -> void:
 	if cond:
 		passed += 1
@@ -40,6 +54,15 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
+		if args[0] == "station clarity":
+			await _test_station_clarity()
+			var audio := StationSink.new()
+			root.add_child(audio)
+			await _test_station_locales(audio)
+			audio.free()
+			print("Station clarity: %d checks, %d failures" % [passed, failed])
+			quit(0 if failed == 0 else 1)
+			return
 		if args[0] == "drain timing":
 			await _run_drain_timing_case()
 		else:
@@ -53,6 +76,7 @@ func _run() -> void:
 	_test_korean_wrap()
 	await _test_notes_locales()
 	await _test_cambridge_locales()
+	await _test_station_clarity()
 	await _test_full_scene_boot_and_flow()
 	await _test_checkpoint_continue()
 	await _test_video_settings_persistence()
@@ -572,10 +596,10 @@ func _test_zero_fourth_wall_breaks() -> void:
 		StoryScript.act1_climax_clash(false),
 		StoryScript.act2_arrival(true),
 		StoryScript.act2_arrival(false),
-		StoryScript.act2_post_totality(0, 0, 0, true),
-		StoryScript.act2_post_totality(3, 2, 0, true),
-		StoryScript.act2_post_totality(2, 0, 1, false),
-		StoryScript.act2_post_totality(1, 0, 0, false),
+		StoryScript.act2_post_totality(0, 0, 0, true, false),
+		StoryScript.act2_post_totality(3, 2, 0, true, true),
+		StoryScript.act2_post_totality(2, 0, 1, false, true),
+		StoryScript.act2_post_totality(1, 0, 0, false, false),
 		StoryScript.act3_darkroom_intro(0, false),
 		StoryScript.act3_darkroom_intro(4, true),
 		StoryScript.act3_after_develop(0),
@@ -763,6 +787,76 @@ func _to_london(root_scene: Node, sim, value: float, wire: String, reason: Strin
 	return {"ledger": text, "reply": reply}
 
 
+func _test_station_clarity() -> void:
+	var original_locale := L.current()
+	var settings := preload("res://scripts/settings.gd")
+	var speed := Sim.TIME_SCALE * (0.5 if settings.slower_totality else 1.0)
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	var exchange := InputEventKey.new()
+	exchange.keycode = KEY_R
+	exchange.pressed = true
+	for locale in ["zh_TW", "en"]:
+		L.apply(locale)
+		var debriefs: Array[String] = []
+		for route in ["no swap", "swap only", "swap and shoot"]:
+			var sim := Sim.new(74526)
+			var camp := preload("res://scenes/v2/act2_principe.tscn").instantiate()
+			root.add_child(camp)
+			var sink := StationSink.new()
+			camp.add_child(sink)
+			camp._sim = sim
+			camp._audio = sink
+			camp._dialogue = sink
+			camp._from_cambridge = true
+			camp._on_hotspot("coelostat")
+			var station: Control = camp._station
+			station.set_process(false)
+			station._begin_totality()
+			var advance := func(seconds: float):
+				while seconds - station._t_game > 0.5:
+					station._advance_totality(0.5 / speed)
+				station._advance_totality((seconds - station._t_game) / speed)
+			advance.call(1.0 / 6.0)
+			station._input(space)
+			advance.call(26.0 / 6.0)
+			station._input(space)
+			if route == "no swap":
+				for gap: Dictionary in sim.gaps:
+					advance.call(float(gap.t) - 7.9)
+					_check(station._callout_line.text == L.t("v2.station.callout.gap_change_plate"),
+						locale + " spent holder forecast asks for a fresh plate")
+					station._callout_tween.custom_step(3.0)
+					station._input(space)
+					station._callout_tween.custom_step(0.18)
+					_check(not sim.is_exposing() and station._callout.modulate.a > 0.0
+						and station._callout_line.text == L.t("v2.station.callout.shutter_spent"),
+						locale + " Space with a spent holder shows feedback and leaves the shutter closed")
+			else:
+				advance.call(220.0)
+				station._input(exchange)
+				advance.call(225.333333)
+				if route == "swap and shoot":
+					station._input(space)
+					advance.call(237.333333)
+					station._input(space)
+			advance.call(Sim.TOTALITY_S)
+			await station.totality_finished
+			debriefs.append(sink.lines[1].t)
+			_check(sim.plates.size() == (2 if route == "swap and shoot" else 1) and sim.plates[0].stars == 0
+				and (route != "swap and shoot" or sim.plates[1].stars == 9),
+				"%s seed 74526 keeps the expected plate count and stars (%s)" % [locale, route])
+			sink.finished.emit({"kit_page": 0})
+			camp.queue_free()
+		_check(debriefs[0] == "v2.story.principe.debrief.holder_unchanged"
+			and debriefs[1] == "v2.story.principe.debrief.only_one_plate",
+			locale + " one-plate debrief distinguishes whether the holder changed")
+		_check(debriefs[2] == L.t("v2.story.principe.debrief.clouded_plates") % 2,
+			locale + " Cottingham reports two plates after a gap-3 exposure")
+	L.apply(original_locale)
+
+
 func _check_totality_callouts(station: Control) -> void:
 	var callouts: Array[String] = []
 	var presentations := {}
@@ -866,6 +960,7 @@ func _test_station_locales(audio: Node) -> void:
 		callout.call("shutter_closed", StoryScript.E)
 		_check(station._exposure_note.text == (message.call("plates.exchange_needed") % 8.25),
 			"%s spent plate shows its exposure" % locale)
+		await _check_station_layout(station, "%s spent plate" % locale)
 		press.call(KEY_R)
 		callout.call("exchange", StoryScript.E)
 		var changing: String = message.call("status.changing")

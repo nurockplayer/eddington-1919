@@ -181,14 +181,19 @@ const KIT_PAGE_LINES := [
 ]
 
 
-static func act2_post_totality(exposed_count: int, good_count: int, spoiled_count: int, from_cambridge: bool) -> Array:
+static func act2_post_totality(exposed_count: int, good_count: int, spoiled_count: int, from_cambridge: bool, holder_changed: bool) -> Array:
 	var seen: String
 	var onward: String
 	if exposed_count == 0:
 		seen = "v2.story.principe.debrief.no_plates"
 		onward = "v2.story.principe.debrief.blank_record"
 	elif exposed_count == 1:
-		seen = "v2.story.principe.debrief.only_plate_sunlit" if spoiled_count > 0 else "v2.story.principe.debrief.only_one_plate"
+		if spoiled_count > 0:
+			seen = "v2.story.principe.debrief.only_plate_sunlit"
+		elif holder_changed:
+			seen = "v2.story.principe.debrief.only_one_plate"
+		else:
+			seen = "v2.story.principe.debrief.holder_unchanged"
 		onward = "v2.story.principe.debrief.into_darkroom"
 	elif spoiled_count > 0 and good_count == 0:
 		seen = L.t("v2.story.principe.debrief.last_plate_sunlit") % exposed_count

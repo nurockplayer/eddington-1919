@@ -5984,7 +5984,7 @@ msgid "v2.station.status.standby"
 msgstr "Standby"
 
 msgid "v2.station.status.exposing"
-msgstr "Exposing %.1f s"
+msgstr "Shutter open %.1f s"
 
 msgid "v2.station.status.changing"
 msgstr "Changing plate"
@@ -6026,7 +6026,7 @@ msgid "v2.station.key.space"
 msgstr "Space"
 
 msgid "v2.station.exposure.readout"
-msgstr "%.1f s · %s"
+msgstr "Shutter open for %.1f s · %s"
 
 msgid "v2.station.exposure.short"
 msgstr "Short exposure"
@@ -6044,13 +6044,13 @@ msgid "v2.station.plates.exchange"
 msgstr "Change plate [R]"
 
 msgid "v2.station.plates.exchange_needed"
-msgstr "%.1f s · Change plate"
+msgstr "Exposed %.1f s · Press R to change plate before shooting again"
 
 msgid "v2.station.plates.exchange_timer"
 msgstr "Changing plate · %.1f s"
 
 msgid "v2.station.plates.empty"
-msgstr "No plates left"
+msgstr "Exposed %.1f s · No plates left"
 
 msgid "v2.station.callout.warmup"
 msgstr "Bring the star between the centre marks and hold it steady."
@@ -6073,6 +6073,9 @@ msgstr "That's a wide gap. Ready on the shutter!"
 msgid "v2.station.callout.fourth_gap"
 msgstr "Another gap. Ready on the shutter!"
 
+msgid "v2.station.callout.gap_change_plate"
+msgstr "The cloud's thinning. Change plates before opening the shutter."
+
 msgid "v2.station.callout.cold"
 msgstr "Your sleeves are still wet. As the sky goes dark, even the backs of your hands feel cold."
 
@@ -6093,6 +6096,9 @@ msgstr "The star's drifted again."
 
 msgid "v2.station.callout.shutter_closed"
 msgstr "You can breathe now."
+
+msgid "v2.station.callout.shutter_spent"
+msgstr "This plate's been exposed. Press R to change it."
 
 msgid "v2.station.callout.shutter_open"
 msgstr "Shutter's open."
@@ -6523,10 +6529,13 @@ msgid "v2.story.principe.debrief.no_plates"
 msgstr "We never got a plate. With nothing in hand, there's nothing to measure today."
 
 msgid "v2.story.principe.debrief.only_plate_sunlit"
-msgstr "We took one plate, and the returning sunlight got into it. We'll have to develop it to see if any stars are left."
+msgstr "We opened the shutter once and never changed the plate. The returning sunlight got into it. We'll have to develop it to see if any stars are left."
 
 msgid "v2.story.principe.debrief.only_one_plate"
 msgstr "Just one plate. There's no second eclipse plate to check it against. Let's develop it and see if there are enough stars."
+
+msgid "v2.story.principe.debrief.holder_unchanged"
+msgstr "We exposed just one plate. The first plate stayed in place, and the shutter never opened again. Let's develop it and see."
 
 msgid "v2.story.principe.debrief.last_plate_sunlit"
 msgstr "We took %d plates. The last caught the returning sunlight. I hope the earlier ones still hold some stars."
@@ -6538,10 +6547,10 @@ msgid "v2.story.principe.debrief.clouded_plates"
 msgstr "We took %d plates. The cloud never cleared. If even one kept enough stars, we'll have something to measure."
 
 msgid "v2.story.principe.debrief.ask_kit_page"
-msgstr "I didn't see the eclipse. Five minutes changing plates. I looked up twice. What do you remember from those minutes at the desk? What goes on Kit's page?"
+msgstr "I didn't see the eclipse. Five minutes at the plate rack. I looked up twice. What do you remember from those minutes at the desk? What goes on Kit's page?"
 
 msgid "v2.story.principe.debrief.ask_workbook"
-msgstr "I didn't see the eclipse. Five minutes changing plates. I looked up twice. What do you remember from those minutes at the desk? What goes on today's page of the workbook?"
+msgstr "I didn't see the eclipse. Five minutes at the plate rack. I looked up twice. What do you remember from those minutes at the desk? What goes on today's page of the workbook?"
 
 msgid "v2.story.principe.page.white_fire"
 msgstr "“It went dark as if someone had shut a lid. My wet cuff clung to my wrist, and the back of my hand felt cold.”"
