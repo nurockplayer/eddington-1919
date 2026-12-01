@@ -6,6 +6,7 @@ const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 
 var _dialogue: Node
 var _audio: Node
+var _lightbox_hotspot: Button
 
 @onready var _stage: V2StageView = $StageView
 @onready var _desk: Control = $DeskLightbox
@@ -21,7 +22,7 @@ func _ready() -> void:
 	])
 	_stage.set_window_rain(preload("res://assets/art/depth/cambridge-glass.png"))
 	_stage.set_atmosphere(0.45, Color(0.06, 0.05, 0.04, 0.25), Vector2(0.46, 0.45), Color(1.0, 0.78, 0.44), 0.42, 0.06)
-	_stage.add_hotspot("lightbox", Vector2(0.50, 0.56), "v2.cambridge.hotspot.lightbox", "", true, V2StageView.MIDDLE_DEPTH)
+	_lightbox_hotspot = _stage.add_hotspot("lightbox", Vector2(0.50, 0.56), "v2.cambridge.hotspot.lightbox", "", true, V2StageView.MIDDLE_DEPTH)
 	_stage.add_hotspot("gramophone", Vector2(0.065, 0.62), "v2.cambridge.hotspot.gramophone", "", false, V2StageView.FOREGROUND_DEPTH)
 	_stage.add_hotspot("kit", Vector2(0.83, 0.60), "v2.cambridge.hotspot.kit", "", false, V2StageView.FOREGROUND_DEPTH)
 	_stage.add_hotspot("empty_desk", Vector2(0.86, 0.72), "v2.cambridge.hotspot.empty_desk", "", false, V2StageView.FOREGROUND_DEPTH)
@@ -46,6 +47,7 @@ func _play_study_dialogue(entries: Array) -> void:
 
 func _show_hotspots(_answers: Dictionary) -> void:
 	_stage.set_hotspots_interactive(true)
+	_lightbox_hotspot.grab_focus()
 
 
 func _on_hotspot(id: String) -> void:
@@ -65,6 +67,7 @@ func _on_hotspot(id: String) -> void:
 func _on_desk_closed() -> void:
 	_dialogue.set_process_unhandled_input(true)
 	_stage.set_hotspots_interactive(true)
+	_lightbox_hotspot.grab_focus()
 
 
 func _on_desk_completed(_aligned: bool, speck_found: bool) -> void:

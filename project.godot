@@ -111,51 +111,59 @@ dlg_choice_9={
 }
 lb_left={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194319),
-Object(InputEventKey,"keycode":65),
+"events": [Object(InputEventKey,"keycode":65),
 Object(InputEventJoypadButton,"device":-1,"button_index":13),
 Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
 }
+lb_arrow_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194319)]
+}
 lb_loupe_left={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194319),
-Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
 }
 lb_right={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194321),
-Object(InputEventKey,"keycode":68),
+"events": [Object(InputEventKey,"keycode":68),
 Object(InputEventJoypadButton,"device":-1,"button_index":14),
 Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
 }
+lb_arrow_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194321)]
+}
 lb_loupe_right={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194321),
-Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
 }
 lb_up={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194320),
-Object(InputEventKey,"keycode":87),
+"events": [Object(InputEventKey,"keycode":87),
 Object(InputEventJoypadButton,"device":-1,"button_index":11),
 Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0)]
 }
+lb_arrow_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194320)]
+}
 lb_loupe_up={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194320),
-Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":-1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":-1.0)]
 }
 lb_down={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194322),
-Object(InputEventKey,"keycode":83),
+"events": [Object(InputEventKey,"keycode":83),
 Object(InputEventJoypadButton,"device":-1,"button_index":12),
 Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0)]
 }
+lb_arrow_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194322)]
+}
 lb_loupe_down={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194322),
-Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":1.0)]
 }
 lb_fine={
 "deadzone": 0.5,

@@ -5949,10 +5949,10 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "별 열일곱 개가 겹쳤다"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "종이를 끌어 별 맞추기"
+msgstr "별 맞추기 · 이동: 끌기, 방향키/WASD, 왼쪽 스틱/십자키 · 미세 조정: Shift/LB/RB · 회전: 휠, Q/E, LT/RT\n뒤집기: F/Y · 확대경: L/X, 방향키/오른쪽 스틱 · 초기화: R/Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "뒤집음 · 트레이싱지를 끌고 Q/E 또는 휠로 각도를 미세 조정"
+msgstr "뒤집음 · 이동: 끌기, 방향키/WASD, 왼쪽 스틱/십자키 · 미세 조정: Shift/LB/RB · 회전: 휠, Q/E, LT/RT\n뒤집기: F/Y · 확대경: L/X, 방향키/오른쪽 스틱 · 초기화: R/Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "모서리의 ‘14’가 좌우로 뒤집혀 있다. 유리 뒤쪽에서 본 대로 베낀 것이다."

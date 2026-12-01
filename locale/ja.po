@@ -5949,10 +5949,10 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "星が17個重なった"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "紙をドラッグして星を重ねる"
+msgstr "星を重ねる · 移動：ドラッグ、矢印／WASD、左スティック／方向パッド · 微調整：Shift／LB／RB · 回転：ホイール、Q／E、LT／RT\n裏返す：F／Y · ルーペ：L／X、矢印／右スティック · 戻す：R／Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "裏返した · トレーシング紙をドラッグし、Q／E またはホイールで角度を微調整"
+msgstr "裏返した · 移動：ドラッグ、矢印／WASD、左スティック／方向パッド · 微調整：Shift／LB／RB · 回転：ホイール、Q／E、LT／RT\n裏返す：F／Y · ルーペ：L／X、矢印／右スティック · 戻す：R／Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "隅の「14」は左右が逆だ。ガラスの裏側から写したのだ。"

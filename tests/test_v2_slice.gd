@@ -1616,11 +1616,13 @@ func _test_full_scene_boot_and_flow() -> void:
 	_finish_dialogue(dialogue)
 	hotspots.lightbox.pressed.emit()
 	var desk: Control = cambridge._desk
-	_check(desk.visible and desk._status.text.contains("拖曳描圖紙"), "Light-box opens with a plain-language prompt")
+	_check(desk.visible and desk._status.text == ZH_CATALOG.get_message("v2.cambridge.lightbox.align_prompt"),
+		"Light-box opens with the localized alignment controls")
 	_check(not OverlayMath.alignment(false, 0.0, Vector2.ZERO), "Unflipped tracing is not aligned")
 	_check(OverlayMath.alignment(true, OverlayMath.SOURCE_TILT_DEG, Vector2.ZERO), "Flipped + 3.2 deg tracing aligns all 17 stars")
 	desk._flip()
-	_check(desk._status.text == "已翻面 · 拖曳描圖紙並用 Q／E 或滾輪微調角度", "Flipped tracing gives angle guidance")
+	_check(desk._status.text == ZH_CATALOG.get_message("v2.cambridge.lightbox.flipped_prompt"),
+		"Flipped tracing gives localized angle guidance")
 	desk._leave_button.pressed.emit()
 	_check(not desk.visible and hotspots.kit.is_visible_in_tree(), "Leaving the light-box restores the Kit hotspot")
 	hotspots.kit.pressed.emit()
@@ -1643,7 +1645,8 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(not desk.aligned and desk._align_progress == 0.0 and desk._status.text.begins_with("已翻面"),
 		"Losing alignment clears the shimmer and restores angle guidance")
 	desk._reset()
-	_check(desk._align_progress == 0.0 and desk._status.text == "拖曳描圖紙以對齊星點", "Reset restores the initial alignment prompt")
+	_check(desk._align_progress == 0.0 and desk._status.text == ZH_CATALOG.get_message("v2.cambridge.lightbox.align_prompt"),
+		"Reset restores the initial alignment prompt")
 	GameSettings.reduced_motion = true
 	desk._flip()
 	desk._rotate(3.0)

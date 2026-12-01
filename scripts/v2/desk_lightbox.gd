@@ -4,6 +4,7 @@ signal completed(aligned: bool, speck_found: bool)
 signal closed_early
 
 const P := preload("res://scripts/v2/theme_palette.gd")
+const Actions := preload("res://scripts/v2/input_actions.gd")
 const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
 const PENCIL := Color(0.28, 0.23, 0.18, 0.84)
 const COPY_INK := Color(0.60, 0.23, 0.12, 0.92)
@@ -11,6 +12,9 @@ const COPY_NUMBER := Vector2(0.42, -0.41)
 const NORTH_TAIL := Vector2(-0.13, -0.28)
 const NORTH_TIP := Vector2(-0.13, -0.41)
 const LOUPE_DIAMETER := 176.0
+const PAN_SPEED := 0.45
+const LOUPE_SPEED := 420.0
+const FINE_SCALE := 0.25
 
 var flipped := false
 var angle_deg := 0.0
@@ -20,6 +24,10 @@ var speck_found := false
 
 var _audio: Node
 var _dragging := false
+var _loupe_by_mouse := true
+var _loupe_point := Vector2.ZERO
+var _rotation_direction := 0.0
+var _rotation_repeat := 0.0
 var _paper_width := 1.0
 var _flip_tween: Tween
 var _align_progress := 0.0
@@ -45,6 +53,7 @@ func _ready() -> void:
 	plaque.offset_right = 165
 	plaque.offset_top = 7
 	plaque.offset_bottom = 7
+	plaque.grow_horizontal = GROW_DIRECTION_BOTH
 	plaque.mouse_filter = MOUSE_FILTER_IGNORE
 	plaque.add_theme_stylebox_override("panel", P.panel_box(Color("#241912"), P.BRASS, 1, 12, 3, 2, 4))
 	add_child(plaque)
@@ -54,7 +63,8 @@ func _ready() -> void:
 	heading.mouse_filter = MOUSE_FILTER_IGNORE
 	plaque.add_child(heading)
 	heading.add_child(P.make_label(L.t("v2.cambridge.lightbox.heading"), 26, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER))
-	_status = P.make_label("", 19, P.BRASS_BRIGHT, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_status = P.make_label("", 17, P.BRASS_BRIGHT, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_status.autowrap_mode = TextServer.AUTOWRAP_OFF
 	heading.add_child(_status)
 
 	_log = P.make_label("", 16, P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -88,6 +98,9 @@ func _ready() -> void:
 
 func open_desk(p_audio: Node) -> void:
 	_audio = p_audio
+	_loupe_point = _glass().get_center()
+	_loupe_by_mouse = true
+	_rotation_direction = 0.0
 	show()
 
 
@@ -225,28 +238,82 @@ func _gui_input(event: InputEvent) -> void:
 			_update_alignment()
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible or not event.is_pressed() or event.is_echo():
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
 		return
-	match event.keycode:
-		KEY_F: _flip()
-		KEY_Q: _rotate(-0.5)
-		KEY_E: _rotate(0.5)
-		KEY_L:
-			_loupe_button.set_pressed_no_signal(not _loupe_button.button_pressed)
-			_toggle_loupe()
-		_: return
+	if event is InputEventMouseMotion:
+		_loupe_by_mouse = true
+		return
+	var arrow := _direction_event(event, Actions.LB_ARROWS)
+	var loupe_move := _loupe.visible and (arrow or _direction_event(event, Actions.LB_LOUPE_MOVE))
+	var rotation := float(event.is_action_pressed(Actions.LB_ROT_CW)) - float(event.is_action_pressed(Actions.LB_ROT_CCW))
+	if loupe_move or event.is_action_pressed(Actions.LB_LOUPE):
+		_loupe_by_mouse = false
+	if event.is_action_pressed(Actions.LB_FLIP):
+		_flip()
+	elif rotation != 0.0:
+		if event is InputEventKey or rotation != _rotation_direction:
+			_rotate(rotation * 0.5)
+			_rotation_direction = rotation
+			_rotation_repeat = 0.3
+	elif event.is_action_pressed(Actions.LB_LOUPE):
+		_loupe_button.set_pressed_no_signal(not _loupe_button.button_pressed)
+		_toggle_loupe()
+	elif event.is_action_pressed(Actions.LB_RESET):
+		_reset()
+	elif not (arrow or loupe_move or _direction_event(event, Actions.LB_PAN)):
+		return
+	if aligned:
+		_report_button.grab_focus()
+	elif get_viewport().gui_get_focus_owner() == null:
+		_leave_button.grab_focus()
 	get_viewport().set_input_as_handled()
 
 
+func _direction_event(event: InputEvent, actions: Array) -> bool:
+	for action in actions:
+		if event.is_action_pressed(action, true, event is InputEventJoypadMotion):
+			return true
+	return false
+
+
 func _process(delta: float) -> void:
-	if visible and aligned and not GameSettings.reduced_motion:
+	if not is_visible_in_tree():
+		return
+	var arrows := Input.get_vector.callv(Actions.LB_ARROWS) as Vector2
+	var pan := Input.get_vector.callv(Actions.LB_PAN) as Vector2
+	if not _loupe.visible:
+		pan = (pan + arrows).limit_length()
+	if not pan.is_zero_approx():
+		var speed := PAN_SPEED * (FINE_SCALE if Input.is_action_pressed(Actions.LB_FINE) else 1.0)
+		var was_aligned := aligned
+		offset += pan * speed * delta
+		_update_alignment()
+		if aligned and not was_aligned:
+			_report_button.grab_focus()
+	var rotation := float(Input.is_action_pressed(Actions.LB_ROT_CW)) - float(Input.is_action_pressed(Actions.LB_ROT_CCW))
+	if rotation == 0.0:
+		_rotation_direction = 0.0
+	elif rotation == _rotation_direction:
+		_rotation_repeat -= delta
+		if _rotation_repeat <= 0.0:
+			var was_aligned := aligned
+			_rotate(rotation * 0.5)
+			_rotation_repeat = 0.15
+			if aligned and not was_aligned:
+				_report_button.grab_focus()
+	if aligned and not GameSettings.reduced_motion:
 		_speck_phase += delta
 		queue_redraw()
-	if visible and _loupe.visible:
-		var mouse := get_local_mouse_position()
-		_loupe.position = mouse - Vector2.ONE * LOUPE_DIAMETER * 0.5
-		_inspect(mouse)
+	if _loupe.visible:
+		if _loupe_by_mouse:
+			_loupe_point = get_local_mouse_position()
+		else:
+			var stick := Input.get_vector.callv(Actions.LB_LOUPE_MOVE) as Vector2
+			var plate := _glass()
+			_loupe_point = (_loupe_point + (arrows + stick).limit_length() * LOUPE_SPEED * delta).clamp(plate.position, plate.end)
+		_loupe.position = _loupe_point - Vector2.ONE * LOUPE_DIAMETER * 0.5
+		_inspect(_loupe_point)
 
 
 func _flip() -> void:

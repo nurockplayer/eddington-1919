@@ -5957,10 +5957,10 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "All 17 stars aligned"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "Drag tracing to align stars"
+msgstr "Align the stars · Move: drag, arrows/WASD, left stick/D-pad · Fine: Shift/LB/RB · Turn: wheel, Q/E, LT/RT\nFlip: F/Y · Loupe: L/X, arrows/right stick · Reset: R/Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "Flipped · Drag the tracing and fine-tune the angle with Q/E or the wheel"
+msgstr "Flipped · Move: drag, arrows/WASD, left stick/D-pad · Fine: Shift/LB/RB · Turn: wheel, Q/E, LT/RT\nFlip: F/Y · Loupe: L/X, arrows/right stick · Reset: R/Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "The \"14\" in the corner is mirrored. The tracing was made through the back of the glass."

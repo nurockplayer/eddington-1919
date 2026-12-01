@@ -12,8 +12,8 @@ const DIALOGUE_CHOICES := [
 ]
 const VOYAGE_CONTINUE := &"voyage_continue"
 
-# Reserved for the lightbox, station and darkroom input passes.
 const LB_PAN := [&"lb_left", &"lb_right", &"lb_up", &"lb_down"]
+const LB_ARROWS := [&"lb_arrow_left", &"lb_arrow_right", &"lb_arrow_up", &"lb_arrow_down"]
 const LB_LOUPE_MOVE := [&"lb_loupe_left", &"lb_loupe_right", &"lb_loupe_up", &"lb_loupe_down"]
 const LB_FINE := &"lb_fine"
 const LB_ROT_CCW := &"lb_rot_ccw"

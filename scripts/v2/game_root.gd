@@ -270,7 +270,10 @@ func _input(event: InputEvent) -> void:
 			_dialogue.toggle_log()
 			get_viewport().set_input_as_handled()
 			return
-		if _dialogue.is_log_open() and (event.is_action("ui_accept") or event.is_action(Actions.DIALOGUE_ADVANCE)):
+		var accept := event.is_action("ui_accept")
+		if (_dialogue.is_log_open()
+				and (accept or event.is_action(Actions.DIALOGUE_ADVANCE))
+				and not (accept and _dialogue.log_close_has_focus())):
 			get_viewport().set_input_as_handled()
 			return
 	var cancel := event.is_action_pressed(Actions.CANCEL)
