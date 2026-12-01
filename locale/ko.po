@@ -5895,7 +5895,7 @@ msgid "v2.story.cambridge.climax.bet_blank"
 msgstr "비워 둔다 ｜ 사진이 말하게 둔다"
 
 msgid "v2.story.cambridge.climax.reply_no_bend"
-msgstr "(당신의 줄 옆에 서명하고) 좋아. 그대로 두지."
+msgstr "조금도 안 휜다고? 내가 건 절반도 없이. (당신의 줄 옆에 서명하고) 그대로 두지."
 
 msgid "v2.story.cambridge.climax.reply_half"
 msgstr "나와 같은 줄이군. (그래도 옆에 서명한다)"
@@ -6467,7 +6467,7 @@ msgid "v2.voyage.tribunal.title"
 msgstr "키트가 당신 책상에 두고 간 쪽지"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "에딩턴 소장님은 신앙 때문에 총을 들지 않으셔. 병역 면제를 심사하는 위원회가 왜 남아야 하느냐고 물었어. 다이슨이 그분을 위해 편지를 썼어. 내년 일식에 그분이 필요하다고. 오늘 허락이 났어. 일 년, 지금 하는 천문 일을 계속한다는 조건으로.\n그러니까 너희가 가지고 돌아올 건 사진 몇 장만이 아니야."
+msgstr "오늘 에딩턴 소장님의 병역이 일 년 면제됐어. 천문 일을 계속한다는 조건이야. 소장님은 신앙 때문에 총을 들지 않으셔. 왕립 천문관 다이슨이 소장님을 위해 편지를 썼어. 내년 일식에 소장님이 필요하다고.\n종이에 적힌 건 딱 일 년이야."
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919년 3월 8일・리버풀"
@@ -6476,7 +6476,7 @@ msgid "v2.voyage.workbook.title"
 msgstr "당신의 작업 공책"
 
 msgid "v2.voyage.workbook.body"
-msgstr "휴전한 지 넉 달. 설탕은 아직 배급이다. 두 팀이 같은 배에 올라 마데이라에서 갈라진다. 크로믈린과 데이비드슨은 브라질로, 우리는 프린시페로. 물음은 하나, 하늘은 둘. 우리 머리 위가 구름뿐이어도 그들이 있다.\n애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다."
+msgstr "휴전한 지 넉 달. 설탕은 아직 배급이다. 두 팀이 같은 배에 올라 마데이라에서 갈라진다. 우리는 프린시페로, 다른 팀은 브라질로 간다. 서로 다른 곳에서 같은 일식을 찍는다. 우리 하늘이 구름뿐이어도 그쪽에선 찍을 수 있을지 모른다.\n애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다."
 
 msgid "v2.voyage.blank_page.date"
 msgstr "1919년 5월 29일 이른 아침・호사 순디"
