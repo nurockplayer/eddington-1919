@@ -1023,12 +1023,11 @@ func _transmit() -> void:
 	var first_letters := pattern.get_slice(" ", 0) + " " + pattern.get_slice(" ", 1)
 	var beat := create_tween().set_parallel()
 	beat.tween_callback(_audio.play_morse_burst.bind(first_letters)).set_delay(0.11)
-	beat.tween_interval(2.0)
 	if not GameSettings.reduced_motion:
 		_tape.position.x = -_tape.size.x
 		beat.tween_property(_tape, "position:x", 0.0, 1.4)
 	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
-	await beat.finished
+	await get_tree().create_timer(2.0, false).timeout
 	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_epilogue)
 
 
