@@ -794,10 +794,10 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "十七顆星已重合"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "拖曳描圖紙以對齊星點"
+msgstr "對齊星點 · 移動：拖曳、方向鍵／WASD、左搖桿／十字鍵 · 微調：Shift／LB／RB · 旋轉：滾輪、Q／E、LT／RT\n翻面：F／Y · 放大鏡：L／X、方向鍵／右搖桿 · 重置：R／Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "已翻面 · 拖曳描圖紙並用 Q／E 或滾輪微調角度"
+msgstr "已翻面 · 移動：拖曳、方向鍵／WASD、左搖桿／十字鍵 · 微調：Shift／LB／RB · 旋轉：滾輪、Q／E、LT／RT\n翻面：F／Y · 放大鏡：L／X、方向鍵／右搖桿 · 重置：R／Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "角落的「14」是左右反的——抄錄者隔著玻璃背面描了。"

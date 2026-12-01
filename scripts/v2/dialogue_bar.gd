@@ -45,6 +45,8 @@ var _choices_box: VBoxContainer
 var _continue_lbl: Label
 var _log_modal: PanelContainer
 var _log_rich: RichTextLabel
+var _log_close: Button
+var _focus_before_log: Control
 
 
 func _ready() -> void:
@@ -152,10 +154,10 @@ func _build_log_drawer() -> void:
 	P.bind_caption(title, P.display_font)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
-	var close_btn := P.make_button("v2.dialogue.log_close", "compact", 16, Vector2(110, 36))
-	P.bind_caption(close_btn, P.sans_font)
-	close_btn.pressed.connect(func(): toggle_log(false))
-	top.add_child(close_btn)
+	_log_close = P.make_button("v2.dialogue.log_close", "compact", 16, Vector2(110, 36))
+	P.bind_caption(_log_close, P.sans_font)
+	_log_close.pressed.connect(func(): toggle_log(false))
+	top.add_child(_log_close)
 
 	v.add_child(P.make_divider())
 
@@ -187,13 +189,25 @@ func is_log_open() -> bool:
 	return _log_modal.visible
 
 
+func log_close_has_focus() -> bool:
+	return _log_close.has_focus()
+
+
 func toggle_log(force_open = null) -> void:
 	var next_state: bool = (not _log_modal.visible) if force_open == null else bool(force_open)
+	if next_state == _log_modal.visible:
+		return
 	_log_modal.visible = next_state
 	if next_state:
+		_focus_before_log = get_viewport().gui_get_focus_owner()
+		_log_close.grab_focus()
 		_refresh_log_text()
 		if audio_director:
 			audio_director.play_sfx("ui_click", -11.0)
+	else:
+		if is_instance_valid(_focus_before_log) and _focus_before_log.is_visible_in_tree():
+			_focus_before_log.grab_focus()
+		_focus_before_log = null
 
 
 func _refresh_log_text() -> void:
