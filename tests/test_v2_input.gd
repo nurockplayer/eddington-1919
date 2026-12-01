@@ -238,23 +238,17 @@ func _lightbox() -> bool:
 	_check(is_equal_approx(desk.angle_deg, -0.5), "Left trigger rotates the tracing left")
 	for step in 7:
 		await _stick(JOY_AXIS_TRIGGER_RIGHT, 1.0)
-	_check(not desk.aligned, "The correct angle alone does not align an offset tracing")
+	_check(is_equal_approx(desk.angle_deg, 3.0) and not desk.aligned,
+		"The correct angle alone does not align an offset tracing (angle %.1f°)" % desk.angle_deg)
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	shoulder.pressed = true
 	await _input_event(shoulder)
-	var left := InputEventJoypadMotion.new()
-	left.axis = JOY_AXIS_LEFT_X
-	left.axis_value = -1.0
-	await _input_event(left)
-	var deadline := Time.get_ticks_msec() + 1500
-	while desk.offset.x > 0.01 and Time.get_ticks_msec() < deadline:
-		await process_frame
-	left.axis_value = 0.0
-	await _input_event(left)
+	await _aim_axis(JOY_AXIS_LEFT_X, func(): return desk.offset.x, 0.0, 0.008, 0.04)
 	shoulder.pressed = false
 	await _input_event(shoulder)
 	if not _check(desk.aligned and desk._status.text == L.t("v2.cambridge.lightbox.aligned")
-			and _focused("v2.cambridge.lightbox.report"), "Fine pan aligns all seventeen stars and focuses Report"):
+			and _focused("v2.cambridge.lightbox.report"),
+			"Fine pan aligns all seventeen stars and focuses Report (offset %s)" % str(desk.offset)):
 		Engine.time_scale = 8.0
 		return false
 	await _aim_loupe(desk, desk._plate_point(desk.OverlayMath.speck_point()))
@@ -283,19 +277,23 @@ func _nudge_speed(desk: Control, event: InputEvent) -> float:
 func _aim_loupe(desk: Control, target: Vector2) -> void:
 	for component in 2:
 		var axis := JOY_AXIS_RIGHT_X if component == 0 else JOY_AXIS_RIGHT_Y
-		var remaining: float = target[component] - desk._loupe_point[component]
-		var deadline := Time.get_ticks_msec() + 6500
-		while absf(remaining) > 3.0 and Time.get_ticks_msec() < deadline:
-			var event := InputEventJoypadMotion.new()
-			event.axis = axis
-			event.axis_value = signf(remaining) * lerpf(0.5, 1.0, minf(absf(remaining) / 80.0, 1.0))
-			Input.parse_input_event(event)
-			Input.flush_buffered_events()
-			await process_frame
-			remaining = target[component] - desk._loupe_point[component]
-		var release := InputEventJoypadMotion.new()
-		release.axis = axis
-		await _input_event(release)
+		await _aim_axis(axis, func(): return desk._loupe_point[component], target[component], 3.0, 80.0)
+
+
+func _aim_axis(axis: JoyAxis, position: Callable, target: float, tolerance: float, ramp: float) -> void:
+	var remaining := target - float(position.call())
+	var deadline := Time.get_ticks_msec() + 6500
+	while absf(remaining) > tolerance and Time.get_ticks_msec() < deadline:
+		var event := InputEventJoypadMotion.new()
+		event.axis = axis
+		event.axis_value = signf(remaining) * lerpf(0.5, 1.0, minf(absf(remaining) / ramp, 1.0))
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await process_frame
+		remaining = target - float(position.call())
+	var release := InputEventJoypadMotion.new()
+	release.axis = axis
+	await _input_event(release)
 
 
 func _lightbox_hints() -> void:
