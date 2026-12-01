@@ -199,7 +199,7 @@ func _test_cambridge_locales() -> void:
 		_finish_dialogue(dialogue, {"opening_room": 0})
 		var hotspots: Dictionary = game._stage._stage._hotspots
 		for id: String in ["lightbox", "gramophone", "kit", "empty_desk"]:
-			var mark := "✦ " if id == "lightbox" else "◇ "
+			var mark := "◆ " if id == "lightbox" else "◇ "
 			_check(hotspots[id].text == mark + String(catalog.get_message("v2.cambridge.hotspot." + id)),
 				"%s displays the localized %s hotspot" % [locale, id])
 		for hint in [
@@ -338,7 +338,7 @@ func _test_principe_locale(game: Control, catalog: Translation) -> void:
 	_check(spoken.contains(stake) == not game._from_cambridge, route + " gives the stake on direct starts")
 
 	var hotspots: Dictionary = camp._camp._hotspots
-	_check(hotspots.coelostat.text == "✦ " + String(catalog.get_message("v2.principe.hotspot.coelostat"))
+	_check(hotspots.coelostat.text == "◆ " + String(catalog.get_message("v2.principe.hotspot.coelostat"))
 		and hotspots.eddington.text == "◇ " + String(catalog.get_message("v2.principe.hotspot.eddington")),
 		route + " localizes the camp hotspots")
 	hotspots.eddington.pressed.emit()

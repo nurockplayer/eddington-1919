@@ -5943,7 +5943,7 @@ msgid "v2.cambridge.lightbox.leave"
 msgstr "いったん離れる"
 
 msgid "v2.cambridge.lightbox.report"
-msgstr "✦ ライトボックスを閉じてキットに報告"
+msgstr "◆ ライトボックスを閉じてキットに報告"
 
 msgid "v2.cambridge.lightbox.aligned"
 msgstr "星が17個重なった"
@@ -5982,7 +5982,7 @@ msgid "v2.station.status.changing"
 msgstr "乾板交換中"
 
 msgid "v2.station.warmup.ready"
-msgstr "✦ まもなく皆既 — 準備完了 [Enter／クリック]"
+msgstr "◆ まもなく皆既 — 準備完了 [Enter／クリック]"
 
 msgid "v2.station.warmup.skip"
 msgstr "練習を飛ばして皆既へ"
@@ -6488,7 +6488,7 @@ msgid "v2.voyage.blank_page.body"
 msgstr "雨は夜中から降り続いている。赤土が靴に貼りつく。皆既まで二時間。\nキットが日付を書いたあの頁は、まだ白い。"
 
 msgid "v2.voyage.continue"
-msgstr "続ける ▸"
+msgstr "続ける ▶"
 
 msgid "v2.story.principe.arrival.two_years"
 msgstr "二年と、海ふたつ。それで五分間だ。あそこにいるのが技師のコッティンガム。彼が鏡を調整すると、星の点がその場に留まる。"
@@ -6581,7 +6581,7 @@ msgid "v2.telegram.form.reason"
 msgstr "電報の根拠"
 
 msgid "v2.telegram.form.send"
-msgstr "⚡ 電鍵を押してロンドンへ"
+msgstr "電鍵を押してロンドンへ"
 
 msgid "v2.telegram.gloss.confirmed"
 msgstr "日食は絶好、アインシュタインの理論を実証"
@@ -6690,7 +6690,7 @@ msgid "v2.dialogue.log_hint"
 msgstr "[Tab] 記録"
 
 msgid "v2.dialogue.continue_hint"
-msgstr "クリックまたは Space で進む ▸"
+msgstr "クリックまたは Space で進む ▶"
 
 msgid "v2.dialogue.log_title"
 msgstr "会話記録"

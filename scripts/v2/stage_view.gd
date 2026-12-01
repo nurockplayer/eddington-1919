@@ -189,7 +189,7 @@ func _notification(what: int) -> void:
 
 func _set_hotspot_caption(btn: Button, title: String, emphasized: bool) -> void:
 	var caption := L.t(title) if title.begins_with("v2.") else title
-	btn.text = ("✦ " if emphasized else "◇ ") + caption
+	btn.text = ("◆ " if emphasized else "◇ ") + caption
 
 
 func set_hotspots_interactive(enabled: bool) -> void:

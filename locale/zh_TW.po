@@ -788,7 +788,7 @@ msgid "v2.cambridge.lightbox.leave"
 msgstr "暫時離開"
 
 msgid "v2.cambridge.lightbox.report"
-msgstr "✦ 合上光箱，向 Kit 報告"
+msgstr "◆ 合上光箱，向 Kit 報告"
 
 msgid "v2.cambridge.lightbox.aligned"
 msgstr "十七顆星已重合"
@@ -827,7 +827,7 @@ msgid "v2.station.status.changing"
 msgstr "換片中"
 
 msgid "v2.station.warmup.ready"
-msgstr "✦ 全食即將開始 — 就位 [Enter/點擊]"
+msgstr "◆ 全食即將開始 — 就位 [Enter/點擊]"
 
 msgid "v2.station.warmup.skip"
 msgstr "略過熱身，直接進入全食"
@@ -1333,7 +1333,7 @@ msgid "v2.voyage.blank_page.body"
 msgstr "雨從半夜下到現在。紅土黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。"
 
 msgid "v2.voyage.continue"
-msgstr "繼續 ▸"
+msgstr "繼續 ▶"
 
 msgid "v2.story.principe.arrival.two_years"
 msgstr "兩年，兩片海，換五分鐘。那位是科廷漢姆，我們的技師。他把鏡子調好，星點就能留在原處。"
@@ -1426,7 +1426,7 @@ msgid "v2.telegram.form.reason"
 msgstr "發報依據"
 
 msgid "v2.telegram.form.send"
-msgstr "⚡ 按下電報鍵發往倫敦"
+msgstr "按下電報鍵發往倫敦"
 
 msgid "v2.telegram.gloss.confirmed"
 msgstr "日食極佳，愛因斯坦得證"
@@ -1535,7 +1535,7 @@ msgid "v2.dialogue.log_hint"
 msgstr "[Tab] 紀錄"
 
 msgid "v2.dialogue.continue_hint"
-msgstr "點擊或按 空白鍵 繼續 ▸"
+msgstr "點擊或按 空白鍵 繼續 ▶"
 
 msgid "v2.dialogue.log_title"
 msgstr "對話手記"
