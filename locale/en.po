@@ -6472,13 +6472,13 @@ msgid "v2.ledger.full"
 msgstr "Full"
 
 msgid "v2.voyage.tribunal.date"
-msgstr "July 1918, Cambridge"
+msgstr "11 July 1918, Cambridge"
 
 msgid "v2.voyage.tribunal.title"
 msgstr "A note Kit left on your desk"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "The Director could have gone to prison for refusing to carry a rifle. He’s excused from military service as long as he keeps to his astronomy.\nThe paper grants just one year."
+msgstr "The Director won’t carry a rifle. It’s against his faith.\nToday the tribunal excused him from military service, on condition he keeps doing his astronomy.\nThe paper grants just one year."
 
 msgid "v2.voyage.workbook.date"
 msgstr "8 March 1919, Liverpool"
@@ -6487,16 +6487,34 @@ msgid "v2.voyage.workbook.title"
 msgstr "Your workbook"
 
 msgid "v2.voyage.workbook.body"
-msgstr "Four months after the Armistice. As we cast off, I hear Kit. “Tell me what you saw when you get back.” At Madeira we part for Príncipe and Brazil. If our sky is all cloud, Brazil may still photograph the eclipse.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
+msgstr "Both teams boarded the same ship. Sugar isn’t rationed aboard.\nI took half a spoonful. The bowl is still full.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
+
+msgid "v2.voyage.funchal.date"
+msgstr "14 March 1919, Funchal"
+
+msgid "v2.voyage.funchal.title"
+msgstr "A letter to Kit"
+
+msgid "v2.voyage.funchal.body"
+msgstr "Dear Kit,\nWe called at Lisbon. Today we came ashore in Funchal. Four plates at lunch.\nAfterwards the two of them took the launch back to the ship, bound for Sobral in Brazil. We’re here until the next boat.\nBoth teams mean to photograph the eclipse on 29 May. If Príncipe is clouded over, we’ll still have their plates."
+
+msgid "v2.voyage.principe.date"
+msgstr "23–28 April 1919, Príncipe"
+
+msgid "v2.voyage.principe.title"
+msgstr "Equipment list"
+
+msgid "v2.voyage.principe.body"
+msgstr "We got a ship on 9 April. There were people waiting on the quay when we landed.\nWhere the tracks broke off on the way to Sundy, men carried the boxes through the woods.\nThe Director spread the list on a box lid and checked each item. Kit’s slip was underneath."
 
 msgid "v2.voyage.blank_page.date"
-msgstr "Early morning, 29 May 1919, Roça Sundy"
+msgstr "29 May 1919, Roça Sundy"
 
 msgid "v2.voyage.blank_page.title"
 msgstr "The page with only a date"
 
 msgid "v2.voyage.blank_page.body"
-msgstr "Rain since midnight. Red earth holds on to our shoes. Two hours to totality.\nThe page Kit dated is still white."
+msgstr "The rain has just stopped. Red mud sticks to my shoes. Two hours to totality.\nThe page Kit dated is still white."
 
 msgid "v2.voyage.continue"
 msgstr "Continue ▶"

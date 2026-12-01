@@ -6464,13 +6464,13 @@ msgid "v2.ledger.full"
 msgstr "いっぱい"
 
 msgid "v2.voyage.tribunal.date"
-msgstr "1918年7月・ケンブリッジ"
+msgstr "1918年7月11日・ケンブリッジ"
 
 msgid "v2.voyage.tribunal.title"
 msgstr "キットがあなたの机に残した書き置き"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "台長は銃を取らないから、投獄されるかもしれなかった。天文の仕事を続けることを条件に、兵役を免除されたよ。\n紙に書いてあるのは、一年だけ。"
+msgstr "台長は信仰から銃を取らない。\n今日、審査会で兵役が免除されたよ。今の天文の仕事を続けることが条件。\n紙に書いてあるのは、一年だけ。"
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919年3月8日・リヴァプール"
@@ -6479,16 +6479,34 @@ msgid "v2.voyage.workbook.title"
 msgstr "あなたの作業帳"
 
 msgid "v2.voyage.workbook.body"
-msgstr "休戦から四か月。船が岸を離れると、キットの声を思い出す。「帰ってきたら、何が見えたか聞かせてくれる？」マデイラで、私たちはプリンシペへ、別の隊はブラジルへ。こちらが雲ばかりでも、ブラジルの隊なら同じ日食を撮れるかもしれない。\nアシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。"
+msgstr "二つの隊が同じ船に乗った。船では砂糖が配給じゃない。\nスプーンに半分だけすくった。砂糖壺はまだいっぱいだ。\nアシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。"
+
+msgid "v2.voyage.funchal.date"
+msgstr "1919年3月14日・フンシャル"
+
+msgid "v2.voyage.funchal.title"
+msgstr "キットへの手紙"
+
+msgid "v2.voyage.funchal.body"
+msgstr "キットへ\nリスボンに寄って、今日はフンシャルに上陸した。昼は四人で食べた。\n食後、あの二人は小艇で本船へ戻った。ブラジルのソブラルに向かう。私たちはここで次の船を待つ。\nどちらの隊も五月二十九日の日食を撮る。プリンシペが雲に覆われても、二人の乾板がある。"
+
+msgid "v2.voyage.principe.date"
+msgstr "1919年4月23〜28日・プリンシペ"
+
+msgid "v2.voyage.principe.title"
+msgstr "機材の一覧"
+
+msgid "v2.voyage.principe.body"
+msgstr "四月九日にようやく船に乗れた。島の埠頭には出迎えの人がいた。\nスンディへの途中で線路が途切れた。そこからは人が箱を担いで林を抜けた。\n台長は箱の蓋に一覧を広げ、一つずつ確かめた。下にはキットの書き置きが挟まっていた。"
 
 msgid "v2.voyage.blank_page.date"
-msgstr "1919年5月29日早朝・ロッサ・スンディ"
+msgstr "1919年5月29日・ロッサ・スンディ"
 
 msgid "v2.voyage.blank_page.title"
 msgstr "日付だけの一頁"
 
 msgid "v2.voyage.blank_page.body"
-msgstr "雨は夜中から降り続いている。赤土が靴に貼りつく。皆既まで二時間。\nキットが日付を書いたあの頁は、まだ白い。"
+msgstr "雨がやんだ。赤い泥が靴に貼りつく。皆既まで二時間。\nキットが日付を書いたあの頁は、まだ白い。"
 
 msgid "v2.voyage.continue"
 msgstr "続ける ▶"

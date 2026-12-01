@@ -1309,13 +1309,13 @@ msgid "v2.ledger.full"
 msgstr "彎足"
 
 msgid "v2.voyage.tribunal.date"
-msgstr "1918 年 7 月・劍橋"
+msgstr "1918 年 7 月 11 日・劍橋"
 
 msgid "v2.voyage.tribunal.title"
 msgstr "Kit 留在你桌上的字條"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "台長不肯拿槍，本來可能被關進監獄。現在只要繼續做天文工作，就能免服兵役。\n紙上只准了一年。"
+msgstr "台長因為信仰，不肯拿槍。\n今天審裁庭准他免服兵役，條件是繼續做手上的天文工作。\n紙上只准了一年。"
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919 年 3 月 8 日・利物浦"
@@ -1324,16 +1324,34 @@ msgid "v2.voyage.workbook.title"
 msgstr "你的工作簿"
 
 msgid "v2.voyage.workbook.body"
-msgstr "停戰四個月了。船一離岸，我就想起 Kit 那句「回來念給我聽」。到馬德拉再分開，我們去普林西比，另一隊去巴西，各自拍同一場日食。要是我們這裡只有雲，巴西那隊或許還能拍到。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+msgstr "兩隊上了同一條船。船上的糖不用配給。\n我舀了半匙。糖罐還是滿的。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
+
+msgid "v2.voyage.funchal.date"
+msgstr "1919 年 3 月 14 日・豐沙爾"
+
+msgid "v2.voyage.funchal.title"
+msgstr "寫給 Kit 的信"
+
+msgid "v2.voyage.funchal.body"
+msgstr "Kit：\n過了里斯本，今天在豐沙爾靠岸。午飯叫了四份。\n吃完，那兩位搭小艇回大船，往巴西的索布拉爾去。我們留在這裡等船。\n兩隊都要拍五月二十九日那場日食。普林西比要是只有雲，還有他們的底片。"
+
+msgid "v2.voyage.principe.date"
+msgstr "1919 年 4 月 23–28 日・普林西比"
+
+msgid "v2.voyage.principe.title"
+msgstr "箱單"
+
+msgid "v2.voyage.principe.body"
+msgstr "四月九日才換到船。到普林西比那天，碼頭上有人來接。\n去 Roça Sundy 的路上，鐵軌斷了一段。箱子是人抬過林子的。\n台長把箱單攤在箱蓋上，一件一件核對。Kit 那張字條夾在底下。"
 
 msgid "v2.voyage.blank_page.date"
-msgstr "1919 年 5 月 29 日清晨・Roça Sundy"
+msgstr "1919 年 5 月 29 日・Roça Sundy"
 
 msgid "v2.voyage.blank_page.title"
 msgstr "只寫了日期的那一頁"
 
 msgid "v2.voyage.blank_page.body"
-msgstr "雨從半夜下到現在。紅土黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。"
+msgstr "雨才歇。紅泥黏住鞋。離全食兩小時。\nKit 寫了日期的那一頁，還是白的。"
 
 msgid "v2.voyage.continue"
 msgstr "繼續 ▶"

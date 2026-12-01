@@ -6467,13 +6467,13 @@ msgid "v2.ledger.full"
 msgstr "온전히"
 
 msgid "v2.voyage.tribunal.date"
-msgstr "1918년 7월・케임브리지"
+msgstr "1918년 7월 11일・케임브리지"
 
 msgid "v2.voyage.tribunal.title"
 msgstr "키트가 당신 책상에 두고 간 쪽지"
 
 msgid "v2.voyage.tribunal.body"
-msgstr "소장님은 총을 들지 않겠다고 하셔서 감옥에 가실 수도 있었어. 천문 일을 계속하는 조건으로 병역을 면제받으셨어.\n종이에 적힌 건 딱 일 년이야."
+msgstr "소장님은 신앙 때문에 총을 들지 않겠다고 하셨어.\n오늘 심사위원회에서 병역을 면제받으셨어. 지금 하시는 천문 일을 계속하는 조건이야.\n종이에 적힌 건 딱 일 년이야."
 
 msgid "v2.voyage.workbook.date"
 msgstr "1919년 3월 8일・리버풀"
@@ -6482,16 +6482,34 @@ msgid "v2.voyage.workbook.title"
 msgstr "당신의 작업 공책"
 
 msgid "v2.voyage.workbook.body"
-msgstr "휴전한 지 넉 달. 배가 부두를 떠나자 키트의 목소리가 떠오른다. ‘돌아와서 뭐가 보였는지 들려줄래?’ 마데이라에서 우리는 프린시페로, 다른 팀은 브라질로 간다. 우리 하늘이 구름뿐이어도 브라질에 간 팀은 같은 일식을 찍을 수 있을지 모른다.\n애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다."
+msgstr "두 팀은 같은 배에 올랐다. 배에서는 설탕을 배급하지 않는다.\n반 숟갈을 떴다. 설탕통은 아직 가득하다.\n애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다."
+
+msgid "v2.voyage.funchal.date"
+msgstr "1919년 3월 14일・푼샬"
+
+msgid "v2.voyage.funchal.title"
+msgstr "키트에게 쓰는 편지"
+
+msgid "v2.voyage.funchal.body"
+msgstr "키트에게\n리스본을 거쳐 오늘 푼샬에 내렸어. 점심은 넷이 먹었어.\n밥을 먹고 두 사람은 작은 배로 본선에 돌아갔어. 브라질 소브랄로 간대. 우리는 여기서 다음 배를 기다려.\n두 팀 다 5월 29일 일식을 찍을 거야. 프린시페가 구름에 덮여도 두 사람의 건판이 있잖아."
+
+msgid "v2.voyage.principe.date"
+msgstr "1919년 4월 23~28일・프린시페"
+
+msgid "v2.voyage.principe.title"
+msgstr "장비 목록"
+
+msgid "v2.voyage.principe.body"
+msgstr "4월 9일에야 배를 탔다. 섬에 닿자 부두에 마중 나온 사람들이 있었다.\n순디로 가는 길에 선로가 끊겼다. 사람들이 상자를 메고 숲을 지났다.\n소장님이 상자 뚜껑에 목록을 펴고 하나씩 확인하셨다. 밑에 키트의 쪽지가 끼워져 있었다."
 
 msgid "v2.voyage.blank_page.date"
-msgstr "1919년 5월 29일 이른 아침・호사 순디"
+msgstr "1919년 5월 29일・호사 순디"
 
 msgid "v2.voyage.blank_page.title"
 msgstr "날짜만 적힌 그 한 쪽"
 
 msgid "v2.voyage.blank_page.body"
-msgstr "비는 한밤부터 지금까지 내린다. 붉은 흙이 신발에 들러붙는다. 개기일식까지 두 시간.\n키트가 날짜를 적어 둔 그 쪽은 아직 하얗다."
+msgstr "비가 막 그쳤다. 붉은 진흙이 신발에 달라붙는다. 개기일식까지 두 시간.\n키트가 날짜를 적어 둔 그 쪽은 아직 하얗다."
 
 msgid "v2.voyage.continue"
 msgstr "계속 ▶"
