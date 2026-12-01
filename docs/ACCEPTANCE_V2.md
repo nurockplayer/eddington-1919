@@ -23,7 +23,7 @@ Use the row IDs in PRs. `pass` means the cited run or code establishes the state
 
 | ID | Acceptance check | Status | Evidence |
 | --- | --- | --- | --- |
-| AUDIO-01 | Listen through Cambridge, second contact, active totality, and London. The rain and score give way to the second-contact hush, then the active-totality and London cues. Shutter, plate change, and telegraph sounds are distinct. | unknown | [Mood transitions, `audio_director.gd:80`](../scripts/v2/audio_director.gd#L80-L133), [shutter and plate foley, `desk_eclipse_station.gd:359`](../scripts/v2/desk_eclipse_station.gd#L359-L376), and [telegraph, `act3_darkroom.gd:598`](../scripts/v2/act3_darkroom.gd#L598-L601) are wired. Listening check pending. |
+| AUDIO-01 | Listen through Cambridge, second contact, active totality, and London. The rain and score give way to the second-contact hush, then the active-totality and London cues. Shutter, plate change, and telegraph sounds are distinct. | pass | [Mood transitions, `audio_director.gd:80`](../scripts/v2/audio_director.gd#L80-L133), [shutter and plate foley, `desk_eclipse_station.gd:359`](../scripts/v2/desk_eclipse_station.gd#L359-L376), and [telegraph, `act3_darkroom.gd:598`](../scripts/v2/act3_darkroom.gd#L598-L601) are wired. Owner listened 2026-12-02 07:52 JST and passed it — 38.2 s Master-bus route clip at commit `77e36388` (`/Volumes/KIOXIA/eddington-1919-cache/clips/v2-audio01-route-77e3638880fb6e8e9d5fbb523ec108b64a9f63c9.m4a`), lead-decision on #811. |
 | AUDIO-02 | Master, Music, and SFX sliders each change their own bus, mute it at zero, and retain their value after relaunch. | pass | [Slider callbacks, `game_root.gd:238`](../scripts/v2/game_root.gd#L238-L247), [settings load and save, `settings.gd:74`](../scripts/settings.gd#L74-L115), and [bus updates and persistence, `settings.gd:139`](../scripts/settings.gd#L139-L170). |
 
 ## UX/settings
@@ -59,4 +59,4 @@ Use the row IDs in PRs. `pass` means the cited run or code establishes the state
 1. **Steamworks and scheduling (REL-06).** Onboarding, App ID, store and build approvals, and the Coming Soon period still need Owner confirmation.
 3. **macOS distribution (REL-02).** The v2 export preset disables notarization for a required launch platform.
 6. **Hardware and input checks (REL-03, UX-05).** A v2 playthrough on survey hardware with physical input is pending.
-7. **Art and audio sign-off (VIS-01, VIS-02, AUDIO-01).** The visual review belongs to edd-art and the audio mix still needs a listening pass.
+7. **Art sign-off (VIS-01, VIS-02).** The visual review belongs to edd-art.
