@@ -4,6 +4,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import selectors
 import shlex
 import shutil
@@ -17,6 +18,9 @@ import time
 GODOT = "/Applications/Godot.app/Contents/MacOS/Godot"
 STAGES = ("staging", "draw expected", "first frame saved", "done")
 ENGINE_ERRORS = ("SCRIPT ERROR:", "SHADER ERROR:", "STYLE ERROR:", "ERROR:")
+SHUTDOWN_RESOURCE_WARNING = re.compile(
+    r"ERROR: \d+ resources? still in use at exit \(run with --verbose for details\)\."
+)
 
 
 class CaptureFailure(Exception):
@@ -55,7 +59,9 @@ def run_phase(label, command, env, deadline, first_frame_seconds, interrupted, l
             nonlocal first_frame_deadline
             text = line.decode(errors="replace").rstrip("\r")
             log(text)
-            if text.startswith(ENGINE_ERRORS):
+            if text.startswith(ENGINE_ERRORS) and not (
+                tuple(stages) == STAGES and SHUTDOWN_RESOURCE_WARNING.fullmatch(text)
+            ):
                 raise CaptureFailure(f"{label}: {text}")
             if label == "windowed run" and text.startswith("CAPTURE "):
                 stage = text.removeprefix("CAPTURE ")
