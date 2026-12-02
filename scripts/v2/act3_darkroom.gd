@@ -28,6 +28,8 @@ const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
+const DIAL_REPEAT_DELAY := 0.25
+const DIAL_REPEAT_INTERVAL := 0.03
 const TELEGRAM_MORSE := {
 	"confirmed": ". .. -. ... - . .. -.",
 	"hopeful": ".... --- .--. . ..-. ..- .-..",
@@ -80,6 +82,8 @@ var _blink: Button
 var _zoom: Button
 var _dial: HSlider
 var _dial_label: Label
+var _dial_hold_action := &""
+var _dial_repeat := 0.0
 var _blink_spoken := false
 var _blank_blink_spoken := false
 var _exclusion_spoken := false
@@ -139,6 +143,8 @@ func _open_page(stage: Stage) -> void:
 
 func _set_locked(locked: bool) -> void:
 	_locked = locked
+	if locked:
+		_dial_hold_action = &""
 	var focused := get_viewport().gui_get_focus_owner()
 	if locked and focused != null and _page.is_ancestor_of(focused):
 		_phase_focus = focused
@@ -274,6 +280,8 @@ func _process(delta: float) -> void:
 		_prompt_gamepad = Actions.gamepad
 		if _prompt != null:
 			P.refresh_caption(_prompt)
+	if _stage == Stage.MEASURE and not _locked:
+		_repeat_dial(delta)
 	if _stage != Stage.DEVELOP or _locked:
 		return
 	var moving := _agitate_held or _motion_time > 0.0 or Input.is_action_pressed(Actions.DR_AGITATE)
@@ -560,10 +568,19 @@ func _input(event: InputEvent) -> void:
 			_motion_time = 0.18
 	if _stage != Stage.MEASURE:
 		return
+	if _dial_hold_action != &"" and event.is_action_released(_dial_hold_action):
+		_dial_hold_action = &""
+	var dial_action := &""
 	if event.is_action_pressed(Actions.DR_DIAL_LEFT, true, true):
-		_dial.value -= _dial.step
+		dial_action = Actions.DR_DIAL_LEFT
 	elif event.is_action_pressed(Actions.DR_DIAL_RIGHT, true, true):
-		_dial.value += _dial.step
+		dial_action = Actions.DR_DIAL_RIGHT
+	if dial_action != &"":
+		if not Actions.gamepad or _dial_hold_action != dial_action:
+			_dial.value += _dial.step * (-1.0 if dial_action == Actions.DR_DIAL_LEFT else 1.0)
+			if Actions.gamepad:
+				_dial_hold_action = dial_action
+				_dial_repeat = DIAL_REPEAT_DELAY
 	elif event.is_action_pressed(Actions.DR_BLINK):
 		_blink.button_pressed = not _blink.button_pressed
 	elif event.is_action_pressed(Actions.DR_ZOOM):
@@ -571,6 +588,19 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+func _repeat_dial(delta: float) -> void:
+	if _dial_hold_action == &"":
+		return
+	if not Input.is_action_pressed(_dial_hold_action):
+		_dial_hold_action = &""
+		return
+	_dial_repeat -= delta
+	if _dial_repeat <= 0.0:
+		var steps := 1 + floori(-_dial_repeat / DIAL_REPEAT_INTERVAL)
+		_dial_repeat += steps * DIAL_REPEAT_INTERVAL
+		_dial.value += steps * _dial.step * (-1.0 if _dial_hold_action == Actions.DR_DIAL_LEFT else 1.0)
 
 
 func _draw_viewer() -> void:

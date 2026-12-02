@@ -165,11 +165,14 @@ func _darkroom_route(pad: bool) -> bool:
 		return false
 	if not _check(root.gui_get_focus_owner() == darkroom._dial, "Measure starts on the micrometer"):
 		return false
+	Engine.time_scale = 1.0
+	await _micrometer_holds(darkroom, pad)
 	var value: float = darkroom._dial.value
 	await _route_press(pad, KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
 	var right: float = darkroom._dial.value
-	_check(right > value, "ui_right moves the micrometer")
+	_check(is_equal_approx(right - value, darkroom._dial.step), "A right tap moves the micrometer one step")
 	await _route_press(pad, KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
+	Engine.time_scale = 8.0
 	_check(darkroom._dial.value < right, "ui_left moves the micrometer (%s → %s)" % [right, darkroom._dial.value])
 	await _route_press(pad, KEY_B, JOY_BUTTON_X)
 	_check(darkroom._blink.button_pressed, "Blink displays the reference plate")
@@ -221,6 +224,47 @@ func _darkroom_route(pad: bool) -> bool:
 	if not await _accept_control(pad, darkroom._send) or not await _route_dialogue(pad):
 		return false
 	return _check(darkroom._stage == darkroom.Stage.EPILOGUE, "Sending the cable reaches London")
+
+
+func _micrometer_holds(darkroom: Control, pad: bool) -> void:
+	var dial: HSlider = darkroom._dial
+	if not pad:
+		var arrow := _route_event(false, KEY_RIGHT, JOY_BUTTON_INVALID) as InputEventKey
+		arrow.pressed = true
+		await _input_event(arrow)
+		await create_timer(0.4).timeout
+		_check(is_equal_approx(dial.value, dial.step), "Held keyboard arrow waits for key echo")
+		arrow.echo = true
+		await _input_event(arrow)
+		_check(is_equal_approx(dial.value, 2.0 * dial.step), "Keyboard echo moves the micrometer one step")
+		arrow.echo = false
+		arrow.pressed = false
+		await _input_event(arrow)
+	else:
+		var button := _route_event(true, KEY_NONE, JOY_BUTTON_DPAD_RIGHT)
+		button.pressed = true
+		var button_release := button.duplicate() as InputEvent
+		button_release.pressed = false
+		var stick := InputEventJoypadMotion.new()
+		stick.axis = JOY_AXIS_LEFT_X
+		stick.axis_value = 1.0
+		var stick_release := InputEventJoypadMotion.new()
+		stick_release.axis = JOY_AXIS_LEFT_X
+		for input in [[button, button_release, "D-pad"], [stick, stick_release, "Left stick"]]:
+			dial.value = 0.0
+			Input.parse_input_event(input[0])
+			Input.flush_buffered_events()
+			var elapsed := 0.0
+			while dial.value < 1.75 and elapsed < 3.0:
+				await process_frame
+				elapsed += root.get_process_delta_time()
+			_check(dial.value >= 1.75, "%s hold reaches 1.75″ within 3 game seconds (%.2f″)" % [input[2], dial.value])
+			var value := dial.value
+			await _input_event(input[1])
+			await create_timer(0.4).timeout
+			_check(dial.value == value, "%s release stops the micrometer" % input[2])
+	_check(dial.has_focus(), "Held horizontal input leaves focus on the micrometer")
+	dial.value = 0.0
 
 
 func _route_dialogue(pad: bool) -> bool:
