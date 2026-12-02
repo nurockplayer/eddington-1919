@@ -6822,7 +6822,7 @@ msgid "v2.darkroom.viewer.showing_oxford"
 msgstr "Oxford reference plate"
 
 msgid "v2.darkroom.viewer.legend"
-msgstr "Plate %d   ○ Oxford   ● Eclipse"
+msgstr "Plate %d · Oxford ring · Eclipse dot"
 
 msgid "v2.darkroom.chart.newton"
 msgstr "Newton"

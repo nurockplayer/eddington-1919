@@ -1014,7 +1014,7 @@ msgstr ""
 "• [b]Ned[/b]　故事裡坐在鐘旁那張桌子的學生，1915 年去了法國，沒有回來。他和那張 14 號星圖都是創作的，讓人想起戰時從天文台走上前線的年輕人。"
 
 msgid "v2.darkroom.chart.bet_1917"
-msgstr "你在 1917 年的賭注 · %s"
+msgstr "你在 1917 年的預測 · %s"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "遊戲模擬與視覺註記"
@@ -1658,7 +1658,7 @@ msgid "v2.darkroom.viewer.showing_oxford"
 msgstr "牛津參考底片"
 
 msgid "v2.darkroom.viewer.legend"
-msgstr "第 %d 號底片   ○ 牛津   ● 日食"
+msgstr "第 %d 號底片 · 牛津是空心圈，日食是實心點"
 
 msgid "v2.darkroom.chart.newton"
 msgstr "牛頓"

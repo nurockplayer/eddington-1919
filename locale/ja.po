@@ -6813,7 +6813,7 @@ msgid "v2.darkroom.viewer.showing_oxford"
 msgstr "オックスフォードの比較乾板"
 
 msgid "v2.darkroom.viewer.legend"
-msgstr "乾板%d   ○ オックスフォード   ● 日食"
+msgstr "乾板%d · オックスフォードは輪、日食は点"
 
 msgid "v2.darkroom.chart.newton"
 msgstr "ニュートン"

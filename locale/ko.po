@@ -6816,7 +6816,7 @@ msgid "v2.darkroom.viewer.showing_oxford"
 msgstr "옥스퍼드 비교 건판"
 
 msgid "v2.darkroom.viewer.legend"
-msgstr "%d번 건판   ○ 옥스퍼드   ● 일식"
+msgstr "%d번 건판 · 옥스퍼드는 빈 원, 일식은 점"
 
 msgid "v2.darkroom.chart.newton"
 msgstr "뉴턴"
