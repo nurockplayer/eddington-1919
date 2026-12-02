@@ -592,6 +592,7 @@ func _deflection() -> bool:
 		and desk._detents.map(func(button: Button): return button.text) == ["0″", "0.87″", "1.75″"],
 		"Plate 14 carries the localized scale stamp and three labeled detents")
 	_check(_dot_positions(desk, references) == references, "Zero detent puts all 17 dots on their crosses")
+	_check_empty_solar_disc(desk)
 	await _key(KEY_RIGHT)
 	_check(desk._detents[1].has_focus() and desk._preview_index == 0
 		and desk._preview_prompt.text == L.t("v2.cambridge.deflection.keys"), "Arrow focuses Newton and switches to the keyboard prompt")
@@ -601,6 +602,7 @@ func _deflection() -> bool:
 		"Enter selects Newton and reduced motion snaps to 0.875″")
 	_check(_deflection_tick(index), "Newton plays one brass tick")
 	var half := _dot_positions(desk, references)
+	_check_empty_solar_disc(desk)
 
 	index = _game._audio._sfx_idx
 	var click := InputEventMouseButton.new()
@@ -614,6 +616,7 @@ func _deflection() -> bool:
 	_check(desk._preview_index == 2 and desk._preview_shift == 1.75 and _deflection_tick(index),
 		"Click selects Einstein at 1.75″ and plays one brass tick")
 	_check_deflection_geometry(desk, references, half, _dot_positions(desk, references))
+	_check_empty_solar_disc(desk)
 
 	await _pad(JOY_BUTTON_DPAD_LEFT)
 	_check(desk._detents[1].has_focus() and desk._preview_index == 2
@@ -634,6 +637,20 @@ func _deflection() -> bool:
 		await _key(KEY_E)
 	await _key(KEY_2)
 	return await _route_dialogue(true)
+
+
+func _check_empty_solar_disc(desk: Control) -> void:
+	var sun: Vector2 = desk._plate_point(desk.SUN_CENTER)
+	var boundary: float = desk._solar_radius()
+	var strokes: Dictionary = desk._preview_strokes()
+	var clear := true
+	for group: String in strokes:
+		var points: PackedVector2Array = strokes[group]
+		var stroke_radius := 1.5 if group == "glyphs" else (1.25 if group == "limb" else 1.0)
+		for i in range(0, points.size(), 2):
+			var nearest := Geometry2D.get_closest_point_to_segment(sun, points[i], points[i + 1])
+			clear = clear and nearest.distance_to(sun) >= boundary + stroke_radius - 0.001
+	_check(clear, "%s leaves the solar disc clear of every preview stroke" % desk._detents[desk._preview_index].text)
 
 
 func _dot_positions(desk: Control, references: Array[Vector2]) -> Array[Vector2]:

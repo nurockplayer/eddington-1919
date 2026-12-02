@@ -144,11 +144,18 @@ func _build_deflection_controls() -> void:
 	stamp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_preview_row.add_child(stamp)
 	var group := ButtonGroup.new()
+	var selected := P.panel_box(P.INK_SOFT, P.BRASS_DARK, 2, 18, 10, 3, 0)
+	var focus := P.panel_box(Color.TRANSPARENT, P.BRASS, 2, 0, 0, 3, 0)
 	for caption in ["0″", "0.87″", "1.75″"]:
 		var button := _add_action(_preview_row, caption, _select_detent.bind(_detents.size()))
 		P.bind_caption(button, P.serif_font, func(): return caption)
 		button.toggle_mode = true
 		button.button_group = group
+		button.add_theme_stylebox_override("pressed", selected)
+		button.add_theme_stylebox_override("hover_pressed", selected)
+		button.add_theme_stylebox_override("focus", focus)
+		button.add_theme_color_override("font_pressed_color", P.PAPER)
+		button.add_theme_color_override("font_hover_pressed_color", P.PAPER)
 		_detents.append(button)
 	_detents[0].set_pressed_no_signal(true)
 	_preview_prompt = P.make_label("", 17)
@@ -157,7 +164,7 @@ func _build_deflection_controls() -> void:
 	P.bind_caption(_preview_prompt, P.serif_font, func():
 		return L.t("v2.cambridge.deflection.pad" if Actions.gamepad else "v2.cambridge.deflection.keys"))
 	_preview_row.add_child(_preview_prompt)
-	_add_action(_preview_row, "v2.cambridge.deflection.continue", _continue_deflection, "brass")
+	_add_action(_preview_row, "v2.cambridge.deflection.continue", _continue_deflection)
 
 
 func open_deflection() -> void:
@@ -231,15 +238,14 @@ func _draw() -> void:
 		for x in [plate.position.x, plate.end.x]:
 			draw_line(Vector2(x, plate.position.y + along.y),
 				Vector2(x + (tick if x == plate.position.x else -tick), plate.position.y + along.y), PENCIL)
-		if i % 10 == 0:
-			draw_line(plate.position + Vector2(along.x, 10), Vector2(plate.position.x + along.x, plate.end.y - 10), line_ink)
-			draw_line(plate.position + Vector2(10, along.y), Vector2(plate.end.x - 10, plate.position.y + along.y), line_ink)
+	if not _preview_row.visible:
+		draw_multiline(_grid_strokes(plate), line_ink, 1.0)
 
 	var source_tilt := deg_to_rad(OverlayMath.SOURCE_TILT_DEG)
 	_draw_north(_plate_point(NORTH_TAIL.rotated(source_tilt)), _plate_point(NORTH_TIP.rotated(source_tilt)), PENCIL)
 	draw_string(_font, _plate_point(Vector2(-0.455, -0.397)), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, PENCIL)
 	if _preview_row.visible:
-		_draw_deflection()
+		_draw_deflection(line_ink)
 		return
 
 	# A silver image has a soft skirt and a dense core. Keep every centroid on the plate data.
@@ -281,23 +287,79 @@ func _deflected_point(reference: Vector2) -> Vector2:
 	return reference + radial * (limb_shift * radius / radial.length_squared())
 
 
-func _draw_deflection() -> void:
+func _grid_strokes(plate: Rect2) -> PackedVector2Array:
+	var strokes := PackedVector2Array()
+	for i in range(1, 10):
+		var along := Vector2(i, i) * plate.size / 10.0
+		strokes.append(plate.position + Vector2(along.x, 10))
+		strokes.append(Vector2(plate.position.x + along.x, plate.end.y - 10))
+		strokes.append(plate.position + Vector2(10, along.y))
+		strokes.append(Vector2(plate.end.x - 10, plate.position.y + along.y))
+	return strokes
+
+
+func _preview_strokes() -> Dictionary:
 	var sun := _plate_point(SUN_CENTER)
 	var radius := _solar_radius()
-	draw_arc(sun, radius, 0.0, TAU, 96, P.INK_SOFT, 1.5, true)
-	draw_arc(sun, radius + 5.0, 0.0, TAU, 96, PENCIL, 1.0, true)
+	var grid := PackedVector2Array()
+	var limb := PackedVector2Array()
+	var engraving := PackedVector2Array()
+	var trails := PackedVector2Array()
+	var glyphs := PackedVector2Array()
+
+	var straight := _grid_strokes(_glass())
+	for i in range(0, straight.size(), 2):
+		_append_outside_disc(grid, straight[i], straight[i + 1], sun, radius + 1.0)
+	for i in 96:
+		var start := Vector2.from_angle(i * TAU / 96.0)
+		var end := Vector2.from_angle((i + 1) * TAU / 96.0)
+		limb.append(sun + start * (radius + 1.5))
+		limb.append(sun + end * (radius + 1.5))
+		engraving.append(sun + start * (radius + 5.0))
+		engraving.append(sun + end * (radius + 5.0))
 	for tick in 36:
 		var radial := Vector2.from_angle(tick * TAU / 36.0)
-		draw_line(sun + radial * (radius + 5.0), sun + radial * (radius + 8.0), PENCIL, 1.0, true)
-	if _preview_index == 2:
-		for stroke in 11:
-			var start := (stroke - 5) * 0.2
-			draw_arc(sun, radius - 4.0 - (stroke % 3) * 2.0, start, start + 0.14, 8, PENCIL, 1.0, true)
+		engraving.append(sun + radial * (radius + 5.0))
+		engraving.append(sun + radial * (radius + 8.0))
 	for star in _stars:
 		var reference := _plate_point(star)
-		for axis in [Vector2(6, 0), Vector2(0, 6)]:
-			draw_line(reference - axis, reference + axis, PENCIL, 1.0, true)
-		draw_circle(_deflected_point(reference), 3.5, P.INK, true, -1.0, true)
+		var displaced := _deflected_point(reference)
+		for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+			_append_outside_disc(engraving, reference - axis * 6.0, reference + axis * 6.0, sun, radius + 1.0)
+			_append_outside_disc(glyphs, displaced - axis * 3.5, displaced + axis * 3.5, sun, radius + 1.5)
+		if not reference.is_equal_approx(displaced):
+			_append_outside_disc(trails, reference, displaced, sun, radius + 1.0)
+	return {"grid": grid, "limb": limb, "engraving": engraving, "trails": trails, "glyphs": glyphs}
+
+
+func _append_outside_disc(strokes: PackedVector2Array, start: Vector2, end: Vector2, sun: Vector2, radius: float) -> void:
+	var axis := start.direction_to(end)
+	var distance := start.distance_to(end)
+	var projection := (sun - start).dot(axis)
+	var half_gap_squared := radius * radius - sun.distance_squared_to(start + axis * projection)
+	if half_gap_squared <= 0.0:
+		strokes.append(start)
+		strokes.append(end)
+		return
+	var half_gap := sqrt(half_gap_squared)
+	var enter := projection - half_gap
+	var exit := projection + half_gap
+	if enter > 0.0:
+		strokes.append(start)
+		strokes.append(start + axis * enter if enter < distance else end)
+	if exit < distance:
+		strokes.append(start + axis * exit if exit > 0.0 else start)
+		strokes.append(end)
+
+
+func _draw_deflection(grid_ink: Color) -> void:
+	var strokes := _preview_strokes()
+	draw_multiline(strokes.grid, grid_ink, 1.0)
+	draw_multiline(strokes.limb, P.INK_SOFT, 1.5, true)
+	draw_multiline(strokes.engraving, PENCIL, 1.0, true)
+	if not strokes.trails.is_empty():
+		draw_multiline(strokes.trails, Color(PENCIL, 0.34), 1.0, true)
+	draw_multiline(strokes.glyphs, P.INK, 2.0, true)
 
 
 func _draw_paper() -> void:
