@@ -131,10 +131,18 @@ func _capture_clouds(out: String, frames: FileAccess) -> void:
 
 func _cloud_frames(ctl, frames: FileAccess, out: String, phase: String, clock: String, cloud_times: Dictionary) -> void:
 	var sky: ShaderMaterial = ctl._sky_mat
-	var light_only := sky.duplicate() as ShaderMaterial
-	# A black sky and corona expose the bead's actual light profile for pixel measurements.
-	for param: String in ["day_paper", "day_ink", "night_paper", "night_ink", "line_white", "warm_ink"]:
-		light_only.set_shader_parameter(param, Color.BLACK)
+	var profile_material := ShaderMaterial.new()
+	var profile_shader := Shader.new()
+	# Keep the actual render geometry. Pack core coverage, sky luminance and
+	# sky-plus-halo luminance so the checker can isolate overlapping light.
+	const COLOR_OUTPUT := "vec4(contact_sky, 1.0)"
+	assert(sky.shader.code.contains(COLOR_OUTPUT))
+	profile_shader.code = sky.shader.code.replace(COLOR_OUTPUT,
+		"vec4(core_light, dot(visible_sky, vec3(0.299, 0.587, 0.114)), dot(halo_sky, vec3(0.299, 0.587, 0.114)), 1.0)")
+	profile_material.shader = profile_shader
+	for uniform: Dictionary in sky.shader.get_shader_uniform_list():
+		var parameter: StringName = uniform.name
+		profile_material.set_shader_parameter(parameter, sky.get_shader_parameter(parameter))
 	for state: String in cloud_times:
 		var t: float = cloud_times[state]
 		sky.set_shader_parameter("cloud_time", t)
@@ -146,21 +154,20 @@ func _cloud_frames(ctl, frames: FileAccess, out: String, phase: String, clock: S
 		frames.store_line("| %s | %s, %s cloud (density %.3f at field time %.2f s) | %s JST |" %
 			[filename, clock, state, ctl.sim.cloud_over_sun(t), t, Time.get_datetime_string_from_system(false, true)])
 		if phase != "totality":
-			var bead_region := Rect2i(1254, 140, 96, 80)
 			if state != "thick":
-				var crop := image.get_region(bead_region)
-				crop.resize(384, 320, Image.INTERPOLATE_NEAREST)
+				var crop := image.get_region(Rect2i(1225, 101, 176, 160))
+				crop.resize(704, 640, Image.INTERPOLATE_NEAREST)
 				var crop_name := "bead_%s_%s.png" % [phase, state]
 				assert(crop.save_png(out.path_join(crop_name)) == OK, "Could not save " + crop_name)
-				frames.store_line("| %s | %s, %s cloud, 384×320 crop at 4× | %s JST |" %
+				frames.store_line("| %s | %s, %s cloud, 704×640 crop at 4× | %s JST |" %
 					[crop_name, clock, state, Time.get_datetime_string_from_system(false, true)])
-			light_only.set_shader_parameter("cloud_time", t)
-			ctl._sky.material = light_only
+			profile_material.set_shader_parameter("cloud_time", t)
+			ctl._sky.material = profile_material
 			await process_frame
 			await RenderingServer.frame_post_draw
-			var profile := root.get_texture().get_image().get_region(bead_region)
+			var profile := root.get_texture().get_image().get_region(Rect2i(1140, 24, 320, 320))
 			var profile_name := "bead-light_%s_%s.png" % [phase, state]
 			assert(profile.save_png(out.path_join(profile_name)) == OK, "Could not save " + profile_name)
-			frames.store_line("| %s | %s, %s cloud, 96×80 native bead light profile | %s JST |" %
+			frames.store_line("| %s | %s, %s cloud, 320×320 native bead light profile | %s JST |" %
 				[profile_name, clock, state, Time.get_datetime_string_from_system(false, true)])
 			ctl._sky.material = sky

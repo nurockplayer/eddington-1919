@@ -35,16 +35,18 @@ attempt=$(~/.local/bin/python3 tools/windowed_capture.py --settings "$scratch/se
   --engine-arg=--resolution --engine-arg=1920x1080 --engine-arg=--language --engine-arg=zh_TW \
   --engine-arg=--write-movie --engine-arg="$scratch/raw.avi" \
   "$out" res://tools/v3_capture/contact.gd)
+ring=$(~/.local/bin/python3 tools/v3_capture/check_ring.py "$attempt") || {
+  printf '%s\n' "$ring" >&2
+  exit 1
+}
+printf '%s\n' "$ring"
+printf '| cloud-sun-grid-native.png | 1760×960 grid of native sky crops, clear/thin/thick by row | %s |\n' \
+  "$(date '+%F %T %Z')" >> "$attempt/frames.md"
 corona=$(~/.local/bin/python3 tools/v3_capture/check_corona.py "$attempt") || {
   printf '%s\n' "$corona" >&2
   exit 1
 }
 printf '%s\n' "$corona"
-ring=$(~/.local/bin/python3 tools/v3_capture/check_ring.py "$attempt"/cloud_c3{,p05,p1}_{clear,thin,thick}.png) || {
-  printf '%s\n' "$ring" >&2
-  exit 1
-}
-printf '%s\n' "$ring"
 read -r first count < "$attempt/movie-range"
 start=$(awk -v frames="$first" 'BEGIN {printf "%.9f", frames / 60}')
 duration=$(awk -v frames="$count" 'BEGIN {printf "%.9f", frames / 60}')
@@ -92,12 +94,14 @@ Frame states and JST timestamps are in [before](before/frames.md) and [after]($a
 | Thin | [PNG]($after/cloud_totality_thin.png) | [PNG]($after/cloud_c3_thin.png) | [PNG]($after/cloud_c3p05_thin.png) | [PNG]($after/cloud_c3p1_thin.png) |
 | Thick | [PNG]($after/cloud_totality_thick.png) | [PNG]($after/cloud_c3_thick.png) | [PNG]($after/cloud_c3p05_thick.png) | [PNG]($after/cloud_c3p1_thick.png) |
 
+[Native 1:1 sky grid]($after/cloud-sun-grid-native.png) has the same rows and columns as the cloud table.
+
 | Returning bead, 4× | C3+0.25 s | C3+0.5 s | C3+1 s |
 | --- | --- | --- | --- |
 | Clear | [PNG]($after/bead_c3_clear.png) | [PNG]($after/bead_c3p05_clear.png) | [PNG]($after/bead_c3p1_clear.png) |
 | Thin | [PNG]($after/bead_c3_thin.png) | [PNG]($after/bead_c3p05_thin.png) | [PNG]($after/bead_c3p1_thin.png) |
 
-Core diameters use the vertical half-maximum span connected to the peak in each native bead light profile. Limb gaps measure the nearest edge of that contour against the lunar radius, rounded to native pixels.
+Core diameters use the vertical half-maximum span connected to the peak in each native bead light profile. Limb gaps measure the nearest edge of that contour against the lunar radius, rounded to native pixels. Brightness uses 8-bit luminance. The halo radius is where the outward median halo falls below the brightest corona ray within 150 px. Spike reach is measured from the core centre to the last pixel at least 12 levels above the halo and brighter than that ray.
 
 $corona
 
