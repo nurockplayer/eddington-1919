@@ -41,7 +41,7 @@ func _run() -> void:
 			await scene_changed
 			GameSettings.text_scale = 1.2
 			GameSettings.refresh_fonts(self)
-			GameSettings.reduced_motion = true
+			GameSettings.reduced_motion = false
 			if not await _play_route(catalog, shots == 2, shots):
 				failures += 1
 			elif locale == locales[0] and shots == 1:
@@ -184,6 +184,7 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	if not await _press(_stages, Judgment.reasons_for(sim)[0 if usable else (1 if shots == 0 else 3)].text):
 		return false
 	await _switch_locale("Telegram")
+	GameSettings.reduced_motion = true
 	if not await _send_telegram(darkroom, "joypad" if L.current() == "ko" else "keyboard", ".... ---" if usable else "-.-. .-.."):
 		return false
 	if not await _finish_dialogue("Telegram response", "london_annotation"):
