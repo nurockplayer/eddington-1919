@@ -990,10 +990,8 @@ func _show_telegraph() -> void:
 	feed.add_child(_tape)
 	_tape.draw.connect(Engraving.ticker.bind(_tape))
 	_tape.hide()
-	var typewriter := SystemFont.new()
-	typewriter.font_names = PackedStringArray(["Courier New", "DejaVu Sans Mono", "Menlo"])
 	_tape_text = P.make_label("", 20, P.INK, false)
-	_tape_text.add_theme_font_override("font", typewriter)
+	_tape_text.add_theme_font_override("font", preload("res://assets/fonts/DejaVuSansMono.ttf"))
 	_tape_text.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_tape_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tape_text.mouse_filter = Control.MOUSE_FILTER_IGNORE

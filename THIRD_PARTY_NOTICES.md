@@ -5,6 +5,7 @@
 - **Noto Serif CJK TC, JP and KR Regular 2.003** — regional game subsets with PO catalogue coverage, © 2017–2024 Adobe, SIL Open Font License 1.1. See `assets/fonts/OFL.txt` and [font provenance](docs/PROVENANCE.md#fonts).
 - **LXGW WenKai TC Regular and Bold** — © 2024 The LXGW WenKai Project Authors, SIL Open Font License 1.1. See `assets/fonts/LXGWWenKaiTC-OFL.txt`.
 - **Noto Serif TC Variable** — © 2017–2024 Adobe (font), © 2012 Google Inc. (upstream licence notice), SIL Open Font License 1.1. See `assets/fonts/NotoSerifTC-Variable-OFL.txt`.
+- **DejaVu Sans Mono 2.37** — © 2003 Bitstream, Inc., with DejaVu changes in the public domain. See `assets/fonts/DejaVu-LICENSE.txt`.
 - **VSCO 2 Community Edition** and **Versilian Community Sample Library (VCSL)** — CC0 1.0. Credited as a courtesy for the samples used in the rendered music cues. See [audio sources](docs/audio/SOURCES.md).
 - **“Keep the Home-Fires Burning (Till the Boys Come Home)”** — Frederick J. Wheeler, with orchestra conducted by Walter B. Rogers; music by Ivor Novello, words by Lena Guilbert Ford. The 1915 recording is public domain. Source: Library of Congress, National Jukebox, https://www.loc.gov/item/jukebox-15093/.
 - **MakeHuman / MPFB character assets** — CC0. Credits: MakeHuman Community and Data Collection AB. See [character asset licences](art/people/LICENSES.md).
