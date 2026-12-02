@@ -284,11 +284,18 @@ func _reach_principe(shots := 1) -> bool:
 		_key(KEY_E)
 	await _observe("lightbox")
 	await _switch_locale("Cambridge lightbox")
+	var desk: Control = current_scene._stage._desk
+	if not _check(desk.aligned and not desk.speck_found, "Report with the tracing aligned and the speck unseen"):
+		return false
 	if not await _press(_stages, L.t("v2.cambridge.lightbox.report")):
 		return false
 	if not await _finish_dialogue("Cambridge proposal"):
 		return false
-	var preview := _stages.get_node("Act1Cambridge/DeskLightbox/DeflectionControls")
+	var preview := _stages.get_node_or_null("Act1Cambridge/DeskLightbox/DeflectionControls") as Control
+	if not _check(preview != null and preview.is_visible_in_tree()
+			and _dialogue._current.get("key") != "bet_1917",
+			"Aligned Plate 14 returns before Ashby opens the ledger"):
+		return false
 	if not await _press(preview, L.t("v2.cambridge.deflection.continue")):
 		return false
 	if shots == 2:
