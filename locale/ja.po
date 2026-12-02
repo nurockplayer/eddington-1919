@@ -6771,4 +6771,4 @@ msgid "v2.darkroom.measure.keys"
 msgstr "目盛り：←/→ · 乾板切替：B · ルーペ：Z"
 
 msgid "v2.darkroom.measure.pad"
-msgstr "目盛り：方向パッド · 乾板切替：X · ルーペ：Y"
+msgstr "目盛り：方向パッド←/→ · 乾板切替：X · ルーペ：Y"

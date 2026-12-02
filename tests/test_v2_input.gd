@@ -156,6 +156,11 @@ func _darkroom_route(pad: bool) -> bool:
 			"Held agitation develops the plate and focuses Finish"):
 		return false
 	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
+	# Add a second exposure after developing the route's first plate.
+	var sim: Sim = darkroom._sim
+	sim.open_shutter(0.0)
+	sim.accumulate(12.5, 0.0)
+	var second_plate := sim.close_shutter()
 	if not await _route_dialogue(pad):
 		return false
 	if not _check(root.gui_get_focus_owner() == darkroom._dial, "Measure starts on the micrometer"):
@@ -170,8 +175,31 @@ func _darkroom_route(pad: bool) -> bool:
 	_check(darkroom._blink.button_pressed, "Blink displays the reference plate")
 	await _route_press(pad, KEY_Z, JOY_BUTTON_Y)
 	_check(darkroom._zoom.button_pressed, "Loupe zooms the plate")
-	if not await _accept_control(pad, _caption_button(darkroom, L.t("v2.darkroom.viewer.record"))):
+	var record := _caption_button(darkroom, L.t("v2.darkroom.viewer.record"))
+	if not await _accept_control(pad, record):
 		return false
+	_check(sim.plates[0].read, "Records the first plate")
+	value = darkroom._dial.value
+	await _route_press(pad, KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
+	_check(darkroom._dial.value > value, "Right adjusts the micrometer after recording")
+	var select_second: Button = darkroom._select_buttons[1]
+	if not await _accept_control(pad, select_second):
+		return false
+	_check(darkroom._selected == 1, "Selects the second plate")
+	value = darkroom._dial.value
+	var reading_text: String = darkroom._dial_label.text
+	await _route_press(pad, KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
+	var left: float = darkroom._dial.value
+	_check(left < value and darkroom._dial_label.text != reading_text,
+		"Left adjusts the micrometer with the second plate focused")
+	await _route_press(pad, KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
+	right = darkroom._dial.value
+	_check(right > left, "Right adjusts the micrometer with the second plate focused")
+	_check(select_second.has_focus(), "Dial adjustment leaves focus on the second plate")
+	if not await _accept_control(pad, record):
+		return false
+	_check(second_plate.read and is_equal_approx(sim.reading_value(second_plate), right),
+		"Records the adjusted second reading")
 	var include: CheckBox = darkroom._inclusions[0]
 	if not await _accept_control(pad, include) or not await _route_dialogue(pad):
 		return false
@@ -246,8 +274,11 @@ func _accept_control(pad: bool, target: Control) -> bool:
 	while not pending.is_empty() and not paths.has(target):
 		var current: Control = pending.pop_front()
 		for i in directions.size():
+			# The measurement desk links vertical focus and reserves horizontal input for the dial.
+			if i in [0, 2] and (current is HSlider or not current.focus_neighbor_top.is_empty()):
+				continue
 			var next := current.find_valid_focus_neighbor(directions[i])
-			if next != null and not paths.has(next) and not (current is HSlider and i in [0, 2]):
+			if next != null and not paths.has(next):
 				paths[next] = paths[current] + [i]
 				pending.append(next)
 	if not _check(paths.has(target), "Directional focus can reach " + target.text):

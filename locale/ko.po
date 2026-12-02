@@ -6774,4 +6774,4 @@ msgid "v2.darkroom.measure.keys"
 msgstr "눈금: ←/→ · 건판 전환: B · 확대경: Z"
 
 msgid "v2.darkroom.measure.pad"
-msgstr "눈금: 십자키 · 건판 전환: X · 확대경: Y"
+msgstr "눈금: 십자키 ←/→ · 건판 전환: X · 확대경: Y"
