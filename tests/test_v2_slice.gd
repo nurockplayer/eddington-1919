@@ -274,6 +274,8 @@ func _test_cambridge_locales() -> void:
 			else:
 				dialogue._advance_or_reveal()
 		_check(saw_sheet == (light_question == 2), "%s shows the sheet analogy on question 3 only" % locale)
+		var preview: Control = game._stage._desk._preview_row
+		_press_button(preview, L.t("v2.cambridge.deflection.continue"))
 		_check(dialogue._body_lbl.text == catalog.get_message(climax + "sign_ledger")
 			and dialogue._body_lbl.text.contains("0.87″"),
 			"%s displays Ashby's localized ledger rule" % locale)
@@ -684,6 +686,7 @@ func _test_zero_fourth_wall_breaks() -> void:
 		StoryScript.act1_gramophone(false),
 		StoryScript.act1_climax_clash(true),
 		StoryScript.act1_climax_clash(false),
+		StoryScript.act1_ledger(),
 		StoryScript.act2_arrival(true),
 		StoryScript.act2_arrival(false),
 		StoryScript.act2_post_totality(0, 0, 0, true, false),
@@ -780,11 +783,14 @@ func _test_opening_pacing() -> void:
 	var text := "\n".join(clash.map(func(entry): return ZH_CATALOG.get_message(entry.t)))
 	_check(text.contains("Ned") and "\n".join(opening.map(func(entry): return ZH_CATALOG.get_message(entry.t))).contains("Ned"),
 		"The dead student is named on the required path")
-	_check(text.find("海王星") >= 0 and text.find("海王星") < text.find("星光擦過太陽")
-		and text.find("星光擦過太陽") < text.find("硬幣"),
-		"Ashby's reason comes before the physics and the coin")
+	_check(text.find("海王星") >= 0 and text.find("海王星") < text.find("星光擦過太陽"),
+		"Ashby's reason comes before Eddington's question")
+	var lines := clash.map(func(entry): return String(entry.t).get_slice(".", 4))
+	_check("bending_question" in lines and "bending_starlight" not in lines
+		and "coin_at_distance" not in lines and "how_to_see_it" not in lines,
+		"The preview takes over the spoken comparison")
 	for speck_found in [true, false]:
-		var route := StoryScript.act1_climax_clash(speck_found)
+		var route := StoryScript.act1_climax_clash(speck_found) + StoryScript.act1_ledger()
 		var dialogue := "\n".join(route.map(func(entry): return ZH_CATALOG.get_message(entry.t)))
 		var heading := "偏折角（角秒，″）"
 		var ledger := String(ZH_CATALOG.get_message("v2.story.cambridge.climax.sign_ledger"))
@@ -811,12 +817,12 @@ func _test_opening_pacing() -> void:
 			run = run + 1 if entry.s == StoryScript.E else 0
 			longest = maxi(longest, run)
 		_check(longest <= 3, "Eddington speaks at most three lines in a row (question %d)" % pick)
-	var bet: Dictionary = clash.filter(func(entry): return entry.get("key") == "bet_1917")[0]
+	var bet: Dictionary = StoryScript.act1_ledger()[0]
 	var ledger_rule := String(ZH_CATALOG.get_message(bet.t))
 	_check(bet.s == StoryScript.A and ledger_rule.contains("簽") and ledger_rule.contains("不能擦") and ledger_rule.contains("旁邊補"),
 		"Ashby signs the ledger and states its rule")
 	_check(bet.choices.size() == 4 and bet.then.size() == 4, "The ledger keeps its four entries")
-	_audit_dialogue(opening + clash + StoryScript.act2_arrival(true) + StoryScript.act3_after_develop(2),
+	_audit_dialogue(opening + clash + StoryScript.act1_ledger() + StoryScript.act2_arrival(true) + StoryScript.act3_after_develop(2),
 		["星場複核", "經典微粒", "定天鏡", "時鐘驅動", "閃爍比對", "測微旋鈕", "誤差棒"])
 
 
@@ -1683,7 +1689,9 @@ func _test_full_scene_boot_and_flow() -> void:
 	var bets: Array[int] = []
 	cambridge.act_finished.connect(func(bet: int): bets.append(bet))
 	desk._report_button.pressed.emit()
-	_finish_dialogue(dialogue, {"light_question": 1, "bet_1917": 2})
+	_finish_dialogue(dialogue, {"light_question": 1})
+	_press_button(desk._preview_row, L.t("v2.cambridge.deflection.continue"))
+	_finish_dialogue(dialogue, {"bet_1917": 2})
 	_check(bets == [2], "Climax choices preserve the recorded bet index")
 	cambridge.queue_free()
 

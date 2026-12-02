@@ -2,6 +2,7 @@ extends Control
 
 signal completed(aligned: bool, speck_found: bool)
 signal closed_early
+signal deflection_completed
 
 const P := preload("res://scripts/v2/theme_palette.gd")
 const Actions := preload("res://scripts/v2/input_actions.gd")
@@ -15,6 +16,10 @@ const LOUPE_DIAMETER := 176.0
 const PAN_SPEED := 0.45
 const LOUPE_SPEED := 420.0
 const FINE_SCALE := 0.25
+const SUN_CENTER := Vector2(-0.095, -0.04)
+const SHIFT_MAGNIFICATION := 400.0
+const SOLAR_RADIUS_ARCSECONDS := 960.0
+const DETENT_SHIFTS := [0.0, 1.75 / 2.0, 1.75]
 
 var flipped := false
 var angle_deg := 0.0
@@ -36,6 +41,8 @@ var _speck_phase := 0.0
 var _clues: Array[String] = []
 var _stars := OverlayMath.star_points()
 var _font := P.serif_font()
+var _plaque: PanelContainer
+var _actions: HBoxContainer
 var _status: Label
 var _prompt_gamepad := false
 var _log: Label
@@ -44,6 +51,12 @@ var _rotate_left: Button
 var _rotate_right: Button
 var _report_button: Button
 var _leave_button: Button
+var _preview_row: HBoxContainer
+var _preview_prompt: Label
+var _detents: Array[Button] = []
+var _preview_index := 0
+var _preview_shift := 0.0
+var _preview_tween: Tween
 
 @onready var _copy: BackBufferCopy = $BackBufferCopy
 @onready var _loupe: ColorRect = $Loupe
@@ -60,6 +73,7 @@ func _ready() -> void:
 	plaque.mouse_filter = MOUSE_FILTER_IGNORE
 	plaque.add_theme_stylebox_override("panel", P.panel_box(Color("#241912"), P.BRASS, 1, 12, 3, 2, 4))
 	add_child(plaque)
+	_plaque = plaque
 
 	var heading := VBoxContainer.new()
 	heading.add_theme_constant_override("separation", 0)
@@ -88,6 +102,7 @@ func _ready() -> void:
 	actions.add_theme_constant_override("separation", 10)
 	actions.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(actions)
+	_actions = actions
 	_add_action(actions, "v2.cambridge.lightbox.flip", _flip)
 	_rotate_left = _add_action(actions, "", _rotate.bind(-0.5))
 	P.bind_caption(_rotate_left, P.serif_font, func(): return "LT −0.5°" if Actions.gamepad else "Q −0.5°")
@@ -99,6 +114,7 @@ func _ready() -> void:
 	_leave_button = _add_action(actions, "v2.cambridge.lightbox.leave", _leave)
 	_report_button = _add_action(actions, "v2.cambridge.lightbox.report", _report, "brass")
 
+	_build_deflection_controls()
 	resized.connect(queue_redraw)
 	_update_alignment()
 
@@ -110,6 +126,82 @@ func open_desk(p_audio: Node) -> void:
 	_rotation_direction = 0.0
 	show()
 	P.refresh_caption(_status)
+
+
+func _build_deflection_controls() -> void:
+	_preview_row = HBoxContainer.new()
+	_preview_row.name = "DeflectionControls"
+	_preview_row.anchor_right = 1.0
+	_preview_row.anchor_top = 0.725
+	_preview_row.anchor_bottom = 0.725
+	_preview_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_preview_row.add_theme_constant_override("separation", 12)
+	_preview_row.hide()
+	add_child(_preview_row)
+
+	var stamp := P.make_label("v2.cambridge.deflection.stamp", 17)
+	stamp.autowrap_mode = TextServer.AUTOWRAP_OFF
+	stamp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_preview_row.add_child(stamp)
+	var group := ButtonGroup.new()
+	var selected := P.panel_box(P.INK_SOFT, P.BRASS_DARK, 2, 18, 10, 3, 0)
+	var focus := P.panel_box(Color.TRANSPARENT, P.BRASS, 2, 0, 0, 3, 0)
+	for caption in ["0″", "0.87″", "1.75″"]:
+		var button := _add_action(_preview_row, caption, _select_detent.bind(_detents.size()))
+		P.bind_caption(button, P.serif_font, func(): return caption)
+		button.toggle_mode = true
+		button.button_group = group
+		button.add_theme_stylebox_override("pressed", selected)
+		button.add_theme_stylebox_override("hover_pressed", selected)
+		button.add_theme_stylebox_override("focus", focus)
+		button.add_theme_color_override("font_pressed_color", P.PAPER)
+		button.add_theme_color_override("font_hover_pressed_color", P.PAPER)
+		_detents.append(button)
+	_detents[0].set_pressed_no_signal(true)
+	_preview_prompt = P.make_label("", 17)
+	_preview_prompt.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_preview_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	P.bind_caption(_preview_prompt, P.serif_font, func():
+		return L.t("v2.cambridge.deflection.pad" if Actions.gamepad else "v2.cambridge.deflection.keys"))
+	_preview_row.add_child(_preview_prompt)
+	_add_action(_preview_row, "v2.cambridge.deflection.continue", _continue_deflection)
+
+
+func open_deflection() -> void:
+	_plaque.hide()
+	_log.hide()
+	_actions.hide()
+	_loupe_button.set_pressed_no_signal(false)
+	_toggle_loupe()
+	P.refresh_caption(_preview_prompt)
+	_preview_row.show()
+	show()
+	_detents[0].grab_focus()
+	queue_redraw()
+
+
+func _select_detent(index: int) -> void:
+	if index == _preview_index:
+		return
+	_preview_index = index
+	_audio.play_sfx("brass_tick")
+	if _preview_tween:
+		_preview_tween.kill()
+	if GameSettings.reduced_motion:
+		_set_preview_shift(DETENT_SHIFTS[index])
+	else:
+		_preview_tween = create_tween().set_trans(Tween.TRANS_SINE)
+		_preview_tween.tween_method(_set_preview_shift, _preview_shift, DETENT_SHIFTS[index], 0.24)
+
+
+func _set_preview_shift(arcseconds: float) -> void:
+	_preview_shift = arcseconds
+	queue_redraw()
+
+
+func _continue_deflection() -> void:
+	hide()
+	deflection_completed.emit()
 
 
 func _add_action(row: HBoxContainer, title: String, action: Callable, variant := "paper") -> Button:
@@ -146,9 +238,15 @@ func _draw() -> void:
 		for x in [plate.position.x, plate.end.x]:
 			draw_line(Vector2(x, plate.position.y + along.y),
 				Vector2(x + (tick if x == plate.position.x else -tick), plate.position.y + along.y), PENCIL)
-		if i % 10 == 0:
-			draw_line(plate.position + Vector2(along.x, 10), Vector2(plate.position.x + along.x, plate.end.y - 10), line_ink)
-			draw_line(plate.position + Vector2(10, along.y), Vector2(plate.end.x - 10, plate.position.y + along.y), line_ink)
+	if not _preview_row.visible:
+		draw_multiline(_grid_strokes(plate), line_ink, 1.0)
+
+	var source_tilt := deg_to_rad(OverlayMath.SOURCE_TILT_DEG)
+	_draw_north(_plate_point(NORTH_TAIL.rotated(source_tilt)), _plate_point(NORTH_TIP.rotated(source_tilt)), PENCIL)
+	draw_string(_font, _plate_point(Vector2(-0.455, -0.397)), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, PENCIL)
+	if _preview_row.visible:
+		_draw_deflection(line_ink)
+		return
 
 	# A silver image has a soft skirt and a dense core. Keep every centroid on the plate data.
 	for i in _stars.size():
@@ -160,9 +258,6 @@ func _draw() -> void:
 
 	var speck := _plate_point(OverlayMath.speck_point())
 	draw_circle(speck, 2.4, Color(1.0, 0.99, 0.94, 0.48), true, -1.0, true)
-	var source_tilt := deg_to_rad(OverlayMath.SOURCE_TILT_DEG)
-	_draw_north(_plate_point(NORTH_TAIL.rotated(source_tilt)), _plate_point(NORTH_TIP.rotated(source_tilt)), PENCIL)
-	draw_string(_font, _plate_point(Vector2(-0.455, -0.397)), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, PENCIL)
 
 	_draw_paper()
 	if aligned:
@@ -178,6 +273,93 @@ func _draw() -> void:
 		var glint := 0.5 + 0.5 * sin(_speck_phase * 3.0)
 		draw_arc(speck, lerpf(5.0, 7.0, glint), 0.0, TAU, 24, Color(P.BRASS_BRIGHT, 0.38 + 0.24 * glint), 1.3, true)
 		draw_circle(speck, 1.8, Color(P.PAPER, 0.60 + 0.26 * glint), true, -1.0, true)
+
+
+func _solar_radius() -> float:
+	return size.y / 12.0
+
+
+func _deflected_point(reference: Vector2) -> Vector2:
+	var radial := reference - _plate_point(SUN_CENTER)
+	var radius := _solar_radius()
+	# Convert the limb shift to canvas pixels, then attenuate it by radius / r.
+	var limb_shift := _preview_shift * SHIFT_MAGNIFICATION * radius / SOLAR_RADIUS_ARCSECONDS
+	return reference + radial * (limb_shift * radius / radial.length_squared())
+
+
+func _grid_strokes(plate: Rect2) -> PackedVector2Array:
+	var strokes := PackedVector2Array()
+	for i in range(1, 10):
+		var along := Vector2(i, i) * plate.size / 10.0
+		strokes.append(plate.position + Vector2(along.x, 10))
+		strokes.append(Vector2(plate.position.x + along.x, plate.end.y - 10))
+		strokes.append(plate.position + Vector2(10, along.y))
+		strokes.append(Vector2(plate.end.x - 10, plate.position.y + along.y))
+	return strokes
+
+
+func _preview_strokes() -> Dictionary:
+	var sun := _plate_point(SUN_CENTER)
+	var radius := _solar_radius()
+	var grid := PackedVector2Array()
+	var limb := PackedVector2Array()
+	var engraving := PackedVector2Array()
+	var trails := PackedVector2Array()
+	var glyphs := PackedVector2Array()
+
+	var straight := _grid_strokes(_glass())
+	for i in range(0, straight.size(), 2):
+		_append_outside_disc(grid, straight[i], straight[i + 1], sun, radius + 1.0)
+	for i in 96:
+		var start := Vector2.from_angle(i * TAU / 96.0)
+		var end := Vector2.from_angle((i + 1) * TAU / 96.0)
+		limb.append(sun + start * (radius + 1.5))
+		limb.append(sun + end * (radius + 1.5))
+		engraving.append(sun + start * (radius + 5.0))
+		engraving.append(sun + end * (radius + 5.0))
+	for tick in 36:
+		var radial := Vector2.from_angle(tick * TAU / 36.0)
+		engraving.append(sun + radial * (radius + 5.0))
+		engraving.append(sun + radial * (radius + 8.0))
+	for star in _stars:
+		var reference := _plate_point(star)
+		var displaced := _deflected_point(reference)
+		for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+			_append_outside_disc(engraving, reference - axis * 6.0, reference + axis * 6.0, sun, radius + 1.0)
+			_append_outside_disc(glyphs, displaced - axis * 3.5, displaced + axis * 3.5, sun, radius + 1.5)
+		if not reference.is_equal_approx(displaced):
+			_append_outside_disc(trails, reference, displaced, sun, radius + 1.0)
+	return {"grid": grid, "limb": limb, "engraving": engraving, "trails": trails, "glyphs": glyphs}
+
+
+func _append_outside_disc(strokes: PackedVector2Array, start: Vector2, end: Vector2, sun: Vector2, radius: float) -> void:
+	var axis := start.direction_to(end)
+	var distance := start.distance_to(end)
+	var projection := (sun - start).dot(axis)
+	var half_gap_squared := radius * radius - sun.distance_squared_to(start + axis * projection)
+	if half_gap_squared <= 0.0:
+		strokes.append(start)
+		strokes.append(end)
+		return
+	var half_gap := sqrt(half_gap_squared)
+	var enter := projection - half_gap
+	var exit := projection + half_gap
+	if enter > 0.0:
+		strokes.append(start)
+		strokes.append(start + axis * enter if enter < distance else end)
+	if exit < distance:
+		strokes.append(start + axis * exit if exit > 0.0 else start)
+		strokes.append(end)
+
+
+func _draw_deflection(grid_ink: Color) -> void:
+	var strokes := _preview_strokes()
+	draw_multiline(strokes.grid, grid_ink, 1.0)
+	draw_multiline(strokes.limb, P.INK_SOFT, 1.5, true)
+	draw_multiline(strokes.engraving, PENCIL, 1.0, true)
+	if not strokes.trails.is_empty():
+		draw_multiline(strokes.trails, Color(PENCIL, 0.34), 1.0, true)
+	draw_multiline(strokes.glyphs, P.INK, 2.0, true)
 
 
 func _draw_paper() -> void:
@@ -230,6 +412,8 @@ func _draw_north(tail: Vector2, tip: Vector2, ink: Color) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _preview_row.visible:
+		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed and _glass().has_point(event.position)
@@ -250,6 +434,8 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	Actions.track_family(event)
+	if _preview_row.visible:
+		return
 	if event is InputEventMouseMotion:
 		_loupe_by_mouse = true
 		return
@@ -294,6 +480,9 @@ func _process(delta: float) -> void:
 		P.refresh_caption(_status)
 		P.refresh_caption(_rotate_left)
 		P.refresh_caption(_rotate_right)
+		P.refresh_caption(_preview_prompt)
+	if _preview_row.visible:
+		return
 	var arrows := Input.get_vector.callv(Actions.LB_ARROWS) as Vector2
 	var pan := Input.get_vector.callv(Actions.LB_PAN) as Vector2
 	if not _loupe.visible:

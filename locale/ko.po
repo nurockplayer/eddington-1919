@@ -5852,6 +5852,21 @@ msgstr "그 애는 독일과 싸우다 죽었네. 에딩턴, 이 빈 의자에 �
 msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "묻고 싶은 건 하나뿐입니다. 별빛이 태양 곁을 스칠 때 휘는가. 뉴턴의 계산으로는 아주 조금. 베를린의 아인슈타인은 꼭 그 두 배라고 합니다."
 
+msgid "v2.story.cambridge.climax.bending_question"
+msgstr "묻고 싶은 건 하나뿐입니다. 별빛이 태양 곁을 스칠 때 휘는가."
+
+msgid "v2.cambridge.deflection.stamp"
+msgstr "이동량 ×400"
+
+msgid "v2.cambridge.deflection.keys"
+msgstr "← → 선택, Enter 확인 · 또는 클릭"
+
+msgid "v2.cambridge.deflection.pad"
+msgstr "방향 버튼과 A"
+
+msgid "v2.cambridge.deflection.continue"
+msgstr "계속"
+
 msgid "v2.story.cambridge.climax.coin_at_distance"
 msgstr "얼마나 차이 나느냐. [b]삼 킬로미터 밖의 동전 한 닢[/b]을 보는 셈입니다. 별이 동전 너비의 절반만큼 옮겨 갔는지, 한 닢만큼 옮겨 갔는지를 가려내야 합니다."
 

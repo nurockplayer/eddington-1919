@@ -5852,6 +5852,21 @@ msgstr "あの子はドイツとの戦争で死んだ。エディントン、こ
 msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "訊ねたいのはひとつだけです。星の光は、太陽のそばをかすめるとき曲がるのか。ニュートンの計算では、ほんの少し。ベルリンのアインシュタインは、そのちょうど倍だと言う。"
 
+msgid "v2.story.cambridge.climax.bending_question"
+msgstr "訊ねたいのはひとつだけです。星の光は、太陽のそばをかすめるとき曲がるのか。"
+
+msgid "v2.cambridge.deflection.stamp"
+msgstr "変位 ×400"
+
+msgid "v2.cambridge.deflection.keys"
+msgstr "← → と Enter・またはクリック"
+
+msgid "v2.cambridge.deflection.pad"
+msgstr "方向キーと A"
+
+msgid "v2.cambridge.deflection.continue"
+msgstr "続ける"
+
 msgid "v2.story.cambridge.climax.coin_at_distance"
 msgstr "どのくらいの差か。[b]三キロ先の硬貨一枚[/b]を見るようなものです。星の点が硬貨の幅の半分ずれたのか、まるごと一枚ぶんずれたのか、それを見分ける。"
 
