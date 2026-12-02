@@ -97,7 +97,7 @@ Frame states and JST timestamps are in [before](before/frames.md) and [after]($a
 | Clear | [PNG]($after/bead_c3_clear.png) | [PNG]($after/bead_c3p05_clear.png) | [PNG]($after/bead_c3p1_clear.png) |
 | Thin | [PNG]($after/bead_c3_thin.png) | [PNG]($after/bead_c3p05_thin.png) | [PNG]($after/bead_c3p1_thin.png) |
 
-Core diameters use the vertical half-maximum span of the native bead light profiles. Limb gaps measure the nearest edge of that contour against the lunar radius, rounded to native pixels.
+Core diameters use the vertical half-maximum span connected to the peak in each native bead light profile. Limb gaps measure the nearest edge of that contour against the lunar radius, rounded to native pixels.
 
 $corona
 

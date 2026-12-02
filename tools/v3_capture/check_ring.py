@@ -4,7 +4,7 @@ from math import dist
 from pathlib import Path
 import sys
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
 # The contact camera moves during this replay. These are the lunar centres
@@ -37,9 +37,13 @@ for filename in sys.argv[1:]:
         failed |= peak >= bright
         continue
 
-    # Measure the vertical half-maximum span of the rounded core in native pixels.
+    # Measure only the half-maximum pixels connected to the bead's peak.
+    # The emerging crescent can light separate pixels at the limb at C3+1.
     # The nearest qualifying pixel's outer-edge distance is rounded to the nearest pixel.
     core = profile.point(lambda value: 255 if value >= peak / 2 else 0)
+    row, column = divmod(profile.tobytes().index(peak), profile.width)
+    ImageDraw.floodfill(core, (column, row), 127)
+    core = core.point(lambda value: 255 if value == 127 else 0)
     left, top, right, bottom = core.getbbox()
     diameter = bottom - top
     px, py = profile_origin
