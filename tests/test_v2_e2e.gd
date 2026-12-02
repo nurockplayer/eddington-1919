@@ -285,7 +285,7 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	return true
 
 
-func _reach_principe(usable: bool) -> bool:
+func _reach_principe(usable := false) -> bool:
 	_stages = current_scene.get_node("StageContainer")
 	_curtain = current_scene.get_node("FadeCurtain")
 	_dialogue = current_scene.get_node("DialogueBar")
