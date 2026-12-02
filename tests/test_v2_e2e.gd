@@ -683,11 +683,14 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 				expected.append(catalog.get_message(_dialogue._current.s))
 			expected.append(catalog.get_message(_dialogue._current.t))
 		"Darkroom measurement":
-			keys = ["darkroom.measure.title", "darkroom.measure.keys", "darkroom.plates.title", "darkroom.plates.measured",
-				"darkroom.plates.include", "darkroom.plates.notes", "darkroom.viewer.blink",
+			keys = ["darkroom.measure.title", "darkroom.measure.keys", "darkroom.plates.title",
+				"darkroom.plates.notes", "darkroom.viewer.blink", "darkroom.viewer.displacement",
 				"darkroom.viewer.zoom", "darkroom.viewer.record", "darkroom.chart.title", "darkroom.chart.lock"]
-			var plate: Dictionary = act._sim.plates[0]
-			expected.append(message.call("darkroom.plates.exposure") % [plate.number, plate.duration])
+			for plate: Dictionary in act._sim.plates:
+				expected.append(message.call("darkroom.plates.exposure") % [plate.number, plate.duration])
+				expected.append(message.call("darkroom.plates.measured" if plate.read else "darkroom.plates.unmeasured"))
+				keys.append("darkroom.plates.include")
+			expected.append_array(["0″", "0.87″", "1.75″"])
 			expected.append(message.call("darkroom.viewer.dial") % act._dial.value)
 			var total: Dictionary = act._sim.combined()
 			expected.append(message.call("darkroom.chart.summary") % [message.call("darkroom.chart.combined"),
