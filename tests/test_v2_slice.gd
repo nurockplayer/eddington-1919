@@ -18,8 +18,9 @@ const Plate := preload("res://scripts/plate_render.gd")
 class MorseSink extends Node:
 	var pattern := ""
 
-	func play_morse_burst(dots_dashes: String) -> void:
+	func play_morse_burst(dots_dashes: String) -> float:
 		pattern = dots_dashes
+		return 0.5
 
 
 var passed := 0
@@ -574,7 +575,7 @@ func _test_principe_locale(game: Control, catalog: Translation, entry: String) -
 	_finish_dialogue(dialogue)
 	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == "none")[0])
 	darkroom._choose_reason("uncertain")
-	darkroom._send.pressed.emit()
+	await _send_telegram(darkroom)
 	_finish_dialogue(dialogue, {"london_annotation": 0})
 	var readback := {
 		"zh_TW": ["Kit 把那一頁念了兩遍：%s", "劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s"],
@@ -827,6 +828,12 @@ func _test_opening_pacing() -> void:
 		["星場複核", "經典微粒", "定天鏡", "時鐘驅動", "閃爍比對", "測微旋鈕", "誤差棒"])
 
 
+func _send_telegram(darkroom: Control) -> void:
+	darkroom._send.pressed.emit()
+	# Let the pause-aware reply timer finish before advancing the dialogue.
+	await create_timer(2.1, false).timeout
+
+
 func _finish_dialogue(dialogue: Control, choices: Dictionary = {}) -> String:
 	var spoken := ""
 	while dialogue.active:
@@ -863,7 +870,7 @@ func _to_london(root_scene: Node, sim, value: float, wire: String, reason: Strin
 		_finish_dialogue(dialogue)
 	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == wire)[0])
 	darkroom._choose_reason(reason)
-	darkroom._send.pressed.emit()
+	await _send_telegram(darkroom)
 	var reply := _finish_dialogue(dialogue, {"london_annotation": note})
 	await process_frame
 	await process_frame
@@ -1529,7 +1536,7 @@ func _check_telegram_replies(darkroom: Control, dialogue: Control, audio: Node, 
 			continue
 		basis.pressed.emit()
 		_check(not darkroom._send.disabled, context + " can send its chosen pair")
-		darkroom._send.pressed.emit()
+		await _send_telegram(darkroom)
 		var expected: Array = test[7].map(message)
 		var reply := _finish_dialogue(dialogue, {"london_annotation": 0})
 		_check(not expected.has("") and reply.begins_with("\n".join(expected) + "\n"),
@@ -1855,8 +1862,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		"The form explains the wider range in plain words")
 	var morse := MorseSink.new()
 	var expected_patterns := [
-		". .. -. ... - . .. -.", ".... --- .--. . ..-. ..- .-..",
-		"..- -. -.-. .-.. . .- .-.", "-.-. .-.. --- ..- -..",
+		". ..", ".... ---", "..- -.", "-.-. .-..",
 	]
 	darkroom._choose_wire(Judgment.TELEGRAMS[1])
 	darkroom._choose_reason("measured")
@@ -1864,7 +1870,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	var epilogue_signals: Array[bool] = []
 	darkroom.epilogue_reached.connect(func(): epilogue_signals.append(true))
 	darkroom._audio = morse
-	darkroom._send.pressed.emit()
+	await _send_telegram(darkroom)
 	darkroom._audio = root_scene._audio
 	_check(morse.pattern == expected_patterns[1], "Telegraph plays the Morse pattern for hopeful")
 	var reply := _finish_dialogue(dialogue, {"london_annotation": 0})
@@ -1898,7 +1904,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		darkroom._choose_reason("measured")
 		_check(not darkroom._send.disabled, "Telegraph can send %s with a reason" % wire.id)
 		darkroom._audio = morse
-		darkroom._send.pressed.emit()
+		await _send_telegram(darkroom)
 		darkroom._audio = root_scene._audio
 		_check(morse.pattern == expected_patterns[i], "Telegraph plays the Morse pattern for %s" % wire.id)
 		_finish_dialogue(dialogue, {"london_annotation": 0})
@@ -2108,7 +2114,7 @@ func _test_legacy_darkroom_continue(scene: PackedScene) -> void:
 			"Legacy %s Continue reaches a valid telegram with no recorded reading" % route)
 		buttons[3].pressed.emit()
 		buttons[5].pressed.emit()
-		darkroom._send.pressed.emit()
+		await _send_telegram(darkroom)
 		_finish_dialogue(game._dialogue, {"london_annotation": 0})
 		_check(Checkpoint.peek().is_empty(), "Completing the legacy %s clears its checkpoint" % route)
 		await _free_game(game)
