@@ -966,13 +966,19 @@ func _show_telegraph() -> void:
 		card.toggle_mode = true
 		card.button_group = reason_group
 	var desk := Control.new()
-	desk.custom_minimum_size.y = 112
 	form.add_child(desk)
-	_send = _button(desk, "v2.telegram.form.send", _transmit, "brass", 20)
-	_send.custom_minimum_size = Vector2(230, 112)
-	_send.toggle_mode = true
-	Engraving.telegraph_key(_send)
-	_send.disabled = true
+	var send := _button(desk, "v2.telegram.form.send", _transmit, "brass", 20)
+	_send = send
+	send.custom_minimum_size = Vector2(230, 112)
+	send.toggle_mode = true
+	Engraving.telegraph_key(send)
+	send.disabled = true
+	var fit_key := func():
+		var height := send.get_combined_minimum_size().y
+		send.size.y = height
+		desk.custom_minimum_size.y = height
+	fit_key.call()
+	send.minimum_size_changed.connect(fit_key)
 	var feed := Control.new()
 	feed.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	feed.offset_left = 203
