@@ -6338,6 +6338,9 @@ msgstr "Oxford reference"
 msgid "v2.darkroom.viewer.zoom"
 msgstr "Loupe ×2"
 
+msgid "v2.darkroom.viewer.displacement"
+msgstr "Displacement enlarged"
+
 msgid "v2.darkroom.viewer.dial"
 msgstr "Micrometer  %+.2f″"
 

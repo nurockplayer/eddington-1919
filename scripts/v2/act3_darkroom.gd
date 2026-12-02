@@ -28,6 +28,9 @@ const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
+const LOUPE_TICKS := ["0″", "0.87″", "1.75″", "2.6″"]
+const LOUPE_MARGIN := 14.0
+const LOUPE_SECONDS := 1.2
 const DIAL_REPEAT_DELAY := 0.25
 const DIAL_REPEAT_INTERVAL := 0.03
 const TELEGRAM_MORSE := {
@@ -85,6 +88,12 @@ var _dial_label: Label
 var _dial_hold_action := &""
 var _dial_repeat := 0.0
 var _blink_spoken := false
+var _blink_from := -1
+var _loupe_plate := -1
+var _loupe: Panel
+var _loupe_negatives: Array[Panel] = []
+var _loupe_ticks: Array[Label] = []
+var _loupe_progress := 1.0
 var _blank_blink_spoken := false
 var _exclusion_spoken := false
 var _plot_anim := 1.0
@@ -114,6 +123,8 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_k
 	_kit_page = p_kit_page
 	_prints.clear()
 	_blink_spoken = false
+	_blink_from = -1
+	_loupe_plate = -1
 	_blank_blink_spoken = false
 	_exclusion_spoken = false
 	_backdrop.set_atmosphere(0.55, Color(0.18, 0.03, 0.025, 0.56), Vector2(0.28, 0.35), Color(0.95, 0.32, 0.22), 0.55, 0.08)
@@ -476,7 +487,13 @@ func _build_viewer(columns: HBoxContainer) -> void:
 		P.refresh_caption(_blink)
 		_audio.play_sfx("blink")
 		_viewer.queue_redraw()
-		if oxford or _blink_spoken:
+		if oxford:
+			_blink_from = _selected
+			return
+		if _loupe_plate < 0 and _blink_from == _selected and _sim.plates[_selected].usable:
+			_show_displacement_loupe()
+		_blink_from = -1
+		if _blink_spoken:
 			return
 		if _sim.plates[_selected].stars > 0:
 			_blink_spoken = true
@@ -514,7 +531,11 @@ func _build_viewer(columns: HBoxContainer) -> void:
 
 
 func _select_plate(index: int) -> void:
+	if index != _selected:
+		_blink_from = -1
 	_selected = index
+	if _loupe_plate >= 0:
+		_loupe.visible = _selected == _loupe_plate
 	_select_buttons[index].set_pressed_no_signal(true)
 	var p: Dictionary = _sim.plates[index]
 	_dial.set_value_no_signal(_sim.reading_value(p) if p.read else 0.0)
@@ -617,9 +638,121 @@ func _repeat_dial(delta: float) -> void:
 		_dial.value += steps * _dial.step * (-1.0 if _dial_hold_action == Actions.DR_DIAL_LEFT else 1.0)
 
 
-func _draw_viewer() -> void:
+func _plate_square() -> Rect2:
 	var side := minf(420.0, minf(_viewer.size.x, _viewer.size.y))
-	var square := Rect2((_viewer.size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
+	return Rect2((_viewer.size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
+
+
+func _show_displacement_loupe() -> void:
+	_loupe_plate = _selected
+	_loupe = Panel.new()
+	_loupe.name = "DisplacementLoupe"
+	_loupe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loupe.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 2, 0, 0, 3, 0))
+	# The results column has room for the inset even at the viewer's minimum width.
+	var results := _chart.get_parent() as VBoxContainer
+	results.add_child(_loupe)
+	results.move_child(_loupe, _chart.get_index())
+	var caption := P.make_label("v2.darkroom.viewer.displacement", 16, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+	caption.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	caption.offset_top = 9
+	_loupe.add_child(caption)
+
+	_loupe_negatives.clear()
+	_loupe_ticks.clear()
+	var reduced := GameSettings.reduced_motion
+	for i in (2 if reduced else 1):
+		var frame := Panel.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.clip_contents = true
+		frame.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_SOFT, P.BRASS_DARK, 1, 0, 0, 0, 0))
+		_loupe.add_child(frame)
+		frame.draw.connect(_draw_loupe_negative.bind(frame, i == 0 and reduced))
+		_loupe_negatives.append(frame)
+	for title in LOUPE_TICKS:
+		var label := P.make_label(title, 15, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_loupe.add_child(label)
+		_loupe_ticks.append(label)
+	_loupe.draw.connect(_draw_loupe_ruler)
+	_loupe.custom_minimum_size = Vector2(330, 172 + 68 * (_loupe_negatives.size() - 1))
+	_loupe.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_loupe.size = _loupe.custom_minimum_size
+	_layout_displacement_loupe()
+	if reduced:
+		_set_loupe_progress(1.0)
+	else:
+		_set_loupe_progress(0.0)
+		_loupe.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).tween_method(
+			_set_loupe_progress, 0.0, 1.0, LOUPE_SECONDS)
+
+
+func _layout_displacement_loupe() -> void:
+	for i in _loupe_negatives.size():
+		var frame := _loupe_negatives[i]
+		frame.position = Vector2(LOUPE_MARGIN, 43 + i * 68)
+		frame.size = Vector2(_loupe.size.x - 2.0 * LOUPE_MARGIN, 62)
+	var values := PREDICTIONS + [AXIS_END]
+	for i in _loupe_ticks.size():
+		_loupe_ticks[i].size = Vector2(56, 26)
+		_loupe_ticks[i].position = Vector2(_loupe_x(values[i]) - 28, _loupe.size.y - 32)
+
+
+func _loupe_x(value: float) -> float:
+	var width := _loupe.size.x - 2.0 * LOUPE_MARGIN
+	return LOUPE_MARGIN + width * lerpf(0.15, 0.9, value / AXIS_END)
+
+
+func _set_loupe_progress(progress: float) -> void:
+	_loupe_progress = progress
+	_loupe.queue_redraw()
+	for image in _loupe_negatives:
+		image.queue_redraw()
+
+
+func _loupe_star(frame: Control) -> Vector2:
+	return Vector2(_loupe_marks().x - frame.position.x, frame.size.y * 0.5)
+
+
+func _draw_loupe_negative(frame: Panel, oxford: bool) -> void:
+	var ghost := Vector2(_loupe_x(0.0) - frame.position.x, frame.size.y * 0.5)
+	frame.draw_arc(ghost, 9.5, 0.0, TAU, 32, Color(P.INK, 0.42), 1.5, true)
+	if not oxford:
+		var star := _loupe_star(frame)
+		frame.draw_circle(star, 8.5, Color(P.INK, 0.25), true, -1.0, true)
+		frame.draw_circle(star, 7.5, P.INK, true, -1.0, true)
+
+
+func _loupe_marks() -> Vector3:
+	var p: Dictionary = _sim.plates[_loupe_plate]
+	var shift := smoothstep(0.12, 0.88, _loupe_progress)
+	return Vector3(_loupe_x(p.value * shift), _loupe_x((p.value - p.sigma) * shift),
+		_loupe_x((p.value + p.sigma) * shift))
+
+
+func _draw_loupe_ruler() -> void:
+	var y := _loupe.size.y - 51.0
+	_loupe.draw_line(Vector2(LOUPE_MARGIN, y), Vector2(_loupe.size.x - LOUPE_MARGIN, y), P.INK_SOFT, 1.0, true)
+	var values := PREDICTIONS + [AXIS_END]
+	for i in values.size():
+		var x := _loupe_x(values[i])
+		var wager := i == _bet
+		var ink := P.BRASS_DARK if wager else P.INK_SOFT
+		_loupe.draw_line(Vector2(x, y - 5), Vector2(x, y + 7), ink, 3.0 if wager else 1.0, true)
+	var marks := _loupe_marks()
+	var point := Vector2(marks.x, y - 12)
+	var lo := Vector2(marks.y, point.y)
+	var hi := Vector2(marks.z, point.y)
+	_loupe.draw_line(lo, hi, P.INK, 1.5, true)
+	for end in [lo, hi]:
+		_loupe.draw_line(end - Vector2(0, 4), end + Vector2(0, 4), P.INK, 1.5, true)
+	_loupe.draw_circle(point, 4.0, P.INK, true, -1.0, true)
+
+
+func _draw_viewer() -> void:
+	var square := _plate_square()
+	var side := square.size.x
 	var plate_rect := Rect2(Vector2.ZERO, Vector2.ONE * Plate.SIZE)
 	var offset: Vector2 = _sim.star_offsets[0]
 	var radial := offset.normalized()

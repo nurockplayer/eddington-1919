@@ -6330,6 +6330,9 @@ msgstr "オックスフォード参照乾板"
 msgid "v2.darkroom.viewer.zoom"
 msgstr "拡大鏡 ×2"
 
+msgid "v2.darkroom.viewer.displacement"
+msgstr "変位を拡大"
+
 msgid "v2.darkroom.viewer.dial"
 msgstr "測微ねじ  %+.2f″"
 
