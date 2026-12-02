@@ -145,6 +145,7 @@ void fragment() {
 		col = mix(col, warm_ink, hz * band * horizon_glow * 0.9);
 	}
 
+	vec3 sky_before_stars = col;
 	// Sparse stipple stars and the Hyades at the simulation's offsets; Venus.
 	vec2 cell = floor((px + vec2(23.0, 13.0)) / 41.0);
 	float seed = hash21(cell);
@@ -188,13 +189,15 @@ void fragment() {
 	}
 
 	// Corona: two interleaved families of tapered white cuts and a rim.
+	float corona_alpha = 0.0;
 	if (night > 0.0 && r > 0.97 && r < 5.3) {
 		float corona = max(corona_cuts(angle, r, 107.0, 0.0, sun_radius_px, aa),
 			corona_cuts(angle, r, 69.0, 0.47, sun_radius_px, aa) * 0.73);
 		corona *= smoothstep(-aa, aa, sun_edge);
 		float rim = cut(sun_edge - 1.1, 1.15, aa);
 		float washed = bead_visibility * (1.0 - smoothstep(150.0, 215.0, bead_distance / scale));
-		col = mix(col, line_white, night * clamp(corona * 1.8 + rim * 1.1, 0.0, 1.0) * (1.0 - 0.62 * washed));
+		corona_alpha = night * clamp(corona * 1.8 + rim * 1.1, 0.0, 1.0) * (1.0 - 0.62 * washed);
+		col = mix(col, line_white, corona_alpha);
 	}
 
 	// Moon: indigo ruled disc with an engraved limb.

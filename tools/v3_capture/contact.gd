@@ -133,12 +133,15 @@ func _cloud_frames(ctl, frames: FileAccess, out: String, phase: String, clock: S
 	var sky: ShaderMaterial = ctl._sky_mat
 	var profile_material := ShaderMaterial.new()
 	var profile_shader := Shader.new()
-	# Keep the actual render geometry. Pack core coverage, sky luminance and
-	# sky-plus-halo luminance so the checker can isolate overlapping light.
-	const COLOR_OUTPUT := "vec4(contact_sky, 1.0)"
+	# Pack core coverage, corona without stars, and sky-plus-halo luminance.
+	const COLOR_OUTPUT := "COLOR = vec4(contact_sky, 1.0);"
 	assert(sky.shader.code.contains(COLOR_OUTPUT))
-	profile_shader.code = sky.shader.code.replace(COLOR_OUTPUT,
-		"vec4(core_light, dot(visible_sky, vec3(0.299, 0.587, 0.114)), dot(halo_sky, vec3(0.299, 0.587, 0.114)), 1.0)")
+	profile_shader.code = sky.shader.code.replace(COLOR_OUTPUT, """
+		vec3 luma = vec3(0.299, 0.587, 0.114);
+		vec3 corona_sky = mix(sky_before_stars, line_white, corona_alpha * transmittance);
+		float ray_luma = corona_alpha > 0.0 ? dot(corona_sky, luma) : 0.0;
+		COLOR = vec4(core_light, ray_luma, dot(halo_sky, luma), 1.0);
+	""")
 	profile_material.shader = profile_shader
 	for uniform: Dictionary in sky.shader.get_shader_uniform_list():
 		var parameter: StringName = uniform.name

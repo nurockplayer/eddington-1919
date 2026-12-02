@@ -48,7 +48,11 @@ for frame_path in (frames / f"cloud_{phase}_{cloud}.png"
     )
     with Image.open(frame_path.with_name(f"bead-light_{phase}_{cloud}.png")) as frame:
         profile, corona, halo = frame.convert("RGB").split()
-    peak = profile.getextrema()[1]
+    px, py = profile_box[:2]
+    # Sample the lunar limb itself, above the foreground in the bottom rows.
+    bx, by = round(cx + radius + 4) - px, round(cy - 4) - py
+    bead = profile.crop((bx - 14, by - 14, bx + 15, by + 15))
+    peak = bead.getextrema()[1]
     failed |= interior > 0
     if cloud == "thick":
         print(f"{phase} {cloud}: {interior} bright disc pixels, core hidden (bead light peak {peak})")
@@ -58,12 +62,13 @@ for frame_path in (frames / f"cloud_{phase}_{cloud}.png"
     # Measure only the half-maximum pixels connected to the bead's peak.
     # The nearest qualifying pixel's outer-edge distance is rounded to the nearest pixel.
     core = profile.point(lambda value: 255 if value >= peak / 2 else 0)
-    row, column = divmod(profile.tobytes().index(peak), profile.width)
+    row, column = divmod(bead.tobytes().index(peak), bead.width)
+    column += bx - 14
+    row += by - 14
     ImageDraw.floodfill(core, (column, row), 127)
     core = core.point(lambda value: 255 if value == 127 else 0)
     left, top, right, bottom = core.getbbox()
     diameter = bottom - top
-    px, py = profile_box[:2]
     gap = round(max(0.0, min(
         dist((px + x + 0.5, py + y + 0.5), (cx, cy)) - radius - 0.5
         for y in range(top, bottom)
@@ -73,8 +78,8 @@ for frame_path in (frames / f"cloud_{phase}_{cloud}.png"
     visible = luma.crop(profile_box)
     visible_peak = max(visible.getpixel((x, y)) for y in range(top, bottom)
                        for x in range(left, right) if core.getpixel((x, y)))
-    # The unlit channel keeps the local corona dimming and excludes all new
-    # bead light. Ignore the lunar rim and the narrow returning crescent.
+    # The corona channel retains the local dimming and excludes the stars and bead.
+    # Ignore the lunar rim and narrow returning crescent.
     sky_pixels = [
         ((x, y), dist((column, row), (x, y)))
         for y in range(profile.height) for x in range(profile.width)
