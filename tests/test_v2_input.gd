@@ -539,14 +539,16 @@ func _aim_loupe(desk: Control, target: Vector2) -> void:
 
 func _aim_axis(axis: JoyAxis, position: Callable, target: float, tolerance: float, ramp: float) -> void:
 	var remaining := target - float(position.call())
-	var deadline := Time.get_ticks_msec() + 6500
-	while absf(remaining) > tolerance and Time.get_ticks_msec() < deadline:
+	# The game applies stick movement using frame delta.
+	var elapsed := 0.0
+	while absf(remaining) > tolerance and elapsed < 6.5:
 		var event := InputEventJoypadMotion.new()
 		event.axis = axis
 		event.axis_value = signf(remaining) * lerpf(0.5, 1.0, minf(absf(remaining) / ramp, 1.0))
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
 		await process_frame
+		elapsed += root.get_process_delta_time()
 		remaining = target - float(position.call())
 	var release := InputEventJoypadMotion.new()
 	release.axis = axis
