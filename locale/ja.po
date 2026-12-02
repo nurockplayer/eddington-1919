@@ -6169,7 +6169,7 @@ msgstr ""
 "• [b]ネッド[/b]　物語の中で、時計のそばの机にいた学生。1915年にフランスへ行き、戻らなかった。彼も14番の星図も創作で、戦時に天文台から前線へ向かった若者たちを思って書かれている。"
 
 msgid "v2.darkroom.chart.bet_1917"
-msgstr "1917年の予想"
+msgstr "1917年のあなたの予想 · %s"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "シミュレーションと作画"
@@ -6301,7 +6301,7 @@ msgid "v2.darkroom.plates.unmeasured"
 msgstr "未測定"
 
 msgid "v2.darkroom.plates.include"
-msgstr "この乾板の読みを採用"
+msgstr "結果に含める"
 
 msgid "v2.darkroom.plates.notes"
 msgstr "露光メモを見る"
@@ -6322,16 +6322,16 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "星に筋あり"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "乾板を切り替え"
+msgstr "オックスフォードに切り替え"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "オックスフォード参照乾板"
+msgstr "日食に切り替え"
 
 msgid "v2.darkroom.viewer.zoom"
 msgstr "拡大鏡 ×2"
 
 msgid "v2.darkroom.viewer.displacement"
-msgstr "変位を拡大"
+msgstr "星A · 太陽から外向きのずれ →"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "測微ねじ  %+.2f″"
@@ -6346,16 +6346,16 @@ msgid "v2.darkroom.chart.contemplation"
 msgstr "これが、きみの乾板の語ることだ。"
 
 msgid "v2.darkroom.chart.lock"
-msgstr "この結果で電報を打つ →"
+msgstr "電報を書く →"
 
 msgid "v2.darkroom.chart.combined"
-msgstr "統合"
+msgstr "採用した測定の結果"
 
 msgid "v2.darkroom.chart.summary"
 msgstr "%s：%s"
 
 msgid "v2.darkroom.chart.no_readings"
-msgstr "結果に入れた値はまだない"
+msgstr "まず乾板を測って記録する"
 
 msgid "v2.darkroom.result.principe"
 msgstr "プリンシペ・%s"
@@ -6799,3 +6799,45 @@ msgstr "目盛り：←/→ · 乾板切替：B · ルーペ：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "目盛り：方向パッド←/→ · 乾板切替：X · ルーペ：Y"
+
+msgid "v2.darkroom.measure.purpose"
+msgstr "同じ星を比べよう。太陽が別の方向にあるときのオックスフォードの乾板と、日食のときのプリンシペの乾板を使う。"
+
+msgid "v2.darkroom.measure.steps"
+msgstr "乾板を切り替えて元に戻し、日食の乾板の星Aに照準を合わせて記録する。"
+
+msgid "v2.darkroom.viewer.showing_eclipse"
+msgstr "日食の乾板"
+
+msgid "v2.darkroom.viewer.showing_oxford"
+msgstr "オックスフォードの比較乾板"
+
+msgid "v2.darkroom.viewer.legend"
+msgstr "乾板%d   ○ オックスフォード   ● 日食"
+
+msgid "v2.darkroom.chart.newton"
+msgstr "ニュートン"
+
+msgid "v2.darkroom.chart.einstein"
+msgstr "アインシュタイン"
+
+msgid "v2.darkroom.chart.no_selected"
+msgstr "採用した測定値なし"
+
+msgid "v2.darkroom.reading.note"
+msgstr "乾板%d · %.2f″ ± %.2f″\n%s"
+
+msgid "v2.darkroom.reading.einstein"
+msgstr "アインシュタインの予想に近い。"
+
+msgid "v2.darkroom.reading.newton"
+msgstr "ニュートンの予想に近い。"
+
+msgid "v2.darkroom.reading.between"
+msgstr "二つの予想の間にある。"
+
+msgid "v2.darkroom.reading.uncertain"
+msgstr "誤差が大きく、どちらとも言えない。"
+
+msgid "v2.darkroom.reading.outside"
+msgstr "どちらの予想からも外れている。"

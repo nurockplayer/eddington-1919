@@ -526,6 +526,20 @@ func _play_loupe_fixture(low: bool) -> bool:
 			_key(KEY_B)
 			done = _check(darkroom._loupe == inset and darkroom._loupe_progress == 1.0
 				and not _dialogue.active, "Repeated B comparisons keep the first inset")
+		if done:
+			darkroom._dial.value = sim.plates[0].value
+			done = await _press(_stages, L.t("v2.darkroom.viewer.record"))
+			var legend := darkroom.find_child("LoupeLegend", true, false) as Label
+			var note := darkroom.find_child("ReadingNote", true, false) as Label
+			var expected := L.t("v2.darkroom.reading.uncertain" if low else "v2.darkroom.reading.einstein")
+			done = _check(legend != null and legend.is_visible_in_tree()
+				and legend.text == L.t("v2.darkroom.viewer.legend") % sim.plates[0].number,
+				"The inset names the Oxford and eclipse positions") and done
+			var references: Array = darkroom._chart_captions([]).references
+			done = _check(references[1] == L.t("v2.darkroom.chart.newton")
+				and references[2] == L.t("v2.darkroom.chart.einstein"), "The chart names both predictions") and done
+			done = _check(note != null and note.is_visible_in_tree() and note.text.ends_with(expected),
+				"Recorded reading has the matching interpretation: " + expected) and done
 	GameSettings.reduced_motion = false
 	return done
 
@@ -810,6 +824,7 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 			expected.append(catalog.get_message(_dialogue._current.t))
 		"Darkroom measurement":
 			keys = ["darkroom.measure.title", "darkroom.measure.keys", "darkroom.plates.title",
+				"darkroom.measure.purpose", "darkroom.measure.steps",
 				"darkroom.plates.notes", "darkroom.viewer.blink", "darkroom.viewer.displacement",
 				"darkroom.viewer.zoom", "darkroom.viewer.record", "darkroom.chart.title", "darkroom.chart.lock"]
 			for plate: Dictionary in act._sim.plates:
