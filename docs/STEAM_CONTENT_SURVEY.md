@@ -16,6 +16,11 @@
 > | `assets/art/stages/principe_camp_debrief.jpg` | OpenAI `openai-image edit` |
 > | `assets/art/plates/funchal-v1.jpg`, `assets/art/plates/principe_santo_antonio-v1.jpg` | OpenAI ImageGen |
 > | `assets/art/portraits/kit_engraving.jpg`, `assets/art/depth/cambridge-front.png` (Kit figure), `assets/art/plates/sobral_square.jpg` | OpenAI Images API |
+> | `assets/art/v3/sundy_far_hd.png` | OpenAI ImageGen (built-in); OpenCV 4.14.0 `dnn_superres` with FSRCNN ×2 |
+> | `assets/art/v3/sundy_mid_hd.png` | OpenAI ImageGen (built-in); Pillow and NumPy for the source mask; OpenCV 4.14.0 `dnn_superres` with FSRCNN ×2 |
+> | `assets/art/v3/sundy_near_hd.png` | OpenAI ImageGen (built-in) for the batch 1 panorama; Pillow and NumPy for the source mask; OpenCV 4.14.0 `dnn_superres` with FSRCNN ×2 |
+> | `assets/art/v3/sundy_birds.png` | OpenAI ImageGen (built-in); alpha cleanup, resampling and cell alignment recorded in the provenance |
+> | `assets/art/v3/neon/cottingham_looking_up.png`, `assets/art/v3/neon/cottingham_working.png`, `assets/art/v3/neon/eddington_looking_up.png`, `assets/art/v3/neon/eddington_relief.png`, `assets/art/v3/neon/eddington_working.png`, `assets/art/v3/neon/worker_man_cheering.png`, `assets/art/v3/neon/worker_man_kneeling.png`, `assets/art/v3/neon/worker_man_looking_up.png`, `assets/art/v3/neon/worker_man_working.png`, `assets/art/v3/neon/worker_straw_cheering.png`, `assets/art/v3/neon/worker_straw_kneeling.png`, `assets/art/v3/neon/worker_straw_looking_up.png`, `assets/art/v3/neon/worker_straw_working.png`, `assets/art/v3/neon/worker_woman_cheering.png`, `assets/art/v3/neon/worker_woman_kneeling.png`, `assets/art/v3/neon/worker_woman_looking_up.png`, `assets/art/v3/neon/worker_woman_working.png` | OpenAI `openai-image edit` (`gpt-image-2.6-sunburst`); Antigravity `generate_image` and Pillow for the source sheets; alpha cleanup and Lanczos resizing recorded in the edit record |
 >
 > The Kit dialogue portrait and Cambridge study foreground figure were both
 > generated with the OpenAI Images API; neither is attributed to Codex ImageGen
