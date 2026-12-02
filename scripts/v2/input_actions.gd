@@ -28,8 +28,22 @@ const ST_FINE := &"st_fine"
 const ST_BEGIN := &"st_begin"
 const ST_SHUTTER := &"st_shutter"
 const ST_HOLDER := &"st_holder"
+const ST_LOOK_UP := &"st_look_up"
 const DR_AGITATE := &"dr_agitate"
 const DR_DIAL_LEFT := &"dr_dial_left"
 const DR_DIAL_RIGHT := &"dr_dial_right"
 const DR_BLINK := &"dr_blink"
 const DR_ZOOM := &"dr_zoom"
+
+static var gamepad := false
+
+
+static func track_family(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		gamepad = true
+	elif event is InputEventJoypadMotion and absf(event.axis_value) >= 0.5:
+		gamepad = true
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		gamepad = false
+	elif event is InputEventMouseMotion and not event.relative.is_zero_approx():
+		gamepad = false

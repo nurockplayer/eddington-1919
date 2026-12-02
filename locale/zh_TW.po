@@ -794,10 +794,16 @@ msgid "v2.cambridge.lightbox.aligned"
 msgstr "十七顆星已重合"
 
 msgid "v2.cambridge.lightbox.align_prompt"
-msgstr "對齊星點 · 移動：拖曳、方向鍵／WASD、左搖桿／十字鍵 · 微調：Shift／LB／RB · 旋轉：滾輪、Q／E、LT／RT\n翻面：F／Y · 放大鏡：L／X、方向鍵／右搖桿 · 重置：R／Back"
+msgstr "對齊星點 · 移動：拖曳或方向鍵 · 微調：Shift · 旋轉：滾輪或 Q/E\n翻面：F · 放大鏡：L+方向鍵 · 重置：R"
+
+msgid "v2.cambridge.lightbox.pad_align_prompt"
+msgstr "對齊星點 · 移動：左搖桿或十字鍵 · 微調：LB/RB · 旋轉：LT/RT\n翻面：Y · 放大鏡：X+右搖桿 · 重置：Back"
 
 msgid "v2.cambridge.lightbox.flipped_prompt"
-msgstr "已翻面 · 移動：拖曳、方向鍵／WASD、左搖桿／十字鍵 · 微調：Shift／LB／RB · 旋轉：滾輪、Q／E、LT／RT\n翻面：F／Y · 放大鏡：L／X、方向鍵／右搖桿 · 重置：R／Back"
+msgstr "已翻面 · 移動：拖曳或方向鍵 · 微調：Shift · 旋轉：滾輪或 Q/E\n翻面：F · 放大鏡：L+方向鍵 · 重置：R"
+
+msgid "v2.cambridge.lightbox.pad_flipped_prompt"
+msgstr "已翻面 · 移動：左搖桿或十字鍵 · 微調：LB/RB · 旋轉：LT/RT\n翻面：Y · 放大鏡：X+右搖桿 · 重置：Back"
 
 msgid "v2.cambridge.lightbox.mirrored_number"
 msgstr "角落的「14」是左右反的——抄錄者隔著玻璃背面描了。"
@@ -1146,13 +1152,13 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "星點拖長"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "來回換片（B）"
+msgstr "來回換片"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "牛津參考片（B）"
+msgstr "牛津參考片"
 
 msgid "v2.darkroom.viewer.zoom"
-msgstr "放大鏡 ×2（Z）"
+msgstr "放大鏡 ×2"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "測微旋鈕  %+.2f″"
@@ -1584,3 +1590,30 @@ msgstr "對話手記"
 
 msgid "v2.dialogue.log_close"
 msgstr "關閉 [Tab]"
+
+msgid "v2.station.drive.pad"
+msgstr "左搖桿 · LB/RB 微調"
+
+msgid "v2.station.look.keys"
+msgstr "抬頭：按住 L 或滑鼠右鍵"
+
+msgid "v2.station.look.pad"
+msgstr "抬頭：按住 Y"
+
+msgid "v2.station.warmup.ready_pad"
+msgstr "◆ 全食即將開始 — 就位 [A]"
+
+msgid "v2.station.plates.exchange_pad"
+msgstr "換片 [X]"
+
+msgid "v2.darkroom.develop.keys"
+msgstr "搖動顯影盤：按住 G"
+
+msgid "v2.darkroom.develop.pad"
+msgstr "搖動顯影盤：按住 X"
+
+msgid "v2.darkroom.measure.keys"
+msgstr "測微器：←/→ · 換片：B · 放大鏡：Z"
+
+msgid "v2.darkroom.measure.pad"
+msgstr "測微器：十字鍵 · 換片：X · 放大鏡：Y"

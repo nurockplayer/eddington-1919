@@ -1,6 +1,9 @@
 extends SceneTree
 ## Exercise the configured game's input routes with keyboard and gamepad events.
 
+const Sim := preload("res://scripts/eclipse_sim.gd")
+const Judgment := preload("res://scripts/judgment.gd")
+
 var _game: Control
 var _dialogue: Control
 var _checks := 0
@@ -28,10 +31,233 @@ func _run() -> void:
 	if await _title() and await _dialogue_and_pause():
 		if await _lightbox():
 			await _voyage()
+	for pad in [true, false]:
+		await _game._audio.stop_and_drain()
+		change_scene_to_file(main)
+		await scene_changed
+		_game = current_scene
+		_dialogue = _game.get_node("DialogueBar")
+		_dialogue.set_process(false)
+		Engine.time_scale = 8.0
+		await process_frame
+		await _station_route(pad)
 	await _lightbox_hints()
 	await _game._audio.stop_and_drain()
 	print("v2 input suite: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+func _station_route(pad: bool) -> bool:
+	var device := "Gamepad" if pad else "Keyboard"
+	await _route_press(pad, KEY_DOWN, JOY_BUTTON_DPAD_DOWN)
+	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
+	if not await _arrive("act2_principe", device + " opens Príncipe"):
+		return false
+	if not await _route_dialogue(pad):
+		return false
+	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
+	var station: Control = _game._stage._station
+	if not _check(station != null, "Coelostat opens the station"):
+		return false
+	_check(root.gui_get_focus_owner() == station._slower, "Warmup starts on the drive trim")
+	Engine.time_scale = 1.0
+	var sim: Sim = station._sim
+	var initial := sim.drive_error
+	if pad:
+		await _stick(JOY_AXIS_LEFT_X, -1.0, 0.2)
+	else:
+		await _route_press(false, KEY_A, JOY_BUTTON_INVALID, 0.2)
+	if not _check(sim.drive_error < initial, "First station action trims the drive"):
+		return false
+	if not await _center_station(pad, sim):
+		return false
+	Engine.time_scale = 8.0
+	if not await _wait_for(func(): return station._ready_button.visible, "Drive settles in warmup"):
+		return false
+	_check(root.gui_get_focus_owner() == station._ready_button, "Ready gains focus when the drive settles")
+	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
+	if not await _wait_for(func(): return not station._lever.disabled, "Begin opens totality"):
+		return false
+	_check(root.gui_get_focus_owner() == station._lever, "Totality starts on the shutter")
+	var look := _route_event(pad, KEY_L, JOY_BUTTON_Y)
+	look.pressed = true
+	await _input_event(look)
+	_check(station._looking_up and not station._console.visible, "Hold opens the sky view")
+	look.pressed = false
+	await _input_event(look)
+	_check(not station._looking_up and station._console.visible, "Release restores the station")
+
+	var gap: float = sim.gaps[2].t
+	if not await _wait_for(func(): return station._t_game >= gap - 9.0, "Station approaches the clear gap", 35.0):
+		return false
+	Engine.time_scale = 1.0
+	if not await _center_station(pad, sim):
+		return false
+	if not await _wait_for(func(): return station._t_game >= gap + 1.0, "Clear gap reaches the Sun"):
+		return false
+	await _route_press(pad, KEY_SPACE, JOY_BUTTON_A)
+	if not _check(sim.is_exposing(), "Station opens the shutter"):
+		return false
+	if not await _wait_for(func(): return station._exposure >= 8.75, "Station takes a short exposure"):
+		return false
+	await _route_press(pad, KEY_SPACE, JOY_BUTTON_A)
+	if not _check(not sim.is_exposing() and sim.plates.size() == 1 and sim.plates[0].usable,
+			"Station closes a usable plate"):
+		return false
+	await _route_press(pad, KEY_R, JOY_BUTTON_X)
+	Engine.time_scale = 8.0
+	if not await _wait_for(func(): return station._holder == 1, "Station changes plate"):
+		return false
+	if not await _wait_for(func(): return _dialogue.active, "Totality reaches the debrief", 20.0):
+		return false
+	if not await _route_dialogue(pad) or not await _arrive("act3_darkroom", "Debrief opens the darkroom"):
+		return false
+	if not await _route_dialogue(pad):
+		return false
+	return await _darkroom_route(pad)
+
+
+func _center_station(pad: bool, sim: Sim) -> bool:
+	var fine := _route_event(pad, KEY_SHIFT, JOY_BUTTON_LEFT_SHOULDER)
+	fine.pressed = true
+	await _input_event(fine)
+	var elapsed := 0.0
+	while absf(sim.drive_error) > Sim.DRIVE_DEADBAND and elapsed < 8.0:
+		var direction := signf(sim.drive_error)
+		var trim: InputEvent
+		var release: InputEvent
+		if pad:
+			var stick := InputEventJoypadMotion.new()
+			stick.axis = JOY_AXIS_LEFT_X
+			stick.axis_value = -direction
+			trim = stick
+			release = InputEventJoypadMotion.new()
+		else:
+			trim = _route_event(false, KEY_A if direction > 0.0 else KEY_D, JOY_BUTTON_INVALID)
+			trim.pressed = true
+			release = trim.duplicate()
+			release.pressed = false
+		Input.parse_input_event(trim)
+		Input.flush_buffered_events()
+		while direction * sim.drive_error > Sim.DRIVE_DEADBAND and elapsed < 8.0:
+			await process_frame
+			elapsed += root.get_process_delta_time()
+		await _input_event(release)
+	fine.pressed = false
+	await _input_event(fine)
+	return _check(absf(sim.drive_error) <= Sim.DRIVE_DEADBAND, "Fine trim centers the drive")
+
+
+func _darkroom_route(pad: bool) -> bool:
+	var darkroom: Control = _game._stage
+	_check(root.gui_get_focus_owner() == darkroom._agitate, "Develop starts on the tray")
+	await _route_press(pad, KEY_G, JOY_BUTTON_X, 2.3)
+	if not _check(darkroom._progress == 1.0 and root.gui_get_focus_owner() == darkroom._next_plate,
+			"Held agitation develops the plate and focuses Finish"):
+		return false
+	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
+	if not await _route_dialogue(pad):
+		return false
+	if not _check(root.gui_get_focus_owner() == darkroom._dial, "Measure starts on the micrometer"):
+		return false
+	var value: float = darkroom._dial.value
+	await _route_press(pad, KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
+	var right: float = darkroom._dial.value
+	_check(right > value, "ui_right moves the micrometer")
+	await _route_press(pad, KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
+	_check(darkroom._dial.value < right, "ui_left moves the micrometer (%s → %s)" % [right, darkroom._dial.value])
+	await _route_press(pad, KEY_B, JOY_BUTTON_X)
+	_check(darkroom._blink.button_pressed, "Blink displays the reference plate")
+	await _route_press(pad, KEY_Z, JOY_BUTTON_Y)
+	_check(darkroom._zoom.button_pressed, "Loupe zooms the plate")
+	if not await _accept_control(pad, _caption_button(darkroom, L.t("v2.darkroom.viewer.record"))):
+		return false
+	var include: CheckBox = darkroom._inclusions[0]
+	if not await _accept_control(pad, include) or not await _route_dialogue(pad):
+		return false
+	_check(not include.button_pressed, "A focused checkbox excludes the measured plate")
+	if not await _accept_control(pad, include):
+		return false
+	_check(include.button_pressed, "A focused checkbox includes the measured plate")
+	if not await _accept_control(pad, _caption_button(darkroom, L.t("v2.darkroom.chart.lock"))) or not await _route_dialogue(pad):
+		return false
+	var wires := Judgment.telegram_choices()
+	_check(root.gui_get_focus_owner() == _caption_button(darkroom, wires[0]), "Telegraph starts on the first cable")
+	if not await _accept_control(pad, _caption_button(darkroom, wires[2])):
+		return false
+	var reason: String = Judgment.reasons_for(darkroom._sim)[1].text
+	if not await _accept_control(pad, _caption_button(darkroom, reason)):
+		return false
+	if not _check(darkroom._telegram.id == "undecided" and darkroom._reason_id == "uncertain", "Telegraph selects a cable and reason"):
+		return false
+	if not await _accept_control(pad, darkroom._send) or not await _route_dialogue(pad):
+		return false
+	return _check(darkroom._stage == darkroom.Stage.EPILOGUE, "Sending the cable reaches London")
+
+
+func _route_dialogue(pad: bool) -> bool:
+	for i in 80:
+		if not _dialogue.active:
+			break
+		await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
+	return _check(not _dialogue.active, "Dialogue completes using the route device")
+
+
+func _route_event(pad: bool, key: Key, button: JoyButton) -> InputEvent:
+	if pad:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		return event
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	return event
+
+
+func _route_press(pad: bool, key: Key, button: JoyButton, seconds := 0.0) -> void:
+	await _press(_route_event(pad, key, button), seconds)
+
+
+func _wait_for(ready: Callable, label: String, seconds := 8.0) -> bool:
+	# Measure scene time so a host stall cannot use up the simulation budget.
+	var elapsed := 0.0
+	while not ready.call() and elapsed < seconds:
+		await process_frame
+		elapsed += root.get_process_delta_time() / Engine.time_scale
+	return _check(ready.call(), label)
+
+
+func _caption_button(scope: Node, caption: String) -> Button:
+	for button: Button in scope.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree() and button.text == caption:
+			return button
+	return null
+
+
+func _accept_control(pad: bool, target: Control) -> bool:
+	var focus := root.gui_get_focus_owner()
+	if not _check(target != null and focus != null, "Target and starting focus are available"):
+		return false
+	var directions := [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	var buttons := [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN]
+	var keys := [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]
+	var paths := {focus: []}
+	var pending: Array[Control] = [focus]
+	while not pending.is_empty() and not paths.has(target):
+		var current: Control = pending.pop_front()
+		for i in directions.size():
+			var next := current.find_valid_focus_neighbor(directions[i])
+			if next != null and not paths.has(next) and not (current is HSlider and i in [0, 2]):
+				paths[next] = paths[current] + [i]
+				pending.append(next)
+	if not _check(paths.has(target), "Directional focus can reach " + target.text):
+		return false
+	for i: int in paths[target]:
+		await _route_press(pad, keys[i], buttons[i])
+	if not _check(target.has_focus(), "Focus reaches " + target.text):
+		return false
+	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
+	return true
 
 
 func _title() -> bool:
@@ -310,10 +536,33 @@ func _lightbox_hints() -> void:
 		desk.open_desk(_game._audio)
 		await process_frame
 		await process_frame
-		var hint: Label = desk._status
-		var size_720p := Rect2(Vector2.ZERO, Vector2(viewport.size))
-		_check(size_720p.encloses(hint.get_global_rect()) and hint.get_line_count() == 2,
-			"%s lightbox controls fit at 1280x720 and text scale 1.2" % locale)
+		var sim := Sim.new(77)
+		sim.open_shutter(0.0)
+		sim.accumulate(12.5, 0.0)
+		sim.close_shutter()
+		var station := preload("res://scenes/v2/desk_eclipse_station.tscn").instantiate() as Control
+		viewport.add_child(station)
+		station.start_station(sim, _game._audio, true)
+		station._begin_totality()
+		sim.drive_error = 0.0
+		var darkroom := preload("res://scenes/v2/act3_darkroom.tscn").instantiate() as Control
+		viewport.add_child(darkroom)
+		darkroom._sim = sim
+		darkroom._audio = _game._audio
+		darkroom._show_develop()
+		for pad in [false, true, false]:
+			await _switch_prompt_family(viewport, pad)
+			_check_prompt(desk._status, "v2.cambridge.lightbox.pad_align_prompt" if pad else
+				"v2.cambridge.lightbox.align_prompt", 2)
+			_check_prompt(station._drive_note, "v2.station.drive.pad" if pad else "v2.station.drive.keys", 1)
+			_check_prompt(station._look_prompt, "v2.station.look.pad" if pad else "v2.station.look.keys", 1)
+			_check_prompt(darkroom._prompt, "v2.darkroom.develop.pad" if pad else "v2.darkroom.develop.keys", 1)
+		darkroom._show_measure()
+		for pad in [true, false]:
+			await _switch_prompt_family(viewport, pad)
+			_check_prompt(darkroom._prompt, "v2.darkroom.measure.pad" if pad else "v2.darkroom.measure.keys", 1)
+		darkroom.free()
+		station.free()
 		if locale == "en":
 			var loupe_key := InputEventKey.new()
 			loupe_key.keycode = KEY_L
@@ -331,6 +580,30 @@ func _lightbox_hints() -> void:
 	viewport.free()
 	GameSettings.text_scale = previous_scale
 	L.apply(previous_locale)
+
+
+func _switch_prompt_family(viewport: Viewport, pad: bool) -> void:
+	var event: InputEvent
+	if pad:
+		var joy := InputEventJoypadButton.new()
+		joy.pressed = true
+		joy.button_index = JOY_BUTTON_RIGHT_STICK
+		event = joy
+	else:
+		var motion := InputEventMouseMotion.new()
+		motion.position = Vector2(640, 320)
+		motion.relative = Vector2(5, 0)
+		event = motion
+	viewport.push_input(event, true)
+	await process_frame
+	await process_frame
+
+
+func _check_prompt(label: Label, message: String, lines: int) -> void:
+	var rect := Rect2(Vector2.ZERO, label.get_viewport().get_visible_rect().size)
+	_check(label.text == L.t(message) and rect.encloses(label.get_global_rect())
+		and label.get_line_count() == lines and label.get_visible_line_count() == lines,
+		"%s %s fits at 1280×720 and text scale 1.2" % [L.current(), message])
 
 
 func _voyage() -> void:

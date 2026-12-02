@@ -2,6 +2,7 @@ extends Control
 
 signal totality_finished(sim)
 
+const Actions := preload("res://scripts/v2/input_actions.gd")
 const P := preload("res://scripts/v2/theme_palette.gd")
 const Settings := preload("res://scripts/settings.gd")
 const EclipseSim := preload("res://scripts/eclipse_sim.gd")
@@ -74,6 +75,8 @@ var _lever: Button
 var _exchange: Button
 var _exchange_progress: ProgressBar
 var _drive_note: Label
+var _look_prompt: Label
+var _looking_up := false
 var _exposure_note: Label
 var _gauge: Control
 var _stopwatch: Control
@@ -120,6 +123,15 @@ func _ready() -> void:
 	skip.pressed.connect(_begin_hush)
 	_warmup_actions.add_child(skip)
 	_warmup_actions.hide()
+
+	_look_prompt = P.make_label("", 17, P.PAPER, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	_sky.get_parent().add_child(_look_prompt)
+	_look_prompt.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
+	_look_prompt.offset_left = -570
+	_look_prompt.offset_right = -34
+	_look_prompt.offset_top = -46
+	_look_prompt.offset_bottom = -18
+	_look_prompt.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 	_console.add_theme_stylebox_override("panel", P.panel_box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 27, 20, 0, 0))
 	_console.draw.connect(_draw_bench)
@@ -227,12 +239,14 @@ func start_station(p_sim, p_audio: Node, skip_warmup: bool = false) -> void:
 		_set_callout(StoryZH.C, "v2.station.callout.warmup_rule", [])
 		_callout.modulate.a = 1.0
 	_refresh_console()
+	if not skip_warmup:
+		_slower.grab_focus()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _sim != null:
 		for control in [_clock, _holder_label, _shutter_status, _drive_note, _exposure_note,
-				_lever, _exchange, _callout_speaker, _callout_line]:
+				_lever, _exchange, _look_prompt, _callout_speaker, _callout_line]:
 			control.add_theme_font_override("font", P.serif_font())
 		_engraving_font = P.serif_font()
 		_refresh_console()
@@ -241,8 +255,8 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	if _phase == Phase.WARMUP or _phase == Phase.TOTALITY:
-		var slower := _slower.button_pressed or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
-		var faster := _faster.button_pressed or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+		var slower := _slower.button_pressed or Input.is_action_pressed(Actions.ST_TRIM_SLOWER)
+		var faster := _faster.button_pressed or Input.is_action_pressed(Actions.ST_TRIM_FASTER)
 		if slower != faster:
 			_trim(float(int(faster) - int(slower)), delta)
 	if _phase == Phase.WARMUP:
@@ -253,26 +267,34 @@ func _process(delta: float) -> void:
 			if _steady >= 1.5:
 				_sim.drive_rate_checked = true
 				_ready_button.show()
+				_ready_button.grab_focus()
 		if _warmup_elapsed >= WARMUP_S:
 			_begin_hush()
 	elif _phase == Phase.TOTALITY:
 		_advance_totality(delta)
+	var look_up := _phase == Phase.TOTALITY and Input.is_action_pressed(Actions.ST_LOOK_UP)
+	if _looking_up != look_up:
+		_looking_up = look_up
+		_sky.get_parent().anchor_bottom = 1.0 if look_up else 0.63
+		_console.visible = not look_up
+		_frame.visible = not look_up
+		if not look_up and _phase == Phase.TOTALITY:
+			(_exchange if not _exchange.disabled else _lever).grab_focus()
 	_refresh_console()
 
 
 func _input(event: InputEvent) -> void:
-	if _phase == Phase.IDLE or not event is InputEventKey:
+	if _phase == Phase.IDLE:
 		return
-	if _phase == Phase.WARMUP and _sim.drive_rate_checked and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
-		if event.pressed and not event.echo:
-			_begin_hush()
-	elif _phase == Phase.TOTALITY and event.keycode in [KEY_SPACE, KEY_R]:
-		if event.pressed and not event.echo:
-			if event.keycode == KEY_SPACE:
-				_toggle_shutter()
-			else:
-				_change_holder()
-	elif event.keycode not in [KEY_LEFT, KEY_RIGHT]:
+	Actions.track_family(event)
+	if _phase == Phase.WARMUP and _sim.drive_rate_checked and event.is_action_pressed(Actions.ST_BEGIN):
+		_begin_hush()
+	elif _phase == Phase.TOTALITY and event.is_action_pressed(Actions.ST_SHUTTER):
+		_toggle_shutter()
+	elif _phase == Phase.TOTALITY and event.is_action_pressed(Actions.ST_HOLDER):
+		_change_holder()
+	elif not ((_phase == Phase.WARMUP or _phase == Phase.TOTALITY)
+			and (event.is_action(Actions.ST_TRIM_SLOWER, true) or event.is_action(Actions.ST_TRIM_FASTER, true))):
 		return
 	get_viewport().set_input_as_handled()
 
@@ -280,7 +302,7 @@ func _input(event: InputEvent) -> void:
 func _trim(direction: float, delta: float) -> void:
 	if _phase != Phase.WARMUP and _phase != Phase.TOTALITY:
 		return
-	var speed := 0.16 if Input.is_key_pressed(KEY_SHIFT) else 0.62
+	var speed := 0.16 if Input.is_action_pressed(Actions.ST_FINE) else 0.62
 	var adjustment := direction * speed * delta
 	if _phase == Phase.WARMUP:
 		_sim.drive_error = clampf(_sim.drive_error + adjustment, -1.0, 1.0)
@@ -319,6 +341,7 @@ func _begin_totality() -> void:
 	_phase = Phase.TOTALITY
 	_audio.set_mood("totality_active")
 	_refresh_console()
+	_lever.grab_focus()
 
 
 func _advance_totality(delta: float) -> void:
@@ -515,6 +538,8 @@ func _refresh_callout() -> void:
 
 func _refresh_console() -> void:
 	var active := _phase == Phase.TOTALITY
+	var exchange := L.t("v2.station.plates.exchange_pad" if Actions.gamepad else "v2.station.plates.exchange")
+	_ready_button.text = L.t("v2.station.warmup.ready_pad" if Actions.gamepad else "v2.station.warmup.ready")
 	var open := _sim.is_exposing()
 	var changing := _change_left > 0.0
 	var needs_recenter := active and absf(_sim.drive_error) > EclipseSim.DRIVE_DEADBAND
@@ -526,16 +551,20 @@ func _refresh_console() -> void:
 	elif changing:
 		_shutter_status.text = L.t("v2.station.status.changing")
 	elif active and _holder_spent and _holder < MAX_HOLDERS - 1:
-		_shutter_status.text = L.t("v2.station.plates.exchange")
+		_shutter_status.text = exchange
 	else:
 		_shutter_status.text = L.t("v2.station.status.standby")
 	_shutter_status.add_theme_color_override("font_color", OXIDE if open else P.INK_SOFT)
 	_slower.disabled = not (active or _phase == Phase.WARMUP)
 	_faster.disabled = _slower.disabled
-	_drive_note.text = L.t("v2.station.drive.recenter") if needs_recenter else L.t("v2.station.drive.keys")
+	_drive_note.text = L.t("v2.station.drive.recenter") if needs_recenter else L.t(
+		"v2.station.drive.pad" if Actions.gamepad else "v2.station.drive.keys")
+	_look_prompt.visible = active
+	_look_prompt.text = L.t("v2.station.look.pad" if Actions.gamepad else "v2.station.look.keys")
 	_drive_note.add_theme_color_override("font_color", OXIDE if needs_recenter else P.INK)
 	_lever.disabled = not active or _holder_spent or changing
-	_lever.text = L.t("v2.station.shutter.close" if open else "v2.station.shutter.open") % L.t("v2.station.key.space")
+	var shutter_key := "A" if Actions.gamepad else L.t("v2.station.key.space")
+	_lever.text = L.t("v2.station.shutter.close" if open else "v2.station.shutter.open") % shutter_key
 	if open:
 		var risk := L.t("v2.station.exposure.short") if _exposure < 6.0 else (L.t("v2.station.exposure.risk") if _exposure >= 8.0 else L.t("v2.station.exposure.longer"))
 		_exposure_note.text = L.t("v2.station.exposure.readout") % [_exposure, risk]
@@ -548,7 +577,7 @@ func _refresh_console() -> void:
 		_exposure_note.text = L.t("v2.station.shutter.closed")
 	_exposure_note.add_theme_color_override("font_color", OXIDE if open and _exposure >= 8.0 else P.INK)
 	_exchange.disabled = not active or not _holder_spent or changing or _holder == MAX_HOLDERS - 1
-	_exchange.text = L.t("v2.station.plates.exchange_timer") % _change_left if changing else L.t("v2.station.plates.exchange")
+	_exchange.text = L.t("v2.station.plates.exchange_timer") % _change_left if changing else exchange
 	_exchange_progress.value = EclipseSim.PLATE_CHANGE_S - _change_left if changing else 0.0
 	_gauge.queue_redraw()
 	_stopwatch.queue_redraw()

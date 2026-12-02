@@ -432,7 +432,7 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 				if station._ready_button.visible:
 					keys.append("station.warmup.ready")
 			else:
-				keys.append_array(["station.status.close_on_cloud",
+				keys.append_array(["station.status.close_on_cloud", "station.look.keys",
 					"station.drive.recenter" if absf(station._sim.drive_error) > Sim.DRIVE_DEADBAND else "station.drive.keys"])
 				var left := ceili(Sim.TOTALITY_S - station._t_game)
 				expected.append(message.call("station.clock.remaining") % [left / 60, left % 60])
@@ -443,7 +443,7 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 					expected.append(catalog.get_message(StoryScript.C if station._last_callout_id in [
 						"v2.station.callout.birds", "v2.station.callout.shutter_open"] else StoryScript.E))
 		"Darkroom", "Final darkroom plate":
-			keys = ["darkroom.develop.title", "darkroom.develop.agitate", "darkroom.develop.finish",
+			keys = ["darkroom.develop.title", "darkroom.develop.agitate", "darkroom.develop.finish", "darkroom.develop.keys",
 				"dialogue.continue_hint", "dialogue.log_hint"]
 			if state == "Darkroom":
 				keys.append("darkroom.develop.skip")
@@ -458,7 +458,7 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 				expected.append(catalog.get_message(_dialogue._current.s))
 			expected.append(catalog.get_message(_dialogue._current.t))
 		"Darkroom measurement":
-			keys = ["darkroom.measure.title", "darkroom.plates.title", "darkroom.plates.measured",
+			keys = ["darkroom.measure.title", "darkroom.measure.keys", "darkroom.plates.title", "darkroom.plates.measured",
 				"darkroom.plates.include", "darkroom.plates.notes", "darkroom.viewer.blink",
 				"darkroom.viewer.zoom", "darkroom.viewer.record", "darkroom.chart.title", "darkroom.chart.lock"]
 			var plate: Dictionary = act._sim.plates[0]
