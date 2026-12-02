@@ -1616,4 +1616,4 @@ msgid "v2.darkroom.measure.keys"
 msgstr "測微器：←/→ · 換片：B · 放大鏡：Z"
 
 msgid "v2.darkroom.measure.pad"
-msgstr "測微器：十字鍵 · 換片：X · 放大鏡：Y"
+msgstr "測微器：十字鍵←/→ · 換片：X · 放大鏡：Y"

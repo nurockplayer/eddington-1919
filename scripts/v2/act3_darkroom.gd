@@ -371,6 +371,15 @@ func _show_measure() -> void:
 	_build_plate_list(columns)
 	_build_viewer(columns)
 	_build_chart(columns)
+	# Left and right turn the dial, so Up and Down reach every desk control.
+	var focus_order: Array[Control] = []
+	for control: Control in columns.find_children("*", "Control", true, false):
+		if control.focus_mode == FOCUS_ALL and not (control is BaseButton and control.disabled):
+			focus_order.append(control)
+	for i in focus_order.size():
+		var control := focus_order[i]
+		control.focus_neighbor_top = control.get_path_to(focus_order[i - 1])
+		control.focus_neighbor_bottom = control.get_path_to(focus_order[(i + 1) % focus_order.size()])
 	_select_plate(_selected)
 	_focus_phase(_dial)
 
@@ -551,7 +560,11 @@ func _input(event: InputEvent) -> void:
 			_motion_time = 0.18
 	if _stage != Stage.MEASURE:
 		return
-	if event.is_action_pressed(Actions.DR_BLINK):
+	if event.is_action_pressed(Actions.DR_DIAL_LEFT, true, true):
+		_dial.value -= _dial.step
+	elif event.is_action_pressed(Actions.DR_DIAL_RIGHT, true, true):
+		_dial.value += _dial.step
+	elif event.is_action_pressed(Actions.DR_BLINK):
 		_blink.button_pressed = not _blink.button_pressed
 	elif event.is_action_pressed(Actions.DR_ZOOM):
 		_zoom.button_pressed = not _zoom.button_pressed
