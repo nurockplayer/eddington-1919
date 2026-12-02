@@ -639,15 +639,9 @@ func _repeat_dial(delta: float) -> void:
 		_dial.value += steps * _dial.step * (-1.0 if _dial_hold_action == Actions.DR_DIAL_LEFT else 1.0)
 
 
-func _loupe_width() -> float:
-	return minf(330.0, _viewer.size.x * 0.54)
-
-
 func _plate_square() -> Rect2:
-	var available := _viewer.size.x - _loupe_width() - 32.0
-	var side := minf(420.0, minf(available, _viewer.size.y - 16.0))
-	return Rect2(Vector2(available - side, _viewer.size.y - side) * 0.5 + Vector2(8, 0),
-		Vector2.ONE * side)
+	var side := minf(420.0, minf(_viewer.size.x, _viewer.size.y))
+	return Rect2((_viewer.size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
 
 
 func _show_displacement_loupe() -> void:
@@ -656,7 +650,10 @@ func _show_displacement_loupe() -> void:
 	_loupe.name = "DisplacementLoupe"
 	_loupe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_loupe.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 2, 0, 0, 3, 0))
-	_viewer.add_child(_loupe)
+	# The results column has room for the inset even at the viewer's minimum width.
+	var results := _chart.get_parent() as VBoxContainer
+	results.add_child(_loupe)
+	results.move_child(_loupe, _chart.get_index())
 	var caption := P.make_label("v2.darkroom.viewer.displacement", 16, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	caption.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -682,7 +679,9 @@ func _show_displacement_loupe() -> void:
 		_loupe.add_child(label)
 		_loupe_ticks.append(label)
 	_loupe.draw.connect(_draw_loupe_ruler.bind(reduced))
-	_viewer.resized.connect(_layout_displacement_loupe)
+	_loupe.custom_minimum_size = Vector2(330, 172 + 68 * (_loupe_negatives.size() - 1))
+	_loupe.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_loupe.size = _loupe.custom_minimum_size
 	_layout_displacement_loupe()
 	if reduced:
 		_set_loupe_progress(1.0)
@@ -693,9 +692,6 @@ func _show_displacement_loupe() -> void:
 
 
 func _layout_displacement_loupe() -> void:
-	var square := _plate_square()
-	_loupe.size = Vector2(_loupe_width(), 172 + 68 * (_loupe_negatives.size() - 1))
-	_loupe.position = Vector2(square.end.x + 16.0, (_viewer.size.y - _loupe.size.y) * 0.5)
 	var p: Dictionary = _sim.plates[_loupe_plate]
 	var left: float = _sim.reading_for_value(minf(0.0, p.value - p.sigma))
 	var right: float = _sim.reading_for_value(maxf(Sim.EINSTEIN, p.value + p.sigma))

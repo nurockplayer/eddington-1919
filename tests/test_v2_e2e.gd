@@ -59,7 +59,7 @@ func _run() -> void:
 
 
 func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
-	if not await _reach_principe(shots):
+	if not await _reach_principe(usable):
 		return false
 	await _switch_locale("Príncipe camp")
 	if shots == 2:
@@ -207,7 +207,7 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	var bet_term: String = message.call(StoryScript.LEDGER_TERMS[darkroom._bet])
 	var wrong_line: String = message.call(annotation + "reply_wrong") % bet_term
 	var wager_replies: int = history.count(wrong_line)
-	_london_check(darkroom._bet == (2 if shots == 2 else 0) and wager_replies == (0 if shots == 2 else 1),
+	_london_check(darkroom._bet == (2 if usable else 0) and wager_replies == (0 if usable else 1),
 		"Only the wrong wager gets one concrete reply")
 	_key(KEY_E)
 	var own_choice: String = _dialogue._choice_labels[0] if usable else message.call(annotation + "no_result")
@@ -249,7 +249,7 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	ledger_control.grab_focus()
 	_key(KEY_ENTER)
 	_london_check(ledger_folio.visible and not newspaper.visible, "Keyboard switches from Newspaper to Ledger")
-	var bet: String = message.call("v2.london.ledger.bet_value") % [bet_term, "1.75″" if shots == 2 else "0″"]
+	var bet: String = message.call("v2.london.ledger.bet_value") % [bet_term, "1.75″" if usable else "0″"]
 	var expected_ledger := [
 		message.call("v2.london.ledger.heading"), message.call("v2.london.ledger.bet") % bet,
 		message.call("v2.london.ledger.ashby_intro"), message.call("v2.london.ledger.ashby_quote") % ashby,
@@ -285,7 +285,7 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	return true
 
 
-func _reach_principe(shots := 1) -> bool:
+func _reach_principe(usable: bool) -> bool:
 	_stages = current_scene.get_node("StageContainer")
 	_curtain = current_scene.get_node("FadeCurtain")
 	_dialogue = current_scene.get_node("DialogueBar")
@@ -319,7 +319,7 @@ func _reach_principe(shots := 1) -> bool:
 	var preview := _stages.get_node("Act1Cambridge/DeskLightbox/DeflectionControls")
 	if not await _press(preview, L.t("v2.cambridge.deflection.continue")):
 		return false
-	if shots == 2:
+	if usable:
 		if not await _finish_dialogue("Cambridge prediction", "bet_1917"):
 			return false
 		_key(KEY_E)
@@ -427,6 +427,12 @@ func _play_measurable_route() -> bool:
 		return false
 	if not await _press(_stages, darkroom._select_buttons[0].text):
 		return false
+	var viewer: Control = darkroom._viewer
+	var viewer_size := viewer.size
+	viewer.size = viewer.custom_minimum_size
+	if not _check(darkroom._plate_square().size.x == 360.0,
+			"Plate uses the full 360 px viewer before the displacement loupe"):
+		return false
 	_joy(JOY_BUTTON_X)
 	if not _check(darkroom._blink.button_pressed, "X shows the usable Oxford reference"):
 		return false
@@ -434,6 +440,15 @@ func _play_measurable_route() -> bool:
 	if not _check(not darkroom._blink.button_pressed and darkroom._loupe_plate == 0
 			and darkroom._loupe_progress == 0.0, "X reveals the inset on the usable return"):
 		return false
+	if not _check(darkroom._loupe.visible and darkroom._plate_square().size.x == 360.0,
+			"Plate stays 360 px with the displacement loupe visible"):
+		return false
+	darkroom._select_plate(1)
+	if not _check(not darkroom._loupe.visible and darkroom._plate_square().size.x == 360.0,
+			"Another plate uses the full 360 px viewer with the displacement loupe hidden"):
+		return false
+	darkroom._select_plate(0)
+	viewer.size = viewer_size
 	if not await _finish_dialogue("First blink back from the usable Oxford reference"):
 		return false
 	var zoomed: bool = darkroom._zoom.button_pressed
