@@ -76,7 +76,13 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 			var gap: Dictionary = station._sim.gaps[gap_index]
 			station._advance_totality((float(gap.t) - station._t_game) / Sim.TIME_SCALE)
 			_key(KEY_SPACE)
-			station._advance_totality(float(gap.d) / Sim.TIME_SCALE)
+			if gap_index == 2:
+				station._advance_totality(9.0 / Sim.TIME_SCALE)
+				station._refresh_console()
+				await _observe("station")
+				station._advance_totality((float(gap.d) - 9.0) / Sim.TIME_SCALE)
+			else:
+				station._advance_totality(float(gap.d) / Sim.TIME_SCALE)
 			_key(KEY_SPACE)
 			if gap_index == 1:
 				_key(KEY_R)
@@ -86,9 +92,9 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 		if not _check(station._sim.is_exposing(), "Open the eclipse shutter"):
 			return false
 		station._advance_totality(9.0 / Sim.TIME_SCALE)
-	station._refresh_console()
-	await _observe("station")
-	await _switch_locale("Station totality")
+		station._refresh_console()
+		await _observe("station")
+		await _switch_locale("Station totality")
 	station._advance_totality(Sim.TOTALITY_S / Sim.TIME_SCALE)
 	if not await _expect("Third contact starts the observation debrief",
 			func(): return _dialogue.active):
