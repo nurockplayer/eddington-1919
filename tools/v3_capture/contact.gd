@@ -118,6 +118,10 @@ func _capture_clouds(out: String, frames: FileAccess) -> void:
 		bot.tick(ctl, DT)
 		ctl.step(DT)
 	await _cloud_frames(ctl, frames, out, "c3", "C3+0.25 s", cloud_times)
+	while ctl.exit_s < 0.5:
+		bot.tick(ctl, DT)
+		ctl.step(DT)
+	await _cloud_frames(ctl, frames, out, "c3p05", "C3+0.5 s", cloud_times)
 	while ctl.exit_s < 1.0:
 		bot.tick(ctl, DT)
 		ctl.step(DT)

@@ -30,7 +30,7 @@ reduced_motion=false
 slower_totality=false
 CFG
 attempt=$(~/.local/bin/python3 tools/windowed_capture.py --settings "$scratch/settings.cfg" \
-  --wall-seconds 2100 --first-frame-seconds 120 --expect '22:*.png' --expect '9:cloud_*.png' --expect '1:kneeling-vs-standing.png' --expect '1:movie-range' \
+  --wall-seconds 2100 --first-frame-seconds 120 --expect '25:*.png' --expect '12:cloud_*.png' --expect '1:kneeling-vs-standing.png' --expect '1:movie-range' \
   --engine-arg=--resolution --engine-arg=1920x1080 --engine-arg=--language --engine-arg=zh_TW \
   --engine-arg=--write-movie --engine-arg="$scratch/raw.avi" \
   "$out" res://tools/v3_capture/contact.gd)
@@ -39,6 +39,11 @@ corona=$(~/.local/bin/python3 tools/v3_capture/check_corona.py "$attempt") || {
   exit 1
 }
 printf '%s\n' "$corona"
+ring=$(~/.local/bin/python3 tools/v3_capture/check_ring.py "$attempt"/cloud_c3{,p05,p1}_{clear,thin,thick}.png) || {
+  printf '%s\n' "$ring" >&2
+  exit 1
+}
+printf '%s\n' "$ring"
 read -r first count < "$attempt/movie-range"
 start=$(awk -v frames="$first" 'BEGIN {printf "%.9f", frames / 60}')
 duration=$(awk -v frames="$count" 'BEGIN {printf "%.9f", frames / 60}')
@@ -80,13 +85,17 @@ Frame states and JST timestamps are in [before](before/frames.md) and [after]($a
 | N5 | Bottom edge at T−10 s | [PNG](before/02_t-10.png) | [PNG]($after/02_t-10.png) |
 | N5 | Plate receipt | [PNG](before/10_receipt.png) | [PNG]($after/10_receipt.png) |
 
-| Seed-77 cloud field | Totality (T0+3 s) | C3+0.25 s | C3+1 s |
-| --- | --- | --- | --- |
-| Clear | [PNG]($after/cloud_totality_clear.png) | [PNG]($after/cloud_c3_clear.png) | [PNG]($after/cloud_c3p1_clear.png) |
-| Thin | [PNG]($after/cloud_totality_thin.png) | [PNG]($after/cloud_c3_thin.png) | [PNG]($after/cloud_c3p1_thin.png) |
-| Thick | [PNG]($after/cloud_totality_thick.png) | [PNG]($after/cloud_c3_thick.png) | [PNG]($after/cloud_c3p1_thick.png) |
+| Seed-77 cloud field | Totality (T0+3 s) | C3+0.25 s | C3+0.5 s | C3+1 s |
+| --- | --- | --- | --- | --- |
+| Clear | [PNG]($after/cloud_totality_clear.png) | [PNG]($after/cloud_c3_clear.png) | [PNG]($after/cloud_c3p05_clear.png) | [PNG]($after/cloud_c3p1_clear.png) |
+| Thin | [PNG]($after/cloud_totality_thin.png) | [PNG]($after/cloud_c3_thin.png) | [PNG]($after/cloud_c3p05_thin.png) | [PNG]($after/cloud_c3p1_thin.png) |
+| Thick | [PNG]($after/cloud_totality_thick.png) | [PNG]($after/cloud_c3_thick.png) | [PNG]($after/cloud_c3p05_thick.png) | [PNG]($after/cloud_c3p1_thick.png) |
 
 $corona
+
+```
+$ring
+```
 
 [Clip](clip.mp4) at 60 fps, $count frames from T−30 s before second contact through C3+15 s.
 EOF

@@ -192,6 +192,7 @@ void fragment() {
 	moon_paper += vec3(0.10, 0.11, 0.16) * lunar_rule;
 	col = mix(col, moon_paper, moon_disc * moon_visible);
 
+	float outside_limb = smoothstep(0.0, aa, moon_edge);
 	if (beads > 0.0 && abs(sun_edge) < 9.0) {
 		float bead_cuts = 0.0;
 		for (int b = 0; b < 4; b++) {
@@ -202,29 +203,28 @@ void fragment() {
 			vec2 facet = vec2(dot(p, axis) * 0.63, dot(p, vec2(-axis.y, axis.x)));
 			bead_cuts = max(bead_cuts, engraved_star(facet, mix(1.9, 3.2, grain), aa));
 		}
-		col = mix(col, line_white, beads * bead_cuts);
+		col = mix(col, line_white, beads * bead_cuts * mix(1.0, outside_limb * (1.0 - diamond), returning));
 	}
 
 	if (diamond > 0.0 && r < 10.0) {
 		vec2 diamond_axis = normalize(vec2(2.15, -0.15));
-		vec2 from_bead = lp - diamond_axis;
+		vec2 bead_centre = mix(diamond_axis, moon_centre + diamond_axis * 1.22, returning);
+		vec2 from_bead = lp - bead_centre;
 		float ray_r = length(from_bead);
-		float direction = atan(dot(from_bead, vec2(-diamond_axis.y, diamond_axis.x)), dot(from_bead, diamond_axis));
+		float outward = dot(from_bead, diamond_axis);
+		float direction = atan(dot(from_bead, vec2(-diamond_axis.y, diamond_axis.x)), outward);
 		float track = (direction + 0.020 * ray_r * sin(direction * 2.0 + 0.7)) * 17.0;
 		float index = floor(track + 0.5);
 		float grain = hash21(vec2(index, 29.0));
 		float fan = 1.0 - smoothstep(0.40, 1.95, abs(index) / 17.0);
-		float reach = mix(0.9 + fan * mix(2.5, 7.0, grain), 0.25 + fan * mix(0.45, 0.85, grain), returning);
+		float reach = mix(0.9 + fan * mix(2.5, 7.0, grain), 0.22 + fan * mix(0.12, 0.25, grain), returning);
 		float taper = 1.0 - smoothstep(reach * 0.38, reach, ray_r);
 		float side = (track - index - (grain - 0.5) * 0.62) / 17.0 * ray_r * sun_radius_px;
 		float ray = cut(side, mix(0.65, 1.85, grain) * mix(0.4, 1.0, taper), aa);
 		ray *= taper * smoothstep(0.0, 0.38, fan) * (1.0 - moon_disc);
-		float core = engraved_star(from_bead * sun_radius_px, mix(7.0, 12.0, returning), aa);
-		// The returning bead has two long burin cuts through its bright core.
-		vec2 p = from_bead * sun_radius_px;
-		float axial = cut(p.y, 1.7, aa) * (1.0 - smoothstep(7.0, 48.0, abs(p.x - 10.0)));
-		float cross_ray = cut(p.x + 0.33 * p.y, 1.45, aa) * (1.0 - smoothstep(7.0, 32.0, abs(p.y)));
-		float burst = max(max(ray, core), returning * max(axial, cross_ray));
+		ray *= mix(1.0, 0.72 * smoothstep(0.0, aa, outward * sun_radius_px), returning);
+		float core = engraved_star(from_bead * sun_radius_px, mix(7.0, 0.24 * sun_radius_px, returning), aa);
+		float burst = max(ray, core) * mix(1.0, outside_limb, returning);
 		col = mix(col, mix(line_white, vec3(1.0, 1.0, 0.96), returning), diamond * burst);
 	}
 
