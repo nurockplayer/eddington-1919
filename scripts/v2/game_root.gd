@@ -45,6 +45,7 @@ var _language_error: Label
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	GameSettings.load_settings()
+	GameSettings.refresh_fonts(get_tree())
 	GameSettings.apply_startup()
 	_dialogue.audio_director = _audio
 	_dialogue.line_shown.connect(_show_dialogue)
