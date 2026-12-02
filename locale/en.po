@@ -5860,6 +5860,21 @@ msgstr "He died in a war against Germans. And you want me to tell this empty cha
 msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "I'm asking one thing only: does starlight bend as it passes the Sun? Newton's sums say a little. Einstein, the man in Berlin, says twice that."
 
+msgid "v2.story.cambridge.climax.bending_question"
+msgstr "I'm asking one thing only: does starlight bend as it passes the Sun?"
+
+msgid "v2.cambridge.deflection.stamp"
+msgstr "Shifts ×400"
+
+msgid "v2.cambridge.deflection.keys"
+msgstr "← → then Enter · or click"
+
+msgid "v2.cambridge.deflection.pad"
+msgstr "D-pad then A"
+
+msgid "v2.cambridge.deflection.continue"
+msgstr "Continue"
+
 msgid "v2.story.cambridge.climax.coin_at_distance"
 msgstr "How much is that? Like looking at [b]a coin from three kilometres away[/b]. We must tell whether a star has shifted by half its width or the whole of it."
 

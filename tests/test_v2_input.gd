@@ -29,7 +29,7 @@ func _run() -> void:
 	_dialogue.set_process(false)
 	await process_frame
 	if await _title() and await _dialogue_and_pause():
-		if await _lightbox():
+		if await _lightbox() and await _deflection():
 			await _voyage()
 	for pad in [true, false]:
 		await _game._audio.stop_and_drain()
@@ -575,6 +575,106 @@ func _nudge_speed(desk: Control, event: InputEvent) -> float:
 	return (desk.offset.x - start) / held
 
 
+func _deflection() -> bool:
+	var desk: Control = _game._stage._desk
+	var motion := GameSettings.reduced_motion
+	GameSettings.reduced_motion = true
+	if not await _route_dialogue(true) or not _check(desk._preview_row.is_visible_in_tree()
+			and _dialogue._current.get("key") != "bet_1917", "Report with the speck returns to Plate 14 before the ledger"):
+		GameSettings.reduced_motion = motion
+		return false
+
+	var references: Array[Vector2] = []
+	for star: Vector2 in desk._stars:
+		references.append(desk._plate_point(star))
+	var row: HBoxContainer = desk._preview_row
+	_check(row.get_child(0).text == L.t("v2.cambridge.deflection.stamp")
+		and desk._detents.map(func(button: Button): return button.text) == ["0″", "0.87″", "1.75″"],
+		"Plate 14 carries the localized scale stamp and three labeled detents")
+	_check(_dot_positions(desk, references) == references, "Zero detent puts all 17 dots on their crosses")
+	await _key(KEY_RIGHT)
+	_check(desk._detents[1].has_focus() and desk._preview_index == 0
+		and desk._preview_prompt.text == L.t("v2.cambridge.deflection.keys"), "Arrow focuses Newton and switches to the keyboard prompt")
+	var index: int = _game._audio._sfx_idx
+	await _key(KEY_ENTER)
+	_check(desk._preview_index == 1 and desk._preview_shift == 0.875 and desk._preview_tween == null,
+		"Enter selects Newton and reduced motion snaps to 0.875″")
+	_check(_deflection_tick(index), "Newton plays one brass tick")
+	var half := _dot_positions(desk, references)
+
+	index = _game._audio._sfx_idx
+	var click := InputEventMouseButton.new()
+	click.position = desk._detents[2].get_global_rect().get_center()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click, true)
+	click = click.duplicate()
+	click.pressed = false
+	root.push_input(click, true)
+	_check(desk._preview_index == 2 and desk._preview_shift == 1.75 and _deflection_tick(index),
+		"Click selects Einstein at 1.75″ and plays one brass tick")
+	_check_deflection_geometry(desk, references, half, _dot_positions(desk, references))
+
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	_check(desk._detents[1].has_focus() and desk._preview_index == 2
+		and desk._preview_prompt.text == L.t("v2.cambridge.deflection.pad"), "D-pad moves focus and switches to the controller prompt")
+	index = _game._audio._sfx_idx
+	await _pad(JOY_BUTTON_A)
+	_check(desk._preview_index == 1 and _deflection_tick(index), "A returns to Newton and plays one brass tick")
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	_check(desk._preview_index == 2, "D-pad and A return to Einstein")
+	GameSettings.reduced_motion = motion
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	if not _check(_dialogue.active and _dialogue._current.get("key") == "bet_1917",
+			"Continue opens Ashby's ledger"):
+		return false
+	if _dialogue._revealing:
+		await _key(KEY_E)
+	await _key(KEY_2)
+	return await _route_dialogue(true)
+
+
+func _dot_positions(desk: Control, references: Array[Vector2]) -> Array[Vector2]:
+	var dots: Array[Vector2] = []
+	for reference in references:
+		dots.append(desk._deflected_point(reference))
+	return dots
+
+
+func _deflection_tick(index: int) -> bool:
+	var audio: Node = _game._audio
+	return audio._sfx_idx == (index + 1) % audio._sfx_pool.size() and audio._sfx_pool[index].stream == audio._foley_bank.brass_tick
+
+
+func _check_deflection_geometry(desk: Control, references: Array[Vector2], half: Array[Vector2], full: Array[Vector2]) -> void:
+	var sun: Vector2 = desk._plate_point(desk.SUN_CENTER)
+	var radii: Array[float] = []
+	var products: Array[Vector2] = []
+	var outward := true
+	var doubled := true
+	var gaps := {}
+	for i in references.size():
+		var radial := references[i] - sun
+		var newton := half[i] - references[i]
+		var einstein := full[i] - references[i]
+		var radius := radial.length()
+		outward = outward and newton.normalized().distance_to(radial.normalized()) < 0.001
+		outward = outward and einstein.normalized().distance_to(radial.normalized()) < 0.001
+		doubled = doubled and (einstein - newton * 2.0).length() < 0.001
+		products.append(Vector2(newton.length(), einstein.length()) * radius)
+		radii.append(radius)
+		gaps[radius] = full[i].distance_to(half[i]) * 720.0 / desk.size.y
+	_check(outward, "Both predictions move all 17 dots radially outward")
+	_check(products.all(func(product: Vector2): return product.distance_to(products[0]) < 0.1),
+		"Displacement times canvas radius is constant at each nonzero detent")
+	_check(doubled, "Einstein's displacement is twice Newton's at every cross")
+	radii.sort()
+	_check(radii.slice(0, 3).all(func(radius: float): return gaps[radius] >= 12.0),
+		"All three nearest stars separate by at least 12 px at 720p")
+
+
 func _aim_loupe(desk: Control, target: Vector2) -> void:
 	for component in 2:
 		var axis := JOY_AXIS_RIGHT_X if component == 0 else JOY_AXIS_RIGHT_Y
@@ -653,10 +753,34 @@ func _lightbox_hints() -> void:
 			await process_frame
 			_check(desk._loupe.visible and desk._loupe_by_mouse and desk._loupe_point == desk.get_local_mouse_position(),
 				"Mouse motion takes over the loupe from keyboard control")
+		await _deflection_layout(desk, viewport)
 		desk.free()
 	viewport.free()
 	GameSettings.text_scale = previous_scale
 	L.apply(previous_locale)
+
+
+func _deflection_layout(desk: Control, viewport: SubViewport) -> void:
+	desk.open_deflection()
+	var row: HBoxContainer = desk._preview_row
+	for pixels in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		viewport.size = pixels
+		for scale in [1.0, 1.2]:
+			GameSettings.text_scale = scale
+			GameSettings.refresh_fonts(self)
+			for pad in [true, false]:
+				await _switch_prompt_family(viewport, pad)
+				var key := "v2.cambridge.deflection.pad" if pad else "v2.cambridge.deflection.keys"
+				var bounds: Rect2 = desk._glass()
+				var fits: bool = desk._preview_prompt.text == L.t(key)
+				for control: Control in row.get_children():
+					fits = fits and bounds.encloses(control.get_global_rect())
+					fits = fits and is_equal_approx(control.get_global_rect().get_center().y, row.get_global_rect().get_center().y)
+					fits = fits and control.autowrap_mode == TextServer.AUTOWRAP_OFF
+					if control is Label:
+						fits = fits and control.get_line_count() == 1 and control.get_visible_line_count() == 1
+				_check(fits, "%s %s at %s× fits across Plate 14 (%s)" % [L.current(), pixels, scale, key])
+	viewport.size = Vector2i(1280, 720)
 
 
 func _switch_prompt_family(viewport: Viewport, pad: bool) -> void:
@@ -690,6 +814,7 @@ func _voyage() -> void:
 		await _pad(JOY_BUTTON_A)
 	if not await _arrive("interlude_voyage", "Cambridge completion mounts Voyage"):
 		return
+	_check(root.get_node("Story").bet_1917.pick == 1, "Previewing Einstein and signing Newton records pick 1 in Voyage")
 	var voyage: Control = _game._stage
 	await _pad(JOY_BUTTON_B)
 	_check(voyage._index == 0 and not paused, "B leaves the voyage card in place")

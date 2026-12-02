@@ -90,6 +90,9 @@ func _save_journey() -> bool:
 	if not _press(desk, L.t("v2.cambridge.lightbox.report")):
 		return false
 	_finish_dialogue()
+	if not _press(desk, L.t("v2.cambridge.deflection.continue")):
+		return false
+	_finish_dialogue()
 	if not await _arrive("interlude_voyage"):
 		return false
 	for card in 5:

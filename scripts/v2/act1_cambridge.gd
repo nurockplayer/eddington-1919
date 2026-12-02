@@ -30,6 +30,7 @@ func _ready() -> void:
 	_stage.hotspot_clicked.connect(_on_hotspot)
 	_desk.completed.connect(_on_desk_completed)
 	_desk.closed_early.connect(_on_desk_closed)
+	_desk.deflection_completed.connect(_on_deflection_completed)
 
 
 func start_act(p_dialogue: Node, p_audio: Node) -> void:
@@ -72,8 +73,19 @@ func _on_desk_closed() -> void:
 
 func _on_desk_completed(_aligned: bool, speck_found: bool) -> void:
 	_dialogue.set_process_unhandled_input(true)
-	_dialogue.finished.connect(_record_bet, CONNECT_ONE_SHOT)
+	_dialogue.finished.connect(_show_deflection, CONNECT_ONE_SHOT)
 	_dialogue.play(StoryScript.act1_climax_clash(speck_found))
+
+
+func _show_deflection(_answers: Dictionary) -> void:
+	_dialogue.set_process_unhandled_input(false)
+	_desk.open_deflection()
+
+
+func _on_deflection_completed() -> void:
+	_dialogue.set_process_unhandled_input(true)
+	_dialogue.finished.connect(_record_bet, CONNECT_ONE_SHOT)
+	_dialogue.play(StoryScript.act1_ledger())
 
 
 func _record_bet(answers: Dictionary) -> void:

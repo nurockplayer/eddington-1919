@@ -697,6 +697,21 @@ msgstr "他死在跟德國人打的仗裡。愛丁頓，你要我對著這張空
 msgid "v2.story.cambridge.climax.bending_starlight"
 msgstr "我要問的只有一件事：星光擦過太陽身邊，會不會拐彎。牛頓的算法說彎一點點。柏林那位愛因斯坦說，彎足足兩倍。"
 
+msgid "v2.story.cambridge.climax.bending_question"
+msgstr "我要問的只有一件事：星光擦過太陽身邊，會不會拐彎。"
+
+msgid "v2.cambridge.deflection.stamp"
+msgstr "位移 ×400"
+
+msgid "v2.cambridge.deflection.keys"
+msgstr "← → 選擇，Enter 確認・或點選"
+
+msgid "v2.cambridge.deflection.pad"
+msgstr "十字鍵選擇，A 確認"
+
+msgid "v2.cambridge.deflection.continue"
+msgstr "繼續"
+
 msgid "v2.story.cambridge.climax.coin_at_distance"
 msgstr "差多少？像隔著[b]三公里看一枚硬幣[/b]，要分出星點挪了半枚寬，還是一整枚寬。"
 

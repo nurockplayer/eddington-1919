@@ -94,9 +94,7 @@ static func act1_climax_clash(speck_found: bool) -> Array:
 		{"s": E, "t": "v2.story.cambridge.climax.invite_to_hear"},
 		{"s": A, "t": "v2.story.cambridge.climax.neptune"},
 		{"s": A, "t": "v2.story.cambridge.climax.neds_empty_chair"},
-		{"s": E, "t": "v2.story.cambridge.climax.bending_starlight"},
-		{"s": E, "t": "v2.story.cambridge.climax.coin_at_distance"},
-		{"s": A, "t": "v2.story.cambridge.climax.how_to_see_it"},
+		{"s": E, "t": "v2.story.cambridge.climax.bending_question"},
 		{"s": E, "t": "v2.story.cambridge.climax.light_question",
 			"key": "light_question", "choices": [
 				"v2.story.cambridge.climax.daylight_stars",
@@ -107,6 +105,12 @@ static func act1_climax_clash(speck_found: bool) -> Array:
 		{"s": A, "t": "v2.story.cambridge.climax.dyson_expedition"},
 		{"s": E, "t": "v2.story.cambridge.climax.turn_the_paper"},
 		{"s": E, "t": "v2.story.cambridge.climax.honest_question_mark"},
+	])
+	return seq
+
+
+static func act1_ledger() -> Array:
+	return [
 		{"s": A, "t": "v2.story.cambridge.climax.sign_ledger",
 			"key": "bet_1917", "choices": [
 				"v2.story.cambridge.climax.bet_no_bend",
@@ -124,8 +128,7 @@ static func act1_climax_clash(speck_found: bool) -> Array:
 		{"s": A, "t": "v2.story.cambridge.climax.brass_loupe"},
 		{"s": "", "t": "v2.story.cambridge.climax.workbook"},
 		{"s": K, "t": "v2.story.cambridge.climax.equator_sky"},
-	])
-	return seq
+	]
 
 
 # ===========================================================================

@@ -46,7 +46,63 @@ func _run() -> void:
 
 
 func _play_route(catalog: Translation, usable := false) -> bool:
-	if not await _reach_principe():
+	_stages = current_scene.get_node("StageContainer")
+	_curtain = current_scene.get_node("FadeCurtain")
+	_dialogue = current_scene.get_node("DialogueBar")
+
+	if not await _arrive("Main scene → Title", "title_screen"):
+		return false
+	await _observe("title")
+	if not await _press(_stages, L.t("v2.menu.settings")):
+		return false
+	await _observe("settings")
+	if not await _press(current_scene._settings, L.t("v2.menu.close")):
+		return false
+	if not await _press(_stages, L.t("v2.title.start_journey")):
+		return false
+	if not await _arrive("Title → Cambridge", "act1_cambridge"):
+		return false
+	if not await _finish_dialogue("Cambridge opening"):
+		return false
+	await _observe("cambridge-hotspots")
+	if not await _press(_stages, L.t("v2.cambridge.hotspot.lightbox")):
+		return false
+	_key(KEY_F)
+	for i in 6:
+		_key(KEY_E)
+	await _observe("lightbox")
+	await _switch_locale("Cambridge lightbox")
+	var desk: Control = current_scene._stage._desk
+	if not _check(desk.aligned and not desk.speck_found, "Report with the tracing aligned and the speck unseen"):
+		return false
+	if not await _press(_stages, L.t("v2.cambridge.lightbox.report")):
+		return false
+	if not await _finish_dialogue("Cambridge proposal"):
+		return false
+	var preview := _stages.get_node_or_null("Act1Cambridge/DeskLightbox/DeflectionControls") as Control
+	if not _check(preview != null and preview.is_visible_in_tree()
+			and _dialogue._current.get("key") != "bet_1917",
+			"Aligned Plate 14 returns before Ashby opens the ledger"):
+		return false
+	if not await _press(preview, L.t("v2.cambridge.deflection.continue")):
+		return false
+	if not await _finish_dialogue("Cambridge prediction"):
+		return false
+
+	if not await _arrive("Cambridge → Voyage", "interlude_voyage"):
+		return false
+	var pages := _stages.get_node("InterludeVoyage/Pages")
+	for card in 5:
+		await _observe("voyage" if card == 0 else "")
+		if not await _press(_stages, L.t("v2.voyage.continue")):
+			return false
+		if card < 4 and not await _expect("Voyage page %d settles" % (card + 2),
+				func(): return pages.get_child_count() == 1):
+			return false
+
+	if not await _arrive("Voyage → Príncipe", "act2_principe"):
+		return false
+	if not await _finish_dialogue("Príncipe arrival"):
 		return false
 	await _switch_locale("Príncipe camp")
 	if not await _press(_stages, L.t("v2.principe.hotspot.coelostat")):
