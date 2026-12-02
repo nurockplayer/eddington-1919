@@ -93,9 +93,9 @@ Frame states and JST timestamps are in [before](before/frames.md) and [after]($a
 
 $corona
 
-```
+\`\`\`
 $ring
-```
+\`\`\`
 
 [Clip](clip.mp4) at 60 fps, $count frames from T−30 s before second contact through C3+15 s.
 EOF
