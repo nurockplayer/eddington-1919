@@ -14,8 +14,8 @@ func _initialize() -> void:
 func _run() -> void:
 	print("CAPTURE staging")
 	_receipt = FileAccess.open(_out.path_join("receipt.md"), FileAccess.WRITE)
-	_receipt.store_line("| File | State | Locale | Text scale | Reduced motion | Size | Time |")
-	_receipt.store_line("| --- | --- | --- | --- | --- | --- | --- |")
+	_receipt.store_line("| File | State | Locale | Text scale | Reduced motion | Size | Time | Reveal complete | Catalog ID | Visible line (equals catalog) |")
+	_receipt.store_line("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	var game := preload("res://scenes/v2/game_root.tscn").instantiate()
 	root.add_child(game)
 	var dialogue: Control = game._dialogue
@@ -40,35 +40,39 @@ func _run() -> void:
 		act._show_epilogue()
 		if locale == "en":
 			print("CAPTURE draw expected")
-		await _capture(locale, "opening")
+		await _capture(dialogue, locale, "opening", "v2.story.london.opening")
 		if locale == "en":
 			print("CAPTURE first frame saved")
 		while dialogue._current.get("key") != "london_annotation":
-			dialogue._finish_reveal()
+			await _wait_for_reveal(dialogue)
 			dialogue._advance_or_reveal()
-		dialogue._finish_reveal()
+		await _wait_for_reveal(dialogue)
 		dialogue._choice_buttons[0].pressed.emit()
-		await _capture(locale, "annotation-reply")
-		while dialogue.active:
-			dialogue._finish_reveal()
-			dialogue._advance_or_reveal()
-		await _capture(locale, "closing-actions")
-		act._london_folios.get_child(0).pressed.emit()
-		await _capture(locale, "newspaper-open")
+		await _capture(dialogue, locale, "annotation-reply", "v2.story.london.annotation.reply_own")
 	_receipt.close()
 	await game._audio.stop_and_drain()
 	print("CAPTURE done")
 	quit()
 
 
-func _capture(locale: String, state: String) -> void:
-	for frame in 15:
+func _wait_for_reveal(dialogue: Control) -> void:
+	while dialogue._revealing:
 		await process_frame
+
+
+func _capture(dialogue: Control, locale: String, state: String, catalog_id: String) -> void:
+	assert(dialogue._revealing, "%s %s did not start a typewriter reveal" % [locale, state])
+	await _wait_for_reveal(dialogue)
 	await RenderingServer.frame_post_draw
+	var body: RichTextLabel = dialogue._body_lbl
+	var visible_line := body.get_parsed_text()
+	assert(dialogue._current.get("t") == catalog_id and body.is_visible_in_tree()
+		and body.visible_ratio == 1.0 and visible_line == L.t(catalog_id),
+		"%s %s did not display the full catalog line %s" % [locale, state, catalog_id])
 	var picture := root.get_texture().get_image()
 	var filename := "%s-%s.png" % [locale, state]
 	assert(picture.save_png(_out.path_join(filename)) == OK)
-	_receipt.store_line("| %s | %s | %s | %.1f | %s | %s | %s JST |" % [
+	_receipt.store_line("| %s | %s | %s | %.1f | %s | %s | %s JST | yes | %s | %s |" % [
 		filename, state, locale, GameSettings.text_scale, GameSettings.reduced_motion,
-		picture.get_size(), Time.get_datetime_string_from_system(false, true),
+		picture.get_size(), Time.get_datetime_string_from_system(false, true), catalog_id, visible_line,
 	])
