@@ -1064,7 +1064,7 @@ func _step_camera(dt: float) -> void:
 
 func _update_lighting() -> void:
 	var L := {"eclipse_t": 0.0, "west_dim": 0.0, "entry_s": -1.0, "daylight_return": 0.0,
-		"night": 0.0, "contact": 0.45, "returning": 0.0, "beads": 0.0, "diamond": 0.0,
+		"night": 0.0, "contact": 0.45, "returning": 0.0, "beads": 0.0, "diamond": 0.0, "bead_growth": 0.0,
 		"horizon": 0.0, "bands": 0.0, "flecks": 0.0, "fleck_phase": 0.75, "cloud_time": 0.0}
 	match beat:
 		Beat.REHEARSAL:
@@ -1112,6 +1112,7 @@ func _update_lighting() -> void:
 			L.contact = 1.0 - 0.15 * smoothstep(0.0, 10.0, e)
 			L.beads = 1.0 - smoothstep(0.12, 0.48, e)
 			L.diamond = smoothstep(0.0, 0.12, e) * (1.0 - smoothstep(0.95, 1.55, e))
+			L.bead_growth = clampf((e - 0.25) / 0.75, 0.0, 1.0)
 			L.horizon = 1.0 - smoothstep(0.0, 7.0, e)
 			L.bands = smoothstep(0.3, 1.0, e) * (1.0 - smoothstep(3.5, 5.0, e))
 			L.flecks = 0.6 * (1.0 - smoothstep(0.0, 4.0, beat_time)) if beat == Beat.RECEIPT else smoothstep(1.0, 2.5, e)
@@ -1197,6 +1198,7 @@ func _apply_lighting() -> void:
 	m.set_shader_parameter("returning", light.returning)
 	m.set_shader_parameter("beads", light.beads)
 	m.set_shader_parameter("diamond", light.diamond)
+	m.set_shader_parameter("bead_growth", light.bead_growth)
 	m.set_shader_parameter("cloud_time", light.cloud_time)
 	m.set_shader_parameter("horizon_glow", light.horizon)
 	m.set_shader_parameter("horizon_y_px", horizon_screen_y())

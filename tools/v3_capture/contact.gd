@@ -130,12 +130,37 @@ func _capture_clouds(out: String, frames: FileAccess) -> void:
 
 
 func _cloud_frames(ctl, frames: FileAccess, out: String, phase: String, clock: String, cloud_times: Dictionary) -> void:
+	var sky: ShaderMaterial = ctl._sky_mat
+	var light_only := sky.duplicate() as ShaderMaterial
+	# A black sky and corona expose the bead's actual light profile for pixel measurements.
+	for param: String in ["day_paper", "day_ink", "night_paper", "night_ink", "line_white", "warm_ink"]:
+		light_only.set_shader_parameter(param, Color.BLACK)
 	for state: String in cloud_times:
 		var t: float = cloud_times[state]
-		ctl._sky_mat.set_shader_parameter("cloud_time", t)
+		sky.set_shader_parameter("cloud_time", t)
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var filename := "cloud_%s_%s.png" % [phase, state]
-		assert(root.get_texture().get_image().save_png(out.path_join(filename)) == OK, "Could not save " + filename)
+		var image := root.get_texture().get_image()
+		assert(image.save_png(out.path_join(filename)) == OK, "Could not save " + filename)
 		frames.store_line("| %s | %s, %s cloud (density %.3f at field time %.2f s) | %s JST |" %
 			[filename, clock, state, ctl.sim.cloud_over_sun(t), t, Time.get_datetime_string_from_system(false, true)])
+		if phase != "totality":
+			var bead_region := Rect2i(1254, 140, 96, 80)
+			if state != "thick":
+				var crop := image.get_region(bead_region)
+				crop.resize(384, 320, Image.INTERPOLATE_NEAREST)
+				var crop_name := "bead_%s_%s.png" % [phase, state]
+				assert(crop.save_png(out.path_join(crop_name)) == OK, "Could not save " + crop_name)
+				frames.store_line("| %s | %s, %s cloud, 384×320 crop at 4× | %s JST |" %
+					[crop_name, clock, state, Time.get_datetime_string_from_system(false, true)])
+			light_only.set_shader_parameter("cloud_time", t)
+			ctl._sky.material = light_only
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var profile := root.get_texture().get_image().get_region(bead_region)
+			var profile_name := "bead-light_%s_%s.png" % [phase, state]
+			assert(profile.save_png(out.path_join(profile_name)) == OK, "Could not save " + profile_name)
+			frames.store_line("| %s | %s, %s cloud, 96×80 native bead light profile | %s JST |" %
+				[profile_name, clock, state, Time.get_datetime_string_from_system(false, true)])
+			ctl._sky.material = sky

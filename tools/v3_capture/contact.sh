@@ -30,7 +30,8 @@ reduced_motion=false
 slower_totality=false
 CFG
 attempt=$(~/.local/bin/python3 tools/windowed_capture.py --settings "$scratch/settings.cfg" \
-  --wall-seconds 2100 --first-frame-seconds 120 --expect '25:*.png' --expect '12:cloud_*.png' --expect '1:kneeling-vs-standing.png' --expect '1:movie-range' \
+  --wall-seconds 2100 --first-frame-seconds 120 --expect '40:*.png' --expect '12:cloud_*.png' \
+  --expect '6:bead_*.png' --expect '9:bead-light_*.png' --expect '1:kneeling-vs-standing.png' --expect '1:movie-range' \
   --engine-arg=--resolution --engine-arg=1920x1080 --engine-arg=--language --engine-arg=zh_TW \
   --engine-arg=--write-movie --engine-arg="$scratch/raw.avi" \
   "$out" res://tools/v3_capture/contact.gd)
@@ -90,6 +91,13 @@ Frame states and JST timestamps are in [before](before/frames.md) and [after]($a
 | Clear | [PNG]($after/cloud_totality_clear.png) | [PNG]($after/cloud_c3_clear.png) | [PNG]($after/cloud_c3p05_clear.png) | [PNG]($after/cloud_c3p1_clear.png) |
 | Thin | [PNG]($after/cloud_totality_thin.png) | [PNG]($after/cloud_c3_thin.png) | [PNG]($after/cloud_c3p05_thin.png) | [PNG]($after/cloud_c3p1_thin.png) |
 | Thick | [PNG]($after/cloud_totality_thick.png) | [PNG]($after/cloud_c3_thick.png) | [PNG]($after/cloud_c3p05_thick.png) | [PNG]($after/cloud_c3p1_thick.png) |
+
+| Returning bead, 4× | C3+0.25 s | C3+0.5 s | C3+1 s |
+| --- | --- | --- | --- |
+| Clear | [PNG]($after/bead_c3_clear.png) | [PNG]($after/bead_c3p05_clear.png) | [PNG]($after/bead_c3p1_clear.png) |
+| Thin | [PNG]($after/bead_c3_thin.png) | [PNG]($after/bead_c3p05_thin.png) | [PNG]($after/bead_c3p1_thin.png) |
+
+Core diameters use the vertical half-maximum span of the native bead light profiles. Limb gaps measure the nearest edge of that contour against the lunar radius, rounded to native pixels.
 
 $corona
 
