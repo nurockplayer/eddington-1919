@@ -680,7 +680,7 @@ func _show_displacement_loupe() -> void:
 		_loupe_ticks.append(label)
 	var values := _loupe_values()
 	var entries := PackedStringArray()
-	var roles := ["●", "−σ", "+σ"]
+	var roles := ["●", "|–", "–|"]
 	for i in 3:
 		var direction := _loupe_overflow_direction(values[i])
 		if direction != 0:

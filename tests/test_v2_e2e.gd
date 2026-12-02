@@ -571,7 +571,7 @@ func _play_off_scale_loupe() -> bool:
 	var marker := inset.find_child("LoupeOverflow", true, false) as Label
 	var marked := _check(marker != null and marker.is_visible_in_tree()
 		and marker.text.contains("● → %.2f″" % plate.value)
-		and marker.text.contains("+σ → %.2f″" % (plate.value + plate.sigma)),
+		and marker.text.contains("–| → %.2f″" % (plate.value + plate.sigma)),
 		"Off-scale loupe labels the true dot and upper cap values")
 	await _finish_dialogue("Off-scale first Blink")
 	GameSettings.reduced_motion = false
