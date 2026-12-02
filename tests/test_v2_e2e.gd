@@ -281,6 +281,11 @@ func _reach_principe() -> bool:
 	await _switch_locale("Cambridge lightbox")
 	if not await _press(_stages, L.t("v2.cambridge.lightbox.report")):
 		return false
+	if not await _finish_dialogue("Cambridge proposal"):
+		return false
+	var preview := _stages.get_node("Act1Cambridge/DeskLightbox/DeflectionControls")
+	if not await _press(preview, L.t("v2.cambridge.deflection.continue")):
+		return false
 	if not await _finish_dialogue("Cambridge prediction"):
 		return false
 
