@@ -138,26 +138,46 @@ func _check_marks(camp: V2StageView) -> bool:
 		await process_frame
 		if not _check(root.size == dimensions, "Window size is %s" % dimensions):
 			return false
-		for extreme in [Vector2(9, 6), Vector2(-9, -6)]:
-			# Exercise the production layout at the endpoints without relying on the OS cursor.
-			camp._cur_parallax = extreme
-			camp._process(0.0)
-			var background := camp._bg_rect
-			var cover := maxf(background.size.x / tex_size.x, background.size.y / tex_size.y)
-			var drawn_size := tex_size * cover
-			var origin := background.get_global_rect().get_center() - drawn_size * 0.5
-			for id in ["eddington", "coelostat"]:
-				var values: Array = marks["eddington_torso" if id == "eddington" else id]
-				var rect := Rect2(origin + Vector2(values[0], values[1]) * drawn_size,
-					Vector2(values[2], values[3]) * drawn_size)
-				var marker: Button = camp._hotspots[id]
-				var screen := root.get_stretch_transform()
-				var rendered_rect: Rect2 = screen * rect
-				var center: Vector2 = screen * marker.get_global_rect().get_center()
-				if not _check(rendered_rect.has_point(center) and center.distance_to(rendered_rect.get_center()) < 1.0,
-						"%s center %s in %s at %s, reduced=%s, parallax=%s" %
-						[id, center, rendered_rect, dimensions, GameSettings.reduced_motion, camp._bg_holder.position]):
+		for locale: String in L.LOCALES:
+			L.apply(locale)
+			await process_frame
+			for extreme in [Vector2(9, 6), Vector2(-9, -6)]:
+				# Exercise the production layout at the endpoints without relying on the OS cursor.
+				camp._cur_parallax = extreme
+				camp._process(0.0)
+				if not _check_arrival_layout(camp, marks, tex_size, dimensions):
 					return false
+	L.apply("en")
+	return true
+
+
+func _check_arrival_layout(camp: V2StageView, marks: Dictionary, tex_size: Vector2, dimensions: Vector2i) -> bool:
+	var background := camp._bg_rect
+	var cover := maxf(background.size.x / tex_size.x, background.size.y / tex_size.y)
+	var drawn_size := tex_size * cover
+	var origin := background.get_global_rect().get_center() - drawn_size * 0.5
+	var screen := root.get_stretch_transform()
+	var projected := {}
+	for key: String in marks:
+		var values: Array = marks[key]
+		projected[key] = screen * Rect2(origin + Vector2(values[0], values[1]) * drawn_size,
+			Vector2(values[2], values[3]) * drawn_size)
+	for id in ["eddington", "coelostat"]:
+		var target: Rect2 = projected["eddington_torso" if id == "eddington" else id]
+		var marker: Button = camp._hotspots[id]
+		var center: Vector2 = screen * marker.get_global_rect().get_center()
+		var context := "%s at %s, locale=%s, reduced=%s, parallax=%s" % [
+			id, dimensions, L.current(), GameSettings.reduced_motion, camp._bg_holder.position]
+		if not _check(target.has_point(center) and center.distance_to(target.get_center()) < 1.0,
+				"%s click center %s in %s" % [context, center, target]):
+			return false
+		var caption: Rect2 = screen * marker.get_node("Caption").get_global_rect()
+		var gap := (target.position - caption.end).max(caption.position - target.end).max(Vector2.ZERO)
+		if not _check(gap.length() <= 40.0 and Rect2(Vector2.ZERO, Vector2(dimensions)).encloses(caption)
+				and not caption.intersects(projected.eddington_head_and_torso)
+				and not caption.intersects(projected.cottingham_head_and_torso),
+				"%s label %s clears both people and stays by its target" % [context, caption]):
+			return false
 	return true
 
 

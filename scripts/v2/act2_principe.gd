@@ -22,8 +22,13 @@ func _ready() -> void:
 	_camp.set_stage_texture(STAGES + ARRIVAL)
 	_camp.set_atmosphere(0.32, Color(0.18, 0.20, 0.22, 0.0))
 	var marks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STAGES + "principe_camp_marks.json"))[ARRIVAL]
-	_coelostat = _camp.add_hotspot("coelostat", _mark_center(marks.coelostat), "v2.principe.hotspot.coelostat", "", true, 0.0, true)
-	_camp.add_hotspot("eddington", _mark_center(marks.eddington_torso), "v2.principe.hotspot.eddington", "", false, 0.0, true)
+	_coelostat = _camp.add_hotspot("coelostat", _mark_center(marks.coelostat),
+		"v2.principe.hotspot.coelostat", "", true, 0.0, true)
+	var eddington := _camp.add_hotspot("eddington", _mark_center(marks.eddington_torso),
+		"v2.principe.hotspot.eddington", "", false, 0.0, true)
+	# Align the pill edges above the mirror and left of Eddington's shoulder.
+	_camp.offset_hotspot_caption(_coelostat, Vector2(0.0, -marks.coelostat[3] * 0.5 - 0.008))
+	_camp.offset_hotspot_caption(eddington, Vector2(-marks.eddington_torso[2] * 0.5 - 0.012, 0.019))
 	_camp.set_hotspots_interactive(false)
 	_camp.hotspot_clicked.connect(_on_hotspot)
 

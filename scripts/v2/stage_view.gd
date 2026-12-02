@@ -167,6 +167,46 @@ func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String 
 	return btn
 
 
+func offset_hotspot_caption(btn: Button, plate_offset: Vector2) -> void:
+	# Keep the original Button for input, caption sizing and keyboard focus.
+	btn.self_modulate = Color.TRANSPARENT
+	var caption := Control.new()
+	caption.name = "Caption"
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.set_meta("plate_offset", plate_offset)
+	caption.draw.connect(_draw_offset_caption.bind(btn, caption))
+	btn.add_child(caption)
+
+
+func _draw_offset_caption(btn: Button, caption: Control) -> void:
+	var style := &"normal"
+	var color := &"font_color"
+	match btn.get_draw_mode():
+		BaseButton.DRAW_HOVER:
+			style = &"hover"
+			color = &"font_hover_color"
+		BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED:
+			style = &"pressed"
+			color = &"font_pressed_color"
+		BaseButton.DRAW_DISABLED:
+			style = &"disabled"
+			color = &"font_disabled_color"
+	var rect := Rect2(Vector2.ZERO, caption.size)
+	caption.draw_style_box(btn.get_theme_stylebox(style), rect)
+	if btn.has_focus():
+		caption.draw_style_box(btn.get_theme_stylebox("focus"), rect)
+		color = &"font_focus_color"
+	var font := btn.get_theme_font("font")
+	var px := btn.get_theme_font_size("font_size")
+	var ink := btn.get_theme_color(color)
+	var baseline := (caption.size.y - font.get_height(px)) * 0.5 + font.get_ascent(px)
+	var diamond_x := (btn.size.x - font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) * 0.5
+	caption.draw_string(font, Vector2(diamond_x, baseline) - caption.position, btn.text.left(1),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+	caption.draw_string(font, Vector2(0.0, baseline), btn.text.substr(2),
+		HORIZONTAL_ALIGNMENT_CENTER, caption.size.x, px, ink)
+
+
 func set_hotspot_state(id: String, visible_: bool, title: String = "", emphasized: bool = false) -> void:
 	if not _hotspots.has(id):
 		return
@@ -235,6 +275,12 @@ func _process(delta: float) -> void:
 			var drawn_size := tex_size * maxf(cover.x, cover.y)
 			anchor = _bg_holder.position + _bg_rect.position + _bg_rect.size * 0.5
 			anchor += (norm_pos - Vector2(0.5, 0.5)) * drawn_size - btn.size * 0.5
+			var caption := btn.get_node_or_null("Caption") as Control
+			if caption != null:
+				var offset: Vector2 = caption.get_meta("plate_offset")
+				caption.position = offset * drawn_size + offset.sign() * btn.size * 0.5
+				caption.size = btn.size
+				caption.queue_redraw()
 		elif not _depth_layers.is_empty():
 			anchor += _cur_parallax * float(btn.get_meta("depth"))
 		else:
