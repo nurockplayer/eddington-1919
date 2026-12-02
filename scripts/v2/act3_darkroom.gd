@@ -93,6 +93,7 @@ var _loupe_plate := -1
 var _loupe: Panel
 var _loupe_negatives: Array[Panel] = []
 var _loupe_ticks: Array[Label] = []
+var _loupe_overflow: Label
 var _loupe_progress := 1.0
 var _blank_blink_spoken := false
 var _exclusion_spoken := false
@@ -677,8 +678,24 @@ func _show_displacement_loupe() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_loupe.add_child(label)
 		_loupe_ticks.append(label)
+	var values := _loupe_values()
+	var entries := PackedStringArray()
+	var roles := ["●", "−σ", "+σ"]
+	for i in 3:
+		var direction := _loupe_overflow_direction(values[i])
+		if direction != 0:
+			entries.append("%s %s %.2f″" % [roles[i], "←" if direction < 0 else "→", values[i]])
 	_loupe.draw.connect(_draw_loupe_ruler)
 	_loupe.custom_minimum_size = Vector2(330, 172 + 68 * (_loupe_negatives.size() - 1))
+	if not entries.is_empty():
+		_loupe_overflow = P.make_label("   ".join(entries), 14, P.BRASS_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+		_loupe_overflow.name = "LoupeOverflow"
+		_loupe_overflow.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_loupe.add_child(_loupe_overflow)
+		_loupe_overflow.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		_loupe_overflow.offset_top = -28
+		_loupe_overflow.offset_bottom = -4
+		_loupe.custom_minimum_size.y += 46
 	_loupe.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_loupe.size = _loupe.custom_minimum_size
 	_layout_displacement_loupe()
@@ -698,7 +715,7 @@ func _layout_displacement_loupe() -> void:
 	var values := PREDICTIONS + [AXIS_END]
 	for i in _loupe_ticks.size():
 		_loupe_ticks[i].size = Vector2(56, 26)
-		_loupe_ticks[i].position = Vector2(_loupe_x(values[i]) - 28, _loupe.size.y - 32)
+		_loupe_ticks[i].position = Vector2(_loupe_x(values[i]) - 28, _loupe_ruler_y() + 19)
 
 
 func _loupe_x(value: float) -> float:
@@ -708,6 +725,8 @@ func _loupe_x(value: float) -> float:
 
 func _set_loupe_progress(progress: float) -> void:
 	_loupe_progress = progress
+	if _loupe_overflow != null:
+		_loupe_overflow.visible = progress >= 0.88
 	_loupe.queue_redraw()
 	for image in _loupe_negatives:
 		image.queue_redraw()
@@ -724,17 +743,41 @@ func _draw_loupe_negative(frame: Panel, oxford: bool) -> void:
 		var star := _loupe_star(frame)
 		frame.draw_circle(star, 8.5, Color(P.INK, 0.25), true, -1.0, true)
 		frame.draw_circle(star, 7.5, P.INK, true, -1.0, true)
+		_draw_loupe_arrow(frame, star, _loupe_overflow_direction(_loupe_animated_values().x))
+
+
+func _loupe_values() -> Vector3:
+	var p: Dictionary = _sim.plates[_loupe_plate]
+	return Vector3(p.value, p.value - p.sigma, p.value + p.sigma)
+
+
+func _loupe_animated_values() -> Vector3:
+	return _loupe_values() * smoothstep(0.12, 0.88, _loupe_progress)
 
 
 func _loupe_marks() -> Vector3:
-	var p: Dictionary = _sim.plates[_loupe_plate]
-	var shift := smoothstep(0.12, 0.88, _loupe_progress)
-	return Vector3(_loupe_x(p.value * shift), _loupe_x((p.value - p.sigma) * shift),
-		_loupe_x((p.value + p.sigma) * shift))
+	var values := _loupe_animated_values().clamp(Vector3.ZERO, Vector3.ONE * AXIS_END)
+	return Vector3(_loupe_x(values.x), _loupe_x(values.y), _loupe_x(values.z))
+
+
+func _loupe_overflow_direction(value: float) -> int:
+	return int(value > AXIS_END) - int(value < 0.0)
+
+
+func _draw_loupe_arrow(canvas: Control, position: Vector2, direction: int) -> void:
+	if direction != 0:
+		var shoulder := position + Vector2(11 * direction, 0)
+		var tip := position + Vector2(16 * direction, 0)
+		canvas.draw_polyline(PackedVector2Array([shoulder - Vector2(0, 4), tip,
+			shoulder + Vector2(0, 4)]), P.BRASS_DARK, 2.0, true)
+
+
+func _loupe_ruler_y() -> float:
+	return _loupe.size.y - (79.0 if _loupe_overflow != null else 51.0)
 
 
 func _draw_loupe_ruler() -> void:
-	var y := _loupe.size.y - 51.0
+	var y := _loupe_ruler_y()
 	_loupe.draw_line(Vector2(LOUPE_MARGIN, y), Vector2(_loupe.size.x - LOUPE_MARGIN, y), P.INK_SOFT, 1.0, true)
 	var values := PREDICTIONS + [AXIS_END]
 	for i in values.size():
@@ -742,14 +785,22 @@ func _draw_loupe_ruler() -> void:
 		var wager := i == _bet
 		var ink := P.BRASS_DARK if wager else P.INK_SOFT
 		_loupe.draw_line(Vector2(x, y - 5), Vector2(x, y + 7), ink, 3.0 if wager else 1.0, true)
+	var readings := _loupe_animated_values()
 	var marks := _loupe_marks()
-	var point := Vector2(marks.x, y - 12)
+	var point := Vector2(marks.x, y - (18 if _loupe_overflow != null else 12))
 	var lo := Vector2(marks.y, point.y)
 	var hi := Vector2(marks.z, point.y)
 	_loupe.draw_line(lo, hi, P.INK, 1.5, true)
-	for end in [lo, hi]:
-		_loupe.draw_line(end - Vector2(0, 4), end + Vector2(0, 4), P.INK, 1.5, true)
+	for i in [1, 2]:
+		var end := Vector2(marks[i], point.y)
+		var direction := _loupe_overflow_direction(readings[i])
+		# Stagger overflowing caps so each remains visible when marks share an edge.
+		var cap := end + Vector2(0, (i * 2 - 3) * 10 if direction != 0 else 0)
+		_loupe.draw_line(Vector2(end.x, minf(end.y, cap.y - 4)),
+			Vector2(end.x, maxf(end.y, cap.y + 4)), P.INK, 1.5, true)
+		_draw_loupe_arrow(_loupe, cap, direction)
 	_loupe.draw_circle(point, 4.0, P.INK, true, -1.0, true)
+	_draw_loupe_arrow(_loupe, point, _loupe_overflow_direction(readings.x))
 
 
 func _draw_viewer() -> void:

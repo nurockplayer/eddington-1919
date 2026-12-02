@@ -570,9 +570,10 @@ func _play_off_scale_loupe() -> bool:
 		"Off-scale loupe keeps its dot and both caps inside the displayed scale")
 	var marker := inset.find_child("LoupeOverflow", true, false) as Label
 	var marked := _check(marker != null and marker.is_visible_in_tree()
-		and marker.text.contains("%.2f″" % plate.value)
-		and marker.text.contains("%.2f″" % (plate.value + plate.sigma)),
+		and marker.text.contains("● → %.2f″" % plate.value)
+		and marker.text.contains("+σ → %.2f″" % (plate.value + plate.sigma)),
 		"Off-scale loupe labels the true dot and upper cap values")
+	await _finish_dialogue("Off-scale first Blink")
 	GameSettings.reduced_motion = false
 	return inside and marked
 
@@ -586,10 +587,13 @@ func _check_loupe_projection(darkroom: Control, plate: Dictionary) -> bool:
 	var marks: Vector3 = darkroom._loupe_marks()
 	var star: Vector2 = darkroom._loupe_star(frame)
 	var bounds := Vector3(plate.value, plate.value - plate.sigma, plate.value + plate.sigma)
+	var projected := Vector3(darkroom._loupe_x(bounds.x), darkroom._loupe_x(bounds.y), darkroom._loupe_x(bounds.z))
+	var visible := bounds.clamp(Vector3.ZERO, Vector3.ONE * 2.6)
 	return _check(absf(zero - frame.position.x - 0.15 * width) <= 1.0
 		and absf(end - frame.position.x - 0.90 * width) <= 1.0
 		and absf(star.x + frame.position.x - marks.x) <= 1.0
-		and marks.is_equal_approx(Vector3.ONE * zero + bounds * pixels)
+		and projected.is_equal_approx(Vector3.ONE * zero + bounds * pixels)
+		and marks.is_equal_approx(Vector3.ONE * zero + visible * pixels)
 		and is_equal_approx(darkroom._loupe_x(0.87), zero + 0.87 * pixels)
 		and is_equal_approx(darkroom._loupe_x(1.75), zero + 1.75 * pixels),
 		"Loupe image and ruler align at %.3f″ ± %.3f″ on the 0″–2.6″ scale" % [plate.value, plate.sigma])
