@@ -411,7 +411,8 @@ func _build_ui() -> void:
 	var rcol := VBoxContainer.new()
 	rcol.add_theme_constant_override("separation", 10)
 	rcol.draw.connect(func():
-		Engraving.paper(rcol, Rect2(Vector2.ZERO, rcol.size).grow(16), V2Palette.PAPER)
+		var card_size := Vector2(rcol.size.x, _again.get_rect().end.y)
+		Engraving.paper(rcol, Rect2(Vector2.ZERO, card_size).grow(16), V2Palette.PAPER)
 	)
 	_receipt_panel.add_child(rcol)
 	var receipt_heading := _label(V2Palette.display_font(), 24, Engraving.OXIDE)
@@ -1062,8 +1063,8 @@ func _step_camera(dt: float) -> void:
 # Lighting: one eclipse_t-driven state shared by every layer, figure and sky
 
 func _update_lighting() -> void:
-	var L := {"eclipse_t": 0.0, "west_dim": 0.0, "entry_s": -1.0, "exit_s": -1.0,
-		"night": 0.0, "contact": 0.45, "returning": 0.0, "beads": 0.0, "diamond": 0.0,
+	var L := {"eclipse_t": 0.0, "west_dim": 0.0, "entry_s": -1.0, "daylight_return": 0.0,
+		"night": 0.0, "contact": 0.45, "returning": 0.0, "beads": 0.0, "diamond": 0.0, "bead_growth": 0.0,
 		"horizon": 0.0, "bands": 0.0, "flecks": 0.0, "fleck_phase": 0.75, "cloud_time": 0.0}
 	match beat:
 		Beat.REHEARSAL:
@@ -1102,16 +1103,17 @@ func _update_lighting() -> void:
 			L.beads = 1.0 - smoothstep(0.0, 1.25, until_c3)
 		Beat.CONTACT, Beat.RECEIPT:
 			var e := exit_s + (beat_time if beat == Beat.RECEIPT else 0.0)
-			L.eclipse_t = 0.42 * (1.0 - smoothstep(0.0, 10.0, e))
-			L.west_dim = 1.0 - smoothstep(0.0, 3.0, e)
+			L.eclipse_t = 0.42
+			L.west_dim = 1.0
 			L.entry_s = 99.0
-			L.exit_s = e
-			L.night = 1.0 - smoothstep(0.0, 1.0, e)
+			L.daylight_return = clampf(e / 10.0, 0.0, 1.0)
+			L.night = 1.0 - smoothstep(0.0, 1.7, e)
 			L.returning = 1.0
-			L.contact = 1.0 - 0.15 * smoothstep(0.0, 5.0, e)
-			L.beads = 1.0 - smoothstep(0.0, 0.35, e)
-			L.diamond = smoothstep(0.0, 0.15, e) * (1.0 - smoothstep(0.6, 3.0, e))
-			L.horizon = 1.0 - smoothstep(0.0, 2.5, e)
+			L.contact = 1.0 - 0.15 * smoothstep(0.0, 10.0, e)
+			L.beads = 1.0 - smoothstep(0.12, 0.48, e)
+			L.diamond = smoothstep(0.0, 0.12, e) * (1.0 - smoothstep(0.95, 1.55, e))
+			L.bead_growth = clampf((e - 0.25) / 0.75, 0.0, 1.0)
+			L.horizon = 1.0 - smoothstep(0.0, 7.0, e)
 			L.bands = smoothstep(0.3, 1.0, e) * (1.0 - smoothstep(3.5, 5.0, e))
 			L.flecks = 0.6 * (1.0 - smoothstep(0.0, 4.0, beat_time)) if beat == Beat.RECEIPT else smoothstep(1.0, 2.5, e)
 			L.fleck_phase = -0.75
@@ -1122,9 +1124,6 @@ func _update_lighting() -> void:
 ## Moon-shadow ellipse centre for a layer (layer heights from its centre).
 func umbra_center(delay: float, aspect: float) -> float:
 	var off := aspect * 0.5 + UMBRA_R.x * (1.0 + UMBRA_SOFT) + 0.05
-	if light.get("exit_s", -1.0) >= 0.0:
-		var p := clampf((float(light.exit_s) - delay) / SWEEP_S, 0.0, 1.0)
-		return lerpf(0.0, off, smoothstep(0.0, 1.0, p))
 	if light.get("entry_s", -1.0) >= 0.0:
 		var p := clampf((float(light.entry_s) - delay) / SWEEP_S, 0.0, 1.0)
 		return lerpf(-off, 0.0, smoothstep(0.0, 1.0, p))
@@ -1144,7 +1143,11 @@ func _dark(delay: float, aspect: float, uv: Vector2) -> float:
 	var ell := (q / UMBRA_R).length()
 	var umbra := 1.0 - smoothstep(1.0 - UMBRA_SOFT, 1.0 + UMBRA_SOFT, ell)
 	var dim := clampf(light.eclipse_t + light.west_dim * (1.0 - uv.x) * 0.35, 0.0, 1.0)
-	return lerpf(dim, 1.0, umbra)
+	# Same six eased tonal stages as the layer shader, with the west side ahead.
+	var p: float = light.daylight_return
+	var stage := 6.0 * (p + 0.8 * p * (1.0 - p) * (0.5 - uv.x))
+	var daylight := (floorf(stage) + smoothstep(0.0, 1.0, fposmod(stage, 1.0))) / 6.0
+	return lerpf(dim, 1.0, umbra) * (1.0 - daylight)
 
 
 static func ink_at(dark: float) -> Color:
@@ -1162,6 +1165,7 @@ func _apply_lighting() -> void:
 		m.set_shader_parameter("eclipse_t", light.eclipse_t)
 		m.set_shader_parameter("west_dim", light.west_dim)
 		m.set_shader_parameter("umbra_x", umbra_center(float(cfg.delay), float(l.aspect)))
+		m.set_shader_parameter("daylight_return", light.daylight_return)
 		m.set_shader_parameter("horizon_glow", light.horizon if cfg.horizon else 0.0)
 		m.set_shader_parameter("bands", light.bands if cfg.bands else 0.0)
 		m.set_shader_parameter("band_time", beat_time)
@@ -1174,7 +1178,7 @@ func _apply_lighting() -> void:
 			if e.id == fig.id:
 				uv = e.at - Vector2(0, float(e.height) * 0.5)
 		var d := dark_at(fig_layer, uv)
-		fig.set_light(d, _hatch_pitch * 0.8)
+		fig.set_light(d, _hatch_pitch * 0.8, light.horizon)
 		fig.set_tone(ink_at(d), paper_at(d))
 
 	var vp := _viewport_size()
@@ -1188,12 +1192,13 @@ func _apply_lighting() -> void:
 	m.set_shader_parameter("umbra_x", umbra_center(-0.2, vp.x / vp.y))
 	m.set_shader_parameter("umbra_radius", UMBRA_R)
 	m.set_shader_parameter("umbra_soft", UMBRA_SOFT)
+	m.set_shader_parameter("daylight_return", light.daylight_return)
 	m.set_shader_parameter("night", light.night)
-	m.set_shader_parameter("corona_floor", 0.65 * light.night)
 	m.set_shader_parameter("contact", light.contact)
 	m.set_shader_parameter("returning", light.returning)
 	m.set_shader_parameter("beads", light.beads)
 	m.set_shader_parameter("diamond", light.diamond)
+	m.set_shader_parameter("bead_growth", light.bead_growth)
 	m.set_shader_parameter("cloud_time", light.cloud_time)
 	m.set_shader_parameter("horizon_glow", light.horizon)
 	m.set_shader_parameter("horizon_y_px", horizon_screen_y())

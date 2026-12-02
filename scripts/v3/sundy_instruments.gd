@@ -128,7 +128,7 @@ func _draw() -> void:
 
 func _wood(rect: Rect2, wood: Color) -> void:
 	draw_rect(rect, wood)
-	for y in range(4, int(rect.size.y) - 2, 4):
+	for y in range(4, int(rect.size.y) - 14, 4):
 		var grain := PackedVector2Array()
 		var segments := ceili(rect.size.x / 24.0)
 		for s in range(segments + 1):

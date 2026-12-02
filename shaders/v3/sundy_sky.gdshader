@@ -21,12 +21,13 @@ uniform float eclipse_t : hint_range(0.0, 1.0) = 0.0;  // partial-phase dimming
 uniform float umbra_x = -10.0;   // shadow centre, viewport heights from screen centre
 uniform vec2 umbra_radius = vec2(2.4, 1.5);
 uniform float umbra_soft = 0.30;
+uniform float daylight_return : hint_range(0.0, 1.0) = 0.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;      // clear-sky visibility
-uniform float corona_floor : hint_range(0.0, 1.0) = 0.0;
 uniform float contact : hint_range(0.0, 1.0) = 0.6;    // 1 = moon centred on the Sun
 uniform float returning = 0.0;                          // 1 after third contact
 uniform float beads : hint_range(0.0, 1.0) = 0.0;
 uniform float diamond : hint_range(0.0, 1.0) = 0.0;
+uniform float bead_growth : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 day_paper : source_color = vec3(0.925, 0.875, 0.775);
 uniform vec3 day_ink : source_color = vec3(0.30, 0.205, 0.125);
 uniform vec3 night_paper : source_color = vec3(0.385, 0.425, 0.49);
@@ -74,7 +75,9 @@ float ruled(float coord, float pitch, float width, float fp) {
 }
 
 float corona_cuts(float angle, float r, float count, float phase, float radius, float aa) {
-	float twist = (0.14 * sin(angle * 3.0 - 0.3) + 0.06 * sin(angle * 7.0 + phase)) * (r - 1.0);
+	// Bound the turning angle so adjacent cuts cannot fold into hooks.
+	float bend = 1.0 - exp(1.0 - r);
+	float twist = (0.14 * sin(angle * 3.0 - 0.3) + 0.06 * sin(angle * 7.0 + phase)) * bend;
 	float track = (angle + twist) * count / TAU + phase;
 	float index = floor(track + 0.5);
 	float seed = hash21(vec2(mod(index, count), count));
@@ -104,7 +107,10 @@ void fragment() {
 
 	vec2 along = normalize(wind);
 	vec2 across = vec2(-along.y, along.x);
-	vec2 c_uv = sun_uv - wind * cloud_time + (along * delta_px.x + across * delta_px.y) * 0.00025;
+	// At contact and totality the long corona rays share the solar cloud bank.
+	// Sample a wider projection of that field while keeping the Sun on its forecast track.
+	float cloud_scale = mix(0.00025, 0.018 / viewport_size.y, smoothstep(0.0, 0.1, max(night, diamond)));
+	vec2 c_uv = sun_uv - wind * cloud_time + (along * delta_px.x + across * delta_px.y) * cloud_scale;
 	float density = sample_cloud_with_seam(c_uv, cloud_time);
 	float transmittance = 1.0 - density;
 
@@ -113,7 +119,10 @@ void fragment() {
 	float ell = length(vec2(sp.x - umbra_x, sp.y + 0.1) / umbra_radius);
 	float umbra = 1.0 - smoothstep(1.0 - umbra_soft, 1.0 + umbra_soft, ell);
 	float dim = clamp(eclipse_t + 0.15 * (0.5 - sp.x / max(viewport_size.x / viewport_size.y, 0.1)) * eclipse_t, 0.0, 1.0);
-	float dark = mix(dim, 1.0, umbra);
+	float progress = daylight_return;
+	float stage = 6.0 * (progress + 0.8 * progress * (1.0 - progress) * (0.5 - UV.x));
+	float daylight = (floor(stage) + smoothstep(0.0, 1.0, fract(stage))) / 6.0;
+	float dark = mix(dim, 1.0, umbra) * (1.0 - daylight);
 	vec3 paper = mix(day_paper, night_paper, dark);
 	vec3 ink = mix(day_ink, night_ink, dark);
 
@@ -136,6 +145,7 @@ void fragment() {
 		col = mix(col, warm_ink, hz * band * horizon_glow * 0.9);
 	}
 
+	vec3 sky_before_stars = col;
 	// Sparse stipple stars and the Hyades at the simulation's offsets; Venus.
 	vec2 cell = floor((px + vec2(23.0, 13.0)) / 41.0);
 	float seed = hash21(cell);
@@ -164,40 +174,56 @@ void fragment() {
 	float sun_rule = dot(delta_px, vec2(0.47, 0.88));
 	vec3 sun_paper = mix(vec3(1.0, 0.985, 0.95), vec3(0.89, 0.83, 0.73), ruled(sun_rule, 4.4, 0.38, fpx));
 	col = mix(col, sun_paper, crescent * pow(transmittance, 0.12));
+	vec3 clouded_sky = col;
+
+	float scale = viewport_size.y / 1080.0;
+	float core_radius = mix(3.0, 6.0, bead_growth) * scale;
+	vec2 diamond_axis = normalize(vec2(2.15, -0.15));
+	vec2 bead_centre = moon_centre * sun_radius_px + diamond_axis * (sun_radius_px + core_radius - aa);
+	vec2 p = delta_px - bead_centre;
+	float bead_distance = length(p);
+	float bead_visibility = 0.0;
+	if (returning > 0.0 && diamond > 0.0 && r < 10.0) {
+		bead_visibility = diamond * (1.0 - 0.22 * smoothstep(0.15, 0.58, density))
+			* (1.0 - smoothstep(0.58, 0.88, density));
+	}
 
 	// Corona: two interleaved families of tapered white cuts and a rim.
+	float corona_alpha = 0.0;
 	if (night > 0.0 && r > 0.97 && r < 5.3) {
 		float corona = max(corona_cuts(angle, r, 107.0, 0.0, sun_radius_px, aa),
 			corona_cuts(angle, r, 69.0, 0.47, sun_radius_px, aa) * 0.73);
-		corona *= smoothstep(-aa, aa, sun_edge) * (1.0 - moon_disc);
+		corona *= smoothstep(-aa, aa, sun_edge);
 		float rim = cut(sun_edge - 1.1, 1.15, aa);
-		float visibility = mix(corona_floor, night, transmittance);
-		col = mix(col, line_white, clamp(visibility * (corona * 1.8 + rim * 1.1), 0.0, 1.0));
+		float washed = bead_visibility * (1.0 - smoothstep(150.0, 215.0, bead_distance / scale));
+		corona_alpha = night * clamp(corona * 1.8 + rim * 1.1, 0.0, 1.0) * (1.0 - 0.62 * washed);
+		col = mix(col, line_white, corona_alpha);
 	}
 
 	// Moon: indigo ruled disc with an engraved limb.
 	float lunar_rule = cut(moon_edge + 2.7, 0.6, aa) * (0.65 + 0.35 * sin(angle * 11.0));
-	vec3 moon_paper = mix(paper, night_ink, mix(0.45, 1.0, night));
+	float moon_visible = max(night, returning);
+	vec3 moon_paper = mix(paper, night_ink, mix(0.45, 1.0, moon_visible));
 	float moon_rule = dot(px, vec2(0.82, 0.57));
-	moon_paper = mix(moon_paper, night_ink * 0.6, ruled(moon_rule, 4.6, 0.54, fpx) * mix(0.3, 0.6, night));
+	moon_paper = mix(moon_paper, night_ink * 0.6, ruled(moon_rule, 4.6, 0.54, fpx) * mix(0.3, 0.6, moon_visible));
 	moon_paper += vec3(0.10, 0.11, 0.16) * lunar_rule;
-	col = mix(col, moon_paper, moon_disc * night * sqrt(transmittance));
+	col = mix(col, moon_paper, moon_disc * moon_visible);
 
+	float outside_limb = smoothstep(0.0, aa, moon_edge);
 	if (beads > 0.0 && abs(sun_edge) < 9.0) {
 		float bead_cuts = 0.0;
 		for (int b = 0; b < 4; b++) {
 			float grain = hash21(vec2(float(b), 11.0));
 			float a = -0.07 + (float(b) - 1.5) * 0.20 + (grain - 0.5) * 0.06;
-			vec2 axis = vec2(cos(a), sin(a)) * mix(1.0, -1.0, returning);
+			vec2 axis = vec2(cos(a), sin(a));
 			vec2 p = (lp - axis) * sun_radius_px - axis * 1.6;
 			vec2 facet = vec2(dot(p, axis) * 0.63, dot(p, vec2(-axis.y, axis.x)));
 			bead_cuts = max(bead_cuts, engraved_star(facet, mix(1.9, 3.2, grain), aa));
 		}
-		col = mix(col, line_white, beads * bead_cuts * max(transmittance, corona_floor));
+		col = mix(col, line_white, beads * bead_cuts * mix(1.0, outside_limb * (1.0 - diamond), returning));
 	}
 
-	if (diamond > 0.0 && r < 10.0) {
-		vec2 diamond_axis = normalize(vec2(2.15, -0.15)) * mix(1.0, -1.0, returning);
+	if (diamond > 0.0 && returning == 0.0 && r < 10.0) {
 		vec2 from_bead = lp - diamond_axis;
 		float ray_r = length(from_bead);
 		float direction = atan(dot(from_bead, vec2(-diamond_axis.y, diamond_axis.x)), dot(from_bead, diamond_axis));
@@ -211,9 +237,37 @@ void fragment() {
 		float ray = cut(side, mix(0.65, 1.85, grain) * mix(0.4, 1.0, taper), aa);
 		ray *= taper * smoothstep(0.0, 0.38, fan) * (1.0 - moon_disc);
 		float core = engraved_star(from_bead * sun_radius_px, 7.0, aa);
-		float sun_clear = 1.0 - sample_cloud_with_seam(sun_uv - wind * cloud_time, cloud_time);
-		col = mix(col, line_white, diamond * mix(sun_clear, 1.0, 0.4) * max(ray, core));
+		col = mix(col, line_white, diamond * max(ray, core));
 	}
 
-	COLOR = vec4(col, 1.0);
+	vec3 visible_sky = mix(clouded_sky, col, transmittance);
+	vec3 halo_sky = visible_sky;
+	vec3 contact_sky = visible_sky;
+	float core_light = 0.0;
+	if (bead_visibility > 0.0) {
+		// The photosphere shines through light cloud and scatters into a wider, softer wash.
+		float scatter = smoothstep(0.15, 0.58, density);
+		float glow_radius = mix(70.0, 105.0, bead_growth) * mix(1.0, 1.32, scatter) * scale;
+		float glow = (1.0 - smoothstep(core_radius, glow_radius, bead_distance)) * mix(0.82, 0.66, scatter);
+		float bead_light = bead_visibility * outside_limb;
+		vec3 bead_paper = vec3(1.0, 0.965, 0.89);
+		halo_sky = mix(visible_sky, bead_paper, glow * bead_light);
+
+		float rays = 0.0;
+		for (int i = -3; i <= 3; i++) {
+			float a = float(i) * 0.43 - 0.07;
+			vec2 axis = vec2(cos(a), sin(a));
+			float along_ray = dot(p, axis);
+			float grain = hash21(vec2(float(i), 29.0));
+			float reach = mix(52.0, 79.0, bead_growth) * mix(0.78, 1.0, grain) * scale;
+			float taper = 1.0 - smoothstep(reach * 0.40, reach, along_ray);
+			float side = dot(p, vec2(-axis.y, axis.x));
+			float ray = cut(side, mix(0.60, 1.65, taper) * scale, aa);
+			rays = max(rays, ray * taper * smoothstep(0.0, aa, along_ray));
+		}
+		contact_sky = mix(halo_sky, bead_paper, rays * bead_light * mix(0.98, 0.88, scatter));
+		core_light = exp2(-dot(p, p) / (core_radius * core_radius)) * bead_light;
+		contact_sky = mix(contact_sky, vec3(1.0), core_light);
+	}
+	COLOR = vec4(contact_sky, 1.0);
 }

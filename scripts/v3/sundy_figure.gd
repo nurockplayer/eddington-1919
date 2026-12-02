@@ -15,6 +15,7 @@ var react_pose := "cheer"
 var ink := Color(0.30, 0.205, 0.125)
 var paper := Color(0.925, 0.875, 0.775)
 var _textures := {}
+var _kneel_scale := 1.0
 var _sprite: Sprite2D
 var _pending_pose := ""
 var _pending_left := 0.0
@@ -28,6 +29,7 @@ func setup(entry: Dictionary, p_height: float, material: ShaderMaterial = null) 
 	react_pose = entry.get("b5", "cheer")
 	display_name = entry.name
 	height_px = p_height
+	_kneel_scale = entry.get("kneel_scale", 1.0)
 	for key: String in entry.get("textures", {}):
 		var path: String = entry.textures[key]
 		if path != "" and ResourceLoader.exists(path):
@@ -43,10 +45,11 @@ func setup(entry: Dictionary, p_height: float, material: ShaderMaterial = null) 
 
 
 ## Local darkness at the figure's feet (0 day .. 1 totality).
-func set_light(dark: float, hatch_pitch: float) -> void:
+func set_light(dark: float, hatch_pitch: float, rim_light: float) -> void:
 	if _material:
 		_material.set_shader_parameter("eclipse_t", dark)
 		_material.set_shader_parameter("hatch_pitch", hatch_pitch)
+		_material.set_shader_parameter("rim_light", rim_light)
 
 
 func set_pose(p_pose: String, delay := 0.0) -> void:
@@ -93,8 +96,10 @@ func _apply() -> void:
 			key = FALLBACK.get(pose, "look")
 		var tex: Texture2D = _textures.get(key, _textures.values()[0])
 		var ref: Texture2D = _textures.get("look", _textures.values()[0])
-		# Every pose shares the cutouts' native scale, set by the looking-up one.
+		# Keep the same ground anchor when the pose changes.
 		var s := height_px / float(ref.get_height())
+		if key == "kneel":
+			s *= _kneel_scale
 		_sprite.texture = tex
 		_sprite.scale = Vector2(s, s)
 		_sprite.position = Vector2(-tex.get_width() * s * 0.5, -tex.get_height() * s)

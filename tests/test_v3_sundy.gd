@@ -38,6 +38,31 @@ func _run() -> void:
 	quit(0 if failed == 0 else 1)
 
 
+func _check_kneeling_heights(ctl) -> void:
+	# Native crown-to-chin spans, using the exposed face for the straw hat.
+	var head_spans := {"worker_hat": Vector2(57, 77), "worker_headscarf": Vector2(81, 106), "worker_sleeves": Vector2(78, 102)}
+	for fig in ctl._figures:
+		if not fig.id.begins_with("worker_"):
+			continue
+		var span: Vector2 = head_spans[fig.id]
+		fig.set_pose("look")
+		var standing: Sprite2D = fig._sprite
+		var standing_scale := standing.scale.y
+		var standing_height := standing.texture.get_image().get_used_rect().size.y * standing_scale
+		fig.set_pose("kneel")
+		var kneeling: Sprite2D = fig._sprite
+		var kneeling_height := kneeling.texture.get_image().get_used_rect().size.y * kneeling.scale.y
+		var head_ratio := (span.y * kneeling.scale.y) / (span.x * standing_scale)
+		var height_ratio := kneeling_height / standing_height
+		_check(kneeling.texture == fig._textures["kneel"] and is_equal_approx(head_ratio, 1.0)
+			and height_ratio >= 0.70 and height_ratio <= 0.77,
+			"%s matches standing head size and kneels lower (head %.0f%%, height %.0f%%)" %
+			[fig.id, head_ratio * 100.0, height_ratio * 100.0])
+		print("%s: kneeling head size %.0f%%, ground-to-head height %.0f%% of standing" %
+			[fig.id, head_ratio * 100.0, height_ratio * 100.0])
+		fig.set_pose("work")
+
+
 func _expected_kind(p) -> String:
 	if p == null:
 		return "empty"
@@ -63,6 +88,8 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(ctl.sim.run_seed == s_seed, tag + "scene builds its EclipseSim from the seed")
 	_check(ctl._layers.size() == 3, tag + "far / mid / near layers are built (got %d)" % ctl._layers.size())
 	_check(ctl._figures.size() == 5, tag + "five figures stand in the camp")
+	if s_seed == 77:
+		_check_kneeling_heights(ctl)
 	_check(ctl._layers.all(func(l): return l.sprite.texture.get_height() == 1684), tag + "HD batch-2 layers are in use")
 	_check(ctl.birds_circling.size() == 2 and ctl.birds_circling.all(func(p): return p.emitting),
 		tag + "a flock circles each tree before T-30")
@@ -110,6 +137,10 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	var strip_frac := 1.0
 	var strip_visible_in_work := false
 	var cheer_at_1s := 0
+	var corona_at_1s := -1.0
+	var diamond_at_quarter := -1.0
+	var diamond_at_1s := -1.0
+	var dark_at_1_5s := -1.0
 	var exit_lit_west_first := false
 	var edge_violation := ""
 	var workers_working_t10 := false
@@ -151,8 +182,7 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 				b3_night = ctl.light.night
 		elif b == ctl.Beat.WORK:
 			if absf(ctl.t_game - c3_minus_half) < 0.001:
-				var floor_strength: Variant = ctl._sky_mat.get_shader_parameter("corona_floor")
-				c3_corona_visible = floor_strength != null and float(floor_strength) >= 0.6
+				c3_corona_visible = is_equal_approx(float(ctl.light.night), 1.0)
 			strip_frac = ctl.strip.strip_height() / ctl.get_viewport().get_visible_rect().size.y
 			strip_visible_in_work = strip_visible_in_work or ctl.strip.visible
 			if ctl.look_hold and not ctl.sim.is_exposing() and not hold_checked:
@@ -193,11 +223,17 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 		elif b == ctl.Beat.CONTACT:
 			if ctl.exit_s >= 0.1 and not burst_at_contact:
 				burst_at_contact = ctl.birds_burst.all(func(p): return p.emitting)
+			if ctl.exit_s >= 0.25 and diamond_at_quarter < 0.0:
+				diamond_at_quarter = ctl.light.diamond
 			if ctl.exit_s >= 1.0 and cheer_at_1s == 0:
 				cheer_at_1s = ctl._figures.filter(func(f): return f.pose == "cheer" or f.pose == "kneel").size()
-			if ctl.exit_s >= 1.5 and not b5_light_done:
+				corona_at_1s = ctl.light.night
+				diamond_at_1s = ctl.light.diamond
+			if ctl.exit_s >= 1.5 and dark_at_1_5s < 0.0:
+				dark_at_1_5s = ctl.dark_at("mid", Vector2(0.1, 0.7))
+			if ctl.exit_s >= 4.5 and not b5_light_done:
 				b5_light_done = true
-				exit_lit_west_first = ctl.dark_at("mid", Vector2(0.1, 0.7)) + 0.2 < ctl.dark_at("mid", Vector2(0.9, 0.7))
+				exit_lit_west_first = ctl.dark_at("mid", Vector2(0.1, 0.7)) + 0.12 < ctl.dark_at("mid", Vector2(0.9, 0.7))
 		if edge_violation == "":
 			var edges: Array = ctl.layers_with_visible_edge()
 			if not edges.is_empty():
@@ -219,7 +255,7 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(b3_looking >= 2, tag + ">=2 figures look up at T0+3 (got %d)" % b3_looking)
 	_check(b3_wide, tag + "camera has pulled out to the wide at T0+3")
 	_check(b3_night >= 1.0, tag + "corona at full visibility at T0+3")
-	_check(c3_corona_visible, tag + "corona stays visible through cloud at C3 - 0.5 s")
+	_check(c3_corona_visible, tag + "clear-sky corona stays at full strength up to C3 - 0.5 s")
 	var looks: Array = ctl.look_log
 	_check(looks.size() >= 2, tag + "protected look-up and a held look-up are logged (got %d)" % looks.size())
 	if looks.size() >= 2:
@@ -252,6 +288,10 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 		tag + "Eddington shows relief at the receipt")
 	# B5 third contact.
 	_check(cheer_at_1s >= 3, tag + ">=3 figures cheer or kneel within 1 s of third contact (got %d)" % cheer_at_1s)
+	_check(corona_at_1s > 0.2 and corona_at_1s < 0.8, tag + "corona is partway through its fade at C3+1 s")
+	_check(diamond_at_quarter >= 0.95 and diamond_at_1s >= 0.8,
+		tag + "returning diamond ring is strong at C3+0.25 s and C3+1 s")
+	_check(dark_at_1_5s >= 0.8, tag + "the west is still mostly dark at C3+1.5 s")
 	_check(exit_lit_west_first, tag + "daylight washes back from the west side first")
 	_check(ctl.last_closed and not ctl.sim.is_exposing(), tag + "last shutter closed before the receipt")
 
@@ -294,6 +334,9 @@ func _run_seed(s_seed: int, choice: int, expect_clear: bool) -> void:
 	_check(cfg.load(SAVE) == OK and int(cfg.get_value("kit_page", "kit_page_line", -1)) == choice,
 		tag + "Kit's-page choice stored under kit_page_line")
 	_check(bool(cfg.get_value("run", "rehearsed", false)), tag + "rehearsal marked done for skip on later plays")
+	_check(ctl.dark_at("mid", Vector2(0.9, 0.7)) > 0.05, tag + "daylight is still returning as the receipt opens")
+	ctl.step(10.0 - ctl.exit_s - ctl.beat_time + DT)
+	_check(is_zero_approx(ctl.dark_at("mid", Vector2(0.9, 0.7))), tag + "daylight has returned by C3+10 s")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	ctl.queue_free()
 	await process_frame
