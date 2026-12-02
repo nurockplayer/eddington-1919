@@ -1175,6 +1175,9 @@ msgstr "牛津參考片"
 msgid "v2.darkroom.viewer.zoom"
 msgstr "放大鏡 ×2"
 
+msgid "v2.darkroom.viewer.displacement"
+msgstr "位移放大"
+
 msgid "v2.darkroom.viewer.dial"
 msgstr "測微旋鈕  %+.2f″"
 

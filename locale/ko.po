@@ -6330,6 +6330,9 @@ msgstr "옥스퍼드 기준 건판"
 msgid "v2.darkroom.viewer.zoom"
 msgstr "확대경 ×2"
 
+msgid "v2.darkroom.viewer.displacement"
+msgstr "변위 확대"
+
 msgid "v2.darkroom.viewer.dial"
 msgstr "측미 나사  %+.2f″"
 

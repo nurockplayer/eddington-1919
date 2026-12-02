@@ -46,6 +46,9 @@ func _run() -> void:
 				if not await _play_measurable_route():
 					failures += 1
 	if current_scene != null:
+		for low in [true, false]:
+			if not await _play_loupe_fixture(low):
+				failures += 1
 			await current_scene._audio.stop_and_drain()
 	Checkpoint.clear()
 	DirAccess.remove_absolute(settings_dir.path_join("settings.cfg"))
@@ -131,6 +134,28 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	if usable:
 		if not _check(darkroom._stage == darkroom.Stage.MEASURE, "Usable plate reaches the measurement bench"):
 			return false
+		if not await _press(_stages, L.t("v2.darkroom.viewer.blink")):
+			return false
+		if not _check(darkroom.find_child("DisplacementLoupe", true, false) == null, "Oxford alone does not show the displacement loupe"):
+			return false
+		if not await _press(_stages, L.t("v2.darkroom.viewer.oxford")):
+			return false
+		var loupe := darkroom.find_child("DisplacementLoupe", true, false) as Control
+		if not _check(loupe != null and loupe.is_visible_in_tree() and darkroom._bet == 2,
+				"First completed usable Blink after a Cambridge wager reveals the displacement loupe"):
+			return false
+		if not _check(darkroom._loupe_progress == 0.0
+				and is_equal_approx(darkroom._loupe_marks().x, darkroom._loupe_x(0.0)),
+				"Vignette starts at the Oxford reference"):
+			return false
+		if not await _expect("Vignette completes", func(): return darkroom._loupe_progress == 1.0):
+			return false
+		if not _check_loupe_projection(darkroom, sim.plates[0]):
+			return false
+		if not await _finish_dialogue("First usable Blink"):
+			return false
+		if catalog.locale == "en" and not await _check_loupe_layout(loupe):
+			return false
 		for i in shots:
 			if i > 0 and not await _press(_stages, darkroom._select_buttons[i].text):
 				return false
@@ -145,6 +170,9 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 			return false
 		if not await _finish_dialogue("Telegram briefing"):
 			return false
+	if not _check(darkroom._stage == darkroom.Stage.TELEGRAPH
+			and darkroom.find_child("DisplacementLoupe", true, false) == null, "Telegraph has no displacement inset"):
+		return false
 	await _observe("telegram")
 	var wire: Dictionary = Judgment.TELEGRAMS[1 if usable else 3]
 	if not await _press(_stages, wire.text):
@@ -364,6 +392,9 @@ func _play_measurable_route() -> bool:
 	):
 		return false
 
+	_key(KEY_SPACE)
+	if not _check(sim.is_exposing(), "The fresh holder starts its own exposure"):
+		return false
 	Engine.time_scale = 8.0
 	if not await _expect("Measurable route reaches the third-contact debrief", func(): return _dialogue.active, 25.0):
 		return false
@@ -382,13 +413,28 @@ func _play_measurable_route() -> bool:
 	if not await _expect("Developed plate reaches the measurement desk",
 			func(): return darkroom._stage == darkroom.Stage.MEASURE):
 		return false
-	_key(KEY_B)
-	if not _check(darkroom._blink.text == L.t("v2.darkroom.viewer.oxford"), "B shows the Oxford reference plate"):
+	if not _check(sim.plates.size() == 2 and not sim.plates[1].usable and sim.plates[1].sunlit,
+			"The second exposure was spoiled at third contact"):
+		return false
+	if not await _press(_stages, darkroom._select_buttons[1].text):
 		return false
 	_key(KEY_B)
-	if not _check(darkroom._blink.text == L.t("v2.darkroom.viewer.blink"), "B returns to the eclipse plate"):
+	_key(KEY_B)
+	if not _check(darkroom.find_child("DisplacementLoupe", true, false) == null,
+			"Blinking an unusable plate first leaves the inset absent"):
 		return false
-	if not await _finish_dialogue("First blink back from the Oxford plate"):
+	if not await _finish_dialogue("Blank Blink"):
+		return false
+	if not await _press(_stages, darkroom._select_buttons[0].text):
+		return false
+	_joy(JOY_BUTTON_X)
+	if not _check(darkroom._blink.button_pressed, "X shows the usable Oxford reference"):
+		return false
+	_joy(JOY_BUTTON_X)
+	if not _check(not darkroom._blink.button_pressed and darkroom._loupe_plate == 0
+			and darkroom._loupe_progress == 0.0, "X reveals the inset on the usable return"):
+		return false
+	if not await _finish_dialogue("First blink back from the usable Oxford reference"):
 		return false
 	var zoomed: bool = darkroom._zoom.button_pressed
 	_key(KEY_Z)
@@ -420,6 +466,84 @@ func _play_measurable_route() -> bool:
 	if not await _finish_dialogue("Measurable telegram response"):
 		return false
 	return await _reach_london("Measurable route → London epilogue")
+
+
+func _play_loupe_fixture(low: bool) -> bool:
+	# Use the simulator's own seeded scatter and trailing. Choose a usable
+	# record on each outside edge so a scripted endpoint would fail.
+	var sim := Sim.new(74526)
+	var raw := {"duration": 12.0, "clear": 8.0, "cloudy": 4.0, "sunlit": false,
+		"drive_trail": 1.2 if low else 0.0}
+	for i in 32:
+		var plate := sim.develop(raw, i)
+		if plate.usable and (plate.value < Sim.HALF if low else plate.value > Sim.EINSTEIN):
+			sim.plates.append(plate)
+			break
+	if not _check(sim.plates.size() == 1, "Seeded usable record %s the prediction ticks" % ("below" if low else "above")):
+		return false
+	GameSettings.reduced_motion = true
+	var darkroom: Control = current_scene._mount(load("res://scenes/v2/act3_darkroom.tscn"))
+	darkroom.start_act(sim, _dialogue, current_scene._audio, 1)
+	var done := await _finish_dialogue("Seeded darkroom introduction") and await _press(_stages, L.t("v2.darkroom.develop.skip"))
+	done = done and await _finish_dialogue("Seeded plate development")
+	if done:
+		_key(KEY_B)
+		_key(KEY_B)
+		done = _check(darkroom._loupe_plate == 0 and darkroom._loupe_negatives.size() == 2
+			and darkroom._loupe_progress == 1.0, "B reveals both cropped negatives statically with reduced motion")
+		done = done and _check_loupe_projection(darkroom, sim.plates[0])
+		done = done and await _finish_dialogue("Seeded first Blink")
+		if done:
+			var inset: Panel = darkroom._loupe
+			_key(KEY_B)
+			_key(KEY_B)
+			done = _check(darkroom._loupe == inset and darkroom._loupe_progress == 1.0
+				and not _dialogue.active, "Repeated B comparisons keep the first inset")
+	GameSettings.reduced_motion = false
+	return done
+
+
+func _check_loupe_projection(darkroom: Control, plate: Dictionary) -> bool:
+	var zero: float = darkroom._loupe_x(0.0)
+	var pixels: float = darkroom._loupe_scale * preload("res://scripts/plate_render.gd").EXAGGERATION / darkroom._sim.star_offsets[0].length()
+	var marks: Vector3 = darkroom._loupe_marks()
+	var bounds := Vector3(plate.value, plate.value - plate.sigma, plate.value + plate.sigma)
+	return _check(marks.is_equal_approx(Vector3.ONE * zero + bounds * pixels)
+		and is_equal_approx(darkroom._loupe_x(0.87), zero + 0.87 * pixels)
+		and is_equal_approx(darkroom._loupe_x(1.75), zero + 1.75 * pixels),
+		"Loupe projects the simulated %.3f″ ± %.3f″ and all three ticks on one scale" % [plate.value, plate.sigma])
+
+
+func _check_loupe_layout(loupe: Control) -> bool:
+	var original_size := root.size
+	var original_scale := GameSettings.text_scale
+	var original_locale := L.current()
+	var ok := true
+	for locale in L.LOCALES:
+		L.apply(locale)
+		V2Palette.refresh_captions(loupe)
+		for dimensions in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+			root.size = dimensions
+			for scale in [1.0, 1.2]:
+				GameSettings.text_scale = scale
+				GameSettings.refresh_fonts(self)
+				await process_frame
+				await process_frame
+				var clear := true
+				var previous: Rect2
+				for label: Label in loupe.find_children("*", "Label", true, false):
+					var rect := label.get_global_rect()
+					clear = clear and not rect.intersects(previous) and loupe.get_global_rect().grow(0.5).encloses(rect)
+					clear = clear and label.get_line_count() == 1 and not label.clip_text
+					previous = rect
+				ok = _check(clear and root.size == dimensions, "Unclipped loupe labels at %s %s %.1f×" % [locale, dimensions, scale]) and ok
+	L.apply(original_locale)
+	V2Palette.refresh_captions(loupe)
+	root.size = original_size
+	GameSettings.text_scale = original_scale
+	GameSettings.refresh_fonts(self)
+	await process_frame
+	return ok
 
 
 func _reach_london(message: String) -> bool:
