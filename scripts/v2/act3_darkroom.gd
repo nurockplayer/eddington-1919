@@ -95,6 +95,9 @@ var _telegram: Dictionary
 var _reason_id: String
 var _send: Button
 var _english_wire: Label
+var _london_folios: HBoxContainer
+var _open_folio: PanelContainer
+var _folio_opener: Button
 
 
 func _ready() -> void:
@@ -561,6 +564,17 @@ func _input(event: InputEvent) -> void:
 	Actions.track_family(event)
 	if _locked:
 		return
+	if _stage == Stage.EPILOGUE and _open_folio:
+		if event.is_action_pressed(Actions.CANCEL):
+			_close_london_folio()
+			get_viewport().set_input_as_handled()
+			return
+		var down := event.is_action_pressed("ui_down", true)
+		if down or event.is_action_pressed("ui_up", true):
+			var scroll := _open_folio.get_child(0) as ScrollContainer
+			scroll.scroll_vertical += 40 if down else -40
+			get_viewport().set_input_as_handled()
+			return
 	if _stage == Stage.DEVELOP and event is InputEventMouseMotion:
 		var motion := _page.make_input_local(event) as InputEventMouseMotion
 		var point := motion.position / _page.size * TRAY_LAYOUT
@@ -857,7 +871,18 @@ func _show_epilogue() -> void:
 	_backdrop.set_atmosphere(0.28, Color(0.95, 0.88, 0.72, 0.08))
 	_audio.set_mood("epilogue")
 
-	var news := _press_folio(0.0, 0.50, 18, -6)
+	_open_folio = null
+	_folio_opener = null
+	_london_folios = HBoxContainer.new()
+	_london_folios.name = "FolioControls"
+	_london_folios.anchor_left = 0.04
+	_london_folios.anchor_right = 0.04
+	_london_folios.anchor_top = 0.04
+	_london_folios.anchor_bottom = 0.04
+	_london_folios.add_theme_constant_override("separation", 8)
+	_page.add_child(_london_folios)
+
+	var news := _press_folio("Newspaper", "v2.london.newspaper_control")
 	news.add_child(P.make_label("v2.london.date", 16, P.BRASS_DARK))
 	news.add_child(P.make_divider())
 	news.add_child(P.make_label("v2.london.report", 19))
@@ -875,9 +900,14 @@ func _show_epilogue() -> void:
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	historical.add_child(record)
 	news.add_child(P.make_divider())
+	var count := P.make_label("", 16, P.INK_SOFT)
+	P.bind_caption(count, P.serif_font, func():
+		var usable: int = _sim.plates.filter(func(plate): return plate.usable).size()
+		return L.t("v2.london.own_plates") % [_sim.plates.size(), usable])
+	news.add_child(count)
 	var own := P.make_label("", 18)
 	P.bind_caption(own, P.serif_font, func():
-		return L.t("v2.london.own") % _combined_text(L.t("v2.darkroom.result.no_usable")))
+		return L.t("v2.london.own") % _combined_text(L.t("v2.london.no_reading")))
 	news.add_child(own)
 	var cable := P.make_label("", 16, P.INK_SOFT)
 	P.bind_caption(cable, P.serif_font, func():
@@ -887,56 +917,86 @@ func _show_epilogue() -> void:
 	_english_wire.visible = L.current() != "en"
 	news.add_child(_english_wire)
 
-	var ledger := _press_folio(0.50, 1.0, 8, -18)
+	var ledger := _press_folio("Ledger", "v2.london.ledger_control")
 	ledger.add_child(P.make_label("v2.london.ledger.heading", 18, P.BRASS_DARK))
 	ledger.add_child(P.make_divider())
-	var bet := P.make_label("", 16, P.INK_SOFT)
-	P.bind_caption(bet, P.serif_font, _london_bet_caption)
-	ledger.add_child(bet)
-	var annotation := P.make_label("", 16, P.INK_SOFT)
-	annotation.hide()
-	ledger.add_child(annotation)
-	ledger.add_child(P.make_label("v2.london.ledger.ashby_intro", 16))
+	if _bet >= 0:
+		var bet := P.make_label("", 16, P.INK_SOFT)
+		P.bind_caption(bet, P.serif_font, _london_bet_caption)
+		ledger.add_child(bet)
+
 	var evidence: String = _sim.evidence_class()
+	var ashby_id := ScriptZH.london_ashby_addition(evidence, _telegram.id, _bet)
+	var lines := [{"t": "v2.story.london.opening"}]
+	if _bet >= 0:
+		lines.append({"t": "v2.london.ledger.bet", "args": [_london_prediction]})
+	lines.append({"t": "v2.london.ledger.ashby_intro"})
+	lines.append({"s": ScriptZH.A, "t": ashby_id})
+	ledger.add_child(P.make_label("v2.london.ledger.ashby_intro", 16))
 	var ashby := P.make_label("", 18)
 	P.bind_caption(ashby, P.serif_font, func():
-		return L.t("v2.london.ledger.ashby_quote") % ScriptZH.london_ashby_addition(evidence, _telegram.id, _bet))
+		return L.t("v2.london.ledger.ashby_quote") % L.t(ashby_id))
 	ledger.add_child(ashby)
+
+	var choices: Array = []
+	var annotation := P.make_label("", 16, P.INK_SOFT)
+	if _bet >= 0:
+		if _bet < 2:
+			lines.append({"s": ScriptZH.A, "t": "v2.story.london.annotation.reply_wrong",
+				"args": [ScriptZH.LEDGER_TERMS[_bet]]})
+		var prompt := ScriptZH.london_player_annotation(evidence, Judgment.verdict_truth(_sim))
+		choices = prompt.choices
+		lines.append(prompt)
+		ledger.add_child(annotation)
+
+	var closing := ScriptZH.london_page_read(_kit_page, _bet)
+	lines.append_array(closing)
 	ledger.add_child(P.make_divider())
-	for i in ScriptZH.london_page_read(_kit_page, _bet).size():
+	for entry: Dictionary in closing:
 		var line := P.make_label("", 17)
-		P.bind_caption(line, P.serif_font, func(): return ScriptZH.london_page_read(_kit_page, _bet)[i])
+		P.bind_caption(line, P.serif_font, func():
+			var line_text := L.t(entry.t)
+			return line_text % L.t(entry.args[0]) if entry.has("args") else line_text)
 		ledger.add_child(line)
 
 	var bar := HBoxContainer.new()
+	bar.name = "LondonActions"
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.anchor_left = 0.04
 	bar.offset_top = -76
 	bar.offset_bottom = -24
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 8)
+	bar.hide()
 	_page.add_child(bar)
-	_focus_phase(_button(bar, "v2.london.notes", notes_requested.emit, "brass"))
+	var notes := _button(bar, "v2.london.notes", notes_requested.emit, "brass")
+	_focus_phase(notes)
 	_button(bar, "v2.london.replay_same", func(): replay_requested.emit(true))
 	_button(bar, "v2.london.replay_new", func(): replay_requested.emit(false))
 	_button(bar, "v2.menu.return_to_title", title_requested.emit)
-	epilogue_reached.emit()
-
-	if _bet >= 0:
-		var lines := ScriptZH.london_player_annotation(_bet, evidence, Judgment.verdict_truth(_sim))
-		_dialogue.finished.connect(func(answers: Dictionary):
-			var choice: String = lines[1].choices[answers["london_annotation"]]
-			P.bind_caption(annotation, P.serif_font, func(): return L.t("v2.london.ledger.annotation") % L.t(choice))
-			annotation.show()
-		, CONNECT_ONE_SHOT)
-		_narrate(lines)
+	_narrate(lines)
+	_dialogue.finished.connect(func(answers: Dictionary):
+		if _bet >= 0:
+			var choice: String = choices[answers["london_annotation"]]
+			P.bind_caption(annotation, P.serif_font, func():
+				return L.t("v2.london.ledger.annotation") % L.t(choice))
+		for opener: Button in _london_folios.get_children():
+			opener.disabled = false
+		bar.show()
+		notes.grab_focus()
+		epilogue_reached.emit()
+	, CONNECT_ONE_SHOT)
 
 
 func _london_bet_caption() -> String:
+	return L.t("v2.london.ledger.bet") % _london_prediction()
+
+
+func _london_prediction() -> String:
 	var prediction := L.t("v2.london.ledger.bet_blank")
 	if _bet >= 0 and _bet < PREDICTIONS.size():
 		var value: String = "0″" if _bet == 0 else "%.2f″" % PREDICTIONS[_bet]
 		prediction = L.t("v2.london.ledger.bet_value") % [L.t(ScriptZH.LEDGER_TERMS[_bet]), value]
-	return L.t("v2.london.ledger.bet") % prediction
+	return prediction
 
 
 func _notification(what: int) -> void:
@@ -947,12 +1007,43 @@ func _notification(what: int) -> void:
 			_chart.queue_redraw()
 
 
-func _press_folio(left: float, right: float, left_pad: float, right_pad: float) -> VBoxContainer:
-	var inset := MarginContainer.new()
-	inset.anchor_left = left
-	inset.anchor_right = right
-	inset.offset_left = left_pad
-	inset.offset_right = right_pad
-	inset.offset_top = 24
-	_page.add_child(inset)
-	return _folio(inset, P.PAPER_SOFT)
+func _press_folio(folio_name: String, title: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.name = folio_name
+	panel.anchor_left = 0.04
+	panel.anchor_right = 0.46
+	panel.anchor_top = 0.12
+	panel.anchor_bottom = 0.8
+	panel.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_SOFT, P.BRASS_DARK, 2, 16, 16, 4, 6))
+	panel.hide()
+	_page.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	var content := _box(scroll)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var opener := _button(_london_folios, title, Callable(), "compact")
+	opener.toggle_mode = true
+	opener.disabled = true
+	opener.pressed.connect(func():
+		if panel == _open_folio:
+			_close_london_folio()
+		else:
+			_close_london_folio()
+			_open_folio = panel
+			_folio_opener = opener
+			opener.set_pressed_no_signal(true)
+			opener.grab_focus()
+			panel.show())
+	return content
+
+
+func _close_london_folio() -> void:
+	if not _open_folio:
+		return
+	_open_folio.hide()
+	_folio_opener.set_pressed_no_signal(false)
+	_folio_opener.grab_focus()
+	_open_folio = null
+	_folio_opener = null

@@ -172,7 +172,8 @@ func _test_notes_locales() -> void:
 					var darkroom: Control = game._stage
 					darkroom._telegram = Judgment.TELEGRAMS.filter(func(wire): return wire.id == "none")[0]
 					darkroom._show_epilogue()
-					opener = darkroom._page.get_child(-1).get_child(0)
+					_finish_dialogue(game._dialogue)
+					opener = darkroom._page.get_node("LondonActions").get_child(0)
 			var context := "%s Notes from %s" % [locale, entry]
 			_check(opener.is_visible_in_tree(), context + " entry is visible")
 			opener.pressed.emit()
@@ -845,15 +846,6 @@ func _labels(scope: Node) -> String:
 	return text
 
 
-func _london_fits(darkroom: Control) -> bool:
-	var page: Control = darkroom._page
-	var buttons: Control = page.get_child(page.get_child_count() - 1)
-	for i in page.get_child_count() - 1:
-		if (page.get_child(i).get_child(0) as Control).get_global_rect().end.y > buttons.get_global_rect().position.y:
-			return false
-	return true
-
-
 ## Plays a darkroom from the red lamp to the London page and returns its text.
 func _to_london(root_scene: Node, sim, value: float, wire: String, reason: String, bet: int, page: int, note := 0) -> Dictionary:
 	var dialogue: Control = root_scene._dialogue
@@ -876,7 +868,7 @@ func _to_london(root_scene: Node, sim, value: float, wire: String, reason: Strin
 	await process_frame
 	await process_frame
 	var text := _labels(darkroom._page)
-	_check(darkroom._stage == darkroom.Stage.EPILOGUE and _london_fits(darkroom), "London page reached and fits (%s, bet %d)" % [wire, bet])
+	_check(darkroom._stage == darkroom.Stage.EPILOGUE and darkroom._page.get_node("LondonActions").visible, "London completed (%s, bet %d)" % [wire, bet])
 	await _check_darkroom_layout(darkroom, "%s London (%s)" % [L.current(), wire])
 	darkroom.queue_free()
 	return {"ledger": text, "reply": reply}
@@ -1890,13 +1882,13 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(london.contains("筆停在「彎一半」旁邊") and london.contains("讓原來那行字留著，在旁邊寫下") and london.contains("「我押錯了。照片是你拍的，我用那支放大鏡看過了。」"),
 		"Ashby keeps his line and adds beside it")
 	_check(london.contains("從雨開始講") and london.contains("問號還在"), "Kit asks to hear it from the rain; Ned's question mark stays")
-	_check(london.contains("愛丁頓和科廷漢姆在普林西比拍下的兩張可用底片") and london.contains("你這一趟的量測另記在下方")
+	_check(london.contains("愛丁頓和科廷漢姆在普林西比的量測")
 		and london.contains("都比「彎一半」更靠近「彎足」") and london.contains("遠征隊在倫敦公布的量測")
-		and london.contains("普林西比隊的兩張底片　1.61″ ± 0.30″") and london.contains("你手上底片的讀數　%.2f″ ± %.2f″" % [comb.value, comb.sigma]),
+		and london.contains("普林西比遠征隊　1.61″ ± 0.30″")
+		and london.contains("你在普林西比的讀數　%.2f″ ± %.2f″" % [comb.value, comb.sigma]),
 		"London says what happened in plain words, then the numbers")
 	_check(not london.contains("勝出") and not london.contains("宣告"), "Nobody announces a winner")
-	_check(_london_fits(darkroom), "The London page fits above its buttons")
-	_check(reply.contains("遠征隊公布的數字靠著你押的那一邊") and london.contains("你那一行　彎足（1.75″）")
+	_check(reply.contains("那一行就留在電報旁邊。") and not reply.contains("索布拉爾量出的數字更接近") and london.contains("你那一行　彎足（1.75″）")
 		and london.contains("你補的一行　我在普林西比量到的，偏向「彎足」。"),
 		"A full reading and correct bet can be annotated without erasing the bet")
 	for i in [0, 2, 3]:
@@ -1921,7 +1913,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(unsure.ledger.contains("你那一行　彎足（1.75″）") and unsure.ledger.contains("你補的一行　我在普林西比的讀數，還不足以定下彎了多少。"),
 		"An ambiguous reading stays inconclusive even when the bet agrees with the expedition")
 	var half := await _to_london(root_scene, sim, Sim.HALF, "undecided", "uncertain", 1, 0)
-	_check(sim.evidence_class() == "favors_half" and half.reply.contains("你現在想在自己押的那一行旁邊寫什麼？")
+	_check(sim.evidence_class() == "favors_half" and half.reply.contains("你寫的是「彎一半」。索布拉爾量出的數字更接近「彎足」。")
 		and half.ledger.contains("你那一行　彎一半（0.87″）") and half.ledger.contains("你補的一行　我在普林西比量到的，偏向「彎一半」。"),
 		"A half reading matching the bet can be recorded alongside the expedition's full result")
 	var direct := await _to_london(root_scene, sim, Sim.EINSTEIN, "hopeful", "measured", -1, 2)
@@ -1932,13 +1924,13 @@ func _test_full_scene_boot_and_flow() -> void:
 	var clouded := await _to_london(root_scene, Sim.new(77), 0.0, "none", "uncertain", 0, 1)
 	_check(clouded.ledger.contains("「你把『無結果』發了回來。巴西的照片我看了。我改。」") and clouded.ledger.contains("我沒抬頭"),
 		"No plates: Ashby names the wire the player sent and the photographs that changed his line")
-	_check(clouded.reply.contains("你那行寫的是「不彎」。遠征隊公布的數字較靠近「彎足」。你現在想在自己押的那一行旁邊寫什麼？"),
+	_check(clouded.reply.contains("你寫的是「不彎」。索布拉爾量出的數字更接近「彎足」。"),
 		"Ashby addresses the zero wager and invites another line beside it")
-	_check(clouded.ledger.contains("你那一行　不彎（0″）") and clouded.ledger.contains("你補的一行　我手上的底片沒有量出結果。")
-		and clouded.ledger.contains("你手上底片的讀數　無可量測底片") and not clouded.reply.contains("星點與雲"),
+	_check(clouded.ledger.contains("你那一行　不彎（0″）") and clouded.ledger.contains("你補的一行　我在普林西比沒有量出讀數。")
+		and clouded.ledger.contains("你在普林西比的讀數　沒有讀數") and not clouded.reply.contains("星點與雲"),
 		"Without plates, the player can record no result beside the original bet")
 	var blank := await _to_london(root_scene, Sim.new(77), 0.0, "none", "uncertain", 3, 0, 1)
-	_check(blank.reply.contains("你那行一直留著空白") and blank.ledger.contains("你那一行　留白未押")
+	_check(blank.reply.contains("註明「已公布」。另起一行。") and blank.ledger.contains("你那一行　留白未押")
 		and blank.ledger.contains("你補的一行　遠征隊公布的結果，較靠近「彎足」。"),
 		"A player who left the bet blank can write the published result beside it")
 	var additions := {}
@@ -1946,16 +1938,16 @@ func _test_full_scene_boot_and_flow() -> void:
 		additions[StoryScript.london_ashby_addition(evidence, "none", 1)] = true
 	_check(additions.size() == 4, "Each evidence state gets its own addition")
 	var records := {
-		"zh_TW": "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比隊的兩張底片　1.61″ ± 0.30″",
-		"en": "Sobral 4-inch plates  1.98″ ± 0.12″\nPríncipe team's two plates  1.61″ ± 0.30″",
-		"ja": "ソブラルの4インチ望遠鏡の乾板　1.98″ ± 0.12″\nプリンシペ隊の乾板2枚　1.61″ ± 0.30″",
-		"ko": "소브랄 4인치 망원경 건판　1.98″ ± 0.12″\n프린시페 원정대 건판 두 장　1.61″ ± 0.30″",
+		"zh_TW": "索布拉爾 4 吋鏡底片　1.98″ ± 0.12″\n普林西比遠征隊　1.61″ ± 0.30″",
+		"en": "Sobral 4-inch telescope  1.98″ ± 0.12″\nPríncipe expedition  1.61″ ± 0.30″",
+		"ja": "ソブラルの4インチ望遠鏡　1.98″ ± 0.12″\nプリンシペ遠征隊　1.61″ ± 0.30″",
+		"ko": "소브랄 4인치 망원경　1.98″ ± 0.12″\n프린시페 원정대　1.61″ ± 0.30″",
 	}
 	var own_labels := {
-		"zh_TW": "你手上底片的讀數　%s",
-		"en": "Reading from your plates: %s",
-		"ja": "あなたの乾板からの読み取り　%s",
-		"ko": "당신의 건판에서 읽은 값　%s",
+		"zh_TW": "你在普林西比的讀數　%s",
+		"en": "Your Príncipe reading: %s",
+		"ja": "プリンシペであなたが得た値　%s",
+		"ko": "프린시페에서 당신이 읽은 값　%s",
 	}
 	for locale: String in L.LOCALES:
 		L.apply(locale)
@@ -1970,8 +1962,7 @@ func _test_full_scene_boot_and_flow() -> void:
 			"%s London identifies the published plates and the player's reading" % locale)
 		_check(measured.reply.contains(catalog.get_message("v2.story.london.annotation.prompt"))
 			and measured.ledger.contains(annotation), "%s London keeps the usable-plate annotation" % locale)
-		var entry := String(catalog.get_message("v2.story.london.annotation.bet")) % catalog.get_message("v2.ledger.no_bend")
-		var response := String(catalog.get_message("v2.story.london.annotation.published_differs")) % entry
+		var response := String(catalog.get_message("v2.story.london.annotation.reply_wrong")) % catalog.get_message("v2.ledger.no_bend")
 		_check(measured.reply.contains(response), "%s Ashby addresses the zero wager on the measured route" % locale)
 		var workbook := await _to_london(root_scene, sim, 1.72, "hopeful", "measured", -1, 2)
 		var readback := String(catalog.get_message("v2.story.london.page_read.workbook")) % catalog.get_message(StoryScript.KIT_PAGE_LINES[2])

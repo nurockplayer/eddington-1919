@@ -6371,11 +6371,35 @@ msgstr "No usable plates"
 msgid "v2.darkroom.result.bounds"
 msgstr "Cable: twice the bench's margin, to be sure. %.2f″ to %.2f″"
 
+msgid "v2.london.own_plates"
+msgstr "Exposed: %d  ·  Usable: %d"
+
+msgid "v2.london.no_reading"
+msgstr "No reading"
+
+msgid "v2.london.newspaper_control"
+msgstr "Newspaper"
+
+msgid "v2.london.ledger_control"
+msgstr "Ledger"
+
+msgid "v2.story.london.opening"
+msgstr "Two chairs by the window. The ledger is open at Ashby’s “Half”."
+
+msgid "v2.story.london.annotation.reply_wrong"
+msgstr "You wrote “%s”. Sobral’s reading came closer to Full."
+
+msgid "v2.story.london.annotation.reply_own"
+msgstr "Leave that line by the cable."
+
+msgid "v2.story.london.annotation.reply_published"
+msgstr "Mark it “published”. Give it its own line."
+
 msgid "v2.london.date"
 msgstr "London, 6 November 1919"
 
 msgid "v2.london.report"
-msgstr "The 1919 report used two usable plates from Eddington and Cottingham’s work on Príncipe. Their result and Sobral’s in Brazil both came closer to Full than Half. Your trip’s reading goes below."
+msgstr "In the expedition’s 1919 report, the readings from Eddington and Cottingham’s work on Príncipe and from Sobral in Brazil both came closer to Full than Half."
 
 msgid "v2.london.ledger.heading"
 msgstr "The ledger, the page from 1917"
@@ -6410,17 +6434,11 @@ msgstr "\"Sit down. Start with the rain.\""
 msgid "v2.london.published"
 msgstr "The expedition's measurements published in London"
 
-msgid "v2.story.london.annotation.blank"
-msgstr "You left your line blank."
-
-msgid "v2.story.london.annotation.bet"
-msgstr "You wrote “%s” on your line."
-
 msgid "v2.story.london.annotation.prompt"
-msgstr "I move my pen beside the old line. I can write what I could read from my plates, or what the expedition published."
+msgstr "What will you write beside your line?"
 
 msgid "v2.story.london.annotation.no_result"
-msgstr "The plates I had yielded no reading."
+msgstr "I got no reading on Príncipe."
 
 msgid "v2.story.london.annotation.full"
 msgstr "What I measured on Príncipe leans toward Full."
@@ -6440,17 +6458,8 @@ msgstr "The expedition's published results are closer to full."
 msgid "v2.story.london.closing.kit_rain"
 msgstr "Kit puts a hand on the back of your chair. “The chair's still by the window. Sit down. Start with the rain.”"
 
-msgid "v2.story.london.annotation.published_default"
-msgstr "%s The expedition's published figures are closer to full."
-
-msgid "v2.story.london.annotation.published_agrees"
-msgstr "%s The figures the expedition published lean the way you bet."
-
-msgid "v2.story.london.annotation.published_differs"
-msgstr "%s The expedition’s figures came closer to full. What would you put beside your wager now?"
-
 msgid "v2.london.own"
-msgstr "Reading from your plates: %s"
+msgstr "Your Príncipe reading: %s"
 
 msgid "v2.london.cable"
 msgstr "The cable you sent: %s"
@@ -6462,7 +6471,7 @@ msgid "v2.london.ledger.annotation"
 msgstr "The line you added: %s"
 
 msgid "v2.london.record"
-msgstr "Sobral 4-inch plates  1.98″ ± 0.12″\nPríncipe team's two plates  1.61″ ± 0.30″"
+msgstr "Sobral 4-inch telescope  1.98″ ± 0.12″\nPríncipe expedition  1.61″ ± 0.30″"
 
 msgid "v2.london.ledger.bet_value"
 msgstr "%s (%s)"
