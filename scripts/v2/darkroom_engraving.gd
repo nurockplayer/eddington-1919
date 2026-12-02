@@ -125,8 +125,14 @@ static func form_choice(button: Button, line_number := 0) -> void:
 		base.border_width_bottom = 2
 		base.border_width_right = 1
 		button.add_theme_font_override("font", P.serif_font())
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+	for state in ["normal", "hover", "disabled"]:
 		button.add_theme_stylebox_override(state, base)
+	var selected := base.duplicate() as StyleBoxFlat
+	selected.bg_color = Color("#d9c49c")
+	for state in ["pressed", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, selected)
+	for state in ["", "_hover", "_focus", "_pressed", "_hover_pressed"]:
+		button.add_theme_color_override("font" + state + "_color", P.INK)
 	var focus := P.panel_box(Color.TRANSPARENT, REFERENCE, 1, 0, 0, 0, 0)
 	focus.draw_center = false
 	button.add_theme_stylebox_override("focus", focus)
@@ -178,21 +184,31 @@ static func vernier(dial: HSlider) -> void:
 
 static func telegraph_key(button: Button) -> void:
 	face(button)
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var plate := button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
-		plate.content_margin_left = 120
-		plate.content_margin_right = 24
-		plate.set_corner_radius_all(0)
+	var plate := P.panel_box(Color.TRANSPARENT, OXIDE, 0, 8, 0, 0, 0)
+	plate.content_margin_top = 78
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, plate)
 	button.draw.connect(func():
-		var y := button.size.y * 0.5 + (2 if button.button_pressed else 0)
-		var ink := Color(P.INK_SOFT, 0.55 if button.disabled else 1.0)
-		brass(button, Rect2(12, y - 18, 91, 32))
-		button.draw_rect(Rect2(16, y + 7, 83, 6), END_GRAIN)
-		button.draw_rect(Rect2(20, y + 4, 73, 4), METAL_SHADE)
-		button.draw_rect(Rect2(73, y - 5, 10, 12), ink)
-		button.draw_line(Vector2(28, y - 8), Vector2(89, y - 3), ink, 4.0, true)
-		button.draw_line(Vector2(31, y - 9), Vector2(88, y - 4), METAL_LIGHT, 1.0, true)
-		button.draw_rect(Rect2(24, y - 13, 18, 6), ink)
-		button.draw_line(Vector2(26, y - 12), Vector2(40, y - 12), METAL_LIGHT, 1.0)
+		button.draw_set_transform(Vector2(0, 40), 0.0, Vector2(2, 2))
+		var down := 7.0 if button.button_pressed else 0.0
+		brass(button, Rect2(12, -18, 91, 32))
+		button.draw_rect(Rect2(16, 7, 83, 6), END_GRAIN)
+		button.draw_rect(Rect2(20, 4, 73, 4), METAL_SHADE)
+		button.draw_rect(Rect2(40, 0, 5, 6), METAL_SHADE)
+		button.draw_rect(Rect2(73, -5, 10, 12), P.INK)
+		button.draw_line(Vector2(28, -8 + down), Vector2(89, -3), P.INK, 4.0, true)
+		button.draw_line(Vector2(31, -9 + down), Vector2(88, -4), METAL_LIGHT, 1.0, true)
+		button.draw_rect(Rect2(24, -13 + down, 18, 6), P.INK)
+		button.draw_line(Vector2(26, -12 + down), Vector2(40, -12 + down), METAL_LIGHT, 1.0)
+		button.draw_line(Vector2(101, -8), Vector2(101, 8), P.INK, 2.0)
 	)
+
+
+static func ticker(tape: Control) -> void:
+	var w := tape.size.x
+	var h := tape.size.y
+	var paper := PackedVector2Array([Vector2.ZERO, Vector2(w - 5, 0), Vector2(w, h * 0.24),
+		Vector2(w - 6, h * 0.44), Vector2(w - 1, h * 0.65), Vector2(w - 7, h), Vector2(0, h)])
+	tape.draw_colored_polygon(paper, Color("#fff0cd"))
+	for y in [1.0, h - 1.0]:
+		tape.draw_line(Vector2(0, y), Vector2(w - 8, y), Color("#b59c78"))

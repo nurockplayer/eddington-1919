@@ -27,7 +27,7 @@ FILE_COLUMNS = ["File", "Source", "Author", "Licence class", "SHA-256"]
 GENERATOR_COLUMNS = ["Generator", "Sounds", "Author", "Licence class"]
 CC0_CLASSES = {"CC0 1.0", "Original + CC0 1.0 samples"}
 NON_CC0 = "Public domain, not CC0"
-LICENCE_CLASSES = CC0_CLASSES | {"Original", NON_CC0, "SIL OFL 1.1"}
+LICENCE_CLASSES = CC0_CLASSES | {"Original", NON_CC0, "SIL OFL 1.1", "Bitstream Vera Font License"}
 
 
 def presets(root):

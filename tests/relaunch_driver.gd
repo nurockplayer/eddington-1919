@@ -131,6 +131,8 @@ func _finish_journey(expected: String) -> bool:
 			and _press(_game._stage, L.t("v2.telegram.reason.no_plate"))
 			and _press(_game._stage, L.t("v2.telegram.form.send"))):
 		return false
+	while not _game._dialogue.active:
+		await process_frame
 	_finish_dialogue()
 	return _require(_button(_game._stage, L.t("v2.london.replay_same")) != null, "The completed journey reaches London")
 

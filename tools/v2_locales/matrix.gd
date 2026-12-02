@@ -24,7 +24,9 @@ func _run() -> void:
 		if _check(L.current() == locale and GameSettings.language == locale, "Relaunch restores " + locale):
 			var catalog := load("res://locale/%s.po" % locale) as Translation
 			_check_catalog(catalog)
-			_check(await _play_route(catalog, args[0] == "usable"), "Title → London " + args[0])
+			var usable := args[0] == "usable"
+			_check(await _play_route(catalog, usable, 2 if usable else 1), "Title → London " + args[0])
+			_failures += _london_failures
 			if locale == "ja":
 				_check(_ja_choice_seen, "The Japanese dialogue and choice checkpoint was reached")
 	await game._audio.stop_and_drain()

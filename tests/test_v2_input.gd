@@ -221,7 +221,9 @@ func _darkroom_route(pad: bool) -> bool:
 		return false
 	if not _check(darkroom._telegram.id == "undecided" and darkroom._reason_id == "uncertain", "Telegraph selects a cable and reason"):
 		return false
-	if not await _accept_control(pad, darkroom._send) or not await _route_dialogue(pad):
+	if not await _accept_control(pad, darkroom._send):
+		return false
+	if not await _wait_for(func(): return _dialogue.active, "Telegram reply opens after sending") or not await _route_dialogue(pad):
 		return false
 	return _check(darkroom._stage == darkroom.Stage.EPILOGUE, "Sending the cable reaches London")
 

@@ -104,6 +104,8 @@ var _telegram: Dictionary
 var _reason_id: String
 var _send: Button
 var _english_wire: Label
+var _tape: Control
+var _tape_text: Label
 var _london_folios: HBoxContainer
 var _open_folio: PanelContainer
 var _folio_opener: Button
@@ -963,12 +965,37 @@ func _show_telegraph() -> void:
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.toggle_mode = true
 		card.button_group = reason_group
-	_send = _button(form, "v2.telegram.form.send", _transmit, "brass", 20)
-	_send.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_send.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_send.custom_minimum_size.y = 50
-	Engraving.telegraph_key(_send)
-	_send.disabled = true
+	var desk := Control.new()
+	form.add_child(desk)
+	var send := _button(desk, "v2.telegram.form.send", _transmit, "brass", 20)
+	_send = send
+	send.custom_minimum_size = Vector2(230, 112)
+	send.toggle_mode = true
+	Engraving.telegraph_key(send)
+	send.disabled = true
+	var fit_key := func():
+		var height := send.get_combined_minimum_size().y
+		send.size.y = height
+		desk.custom_minimum_size.y = height
+	fit_key.call()
+	send.minimum_size_changed.connect(fit_key)
+	var feed := Control.new()
+	feed.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	feed.offset_left = 203
+	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed.clip_contents = true
+	desk.add_child(feed)
+	_tape = Control.new()
+	_tape.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed.add_child(_tape)
+	_tape.draw.connect(Engraving.ticker.bind(_tape))
+	_tape.hide()
+	_tape_text = P.make_label("", 20, P.INK, false)
+	_tape_text.add_theme_font_override("font", preload("res://assets/fonts/DejaVuSansMono.ttf"))
+	_tape_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_tape_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tape_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tape.add_child(_tape_text)
 
 
 func _telegram_recap() -> String:
@@ -992,9 +1019,34 @@ func _choose_reason(reason: String) -> void:
 
 
 func _transmit() -> void:
-	var morse_pattern: String = TELEGRAM_MORSE[_telegram.id]
-	_audio.play_morse_burst(morse_pattern)
+	if _locked:
+		return
+	_set_locked(true)
+	_send.disabled = true
+	_tape_text.text = _telegram.text
+	var font := _tape_text.get_theme_font("font")
+	var px := _tape_text.get_theme_font_size("font_size")
+	var width := ceilf(font.get_string_size(_tape_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var height := roundf(px * 0.7) + 14.0
+	var reduced: bool = GameSettings.reduced_motion
+	_tape.size = Vector2(width + 28, height)
+	_tape.position = Vector2(0.0 if reduced else -_tape.size.x, 40.0 - height * 0.5)
+	_tape_text.position.x = 10
+	_tape_text.size = Vector2(width, height)
+	_tape.show()
+
+	var pattern: String = TELEGRAM_MORSE[_telegram.id]
+	var first_letters := pattern.get_slice(" ", 0) + " " + pattern.get_slice(" ", 1)
+	create_tween().tween_callback(func():
+		var duration: float = _audio.play_morse_burst(first_letters)
+		if not reduced:
+			var feed := create_tween()
+			feed.tween_property(_tape, "position:x", 0.0, duration)
+			await feed.finished
+			_send.set_pressed_no_signal(false)
+	).set_delay(0.11)
 	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
+	await get_tree().create_timer(2.0, false).timeout
 	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_epilogue)
 
 

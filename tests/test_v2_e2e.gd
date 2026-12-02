@@ -39,10 +39,14 @@ func _run() -> void:
 				quit(1)
 				return
 			await scene_changed
+			GameSettings.text_scale = 1.2
+			GameSettings.refresh_fonts(self)
+			GameSettings.reduced_motion = false
 			if not await _play_route(catalog, shots == 2, shots):
 				failures += 1
 			elif locale == locales[0] and shots == 1:
 				print("Measurable plate to London: " + locale)
+				GameSettings.reduced_motion = false
 				if not await _play_measurable_route():
 					failures += 1
 	if current_scene != null:
@@ -180,7 +184,8 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	if not await _press(_stages, Judgment.reasons_for(sim)[0 if usable else (1 if shots == 0 else 3)].text):
 		return false
 	await _switch_locale("Telegram")
-	if not await _press(_stages, darkroom._send.text):
+	GameSettings.reduced_motion = true
+	if not await _send_telegram(darkroom, "joypad" if L.current() == "ko" else "keyboard", ".... ---" if usable else "-.-. .-.."):
 		return false
 	if not await _finish_dialogue("Telegram response", "london_annotation"):
 		return false
@@ -480,7 +485,7 @@ func _play_measurable_route() -> bool:
 		return false
 	if not await _press(_stages, Judgment.reasons_for(sim)[1].text):
 		return false
-	if not await _press(_stages, L.t("v2.telegram.form.send")):
+	if not await _send_telegram(darkroom, "mouse", "..- -."):
 		return false
 	if not _check(darkroom._telegram.id == "undecided" and darkroom._reason_id == "uncertain",
 			"Mouse selects the cautious telegram and its evidence"):
@@ -573,6 +578,98 @@ func _check_loupe_layout(loupe: Control) -> bool:
 	GameSettings.refresh_fonts(self)
 	await process_frame
 	return ok
+func _send_telegram(darkroom: Control, device: String, morse: String) -> bool:
+	var min_contrast := INF
+	for row: Button in darkroom._page.find_children("*", "Button", true, false):
+		if not row.toggle_mode or row == darkroom._send:
+			continue
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			var fill := row.get_theme_stylebox("normal" if state == "focus" else state) as StyleBoxFlat
+			var background := (fill.bg_color if fill.bg_color.a > 0.0 else Color("#eaddbf")).srgb_to_linear().get_luminance()
+			var ink := row.get_theme_color("font_color" if state == "normal" else "font_%s_color" % state).srgb_to_linear().get_luminance()
+			min_contrast = minf(min_contrast, (maxf(ink, background) + 0.05) / (minf(ink, background) + 0.05))
+	if not _check(min_contrast >= 4.5, "%s selected cable and reason rows have legible ink (%.2f:1)" %
+			[L.current(), min_contrast]):
+		return false
+	var audio = current_scene._audio
+	var player: AudioStreamPlayer = audio._morse_player
+	var previous_stream := player.stream
+	var response := StoryScript.act3_telegram_response(
+		Judgment.grade(darkroom._sim, darkroom._telegram.id, darkroom._reason_id),
+		darkroom._telegram.id, darkroom._bet, darkroom._reason_id)
+	var old_scale := Engine.time_scale
+	Engine.time_scale = 1.0
+	await process_frame
+	var muted := device == "joypad"
+	var sfx := AudioServer.get_bus_index("SFX")
+	var old_volume: float = GameSettings.volumes.SFX
+	if muted:
+		GameSettings.set_volume("SFX", 0.0)
+	if device == "mouse":
+		if not await _press(_stages, darkroom._send.text):
+			return false
+	else:
+		darkroom._send.grab_focus()
+		if device == "keyboard":
+			_key(KEY_ENTER)
+		else:
+			var accept := InputEventJoypadButton.new()
+			accept.button_index = JOY_BUTTON_A
+			accept.pressed = true
+			root.push_input(accept)
+			accept = accept.duplicate()
+			accept.pressed = false
+			root.push_input(accept)
+	if not _check(not _dialogue.active and darkroom._send.button_pressed and darkroom._send.disabled,
+			"Send lowers and locks the key before dialogue (%s)" % device):
+		return false
+	var tape: Control = darkroom._tape
+	var label: Label = darkroom._tape_text
+	var reduced: bool = GameSettings.reduced_motion
+	var ok := _check(tape.visible and label.text == darkroom._telegram.text and (tape.position.x == 0.0) == reduced,
+			"Tape carries the exact cable and honors reduced motion")
+	var earliest_reply := create_timer(1.5, false)
+	var reply_deadline := create_timer(2.0, false)
+	for i in 3:
+		_key(KEY_ENTER)
+		_key(KEY_E)
+	await create_timer(0.35, false).timeout
+	var stream := player.stream as AudioStreamWAV
+	ok = _check(not _dialogue.active and stream != null and stream != previous_stream
+			and stream.data == audio._synth_morse(morse).data
+			and stream.loop_mode == AudioStreamWAV.LOOP_DISABLED and stream.get_length() <= 1.56
+			and player.bus == &"SFX" and (not muted or AudioServer.is_bus_mute(sfx)),
+			"One non-looping two-letter Morse cue on the SFX bus") and ok
+	if device == "mouse":
+		var mid_feed := tape.position.x
+		_key(KEY_ESCAPE)
+		await create_timer(0.45).timeout
+		ok = _check(paused and not _dialogue.active and player.stream_paused
+				and tape.position.x == mid_feed and mid_feed < 0.0 and mid_feed > -tape.size.x,
+				"Pause freezes the partly fed tape, Morse, and reply clock") and ok
+		_key(KEY_ESCAPE)
+	await earliest_reply.timeout
+	ok = _check(not _dialogue.active, "Repeated Send and advance inputs cannot bring the reply forward") and ok
+	await reply_deadline.timeout
+	await process_frame
+	Engine.time_scale = old_scale
+	if muted:
+		GameSettings.set_volume("SFX", old_volume)
+	ok = _check(_dialogue.active and _dialogue._body_lbl.text == L.t(response[0].t),
+			"First existing reply at the 2.0 s active-play deadline") and ok
+	ok = _check(player.stream == stream, "Repeated input leaves the original cue in place") and ok
+	ok = _check(darkroom._send.button_pressed == reduced,
+			"Key settles after the burst, with a static down state in reduced motion") and ok
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var widest := 0.0
+	for choice: Dictionary in Judgment.TELEGRAMS:
+		widest = maxf(widest, font.get_string_size(choice.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	var feed: Control = tape.get_parent()
+	return _check(tape.position.x == 0.0 and widest + 28.0 <= feed.size.x
+			and label.get_visible_line_count() == 1 and label.position.x + label.size.x < tape.size.x,
+			"%s ticker fits at %.1f scale (%.0f / %.0f px including margins)" %
+			[L.current(), GameSettings.text_scale, widest + 28.0, feed.size.x]) and ok
 
 
 func _reach_london(message: String) -> bool:

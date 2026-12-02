@@ -153,13 +153,14 @@ dark centre and bright bead, then removes it.
 
 ## Fonts
 
-The v2 export presets package all nine fonts under `assets/fonts/`. The Sans
+The v2 export presets package the fonts under `assets/fonts/`. The Sans
 faces are upstream regional releases. The Serif CJK Game faces were generated
 by FontTools from the linked regional OTFs. The LXGW WenKai TC faces and Noto
 Serif TC variable face match the linked Google Fonts blobs.
 
 | File | Source | Author | Licence class | SHA-256 |
 | --- | --- | --- | --- | --- |
+| `assets/fonts/DejaVuSansMono.ttf` | [DejaVu Fonts 2.37](https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37) | Bitstream and DejaVu contributors | Bitstream Vera Font License | `b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582` |
 | `assets/fonts/LXGWWenKaiTC-Bold.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/lxgwwenkaitc/LXGWWenKaiTC-Bold.ttf) | LXGW WenKai Project Authors | SIL OFL 1.1 | `5c9feadfd928f3ae3860e7d001ad3d0d0c55b0157fff08cd4d51b51aca677f23` |
 | `assets/fonts/LXGWWenKaiTC-Regular.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf) | LXGW WenKai Project Authors | SIL OFL 1.1 | `4fcc5aec11cbbf737b0cfab7b63796f7f280087a7a656b2f13342cd5e5318d95` |
 | `assets/fonts/NotoSansJP-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073` |
@@ -170,7 +171,8 @@ Serif TC variable face match the linked Google Fonts blobs.
 | `assets/fonts/NotoSerifTC-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/TraditionalChinese/NotoSerifCJKtc-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `02fa1a47573f89fcbeb6b3e032c829708f6d44858b2a6279b3424ee1f40a63b4` |
 | `assets/fonts/NotoSerifTC-Variable.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf) | Adobe and Google | SIL OFL 1.1 | `0077e18f57c6908f4a000969880940bdb0dad057c0e8d98b49dc364c3d1b09c6` |
 
-The release includes the [Noto CJK licence](../assets/fonts/OFL.txt),
+The release includes the [DejaVu licence](../assets/fonts/DejaVu-LICENSE.txt),
+[Noto CJK licence](../assets/fonts/OFL.txt),
 [LXGW WenKai TC licence](../assets/fonts/LXGWWenKaiTC-OFL.txt), and
 [Noto Serif TC Variable licence](../assets/fonts/NotoSerifTC-Variable-OFL.txt).
 

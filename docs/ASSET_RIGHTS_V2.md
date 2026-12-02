@@ -1,6 +1,6 @@
 # v2 release asset rights (REL-05)
 
-**Pass.** All 57 shipped asset paths have a source and survey entry, and are
+**Pass.** All 58 shipped asset paths have a source and survey entry, and are
 covered or cleared. The four REL-05 image replacements have committed
 provenance records. No licence conflict is confirmed. See
 [remaining rights and notices](#remaining-rights-and-notices).
@@ -19,8 +19,8 @@ in-play uses below follow the v2 scenes and the title-to-London
 
 Rows use the project source paths for imported textures, fonts and audio. Each
 import and its payload count as one asset. The native application icons derive
-from the same icon sources. The 57-path count includes the four locale
-catalogs (packed as `.po`) and ICU data. The four shipped notice
+from the same icon sources. The 58-path count includes the four locale
+catalogs (packed as `.po`) and ICU data. The five shipped notice
 files are listed with the corresponding assets. Compiled scripts, scenes,
 shaders, and Godot's generated project and index metadata are packaging and
 implementation files. The pack contains no standalone baked shader cache,
@@ -184,7 +184,7 @@ record Claude Code with Claude Fable 5.2 on the next rewrite, including the
 title subtitle, Cambridge dialogue, darkroom and measurement text, and
 telegram dialogue. The Fable account and plan are unknown — searched the PR
 body, session reference and commit credits. These scripts are outside the
-57-path asset count. Their player-facing text is pre-generated AI content
+58-path asset count. Their player-facing text is pre-generated AI content
 for the survey.
 
 ## Fonts
@@ -192,11 +192,13 @@ for the survey.
 The [font provenance table](PROVENANCE.md#fonts) gives the pinned upstream
 URL and SHA-256 for every row. The shipped notices are
 [`OFL.txt`](../assets/fonts/OFL.txt),
-[`LXGWWenKaiTC-OFL.txt`](../assets/fonts/LXGWWenKaiTC-OFL.txt), and
-[`NotoSerifTC-Variable-OFL.txt`](../assets/fonts/NotoSerifTC-Variable-OFL.txt).
+[`LXGWWenKaiTC-OFL.txt`](../assets/fonts/LXGWWenKaiTC-OFL.txt),
+[`NotoSerifTC-Variable-OFL.txt`](../assets/fonts/NotoSerifTC-Variable-OFL.txt), and
+[`DejaVu-LICENSE.txt`](../assets/fonts/DejaVu-LICENSE.txt).
 
 | Shipped path | Source | Author | Licence | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
+| `assets/fonts/DejaVuSansMono.ttf` | [DejaVu Fonts 2.37](https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37) | Bitstream and DejaVu contributors | Bitstream Vera Font License (permissive), with DejaVu changes in the public domain | Cleared — shipped with the DejaVu licence | No |
 | `assets/fonts/LXGWWenKaiTC-Bold.ttf` | Google Fonts, LXGW WenKai TC Bold | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/LXGWWenKaiTC-Regular.ttf` | Google Fonts, LXGW WenKai TC Regular | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/NotoSansJP-Regular.otf` | Noto CJK Sans 2.004, JP OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
