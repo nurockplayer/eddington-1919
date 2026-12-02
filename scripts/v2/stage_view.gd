@@ -14,6 +14,13 @@ const LAYER_DEPTHS := [-0.075, 0.23, MIDDLE_DEPTH, FOREGROUND_DEPTH]
 
 signal hotspot_clicked(id: String)
 
+class HotspotButton extends Button:
+	func _has_point(point: Vector2) -> bool:
+		if Rect2(Vector2.ZERO, size).has_point(point):
+			return true
+		var caption := get_node_or_null("Caption") as Control
+		return caption != null and caption.get_rect().has_point(point)
+
 var _bg_holder: Control
 var _bg_rect: TextureRect
 var _depth_layers: Array[Sprite2D] = []
@@ -142,7 +149,7 @@ func clear_hotspots() -> void:
 
 
 func add_hotspot(id: String, norm_pos: Vector2, title: String, subtitle: String = "", emphasized: bool = false, depth := 0.0, plate_relative := false) -> Button:
-	var btn := Button.new()
+	var btn := HotspotButton.new()
 	btn.name = "Hotspot_" + id
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

@@ -80,10 +80,10 @@ func _camp_route(cambridge: bool, good: bool, label: String, dimensions: Vector2
 	await process_frame
 	if not await _capture("arrival", label, dimensions, first):
 		return false
-	if not await _press(camp, L.t(eddington)) or not _check(
+	if not await _press_arrival_caption(camp, L.t(eddington)) or not _check(
 			_dialogue._current.get("t") == "v2.story.principe.arrival.shutter_advice", "Eddington opens shutter advice"):
 		return false
-	if not await _finish_dialogue("Eddington's advice") or not await _press(camp, L.t(coelostat)):
+	if not await _finish_dialogue("Eddington's advice") or not await _press_arrival_caption(camp, L.t(coelostat)):
 		return false
 	if not await _press(_stages, L.t("v2.station.warmup.skip")):
 		return false
@@ -126,6 +126,27 @@ func _camp_route(cambridge: bool, good: bool, label: String, dimensions: Vector2
 	if not await _finish_dialogue("Record the Príncipe page"):
 		return false
 	return await _arrive("Príncipe → Darkroom", "act3_darkroom")
+
+
+func _press_arrival_caption(camp: V2StageView, title: String) -> bool:
+	await _observe()
+	await process_frame
+	var button := _button(camp, title)
+	if not _check(button != null, "Available hotspot: " + title):
+		return false
+	var caption: Control = button.get_node("Caption")
+	var point := caption.get_global_rect().get_center()
+	if not _check(not button.get_global_rect().has_point(point), "Caption click is outside the original target: " + title):
+		return false
+	var click := InputEventMouseButton.new()
+	click.position = point
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click, true)
+	click = click.duplicate()
+	click.pressed = false
+	root.push_input(click, true)
+	return true
 
 
 func _check_marks(camp: V2StageView) -> bool:
