@@ -505,7 +505,7 @@ func _play_loupe_fixture(low: bool) -> bool:
 		_key(KEY_B)
 		_key(KEY_B)
 		done = _check(darkroom._loupe_plate == 0 and darkroom._loupe_negatives.size() == 2
-			and darkroom._loupe_progress == 1.0, "B reveals both cropped negatives statically with reduced motion")
+			and darkroom._loupe_progress == 1.0, "B reveals Oxford and eclipse statically with reduced motion")
 		done = done and _check_loupe_projection(darkroom, sim.plates[0])
 		done = done and await _finish_dialogue("Seeded first Blink")
 		if done:
@@ -519,14 +519,21 @@ func _play_loupe_fixture(low: bool) -> bool:
 
 
 func _check_loupe_projection(darkroom: Control, plate: Dictionary) -> bool:
+	var frame: Panel = darkroom._loupe_negatives.back()
+	var width := frame.size.x
 	var zero: float = darkroom._loupe_x(0.0)
-	var pixels: float = darkroom._loupe_scale * preload("res://scripts/plate_render.gd").EXAGGERATION / darkroom._sim.star_offsets[0].length()
+	var end: float = darkroom._loupe_x(2.6)
+	var pixels := width * 0.75 / 2.6
 	var marks: Vector3 = darkroom._loupe_marks()
+	var star: Vector2 = darkroom._loupe_star(frame)
 	var bounds := Vector3(plate.value, plate.value - plate.sigma, plate.value + plate.sigma)
-	return _check(marks.is_equal_approx(Vector3.ONE * zero + bounds * pixels)
+	return _check(absf(zero - frame.position.x - 0.15 * width) <= 1.0
+		and absf(end - frame.position.x - 0.90 * width) <= 1.0
+		and absf(star.x + frame.position.x - marks.x) <= 1.0
+		and marks.is_equal_approx(Vector3.ONE * zero + bounds * pixels)
 		and is_equal_approx(darkroom._loupe_x(0.87), zero + 0.87 * pixels)
 		and is_equal_approx(darkroom._loupe_x(1.75), zero + 1.75 * pixels),
-		"Loupe projects the simulated %.3f″ ± %.3f″ and all three ticks on one scale" % [plate.value, plate.sigma])
+		"Loupe image and ruler align at %.3f″ ± %.3f″ on the 0″–2.6″ scale" % [plate.value, plate.sigma])
 
 
 func _check_loupe_layout(loupe: Control) -> bool:
@@ -705,7 +712,7 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 				expected.append(message.call("darkroom.plates.exposure") % [plate.number, plate.duration])
 				expected.append(message.call("darkroom.plates.measured" if plate.read else "darkroom.plates.unmeasured"))
 				keys.append("darkroom.plates.include")
-			expected.append_array(["0″", "0.87″", "1.75″"])
+			expected.append_array(["0″", "0.87″", "1.75″", "2.6″"])
 			expected.append(message.call("darkroom.viewer.dial") % act._dial.value)
 			var total: Dictionary = act._sim.combined()
 			expected.append(message.call("darkroom.chart.summary") % [message.call("darkroom.chart.combined"),

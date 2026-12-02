@@ -88,9 +88,6 @@ static func graph_sheet(canvas: Control) -> void:
 	var sheet := Rect2(Vector2.ZERO, canvas.size).grow(6)
 	paper(canvas, sheet, Color("#f4ead4"))
 	canvas.draw_line(sheet.position + Vector2(3, 0), Vector2(sheet.position.x + 3, sheet.end.y), Color(REFERENCE, 0.42))
-	var clip := Rect2(sheet.end.x - 52, sheet.position.y - 5, 39, 14)
-	brass(canvas, clip)
-	canvas.draw_line(clip.position + Vector2(7, 7), clip.position + Vector2(32, 7), METAL_SHADE, 2.0)
 
 
 static func telegraph_form(canvas: Control) -> void:

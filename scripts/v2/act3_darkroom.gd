@@ -28,7 +28,8 @@ const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
-const LOUPE_TICKS := ["0″", "0.87″", "1.75″"]
+const LOUPE_TICKS := ["0″", "0.87″", "1.75″", "2.6″"]
+const LOUPE_MARGIN := 14.0
 const LOUPE_SECONDS := 1.2
 const DIAL_REPEAT_DELAY := 0.25
 const DIAL_REPEAT_INTERVAL := 0.03
@@ -90,11 +91,9 @@ var _blink_spoken := false
 var _blink_from := -1
 var _loupe_plate := -1
 var _loupe: Panel
-var _loupe_negatives: Array[Node2D] = []
+var _loupe_negatives: Array[Panel] = []
 var _loupe_ticks: Array[Label] = []
 var _loupe_progress := 1.0
-var _loupe_scale := 1.0
-var _loupe_center := 0.0
 var _blank_blink_spoken := false
 var _exclusion_spoken := false
 var _plot_anim := 1.0
@@ -667,18 +666,16 @@ func _show_displacement_loupe() -> void:
 		var frame := Panel.new()
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		frame.clip_contents = true
-		frame.add_theme_stylebox_override("panel", P.panel_box(P.DEEP_BG, P.BRASS_DARK, 1, 0, 0, 0, 0))
+		frame.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_SOFT, P.BRASS_DARK, 1, 0, 0, 0, 0))
 		_loupe.add_child(frame)
-		var image := Node2D.new()
-		image.draw.connect(_draw_loupe_negative.bind(image, frame, i == 0 and reduced))
-		frame.add_child(image)
-		_loupe_negatives.append(image)
+		frame.draw.connect(_draw_loupe_negative.bind(frame, i == 0 and reduced))
+		_loupe_negatives.append(frame)
 	for title in LOUPE_TICKS:
 		var label := P.make_label(title, 15, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_loupe.add_child(label)
 		_loupe_ticks.append(label)
-	_loupe.draw.connect(_draw_loupe_ruler.bind(reduced))
+	_loupe.draw.connect(_draw_loupe_ruler)
 	_loupe.custom_minimum_size = Vector2(330, 172 + 68 * (_loupe_negatives.size() - 1))
 	_loupe.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_loupe.size = _loupe.custom_minimum_size
@@ -692,26 +689,19 @@ func _show_displacement_loupe() -> void:
 
 
 func _layout_displacement_loupe() -> void:
-	var p: Dictionary = _sim.plates[_loupe_plate]
-	var left: float = _sim.reading_for_value(minf(0.0, p.value - p.sigma))
-	var right: float = _sim.reading_for_value(maxf(Sim.EINSTEIN, p.value + p.sigma))
-	_loupe_center = (left + right) * 0.5
-	_loupe_scale = (_loupe.size.x - 58.0) / maxf(right - left + 3.0, 9.0)
 	for i in _loupe_negatives.size():
-		var frame := _loupe_negatives[i].get_parent() as Control
-		frame.position = Vector2(14, 43 + i * 68)
-		frame.size = Vector2(_loupe.size.x - 28.0, 62)
-	var middle := clampf(_loupe_x(Sim.HALF), 84.0, _loupe.size.x - 84.0)
-	var labels := [clampf(_loupe_x(0.0), 28.0, middle - 56.0), middle,
-		clampf(_loupe_x(Sim.EINSTEIN), middle + 56.0, _loupe.size.x - 28.0)]
+		var frame := _loupe_negatives[i]
+		frame.position = Vector2(LOUPE_MARGIN, 43 + i * 68)
+		frame.size = Vector2(_loupe.size.x - 2.0 * LOUPE_MARGIN, 62)
+	var values := PREDICTIONS + [AXIS_END]
 	for i in _loupe_ticks.size():
 		_loupe_ticks[i].size = Vector2(56, 26)
-		_loupe_ticks[i].position = Vector2(labels[i] - 28, _loupe.size.y - 32)
-	_set_loupe_progress(_loupe_progress)
+		_loupe_ticks[i].position = Vector2(_loupe_x(values[i]) - 28, _loupe.size.y - 32)
 
 
 func _loupe_x(value: float) -> float:
-	return _loupe.size.x * 0.5 + (_sim.reading_for_value(value) - _loupe_center) * _loupe_scale
+	var width := _loupe.size.x - 2.0 * LOUPE_MARGIN
+	return LOUPE_MARGIN + width * lerpf(0.15, 0.9, value / AXIS_END)
 
 
 func _set_loupe_progress(progress: float) -> void:
@@ -721,47 +711,42 @@ func _set_loupe_progress(progress: float) -> void:
 		image.queue_redraw()
 
 
-func _draw_loupe_negative(image: Node2D, frame: Control, oxford: bool) -> void:
-	var offset: Vector2 = _sim.star_offsets[0]
-	var zero := Vector2.ONE * Plate.SIZE * 0.5 + offset * Plate.SUN_PX
-	var angle := -offset.angle()
-	var origin := Vector2(_loupe_x(0.0) - frame.position.x, frame.size.y * 0.5)
-	image.draw_set_transform(origin - zero.rotated(angle) * _loupe_scale, angle, Vector2.ONE * _loupe_scale)
-	if oxford or _loupe_progress < 1.0:
-		image.draw_texture(_oxford, Vector2.ZERO)
+func _loupe_star(frame: Control) -> Vector2:
+	return Vector2(_loupe_marks().x - frame.position.x, frame.size.y * 0.5)
+
+
+func _draw_loupe_negative(frame: Panel, oxford: bool) -> void:
+	var ghost := Vector2(_loupe_x(0.0) - frame.position.x, frame.size.y * 0.5)
+	frame.draw_arc(ghost, 9.5, 0.0, TAU, 32, Color(P.INK, 0.42), 1.5, true)
 	if not oxford:
-		var blend := smoothstep(0.16, 0.46, _loupe_progress)
-		image.draw_texture(_print(_loupe_plate), Vector2.ZERO, Color(1, 1, 1, blend))
+		var star := _loupe_star(frame)
+		frame.draw_circle(star, 8.5, Color(P.INK, 0.25), true, -1.0, true)
+		frame.draw_circle(star, 7.5, P.INK, true, -1.0, true)
 
 
 func _loupe_marks() -> Vector3:
 	var p: Dictionary = _sim.plates[_loupe_plate]
-	var shift := smoothstep(0.16, 0.54, _loupe_progress)
+	var shift := smoothstep(0.12, 0.88, _loupe_progress)
 	return Vector3(_loupe_x(p.value * shift), _loupe_x((p.value - p.sigma) * shift),
 		_loupe_x((p.value + p.sigma) * shift))
 
 
-func _draw_loupe_ruler(reduced: bool) -> void:
+func _draw_loupe_ruler() -> void:
 	var y := _loupe.size.y - 51.0
-	_loupe.draw_line(Vector2(14, y), Vector2(_loupe.size.x - 14, y), P.INK_SOFT, 1.0, true)
-	for i in PREDICTIONS.size():
-		var x := _loupe_x(PREDICTIONS[i])
+	_loupe.draw_line(Vector2(LOUPE_MARGIN, y), Vector2(_loupe.size.x - LOUPE_MARGIN, y), P.INK_SOFT, 1.0, true)
+	var values := PREDICTIONS + [AXIS_END]
+	for i in values.size():
+		var x := _loupe_x(values[i])
 		var wager := i == _bet
 		var ink := P.BRASS_DARK if wager else P.INK_SOFT
 		_loupe.draw_line(Vector2(x, y - 5), Vector2(x, y + 7), ink, 3.0 if wager else 1.0, true)
-		var label_x := _loupe_ticks[i].position.x + _loupe_ticks[i].size.x * 0.5
-		_loupe.draw_line(Vector2(x, y + 7), Vector2(label_x, y + 17), ink, 1.0, true)
-	var shift := smoothstep(0.16, 0.54, _loupe_progress)
 	var marks := _loupe_marks()
 	var point := Vector2(marks.x, y - 12)
-	var ink := Color(P.INK, shift)
 	var lo := Vector2(marks.y, point.y)
 	var hi := Vector2(marks.z, point.y)
-	_loupe.draw_line(lo, hi, ink, 1.0, true)
+	_loupe.draw_line(lo, hi, P.INK, 1.5, true)
 	for end in [lo, hi]:
-		_loupe.draw_line(end - Vector2(0, 3), end + Vector2(0, 3), ink, 1.0, true)
-	if reduced:
-		_loupe.draw_arc(Vector2(_loupe_x(0.0), point.y), 4.0, 0.0, TAU, 24, P.INK_SOFT, 1.0, true)
+		_loupe.draw_line(end - Vector2(0, 4), end + Vector2(0, 4), P.INK, 1.5, true)
 	_loupe.draw_circle(point, 4.0, P.INK, true, -1.0, true)
 
 
