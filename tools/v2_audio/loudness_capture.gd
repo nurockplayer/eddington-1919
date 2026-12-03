@@ -1,5 +1,5 @@
 extends SceneTree
-## Replay the #870 seed-77 station capture at the Dummy mixer's sample clock.
+## Replay the #870 seed-77 station capture at real-time fixed steps.
 
 const AudioDirector := preload("res://scripts/v2/audio_director.gd")
 const Sim := preload("res://scripts/eclipse_sim.gd")
@@ -13,6 +13,7 @@ var _capture := AudioEffectCapture.new()
 var _pcm: FileAccess
 var _rate: int
 var _frame := 0
+var _start_us: int
 
 
 func _initialize() -> void:
@@ -22,8 +23,9 @@ func _initialize() -> void:
 func _run() -> void:
 	L.apply("en")
 	root.add_child(_audio)
+	# Keep the live station logic and tweens without the console's procedural redraws.
+	_station.hide()
 	root.add_child(_station)
-	_station.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var output := OS.get_cmdline_user_args()[0]
 	_pcm = FileAccess.open(output.path_join("master.f32"), FileAccess.WRITE)
@@ -33,6 +35,7 @@ func _run() -> void:
 	print("Master capture: %s at %d Hz" % [AudioServer.get_driver_name(), _rate])
 
 	# The Cambridge gramophone is still playing when the voyage score starts.
+	_start_us = Time.get_ticks_usec()
 	_audio.set_mood("cambridge")
 	await _seconds(2)
 	_audio.toggle_gramophone()
@@ -50,6 +53,7 @@ func _run() -> void:
 	print("C2 hush at %.2f s" % (float(c2) / _rate))
 	await _until(func(): return _station._phase == _station.Phase.TOTALITY)
 	var totality := _capture.get_pushed_frames()
+	print("Totality at %.2f s" % (float(totality) / _rate))
 	await _until(func(): return _station._t_game >= float(_sim.gaps[2].t) + 1.0)
 	var opened: float = _station._t_game
 	_station._toggle_shutter()
@@ -58,7 +62,7 @@ func _run() -> void:
 	await _until(func(): return _station._phase == _station.Phase.FLASH)
 	var c3 := _capture.get_pushed_frames()
 	print("C3 return at %.2f s" % (float(c3) / _rate))
-	await _seconds(5.1)
+	await _seconds(5.5)
 
 	_pcm.close()
 	var markers := FileAccess.open(output.path_join("markers.json"), FileAccess.WRITE)
@@ -82,8 +86,10 @@ func _until(done: Callable) -> void:
 	while not done.call():
 		await process_frame
 		_frame += 1
-		# The threaded Dummy driver mixes independently of --fixed-fps.
-		while _capture.get_pushed_frames() * FPS < _frame * _rate:
-			OS.delay_usec(3000)
+		# The mixer runs independently. Pace the simulation with the host clock
+		# and use captured sample counts to locate the beats in the PCM.
+		var delay := _start_us + roundi(_frame * 1000000.0 / FPS) - Time.get_ticks_usec()
+		if delay > 0:
+			OS.delay_usec(delay)
 		var available := _capture.get_frames_available()
 		_pcm.store_buffer(_capture.get_buffer(available).to_byte_array())
