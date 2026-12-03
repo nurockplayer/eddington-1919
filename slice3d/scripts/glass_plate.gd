@@ -9,6 +9,8 @@ const OXFORD_TEXTURE := preload("res://slice3d/assets/plates/oxford.png")
 
 @export var plate_kind: PlateKind = PlateKind.PRINCIPE
 
+var backlight_energy := 0.92
+
 @onready var glass_face: ShaderMaterial = $Glass.top_material
 @onready var emulsion_face: ShaderMaterial = $Glass.bottom_material
 
@@ -35,4 +37,4 @@ func pick_up(grip: Node3D) -> Tween:
 
 
 func set_backlit(lit: bool) -> void:
-	glass_face.set_shader_parameter("backlight", 0.92 if lit else 0.0)
+	glass_face.set_shader_parameter("backlight", backlight_energy if lit else 0.0)

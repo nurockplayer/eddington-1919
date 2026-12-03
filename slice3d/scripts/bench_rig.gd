@@ -9,6 +9,7 @@ const DOLLY_SECONDS := 0.6
 @onready var _focus := _camera.attributes as CameraAttributesPractical
 
 var _dolly: Tween
+var _settled := false
 
 
 func move_to(pose_name: StringName) -> Tween:
@@ -17,16 +18,36 @@ func move_to(pose_name: StringName) -> Tween:
 		_dolly.kill()
 	_clear_focus()
 
-	_dolly = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_dolly.tween_property(_camera, "transform", pose.transform, DOLLY_SECONDS)
-	_dolly.tween_property(_camera, "fov", pose.get_meta("fov"), DOLLY_SECONDS)
+	_settled = false
+	_dolly = create_tween()
 	var distance: float = pose.get_meta("focus_distance", 0.0)
-	if distance > 0.0:
-		_dolly.tween_method(_pull_focus.bind(distance), 0.0, 1.0, DOLLY_SECONDS).set_trans(Tween.TRANS_LINEAR)
-		_dolly.chain().tween_callback(_clear_focus)
-	_dolly.finished.connect(pose_reached.emit.bind(pose_name))
+	_dolly.tween_method(_dolly_frame.bind(_camera.transform, _camera.fov, pose, distance),
+		0.0, 1.0, DOLLY_SECONDS)
 	pose_requested.emit(pose_name)
 	return _dolly
+
+
+func _dolly_frame(progress: float, start: Transform3D, start_fov: float, pose: Marker3D,
+		distance: float) -> void:
+	if _settled:
+		return
+	var eased: float = Tween.interpolate_value(0.0, 1.0, progress, 1.0,
+		Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
+	var target_fov: float = pose.get_meta("fov")
+	var frame := start.interpolate_with(pose.transform, eased)
+	# A frame that has reached the pose must accept that pose's controls.
+	if frame.is_equal_approx(pose.transform):
+		_settled = true
+		_camera.transform = pose.transform
+		_camera.fov = target_fov
+		_clear_focus()
+		pose_reached.emit(pose.name)
+		return
+
+	_camera.transform = frame
+	_camera.fov = lerpf(start_fov, target_fov, eased)
+	if distance > 0.0:
+		_pull_focus(progress, distance)
 
 
 func _pull_focus(progress: float, distance: float) -> void:
