@@ -54,6 +54,9 @@ func _run() -> void:
 			if not await _play_loupe_fixture(low):
 				failures += 1
 			await current_scene._audio.stop_and_drain()
+		if not await _play_off_scale_loupe():
+			failures += 1
+		await current_scene._audio.stop_and_drain()
 	Checkpoint.clear()
 	DirAccess.remove_absolute(settings_dir.path_join("settings.cfg"))
 	DirAccess.remove_absolute(settings_dir)
@@ -530,6 +533,51 @@ func _play_loupe_fixture(low: bool) -> bool:
 	return done
 
 
+func _off_scale_loupe_sim() -> RefCounted:
+	for i in 32:
+		var sim := Sim.new(74526 + i)
+		sim.open_shutter(0.0)
+		sim.accumulate(120.0, 0.0)
+		var plate := sim.close_shutter()
+		if plate.usable and plate.value > 2.6:
+			return sim
+	return null
+
+
+func _play_off_scale_loupe() -> bool:
+	var sim := _off_scale_loupe_sim()
+	if not _check(sim != null, "Long unwound exposure produces a usable off-scale plate"):
+		return false
+	GameSettings.reduced_motion = true
+	var darkroom: Control = current_scene._mount(load("res://scenes/v2/act3_darkroom.tscn"))
+	darkroom.start_act(sim, _dialogue, current_scene._audio, 1)
+	if not await _finish_dialogue("Off-scale darkroom introduction") \
+			or not await _press(_stages, L.t("v2.darkroom.develop.skip")) \
+			or not await _finish_dialogue("Off-scale plate development"):
+		return false
+	_key(KEY_B)
+	_key(KEY_B)
+	var inset: Panel = darkroom._loupe
+	var frame: Panel = darkroom._loupe_negatives.back()
+	var star: Vector2 = darkroom._loupe_star(frame)
+	var marks: Vector3 = darkroom._loupe_marks()
+	var plate: Dictionary = sim.plates[0]
+	print("Unwound exposure %.0fs: %.3f″ ± %.3f″; star x %.1f in %.1f px frame; ruler x %s in %.1f px inset"
+		% [plate.duration, plate.value, plate.sigma, star.x, frame.size.x, marks, inset.size.x])
+	var inside := _check(Rect2(Vector2.ZERO, frame.size).grow(-9.0).has_point(star)
+		and minf(marks.x, minf(marks.y, marks.z)) >= darkroom._loupe_x(0.0)
+		and maxf(marks.x, maxf(marks.y, marks.z)) <= darkroom._loupe_x(2.6),
+		"Off-scale loupe keeps its dot and both caps inside the displayed scale")
+	var marker := inset.find_child("LoupeOverflow", true, false) as Label
+	var marked := _check(marker != null and marker.is_visible_in_tree()
+		and marker.text.contains("● → %.2f″" % plate.value)
+		and marker.text.contains("–| → %.2f″" % (plate.value + plate.sigma)),
+		"Off-scale loupe labels the true dot and upper cap values")
+	await _finish_dialogue("Off-scale first Blink")
+	GameSettings.reduced_motion = false
+	return inside and marked
+
+
 func _check_loupe_projection(darkroom: Control, plate: Dictionary) -> bool:
 	var frame: Panel = darkroom._loupe_negatives.back()
 	var width := frame.size.x
@@ -539,10 +587,13 @@ func _check_loupe_projection(darkroom: Control, plate: Dictionary) -> bool:
 	var marks: Vector3 = darkroom._loupe_marks()
 	var star: Vector2 = darkroom._loupe_star(frame)
 	var bounds := Vector3(plate.value, plate.value - plate.sigma, plate.value + plate.sigma)
+	var projected := Vector3(darkroom._loupe_x(bounds.x), darkroom._loupe_x(bounds.y), darkroom._loupe_x(bounds.z))
+	var visible := bounds.clamp(Vector3.ZERO, Vector3.ONE * 2.6)
 	return _check(absf(zero - frame.position.x - 0.15 * width) <= 1.0
 		and absf(end - frame.position.x - 0.90 * width) <= 1.0
 		and absf(star.x + frame.position.x - marks.x) <= 1.0
-		and marks.is_equal_approx(Vector3.ONE * zero + bounds * pixels)
+		and projected.is_equal_approx(Vector3.ONE * zero + bounds * pixels)
+		and marks.is_equal_approx(Vector3.ONE * zero + visible * pixels)
 		and is_equal_approx(darkroom._loupe_x(0.87), zero + 0.87 * pixels)
 		and is_equal_approx(darkroom._loupe_x(1.75), zero + 1.75 * pixels),
 		"Loupe image and ruler align at %.3f″ ± %.3f″ on the 0″–2.6″ scale" % [plate.value, plate.sigma])
