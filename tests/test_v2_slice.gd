@@ -8,6 +8,7 @@ extends SceneTree
 ## 4. Verifies menu and window quit requests drain audio before exiting.
 
 const Sim := preload("res://scripts/eclipse_sim.gd")
+const FullChart := preload("res://tests/fixtures/darkroom_full_chart.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
 const Judgment := preload("res://scripts/judgment.gd")
@@ -1455,8 +1456,39 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 			"%s development shortcut reports the glass before the no-measure handoff" % locale)
 		_finish_dialogue(dialogue)
 		await _check_telegram_replies(darkroom, dialogue, audio, catalog, clear, clouded)
+		if locale in ["en", "ja"]:
+			await _check_full_darkroom_chart(darkroom, dialogue, audio, locale)
 		darkroom.free()
 	L.apply(original_locale)
+
+
+func _check_full_darkroom_chart(darkroom: Control, dialogue: Control, audio: Node, locale: String) -> void:
+	var sim := FullChart.make_sim()
+	var original_scale := GameSettings.text_scale
+	GameSettings.text_scale = 1.2
+	darkroom.size = Vector2(1280, 720)
+	darkroom.start_act(sim, dialogue, audio, 1)
+	_finish_dialogue(dialogue)
+	darkroom._skip_develop()
+	_finish_dialogue(dialogue)
+	darkroom._blink.button_pressed = true
+	darkroom._blink.button_pressed = false
+	_finish_dialogue(dialogue)
+	GameSettings.refresh_fonts(self)
+	await process_frame
+	await process_frame
+	var state := "%s full chart at 1280x720, 1.2x" % locale
+	var first: Dictionary = sim.measurement(sim.plates[0])
+	var x: float = darkroom._chart_x(first.value + first.sigma)
+	_check(sim.plates.size() == FullChart.Station.MAX_HOLDERS and sim.plates.all(func(p): return p.read)
+		and sim.combined().n == FullChart.Station.MAX_HOLDERS / 2.0
+		and first.value - first.sigma < darkroom.AXIS_END and first.value > darkroom.AXIS_END
+		and is_equal_approx(x, darkroom._chart_x(darkroom.AXIS_END)),
+		state + " has the full set, mixed inclusion, and a whisker pinned at the right edge")
+	_check(darkroom.get_global_rect().encloses(darkroom._chart.get_global_rect()), state + " fits the bench")
+	_check_darkroom_drawing(darkroom, state)
+	GameSettings.text_scale = original_scale
+	GameSettings.refresh_fonts(self)
 
 
 func _check_telegram_replies(darkroom: Control, dialogue: Control, audio: Node, catalog: Translation, clear: Dictionary, clouded: Dictionary) -> void:
@@ -1623,8 +1655,11 @@ func _check_darkroom_drawing(darkroom: Control, state: String) -> void:
 			clear = clear and not caption.intersects(labels[j])
 		for mark in ink:
 			clear = clear and not caption.intersects(mark)
-	_check(clear and ink.all(func(mark: Rect2): return bounds.encloses(mark)),
-		state + " chart captions clear the numbers and whiskers")
+	for i in ink.size():
+		clear = clear and bounds.encloses(ink[i])
+		for j in range(i):
+			clear = clear and not ink[i].intersects(ink[j])
+	_check(clear, state + " chart captions, numbers, and whiskers stay separate")
 
 
 func _chart_text_rect(caption: String, baseline: Vector2, font_size: int) -> Rect2:
