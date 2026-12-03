@@ -48,7 +48,7 @@ position = Vector3(0.064, 0.192, -0.048)
 rotation = Vector3(0, -1.815142, 0.575959)
 
 [node name="Pick" type="Area3D" parent="Eyepiece"]
-position = Vector3(0.069, 0, 0)
+position = Vector3(0.052, 0, 0)
 collision_mask = 0
 monitoring = false
 monitorable = false
