@@ -472,6 +472,10 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 	_plate_notes.hide()
 	left.add_child(_plate_notes)
 	notes.toggled.connect(_plate_notes.set_visible)
+	_reading_note = P.make_label("", 15, P.INK, false)
+	_reading_note.name = "ReadingNote"
+	P.bind_caption(_reading_note, P.sans_font, _reading_caption)
+	left.add_child(_reading_note)
 
 
 func _build_viewer(columns: HBoxContainer) -> void:
@@ -545,10 +549,6 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	dial_row.add_child(_dial)
 	P.bind_caption(_dial_label, P.sans_font, func(): return L.t("v2.darkroom.viewer.dial") % _dial.value)
 	Engraving.face(_button(middle, "v2.darkroom.viewer.record", _record_reading, "brass"))
-	_reading_note = P.make_label("", 15, P.PAPER, false)
-	_reading_note.name = "ReadingNote"
-	P.bind_caption(_reading_note, P.sans_font, _reading_caption)
-	middle.add_child(_reading_note)
 
 
 func _select_plate(index: int) -> void:
