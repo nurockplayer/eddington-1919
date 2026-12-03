@@ -25,6 +25,7 @@ const PLATE_DOWN := Vector2(78, 52)
 const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2(87, 100)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
+const PREDICTION_LABEL_WIDTHS := [74, 74, 116]
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
@@ -483,6 +484,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	_viewer.resized.connect(_viewer.queue_redraw)
 	middle.add_child(_viewer)
 	_plate_view = P.make_label("", 15, P.PAPER, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_plate_view.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var tools := HBoxContainer.new()
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
 	tools.add_theme_constant_override("separation", 8)
@@ -524,6 +526,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	dial_row.add_theme_constant_override("separation", 10)
 	middle.add_child(dial_row)
 	_dial_label = P.make_label("", 16, P.PAPER, false)
+	_dial_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_dial_label.custom_minimum_size.x = 132
 	dial_row.add_child(_dial_label)
 	_dial = HSlider.new()
@@ -809,7 +812,7 @@ func _draw_viewer() -> void:
 
 
 func _build_chart(columns: HBoxContainer) -> void:
-	var right := _box(columns)
+	var right := _box(columns, 5)
 	right.custom_minimum_size.x = 340
 	right.draw.connect(Engraving.graph_sheet.bind(right))
 	right.add_child(P.make_label("v2.darkroom.chart.title", 21))
@@ -834,7 +837,7 @@ func _build_chart(columns: HBoxContainer) -> void:
 	_reading_note.name = "ReadingNote"
 	P.bind_caption(_reading_note, P.sans_font, _reading_caption)
 	right.add_child(_reading_note)
-	_summary = P.make_label("", 22, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_summary = P.make_label("", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var bold := FontVariation.new()
 	bold.variation_embolden = 0.45
 	var summary_font := func():
@@ -912,7 +915,7 @@ func _draw_chart() -> void:
 	var captions := _chart_captions(readings)
 	for i in PREDICTIONS.size():
 		var x := _chart_x(PREDICTIONS[i])
-		var name_width := 116 if i == 2 else 74
+		var name_width: int = PREDICTION_LABEL_WIDTHS[i]
 		_chart.draw_string(font, Vector2(x - name_width * 0.5, 18), captions.references[i],
 			HORIZONTAL_ALIGNMENT_CENTER, name_width, 14, P.INK_MUTED)
 		_chart.draw_string(font, Vector2(x - 37, bottom + 18), captions.ticks[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)

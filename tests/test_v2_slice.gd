@@ -1407,9 +1407,11 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 			String(ui.call("chart.newton")), String(ui.call("chart.einstein"))]
 		_check(captions.references == references and captions.ticks == ["0.0″", "0.87″", "1.75″", "2.6″"]
 			and captions.rows == ["#1"] and captions.combined == combined, "%s canvas text and numeric ticks" % locale)
-		for caption: String in captions.references:
-			_check(V2Palette.sans_font().get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= 74.0,
-				"%s chart reference fits its 74 px slot: %s" % [locale, caption])
+		for i in captions.references.size():
+			var caption: String = captions.references[i]
+			var width: int = darkroom.PREDICTION_LABEL_WIDTHS[i]
+			_check(V2Palette.sans_font().get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= width,
+				"%s chart reference fits its %d px slot: %s" % [locale, width, caption])
 		for symbol in "″±σ→←✓×":
 			_check(V2Palette.sans_font().has_char(symbol.unicode_at(0)) and V2Palette.serif_font().has_char(symbol.unicode_at(0)),
 				"%s darkroom fonts cover %s" % [locale, symbol])
@@ -1827,7 +1829,9 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(darkroom._stage == darkroom.Stage.MEASURE, "Developed plates reach the measurement desk")
 	_check(not dialogue.active, "The desk is quiet until the plates are compared")
 	darkroom._blink.button_pressed = true
-	_check(darkroom._blink.text.contains("牛津參考片"), "Blink tool names the photo it displays")
+	_check(darkroom._plate_view.text == ZH_CATALOG.get_message("v2.darkroom.viewer.showing_oxford")
+		and darkroom._blink.text == ZH_CATALOG.get_message("v2.darkroom.viewer.oxford"),
+		"Bench names the displayed Oxford plate and Blink offers the eclipse plate")
 	_check(not dialogue.active, "Nothing is said until the player comes back to the eclipse plate")
 	darkroom._blink.button_pressed = false
 	_check(dialogue.active and darkroom._locked, "The first back-and-forth stops the desk for the outward jump")
@@ -1840,7 +1844,8 @@ func _test_full_scene_boot_and_flow() -> void:
 	darkroom._dial.value = sim.plates[0].value
 	darkroom._record_reading()
 	var comb := sim.combined()
-	_check(comb.n == 1 and darkroom._summary.text.begins_with("合起來") and darkroom._summary.text.contains("±"),
+	_check(comb.n == 1 and darkroom._summary.text == (String(ZH_CATALOG.get_message("v2.darkroom.chart.summary")) % [
+		ZH_CATALOG.get_message("v2.darkroom.chart.combined"), "%.2f″ ± %.2f″" % [comb.value, comb.sigma]]),
 		"Combined measurement includes player's read plate")
 	_check(darkroom._last_recorded_plate == sim.plates[0].number, "Measurement reveal tracks the recorded plate number")
 	darkroom._inclusions[0].button_pressed = false
