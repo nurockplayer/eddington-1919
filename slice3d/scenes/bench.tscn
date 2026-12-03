@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://slice3d/scripts/bench_rig.gd" id="1"]
+[ext_resource type="PackedScene" path="res://slice3d/scenes/lamp.tscn" id="2"]
+[ext_resource type="ArrayMesh" path="res://slice3d/assets/wood/bench_top.obj" id="3"]
+[ext_resource type="Shader" path="res://slice3d/assets/wood/bench_wood.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_diff_2k.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg" id="6"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_rough_2k.jpg" id="7"]
+[ext_resource type="Shader" path="res://slice3d/assets/lamp_finish.gdshader" id="8"]
+
+[sub_resource type="Environment" id="Night"]
+background_mode = 1
+background_color = Color(0.008, 0.006, 0.005, 1)
+ambient_light_source = 1
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.0
+sdfgi_enabled = false
+volumetric_fog_enabled = false
+ssr_enabled = false
+glow_enabled = true
+glow_levels/1 = 0.30
+glow_levels/2 = 0.12
+glow_levels/3 = 0.0
+glow_levels/4 = 0.0
+glow_levels/5 = 0.0
+glow_levels/6 = 0.0
+glow_levels/7 = 0.0
+glow_intensity = 0.24
+glow_blend_mode = 0
+glow_hdr_threshold = 2.0
+glow_hdr_scale = 1.0
+
+[sub_resource type="CameraAttributesPractical" id="Focus"]
+resource_local_to_scene = true
+auto_exposure_enabled = false
+dof_blur_near_enabled = false
+dof_blur_far_enabled = false
+dof_blur_near_transition = 0.12
+dof_blur_far_transition = 0.25
+
+[sub_resource type="ShaderMaterial" id="Oak"]
+shader = ExtResource("4")
+shader_parameter/wood_color = ExtResource("5")
+shader_parameter/wood_normal = ExtResource("6")
+shader_parameter/wood_roughness = ExtResource("7")
+
+[sub_resource type="ShaderMaterial" id="DarkIron"]
+shader = ExtResource("8")
+shader_parameter/finish = Color(0.14, 0.12, 0.105, 1)
+shader_parameter/metalness = 0.44
+shader_parameter/roughness_range = Vector2(0.30, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="Opal"]
+shading_mode = 0
+albedo_color = Color(0.37, 0.40, 0.43, 1)
+emission_enabled = true
+emission = Color(0.86, 0.91, 1, 1)
+emission_energy_multiplier = 2.7
+
+[sub_resource type="ShaderMaterial" id="Paper"]
+shader = ExtResource("8")
+shader_parameter/finish = Color(0.74, 0.67, 0.53, 1)
+shader_parameter/roughness_range = Vector2(0.68, 0.83)
+
+[sub_resource type="ShaderMaterial" id="Cover"]
+shader = ExtResource("8")
+shader_parameter/finish = Color(0.18, 0.075, 0.05, 1)
+shader_parameter/roughness_range = Vector2(0.61, 0.83)
+
+[sub_resource type="BoxMesh" id="TrayFoot"]
+material = SubResource("DarkIron")
+size = Vector3(0.189, 0.018, 0.189)
+
+[sub_resource type="BoxMesh" id="TrayOpal"]
+material = SubResource("Opal")
+size = Vector3(0.166, 0.004, 0.166)
+
+[sub_resource type="BoxMesh" id="ComparatorFoot"]
+material = SubResource("DarkIron")
+size = Vector3(0.33, 0.048, 0.275)
+
+[sub_resource type="BoxMesh" id="ComparatorUpright"]
+material = SubResource("DarkIron")
+size = Vector3(0.075, 0.19, 0.08)
+
+[sub_resource type="BoxMesh" id="LedgerCover"]
+material = SubResource("Cover")
+size = Vector3(0.36, 0.005, 0.255)
+
+[sub_resource type="BoxMesh" id="LedgerPages"]
+material = SubResource("Paper")
+size = Vector3(0.169, 0.017, 0.24)
+
+[node name="Bench" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Night")
+
+[node name="BenchTop" type="MeshInstance3D" parent="."]
+material_override = SubResource("Oak")
+mesh = ExtResource("3")
+
+[node name="Lamp" parent="." instance=ExtResource("2")]
+position = Vector3(-0.48, 0, -0.09)
+
+[node name="Bounce" type="OmniLight3D" parent="."]
+position = Vector3(-0.065, 0.27, 0.25)
+light_color = Color(1, 0.71, 0.45, 1)
+light_energy = 0.13
+light_specular = 0.0
+omni_range = 1.05
+omni_attenuation = 1.5
+
+[node name="Attachments" type="Node3D" parent="."]
+
+[node name="OpalTray" type="Marker3D" parent="Attachments"]
+position = Vector3(-0.30, 0, 0.17)
+
+[node name="Placeholder" type="Node3D" parent="Attachments/OpalTray"]
+
+[node name="Foot" type="MeshInstance3D" parent="Attachments/OpalTray/Placeholder"]
+position = Vector3(0, 0.009, 0)
+mesh = SubResource("TrayFoot")
+
+[node name="Opal" type="MeshInstance3D" parent="Attachments/OpalTray/Placeholder"]
+position = Vector3(0, 0.020, 0)
+cast_shadow = 0
+mesh = SubResource("TrayOpal")
+
+[node name="ComparatorBase" type="Marker3D" parent="Attachments"]
+position = Vector3(-0.015, 0, -0.035)
+
+[node name="ShaftAxis" type="Marker3D" parent="Attachments/ComparatorBase"]
+position = Vector3(0.08, 0.07, 0.125)
+
+[node name="Placeholder" type="Node3D" parent="Attachments/ComparatorBase"]
+
+[node name="Foot" type="MeshInstance3D" parent="Attachments/ComparatorBase/Placeholder"]
+position = Vector3(0, 0.024, 0)
+mesh = SubResource("ComparatorFoot")
+
+[node name="Upright" type="MeshInstance3D" parent="Attachments/ComparatorBase/Placeholder"]
+position = Vector3(0.04, 0.143, -0.049)
+mesh = SubResource("ComparatorUpright")
+
+[node name="LedgerSpread" type="Marker3D" parent="Attachments"]
+position = Vector3(0.38, 0, 0.065)
+rotation_degrees = Vector3(0, -12, 0)
+
+[node name="Placeholder" type="Node3D" parent="Attachments/LedgerSpread"]
+
+[node name="Cover" type="MeshInstance3D" parent="Attachments/LedgerSpread/Placeholder"]
+position = Vector3(0, 0.0025, 0)
+mesh = SubResource("LedgerCover")
+
+[node name="LeftPages" type="MeshInstance3D" parent="Attachments/LedgerSpread/Placeholder"]
+position = Vector3(-0.086, 0.0135, 0)
+mesh = SubResource("LedgerPages")
+
+[node name="RightPages" type="MeshInstance3D" parent="Attachments/LedgerSpread/Placeholder"]
+position = Vector3(0.086, 0.0135, 0)
+mesh = SubResource("LedgerPages")
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("1")
+
+[node name="Camera3D" type="Camera3D" parent="Rig"]
+transform = Transform3D(0.9995365, 0, -0.0304427, -0.0146293, 0.8769669, -0.4803281, 0.0266973, 0.4805509, 0.8765604, 0.03, 0.67, 1)
+current = true
+attributes = SubResource("Focus")
+fov = 40.0
+near = 0.015
+far = 6.0
+
+[node name="Poses" type="Node3D" parent="Rig"]
+
+[node name="Bench" type="Marker3D" parent="Rig/Poses"]
+transform = Transform3D(0.9995365, 0, -0.0304427, -0.0146293, 0.8769669, -0.4803281, 0.0266973, 0.4805509, 0.8765604, 0.03, 0.67, 1)
+metadata/fov = 40.0
+
+[node name="Drum" type="Marker3D" parent="Rig/Poses"]
+transform = Transform3D(0.8387797, 0, -0.544471, -0.2413209, 0.8964124, -0.3717646, 0.4880706, 0.4432209, 0.7518925, 0.22, 0.24, 0.38)
+metadata/fov = 39.0
+
+[node name="Eyepiece" type="Marker3D" parent="Rig/Poses"]
+transform = Transform3D(0.9037378, 0, -0.4280863, -0.0604734, 0.9899719, -0.1276661, 0.4237934, 0.1412645, 0.8946751, 0.115, 0.255, 0.115)
+metadata/fov = 38.0
+metadata/focus_distance = 0.21
+
+[node name="Ledger" type="Marker3D" parent="Rig/Poses"]
+transform = Transform3D(0.9977097, 0, -0.0676413, -0.0511693, 0.654017, -0.7547473, 0.0442386, 0.7564798, 0.6525191, 0.4, 0.36, 0.36)
+metadata/fov = 41.0
+metadata/focus_distance = 0.45

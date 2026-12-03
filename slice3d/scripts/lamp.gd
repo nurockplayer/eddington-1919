@@ -40,6 +40,9 @@ func _ready() -> void:
 		Vector3(-0.077, 0.014, -0.025), Vector3(-0.133, 0.005, -0.08),
 		Vector3(-0.108, 0.004, -0.187), Vector3(-0.259, 0.004, -0.25),
 	])
+	var motes: MultiMesh = $Shade/Key/Dust.multimesh
+	for index in range(motes.instance_count):
+		motes.set_instance_transform(index, Transform3D.IDENTITY)
 
 
 func _turn(parent: Node3D, part: String, finish: Material, profile: Array[Vector2]) -> void:
