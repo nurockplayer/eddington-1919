@@ -225,6 +225,7 @@ func _darkroom_route(pad: bool) -> bool:
 		return false
 	if not await _wait_for(func(): return _dialogue.active, "Telegram reply opens after sending") or not await _route_dialogue(pad):
 		return false
+	await _route_press(pad, KEY_ENTER, JOY_BUTTON_A)
 	return _check(darkroom._stage == darkroom.Stage.EPILOGUE, "Sending the cable reaches London")
 
 

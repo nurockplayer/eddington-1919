@@ -6947,3 +6947,21 @@ msgstr ""
 
 msgid "Einstein Archives ALS 9-260"
 msgstr ""
+
+msgid "v2.london.hall.meeting"
+msgstr ""
+
+msgid "v2.london.hall.chorus"
+msgstr ""
+
+msgid "v2.london.hall.portrait"
+msgstr ""
+
+msgid "v2.london.headline.date"
+msgstr ""
+
+msgid "v2.london.headline.title"
+msgstr ""
+
+msgid "v2.london.headline.results"
+msgstr ""

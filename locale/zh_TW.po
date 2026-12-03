@@ -1644,3 +1644,21 @@ msgstr "測微器：←/→ · 換片：B · 放大鏡：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "測微器：十字鍵←/→ · 換片：X · 放大鏡：Y"
+
+msgid "v2.london.hall.meeting"
+msgstr "1919年11月6日・伯靈頓宮"
+
+msgid "v2.london.hall.chorus"
+msgstr "滿室靜候，彷彿希臘悲劇裡的歌隊。"
+
+msgid "v2.london.hall.portrait"
+msgstr "牛頓在畫框裡，靜靜看著。"
+
+msgid "v2.london.headline.date"
+msgstr "《泰晤士報》・1919年11月7日"
+
+msgid "v2.london.headline.title"
+msgstr "科學革命\n宇宙新理論\n牛頓學說遭推翻"
+
+msgid "v2.london.headline.results"
+msgstr "索布拉爾 1.98″　普林西比 1.61″"

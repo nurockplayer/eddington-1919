@@ -16,6 +16,7 @@ const Judgment := preload("res://scripts/judgment.gd")
 const DevelopShader := preload("res://shaders/v2/plate_develop.gdshader")
 const BENCH := "res://assets/art/stages/darkroom_bench.jpg"
 const TRAY_ART := "res://assets/art/stages/darkroom_tray.jpg"
+const LONDON_DESK := "res://assets/art/stages/london_press_desk.jpg"
 # The full engraving is pinned to the viewport. Plate and hit area use 256 × 144 design coordinates.
 const TRAY_CLOSEUP := Rect2(0, 0, 1672, 941)
 const TRAY_LAYOUT := Vector2(256, 144)
@@ -40,7 +41,7 @@ const TELEGRAM_MORSE := {
 	"none": "-.-. .-.. --- ..- -..",
 }
 
-enum Stage { DEVELOP, MEASURE, TELEGRAPH, EPILOGUE }
+enum Stage { DEVELOP, MEASURE, TELEGRAPH, HALL, HEADLINE, EPILOGUE }
 
 var _sim
 var _dialogue
@@ -107,6 +108,7 @@ var _send: Button
 var _english_wire: Label
 var _tape: Control
 var _tape_text: Label
+var _london_intro: Tween
 var _london_folios: HBoxContainer
 var _open_folio: PanelContainer
 var _folio_opener: Button
@@ -586,6 +588,14 @@ func _include_plate(included: bool, index: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	Actions.track_family(event)
+	if _stage == Stage.HALL or _stage == Stage.HEADLINE:
+		if event.is_action_pressed(Actions.DIALOGUE_ADVANCE) or event.is_action_pressed("ui_accept") \
+				or event.is_action_pressed(Actions.CANCEL) or (event is InputEventMouseButton
+				and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]):
+			get_viewport().set_input_as_handled()
+			_london_intro.kill()
+			_show_epilogue()
+		return
 	if _locked:
 		return
 	if _stage == Stage.EPILOGUE and _open_folio:
@@ -1098,12 +1108,63 @@ func _transmit() -> void:
 	).set_delay(0.11)
 	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
 	await get_tree().create_timer(2.0, false).timeout
-	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_epilogue)
+	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_burlington)
+
+
+func _show_burlington() -> void:
+	_open_page(Stage.HALL)
+	_backdrop.set_stage_texture("res://assets/art/stages/burlington_hall_empty.jpg")
+	_backdrop.set_atmosphere(0.0, Color.TRANSPARENT)
+	_audio.set_mood("london_hush", 0.8)
+
+	var band := VBoxContainer.new()
+	band.name = "HallCaptions"
+	band.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	band.anchor_left = 0.08
+	band.anchor_right = 0.92
+	band.offset_top = -36
+	band.offset_bottom = -36
+	band.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	band.add_theme_constant_override("separation", 6)
+	_page.add_child(band)
+	for id in ["meeting", "chorus", "portrait"]:
+		var caption := P.make_label("v2.london.hall." + id, 22 if id == "meeting" else 25,
+			P.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
+		caption.add_theme_color_override("font_outline_color", Color("#21160f"))
+		caption.add_theme_constant_override("outline_size", 7)
+		band.add_child(caption)
+
+	_london_intro = create_tween()
+	_london_intro.tween_callback(_audio.play_hall_murmur).set_delay(5.1)
+	_london_intro.tween_callback(_show_headline).set_delay(2.0)
+
+
+func _show_headline() -> void:
+	_open_page(Stage.HEADLINE)
+	_backdrop.set_stage_texture(LONDON_DESK)
+	_backdrop.set_atmosphere(0.28, Color(0.95, 0.88, 0.72, 0.08))
+
+	var stamp := _folio(_page, P.PAPER_SOFT, P.BRASS_DARK, 16)
+	var paper := stamp.get_parent() as PanelContainer
+	paper.name = "NewspaperStamp"
+	paper.anchor_left = 0.05
+	paper.anchor_right = 0.47
+	paper.anchor_top = 0.52
+	paper.anchor_bottom = 0.52
+	paper.grow_vertical = Control.GROW_DIRECTION_BOTH
+	stamp.add_child(P.make_label("v2.london.headline.date", 17, P.BRASS_DARK, true, HORIZONTAL_ALIGNMENT_CENTER))
+	stamp.add_child(P.make_divider())
+	stamp.add_child(P.make_display_label("v2.london.headline.title", 27, P.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	stamp.add_child(P.make_label("v2.london.headline.results", 20, P.INK_SOFT, true, HORIZONTAL_ALIGNMENT_CENTER))
+
+	_london_intro = create_tween()
+	_london_intro.tween_property(paper, "modulate:a", 0.0, 0.55).set_delay(3.35)
+	_london_intro.tween_callback(_show_epilogue)
 
 
 func _show_epilogue() -> void:
 	_open_page(Stage.EPILOGUE)
-	_backdrop.set_stage_texture("res://assets/art/stages/london_press_desk.jpg")
+	_backdrop.set_stage_texture(LONDON_DESK)
 	_backdrop.set_atmosphere(0.28, Color(0.95, 0.88, 0.72, 0.08))
 	_audio.set_mood("epilogue")
 
@@ -1135,26 +1196,26 @@ func _show_epilogue() -> void:
 	var record := P.make_label("v2.london.record", 17, P.INK_SOFT)
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	historical.add_child(record)
-	news.add_child(P.make_divider())
+
+	var ledger := _press_folio("Ledger", "v2.london.ledger_control")
+	ledger.add_child(P.make_label("v2.london.ledger.heading", 18, P.BRASS_DARK))
+	ledger.add_child(P.make_divider())
 	var count := P.make_label("", 16, P.INK_SOFT)
 	P.bind_caption(count, P.serif_font, func():
 		var usable: int = _sim.plates.filter(func(plate): return plate.usable).size()
 		return L.t("v2.london.own_plates") % [_sim.plates.size(), usable])
-	news.add_child(count)
+	ledger.add_child(count)
 	var own := P.make_label("", 18)
 	P.bind_caption(own, P.serif_font, func():
 		return L.t("v2.london.own") % _combined_text(L.t("v2.london.no_reading")))
-	news.add_child(own)
+	ledger.add_child(own)
 	var cable := P.make_label("", 16, P.INK_SOFT)
 	P.bind_caption(cable, P.serif_font, func():
 		return L.t("v2.london.cable") % (_telegram.text if L.current() == "en" else L.t(_telegram.gloss)))
-	news.add_child(cable)
+	ledger.add_child(cable)
 	_english_wire = P.make_label(_telegram.text, 17, P.INK_SOFT, false)
 	_english_wire.visible = L.current() != "en"
-	news.add_child(_english_wire)
-
-	var ledger := _press_folio("Ledger", "v2.london.ledger_control")
-	ledger.add_child(P.make_label("v2.london.ledger.heading", 18, P.BRASS_DARK))
+	ledger.add_child(_english_wire)
 	ledger.add_child(P.make_divider())
 	if _bet >= 0:
 		var bet := P.make_label("", 16, P.INK_SOFT)

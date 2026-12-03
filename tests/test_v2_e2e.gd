@@ -190,7 +190,9 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	GameSettings.reduced_motion = true
 	if not await _send_telegram(darkroom, "joypad" if L.current() == "ko" else "keyboard", ".... ---" if usable else "-.-. .-.."):
 		return false
-	if not await _finish_dialogue("Telegram response", "london_annotation"):
+	if not await _finish_dialogue("Telegram response") or not await _play_london_beats(darkroom, catalog):
+		return false
+	if not await _finish_dialogue("London opening", "london_annotation"):
 		return false
 	var message := func(id: String) -> String: return catalog.get_message(id)
 	var annotation := "v2.story.london.annotation."
@@ -247,11 +249,9 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	var cable: String = wire.text if catalog.locale == "en" else message.call(wire.gloss)
 	var expected_news := [
 		message.call("v2.london.date"), message.call("v2.london.report"), message.call("v2.london.published"),
-		message.call("v2.london.record"), count_line, message.call("v2.london.own") % result, message.call("v2.london.cable") % cable,
+		message.call("v2.london.record"),
 	]
-	if catalog.locale != "en":
-		expected_news.append(wire.text)
-	_london_check(_visible_labels(newspaper) == expected_news, "Newspaper shows published figures, the run's result and the cable")
+	_london_check(_visible_labels(newspaper) == expected_news, "Newspaper shows the historical record only")
 	await _switch_locale("London Newspaper")
 	var ledger_control := _button(page, message.call(ledger_id))
 	ledger_control.grab_focus()
@@ -259,10 +259,16 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	_london_check(ledger_folio.visible and not newspaper.visible, "Keyboard switches from Newspaper to Ledger")
 	var bet: String = message.call("v2.london.ledger.bet_value") % [bet_term, "1.75″" if usable else "0″"]
 	var expected_ledger := [
-		message.call("v2.london.ledger.heading"), message.call("v2.london.ledger.bet") % bet,
+		message.call("v2.london.ledger.heading"), count_line, message.call("v2.london.own") % result,
+		message.call("v2.london.cable") % cable,
+	]
+	if catalog.locale != "en":
+		expected_ledger.append(wire.text)
+	expected_ledger.append_array([
+		message.call("v2.london.ledger.bet") % bet,
 		message.call("v2.london.ledger.ashby_intro"), message.call("v2.london.ledger.ashby_quote") % ashby,
 		message.call("v2.london.ledger.annotation") % own_choice,
-	] + closing_lines
+	] + closing_lines)
 	_london_check(_visible_labels(ledger_folio) == expected_ledger, "Ledger preserves the wager, correction, annotation and closing")
 	await _switch_locale("London Ledger")
 	_key(KEY_ESCAPE)
@@ -285,6 +291,9 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 		notes._tab_buttons[i].pressed.emit()
 		await _observe()
 	_key(KEY_ESCAPE)
+	if Checkpoint.force_enabled and catalog.locale == "en" and shots != 1:
+		await _check_london_skips(darkroom, history.slice(opening))
+		page = darkroom._page
 	if shots != 1:
 		var replay := "v2.london.replay_same" if shots == 0 else "v2.london.replay_new"
 		if not await _press(page, message.call(replay)) or not await _arrive("London replay → Príncipe", "act2_principe"):
@@ -494,6 +503,9 @@ func _play_measurable_route() -> bool:
 			"Mouse selects the cautious telegram and its evidence"):
 		return false
 	if not await _finish_dialogue("Measurable telegram response"):
+		return false
+	_key(KEY_E)
+	if not await _finish_dialogue("Measurable London desk"):
 		return false
 	return await _reach_london("Measurable route → London epilogue")
 
@@ -725,6 +737,77 @@ func _send_telegram(darkroom: Control, device: String, morse: String) -> bool:
 
 func _reach_london(message: String) -> bool:
 	return await _expect(message, func(): return _button(_stages, L.t("v2.london.notes")) != null)
+
+
+func _play_london_beats(darkroom: Control, catalog: Translation) -> bool:
+	var elapsed := 0.0
+	for beat in [darkroom.Stage.HALL, darkroom.Stage.HEADLINE]:
+		if not _check(darkroom._stage == beat and not _dialogue.active, "London beat %d plays without dialogue" % beat):
+			return false
+		var page: Control = darkroom._page
+		await _observe("London beat")
+		if beat == darkroom.Stage.HEADLINE:
+			var ids := ["date", "title", "results"]
+			var expected := ids.map(func(id): return String(catalog.get_message("v2.london.headline." + id)))
+			var stamped := _visible_labels(page)
+			var figures := RegEx.create_from_string(r"\d+\.\d+″").search_all("\n".join(stamped))
+			_london_check(stamped == expected and figures.map(func(m): return m.get_string()) == ["1.98″", "1.61″"],
+				"Headline stamp contains only the two catalog measurements")
+		var original_size := root.size
+		var original_scale := GameSettings.text_scale
+		for settings in [[Vector2i(1280, 720), 1.2], [Vector2i(1920, 1080), 1.0]]:
+			root.size = settings[0]
+			GameSettings.text_scale = settings[1]
+			GameSettings.refresh_fonts(self)
+			for i in 3:
+				await process_frame
+				elapsed += root.get_process_delta_time()
+			var fits := true
+			for label: Label in page.find_children("*", "Label", true, false):
+				fits = fits and root.get_visible_rect().encloses(label.get_global_rect()) \
+					and label.get_visible_line_count() == label.get_line_count()
+			_london_check(fits, "%s London beat %d fits %s at %.1f×" % [catalog.locale, beat, settings[0], settings[1]])
+		root.size = original_size
+		GameSettings.text_scale = original_scale
+		GameSettings.refresh_fonts(self)
+		while darkroom._stage == beat and elapsed <= 12.0:
+			await process_frame
+			elapsed += root.get_process_delta_time()
+	return _check(darkroom._stage == darkroom.Stage.EPILOGUE and elapsed >= 10.0 and elapsed <= 12.0,
+		"Both London beats lead to the desk in %.2f s" % elapsed)
+
+
+func _check_london_skips(darkroom: Control, desk_lines: Array) -> void:
+	var ledger_lines := func() -> Array:
+		return darkroom._page.get_node("Ledger").find_children("*", "Label", true, false).map(func(label): return label.text)
+	var recorded: Array = ledger_lines.call()
+	var result: Dictionary = darkroom._sim.combined()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = root.get_visible_rect().get_center()
+	click.pressed = true
+	for headline in [false, true]:
+		for device in ["mouse", "keyboard", "joypad"]:
+			darkroom._show_burlington()
+			if headline:
+				await _expect("Headline is reached before skip", func(): return darkroom._stage == darkroom.Stage.HEADLINE)
+			var before: int = _dialogue.history.size()
+			match device:
+				"mouse":
+					root.push_input(click, true)
+					var release := click.duplicate() as InputEventMouseButton
+					release.pressed = false
+					root.push_input(release, true)
+				"keyboard": _key(KEY_ESCAPE if headline else KEY_ENTER)
+				"joypad": _joy(JOY_BUTTON_B if headline else JOY_BUTTON_A)
+			if not _check(darkroom._stage == darkroom.Stage.EPILOGUE and not paused, device + " skips to the desk"):
+				_london_failures += 1
+				return
+			await _finish_dialogue("Desk after skip")
+			var actual: Array = _dialogue.history.slice(before).map(func(line): return line.t)
+			_london_check(actual == desk_lines and ledger_lines.call() == recorded and darkroom._sim.combined() == result
+				and darkroom._page.get_node("LondonActions").visible,
+				"%s skip from %s preserves dialogue, reading and ledger" % [device, "headline" if headline else "hall"])
 
 
 func _london_layout(darkroom: Control) -> void:

@@ -6799,3 +6799,21 @@ msgstr "目盛り：←/→ · 乾板切替：B · ルーペ：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "目盛り：方向パッド←/→ · 乾板切替：X · ルーペ：Y"
+
+msgid "v2.london.hall.meeting"
+msgstr "1919年11月6日　バーリントン・ハウス"
+
+msgid "v2.london.hall.chorus"
+msgstr "会場は、ギリシャ悲劇の合唱隊のように息をひそめた。"
+
+msgid "v2.london.hall.portrait"
+msgstr "額縁の中から、ニュートンが見守っていた。"
+
+msgid "v2.london.headline.date"
+msgstr "タイムズ　1919年11月7日"
+
+msgid "v2.london.headline.title"
+msgstr "科学の革命\n宇宙の新理論\n覆されたニュートンの学説"
+
+msgid "v2.london.headline.results"
+msgstr "ソブラル 1.98″　プリンシペ 1.61″"

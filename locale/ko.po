@@ -6802,3 +6802,21 @@ msgstr "눈금: ←/→ · 건판 전환: B · 확대경: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "눈금: 십자키 ←/→ · 건판 전환: X · 확대경: Y"
+
+msgid "v2.london.hall.meeting"
+msgstr "1919년 11월 6일 · 벌링턴 하우스"
+
+msgid "v2.london.hall.chorus"
+msgstr "회중은 그리스 비극의 합창단처럼 숨을 죽였다."
+
+msgid "v2.london.hall.portrait"
+msgstr "액자 속 뉴턴이 지켜보고 있었다."
+
+msgid "v2.london.headline.date"
+msgstr "더 타임스 · 1919년 11월 7일"
+
+msgid "v2.london.headline.title"
+msgstr "과학의 혁명\n우주의 새 이론\n뒤집힌 뉴턴의 학설"
+
+msgid "v2.london.headline.results"
+msgstr "소브랄 1.98″  ·  프린시페 1.61″"

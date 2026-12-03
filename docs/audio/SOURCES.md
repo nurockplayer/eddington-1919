@@ -75,6 +75,12 @@ SHA-256 is the shipped OGG; Raw SHA-256 is the downloaded source.
 | `assets/sfx/bed_birds_lead_in.ogg` | `bed_birds.ogg`, low-passed excerpt of Freesound 868965 | felix.blume | CC0 1.0 | `a39fe37fa409e0864868c05e128fcdd45f3352beea3057819c28fe91c4b8f312` | 60 s, 62 s | `20f899e4fa61e458844acb715afaba8119c28a962d4c52226f296416bb5c1ce9` |
 | `assets/sfx/bed_insects.ogg` | https://freesound.org/people/felix.blume/sounds/669221/ | felix.blume | CC0 1.0 | `eb2d60868bb882b6d72f558176c0771142bd1cd2725a800e18a6bee3e1190395` | 60 s, 62 s | `147d3db1aefbe3dc7378a916e2a5e3281ddbd1a5637c6073c6b75841214168d8` |
 | `assets/sfx/bed_surf.ogg` | https://bigsoundbank.com/small-waves-and-beach-2-s1448.html | Joseph Sardin | CC0 1.0 | `efe11f662dac3d83a78a207239699a75cc5d5284ac0b0383a42822bbc579173c` | 300 s, 42 s | `ae2432cb02c10e1b27c377ad038cde0d6568b3bc6782b44b00b6320cef728472` |
+| `assets/sfx/burlington_murmur.ogg` | https://freesound.org/people/craigsmith/sounds/438384/ (HQ preview) | craigsmith | CC0 1.0 | `6bd3babc5a084817c48fb8bfbaff8ba714c8d9e2e91c2b56e144b205386c3551` | 2 s, 2.6 s | `d758211f9629b9b2eff314badb2c600ef981c47c517703b0e16c3735f8f0d6e6` |
+
+The Burlington excerpt was prepared on 2026-12-03 JST with FFmpeg (mono at
+44.1 kHz, 105 Hz high-pass, 2.3 kHz low-pass, raised-cosine fades of 0.55 s in
+and 1.05 s out) and encoded with `oggenc -q 5`. The cue plays once at unity
+gain on SFX, with an additional fade if the player skips during playback.
 
 ## Historical recording (not CC0)
 

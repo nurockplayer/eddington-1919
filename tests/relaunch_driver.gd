@@ -141,6 +141,11 @@ func _finish_journey(expected: String) -> bool:
 	while not _game._dialogue.active:
 		await process_frame
 	_finish_dialogue()
+	var skip := InputEventKey.new()
+	skip.keycode = KEY_ENTER
+	skip.pressed = true
+	root.push_input(skip)
+	_finish_dialogue()
 	return _require(_button(_game._stage, L.t("v2.london.replay_same")) != null, "The completed journey reaches London")
 
 
