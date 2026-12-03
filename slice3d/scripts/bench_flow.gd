@@ -2,6 +2,7 @@ extends Node3D
 
 const POSES: Array[StringName] = [&"Bench", &"Drum", &"Eyepiece", &"Ledger"]
 const DRUM_DRAG_PX := 24.0
+const WIDE_ASPECT := 16.0 / 9.0
 
 @export_group("Bench art")
 @export var bench_camera_position := Vector3(0.035, 0.495, 0.65)
@@ -60,6 +61,7 @@ var _repeat_in := 0.0
 
 func _ready() -> void:
 	_apply_bench_art()
+	get_viewport().size_changed.connect(_fit_bench_fov)
 	var oxford := $Attachments/ComparatorBase/Comparator/Carriage/Oxford
 	oxford.get_node("EdgePick").collision_layer = 0
 	_optics.configure(_rig, _machine, _plate, oxford)
@@ -91,9 +93,8 @@ func _apply_bench_art() -> void:
 	var wide := $Rig/Poses/Bench as Marker3D
 	wide.position = bench_camera_position
 	wide.rotation_degrees = bench_camera_rotation
-	wide.set_meta("fov", bench_camera_fov)
 	_camera.transform = wide.transform
-	_camera.fov = bench_camera_fov
+	_fit_bench_fov()
 
 	var key := $Lamp/Shade/Key as SpotLight3D
 	key.light_energy = lamp_energy
@@ -115,9 +116,22 @@ func _apply_bench_art() -> void:
 	_plate.set_backlit(true)
 
 
+func _fit_bench_fov() -> void:
+	# Keep the tray reachable in narrow windows and retain the art pose at 16:9.
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var tangent := tan(deg_to_rad(bench_camera_fov) * 0.5)
+	var fitted := rad_to_deg(2.0 * atan(tangent * WIDE_ASPECT / aspect))
+	var fov := clampf(fitted, bench_camera_fov, 45.0)
+	$Rig/Poses/Bench.set_meta("fov", fov)
+	if _pose == 0 and not _moving:
+		_camera.fov = fov
+
+
 func _arrive(pose: StringName) -> void:
 	_pose = POSES.find(pose)
 	_moving = false
+	if pose == &"Bench":
+		_fit_bench_fov()
 	if pose == &"Ledger" and not _reading.is_empty():
 		_ledger.write_reading(_reading)
 		_reading.clear()
