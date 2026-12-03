@@ -188,8 +188,8 @@ func _layout_lightbox_cue() -> void:
 	_lightbox.outline = outline
 	_cue.queue_redraw()
 	_slip.size = _slip.get_combined_minimum_size()
-	_slip.position = Vector2((box.get_center().x - _slip.size.x * 0.5)
-		.clampf(8.0, size.x - _slip.size.x - 8.0), box.end.y + 19.0)
+	var slip_x := clampf(box.get_center().x - _slip.size.x * 0.5, 8.0, size.x - _slip.size.x - 8.0)
+	_slip.position = Vector2(slip_x, box.end.y + 19.0)
 
 
 func _update_lightbox_cue() -> void:
