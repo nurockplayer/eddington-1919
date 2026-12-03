@@ -1,0 +1,57 @@
+extends Node2D
+## The offscreen drawing supplies three coverage masks to the paper surface.
+
+const HAND := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
+const TYPE := preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf")
+const REFERENCES := [
+	"1919 Príncipe reduction 1.61″ ± 0.30″ (probable error)",
+	"Historical plates measured film to film",
+]
+const PRINT := Color.RED
+const INK := Color.GREEN
+const RULING := Color.BLUE
+
+var entry := PackedStringArray()
+var _reference_type := FontVariation.new()
+
+
+func _ready() -> void:
+	_reference_type.base_font = TYPE
+	_reference_type.fallbacks = [HAND]
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 1536, 1080), Color.BLACK)
+	_heading(385, "Plate Comparison")
+	_heading(1151, "Register of Measures")
+	for margin in [80, 838]:
+		draw_line(Vector2(margin, 276), Vector2(margin, 959), RULING, 2.2, true)
+		draw_line(Vector2(margin + 8, 276), Vector2(margin + 8, 959), RULING, 1.4, true)
+		for y in range(374, 960, 90):
+			draw_line(Vector2(margin - 16, y), Vector2(margin + 618, y), RULING, 1.7, true)
+
+	for line in REFERENCES.size():
+		_centred(_reference_type, REFERENCES[line], 385, 844 + line * 40, 26, PRINT)
+	for line in entry.size():
+		draw_string(HAND, Vector2(869, 365 + line * 90), entry[line],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 63, INK)
+
+
+func _heading(x: float, title: String) -> void:
+	_centred(HAND, title, x, 185, 74, PRINT)
+	draw_line(Vector2(x - 260, 218), Vector2(x + 260, 218), PRINT, 3.0, true)
+	for side in [-1, 1]:
+		for i in range(1, 24):
+			var dx: float = side * (24 + i * 10)
+			var depth := 12.0 * sin(PI * i / 24.0)
+			draw_line(Vector2(x + dx, 219), Vector2(x + dx + side * 9, 219 + depth),
+				PRINT, 1.3, true)
+	draw_polyline(PackedVector2Array([
+		Vector2(x - 16, 218), Vector2(x, 209), Vector2(x + 16, 218),
+		Vector2(x, 227), Vector2(x - 16, 218),
+	]), PRINT, 2.0, true)
+
+
+func _centred(font: Font, line: String, x: float, y: float, size: int, colour: Color) -> void:
+	var width := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string(font, Vector2(x - width * 0.5, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
