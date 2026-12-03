@@ -33,12 +33,11 @@ static func turned(parent: Node3D, label: String, at: Vector3, profile: Array[Ve
 				crest = 0.5 + 0.5 * cos(TAU * (point.x / lead + u))
 
 			var vertex := Vector3(point.x, 0.0, 0.0) + radial * (point.y + relief * crest)
+			# Light the fine thread with the shaft normals to avoid a specular stripe on every crest.
 			var normal := (Vector3(-tangent.y, 0.0, 0.0) + radial * tangent.x).normalized()
 			_vertex(surface, vertex, normal, Vector2(u, v),
 					Vector2(u * TAU * strip_radius, point.x), Color(bevel_wear, touch + crest * 0.25, 0.0))
 	_index(surface, profile.size(), segments)
-	if relief > 0.0:
-		surface.generate_normals()
 	return _instance(surface, parent, label, at, finish)
 
 
