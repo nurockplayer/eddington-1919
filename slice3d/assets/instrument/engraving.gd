@@ -1,0 +1,45 @@
+@tool
+extends RefCounted
+
+# Single-line figures with small terminals, drawn at the drum's physical scale.
+const DIGITS := [
+	"M2 .3C.9 .3 .6 1.1 .6 2.5S.9 4.7 2 4.7 3.4 3.9 3.4 2.5 3.1 .3 2 .3Z",
+	"M.9 1.1L2.2 .3V4.7M1.1 4.7H3.2",
+	"M.6 1.1C.9 0 3.4 0 3.3 1.4 3.2 2.4 1 3.3 .6 4.6H3.5",
+	"M.7 .8C2.5 -.5 4.3 1.4 2.5 2.1L1.8 2.3C4.4 2.2 3.7 5.8 .6 4.3",
+	"M2.9 .4L.5 3.3H3.6M2.9 1.5V4.7M2.1 4.7H3.6",
+	"M3.3 .4H1L.8 2.5C4.5 .8 4.1 6 .7 4.4",
+	"M3.1 .5C1.1 -.1 .5 2.3 .6 3.4 .7 5.2 3.5 5.1 3.4 3.2 3.3 1.9 1.4 1.7 .7 2.8",
+	"M.6 1V.4H3.5L1.4 4.7",
+	"M2 2.3C-.1 1.7 .7 .3 2 .3S4.1 1.7 2 2.3 -.1 4.7 2 4.7 4.1 3 2 2.3Z",
+	"M.9 4.6C2.9 5.1 3.5 2.8 3.4 1.7 3.3 -.2 .5 0 .6 1.8 .7 3.1 2.6 3.3 3.3 2.2",
+]
+
+
+static func make(vernier: bool, divisions: int) -> ImageTexture:
+	var width := 200.0
+	var height := 12.0 if vernier else 25.0
+	var svg := PackedStringArray([
+		'<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="%d" viewBox="0 0 200 %f" preserveAspectRatio="none">' % [roundi(2048.0 * height / width), height],
+		'<rect width="200" height="%f" fill="white"/>' % height,
+		'<g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round">',
+	])
+	for step in (11 if vernier else divisions):
+		var u := fposmod(0.55 + (0.9 if vernier else 1.0) * step / divisions, 1.0) * width
+		var major := step % 5 == 0
+		var start := height - 1.8 if vernier else 2.0
+		var stop := start - (4.5 if major else 2.8) if vernier else start + (8.0 if major else 4.8)
+		svg.append('<path d="M%f %fV%f" stroke-width="%f"/>' % [u, start, stop, 0.44 if major else 0.34])
+		if major:
+			var figure := str(step)
+			var scale := 0.60 if vernier else 0.83
+			var centre := 3.4 if vernier else 16.0
+			svg.append('<g transform="translate(%f %f) rotate(90) scale(%f) translate(%f -2.5)" stroke-width="0.51">' % [u, centre, scale, -2.05 * figure.length()])
+			for i in figure.length():
+				svg.append('<path d="%s" transform="translate(%f 0)"/>' % [DIGITS[int(figure[i])], 4.1 * i])
+			svg.append('</g>')
+	svg.append('</g></svg>')
+	var image := Image.new()
+	image.load_svg_from_string("".join(svg))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)

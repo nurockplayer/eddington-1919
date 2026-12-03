@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://slice3d/scripts/instrument.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="DrumPick"]
+size = Vector3(0.086, 0.074, 0.074)
+
+[sub_resource type="BoxShape3D" id="LeverPick"]
+size = Vector3(0.036, 0.098, 0.037)
+
+[sub_resource type="BoxShape3D" id="EyePick"]
+size = Vector3(0.042, 0.057, 0.057)
+
+[node name="Comparator" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Bed" type="Node3D" parent="."]
+
+[node name="Carriage" type="Node3D" parent="."]
+
+[node name="Drum" type="Node3D" parent="."]
+position = Vector3(0.08, 0.07, 0.125)
+
+[node name="Pick" type="Area3D" parent="Drum"]
+position = Vector3(0.051, 0, 0)
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Drum/Pick"]
+shape = SubResource("DrumPick")
+
+[node name="BlinkLever" type="Node3D" parent="."]
+position = Vector3(-0.126, 0.063, 0.11)
+rotation = Vector3(0, 0, 0.4537856)
+
+[node name="Pick" type="Area3D" parent="BlinkLever"]
+position = Vector3(0, 0.055, 0.009)
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BlinkLever/Pick"]
+shape = SubResource("LeverPick")
+
+[node name="Eyepiece" type="Node3D" parent="."]
+transform = Transform3D(0, 0.6, 0.8, 0, 0.8, -0.6, -1, 0, 0, 0.064, 0.192, -0.048)
+
+[node name="Pick" type="Area3D" parent="Eyepiece"]
+position = Vector3(0.069, 0, 0)
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Eyepiece/Pick"]
+shape = SubResource("EyePick")
