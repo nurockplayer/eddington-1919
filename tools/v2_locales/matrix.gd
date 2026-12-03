@@ -170,22 +170,34 @@ func _check_voyage_diagram(voyage: Control, overflow := false) -> void:
 	for gamepad in [false, true]:
 		voyage._next.grab_focus()
 		if gamepad:
-			_joy(JOY_BUTTON_DPAD_UP)
+			await _voyage_pad(JOY_BUTTON_DPAD_UP)
 		else:
 			_key(KEY_UP)
 		for mode in range(3):
 			if gamepad:
-				_joy(JOY_BUTTON_A)
+				await _voyage_pad(JOY_BUTTON_A)
 			else:
 				_key(KEY_ENTER)
 			_check(diagram.buttons[mode].button_pressed and diagram.buttons[mode].has_focus(),
 				"%s selects Voyage mode %d" % ["Gamepad" if gamepad else "Keyboard", mode])
 			if mode < 2:
 				if gamepad:
-					_joy(JOY_BUTTON_DPAD_RIGHT)
+					await _voyage_pad(JOY_BUTTON_DPAD_RIGHT)
 				else:
 					_key(KEY_RIGHT)
 	GameSettings.reduced_motion = previous_motion
+
+
+func _voyage_pad(button: JoyButton) -> void:
+	# Directional GUI navigation reads just-pressed actions from Input.
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await process_frame
+		await process_frame
 
 
 func _text(value: String, font: Font, control: Control, autonym := false) -> void:
