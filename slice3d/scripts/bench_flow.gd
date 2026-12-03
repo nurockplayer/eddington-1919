@@ -2,6 +2,25 @@ extends Node3D
 
 const POSES: Array[StringName] = [&"Bench", &"Drum", &"Eyepiece", &"Ledger"]
 const DRUM_DRAG_PX := 24.0
+const WIDE_ASPECT := 16.0 / 9.0
+
+@export_group("Bench art")
+@export var bench_camera_position := Vector3(0.035, 0.495, 0.65)
+@export var bench_camera_rotation := Vector3(-31, 4, 0)
+@export var bench_camera_fov := 37.0
+@export var lamp_energy := 1.95
+@export var lamp_tint := Color(1.0, 0.81, 0.58)
+@export var lamp_pool_range := 0.70
+@export var lamp_pool_angle := 63.0
+@export var lamp_pool_falloff := 0.55
+@export var bounce_energy := 0.21
+@export var bounce_tint := Color(1.0, 0.85, 0.69)
+@export var oak_tint := Vector3(1.00, 1.10, 1.10)
+@export var oak_bounce := Vector3(0.0063, 0.0055, 0.0040)
+@export var plate_energy := 1.65
+@export var plate_tint := Color(0.91, 0.97, 1.0)
+@export var plate_contrast := 3.0
+@export var plate_spill_energy := 0.12
 
 @onready var _rig := $Rig
 @onready var _camera: Camera3D = $Rig/Camera3D
@@ -41,6 +60,8 @@ var _repeat_in := 0.0
 
 
 func _ready() -> void:
+	_apply_bench_art()
+	get_viewport().size_changed.connect(_fit_bench_fov)
 	var oxford := $Attachments/ComparatorBase/Comparator/Carriage/Oxford
 	oxford.get_node("EdgePick").collision_layer = 0
 	_optics.configure(_rig, _machine, _plate, oxford)
@@ -68,9 +89,49 @@ func _ready() -> void:
 	_update_hint()
 
 
+func _apply_bench_art() -> void:
+	var wide := $Rig/Poses/Bench as Marker3D
+	wide.position = bench_camera_position
+	wide.rotation_degrees = bench_camera_rotation
+	_camera.transform = wide.transform
+	_fit_bench_fov()
+
+	var key := $Lamp/Shade/Key as SpotLight3D
+	key.light_energy = lamp_energy
+	key.light_color = lamp_tint
+	key.spot_range = lamp_pool_range
+	key.spot_angle = lamp_pool_angle
+	key.spot_angle_attenuation = lamp_pool_falloff
+	$Bounce.light_energy = bounce_energy
+	$Bounce.light_color = bounce_tint
+	$BenchTop.material_override.set_shader_parameter("oak_tint", oak_tint)
+	$BenchTop.material_override.set_shader_parameter("oak_bounce", oak_bounce)
+
+	var window := $Attachments/ComparatorBase/Comparator/Carriage/OpalWindow
+	window.get_node("PlateSpill").light_energy = plate_spill_energy
+	window.get_node("PlateSpill").light_color = plate_tint
+	_plate.backlight_energy = plate_energy
+	_plate.glass_face.set_shader_parameter("backlight_tint", plate_tint)
+	_plate.glass_face.set_shader_parameter("negative_contrast", plate_contrast)
+	_plate.set_backlit(true)
+
+
+func _fit_bench_fov() -> void:
+	# Keep the tray reachable in narrow windows and retain the art pose at 16:9.
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var tangent := tan(deg_to_rad(bench_camera_fov) * 0.5)
+	var fitted := rad_to_deg(2.0 * atan(tangent * WIDE_ASPECT / aspect))
+	var fov := clampf(fitted, bench_camera_fov, 45.0)
+	$Rig/Poses/Bench.set_meta("fov", fov)
+	if _pose == 0 and not _moving:
+		_camera.fov = fov
+
+
 func _arrive(pose: StringName) -> void:
 	_pose = POSES.find(pose)
 	_moving = false
+	if pose == &"Bench":
+		_fit_bench_fov()
 	if pose == &"Ledger" and not _reading.is_empty():
 		_ledger.write_reading(_reading)
 		_reading.clear()

@@ -18,10 +18,10 @@ shader_parameter/roughness_range = Vector2(0.30, 0.55)
 
 [sub_resource type="ShaderMaterial" id="Opal"]
 shader = ExtResource("3")
-shader_parameter/finish = Color(1, 0.895, 0.808, 1)
+shader_parameter/finish = Color(0.26, 0.23, 0.175, 1)
 shader_parameter/metalness = 0.0
 shader_parameter/roughness_range = Vector2(0.78, 0.91)
-shader_parameter/glow = 0.82
+shader_parameter/glow = 0.02
 
 [sub_resource type="BoxShape3D" id="Tray"]
 size = Vector3(0.184, 0.016, 0.184)
