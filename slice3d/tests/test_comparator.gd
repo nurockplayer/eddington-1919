@@ -2,7 +2,6 @@ extends SceneTree
 
 const Bench := preload("res://slice3d/scenes/bench.tscn")
 const Machine := preload("res://slice3d/scenes/comparator.tscn")
-const Plate := preload("res://slice3d/scenes/glass_plate.tscn")
 const Instrument := preload("res://slice3d/scripts/instrument.gd")
 const GlassPlate := preload("res://slice3d/scripts/glass_plate.gd")
 const OPTICS := "res://slice3d/scenes/eyepiece.tscn"
@@ -26,23 +25,17 @@ func _run() -> void:
 	viewport.own_world_3d = true
 	root.add_child(viewport)
 	var bench := Bench.instantiate()
+	# Exercise the optics with the mounted props and without the bench's input/ledger director.
+	bench.set_script(null)
 	viewport.add_child(bench)
 	var base := bench.get_node("Attachments/ComparatorBase")
-	base.get_node("Placeholder").free()
-	var machine := Machine.instantiate() as Instrument
-	base.add_child(machine)
-	var eclipse := Plate.instantiate() as GlassPlate
-	var oxford := Plate.instantiate() as GlassPlate
-	oxford.plate_kind = GlassPlate.PlateKind.OXFORD
-	bench.add_child(eclipse)
-	bench.add_child(oxford)
-	eclipse.hide()
-	oxford.hide()
-
+	var machine := base.get_node("Comparator") as Instrument
+	var eclipse := bench.get_node("Principe") as GlassPlate
+	var oxford := machine.get_node("Carriage/Oxford") as GlassPlate
 	var rig := bench.get_node("Rig")
 	var camera := rig.get_node("Camera3D") as Camera3D
-	var optics: Node3D = (load(OPTICS) as PackedScene).instantiate()
-	camera.add_child(optics)
+	var optics := camera.get_node("OpticalComparison")
+	oxford.get_node("EdgePick").collision_layer = 0
 	optics.configure(rig, machine, eclipse, oxford)
 	var reticle := optics.get_node("Reticle") as MeshInstance3D
 	var material := reticle.material_override as ShaderMaterial
@@ -145,6 +138,7 @@ func _run() -> void:
 			"The outward difference is signed, within one quantum, and in whole graduations")
 
 	optics.free()
+	oxford.reparent(bench)
 	machine.free()
 	machine = Machine.instantiate() as Instrument
 	base.add_child(machine)

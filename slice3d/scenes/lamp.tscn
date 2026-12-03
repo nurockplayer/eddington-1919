@@ -57,7 +57,6 @@ material = SubResource("DustMaterial")
 size = Vector2(1, 1)
 
 [sub_resource type="MultiMesh" id="DustMotes"]
-resource_local_to_scene = true
 transform_format = 1
 mesh = SubResource("DustSprite")
 custom_aabb = AABB(-0.22, -0.22, -0.35, 0.44, 0.44, 0.35)

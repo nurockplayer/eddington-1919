@@ -97,7 +97,7 @@ static func _drum(drum: Node3D, brass: Material, silver: Material) -> void:
 	for i in range(1, 32):
 		profile.append(Vector2(0.0015 + i * 0.00075, 0.034))
 	profile.append_array([Vector2(0.0255, 0.034), Vector2(0.027, 0.032), Vector2(0.027, 0)])
-	var grip := Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), profile, brass, 240, 0.00062, 0.73)
+	var grip := Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), profile, brass.duplicate(), 240, 0.00062, 0.73)
 	grip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0),
 			[Vector2(0, 0), Vector2(0, 0.032), Vector2(0.002, 0.0325), Vector2(0.009, 0.0325),
@@ -129,7 +129,7 @@ static func _optics(eye: Node3D, iron: Material, brass: Material, glass: Materia
 			Vector2(0.002, 0.020), Vector2(0.005, 0.016), Vector2(0.037, 0.016),
 			Vector2(0.039, 0.019), Vector2(0.051, 0.019), Vector2(0.053, 0.021),
 			Vector2(0.069, 0.021), Vector2(0.071, 0.018), Vector2(0.071, 0.014),
-			Vector2(0.069, 0.012), Vector2(0.064, 0.012), Vector2(0.064, 0)], brass, 96, 0.0, 0.65)
+			Vector2(0.069, 0.012), Vector2(0.064, 0.012), Vector2(0.064, 0)], brass.duplicate(), 96, 0.0, 0.65)
 	Part.turned(eye, "FieldStop", Vector3(0.063, 0, 0),
 			[Vector2(0, 0), Vector2(0, 0.015), Vector2(0.003, 0.015),
 			Vector2(0.005, 0.012), Vector2(0.004, 0.009), Vector2(0.004, 0)], iron, 96)

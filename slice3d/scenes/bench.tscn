@@ -7,7 +7,15 @@
 [ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_diff_2k.jpg" id="5"]
 [ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg" id="6"]
 [ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_rough_2k.jpg" id="7"]
-[ext_resource type="Shader" path="res://slice3d/assets/lamp_finish.gdshader" id="8"]
+[ext_resource type="Script" path="res://slice3d/scripts/bench_flow.gd" id="8"]
+[ext_resource type="PackedScene" path="res://slice3d/scenes/glass_plate.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://slice3d/scenes/opal_tray.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://slice3d/scenes/comparator.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://slice3d/scenes/eyepiece.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://slice3d/scenes/ledger.tscn" id="13"]
+[ext_resource type="Script" path="res://slice3d/scripts/caption.gd" id="14"]
+[ext_resource type="AudioStream" path="res://slice3d/assets/foley/drum.wav" id="15"]
+[ext_resource type="AudioStream" path="res://slice3d/assets/foley/detent.wav" id="16"]
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -46,54 +54,8 @@ shader_parameter/wood_color = ExtResource("5")
 shader_parameter/wood_normal = ExtResource("6")
 shader_parameter/wood_roughness = ExtResource("7")
 
-[sub_resource type="ShaderMaterial" id="DarkIron"]
-shader = ExtResource("8")
-shader_parameter/finish = Color(0.14, 0.12, 0.105, 1)
-shader_parameter/metalness = 0.44
-shader_parameter/roughness_range = Vector2(0.30, 0.45)
-
-[sub_resource type="StandardMaterial3D" id="Opal"]
-shading_mode = 0
-albedo_color = Color(0.37, 0.40, 0.43, 1)
-emission_enabled = true
-emission = Color(0.86, 0.91, 1, 1)
-emission_energy_multiplier = 2.7
-
-[sub_resource type="ShaderMaterial" id="Paper"]
-shader = ExtResource("8")
-shader_parameter/finish = Color(0.74, 0.67, 0.53, 1)
-shader_parameter/roughness_range = Vector2(0.68, 0.83)
-
-[sub_resource type="ShaderMaterial" id="Cover"]
-shader = ExtResource("8")
-shader_parameter/finish = Color(0.18, 0.075, 0.05, 1)
-shader_parameter/roughness_range = Vector2(0.61, 0.83)
-
-[sub_resource type="BoxMesh" id="TrayFoot"]
-material = SubResource("DarkIron")
-size = Vector3(0.189, 0.018, 0.189)
-
-[sub_resource type="BoxMesh" id="TrayOpal"]
-material = SubResource("Opal")
-size = Vector3(0.166, 0.004, 0.166)
-
-[sub_resource type="BoxMesh" id="ComparatorFoot"]
-material = SubResource("DarkIron")
-size = Vector3(0.33, 0.048, 0.275)
-
-[sub_resource type="BoxMesh" id="ComparatorUpright"]
-material = SubResource("DarkIron")
-size = Vector3(0.075, 0.19, 0.08)
-
-[sub_resource type="BoxMesh" id="LedgerCover"]
-material = SubResource("Cover")
-size = Vector3(0.36, 0.005, 0.255)
-
-[sub_resource type="BoxMesh" id="LedgerPages"]
-material = SubResource("Paper")
-size = Vector3(0.169, 0.017, 0.24)
-
 [node name="Bench" type="Node3D"]
+script = ExtResource("8")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Night")
@@ -118,16 +80,7 @@ omni_attenuation = 1.5
 [node name="OpalTray" type="Marker3D" parent="Attachments"]
 position = Vector3(-0.30, 0, 0.17)
 
-[node name="Placeholder" type="Node3D" parent="Attachments/OpalTray"]
-
-[node name="Foot" type="MeshInstance3D" parent="Attachments/OpalTray/Placeholder"]
-position = Vector3(0, 0.009, 0)
-mesh = SubResource("TrayFoot")
-
-[node name="Opal" type="MeshInstance3D" parent="Attachments/OpalTray/Placeholder"]
-position = Vector3(0, 0.020, 0)
-cast_shadow = 0
-mesh = SubResource("TrayOpal")
+[node name="Tray" parent="Attachments/OpalTray" instance=ExtResource("10")]
 
 [node name="ComparatorBase" type="Marker3D" parent="Attachments"]
 position = Vector3(-0.015, 0, -0.035)
@@ -135,61 +88,72 @@ position = Vector3(-0.015, 0, -0.035)
 [node name="ShaftAxis" type="Marker3D" parent="Attachments/ComparatorBase"]
 position = Vector3(0.08, 0.07, 0.125)
 
-[node name="Placeholder" type="Node3D" parent="Attachments/ComparatorBase"]
+[node name="Comparator" parent="Attachments/ComparatorBase" instance=ExtResource("11")]
 
-[node name="Foot" type="MeshInstance3D" parent="Attachments/ComparatorBase/Placeholder"]
-position = Vector3(0, 0.024, 0)
-mesh = SubResource("ComparatorFoot")
+[node name="Oxford" parent="Attachments/ComparatorBase/Comparator/Carriage" instance=ExtResource("9")]
+position = Vector3(-0.038, 0.1, -0.007)
+plate_kind = 1
 
-[node name="Upright" type="MeshInstance3D" parent="Attachments/ComparatorBase/Placeholder"]
-position = Vector3(0.04, 0.143, -0.049)
-mesh = SubResource("ComparatorUpright")
+[node name="DrumClick" type="AudioStreamPlayer3D" parent="Attachments/ComparatorBase"]
+position = Vector3(0.131, 0.07, 0.125)
+stream = ExtResource("15")
+unit_size = 0.4
+max_polyphony = 2
+
+[node name="LeverClick" type="AudioStreamPlayer3D" parent="Attachments/ComparatorBase"]
+position = Vector3(-0.126, 0.11, 0.11)
+stream = ExtResource("16")
+unit_size = 0.4
 
 [node name="LedgerSpread" type="Marker3D" parent="Attachments"]
 position = Vector3(0.38, 0, 0.065)
 rotation_degrees = Vector3(0, -12, 0)
 
-[node name="Placeholder" type="Node3D" parent="Attachments/LedgerSpread"]
+[node name="Ledger" parent="Attachments/LedgerSpread" instance=ExtResource("13")]
 
-[node name="Cover" type="MeshInstance3D" parent="Attachments/LedgerSpread/Placeholder"]
-position = Vector3(0, 0.0025, 0)
-mesh = SubResource("LedgerCover")
+[node name="Principe" parent="." instance=ExtResource("9")]
+position = Vector3(-0.26, 0, 0.38)
 
-[node name="LeftPages" type="MeshInstance3D" parent="Attachments/LedgerSpread/Placeholder"]
-position = Vector3(-0.086, 0.0135, 0)
-mesh = SubResource("LedgerPages")
-
-[node name="RightPages" type="MeshInstance3D" parent="Attachments/LedgerSpread/Placeholder"]
-position = Vector3(0.086, 0.0135, 0)
-mesh = SubResource("LedgerPages")
+[node name="GlassGrip" type="Marker3D" parent="."]
+position = Vector3(-0.26, 0.081, 0.38)
+rotation_degrees = Vector3(-24, 0, 5)
 
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("1")
 
 [node name="Camera3D" type="Camera3D" parent="Rig"]
-transform = Transform3D(0.9995365, 0, -0.0304427, -0.0146293, 0.8769669, -0.4803281, 0.0266973, 0.4805509, 0.8765604, 0.03, 0.67, 1)
+transform = Transform3D(0.99974873, -0.01122220, 0.01940449, 0, 0.86565793, 0.50063594, -0.02241589, -0.50051015, 0.86544042, 0.03, 0.72, 1.18)
 current = true
 attributes = SubResource("Focus")
 fov = 40.0
 near = 0.015
 far = 6.0
 
+[node name="OpticalComparison" parent="Rig/Camera3D" instance=ExtResource("12")]
+
 [node name="Poses" type="Node3D" parent="Rig"]
 
 [node name="Bench" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.9995365, 0, -0.0304427, -0.0146293, 0.8769669, -0.4803281, 0.0266973, 0.4805509, 0.8765604, 0.03, 0.67, 1)
+transform = Transform3D(0.99974873, -0.01122220, 0.01940449, 0, 0.86565793, 0.50063594, -0.02241589, -0.50051015, 0.86544042, 0.03, 0.72, 1.18)
 metadata/fov = 40.0
 
 [node name="Drum" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.8387797, 0, -0.544471, -0.2413209, 0.8964124, -0.3717646, 0.4880706, 0.4432209, 0.7518925, 0.22, 0.24, 0.38)
+transform = Transform3D(0.93790365, -0.10221688, 0.33149427, 0, 0.95560167, 0.29466158, -0.34689587, -0.27636417, 0.89626230, 0.22, 0.24, 0.38)
 metadata/fov = 39.0
 
 [node name="Eyepiece" type="Marker3D" parent="Rig/Poses"]
 transform = Transform3D(0.9943592, -0.0456869, 0.0957209, 0, 0.9024741, 0.4307441, -0.106065, -0.4283143, 0.8973835, 0.005, 0.33, 0.42)
-metadata/fov = 40.0
+metadata/fov = 41.0
 metadata/focus_distance = 0.41
 
 [node name="Ledger" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.9977097, 0, -0.0676413, -0.0511693, 0.654017, -0.7547473, 0.0442386, 0.7564798, 0.6525191, 0.4, 0.36, 0.36)
+transform = Transform3D(0.9977097, -0.0511693, 0.0442386, 0, 0.654017, 0.7564798, -0.0676413, -0.7547473, 0.6525191, 0.4, 0.36, 0.36)
 metadata/fov = 41.0
 metadata/focus_distance = 0.45
+
+[node name="Caption" type="CanvasLayer" parent="."]
+
+[node name="Hint" type="Node2D" parent="Caption"]
+script = ExtResource("14")
+
+[editable path="Attachments/ComparatorBase/Comparator"]

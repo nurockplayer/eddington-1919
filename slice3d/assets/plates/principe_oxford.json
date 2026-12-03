@@ -1,6 +1,6 @@
 {
 	"calibration": {
-		"graduation_px": 0.1,
+		"graduation_px": 0.09678143161943091,
 		"pixel_axes": "upper-left origin, +x right, +y down",
 		"plate_span_px": 360,
 		"plate_width_m": 0.16,

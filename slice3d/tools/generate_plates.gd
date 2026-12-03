@@ -11,6 +11,7 @@ const SCALE := float(SIZE) / PlateRender.SIZE
 const CENTRE := Vector2.ONE * (PlateRender.SIZE * 0.5)
 const FIELD := 213
 const DISC := 229
+const STAR_A_REGISTRATION_STEPS := 15
 
 
 func _initialize() -> void:
@@ -41,7 +42,9 @@ func _initialize() -> void:
 			"solar_center_px": xy(CENTRE),
 			"solar_radius_px": PlateRender.SUN_PX,
 			"px_per_local_arcsec": PlateRender.EXAGGERATION,
-			"graduation_px": 0.10,
+			# Set the radial pitch from the demonstration registration, in whole drum divisions.
+			"graduation_px": (EclipseSim.EINSTEIN * PlateRender.EXAGGERATION
+				/ (STAR_A_REGISTRATION_STEPS * offsets[0].length())),
 		},
 	}
 	var output := FileAccess.open(OUTPUT + "principe_oxford.json", FileAccess.WRITE)

@@ -15,7 +15,9 @@ var _oxford: Texture2D
 var _reference_uv: Vector2
 var _step_uv: Vector2
 var _eclipse_center: int
-var _limb_arcsec_per_step: float
+var distance_solar_radii: float
+var _graduation_px: float
+var _px_per_local_arcsec: float
 var _eclipse_steps: int
 var _reference_measured := false
 
@@ -37,7 +39,9 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_reference_uv = reference / span
 	_step_uv = axis * graduation / span
 	_eclipse_center = roundi((eclipsed - reference).dot(axis) / graduation)
-	_limb_arcsec_per_step = graduation * star.distance_solar_radii / calibration.px_per_local_arcsec
+	distance_solar_radii = star.distance_solar_radii
+	_graduation_px = graduation
+	_px_per_local_arcsec = calibration.px_per_local_arcsec
 	_field.set_shader_parameter("field_radius_uv", FIELD_RADIUS_PX / span)
 	_field.set_shader_parameter("negative", eclipse.get_density_texture())
 	_oxford = oxford.get_density_texture()
@@ -65,7 +69,8 @@ func _on_drum_clicked(_applied_steps: int) -> void:
 		if steps == 0:
 			_reference_measured = true
 			var difference := _eclipse_steps - steps
-			comparison_measured.emit(steps, difference, difference * _limb_arcsec_per_step)
+			var limb_arcsec := difference * _graduation_px * distance_solar_radii / _px_per_local_arcsec
+			comparison_measured.emit(steps, difference, limb_arcsec)
 	elif not _instrument.blink_armed and steps == _eclipse_center:
 		_instrument.set_blink_armed(true)
 		eclipse_centered.emit(steps)
