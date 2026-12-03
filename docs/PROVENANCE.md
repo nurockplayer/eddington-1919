@@ -170,6 +170,8 @@ Serif TC variable face match the linked Google Fonts blobs.
 | `assets/fonts/NotoSerifKR-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Korean/NotoSerifCJKkr-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `1043b7d8e0f8505d9e541d865bfd7ef6511a39fbb0eb10e44efa771059443640` |
 | `assets/fonts/NotoSerifTC-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/TraditionalChinese/NotoSerifCJKtc-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `02fa1a47573f89fcbeb6b3e032c829708f6d44858b2a6279b3424ee1f40a63b4` |
 | `assets/fonts/NotoSerifTC-Variable.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf) | Adobe and Google | SIL OFL 1.1 | `0077e18f57c6908f4a000969880940bdb0dad057c0e8d98b49dc364c3d1b09c6` |
+| `slice3d/assets/ledger/IMFeENrm28P.ttf` | [Upstream font](https://github.com/google/fonts/blob/90abd17b4f97671435798b6147b698aa9087612f/ofl/imfellenglish/IMFeENrm28P.ttf) · [Licence](../slice3d/assets/ledger/IMFellEnglish-OFL.txt) | Igino Marini | SIL OFL 1.1 | `fe9705bbde51af802719246d4608d08d37bde956ab99d9a590da996a5221a24c` |
+| `slice3d/assets/ledger/PinyonScript-Regular.ttf` | [Upstream font](https://github.com/google/fonts/blob/0b47e1b08b50836ad94e35c361000614cc7b1aa6/ofl/pinyonscript/PinyonScript-Regular.ttf) · [Licence](../slice3d/assets/ledger/PinyonScript-OFL.txt) | Nicole Fally and The Pinyon Project Authors | SIL OFL 1.1 | `4aab130a6ed27f8b8117738c84a5602edf9300cdcc0651a9a65bf96f451ac29a` |
 
 The release includes the [DejaVu licence](../assets/fonts/DejaVu-LICENSE.txt),
 [Noto CJK licence](../assets/fonts/OFL.txt),
