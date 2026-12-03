@@ -27,7 +27,6 @@ func _run() -> void:
 	var act = current_scene._stage
 	var hotspot: Button = act._lightbox_hotspot
 	var desk: Control = act._desk
-	var clip_start := 0
 	var motion := InputEventMouseMotion.new()
 	motion.position = Vector2(45, 60)
 	root.push_input(motion, true)
@@ -44,17 +43,22 @@ func _run() -> void:
 		print("CAPTURE first frame saved")
 	elif mode == "clip":
 		hotspot.release_focus()
-		clip_start = Engine.get_frames_drawn()
-		await _still("clip-start.png")
-		print("CAPTURE first frame saved")
-		for frame in 150:
+		var frames := FileAccess.open(args[2], FileAccess.WRITE)
+		assert(frames != null, "Could not open the RGB capture stream")
+		for frame in 630:
+			if frame == 150:
+				hotspot.grab_focus()
+			elif frame == 294:
+				_joy(JOY_BUTTON_A)
+			await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			image.convert(Image.FORMAT_RGB8)
+			assert(frames.store_buffer(image.get_data()), "Could not write the RGB capture frame")
+			if frame == 0:
+				assert(image.save_png(_out.path_join("clip-start.png")) == OK)
+				print("CAPTURE first frame saved")
 			await process_frame
-		hotspot.grab_focus()
-		for frame in 144:
-			await process_frame
-		_joy(JOY_BUTTON_A)
-		for frame in 336:
-			await process_frame
+		frames.close()
 		assert(desk._actions.get_child(0).has_focus(), "Desk control must receive focus in the clip")
 	elif mode == "ja":
 		assert(L.current() == "ja" and is_equal_approx(GameSettings.text_scale, 1.2))
@@ -75,7 +79,7 @@ func _run() -> void:
 	FileAccess.open(_out.path_join("receipt.json"), FileAccess.WRITE).store_string(JSON.stringify({
 		"locale": L.current(), "text_scale": GameSettings.text_scale,
 		"reduced_motion": GameSettings.reduced_motion, "time": _stamp,
-		"pixels": [pixels.x, pixels.y], "clip_start_frame": clip_start,
+		"pixels": [pixels.x, pixels.y],
 	}))
 	await current_scene._audio.stop_and_drain()
 	print("CAPTURE done")

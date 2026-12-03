@@ -23,7 +23,7 @@ def run(argv, **kwargs):
     return subprocess.run(argv, check=True, text=True, **kwargs)
 
 
-def capture(project, parent, settings, mode, expected, variant="on", movie=None):
+def capture(project, parent, settings, mode, expected, variant="on", frames=None):
     ja = mode == "ja"
     width, height = (1280, 720) if ja else (1920, 1080)
     reduced = str(mode == "reduced").lower()
@@ -34,15 +34,15 @@ def capture(project, parent, settings, mode, expected, variant="on", movie=None)
     locale = "ja" if ja else "en"
     command = [
         sys.executable, str(launcher), "--project", str(project), "--settings", str(settings),
-        "--wall-seconds", "240", "--first-frame-seconds", "90",
+        "--wall-seconds", "480" if frames else "360", "--first-frame-seconds", "90",
         "--engine-arg=--resolution", f"--engine-arg={width}x{height}",
         "--engine-arg=--rendering-method", "--engine-arg=forward_plus", "--expect", "1:receipt.json",
     ]
-    if movie:
-        command += ["--engine-arg=--write-movie", f"--engine-arg={movie}"]
     for pattern in expected:
         command += ["--expect", f"1:{pattern}"]
     command += [str(parent), str(script), "--", mode, variant]
+    if frames:
+        command.append(str(frames))
     attempt = Path(run(command, env=dict(os.environ, EDD_LOCALE=locale), stdout=subprocess.PIPE).stdout.strip())
     receipt = json.loads((attempt / "receipt.json").read_text())
     return attempt, receipt, f"EDD_LOCALE={locale} {shlex.join(command)}"
@@ -65,17 +65,18 @@ def describe(index, item, state, receipt, command):
 with TemporaryDirectory(dir=out, prefix="scratch-") as temporary:
     scratch = Path(temporary)
     settings = scratch / "settings.cfg"
-    movie = scratch / "approach.avi"
+    frames = scratch / "approach.rgb"
     with (out / "index.md").open("w") as index:
         index.write(f"# Cambridge benchmark vignette\n\nCandidate `{head}` · main `{base}` · Forward+\n\n")
-        attempt, receipt, command = capture(repo, out, settings, "clip", ["clip-start.png"], movie=movie)
-        start = receipt["clip_start_frame"]
+        attempt, receipt, command = capture(repo, out, settings, "clip", ["clip-start.png"], frames=frames)
+        assert frames.stat().st_size == 630 * 1920 * 1080 * 3
         encode = [
-            "ffmpeg", "-nostdin", "-v", "error", "-i", str(movie), "-an",
-            "-vf", f"trim=start_frame={start}:end_frame={start + 630},setpts=PTS-STARTPTS",
+            "ffmpeg", "-nostdin", "-v", "error", "-f", "rawvideo", "-pixel_format", "rgb24",
+            "-video_size", "1920x1080", "-framerate", "60", "-i", str(frames), "-an",
             "-c:v", "h264_videotoolbox", "-b:v", "16M", str(out / "approach.mp4"),
         ]
         run(encode)
+        frames.unlink()
         probe = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_streams",
                      "-of", "json", str(out / "approach.mp4")], stdout=subprocess.PIPE)
         stream = json.loads(probe.stdout)["streams"][0]
