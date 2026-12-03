@@ -6524,7 +6524,7 @@ msgid "v2.voyage.diagram.einstein"
 msgstr "1.75″\nアインシュタイン"
 
 msgid "v2.voyage.diagram.legend"
-msgstr "偏向角は拡大して表示。破線の先が星の見かけの位置。"
+msgstr "偏向角は拡大して表示。点線の先が星の見かけの位置。"
 
 msgid "v2.voyage.funchal.date"
 msgstr "1919年3月14日・フンシャル"
