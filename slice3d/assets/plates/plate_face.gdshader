@@ -10,7 +10,7 @@ uniform vec4 backlight_tint : source_color = vec4(1.0);
 void fragment() {
 	vec3 field = texture(negative, UV).rgb;
 	float polish = 0.5 + 0.5 * sin(UV.x * 54.0 + 1.8 * sin(UV.y * 31.0));
-	ALBEDO = field * (negative_contrast > 0.0 && backlight > 0.0 ? 0.18 : 0.51);
+	ALBEDO = field * (negative_contrast > 0.0 && backlight > 0.0 ? 0.12 : 0.51);
 	ROUGHNESS = mix(roughness_range.x, roughness_range.y, polish);
 	CLEARCOAT = clearcoat;
 	// A density window holds the pale sky while separating the corona from it.

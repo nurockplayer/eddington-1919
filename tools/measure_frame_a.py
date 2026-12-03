@@ -72,11 +72,14 @@ def main():
     plate, page, wood = (means[name] for name in ("plate_field", "ledger_page", "lit_wood"))
     contrast = ImageStat.Stat(gray, masks["plate_field"]).stddev[0]
     others = {"ledger page": max(page), "lit wood": max(wood), "bench top": max(means["bench_top"])}
-    for name, box in data["other_regions"].items():
-        others[name] = max(ImageStat.Stat(rgb.crop(tuple(round(v) for v in box))).mean)
+    props = {
+        name: ImageStat.Stat(rgb.crop(tuple(round(v) for v in box))).mean
+        for name, box in data["other_regions"].items()
+    }
+    others.update({name: max(mean) for name, mean in props.items()})
     rival = max(others, key=others.get)
     gap = max(plate) - others[rival]
-    nonzero = all(min(mean) > 0 for mean in means.values())
+    nonzero = all(min(mean) > 0 for mean in (*means.values(), *props.values()))
     level = ImageStat.Stat(gray, masks["lit_wood"]).mean[0]
     falloff = pool_falloff(gray, data["lamp_pool_edge"], level)
     left, _, right, _ = data["machine"]

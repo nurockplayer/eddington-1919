@@ -7,17 +7,18 @@ const DRUM_DRAG_PX := 24.0
 @export var bench_camera_position := Vector3(0.035, 0.495, 0.65)
 @export var bench_camera_rotation := Vector3(-31, 4, 0)
 @export var bench_camera_fov := 37.0
-@export var lamp_energy := 1.55
+@export var lamp_energy := 1.95
 @export var lamp_tint := Color(1.0, 0.81, 0.58)
-@export var lamp_pool_range := 0.77
+@export var lamp_pool_range := 0.70
 @export var lamp_pool_angle := 63.0
 @export var lamp_pool_falloff := 0.55
-@export var bounce_energy := 0.12
+@export var bounce_energy := 0.21
 @export var bounce_tint := Color(1.0, 0.85, 0.69)
-@export var oak_tint := Vector3(0.47, 0.42, 0.34)
+@export var oak_tint := Vector3(1.00, 1.10, 1.10)
+@export var oak_bounce := Vector3(0.0063, 0.0055, 0.0040)
 @export var plate_energy := 1.65
-@export var plate_tint := Color(0.94, 0.98, 1.0)
-@export var plate_contrast := 2.7
+@export var plate_tint := Color(0.91, 0.97, 1.0)
+@export var plate_contrast := 3.0
 @export var plate_spill_energy := 0.12
 
 @onready var _rig := $Rig
@@ -103,6 +104,7 @@ func _apply_bench_art() -> void:
 	$Bounce.light_energy = bounce_energy
 	$Bounce.light_color = bounce_tint
 	$BenchTop.material_override.set_shader_parameter("oak_tint", oak_tint)
+	$BenchTop.material_override.set_shader_parameter("oak_bounce", oak_bounce)
 
 	var window := $Attachments/ComparatorBase/Comparator/Carriage/OpalWindow
 	window.get_node("PlateSpill").light_energy = plate_spill_energy

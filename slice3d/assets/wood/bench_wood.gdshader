@@ -4,6 +4,7 @@ uniform sampler2D wood_color : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D wood_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D wood_roughness : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 oak_tint = vec3(0.37, 0.27, 0.20);
+uniform vec3 oak_bounce = vec3(0.0);
 varying vec3 slab_position;
 
 void vertex() {
@@ -20,6 +21,8 @@ void fragment() {
 	vec3 scan = texture(wood_color, UV).rgb;
 	ALBEDO = scan * oak_tint * (1.0 + 0.32 * edge)
 		* (1.0 - 0.37 * ring);
+	// A trace of warm bounce onto the slab under the practical.
+	EMISSION = oak_bounce * mix(0.96, 1.04, scan.r);
 	NORMAL_MAP = texture(wood_normal, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.38;
 	SPECULAR = 0.22;

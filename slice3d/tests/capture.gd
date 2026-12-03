@@ -339,7 +339,7 @@ func _save_frame_a_regions() -> bool:
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
 	}
 	var pool_edge: Array = []
-	for point: Vector3 in [Vector3(-0.133, 0, 0.168), Vector3(0.36, 0, 0.207)]:
+	for point: Vector3 in [Vector3(-0.133, 0, 0.168), Vector3(0.376, 0, 0.182)]:
 		var xy := camera.unproject_position(_bench.to_global(point))
 		pool_edge.append([xy.x, xy.y])
 	return _write("bench-wide.regions.json", JSON.stringify({
