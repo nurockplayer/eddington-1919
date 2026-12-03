@@ -4,9 +4,293 @@ extends RefCounted
 const Part := preload("res://slice3d/assets/instrument/mesh.gd")
 const Metal := preload("res://slice3d/assets/instrument/metal.gdshader")
 const Engraving := preload("res://slice3d/assets/instrument/engraving.gd")
+const Hand := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
+const Tray := preload("res://slice3d/scenes/opal_tray.tscn")
 
 
 static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshInstance3D:
+	var noise := FastNoiseLite.new()
+	noise.seed = 1919
+	noise.frequency = 0.13
+	var grain := NoiseTexture2D.new()
+	grain.width = 96
+	grain.height = 96
+	grain.seamless = true
+	grain.noise = noise
+	var peel := grain.duplicate() as NoiseTexture2D
+	peel.as_normal_map = true
+	var iron := _finish(&"JapannedIron", grain, peel, Color8(28, 28, 27), 0.12, Vector2(0.30, 0.45))
+	var brass := _finish(&"LacqueredBrass", grain, peel, Color8(190, 150, 85), 1.0, Vector2(0.30, 0.55))
+	var silver := _finish(&"SilveredScale", grain, peel, Color8(208, 206, 196), 0.58, Vector2(0.50, 0.65))
+	var steel := _finish(&"BrightSteel", grain, peel, Color8(150, 152, 155), 1.0, Vector2(0.25, 0.40))
+	iron.set_shader_parameter("chipped_edges", 1.0)
+	iron.set_shader_parameter("worn_tint", Color8(115, 115, 108))
+	brass.set_shader_parameter("bench_reflection", 0.93)
+	silver.set_shader_parameter("bench_reflection", 0.24)
+	steel.set_shader_parameter("bench_reflection", 0.33)
+	var slots := steel.duplicate() as ShaderMaterial
+	slots.set_shader_parameter("slotted", true)
+	var knurl := brass.duplicate() as ShaderMaterial
+	knurl.set_shader_parameter("knurl_map", _knurl_map())
+	knurl.set_shader_parameter("knurled", true)
+
+	var bed := instrument.get_node("Bed") as Node3D
+	_bed(bed, iron, brass, steel, slots)
+	_slide(instrument.get_node("Carriage"), iron, brass, silver, slots)
+	var drum := instrument.get_node("Drum") as Node3D
+	_drum(drum, brass, knurl, silver, steel, slots, divisions)
+	_index_plate(instrument, drum.position, silver, slots, divisions)
+	_lever(instrument.get_node("BlinkLever"), brass, iron, slots)
+	_optics(instrument.get_node("Eyepiece"), iron, brass, knurl, steel, slots)
+	return Part.turned(instrument, "TurnCounter", drum.position - Vector3(0.018, 0, 0),
+			_ring(0.0178, 0.03195), _marked(silver, Engraving.make_turns(max_turns)), 96)
+
+
+static func _bed(bed: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
+		steel: ShaderMaterial, slots: ShaderMaterial) -> void:
+	# All three names share one casting profile. The joints share vertices and normals.
+	Part.cast_profile(bed, "Plinth", [
+		Vector4(0.009, 0, 0, -90), Vector4(0.009, 0.158, 0.118, -90),
+		Vector4(0.010, 0.160, 0.120, -42), Vector4(0.012, 0.161, 0.121, 0),
+		Vector4(0.029, 0.160, 0.120, 4)], iron)
+	Part.cast_profile(bed, "Web", [
+		Vector4(0.029, 0.160, 0.120, 4), Vector4(0.033, 0.1585, 0.1185, 34),
+		Vector4(0.036, 0.155, 0.115, 50), Vector4(0.039, 0.153, 0.113, 30),
+		Vector4(0.043, 0.153, 0.113, -20), Vector4(0.046, 0.1555, 0.1155, -32),
+		Vector4(0.049, 0.157, 0.117, -8)], iron)
+	Part.cast_profile(bed, "Deck", [
+		Vector4(0.049, 0.157, 0.117, -8), Vector4(0.051, 0.157, 0.117, 25),
+		Vector4(0.052, 0.156, 0.116, 90), Vector4(0.052, 0.154, 0.114, 90)], steel)
+	Part.cast_profile(bed, "DeckTop", [
+		Vector4(0.052, 0.154, 0.114, 90), Vector4(0.052, 0, 0, 90)], iron)
+	for x in [-0.148, 0.148]:
+		for z in [-0.108, 0.108]:
+			var at := Vector3(x, 0, z)
+			var foot := Part.turned(bed, "Foot", at, [
+				Vector2(0, 0), Vector2(0, 0.0105), Vector2(0.002, 0.012),
+				Vector2(0.009, 0.012), Vector2(0.014, 0.010), Vector2(0.014, 0)], iron)
+			foot.rotation.z = PI / 2.0
+			_slot(bed, at + Vector3(signf(x) * 0.011, 0.011, signf(z) * 0.004), Vector3.UP, slots, 0.0032)
+
+	Part.cast(bed, "Way", Vector3(-0.027, 0.0555, 0.069), Vector3(0.226, 0.009, 0.071), 0.0005, brass)
+	Part.cast(bed, "LappedWay", Vector3(-0.027, 0.060, 0.073),
+			Vector3(0.220, 0.0008, 0.021), 0.00028, brass, 0.0, 0.85)
+	for x in [-0.128, 0.071]:
+		_slot(bed, Vector3(x, 0.0605, 0.062), Vector3.UP, slots)
+
+	var pedestal := Part.cast(bed, "Pedestal", Vector3(0.098, 0.059, -0.080),
+			Vector3(0.059, 0.015, 0.057), 0.004, iron, 0.001)
+	for x in [0.075, 0.120]:
+		_slot(pedestal, Vector3(x - 0.098, 0.008, 0.019), Vector3.UP, slots, 0.0036)
+	Part.swan(bed, iron)
+
+	Part.cast(bed, "BearingFoot", Vector3(0.061, 0.058, 0.116),
+			Vector3(0.037, 0.024, 0.047), 0.002, iron, 0.001)
+	Part.turned(bed, "Bearing", Vector3(0.039, 0.070, 0.125), _ring(0.0228, 0.022), iron)
+	Part.turned(bed, "BearingBush", Vector3(0.059, 0.070, 0.125), _ring(0.0029, 0.016), brass)
+	for z in [0.109, 0.141]:
+		_slot(bed, Vector3(0.050, 0.083, z), Vector3.UP, slots, 0.003)
+	_inventory(bed, brass, slots)
+
+
+static func _slide(carriage: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
+		silver: ShaderMaterial, slots: ShaderMaterial) -> void:
+	var slide := Part.cast(carriage, "Slide", Vector3(-0.035, 0.072, 0.069),
+			Vector3(0.056, 0.024, 0.117), 0.0005, brass)
+	slide.rotation.y = PI / 2.0
+	Part.cast(carriage, "ScrewNut", Vector3(-0.035, 0.070, 0.109), Vector3(0.043, 0.027, 0.040), 0.0005, brass)
+	Part.cast(carriage, "CrossSlide", Vector3(-0.038, 0.081, -0.004),
+			Vector3(0.117, 0.011, 0.115), 0.0005, brass)
+	var rule := Part.cast(carriage, "MillimetreRule", Vector3(-0.035, 0.078, 0.098),
+			Vector3(0.107, 0.001, 0.009), 0.00035, _marked(silver, Engraving.rule()), 0.0, 0.4, true)
+	rule.rotation.x = PI / 2.0
+	for x in [-0.083, 0.013]:
+		_slot(carriage, Vector3(x, 0.083, 0.085), Vector3.UP, slots, 0.0028)
+
+	var clips := Node3D.new()
+	clips.name = "CatchingEdge"
+	carriage.add_child(clips)
+	for x in [-0.121, 0.045]:
+		Part.cast(carriage, "PlateWay", Vector3(x, 0.089, -0.007),
+				Vector3(0.013, 0.014, 0.184), 0.0018, iron)
+		for z in [-0.080, 0.066]:
+			var clip := Part.cast(clips, "Clip", Vector3(x - signf(x) * 0.0035, 0.103, z),
+					Vector3(0.017, 0.0015, 0.010), 0.0005, brass, 0.0, 0.72)
+			Part.cast(clip, "SpringHeel", Vector3(signf(x) * 0.006, -0.002, 0),
+					Vector3(0.004, 0.004, 0.010), 0.0005, brass)
+			_slot(clip, Vector3(signf(x) * 0.0045, 0.001, 0), Vector3.UP, slots, 0.0024)
+	for z in [-0.094, 0.080]:
+		Part.cast(carriage, "PlateFrameRail", Vector3(-0.038, 0.089, z),
+				Vector3(0.163, 0.014, 0.009), 0.0018, iron)
+	var tray := Tray.instantiate()
+	var opal := tray.get_node("Bed").material_override.duplicate() as ShaderMaterial
+	tray.free()
+	opal.resource_name = &"OpticalGlass"
+	Part.cast(carriage, "OpalSheet", Vector3(-0.038, 0.097, -0.007),
+			Vector3(0.170, 0.003, 0.170), 0.0005, opal)
+
+
+static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
+		silver: ShaderMaterial, steel: ShaderMaterial, slots: ShaderMaterial, divisions: int) -> void:
+	Part.turned(drum, "Screw", Vector3(-0.119, 0, 0), [
+		Vector2(0, 0), Vector2(0, 0.007), Vector2(0.002, 0.008), Vector2(0.024, 0.008),
+		Vector2(0.027, 0.0095), Vector2(0.068, 0.0095), Vector2(0.073, 0.012),
+		Vector2(0.133, 0.012), Vector2(0.133, 0)], steel)
+	var thread: Array[Vector2] = []
+	for i in range(193):
+		thread.append(Vector2(i * 0.000125, 0.00945))
+	var screw_thread := Part.turned(drum, "ScrewThread", Vector3(-0.084, 0, 0),
+			thread, steel, 32, 0.00030, 0.45, 0.0005)
+	screw_thread.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Part.turned(drum, "ScaleBand", Vector3(0.0122, 0, 0),
+			_ring(0.0258, 0.03195), _marked(silver, Engraving.make(false, divisions)), 96)
+	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), _ring(0.0265, 0.034), knurl, 128, 0.0, 0.75)
+	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0), [
+		Vector2(0, 0), Vector2(0, 0.0328), Vector2(0.0005, 0.0333), Vector2(0.004, 0.0328),
+		Vector2(0.009, 0.0295), Vector2(0.012, 0.024), Vector2(0.014, 0.017),
+		Vector2(0.0145, 0.009), Vector2(0.0145, 0)], brass, 96, 0.0, 0.70)
+	_slot(drum, Vector3(0.079, 0, 0), Vector3.RIGHT, slots, 0.005)
+
+
+static func _index_plate(instrument: Node3D, axis: Vector3, silver: ShaderMaterial,
+		slots: ShaderMaterial, divisions: int) -> void:
+	# The stationary vernier sleeve remains the fractional scale's datum.
+	Part.turned(instrument, "Vernier", axis, _ring(0.0122, 0.03195),
+			_marked(silver, Engraving.make(true, divisions)), 96)
+	var tilt := deg_to_rad(55.0)
+	var radial := Vector3(0, cos(tilt), sin(tilt))
+	var index := Part.cast(instrument, "FixedIndex", axis + radial * 0.0338 + Vector3(0.001, 0, 0),
+			Vector3(0.027, 0.0015, 0.025), 0.00045, _marked(silver, Engraving.index()), 0.0, 0.35, true)
+	index.rotation.x = tilt
+	for z in [-0.009, 0.009]:
+		_slot(index, Vector3(-0.009, 0.001, z), Vector3.UP, slots, 0.0023)
+
+
+static func _lever(lever: Node3D, brass: ShaderMaterial, iron: ShaderMaterial, slots: ShaderMaterial) -> void:
+	Part.cast(lever.get_parent(), "DetentBlock", lever.position + Vector3(0, -0.009, -0.007),
+			Vector3(0.042, 0.029, 0.031), 0.003, iron)
+	var pivot := Part.turned(lever, "Pivot", Vector3(0, 0, -0.016), _ring(0.039, 0.013), brass)
+	pivot.rotation.y = -PI / 2.0
+	_slot(lever, Vector3(0, 0, 0.023), Vector3.BACK, slots, 0.004)
+	Part.cast(lever, "Arm", Vector3(0, 0.035, 0.014),
+			Vector3(0.011, 0.074, 0.009), 0.0005, brass, 0.001, 0.55, false, 0.001)
+	var sphere: Array[Vector2] = []
+	for i in range(25):
+		var angle := PI * float(i) / 24.0
+		sphere.append(Vector2(-cos(angle), sin(angle)) * 0.0102)
+	var tip := Part.turned(lever, "ThumbRest", Vector3(0, 0.081, 0.014),
+			sphere, brass.duplicate(), 64, 0.0, 0.98)
+	tip.rotation.z = PI / 2.0
+
+
+static func _optics(eye: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
+		knurl: ShaderMaterial, steel: ShaderMaterial, slots: ShaderMaterial) -> void:
+	var objective := Part.turned(eye.get_parent(), "Objective", Vector3(0.050, 0.110, -0.063), [
+		Vector2(0, 0), Vector2(0, 0.0097), Vector2(0.0005, 0.0102), Vector2(0.018, 0.0102),
+		Vector2(0.0185, 0.0145), Vector2(0.019, 0.015), Vector2(0.070, 0.015),
+		Vector2(0.071, 0.016), Vector2(0.082, 0.016), Vector2(0.083, 0)], brass, 80)
+	objective.rotation.z = PI / 2.0
+	Part.turned(objective, "NoseRing", Vector3.ZERO, _ring(0.004, 0.0104), steel)
+	Part.turned(objective, "ObjectiveCollar", Vector3(0.020, 0, 0), _ring(0.008, 0.0162), knurl)
+	Part.cast(eye, "Elbow", Vector3(0.004, -0.015, 0.007),
+			Vector3(0.028, 0.024, 0.028), 0.004, brass)
+	for x in [-0.005, 0.012]:
+		_slot(eye, Vector3(x, -0.017, 0.021), Vector3.BACK, slots, 0.0028)
+	Part.turned(eye, "Tube", Vector3.ZERO, [
+		Vector2(-0.014, 0), Vector2(-0.014, 0.014), Vector2(-0.0135, 0.015),
+		Vector2(0.010, 0.015), Vector2(0.0105, 0.0175), Vector2(0.011, 0.018),
+		Vector2(0.038, 0.018), Vector2(0.0385, 0.0162), Vector2(0.052, 0.0162),
+		Vector2(0.0525, 0.020), Vector2(0.0695, 0.020), Vector2(0.071, 0.0185),
+		Vector2(0.071, 0.0162), Vector2(0.070, 0.0155), Vector2(0.062, 0.0155),
+		Vector2(0.0615, 0)], brass.duplicate(), 96, 0.0, 0.65)
+	Part.turned(eye, "EyeCollar", Vector3(0.054, 0, 0), [
+		Vector2(0, 0.0199), Vector2(0, 0.0206), Vector2(0.0004, 0.021),
+		Vector2(0.0136, 0.021), Vector2(0.014, 0.0206), Vector2(0.014, 0.0199),
+		Vector2(0, 0.0199)], knurl, 96, 0.0, 0.85)
+	Part.turned(eye, "EyeCup", Vector3.ZERO, [
+		Vector2(0.066, 0.0156), Vector2(0.0708, 0.0164), Vector2(0.0708, 0.0152),
+		Vector2(0.0673, 0.010), Vector2(0.066, 0.010)], iron, 96)
+	Part.turned(eye, "FieldStop", Vector3(0.063, 0, 0), [
+		Vector2(0, 0), Vector2(0, 0.015), Vector2(0.003, 0.015),
+		Vector2(0.005, 0.012), Vector2(0.004, 0.009), Vector2(0.004, 0)], iron, 96)
+	var glass := _glass()
+	Part.turned(eye, "Lens", Vector3(0.0672, 0, 0), [
+		Vector2(0, 0), Vector2(0, 0.009), Vector2(0.0003, 0.009),
+		Vector2(0.0009, 0.005), Vector2(0.0011, 0)], glass, 80)
+	var spindle := Part.turned(eye, "FocusSpindle", Vector3(0.024, -0.021, 0),
+			_ring(0.042, 0.004), steel)
+	spindle.rotation.z = PI / 2.0
+	for y in [-0.027, 0.021]:
+		var wheel := Part.turned(eye, "FocusWheel", Vector3(0.024, y, 0),
+				_ring(0.006, 0.0119), knurl)
+		wheel.rotation.z = PI / 2.0
+	var clamp := Part.turned(eye.get_parent().get_node("Bed"), "Head", Vector3(0.002, 0, 0), [
+		Vector2(0, 0.0148), Vector2(0, 0.0205), Vector2(0.0015, 0.022),
+		Vector2(0.0075, 0.022), Vector2(0.009, 0.0205), Vector2(0.009, 0.0148),
+		Vector2(0, 0.0148)], iron, 64, 0.0, 0.25, 0.0, deg_to_rad(348))
+	clamp.rotation.x = -0.5
+	clamp.transform = eye.transform * clamp.transform
+	var thumb := Part.turned(eye, "ClampThumbscrew", Vector3(0.007, 0.019, 0),
+			_ring(0.007, 0.0055), knurl)
+	thumb.rotation.z = PI / 2.0
+
+
+static func _inventory(bed: Node3D, brass: ShaderMaterial, slots: ShaderMaterial) -> void:
+	var plate := Part.turned(bed, "InventoryPlate", Vector3(-0.018, 0.021, 0.121),
+			_ring(0.0012, 0.0204), brass)
+	plate.rotation.y = -PI / 2.0
+	plate.scale.y = 0.36
+	var engraved := brass.duplicate() as ShaderMaterial
+	engraved.set_shader_parameter("black_fill", 1.0)
+	var text_mesh := TextMesh.new()
+	text_mesh.font = Hand
+	text_mesh.text = "Cambridge Observatory\nNo. 4"
+	text_mesh.font_size = 96
+	text_mesh.pixel_size = 0.000041
+	text_mesh.depth = 0.00004
+	var lettering := MeshInstance3D.new()
+	lettering.name = "InventoryEngraving"
+	lettering.mesh = text_mesh
+	lettering.material_override = engraved
+	lettering.position = Vector3(-0.018, 0.021, 0.1223)
+	bed.add_child(lettering)
+	for x in [-0.036, 0.0]:
+		_slot(bed, Vector3(x, 0.021, 0.1222), Vector3.BACK, slots, 0.00125)
+
+
+static func _ring(length: float, radius: float) -> Array[Vector2]:
+	var bevel := minf(0.00045, length * 0.25)
+	return [Vector2.ZERO, Vector2(0, radius - bevel), Vector2(bevel, radius),
+		Vector2(length - bevel, radius), Vector2(length, radius - bevel), Vector2(length, 0)]
+
+
+static func _slot(parent: Node3D, at: Vector3, axis: Vector3, slots: ShaderMaterial, radius := 0.0035) -> void:
+	var screw := Part.turned(parent, "SlottedScrew", at, _ring(0.0012, radius), slots, 32)
+	var up := Vector3.UP if absf(axis.y) < 0.5 else Vector3.FORWARD
+	var side := axis.cross(up).normalized()
+	screw.basis = Basis(axis, side.cross(axis), side).rotated(axis, parent.get_child_count() * 1.05)
+
+
+static func _marked(finish: ShaderMaterial, engraving: Texture2D) -> ShaderMaterial:
+	var material := finish.duplicate() as ShaderMaterial
+	material.set_shader_parameter("engraving", engraving)
+	return material
+
+
+static func _finish(label: StringName, grain: Texture2D, peel: Texture2D, base: Color,
+		metallic: float, roughness: Vector2) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.resource_name = label
+	material.shader = Metal
+	material.set_shader_parameter("base_tint", base)
+	material.set_shader_parameter("metallic_level", metallic)
+	material.set_shader_parameter("roughness_range", roughness)
+	material.set_shader_parameter("wear_map", grain)
+	material.set_shader_parameter("peel_normal", peel)
+	return material
+
+
+static func _glass() -> ShaderMaterial:
 	var noise := FastNoiseLite.new()
 	noise.seed = 1919
 	noise.frequency = 0.032
@@ -15,140 +299,23 @@ static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshIns
 	wear.height = 192
 	wear.seamless = true
 	wear.noise = noise
-	var peel := wear.duplicate() as NoiseTexture2D
-	peel.as_normal_map = true
-	peel.bump_strength = 3.0
-
-	var iron := _finish(wear, peel, Color8(34, 35, 33), Color8(16, 17, 18),
-			Color8(116, 115, 108), 0.18, Vector2(0.30, 0.45), 1.0, 0.31)
-	var brass := _finish(wear, peel, Color8(190, 150, 85), Color8(119, 89, 47),
-			Color8(224, 186, 115), 1.0, Vector2(0.30, 0.55), 0.0, 0.13)
-	var silver := _finish(wear, peel, Color8(209, 207, 195), Color8(178, 170, 156),
-			Color8(228, 226, 216), 0.48, Vector2(0.46, 0.61), 0.0, 0.07)
-	var vernier_finish := silver.duplicate() as ShaderMaterial
-	var counter_finish := silver.duplicate() as ShaderMaterial
-	silver.set_shader_parameter("engraving", Engraving.make(false, divisions))
-	vernier_finish.set_shader_parameter("engraving", Engraving.make(true, divisions))
-	counter_finish.set_shader_parameter("engraving", Engraving.make_turns(max_turns))
-	var glass := _finish(wear, peel, Color8(25, 38, 40), Color8(12, 18, 19),
-			Color8(42, 56, 52), 0.22, Vector2(0.12, 0.16), 0.0, 0.0)
-
-	var bed := instrument.get_node("Bed") as Node3D
-	_bed(bed, iron, brass)
-	_slide(instrument.get_node("Carriage"), iron, brass)
-	var drum := instrument.get_node("Drum") as Node3D
-	_drum(drum, brass, silver)
-	Part.turned(instrument, "Vernier", drum.position,
-			[Vector2(0, 0), Vector2(0, 0.0332), Vector2(0.0008, 0.034),
-			Vector2(0.0112, 0.034), Vector2(0.012, 0.0332), Vector2(0.012, 0)], vernier_finish, 120)
-	_lever(instrument.get_node("BlinkLever"), brass, iron)
-	_optics(instrument.get_node("Eyepiece"), iron, brass, glass)
-	return Part.turned(instrument, "TurnCounter", drum.position - Vector3(0.018, 0, 0),
-			[Vector2(0, 0), Vector2(0, 0.030), Vector2(0.001, 0.032),
-			Vector2(0.016, 0.032), Vector2(0.017, 0.030), Vector2(0.017, 0)], counter_finish, 120)
+	var glass := _finish(&"OpticalGlass", wear, null, Color8(25, 38, 40), 0.22, Vector2(0.12, 0.16))
+	glass.set_shader_parameter("recess_tint", Color8(12, 18, 19))
+	glass.set_shader_parameter("worn_tint", Color8(42, 56, 52))
+	glass.set_shader_parameter("optical_glass", true)
+	return glass
 
 
-static func _bed(bed: Node3D, iron: Material, brass: Material) -> void:
-	Part.cast(bed, "Plinth", Vector3(0, 0.018, 0), Vector3(0.322, 0.025, 0.242), 0.004, iron, 0.005)
-	Part.cast(bed, "Web", Vector3(0, 0.034, -0.008), Vector3(0.282, 0.020, 0.210), 0.003, iron)
-	Part.cast(bed, "Deck", Vector3(0, 0.043, -0.002), Vector3(0.317, 0.018, 0.235), 0.003, iron)
-	for x in [-0.147, 0.147]:
-		for z in [-0.103, 0.103]:
-			var foot := Part.turned(bed, "Foot", Vector3(x, 0, z),
-					[Vector2(0, 0), Vector2(0, 0.0125), Vector2(0.002, 0.0145),
-					Vector2(0.011, 0.0145), Vector2(0.017, 0.011), Vector2(0.017, 0)], iron)
-			foot.rotation.z = PI / 2.0
-	Part.cast(bed, "Way", Vector3(-0.027, 0.0555, 0.069), Vector3(0.226, 0.009, 0.071), 0.0015, brass)
-	Part.cast(bed, "Pedestal", Vector3(0.093, 0.071, -0.078), Vector3(0.081, 0.051, 0.063), 0.004, iron, 0.004)
-	Part.cast(bed, "Column", Vector3(0.101, 0.115, -0.084), Vector3(0.040, 0.085, 0.040), 0.003, iron, 0.003)
-	Part.cast(bed, "Head", Vector3(0.073, 0.159, -0.087), Vector3(0.095, 0.031, 0.038), 0.004, iron)
-	Part.cast(bed, "BearingFoot", Vector3(0.061, 0.055, 0.116), Vector3(0.037, 0.041, 0.036), 0.002, iron)
-	Part.turned(bed, "Bearing", Vector3(0.039, 0.070, 0.125),
-			[Vector2(0, 0), Vector2(0, 0.019), Vector2(0.006, 0.024), Vector2(0.021, 0.024),
-			Vector2(0.023, 0.029), Vector2(0.023, 0)], iron, 96)
-
-
-static func _slide(carriage: Node3D, iron: Material, brass: Material) -> void:
-	var slide := Part.cast(carriage, "Slide", Vector3(-0.035, 0.072, 0.069),
-			Vector3(0.056, 0.024, 0.117), 0.0015, brass, 0.005, 0.58)
-	slide.rotation.y = PI / 2.0
-	Part.cast(carriage, "ScrewNut", Vector3(-0.035, 0.070, 0.109), Vector3(0.043, 0.027, 0.040), 0.002, brass)
-	Part.cast(carriage, "CrossSlide", Vector3(-0.038, 0.081, -0.004), Vector3(0.117, 0.011, 0.115), 0.002, brass, 0.0, 0.60)
-	for x in [-0.121, 0.045]:
-		Part.cast(carriage, "PlateWay", Vector3(x, 0.089, -0.007), Vector3(0.013, 0.014, 0.177), 0.002, iron)
-		Part.cast(carriage, "CatchingEdge", Vector3(x, 0.098, -0.007), Vector3(0.008, 0.004, 0.165), 0.001, brass)
-
-
-static func _drum(drum: Node3D, brass: Material, silver: Material) -> void:
-	Part.turned(drum, "Screw", Vector3(-0.119, 0, 0),
-			[Vector2(0, 0), Vector2(0, 0.007), Vector2(0.002, 0.008), Vector2(0.024, 0.008),
-			Vector2(0.027, 0.0095), Vector2(0.068, 0.0095), Vector2(0.073, 0.012),
-			Vector2(0.133, 0.012), Vector2(0.133, 0)], brass)
-	var thread: Array[Vector2] = []
-	for i in range(193):
-		thread.append(Vector2(i * 0.000125, 0.0094))
-	var screw_thread := Part.turned(drum, "ScrewThread", Vector3(-0.084, 0, 0),
-			thread, brass, 28, 0.00022, 0.20, 0.0005)
-	screw_thread.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Part.turned(drum, "ScaleBand", Vector3(0.0125, 0, 0),
-			[Vector2(0, 0), Vector2(0, 0.0302), Vector2(0.001, 0.032),
-			Vector2(0.025, 0.032), Vector2(0.026, 0.0302), Vector2(0.026, 0)], silver, 120, 0.0, 0.56)
-	var profile: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0.032), Vector2(0.0015, 0.034)]
-	for i in range(1, 32):
-		profile.append(Vector2(0.0015 + i * 0.00075, 0.034))
-	profile.append_array([Vector2(0.0255, 0.034), Vector2(0.027, 0.032), Vector2(0.027, 0)])
-	var grip := Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), profile, brass.duplicate(), 240, 0.00062, 0.73)
-	grip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0),
-			[Vector2(0, 0), Vector2(0, 0.032), Vector2(0.002, 0.0325), Vector2(0.009, 0.0325),
-			Vector2(0.013, 0.027), Vector2(0.015, 0.019), Vector2(0.015, 0)], brass, 120, 0.0, 0.7)
-
-
-static func _lever(lever: Node3D, brass: Material, iron: Material) -> void:
-	Part.cast(lever.get_parent(), "DetentBlock", lever.position + Vector3(0, -0.009, -0.007),
-			Vector3(0.042, 0.029, 0.031), 0.002, iron)
-	var pivot := Part.turned(lever, "Pivot", Vector3(0, 0, -0.016),
-			[Vector2(0, 0), Vector2(0, 0.011), Vector2(0.002, 0.013), Vector2(0.035, 0.013),
-			Vector2(0.039, 0.010), Vector2(0.039, 0)], brass)
-	pivot.rotation.y = -PI / 2.0
-	Part.cast(lever, "Arm", Vector3(0, 0.037, 0.014), Vector3(0.013, 0.077, 0.009), 0.0018, brass, 0.002)
-	var tip := Part.turned(lever, "ThumbRest", Vector3(0, 0.068, 0.014),
-			[Vector2(0, 0), Vector2(0, 0.006), Vector2(0.008, 0.011), Vector2(0.017, 0.012),
-			Vector2(0.023, 0.008), Vector2(0.026, 0),], brass.duplicate() as ShaderMaterial, 80, 0.0, 0.98)
-	tip.rotation.z = PI / 2.0
-
-
-static func _optics(eye: Node3D, iron: Material, brass: Material, glass: Material) -> void:
-	var objective := Part.turned(eye.get_parent(), "Objective", Vector3(0.050, 0.108, -0.063),
-			[Vector2(0, 0), Vector2(0, 0.010), Vector2(0.004, 0.013), Vector2(0.020, 0.013),
-			Vector2(0.024, 0.016), Vector2(0.065, 0.016), Vector2(0.070, 0.020),
-			Vector2(0.084, 0.020), Vector2(0.088, 0)], brass, 80)
-	objective.rotation.z = PI / 2.0
-	Part.turned(eye, "Tube", Vector3.ZERO,
-			[Vector2(-0.014, 0), Vector2(-0.014, 0.014), Vector2(-0.010, 0.019),
-			Vector2(0.002, 0.020), Vector2(0.005, 0.016), Vector2(0.037, 0.016),
-			Vector2(0.039, 0.019), Vector2(0.051, 0.019), Vector2(0.053, 0.021),
-			Vector2(0.069, 0.021), Vector2(0.071, 0.018), Vector2(0.071, 0.014),
-			Vector2(0.069, 0.012), Vector2(0.064, 0.012), Vector2(0.064, 0)], brass.duplicate(), 96, 0.0, 0.65)
-	Part.turned(eye, "FieldStop", Vector3(0.063, 0, 0),
-			[Vector2(0, 0), Vector2(0, 0.015), Vector2(0.003, 0.015),
-			Vector2(0.005, 0.012), Vector2(0.004, 0.009), Vector2(0.004, 0)], iron, 96)
-	Part.turned(eye, "Lens", Vector3(0.0672, 0, 0),
-			[Vector2(0, 0), Vector2(0, 0.009), Vector2(0.0003, 0.009),
-			Vector2(0.0009, 0.005), Vector2(0.0011, 0)], glass, 80)
-
-
-static func _finish(wear: Texture2D, peel: Texture2D, base: Color, recess: Color, worn: Color,
-		metallic: float, roughness: Vector2, chips: float, bump: float) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = Metal
-	material.set_shader_parameter("base_tint", base)
-	material.set_shader_parameter("recess_tint", recess)
-	material.set_shader_parameter("worn_tint", worn)
-	material.set_shader_parameter("metallic_level", metallic)
-	material.set_shader_parameter("roughness_range", roughness)
-	material.set_shader_parameter("wear_map", wear)
-	material.set_shader_parameter("peel_normal", peel)
-	material.set_shader_parameter("chipped_edges", chips)
-	material.set_shader_parameter("bump_strength", bump)
-	return material
+static func _knurl_map() -> ImageTexture:
+	var image := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var a := TAU * float(x + y) / 64.0
+			var b := TAU * float(x - y) / 64.0
+			var height := 0.25 * (1.0 + cos(a)) * (1.0 + cos(b))
+			var da := -0.34 * sin(a) * (1.0 + cos(b))
+			var db := -0.34 * sin(b) * (1.0 + cos(a))
+			var normal := Vector3(-da - db, -da + db, 1).normalized() * 0.5 + Vector3.ONE * 0.5
+			image.set_pixel(x, y, Color(normal.x, normal.y, normal.z, height))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
