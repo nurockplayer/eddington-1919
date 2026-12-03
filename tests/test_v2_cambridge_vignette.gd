@@ -62,8 +62,10 @@ func _vignette(locale: String) -> bool:
 	var art := act.get_node("StageView").get_child(0) as Control
 	var wide := art.get_transform()
 	_joy(JOY_BUTTON_A)
-	if not await _expect("Confirm travels through an intermediate room composition",
-		func(): return art.scale.x > 1.0 and art.scale.x < 3.0):
+	# Sample the approach before a frame at 8× can advance past the composition.
+	act._approach.custom_step(0.3)
+	if not _check(art.scale.x > 1.0 and art.scale.x < 3.0,
+			"Confirm travels through an intermediate room composition"):
 		return false
 	var desk := act.get_node("DeskLightbox") as Control
 	var flip: Button = desk._actions.get_child(0)
