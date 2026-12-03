@@ -83,7 +83,7 @@ def main():
         count = sum(120 <= r <= 230 and r > b_channel + 40
                     for r, _, b_channel in a.crop(box).get_flattened_data())
         rows.append((f"A · {part} brass", f"{count} pixels", "> 0", count > 0))
-    index = line_width(b, 0.090, 55, 0.03455)
+    index = line_width(b, 0.092, 55, 0.03455)
     rows.append(("B · fixed index line", f"{index:.2f} px", "≥ 3 px", index >= 3))
     # Eyepiece.INITIAL_STEPS seats frame B at −8 divisions on a 50-division drum.
     start_angle = 55 - 8 * 360 / 50
