@@ -11,11 +11,18 @@ const Settings := preload("res://scripts/settings.gd")
 const MIDDLE_DEPTH := 0.58
 const FOREGROUND_DEPTH := 0.9
 const LAYER_DEPTHS := [-0.075, 0.23, MIDDLE_DEPTH, FOREGROUND_DEPTH]
+const LIGHTBOX_OUTLINE := [Vector2(565, 365), Vector2(754, 363), Vector2(858, 450),
+	Vector2(858, 463), Vector2(661, 476), Vector2(563, 379)]
+const LIGHTBOX_CENTER := Vector2(711, 416)
 
 signal hotspot_clicked(id: String)
 
 class HotspotButton extends Button:
+	var outline := PackedVector2Array()
+
 	func _has_point(point: Vector2) -> bool:
+		if not outline.is_empty():
+			return Geometry2D.is_point_in_polygon(point, outline)
 		if Rect2(Vector2.ZERO, size).has_point(point):
 			return true
 		var caption := get_node_or_null("Caption") as Control
@@ -37,6 +44,10 @@ var _hotspots := {}
 var _target_parallax := Vector2.ZERO
 var _cur_parallax := Vector2.ZERO
 var _time := 0.0
+var _lightbox: HotspotButton
+var _cue: Control
+var _slip: PanelContainer
+var _dolly := 0.0
 
 
 func _ready() -> void:
@@ -129,6 +140,71 @@ func _layout_depth_layers() -> void:
 	for layer in _depth_layers:
 		layer.scale = Vector2(zoom, zoom)
 		layer.position = _plate_origin
+	if _lightbox:
+		set_cambridge_dolly(_dolly)
+		_layout_lightbox_cue()
+
+
+func set_cambridge_dolly(progress: float) -> void:
+	_dolly = progress
+	var center := _plate_origin + LIGHTBOX_CENTER * _depth_layers[2].scale
+	_bg_holder.scale = Vector2.ONE.lerp(Vector2(3.48, 4.94), progress)
+	_bg_holder.position = center.lerp(size * Vector2(0.50, 0.46), progress) - center * _bg_holder.scale
+
+
+func engrave_lightbox() -> void:
+	_lightbox = _hotspots["lightbox"]
+	_lightbox.self_modulate = Color.TRANSPARENT
+	_cue = Control.new()
+	_cue.name = "EngravingCue"
+	_cue.mouse_filter = MOUSE_FILTER_IGNORE
+	_cue.draw.connect(_draw_lightbox_cue)
+	_lightbox.add_child(_cue)
+	_slip = PanelContainer.new()
+	_slip.name = "LightboxSlip"
+	_slip.mouse_filter = MOUSE_FILTER_IGNORE
+	_slip.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 1, 12, 5, 1, 3))
+	var label := P.make_label("v2.cambridge.hotspot.lightbox", 20, P.INK,
+		true, HORIZONTAL_ALIGNMENT_CENTER)
+	label.custom_minimum_size.x = 160.0
+	_slip.add_child(label)
+	_hotspot_layer.add_child(_slip)
+	_lightbox.focus_entered.connect(_update_lightbox_cue)
+	_lightbox.focus_exited.connect(_update_lightbox_cue)
+	_lightbox.mouse_entered.connect(_update_lightbox_cue)
+	_lightbox.mouse_exited.connect(_update_lightbox_cue)
+	_layout_lightbox_cue()
+	_update_lightbox_cue()
+
+
+func _layout_lightbox_cue() -> void:
+	var plate := _depth_layers[2]
+	var box := Rect2(plate.transform * Vector2(563, 363), Vector2(295, 113) * plate.scale)
+	_lightbox.position = box.position
+	_lightbox.size = box.size
+	var outline := PackedVector2Array()
+	for point: Vector2 in LIGHTBOX_OUTLINE:
+		outline.append(plate.transform * point - box.position)
+	_lightbox.outline = outline
+	_cue.queue_redraw()
+	_slip.size = _slip.get_combined_minimum_size()
+	_slip.position = Vector2((box.get_center().x - _slip.size.x * 0.5)
+		.clampf(8.0, size.x - _slip.size.x - 8.0), box.end.y + 19.0)
+
+
+func _update_lightbox_cue() -> void:
+	_cue.visible = _lightbox.has_focus() or _lightbox.is_hovered()
+	_slip.visible = _lightbox.has_focus()
+
+
+func _draw_lightbox_cue() -> void:
+	var outline := _lightbox.outline.duplicate()
+	outline.append(outline[0])
+	_cue.draw_polyline(outline, P.BRASS_BRIGHT, 1.5, true)
+	var point := Vector2(_lightbox.size.x * 0.56, _lightbox.size.y + 1.0)
+	var pointer := PackedVector2Array([point, point + Vector2(6, 11), point + Vector2(-6, 11)])
+	_cue.draw_colored_polygon(pointer, P.BRASS_BRIGHT)
+	_cue.draw_line(point + Vector2(-2, 7), point + Vector2(3, 10), P.BRASS_DARK, 1.0, true)
 
 
 func set_atmosphere(vignette: float, tint: Color, lamp_center := Vector2(0.5, 0.45), lamp_color := Color(1.0, 0.78, 0.42), lamp_intensity := 0.0, lamp_flicker := 0.0) -> void:
@@ -261,18 +337,21 @@ func _process(delta: float) -> void:
 		_bg_holder.position = _cur_parallax
 	else:
 		for i in _depth_layers.size():
-			_depth_layers[i].position = _plate_origin + _cur_parallax * LAYER_DEPTHS[i]
+			_depth_layers[i].position = _plate_origin + _cur_parallax * LAYER_DEPTHS[i] * (1.0 - _dolly)
 		if _corona != null:
 			_corona.modulate.a = 0.12 + 0.76 * (0.5 - 0.5 * cos(_time * 1.48))
 			_haze.position.x = 56.0 * sin(_time * 0.34)
 		if _rain_mat != null:
-			_rain_mat.set_shader_parameter("motion_time", _time)
+			_rain_mat.set_shader_parameter("motion_time", 0.0 if Settings.reduced_motion else _time)
 		_atmosphere_mat.set_shader_parameter("lamp_center", _lamp_center + _cur_parallax * MIDDLE_DEPTH / size)
 		_atmosphere_mat.set_shader_parameter("lamp_flicker", 0.0 if Settings.reduced_motion else _lamp_flicker)
 
 	var bounds := _hotspot_layer.size
 	var inset := Vector2(8, 8)
 	for btn: Button in _hotspots.values():
+		if btn == _lightbox:
+			_layout_lightbox_cue()
+			continue
 		btn.size = btn.get_combined_minimum_size()
 		var norm_pos := Vector2(btn.anchor_left, btn.anchor_top)
 		var anchor := norm_pos * bounds
