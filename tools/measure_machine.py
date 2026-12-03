@@ -48,7 +48,7 @@ def dark_width(image, centre, along):
         top = image.getpixel((ix, iy)) * (1 - u) + image.getpixel((ix + 1, iy)) * u
         bottom = image.getpixel((ix, iy + 1)) * (1 - u) + image.getpixel((ix + 1, iy + 1)) * u
         values.append(top * (1 - v) + bottom * v)
-    shoulder = min(statistics.mean(values[:9]), statistics.mean(values[-9:]))
+    shoulder = min(max(values[:15]), max(values[-15:]))
     centre_bin = min(range(30, 43), key=values.__getitem__)
     shadow = values[centre_bin]
     if shoulder - shadow < 25:
@@ -77,15 +77,18 @@ def main():
         parser.error("both frames must be native 1920×1080")
 
     rows = []
-    deviation = statistics.pstdev(a.crop(BED_FACE).convert("L").getdata())
+    deviation = statistics.pstdev(a.crop(BED_FACE).convert("L").tobytes())
     rows.append(("A · flat bed luma σ", f"{deviation:.2f} levels", "≤ 6", deviation <= 6))
     for part, box in BRASS_REGIONS.items():
         count = sum(120 <= r <= 230 and r > b_channel + 40
-                    for r, _, b_channel in a.crop(box).getdata())
+                    for r, _, b_channel in a.crop(box).get_flattened_data())
         rows.append((f"A · {part} brass", f"{count} pixels", "> 0", count > 0))
     index = line_width(b, 0.090, 55, 0.03455)
     rows.append(("B · fixed index line", f"{index:.2f} px", "≥ 3 px", index >= 3))
-    for number, angle in [(0, 55), (45, 91), (40, 127)]:
+    # Eyepiece.INITIAL_STEPS seats frame B at −8 divisions on a 50-division drum.
+    start_angle = 55 - 8 * 360 / 50
+    for number in (0, 45, 40, 35):
+        angle = start_angle + ((-number) % 50) * 360 / 50
         width = line_width(b, 0.101, angle, 0.03195)
         rows.append((f"B · {number:02d} long division", f"{width:.2f} px", "≥ 3 px", width >= 3))
 

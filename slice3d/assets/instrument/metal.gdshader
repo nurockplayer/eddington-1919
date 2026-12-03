@@ -11,6 +11,7 @@ uniform float bench_reflection;
 uniform bool optical_glass;
 uniform bool knurled;
 uniform bool slotted;
+uniform bool turning_marks;
 uniform float black_fill;
 uniform float detent_glint = 0.0;
 uniform float interaction_glint = 0.0;
@@ -41,12 +42,18 @@ void fragment() {
 		vec4 knurl = texture(knurl_map, UV2 * (0.12 / 0.0022));
 		micro = knurl.rgb;
 		relief = 0.67;
-		metal *= mix(0.67, 1.15, knurl.a);
+		metal *= mix(0.57, 1.19, knurl.a);
 		polish = mix(polish, 1.0, knurl.a * 0.50);
 	}
 	if (slotted && part_normal.x > 0.95 && part_position.x > 0.0011) {
 		float edge = max(fwidth(part_position.z), 0.00002);
 		fill = max(fill, 1.0 - smoothstep(0.00031 - edge, 0.00031 + edge, abs(part_position.z)));
+	}
+	if (turning_marks) {
+		float axis = abs(part_normal.x) > 0.65 ? length(part_position.yz) : part_position.x;
+		float grooves = axis * 4600.0;
+		float visible = 1.0 - smoothstep(0.15, 0.5, fwidth(grooves));
+		polish = clamp(polish + 0.18 * visible * sin(grooves * TAU), 0.0, 1.0);
 	}
 	if (optical_glass) {
 		float glass_wear = texture(wear_map, UV2).r;
@@ -67,8 +74,9 @@ void fragment() {
 	vec3 world_reflection = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
 	float facing = max(dot(world_normal, vec3(-0.31, 0.67, 0.67)), 0.0);
 	float sheen = pow(max(dot(world_reflection, vec3(-0.56, 0.73, 0.39)), 0.0), 11.0);
-	vec3 reflected = metal * vec3(1.0, 0.83, 0.64) * bench_reflection
-		* (0.19 + 0.52 * facing + 0.26 * sheen) * (1.0 - fill);
+	vec3 reflection_tint = mix(metal * vec3(1.0, 0.83, 0.64), base_tint.rgb, 0.90 * chipped_edges);
+	float broad = 0.14 + 0.57 * facing + (0.28 + 0.25 * polish) * sheen;
+	vec3 reflected = reflection_tint * bench_reflection * broad * (1.0 - fill);
 	float bevel = 0.36 + 0.64 * (1.0 - abs(dot(NORMAL, VIEW)));
 	ROUGHNESS *= 1.0 - 0.22 * interaction_glint;
 	EMISSION = reflected + detent_glint * polish * vec3(0.12, 0.06, 0.019)

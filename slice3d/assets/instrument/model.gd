@@ -24,10 +24,12 @@ static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshIns
 	var silver := _finish(&"SilveredScale", grain, peel, Color8(208, 206, 196), 0.58, Vector2(0.50, 0.65))
 	var steel := _finish(&"BrightSteel", grain, peel, Color8(150, 152, 155), 1.0, Vector2(0.25, 0.40))
 	iron.set_shader_parameter("chipped_edges", 1.0)
+	iron.set_shader_parameter("bench_reflection", 2.15)
 	iron.set_shader_parameter("worn_tint", Color8(115, 115, 108))
 	brass.set_shader_parameter("bench_reflection", 0.93)
 	silver.set_shader_parameter("bench_reflection", 0.24)
 	steel.set_shader_parameter("bench_reflection", 0.33)
+	steel.set_shader_parameter("turning_marks", true)
 	var slots := steel.duplicate() as ShaderMaterial
 	slots.set_shader_parameter("slotted", true)
 	var knurl := brass.duplicate() as ShaderMaterial
@@ -101,7 +103,7 @@ static func _slide(carriage: Node3D, iron: ShaderMaterial, brass: ShaderMaterial
 	Part.cast(carriage, "ScrewNut", Vector3(-0.035, 0.070, 0.109), Vector3(0.043, 0.027, 0.040), 0.0005, brass)
 	Part.cast(carriage, "CrossSlide", Vector3(-0.038, 0.081, -0.004),
 			Vector3(0.117, 0.011, 0.115), 0.0005, brass)
-	var rule := Part.cast(carriage, "MillimetreRule", Vector3(-0.035, 0.078, 0.098),
+	var rule := Part.cast(carriage, "MillimetreRule", Vector3(-0.035, 0.0875, 0.098),
 			Vector3(0.107, 0.001, 0.009), 0.00035, _marked(silver, Engraving.rule()), 0.0, 0.4, true)
 	rule.rotation.x = PI / 2.0
 	for x in [-0.083, 0.013]:
@@ -145,10 +147,12 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 	Part.turned(drum, "ScaleBand", Vector3(0.0122, 0, 0),
 			_ring(0.0258, 0.03195), _marked(silver, Engraving.make(false, divisions)), 96)
 	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), _ring(0.0265, 0.034), knurl, 128, 0.0, 0.75)
+	var cap_finish := brass.duplicate() as ShaderMaterial
+	cap_finish.set_shader_parameter("turning_marks", true)
 	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0), [
 		Vector2(0, 0), Vector2(0, 0.0328), Vector2(0.0005, 0.0333), Vector2(0.004, 0.0328),
 		Vector2(0.009, 0.0295), Vector2(0.012, 0.024), Vector2(0.014, 0.017),
-		Vector2(0.0145, 0.009), Vector2(0.0145, 0)], brass, 96, 0.0, 0.70)
+		Vector2(0.0145, 0.009), Vector2(0.0145, 0)], cap_finish, 96, 0.0, 0.70)
 	_slot(drum, Vector3(0.079, 0, 0), Vector3.RIGHT, slots, 0.005)
 
 
@@ -159,11 +163,11 @@ static func _index_plate(instrument: Node3D, axis: Vector3, silver: ShaderMateri
 			_marked(silver, Engraving.make(true, divisions)), 96)
 	var tilt := deg_to_rad(55.0)
 	var radial := Vector3(0, cos(tilt), sin(tilt))
-	var index := Part.cast(instrument, "FixedIndex", axis + radial * 0.0338 + Vector3(0.001, 0, 0),
-			Vector3(0.027, 0.0015, 0.025), 0.00045, _marked(silver, Engraving.index()), 0.0, 0.35, true)
+	var index := Part.cast(instrument, "FixedIndex", axis + radial * 0.0338 + Vector3(0.0056, 0, 0),
+			Vector3(0.018, 0.0015, 0.025), 0.00045, _marked(silver, Engraving.index()), 0.0, 0.35, true)
 	index.rotation.x = tilt
 	for z in [-0.009, 0.009]:
-		_slot(index, Vector3(-0.009, 0.001, z), Vector3.UP, slots, 0.0023)
+		_slot(index, Vector3(-0.0058, 0.001, z), Vector3.UP, slots, 0.0023)
 
 
 static func _lever(lever: Node3D, brass: ShaderMaterial, iron: ShaderMaterial, slots: ShaderMaterial) -> void:
@@ -246,7 +250,7 @@ static func _inventory(bed: Node3D, brass: ShaderMaterial, slots: ShaderMaterial
 	text_mesh.font = Hand
 	text_mesh.text = "Cambridge Observatory\nNo. 4"
 	text_mesh.font_size = 96
-	text_mesh.pixel_size = 0.000041
+	text_mesh.pixel_size = 0.000025
 	text_mesh.depth = 0.00004
 	var lettering := MeshInstance3D.new()
 	lettering.name = "InventoryEngraving"
@@ -310,12 +314,17 @@ static func _knurl_map() -> ImageTexture:
 	var image := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
 	for y in 64:
 		for x in 64:
-			var a := TAU * float(x + y) / 64.0
-			var b := TAU * float(x - y) / 64.0
-			var height := 0.25 * (1.0 + cos(a)) * (1.0 + cos(b))
-			var da := -0.34 * sin(a) * (1.0 + cos(b))
-			var db := -0.34 * sin(b) * (1.0 + cos(a))
-			var normal := Vector3(-da - db, -da + db, 1).normalized() * 0.5 + Vector3.ONE * 0.5
+			var uv := Vector2(x, y) / 64.0
+			var height := _knurl_height(uv)
+			var du := _knurl_height(uv + Vector2.RIGHT / 64.0) - _knurl_height(uv - Vector2.RIGHT / 64.0)
+			var dv := _knurl_height(uv + Vector2.DOWN / 64.0) - _knurl_height(uv - Vector2.DOWN / 64.0)
+			var normal := Vector3(-du * 12.0, -dv * 12.0, 1).normalized() * 0.5 + Vector3.ONE * 0.5
 			image.set_pixel(x, y, Color(normal.x, normal.y, normal.z, height))
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+static func _knurl_height(uv: Vector2) -> float:
+	var left := absf(fposmod(uv.x + uv.y, 1.0) * 2.0 - 1.0)
+	var right := absf(fposmod(uv.x - uv.y, 1.0) * 2.0 - 1.0)
+	return smoothstep(0.0, 0.89, 1.0 - maxf(left, right))
