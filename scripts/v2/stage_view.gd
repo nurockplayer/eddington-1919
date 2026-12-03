@@ -171,8 +171,8 @@ func engrave_lightbox() -> void:
 	_hotspot_layer.add_child(_slip)
 	_lightbox.focus_entered.connect(_update_lightbox_cue)
 	_lightbox.focus_exited.connect(_update_lightbox_cue)
-	_lightbox.mouse_entered.connect(_update_lightbox_cue)
-	_lightbox.mouse_exited.connect(_update_lightbox_cue)
+	_lightbox.mouse_entered.connect(_cue.show)
+	_lightbox.mouse_exited.connect(func(): _cue.visible = _lightbox.has_focus())
 	_layout_lightbox_cue()
 	_update_lightbox_cue()
 

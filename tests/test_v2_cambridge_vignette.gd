@@ -48,8 +48,11 @@ func _vignette(locale: String) -> bool:
 		and not label.text.begins_with("v2."), locale + " focus shows the translated serif paper slip"):
 		return false
 	_key(KEY_TAB)
+	if not _check(not hotspot.has_focus(), "Tab moves focus off the lightbox"):
+		return false
 	var motion := InputEventMouseMotion.new()
 	motion.position = hotspot.get_global_rect().get_center()
+	root.notify_mouse_entered()
 	root.push_input(motion, true)
 	if not await _expect("Hover shows the contour and pointer without a slip",
 		func(): return contour.is_visible_in_tree() and not slip.is_visible_in_tree()):
