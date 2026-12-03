@@ -24,23 +24,29 @@ def main(pr, sha):
         movie = work / "finale.avi"
         settings = work / "settings.cfg"
         settings.write_text('[video]\nwidth=1920\nheight=1080\n[ui]\ntext_scale=1.0\nreduced_motion=false\n')
-        command = [
+        launcher = [
             sys.executable, "tools/windowed_capture.py", "--settings", str(settings),
             "--wall-seconds", "580", "--first-frame-seconds", "30",
             "--engine-arg=--resolution", "--engine-arg=1920x1080",
-            "--engine-arg=--write-movie", f"--engine-arg={movie}",
-            "--expect", "2:ja-*.png", "--expect", "1:timings.json",
-            str(work), "tools/v2_7_london/capture_finale.gd",
         ]
-        result = subprocess.run(command, text=True, stdout=subprocess.PIPE, check=True)
-        attempt = Path(result.stdout.strip().splitlines()[-1])
-        timings = json.loads((attempt / "timings.json").read_text())
+        capture_script = [str(work), "tools/v2_7_london/capture_finale.gd", "--"]
+        movie_command = [
+            *launcher, "--engine-arg=--disable-vsync",
+            "--engine-arg=--write-movie", f"--engine-arg={movie}",
+            "--expect", "1:timings.json", *capture_script, "en",
+        ]
+        still_command = [*launcher, "--expect", "2:ja-*.png", *capture_script, "ja"]
+        result = subprocess.run(movie_command, text=True, stdout=subprocess.PIPE, check=True)
+        movie_attempt = Path(result.stdout.strip().splitlines()[-1])
+        result = subprocess.run(still_command, text=True, stdout=subprocess.PIPE, check=True)
+        still_attempt = Path(result.stdout.strip().splitlines()[-1])
+        timings = json.loads((movie_attempt / "timings.json").read_text())
         start, end = timings["telegram"], timings["end"]
         clip = work / "en-telegram-to-desk.mp4"
         subprocess.run([
             "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
             "-ss", str(start), "-i", movie, "-t", str(end - start),
-            "-vf", "scale=1920:1080", "-c:v", "libx264", "-threads", "2",
+            "-c:v", "libx264", "-threads", "2",
             "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", clip,
         ], check=True)
@@ -58,7 +64,7 @@ def main(pr, sha):
             ("en-telegram-to-desk.mp4", "Telegram, Burlington House, The Times, Ashby’s desk", "en", "1920×1080 at 60 fps"),
         ]
         for name, state in [("ja-hall.png", "Burlington House"), ("ja-newspaper.png", "The Times")]:
-            still = attempt / name
+            still = still_attempt / name
             size = subprocess.check_output([
                 "ffprobe", "-v", "error", "-show_entries", "stream=width,height",
                 "-of", "csv=p=0:s=x", still,
@@ -76,11 +82,12 @@ def main(pr, sha):
             f"headline at {timings['headline'] - start:.2f} s and desk at {timings['desk'] - start:.2f} s.",
             "", f"Hall murmur measured {murmur:.2f} LUFS-I on the captured Master mix. "
             "The [C3 return reference](https://github.com/nurockplayer/eddington-1919/pull/854) is −28.66 LUFS-I.",
-            "", "```sh", shlex.join(command), "```", "",
+            "", "```sh", shlex.join(movie_command), shlex.join(still_command), "```", "",
         ]
         (output / "index.md").write_text("\n".join(lines), encoding="utf-8")
         (output / ".archive-pr").write_text(f"{pr}\n")
-        shutil.copyfile(attempt / "render.log", output / "render.log")
+        shutil.copyfile(movie_attempt / "render.log", output / "render-en.log")
+        shutil.copyfile(still_attempt / "render.log", output / "render-ja.log")
     print(output / "index.md")
 
 
