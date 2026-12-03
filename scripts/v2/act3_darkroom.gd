@@ -545,6 +545,10 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	dial_row.add_child(_dial)
 	P.bind_caption(_dial_label, P.sans_font, func(): return L.t("v2.darkroom.viewer.dial") % _dial.value)
 	Engraving.face(_button(middle, "v2.darkroom.viewer.record", _record_reading, "brass"))
+	_reading_note = P.make_label("", 15, P.PAPER, false)
+	_reading_note.name = "ReadingNote"
+	P.bind_caption(_reading_note, P.sans_font, _reading_caption)
+	middle.add_child(_reading_note)
 
 
 func _select_plate(index: int) -> void:
@@ -810,7 +814,7 @@ func _draw_viewer() -> void:
 
 
 func _build_chart(columns: HBoxContainer) -> void:
-	var right := _box(columns, 1)
+	var right := _box(columns, 3)
 	right.custom_minimum_size.x = 340
 	right.draw.connect(Engraving.graph_sheet.bind(right))
 	right.add_child(P.make_label("v2.darkroom.chart.title", 21))
@@ -831,10 +835,6 @@ func _build_chart(columns: HBoxContainer) -> void:
 	_chart.add_child(_contemplation)
 	_folio(_contemplation, P.PAPER_SOFT).add_child(P.make_label("v2.darkroom.chart.contemplation", 19))
 	_contemplation.hide()
-	_reading_note = P.make_label("", 15, P.INK, false)
-	_reading_note.name = "ReadingNote"
-	P.bind_caption(_reading_note, P.sans_font, _reading_caption)
-	right.add_child(_reading_note)
 	_summary = P.make_label("", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var bold := FontVariation.new()
 	bold.variation_embolden = 0.45
@@ -907,7 +907,7 @@ func _chart_lanes(reading_count: int) -> Dictionary:
 	for i in reading_count:
 		rows.append(row_start + spacing * (i + 0.5))
 	return {"grid_top": grid_top, "names": [18.0, 36.0, 18.0], "axis": axis, "rows": rows,
-		"combined_label": axis - 30.0, "combined_whisker": axis - 13.0, "combined_rise": 4.0}
+		"combined_label": axis - 29.0, "combined_whisker": axis - 13.0, "combined_rise": 4.0}
 
 
 func _draw_chart() -> void:
