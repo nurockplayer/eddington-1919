@@ -1,0 +1,38 @@
+extends Node3D
+
+signal picked_up(plate: Node3D)
+
+enum PlateKind { PRINCIPE, OXFORD }
+
+const PRINCIPE_TEXTURE := preload("res://slice3d/assets/plates/principe.png")
+const OXFORD_TEXTURE := preload("res://slice3d/assets/plates/oxford.png")
+
+@export var plate_kind: PlateKind = PlateKind.PRINCIPE
+
+@onready var glass_face: ShaderMaterial = $Glass.top_material
+@onready var emulsion_face: ShaderMaterial = $Glass.bottom_material
+
+
+func _ready() -> void:
+	var density := get_density_texture()
+	glass_face.set_shader_parameter("negative", density)
+	emulsion_face.set_shader_parameter("negative", density)
+
+
+func get_density_texture() -> Texture2D:
+	return PRINCIPE_TEXTURE if plate_kind == PlateKind.PRINCIPE else OXFORD_TEXTURE
+
+
+func pick_up(grip: Node3D) -> Tween:
+	set_backlit(false)
+	reparent(grip)
+	if $LiftFoley.stream != null:
+		$LiftFoley.play()
+	var motion := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	motion.tween_property(self, "transform", Transform3D.IDENTITY, 0.32)
+	motion.tween_callback(picked_up.emit.bind(self))
+	return motion
+
+
+func set_backlit(lit: bool) -> void:
+	glass_face.set_shader_parameter("backlight", 0.92 if lit else 0.0)
