@@ -8,7 +8,6 @@ import math
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -112,25 +111,15 @@ def measure(wav, markers):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--measure", action="store_true", help="print measurements for baseline recording")
-    parser.add_argument("--artifacts", type=Path, help="save the captured WAV and measurements")
     args = parser.parse_args()
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="edd-loudness-") as tmp:
         directory = Path(tmp)
         markers = capture(directory)
-        wav = directory / "master.wav"
-        if args.artifacts:
-            args.artifacts.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(wav, args.artifacts / "master.wav")
-            shutil.copyfile(markers, args.artifacts / "markers.json")
-        values = measure(wav, markers)
-
-    measurements = json.dumps({key: round(value, 2) for key, value in values.items()}, indent=2)
-    if args.artifacts:
-        (args.artifacts / "measurements.json").write_text(measurements + "\n")
+        values = measure(directory / "master.wav", markers)
 
     if args.measure:
-        print(measurements)
+        print(json.dumps({key: round(value, 2) for key, value in values.items()}, indent=2))
         print(f"Measured {len(values)} checks in {time.monotonic() - start:.1f} s", file=sys.stderr)
         return 0
 
