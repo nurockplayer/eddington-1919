@@ -14,6 +14,7 @@
 > | `assets/art/portraits/ashby_engraving.jpg`, `assets/art/stages/cambridge_study_night.jpg`, `assets/art/stages/principe_camp.jpg`, `assets/art/stages/london_press_desk.jpg` | Antigravity `generate_image` |
 > | `assets/art/stages/principe_camp_arrival.jpg` | OpenAI Images API; built-in OpenAI ImageGen restoration |
 > | `assets/art/stages/principe_camp_debrief.jpg` | OpenAI `openai-image edit` |
+> | `assets/art/stages/burlington_hall_empty.jpg` | OpenAI `openai-image edit` (`gpt-image-2.6-sunburst`) |
 > | `assets/art/plates/funchal-v1.jpg`, `assets/art/plates/principe_santo_antonio-v1.jpg` | OpenAI ImageGen |
 > | `assets/art/portraits/kit_engraving.jpg`, `assets/art/depth/cambridge-front.png` (Kit figure), `assets/art/plates/sobral_square.jpg` | OpenAI Images API |
 > | `assets/art/v3/sundy_far_hd.png` | OpenAI ImageGen (built-in); OpenCV 4.14.0 `dnn_superres` with FSRCNN ×2 |
@@ -43,6 +44,9 @@
 > rain, departure motif and coda cues, and Codex assisted with the departure
 > promise cue. The cues were rendered from fixed note data with instrument
 > samples and project synthesis.
+>
+> The Burlington House murmur uses a CC0 field-recording excerpt from
+> [Freesound 438384](https://freesound.org/people/craigsmith/sounds/438384/).
 
 ## Live-generated AI content
 

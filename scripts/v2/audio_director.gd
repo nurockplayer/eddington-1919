@@ -25,6 +25,7 @@ var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_idx := 0
 var _morse_player: AudioStreamPlayer
 var _rain_player: AudioStreamPlayer
+var _hall_murmur: AudioStreamPlayer
 var _current_mood := ""
 var _rng := RandomNumberGenerator.new()
 
@@ -46,6 +47,8 @@ func _ready() -> void:
 
 	_morse_player = _make_player("SFX")
 	_rain_player = _make_player("SFX")
+	_hall_murmur = _make_player("SFX")
+	_hall_murmur.stream = preload("res://assets/sfx/burlington_murmur.ogg")
 
 	_load_beds()
 	_build_foley_bank()
@@ -141,12 +144,22 @@ func set_mood(mood: String, fade_s: float = 1.6) -> void:
 			_fade_bed("insects", -20.0, fade_s)
 			_fade_bed("surf", -25.0, fade_s)
 			_fade_player(_rain_player, -80.0, fade_s)
-		"epilogue":
-			_crossfade_music("coda_resolution.ogg", -10.0, false, fade_s)
+		"london_hush", "epilogue":
+			if mood == "epilogue":
+				if _hall_murmur.playing:
+					_fade_player(_hall_murmur, -80.0, 0.35)
+				_crossfade_music("coda_resolution.ogg", -10.0, false, fade_s)
+			else:
+				_crossfade_music("", -80.0, false, fade_s)
 			_fade_bed("birds", -80.0, fade_s)
 			_fade_bed("insects", -80.0, fade_s)
 			_fade_bed("surf", -80.0, fade_s)
 			_fade_player(_rain_player, -80.0, fade_s)
+
+
+func play_hall_murmur() -> void:
+	_hall_murmur.volume_db = 0.0
+	_hall_murmur.play()
 
 
 func toggle_gramophone() -> bool:

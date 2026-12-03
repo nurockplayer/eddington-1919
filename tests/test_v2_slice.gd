@@ -576,7 +576,7 @@ func _test_principe_locale(game: Control, catalog: Translation, entry: String) -
 	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == "none")[0])
 	darkroom._choose_reason("uncertain")
 	await _send_telegram(darkroom)
-	_finish_dialogue(dialogue, {"london_annotation": 0})
+	_finish_telegram_dialogue(darkroom, dialogue)
 	var readback := {
 		"zh_TW": ["Kit 把那一頁念了兩遍：%s", "劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s"],
 		"en": ["Kit read that page aloud twice: %s", "At the Cambridge Observatory, someone read that page of your workbook aloud twice: %s"],
@@ -834,6 +834,15 @@ func _send_telegram(darkroom: Control) -> void:
 	await create_timer(2.1, false).timeout
 
 
+func _finish_telegram_dialogue(darkroom: Control, dialogue: Control, note := 0) -> String:
+	var reply := _finish_dialogue(dialogue)
+	var skip := InputEventKey.new()
+	skip.keycode = KEY_ENTER
+	skip.pressed = true
+	darkroom._input(skip)
+	return reply + _finish_dialogue(dialogue, {"london_annotation": note})
+
+
 func _finish_dialogue(dialogue: Control, choices: Dictionary = {}) -> String:
 	var spoken := ""
 	while dialogue.active:
@@ -871,7 +880,7 @@ func _to_london(root_scene: Node, sim, value: float, wire: String, reason: Strin
 	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == wire)[0])
 	darkroom._choose_reason(reason)
 	await _send_telegram(darkroom)
-	var reply := _finish_dialogue(dialogue, {"london_annotation": note})
+	var reply := _finish_telegram_dialogue(darkroom, dialogue, note)
 	await process_frame
 	await process_frame
 	var text := _labels(darkroom._page)
@@ -1538,7 +1547,7 @@ func _check_telegram_replies(darkroom: Control, dialogue: Control, audio: Node, 
 		_check(not darkroom._send.disabled, context + " can send its chosen pair")
 		await _send_telegram(darkroom)
 		var expected: Array = test[7].map(message)
-		var reply := _finish_dialogue(dialogue, {"london_annotation": 0})
+		var reply := _finish_telegram_dialogue(darkroom, dialogue)
 		_check(not expected.has("") and reply.begins_with("\n".join(expected) + "\n"),
 			context + " gets the matching Eddington reply")
 
@@ -1873,7 +1882,7 @@ func _test_full_scene_boot_and_flow() -> void:
 	await _send_telegram(darkroom)
 	darkroom._audio = root_scene._audio
 	_check(morse.pattern == expected_patterns[1], "Telegraph plays the Morse pattern for hopeful")
-	var reply := _finish_dialogue(dialogue, {"london_annotation": 0})
+	var reply := _finish_telegram_dialogue(darkroom, dialogue)
 	_check(reply.contains("留在帳本上的「彎足」") and reply.contains("簽名"), "The ledger closes on both the entry and Ashby's signature")
 	_check(reply.contains("這次它要發到倫敦去") and reply.contains("把這個範圍寫進本子"), "The reply addresses both the wire and its basis")
 	_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
@@ -1907,7 +1916,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		await _send_telegram(darkroom)
 		darkroom._audio = root_scene._audio
 		_check(morse.pattern == expected_patterns[i], "Telegraph plays the Morse pattern for %s" % wire.id)
-		_finish_dialogue(dialogue, {"london_annotation": 0})
+		_finish_telegram_dialogue(darkroom, dialogue)
 		_check(darkroom._stage == darkroom.Stage.EPILOGUE, "Telegraph reaches the London epilogue")
 	morse.free()
 	darkroom.queue_free()
@@ -2115,7 +2124,7 @@ func _test_legacy_darkroom_continue(scene: PackedScene) -> void:
 		buttons[3].pressed.emit()
 		buttons[5].pressed.emit()
 		await _send_telegram(darkroom)
-		_finish_dialogue(game._dialogue, {"london_annotation": 0})
+		_finish_telegram_dialogue(darkroom, game._dialogue)
 		_check(Checkpoint.peek().is_empty(), "Completing the legacy %s clears its checkpoint" % route)
 		await _free_game(game)
 

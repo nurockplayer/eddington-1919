@@ -6808,3 +6808,21 @@ msgstr "Dial: ←/→ · Blink: B · Loupe: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "Dial: D-pad ←/→ · Blink: X · Loupe: Y"
+
+msgid "v2.london.hall.meeting"
+msgstr "6 November 1919 · Burlington House"
+
+msgid "v2.london.hall.chorus"
+msgstr "The room waited like a chorus in a Greek tragedy."
+
+msgid "v2.london.hall.portrait"
+msgstr "From his frame, Newton looked on."
+
+msgid "v2.london.headline.date"
+msgstr "The Times · 7 November 1919"
+
+msgid "v2.london.headline.title"
+msgstr "Revolution in Science\nNew Theory of the Universe\nNewtonian Ideas Overthrown"
+
+msgid "v2.london.headline.results"
+msgstr "Sobral 1.98″  ·  Príncipe 1.61″"
