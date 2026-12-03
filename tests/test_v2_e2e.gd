@@ -66,6 +66,7 @@ func _run() -> void:
 
 
 func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
+	await _notes_entry(current_scene._stages, "v2.title.notes")
 	if not await _reach_principe(usable):
 		return false
 	await _switch_locale("Príncipe camp")
@@ -275,16 +276,7 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	for id in ["v2.london.notes", "v2.london.replay_same", "v2.london.replay_new", "v2.menu.return_to_title"]:
 		if not _check(_button(page, message.call(id)) != null, "London action: " + str(message.call(id))):
 			return false
-	if not await _press(page, message.call("v2.london.notes")):
-		return false
-	var notes: Control = current_scene._notes
-	if not _check(notes.visible, "Historical Notes opens from London"):
-		return false
-	await _observe("notes")
-	for i in range(1, notes._tab_buttons.size()):
-		notes._tab_buttons[i].pressed.emit()
-		await _observe()
-	_key(KEY_ESCAPE)
+	await _london_notes(page)
 	if shots != 1:
 		var replay := "v2.london.replay_same" if shots == 0 else "v2.london.replay_new"
 		if not await _press(page, message.call(replay)) or not await _arrive("London replay → Príncipe", "act2_principe"):
@@ -725,6 +717,59 @@ func _send_telegram(darkroom: Control, device: String, morse: String) -> bool:
 
 func _reach_london(message: String) -> bool:
 	return await _expect(message, func(): return _button(_stages, L.t("v2.london.notes")) != null)
+
+
+func _notes_entry(scope: Control, key: String) -> void:
+	var opener := _button(scope, L.t(key))
+	if not _check(opener != null, "Notes entry button: " + key):
+		_london_failures += 1
+		return
+	opener.grab_focus()
+	_key(KEY_ENTER)
+	var notes: Control = current_scene._notes
+	_london_check(notes.visible, "Opens Historical Notes: " + key)
+	await _press(notes, L.t("v2.notes.back"))
+	_london_check(not notes.visible and opener.has_focus(), "Notes Back restores focus: " + key)
+
+
+func _london_notes(page: Control) -> void:
+	var opener := _button(page, L.t("v2.london.notes"))
+	opener.grab_focus()
+	if not await _press(page, opener.text):
+		_london_failures += 1
+		return
+	var notes: Control = current_scene._notes
+	await process_frame
+	var tabs: Array[Button] = notes._tab_buttons
+	_london_check(notes.visible and tabs[0].has_focus()
+		and notes._body_rich.text == L.t("v2.notes.expedition.body")
+		and notes._plate_rect.texture.resource_path.ends_with("/title_totality.jpg"),
+		"London opens and focuses the illustrated starlight card")
+	await _observe("notes")
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	_london_check(tabs[1].has_focus() and notes._body_rich.text == L.t("v2.notes.results.body")
+		and notes._plate_rect.texture.resource_path.ends_with("/plate_box_loupe.jpg"),
+		"Keyboard opens the illustrated evidence card")
+	_joy(JOY_BUTTON_DPAD_LEFT)
+	_joy(JOY_BUTTON_A)
+	_london_check(notes._active_tab == 0, "Controller returns to the starlight card")
+	await _press(notes, tabs[1].text)
+	await process_frame
+	_london_check(notes._active_tab == 1, "Mouse opens the evidence card")
+	tabs[1].grab_focus()
+	_joy(JOY_BUTTON_DPAD_DOWN)
+	var scroll: ScrollContainer = notes._scroll
+	_london_check(scroll.has_focus(), "Controller can enter the scrollable text")
+	var bar := scroll.get_v_scroll_bar()
+	if bar.max_value > bar.page:
+		_joy(JOY_BUTTON_DPAD_DOWN)
+		_london_check(scroll.scroll_vertical > 0, "Controller scrolls the evidence card")
+	_joy(JOY_BUTTON_B)
+	_london_check(not notes.visible and opener.has_focus(), "Controller Back returns to London")
+	_joy(JOY_BUTTON_START)
+	await _notes_entry(current_scene._pause, "v2.pause.notes")
+	_key(KEY_ESCAPE)
 
 
 func _london_layout(darkroom: Control) -> void:

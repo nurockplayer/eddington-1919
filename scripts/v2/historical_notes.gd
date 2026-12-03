@@ -11,12 +11,12 @@ signal closed
 const TABS := [
 	{
 		"title": "v2.notes.expedition.title",
-		"plate": "res://assets/art/plates/sundy_arrival.jpg",
+		"plate": "res://assets/art/plates/title_totality.jpg",
 		"body": "v2.notes.expedition.body",
 	},
 	{
 		"title": "v2.notes.results.title",
-		"plate": "res://assets/art/plates/sobral_square.jpg",
+		"plate": "res://assets/art/vignettes/plate_box_loupe.jpg",
 		"body": "v2.notes.results.body",
 	},
 	{
@@ -34,6 +34,7 @@ const TABS := [
 var _tab_buttons: Array[Button] = []
 var _plate_rect: TextureRect
 var _body_rich: RichTextLabel
+var _scroll: ScrollContainer
 var _active_tab := 0
 
 
@@ -92,25 +93,33 @@ func _ready() -> void:
 	root_v.add_child(body_h)
 
 	var plate_panel := PanelContainer.new()
-	plate_panel.custom_minimum_size = Vector2(380, 0)
+	plate_panel.custom_minimum_size = Vector2(350, 0)
 	plate_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plate_panel.add_theme_stylebox_override("panel", P.panel_box(P.PAPER_DARK, P.BRASS_DARK, 2, 8, 8, 3, 6))
 	body_h.add_child(plate_panel)
 
 	_plate_rect = TextureRect.new()
-	_plate_rect.custom_minimum_size = Vector2(364, 240)
+	_plate_rect.custom_minimum_size = Vector2(334, 224)
 	_plate_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_plate_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_plate_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	plate_panel.add_child(_plate_rect)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_h.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.focus_mode = Control.FOCUS_ALL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.gui_input.connect(_scroll_input)
+	body_h.add_child(_scroll)
 
-	_body_rich = P.make_rich("", 19, P.INK, true)
+	_body_rich = P.make_rich("", 21, P.INK, true)
 	_body_rich.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body_rich)
+	_body_rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scroll.add_child(_body_rich)
+
+	for tab in _tab_buttons:
+		tab.focus_neighbor_top = tab.get_path_to(close_btn)
+		tab.focus_neighbor_bottom = tab.get_path_to(_scroll)
 
 	_select_tab(0)
 
@@ -132,7 +141,26 @@ func _select_tab(idx: int) -> void:
 		P.style_button(_tab_buttons[i], "primary" if i == idx else "paper", 17)
 	var item: Dictionary = TABS[idx]
 	_plate_rect.texture = P.load_tex(item.plate)
+	P._set_wrap(_body_rich)
+	_body_rich.add_theme_font_override("normal_font", P.serif_font())
+	_body_rich.add_theme_font_override("bold_font", P.bold_font())
+	_body_rich.add_theme_font_override("italics_font", P.serif_font())
 	_body_rich.text = L.t(item.body)
+	_scroll.scroll_vertical = 0
+	_scroll.focus_neighbor_left = _scroll.get_path_to(_tab_buttons[idx])
+
+
+func _scroll_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_down", true):
+		_scroll.scroll_vertical += 48
+	elif event.is_action_pressed("ui_up", true):
+		if _scroll.scroll_vertical == 0:
+			_tab_buttons[_active_tab].grab_focus()
+		else:
+			_scroll.scroll_vertical -= 48
+	else:
+		return
+	_scroll.accept_event()
 
 
 func _unhandled_input(event: InputEvent) -> void:
