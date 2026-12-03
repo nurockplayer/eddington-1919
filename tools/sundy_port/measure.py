@@ -31,6 +31,11 @@ def measure_still(attempt, tag, name, row):
     interior = sum(luma.getpixel(p) >= 135 for p in points(moon, radius)
                    if distance(p, moon) <= radius - 1)
     near = [p for p in points(core, 10) if distance(p, moon) > radius - 0.5]
+    if tag == "41-gaps":
+        # Isolate the bead from the ordinary returning crescent inside the
+        # solar disc. Its antialiased edge can cross the luminance threshold.
+        sun = (row["sun_x"], row["sun_y"])
+        near = [p for p in near if distance(p, sun) >= radius + 1]
     spot = max(near, key=luma.getpixel)
     peak = luma.getpixel(spot)
     # Exclude the halo and rays on the returning side. Use the nearby upper

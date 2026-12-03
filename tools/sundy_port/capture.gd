@@ -95,6 +95,11 @@ func _capture_case(seed_number: int, trace: String, out: String, manifest: FileA
 			assert(not dialogue._revealing and dialogue._body_lbl.visible_characters != before,
 				"First debrief input must reveal its line")
 		await RenderingServer.frame_post_draw
+		if tag == "62-gaps" and frame == first:
+			var first_image := root.get_texture().get_image()
+			assert(first_image.get_size() == Vector2i(1920, 1080))
+			assert(first_image.save_png(out.path_join("clip-start.png")) == OK)
+			print("CAPTURE first frame saved")
 		if MARKS.has(relative) or debrief_drawn:
 			var image := root.get_texture().get_image()
 			assert(image.get_size() == Vector2i(1920, 1080), "Expected native 1920×1080: %s" % image.get_size())
@@ -102,8 +107,6 @@ func _capture_case(seed_number: int, trace: String, out: String, manifest: FileA
 			var filename := "%s-%s.png" % [tag, state]
 			assert(image.save_png(out.path_join(filename)) == OK)
 			manifest.store_line("| [%s](%s) | %s, frame %d | %s JST |" % [filename, filename, state, relative, Time.get_datetime_string_from_system()])
-			if tag == "62-gaps" and relative == -60:
-				print("CAPTURE first frame saved")
 		if is_instance_valid(stage):
 			var native: float = 1080.0 / stage.size.y
 			var sun: Vector2 = stage._sun_px * native
