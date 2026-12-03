@@ -29,6 +29,7 @@ func _ready() -> void:
 	_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_next = P.make_button("v2.voyage.continue", "brass", 20, Vector2(148, 48))
 	_next.pressed.connect(_advance)
+	_next.gui_input.connect(_pad_focus.bind(_next))
 	footer.add_child(_next)
 
 
@@ -62,6 +63,7 @@ func _show_card() -> void:
 		_next.focus_neighbor_top = diagram.buttons[0].get_path()
 		for button in diagram.buttons:
 			button.focus_neighbor_bottom = _next.get_path()
+			button.gui_input.connect(_pad_focus.bind(button))
 		_next.grab_focus()
 	else:
 		var crop := Control.new()
@@ -98,6 +100,22 @@ func _show_card() -> void:
 	for page in _cards.size():
 		dots.append("●" if page == _index else "○")
 	_progress.text = "%s    %d / %d" % [" ".join(dots), _index + 1, _cards.size()]
+
+
+func _pad_focus(event: InputEvent, button: Button) -> void:
+	if _index != 1 or not event is InputEventJoypadButton or not event.pressed:
+		return
+	var side: Side
+	match event.button_index:
+		JOY_BUTTON_DPAD_UP: side = SIDE_TOP
+		JOY_BUTTON_DPAD_DOWN: side = SIDE_BOTTOM
+		JOY_BUTTON_DPAD_LEFT: side = SIDE_LEFT
+		JOY_BUTTON_DPAD_RIGHT: side = SIDE_RIGHT
+		_: return
+	var neighbor := button.find_valid_focus_neighbor(side)
+	if neighbor != null:
+		neighbor.grab_focus()
+		button.accept_event()
 
 
 func _process(delta: float) -> void:

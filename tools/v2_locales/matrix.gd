@@ -174,12 +174,16 @@ func _check_voyage_diagram(voyage: Control, overflow := false) -> void:
 		else:
 			_key(KEY_UP)
 		for mode in range(3):
+			var device := "Gamepad" if gamepad else "Keyboard"
+			if not diagram.buttons[mode].has_focus():
+				_check(false, "%s reaches Voyage mode %d" % [device, mode])
+				break
 			if gamepad:
 				await _voyage_pad(JOY_BUTTON_A)
 			else:
 				_key(KEY_ENTER)
 			_check(diagram.buttons[mode].button_pressed and diagram.buttons[mode].has_focus(),
-				"%s selects Voyage mode %d" % ["Gamepad" if gamepad else "Keyboard", mode])
+				"%s selects Voyage mode %d" % [device, mode])
 			if mode < 2:
 				if gamepad:
 					await _voyage_pad(JOY_BUTTON_DPAD_RIGHT)
