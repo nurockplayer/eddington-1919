@@ -135,7 +135,7 @@ rotation_degrees = Vector3(0, -12, 0)
 position = Vector3(-0.053, 0.1, -0.042)
 
 [node name="GlassGrip" type="Marker3D" parent="."]
-position = Vector3(-0.27, 0.13, 0.185)
+position = Vector3(0.095, 0.13, 0.185)
 rotation_degrees = Vector3(-24, 0, 5)
 
 [node name="Rig" type="Node3D" parent="."]
