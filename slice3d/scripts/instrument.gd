@@ -21,10 +21,15 @@ var setting_m: float:
 var blink_state: bool:
 	get:
 		return _blink_state
+var blink_armed: bool:
+	get:
+		return _blink_armed
 
 var _steps := 0
 var _blink_state := false
+var _blink_armed := true
 var _turn_counter: MeshInstance3D
+var _tip_finish: ShaderMaterial
 
 @onready var _carriage: Node3D = $Carriage
 @onready var _drum: Node3D = $Drum
@@ -33,6 +38,7 @@ var _turn_counter: MeshInstance3D
 
 func _ready() -> void:
 	_turn_counter = Model.build(self, DIVISIONS, MAX_TURNS)
+	_tip_finish = $BlinkLever/ThumbRest.material_override as ShaderMaterial
 
 
 func turn_drum(steps: int) -> void:
@@ -48,7 +54,14 @@ func turn_drum(steps: int) -> void:
 	drum_clicked.emit(applied)
 
 
+func set_blink_armed(armed: bool) -> void:
+	_blink_armed = armed
+	_tip_finish.set_shader_parameter("detent_glint", float(armed))
+
+
 func throw() -> void:
+	if not _blink_armed:
+		return
 	_blink_state = not _blink_state
 	_lever.rotation.z = -LEVER_DETENT if _blink_state else LEVER_DETENT
 	thrown.emit(_blink_state)

@@ -1,5 +1,8 @@
 extends Node3D
 
+signal pose_requested(pose_name: StringName)
+signal pose_reached(pose_name: StringName)
+
 const DOLLY_SECONDS := 0.6
 
 @onready var _camera := $Camera3D as Camera3D
@@ -21,6 +24,8 @@ func move_to(pose_name: StringName) -> Tween:
 	if distance > 0.0:
 		_dolly.tween_method(_pull_focus.bind(distance), 0.0, 1.0, DOLLY_SECONDS).set_trans(Tween.TRANS_LINEAR)
 		_dolly.chain().tween_callback(_clear_focus)
+	_dolly.finished.connect(pose_reached.emit.bind(pose_name))
+	pose_requested.emit(pose_name)
 	return _dolly
 
 

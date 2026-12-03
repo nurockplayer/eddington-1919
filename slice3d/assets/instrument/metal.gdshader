@@ -8,6 +8,7 @@ uniform float metallic_level;
 uniform vec2 roughness_range;
 uniform float chipped_edges;
 uniform float bump_strength;
+uniform float detent_glint = 0.0;
 uniform sampler2D wear_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D peel_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D engraving : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -26,4 +27,5 @@ void fragment() {
 	ROUGHNESS = mix(mix(roughness_range.y, roughness_range.x, polish), 0.72, fill);
 	NORMAL_MAP = texture(peel_normal, UV2 * 9.0).rgb;
 	NORMAL_MAP_DEPTH = bump_strength;
+	EMISSION = detent_glint * polish * vec3(0.16, 0.08, 0.025);
 }
