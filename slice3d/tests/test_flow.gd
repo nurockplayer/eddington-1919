@@ -455,6 +455,13 @@ func _send(e: InputEvent) -> void:
 	Input.flush_buffered_events()
 
 
+## Mouse positions come from Camera3D.unproject_position, i.e. viewport pixels. Input.parse_input_event
+## treats them as window pixels (64x64 headless window, stretched viewport), so mouse events go to the
+## root viewport in its own coordinates instead.
+func _send_mouse(e: InputEvent) -> void:
+	root.push_input(e, true)
+
+
 func _step() -> void:
 	await physics_frame
 	await process_frame
@@ -496,7 +503,7 @@ func _move(p: Vector2, mask := 0) -> void:
 	e.relative = p - _mouse
 	e.button_mask = mask
 	_mouse = p
-	_send(e)
+	_send_mouse(e)
 	await _step()
 
 
@@ -507,7 +514,7 @@ func _button(p: Vector2, index: MouseButton, pressed: bool) -> void:
 	e.button_index = index
 	e.pressed = pressed
 	e.button_mask = (1 << (index - 1)) if pressed else 0
-	_send(e)
+	_send_mouse(e)
 	await _step()
 
 
