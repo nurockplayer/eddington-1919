@@ -29,7 +29,6 @@ func _ready() -> void:
 	_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_next = P.make_button("v2.voyage.continue", "brass", 20, Vector2(148, 48))
 	_next.pressed.connect(_advance)
-	_next.gui_input.connect(_pad_focus.bind(_next))
 	footer.add_child(_next)
 
 
@@ -63,7 +62,6 @@ func _show_card() -> void:
 		_next.focus_neighbor_top = diagram.buttons[0].get_path()
 		for button in diagram.buttons:
 			button.focus_neighbor_bottom = _next.get_path()
-			button.gui_input.connect(_pad_focus.bind(button))
 		_next.grab_focus()
 	else:
 		var crop := Control.new()
@@ -102,22 +100,6 @@ func _show_card() -> void:
 	_progress.text = "%s    %d / %d" % [" ".join(dots), _index + 1, _cards.size()]
 
 
-func _pad_focus(event: InputEvent, button: Button) -> void:
-	if _index != 1 or not event is InputEventJoypadButton or not event.pressed:
-		return
-	var side: Side
-	match event.button_index:
-		JOY_BUTTON_DPAD_UP: side = SIDE_TOP
-		JOY_BUTTON_DPAD_DOWN: side = SIDE_BOTTOM
-		JOY_BUTTON_DPAD_LEFT: side = SIDE_LEFT
-		JOY_BUTTON_DPAD_RIGHT: side = SIDE_RIGHT
-		_: return
-	var neighbor := button.find_valid_focus_neighbor(side)
-	if neighbor != null:
-		neighbor.grab_focus()
-		button.accept_event()
-
-
 func _process(delta: float) -> void:
 	if _engraving == null:
 		return
@@ -132,7 +114,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(Actions.VOYAGE_CONTINUE):
 		get_viewport().set_input_as_handled()
-		_advance()
+		var focus := get_viewport().gui_get_focus_owner()
+		# A grouped toggle can leave accept unhandled when it is already selected.
+		if _index != 1 or focus == null or focus == _next:
+			_advance()
 
 
 func _advance() -> void:

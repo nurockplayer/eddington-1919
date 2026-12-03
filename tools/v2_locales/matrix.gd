@@ -182,6 +182,9 @@ func _check_voyage_diagram(voyage: Control, overflow := false) -> void:
 				await _voyage_pad(JOY_BUTTON_A)
 			else:
 				_key(KEY_ENTER)
+			if not _check(voyage._card == card, "%s selection stays on the crossing page" % device):
+				GameSettings.reduced_motion = previous_motion
+				return
 			_check(diagram.buttons[mode].button_pressed and diagram.buttons[mode].has_focus(),
 				"%s selects Voyage mode %d" % [device, mode])
 			if mode < 2:
