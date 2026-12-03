@@ -810,7 +810,7 @@ func _draw_viewer() -> void:
 
 
 func _build_chart(columns: HBoxContainer) -> void:
-	var right := _box(columns, 5)
+	var right := _box(columns, 1)
 	right.custom_minimum_size.x = 340
 	right.draw.connect(Engraving.graph_sheet.bind(right))
 	right.add_child(P.make_label("v2.darkroom.chart.title", 21))
@@ -900,14 +900,14 @@ func _prediction_names() -> Array[String]:
 
 func _chart_lanes(reading_count: int) -> Dictionary:
 	var axis := _chart.size.y - 24.0
-	var grid_top := 52.0
-	var row_start := grid_top + 11.0
-	var spacing := minf(31.0, (axis - 57.0 - row_start) / maxf(1.0, reading_count))
+	var grid_top := 48.0
+	var row_start := grid_top + 1.0
+	var spacing := minf(31.0, (axis - 46.0 - row_start) / maxf(1.0, reading_count))
 	var rows: Array[float] = []
 	for i in reading_count:
 		rows.append(row_start + spacing * (i + 0.5))
 	return {"grid_top": grid_top, "names": [18.0, 36.0, 18.0], "axis": axis, "rows": rows,
-		"combined_label": axis - 34.0, "combined_whisker": axis - 13.0, "combined_rise": 4.0}
+		"combined_label": axis - 30.0, "combined_whisker": axis - 13.0, "combined_rise": 4.0}
 
 
 func _draw_chart() -> void:
@@ -934,7 +934,7 @@ func _draw_chart() -> void:
 		var is_bet := _bet == i
 		_chart.draw_dashed_line(Vector2(x, top), Vector2(x, bottom), P.BRASS_DARK if is_bet else P.INK_MUTED, 1.6 if is_bet else 1.0, 4.0)
 		if is_bet:
-			var p := Vector2(x, top - 8.0)
+			var p := Vector2(x, top - 4.0)
 			_chart.draw_colored_polygon(PackedVector2Array([p + Vector2.UP * 4, p + Vector2.RIGHT * 4, p + Vector2.DOWN * 4, p + Vector2.LEFT * 4]), P.BRASS)
 	_chart.draw_line(Vector2(_chart_x(0.0), bottom), Vector2(_chart_x(AXIS_END), bottom), P.INK_MUTED, 1.0, true)
 	_chart.draw_string(font, Vector2(_chart_x(AXIS_END) - 32, bottom + 18), captions.ticks[3], HORIZONTAL_ALIGNMENT_RIGHT, 43, 14, P.INK_MUTED)
