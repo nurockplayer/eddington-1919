@@ -6352,7 +6352,7 @@ msgid "v2.darkroom.chart.combined"
 msgstr "採用した測定の結果"
 
 msgid "v2.darkroom.chart.summary"
-msgstr "%s：%s"
+msgstr "%s\n%s"
 
 msgid "v2.darkroom.chart.no_readings"
 msgstr "まず乾板を測って記録する"

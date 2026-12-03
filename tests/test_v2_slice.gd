@@ -1568,8 +1568,69 @@ func _check_darkroom_layout(darkroom: Control, state: String) -> void:
 					or (caption is Label and caption.get_visible_line_count() < caption.get_line_count()):
 				clipped.append(caption.text)
 		_check(clipped.is_empty(), "%s at %s has no clipped captions: %s" % [state, dimensions, clipped])
+		if dimensions.x == 1280 and state.ends_with("combined result"):
+			_check_darkroom_drawing(darkroom, state)
 	GameSettings.text_scale = original_scale
 	GameSettings.refresh_fonts(self)
+
+
+func _check_darkroom_drawing(darkroom: Control, state: String) -> void:
+	var viewer: Control = darkroom._viewer
+	var holder: Rect2 = darkroom._plate_square().grow(darkroom.Engraving.HOLDER_RIM)
+	holder.position += viewer.global_position
+	holder.size.y += darkroom.Engraving.HOLDER_SHADOW
+	var tools: Control = darkroom._blink.get_parent()
+	var desk: Control = viewer.get_parent().get_parent().get_parent()
+	var divider: Control = desk.get_child(desk.get_child_count() - 2)
+	_check(holder.position.y > divider.get_global_rect().end.y and holder.end.y < tools.global_position.y,
+		state + " plate frame clears the header divider and Blink/Loupe row")
+
+	var readings: Array = darkroom._sim.plates.filter(func(p): return p.read)
+	var total: Dictionary = darkroom._sim.combined()
+	var lanes: Dictionary = darkroom._chart_lanes(readings.size())
+	var captions: Dictionary = darkroom._chart_captions(readings)
+	var chart: Control = darkroom._chart
+	var labels: Array[Rect2] = []
+	var ink: Array[Rect2] = []
+	for i in lanes.names.size():
+		var x: float = darkroom._chart_x(darkroom.PREDICTIONS[i])
+		var label := _chart_text_rect(captions.references[i], Vector2(x, lanes.names[i]), 14)
+		label.position.x -= label.size.x * 0.5
+		labels.append(label)
+	for i in captions.ticks.size():
+		var x: float = darkroom._chart_x((darkroom.PREDICTIONS + [darkroom.AXIS_END])[i])
+		var tick := _chart_text_rect(captions.ticks[i], Vector2(x, lanes.axis + 18.0), 14)
+		tick.position.x -= tick.size.x - 11.0 if i == captions.ticks.size() - 1 else tick.size.x * 0.5
+		ink.append(tick)
+	for i in readings.size():
+		var y: float = lanes.rows[i]
+		labels.append(_chart_text_rect(captions.rows[i], Vector2(3, y + 5.0), 15))
+		var measurement: Dictionary = darkroom._sim.measurement(readings[i])
+		var lo: float = darkroom._chart_x(measurement.value - measurement.sigma)
+		var hi: float = darkroom._chart_x(measurement.value + measurement.sigma)
+		ink.append(Rect2(lo - 4.0, y - 4.0, hi - lo + 8.0, 8.0))
+	labels.append(_chart_text_rect(captions.combined, Vector2(3, lanes.combined_label), 15))
+	var lo: float = darkroom._chart_x(total.value - 2.0 * total.sigma)
+	var hi: float = darkroom._chart_x(total.value + 2.0 * total.sigma)
+	ink.append(Rect2(lo - 5.0, lanes.combined_whisker - lanes.combined_rise - 5.0,
+		hi - lo + 10.0, lanes.combined_rise + 10.0))
+	var bounds := Rect2(Vector2.ZERO, chart.size)
+	var clear := true
+	for i in labels.size():
+		var caption := labels[i]
+		clear = clear and bounds.encloses(caption)
+		for j in range(i):
+			clear = clear and not caption.intersects(labels[j])
+		for mark in ink:
+			clear = clear and not caption.intersects(mark)
+	_check(clear and ink.all(func(mark: Rect2): return bounds.encloses(mark)),
+		state + " chart captions clear the numbers and whiskers")
+
+
+func _chart_text_rect(caption: String, baseline: Vector2, font_size: int) -> Rect2:
+	var font := V2Palette.sans_font()
+	return Rect2(baseline - Vector2(0, font.get_ascent(font_size)),
+		font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size))
 
 
 func _test_zero_exposure_darkroom(dialogue: Control, audio: Node) -> void:

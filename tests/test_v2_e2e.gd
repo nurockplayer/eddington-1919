@@ -442,8 +442,9 @@ func _play_measurable_route() -> bool:
 	var viewer: Control = darkroom._viewer
 	var viewer_size := viewer.size
 	viewer.size = viewer.custom_minimum_size
-	if not _check(darkroom._plate_square().size.x == 360.0,
-			"Plate uses the full 360 px viewer before the displacement loupe"):
+	var glass_side: float = viewer.size.y - 2.0 * darkroom.HOLDER_CLEARANCE
+	if not _check(darkroom._plate_square().size.x == glass_side,
+			"Plate fits the framed viewer before the displacement loupe"):
 		return false
 	_joy(JOY_BUTTON_X)
 	if not _check(darkroom._blink.button_pressed, "X shows the usable Oxford reference"):
@@ -452,12 +453,12 @@ func _play_measurable_route() -> bool:
 	if not _check(not darkroom._blink.button_pressed and darkroom._loupe_plate == 0
 			and darkroom._loupe_progress == 0.0, "X reveals the inset on the usable return"):
 		return false
-	if not _check(darkroom._loupe.visible and darkroom._plate_square().size.x == 360.0,
-			"Plate stays 360 px with the displacement loupe visible"):
+	if not _check(darkroom._loupe.visible and darkroom._plate_square().size.x == glass_side,
+			"Plate keeps its size with the displacement loupe visible"):
 		return false
 	darkroom._select_plate(1)
-	if not _check(not darkroom._loupe.visible and darkroom._plate_square().size.x == 360.0,
-			"Another plate uses the full 360 px viewer with the displacement loupe hidden"):
+	if not _check(not darkroom._loupe.visible and darkroom._plate_square().size.x == glass_side,
+			"Another plate keeps the viewer size with the displacement loupe hidden"):
 		return false
 	darkroom._select_plate(0)
 	viewer.size = viewer_size
