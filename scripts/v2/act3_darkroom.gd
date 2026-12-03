@@ -379,9 +379,10 @@ func _show_measure() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
+		margin.add_theme_constant_override("margin_" + side, 8 if side in ["top", "bottom"] else 16)
 	_page.add_child(margin)
-	var desk := _folio(margin, Color.TRANSPARENT, Color.TRANSPARENT)
+	var desk := _folio(margin, Color.TRANSPARENT, Color.TRANSPARENT, 12)
+	desk.add_theme_constant_override("separation", 5)
 	desk.draw.connect(Engraving.bench.bind(desk))
 	var title := P.make_label("v2.darkroom.measure.title", 27, P.PAPER)
 	desk.add_child(title)
@@ -472,7 +473,7 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 
 
 func _build_viewer(columns: HBoxContainer) -> void:
-	var middle := _box(columns)
+	var middle := _box(columns, 5)
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_oxford = Plate.render(_sim, null)
 	_viewer = Control.new()

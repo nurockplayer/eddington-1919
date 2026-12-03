@@ -1254,13 +1254,13 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 	var original_locale := L.current()
 	# Shortcut, inclusion, failed tray, cable reason, and the wider cable range.
 	var copy := {
-		"en": ["Finish developing now", "Use this plate's reading", "There aren't five stars to measure.",
+		"en": ["Finish developing now", "Include in result", "There aren't five stars to measure.",
 			"We couldn't find five star images to measure.", "twice the bench's margin"],
-		"ja": ["現像をすぐ終える", "この乾板の読みを採用", "測るのに要る星が五つそろわない。",
+		"ja": ["現像をすぐ終える", "結果に含める", "測るのに要る星が五つそろわない。",
 			"測るのに要る星像が五つそろいませんでした。", "測定の倍の幅"],
-		"zh_TW": ["直接完成顯影", "採用這張的讀數", "五顆星都湊不齊。這裡量不出數字。",
+		"zh_TW": ["直接完成顯影", "納入結果", "五顆星都湊不齊。這裡量不出數字。",
 			"找不齊五顆星，沒有足夠的星點可量。", "兩倍的量測餘地"],
-		"ko": ["현상 바로 마치기", "이 건판의 측정값 채택", "잴 수 있는 별이 다섯 개가 안 되는군.",
+		"ko": ["현상 바로 마치기", "결과에 포함", "잴 수 있는 별이 다섯 개가 안 되는군.",
 			"측정에 필요한 별 다섯 개를 찾지 못했습니다.", "측정할 때의 두 배"],
 	}
 	var plate_copy := {
@@ -1403,7 +1403,8 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 			and darkroom._summary.text == (summary % [combined, value]), "%s measured caption and combined value" % locale)
 		await _check_darkroom_layout(darkroom, "%s combined result" % locale)
 		var captions: Dictionary = darkroom._chart_captions([clear])
-		var references := [String(catalog.get_message("v2.ledger.no_bend")), String(catalog.get_message("v2.ledger.half")), full]
+		var references := [String(catalog.get_message("v2.ledger.no_bend")),
+			String(ui.call("chart.newton")), String(ui.call("chart.einstein"))]
 		_check(captions.references == references and captions.ticks == ["0.0″", "0.87″", "1.75″", "2.6″"]
 			and captions.rows == ["#1"] and captions.combined == combined, "%s canvas text and numeric ticks" % locale)
 		for caption: String in captions.references:
@@ -1415,7 +1416,7 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 		darkroom._inclusions[0].button_pressed = false
 		var excluded := _finish_dialogue(dialogue)
 		_check(excluded.contains(story.call("exclude.cambridge"))
-			and darkroom._summary.text == (summary % [combined, ui.call("chart.no_readings")]), "%s exclusion and empty chart" % locale)
+			and darkroom._summary.text == ui.call("chart.no_selected"), "%s exclusion and empty chart" % locale)
 		darkroom._inclusions[0].button_pressed = true
 		darkroom._lock_result()
 		_check(_finish_dialogue(dialogue) == String(catalog.get_message("v2.story.telegram.readers.cambridge")) + "\n",
