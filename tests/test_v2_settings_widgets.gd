@@ -91,33 +91,46 @@ func _check_input(overlay: Control) -> void:
 		_check(checkbox.button_pressed != old, "Joypad toggles " + checkbox.text)
 	for option: OptionButton in overlay.find_children("*", "OptionButton", true, false):
 		var popup := option.get_popup()
-		option.select(1)
-		_click(option.get_global_rect().get_center())
-		await process_frame
-		_click(Vector2(popup.position) + Vector2(25, 19))
-		_check(option.selected == 0 and not popup.visible, "Mouse selects " + option.text)
 		for joypad in [false, true]:
+			var device := "Joypad" if joypad else "Keyboard"
+			option.select(0)
 			option.grab_focus()
+			await process_frame
 			_send(KEY_ENTER, JOY_BUTTON_A, joypad)
 			await process_frame
-			var old := option.selected
+			var opened := popup.visible
 			_send(KEY_DOWN, JOY_BUTTON_DPAD_DOWN, joypad)
+			var focused := popup.get_focused_item()
+			await process_frame
 			_send(KEY_ENTER, JOY_BUTTON_A, joypad)
-			_check(option.selected != old and not popup.visible, "%s selects %s" %
-				["Joypad" if joypad else "Keyboard", option.text])
+			await process_frame
+			_check(opened and focused == 1 and option.selected == 1 and not popup.visible,
+				"%s selects %s (opened=%s, focused=%d, selected=%d, still open=%s)" %
+				[device, option.text, opened, focused, option.selected, popup.visible])
+			if popup.visible:
+				popup.hide()
+			await process_frame
+		_click(option.get_global_rect().get_center())
+		await process_frame
+		var opened := popup.visible
+		var panel := popup.get_theme_stylebox("panel")
+		var first_row := Vector2(panel.get_margin(SIDE_LEFT) + 10, panel.get_margin(SIDE_TOP) + 12)
+		_click(Vector2(popup.position) + first_row * popup.content_scale_factor)
+		await process_frame
+		_check(opened and option.selected == 0 and not popup.visible,
+			"Mouse selects %s (opened=%s, selected=%d, still open=%s)" %
+			[option.text, opened, option.selected, popup.visible])
 		if popup.visible:
 			popup.hide()
+		await process_frame
 
 
 func _click(point: Vector2) -> void:
 	var click := InputEventMouseButton.new()
-	click.position = point
+	click.position = root.get_final_transform() * point
+	click.global_position = click.position
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	root.push_input(click, true)
-	click = click.duplicate()
-	click.pressed = false
-	root.push_input(click, true)
+	_parse(click)
 
 
 func _send(key: Key, button: JoyButton, joypad: bool) -> void:
