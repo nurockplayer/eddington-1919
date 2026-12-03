@@ -11,6 +11,9 @@ run_godot() {
 }
 
 run_godot --import
+run_godot --check-only --script tests/test_v2_settings_widgets.gd
+EDD_LOCALE=en EDD_SETTINGS_PATH="$scratch/widgets.cfg" run_godot --script tests/test_v2_settings_widgets.gd
+
 run_godot --check-only --script tools/v2_locales/primary_serif.gd
 python3 -I tools/locale_characters.py > "$scratch/characters.json"
 run_godot --script tools/v2_locales/primary_serif.gd -- "$scratch/characters.json"
