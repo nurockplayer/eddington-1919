@@ -119,3 +119,33 @@ Next gate: the same three frames at native size after items 1–6. If it helps t
 Images: `art_v3/v02-bench-wide.jpg`, `art_v3/v02-drum-plate.jpg`, `art_v3/v02-drum-crop-2x.jpg` (the drum at 2× point zoom).
 
 Lesson: a target frame was not enough for the machine. The first build made it from boxes and noise. A hero object needs its form named part by part in the brief (which parts are turned, which are cast, which metal each is), with the target frame beside it.
+
+## v03 — 2026-12-04 06:49 JST — frame C, the eyepiece: the optics are on the right track, the frame is not accepted (head 3f60a4c2)
+
+Frame, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/3f60a4c280072f357401c2c2cebf74dc4cd60618/attempt-uzlcpyk5/eyepiece-star-a.png` (pose C: Star A centred on the Príncipe plate before the blink). My 4× crop: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/3f60a4c280072f357401c2c2cebf74dc4cd60618/edd-art/eyepiece-centre-star-4x.jpg`. Frames A and B at this head look as in v02 and are not judged again.
+
+1. **Technical regression:** the v02 fault is fixed. The disc is whole, the star field shows, and the reticle is centred.
+2. **The change: not accepted.** What is inside the disc uses the right vocabulary. The disc itself is a bubble laid over the bench, and the star it exists to show cannot be seen.
+3. **Scene readiness:** not ready. The v02 items stand (the white pad at (201, 196, 193) is still as bright as the field; the lit wood is (131, 39, 0)).
+
+What already works and stays:
+- A neutral pale field, (196, 196, 196), which matches the negative.
+- Dark star dots, a hair-thin reticle across the full field, and a black field stop with a soft edge.
+
+What to change, in order:
+
+1. **The disc must stop floating.** It is about 600 px across, centred at (1036, 388), and drawn over the bench view, which stays at full brightness behind it. It has no rim, and it covers the microscope it belongs to. This is the last web-game tell in the slice: a magnifier widget. Two forms are acceptable, and the frames decide; I prefer the first.
+   - **The eye at the eyepiece.** The camera ends its focus pull at the eyepiece. The field sits inside the brass eyepiece ring, which is real geometry lit by the lamp, and fills 60–75% of the frame height. Everything outside the ring is the machine as seen from there, 1.5–2 stops darker and out of focus. The drum and the lever may stay visible at the edge if the mechanics need them.
+   - **Full black.** Only the field on black. The drum and the lever are then worked without seeing them, which is an input decision for edd-lead.
+2. **The star images are too faint.** Their darkest pixel is 156–161 on a field of 196, and they are about 6–8 px across. On a negative the star images are the densest marks. Wanted: a core of 60 or darker, 10–16 px across at this magnification, with a soft edge of 2–3 px.
+3. **Star A cannot be seen under the wire.** A 1 px wire runs through a faint 8 px dot, so the alignment, which is the moment of the game, cannot be judged. Wanted: at native size a viewer can tell "on the star" from "2 px off". A larger, darker star image may be enough. The period answer is a close pair of parallel wires with the star set between them.
+4. **The field is flat digital grey.** It is one value with no texture. It is emulsion on glass seen through a microscope. Wanted: fine grain, a slow unevenness of 3–5 levels, one to three dust specks or a hairline scratch away from the stars, and 10–15% falloff toward the edge. It stays neutral.
+5. Optional, for the teaching: a faint corona density rising toward the Sun's side of the field would tell the player which way "away from the Sun" is, with no label.
+
+Notes for the machine pass (v02 item 6), seen in this frame: the lever knob is a pale ball with eight flat faces; it is a round brass knob. The drum's knurled rim is chalk white; it is brass. The caption again sits on the machine base (v02 item 7).
+
+Next gate for C: one frame aligned on Star A and one frame 2 px off, at native size, plus the frame before the focus pull starts.
+
+Images: `art_v3/v03-eyepiece-star-a.jpg` and `art_v3/v03-eyepiece-centre-star-4x.jpg` (left: the reticle centre over Star A; right: a field star; both at 4× point zoom).
+
+Lesson: "a circular field with a soft stop" described the inside of the eyepiece and said nothing about where the circle lives. A view through an instrument needs its camera position named in the bar.
