@@ -132,7 +132,7 @@ func _check_voyage_diagram(voyage: Control, overflow := false) -> void:
 	var original_scale := GameSettings.text_scale
 	var card: Control = voyage._card
 	var fit: Control = card.get_child(0)
-	var text_column: Control = card.get_child(1)
+	var text_column: Control = card.get_node("PageCopy")
 	for layout in [[Vector2i(1280, 720), 1.0], [Vector2i(1280, 720), 1.2], [Vector2i(1920, 1080), 1.2]]:
 		root.size = layout[0]
 		GameSettings.text_scale = layout[1]

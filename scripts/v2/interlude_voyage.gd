@@ -76,6 +76,7 @@ func _show_card() -> void:
 		_zoom_time = 0.0
 
 	var text_column := VBoxContainer.new()
+	text_column.name = "PageCopy"
 	text_column.anchor_left = 0.44
 	text_column.anchor_right = 1.0
 	text_column.anchor_bottom = 1.0

@@ -401,7 +401,7 @@ func _test_voyage_locale(voyage: Control, catalog: Translation) -> void:
 		var fields: Array[String] = []
 		for field: String in ["date", "title", "body"]:
 			fields.append(String(catalog.get_message("v2.voyage.%s.%s" % [card, field])))
-		var copy := _labels(voyage._card)
+		var copy := _labels(voyage._card.get_node("PageCopy"))
 		_check(copy == "\n".join(fields) + "\n",
 			"%s renders %s as voyage page %d" % [catalog.locale, card, index + 1])
 		var dots := progress.text.split(" ", false)
