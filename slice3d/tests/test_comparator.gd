@@ -100,7 +100,7 @@ func _run() -> void:
 
 	_turn_to(machine, eclipse_steps)
 	_check(eclipse_readings == [eclipse_steps] and machine.get("blink_armed"),
-		"The nearest eclipse setting latches once and arms the lever")
+		"The nearest eclipse setting emits once and arms the lever")
 	var centered: Vector2 = material.get_shader_parameter("sample_center_uv")
 	_check(centered.distance_to(eclipsed / float(cal.plate_span_px)) <= graduation * 0.5 / cal.plate_span_px,
 		"The sampled star moves under the fixed reticle")
@@ -143,6 +143,25 @@ func _run() -> void:
 			and absf(reading.z - float(data.limb_shift_arcsec)) <= quantum
 			and is_equal_approx(reading.z / quantum, reading.y),
 			"The outward difference is signed, within one quantum, and in whole graduations")
+
+	optics.free()
+	machine.free()
+	machine = Machine.instantiate() as Instrument
+	base.add_child(machine)
+	optics = (load(OPTICS) as PackedScene).instantiate()
+	camera.add_child(optics)
+	optics.configure(rig, machine, eclipse, oxford)
+	var reenter: Tween = rig.move_to(&"Eyepiece")
+	reenter.custom_step(0.61)
+	var adjusted_differences: Array[int] = []
+	optics.comparison_measured.connect(func(_steps: int, difference: int, _arcsec: float) -> void:
+		adjusted_differences.append(difference))
+	_turn_to(machine, eclipse_steps)
+	machine.turn_drum(1)
+	machine.throw()
+	_turn_to(machine, reference_steps)
+	_check(adjusted_differences == [eclipse_steps + 1 - reference_steps],
+		"The eclipse reading uses the drum setting at the throw after a one-division adjustment")
 
 	viewport.free()
 	_finish()

@@ -67,12 +67,12 @@ func _on_drum_clicked(_applied_steps: int) -> void:
 			var difference := _eclipse_steps - steps
 			comparison_measured.emit(steps, difference, difference * _limb_arcsec_per_step)
 	elif not _instrument.blink_armed and steps == _eclipse_center:
-		_eclipse_steps = steps
 		_instrument.set_blink_armed(true)
 		eclipse_centered.emit(steps)
 
 
 func _on_thrown(_blinked: bool) -> void:
+	_eclipse_steps = _instrument.setting_steps
 	_instrument.set_blink_armed(false)
 	_field.set_shader_parameter("negative", _oxford)
 	# The plate kicks one division for the first Oxford frame. The reticle stays fixed.
