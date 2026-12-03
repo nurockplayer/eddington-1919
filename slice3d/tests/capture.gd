@@ -1,0 +1,331 @@
+extends SceneTree
+## A minute of keyboard play, followed by three viewport readbacks in a fresh bench.
+
+const BENCH := preload("res://slice3d/scenes/bench.tscn")
+const SIZE := Vector2i(1920, 1080)
+const SECONDS := 60
+const US_PER_SECOND := 1_000_000
+const STALL_US := 16_670
+const STILL_NAMES := ["bench-wide.png", "drum-plate.png", "eyepiece-star-a.png"]
+
+var _headless := DisplayServer.get_name() == "headless"
+var _output := OS.get_environment("EDD_CAPTURE_DIR")
+var _bench: Node3D
+var _rig
+var _glass
+var _machine
+var _ledger
+var _pose := "Bench"
+var _tag := "Bench"
+var _routing := true
+var _readings := 0
+var _start_us := -1
+var _last_us := -1
+var _frames: Array[Array] = []
+var _receipt: Array[String] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("CAPTURE staging")
+	root.content_scale_size = SIZE
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	root.scaling_3d_scale = 1.0
+	var viewport := root.get_viewport_rid()
+	var sample: Callable
+	if not _headless:
+		if not _require(not _output.is_empty(), "EDD_CAPTURE_DIR is required for readback"):
+			return
+		sample = _begin_sampling(viewport, RenderingServer)
+		RenderingServer.frame_post_draw.connect(sample)
+
+	_spawn()
+	_mark("Bench")
+	if _headless:
+		await process_frame
+		_start_us = Time.get_ticks_usec()
+	else:
+		await RenderingServer.frame_post_draw
+		if not _require(root.get_texture().get_size() == Vector2(SIZE), "bench viewport must render at 1920×1080"):
+			return
+
+	if not await _seat_plate() or not await _look_through_eyepiece() or not await _centre_star():
+		return
+	await _at_second(35)
+	_mark("Eyepiece/blink")
+	_use_prop()
+	if not _require(_machine.blink_state, "the armed lever must blink to Oxford"):
+		return
+	if not _headless:
+		await RenderingServer.frame_post_draw
+	_mark("Eyepiece/Oxford")
+	await _at_second(44)
+	_mark("Eyepiece/re-centre")
+	while _machine.setting_steps != 0:
+		_tap(KEY_LEFT if _machine.setting_steps > 0 else KEY_RIGHT)
+		if _machine.setting_steps != 0:
+			await create_timer(0.12).timeout
+	await _rig.pose_reached
+	var readout: PackedStringArray = _ledger.layout.entry
+	if not _require(_pose == "Ledger" and _readings == 1 and readout.size() == 3
+			and readout[2] == "At the Sun's limb 1.75″", "expected one Ledger entry at 1.75″"):
+		return
+	await create_timer(1.1).timeout
+	_mark("Ledger/hold")
+	print("CAPTURE ledger hold: %d entry · %s" % [_readings, readout[2]])
+	await _at_second(SECONDS)
+	if _headless:
+		print("headless: no readback")
+		quit()
+		return
+
+	await RenderingServer.frame_post_draw
+	RenderingServer.frame_post_draw.disconnect(sample)
+	RenderingServer.viewport_set_measure_render_time(viewport, false)
+	_routing = false
+	_bench.free()
+	print("CAPTURE draw expected")
+	_spawn()
+	if not await _save_still(STILL_NAMES[0], "A · Bench wide at rest"):
+		return
+	print("CAPTURE first frame saved")
+	if not await _seat_plate() or not await _save_still(STILL_NAMES[1], "B · Drum, glass seated"):
+		return
+	if not await _look_through_eyepiece() or not await _centre_star() or not await _save_still(
+			STILL_NAMES[2], "C · Eyepiece, Star A centred on the Príncipe plate before the blink"):
+		return
+	var perf := _performance_summary()
+	if not _write("perf.json", JSON.stringify(perf, "\t")) or not _write("index.md", "\n".join(_receipt)):
+		return
+	var exit_status := _capture_exit_status(perf)
+	print("CAPTURE done")
+	quit(exit_status)
+
+
+func _capture_exit_status(perf: Dictionary) -> int:
+	if perf.total.gpu_samples == 0:
+		print("CAPTURE WARNING: viewport GPU timings unavailable from %s; recorded as unavailable in perf.json"
+				% perf.capture.driver)
+	return 0
+
+
+func _spawn() -> void:
+	_pose = "Bench"
+	_bench = BENCH.instantiate()
+	root.add_child(_bench)
+	_rig = _bench.get_node("Rig")
+	_glass = _bench.get_node("Principe")
+	_machine = _bench.get_node("Attachments/ComparatorBase/Comparator")
+	_ledger = _bench.get_node("Attachments/LedgerSpread/Ledger")
+	_rig.pose_requested.connect(func(next: StringName) -> void: _mark("%s→%s" % [_pose, next]))
+	_rig.pose_reached.connect(func(pose: StringName) -> void:
+		_pose = String(pose)
+		_mark("Ledger/ink" if pose == &"Ledger" else _pose))
+	_rig.get_node("Camera3D/OpticalComparison").comparison_measured.connect(
+		func(_reference: int, _difference: int, _limb_arcsec: float) -> void: _readings += 1)
+
+
+func _seat_plate() -> bool:
+	await _at_second(6)
+	_mark("Bench/lift")
+	_use_prop()
+	await _glass.picked_up
+	_mark("Bench/lifted")
+	await _at_second(12)
+	_mark("Bench/seat")
+	_use_prop()
+	await _rig.pose_reached
+	return _require(_pose == "Drum" and _glass.get_parent() == _bench.get_node(
+		"Attachments/OpalTray/Tray"), "expected the Drum pose and seated Príncipe glass")
+
+
+func _look_through_eyepiece() -> bool:
+	await _at_second(17)
+	_use_prop()
+	await _rig.pose_reached
+	return _require(_pose == "Eyepiece", "expected the Eyepiece pose")
+
+
+func _centre_star() -> bool:
+	await _at_second(25)
+	_mark("Eyepiece/centre")
+	while not _machine.blink_armed:
+		var before: int = _machine.setting_steps
+		_tap(KEY_RIGHT)
+		if not _require(_machine.setting_steps == before + 1, "right arrow must advance one drum division"):
+			return false
+		await create_timer(0.12).timeout
+	_mark("Eyepiece/Star A")
+	return true
+
+
+func _use_prop() -> void:
+	_tap(KEY_TAB)
+	_tap(KEY_ENTER)
+
+
+func _tap(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func _mark(tag: String) -> void:
+	if _routing:
+		_tag = tag
+		print("CAPTURE pose: ", tag)
+
+
+func _at_second(second: int) -> void:
+	while _routing and Time.get_ticks_usec() - _start_us < second * US_PER_SECOND:
+		await process_frame
+
+
+func _begin_sampling(viewport: RID, renderer: Object) -> Callable:
+	renderer.viewport_set_measure_render_time(viewport, true)
+	return _sample.bind(viewport, renderer)
+
+
+func _sample(viewport: RID, renderer: Object) -> void:
+	var now := Time.get_ticks_usec()
+	if _start_us < 0:
+		_start_us = now
+	if _last_us >= _start_us + SECONDS * US_PER_SECOND:
+		return
+	var interval := 0 if _last_us < 0 else now - _last_us
+	var gpu: float = renderer.viewport_get_measured_render_time_gpu(viewport)
+	var cpu_setup: float = renderer.get_frame_setup_time_cpu()
+	_frames.append([now - _start_us, _tag, interval, gpu, cpu_setup])
+	_last_us = now
+
+
+func _performance_summary() -> Dictionary:
+	var buckets: Array[Array] = []
+	for second in SECONDS:
+		buckets.append([])
+	var by_pose := {}
+	var stalls := []
+	for frame in _frames:
+		# The first draw after 60 s closes the final interval, even if it stalled.
+		var second := mini(floori(frame[0] / float(US_PER_SECOND)), SECONDS - 1)
+		buckets[second].append(frame)
+		if not by_pose.has(frame[1]):
+			by_pose[frame[1]] = []
+		by_pose[frame[1]].append(frame)
+		if frame[2] > STALL_US:
+			stalls.append({"elapsed_ms": frame[0] / 1000.0, "pose": frame[1], "interval_ms": frame[2] / 1000.0})
+	var windows := []
+	for second in SECONDS:
+		var summary := _stats(buckets[second])
+		var intervals := []
+		for frame in buckets[second]:
+			if frame[2] > 0:
+				intervals.append(frame[2] / 1000.0)
+		summary.merge({
+			"second": second,
+			"under_60_draws": summary.drawn_frames < 60,
+			"frame_intervals_ms": intervals,
+		})
+		windows.append(summary)
+	for pose in by_pose:
+		by_pose[pose] = _stats(by_pose[pose])
+	var total := _stats(_frames)
+	return {
+		"capture": _metadata(),
+		"viewport_px": [SIZE.x, SIZE.y],
+		"sample_seconds": SECONDS,
+		"stall_budget_ms": STALL_US / 1000.0,
+		"gpu_timing": "Latest completed viewport timing at each draw. GPU results can trail pose boundaries.",
+		"gpu_timing_status": "measured" if total.gpu_samples > 0 else "unavailable",
+		"total": total,
+		"one_second_windows": windows,
+		"by_pose": by_pose,
+		"stalls": stalls,
+	}
+
+
+func _stats(frames: Array) -> Dictionary:
+	var intervals: Array[float] = []
+	var gpu_times: Array[float] = []
+	var cpu_setup_times: Array[float] = []
+	var poses := {}
+	var draws := 0
+	for frame in frames:
+		poses[frame[1]] = true
+		if frame[2] > 0:
+			intervals.append(frame[2] / 1000.0)
+		if frame[0] < SECONDS * US_PER_SECOND:
+			draws += 1
+			cpu_setup_times.append(frame[4])
+			if frame[3] > 0.0:
+				gpu_times.append(frame[3])
+	intervals.sort()
+	gpu_times.sort()
+	cpu_setup_times.sort()
+	return {
+		"drawn_frames": draws,
+		"poses": poses.keys(),
+		"frame_interval_p95_ms": _p95(intervals),
+		"frame_interval_worst_ms": null if intervals.is_empty() else intervals[-1],
+		"gpu_samples": gpu_times.size(),
+		"viewport_gpu_p95_ms": _p95(gpu_times),
+		"viewport_gpu_peak_ms": null if gpu_times.is_empty() else gpu_times[-1],
+		"frame_setup_cpu_p95_ms": _p95(cpu_setup_times),
+		"frame_setup_cpu_peak_ms": null if cpu_setup_times.is_empty() else cpu_setup_times[-1],
+	}
+
+
+func _p95(sorted: Array[float]) -> Variant:
+	return null if sorted.is_empty() else sorted[ceili(sorted.size() * 0.95) - 1]
+
+
+func _metadata() -> Dictionary:
+	return {
+		"renderer": RenderingServer.get_current_rendering_method(),
+		"driver": RenderingServer.get_current_rendering_driver_name(),
+		"adapter": RenderingServer.get_video_adapter_name(),
+		"locale": TranslationServer.get_locale(),
+		"text_scale": 1.0,
+		"reduced_motion": false,
+		"launcher_command": OS.get_environment("EDD_CAPTURE_COMMAND"),
+		"godot_command": OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"),
+	}
+
+
+func _save_still(file: String, pose: String) -> bool:
+	await RenderingServer.frame_post_draw
+	var texture := root.get_texture()
+	if not _require(texture.get_size() == Vector2(SIZE), "%s viewport must be 1920×1080" % file):
+		return false
+	var path := _output.path_join(file)
+	var image := texture.get_image()
+	if not _require(image.get_size() == SIZE and image.save_png(path) == OK
+			and Image.load_from_file(path).get_size() == SIZE, "%s must save as a 1920×1080 PNG" % file):
+		return false
+	var jst := Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) + 9 * 3600, true)
+	_receipt.append_array(["## %s" % file, "", "- Pose %s" % pose, "- Size 1920×1080", "- Time %s JST" % jst])
+	var metadata := _metadata()
+	for key in metadata:
+		_receipt.append("- %s `%s`" % [key, metadata[key]])
+	_receipt.append("")
+	return true
+
+
+func _write(file: String, contents: String) -> bool:
+	var stream := FileAccess.open(_output.path_join(file), FileAccess.WRITE)
+	return _require(stream != null and stream.store_string(contents), "could not write %s" % file)
+
+
+func _require(condition: bool, message: String) -> bool:
+	if not condition:
+		push_error("Capture: " + message)
+		quit(1)
+	return condition

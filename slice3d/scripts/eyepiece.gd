@@ -8,7 +8,7 @@ const Instrument := preload("res://slice3d/scripts/instrument.gd")
 const GlassPlate := preload("res://slice3d/scripts/glass_plate.gd")
 const FIXTURE := "res://slice3d/assets/plates/principe_oxford.json"
 const INITIAL_STEPS := -8
-const FIELD_RADIUS_PX := 23.0
+const FIELD_RADIUS_PX := 60.0
 
 var _instrument: Instrument
 var _oxford: Texture2D
@@ -21,7 +21,9 @@ var _px_per_local_arcsec: float
 var _eclipse_steps: int
 var _reference_measured := false
 
-@onready var _field := $Reticle.material_override as ShaderMaterial
+@onready var _reticle := $Reticle as MeshInstance3D
+@onready var _field := _reticle.material_override as ShaderMaterial
+@onready var _camera := get_parent() as Camera3D
 
 
 func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: GlassPlate) -> void:
@@ -53,7 +55,28 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_instrument.drum_clicked.connect(_on_drum_clicked)
 	_instrument.thrown.connect(_on_thrown)
 	rig.pose_requested.connect(func(_pose: StringName) -> void: hide())
-	rig.pose_reached.connect(func(pose: StringName) -> void: visible = pose == &"Eyepiece")
+	rig.pose_reached.connect(_on_pose_reached)
+	get_viewport().size_changed.connect(_fit_field)
+
+
+func _on_pose_reached(pose: StringName) -> void:
+	visible = pose == &"Eyepiece"
+	if visible:
+		_fit_field()
+
+
+func _fit_field() -> void:
+	var frame := get_viewport().get_visible_rect().size
+	var center: Vector2 = _field.get_shader_parameter("field_center") * frame
+	var radius: float = _field.get_shader_parameter("field_radius") * frame.y
+	var depth := -_reticle.position.z
+	# Project both points through the camera, with a pixel for the shader's half-pixel snap.
+	var middle := _camera.to_local(_camera.project_position(center, depth))
+	var edge := _camera.to_local(_camera.project_position(center + Vector2(radius + 1.0, 0.0), depth))
+	var mesh := _reticle.mesh as QuadMesh
+	var scale_xy := 2.0 * (edge.x - middle.x) / mesh.size.x
+	_reticle.position = Vector3(middle.x, middle.y, -depth)
+	_reticle.scale = Vector3(scale_xy, scale_xy, 1.0)
 
 
 func _update_sample() -> void:

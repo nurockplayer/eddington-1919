@@ -81,6 +81,17 @@ func _run() -> void:
 	_check(absf(blurred - 0.6) <= tick + 0.000001 and absf(elapsed - 0.6) <= tick + 0.000001,
 		"Eyepiece DOF lasts 0.6 s within one physics frame (DOF %.4f s, pull %.4f s)" % [blurred, elapsed])
 	_check(not _has_dof(camera) and reticle.is_visible_in_tree(), "Eyepiece rest is sharp with the field")
+	var frame := viewport.get_visible_rect()
+	var field_center: Vector2 = material.get_shader_parameter("field_center") * frame.size
+	var field_radius: float = material.get_shader_parameter("field_radius") * frame.size.y
+	var half_quad := (reticle.mesh as QuadMesh).size * 0.5
+	var top_left := camera.unproject_position(reticle.to_global(Vector3(-half_quad.x, half_quad.y, 0)))
+	var bottom_right := camera.unproject_position(reticle.to_global(Vector3(half_quad.x, -half_quad.y, 0)))
+	var projected_quad := Rect2(top_left, bottom_right - top_left)
+	var disc := Rect2(field_center - Vector2.ONE * field_radius, Vector2.ONE * field_radius * 2.0)
+	_check(frame.size == Vector2(1920, 1080) and frame.encloses(projected_quad)
+		and projected_quad.encloses(disc) and not camera.is_position_behind(reticle.global_position),
+		"The projected quad covers the full disc in the 1920×1080 frame, beyond the near plane")
 	_check(material.get_shader_parameter("negative") == eclipse.get_density_texture(),
 		"The scope starts on the Príncipe density texture")
 
@@ -97,6 +108,21 @@ func _run() -> void:
 	var centered: Vector2 = material.get_shader_parameter("sample_center_uv")
 	_check(centered.distance_to(eclipsed / float(cal.plate_span_px)) <= graduation * 0.5 / cal.plate_span_px,
 		"The sampled star moves under the fixed reticle")
+	var negative: Texture2D = material.get_shader_parameter("negative")
+	var image := Image.new()
+	_check(image.load_png_from_buffer(FileAccess.get_file_as_bytes(negative.resource_path)) == OK,
+		"The bound Príncipe texture has readable source pixels")
+	var plate_size := Vector2(image.get_size())
+	var field_radius_uv: float = material.get_shader_parameter("field_radius_uv")
+	var glass := image.get_pixelv(Vector2i((centered + Vector2(0.015, 0.0)) * plate_size))
+	var visible_stars := 0
+	for centroid in data.eclipse_centroids_px:
+		var star_uv := Vector2(centroid[0], centroid[1]) / float(cal.plate_span_px)
+		if centered.distance_to(star_uv) < 0.87 * field_radius_uv:
+			var density := image.get_pixelv(Vector2i(star_uv * plate_size))
+			if density.get_luminance() < glass.get_luminance() * 0.6:
+				visible_stars += 1
+	_check(visible_stars >= 3, "The clear part of the Príncipe field samples Star A and neighboring dark dots")
 	_turn_to(machine, eclipse_steps + 1)
 	_turn_to(machine, eclipse_steps)
 	_check(eclipse_readings == [eclipse_steps], "Revisiting the eclipse centre does not emit again")
