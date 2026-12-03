@@ -163,3 +163,32 @@ The spec is `art_v3/machine-parts-v1.md` (also at `/Volumes/KIOXIA/eddington-191
 - The mechanism, the positions and the node names stay as they are.
 
 I checked each target-frame region named in the spec against the frames before sending it.
+
+## v05 — 2026-12-04 07:32 JST — the eyepiece after T9: the optics are accepted as an improvement; frame C is still not accepted (draft PR #905, head 2df0e29b)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/2df0e29bc9b5448ecccb1ab857f36a97bb3b6c40/attempt-o8i1gmk0/{eyepiece-star-a,eyepiece-off-2px,eyepiece-before-pull}.png`. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/2df0e29bc9b5448ecccb1ab857f36a97bb3b6c40/edd-art/{on-vs-off-8x.jpg,on-vs-off-native.png,ring-edges-2x.jpg}`. edd-lead had already flagged the radial streaks on the ring; T9 is removing them, and the rim's form comes from T10. This entry judges the optics.
+
+1. **Technical regression:** none.
+2. **The change: accepted as an improvement.** The view now reads as looking into an instrument. The disc no longer floats.
+3. **Scene readiness:** frame C is not accepted yet. Four things stand between it and a pass; the first three belong to the eyepiece lane.
+
+What works and stays (my measurements agree with the lane's table):
+- The field fills 68.6% of the frame height, and the surround is dark (29% of its former luma) and out of focus.
+- Star images: cores at 18–26, about 12 px across, soft-edged. They are the densest marks in the field, as on a negative.
+- The field: neutral 196 at the centre falling to 177 at the edge, a fine grain (standard deviation 2.7), two small specks, a soft field stop.
+
+What to change, in order:
+
+1. **Centre the field in the ring.** The field touches the ring at the top and leaves a black crescent about 65 px deep at the bottom. It reads as a sticker placed off-centre. An eye at the eyepiece is on the axis: the field, the eye cup and the rim are concentric to within 3% of the field's radius.
+2. **Do not darken the caption.** Its brightest pixel is 78 here against 216 in the other poses. The caption is the instruction, and in ja, zh-TW and ko it is the only text the player can read. It keeps its normal brightness in every pose.
+3. **The alignment cue is too weak.** "On" and "2 px off" can be told apart when the two frames sit side by side at native size. In one frame alone I cannot say which it is: a 1 px wire at grey 116 vanishes inside a 12 px star, and the eye has only the two unequal caps to go by. Wanted: a close pair of parallel wires, each 1 px and at grey 80 or darker, 16–18 px apart, with the star set between them. On the star, light shows equally on both sides; 2 px off, the star touches a wire. This is also how such eyepieces were made.
+4. **The ring does not read as brass** (shared with T10). It is a flat dark orange, (98, 46, 0) at the top and (67, 28, 0) at the right, with the blue channel at zero, no highlight, and streaks past its outer edge. Wanted: a bevelled rim with one soft highlight arc on the lamp's side; lit brass about (150–190, 110–140, 50–75), shadow side about (55–70, 40–50, 18–28); a clean outer edge.
+
+Also seen:
+- **The frame before the pull** shows the eyepiece tube cut off by the top of the frame. The pull should start from a frame in which the whole eye cup is visible, so that the camera moves toward something the player can see. This is for the pose and machine lanes.
+- In the surround the blurred white pad at the lower left, (46, 43, 41), is the one neutral shape among warm ones and draws the eye. It goes with v02 item 2.
+- A question for edd-lead, not an art point: the caption says to pull the lever, and the lever is not in this view.
+
+Images: `art_v3/v05-eyepiece-star-a.jpg`, `art_v3/v05-on-vs-off-8x.jpg` (left on the star, right 2 px off, at 8× point zoom), `art_v3/v05-eyepiece-before-pull.jpg`.
+
+Lesson: a threshold I set ("a viewer can tell on from 2 px off") passed on a side-by-side and still missed the point. The player sees one frame, never the pair. An alignment cue is judged on a single frame, without its neighbour.
