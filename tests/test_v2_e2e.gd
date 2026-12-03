@@ -66,7 +66,6 @@ func _run() -> void:
 
 
 func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
-	await _notes_entry(current_scene._stages, "v2.title.notes")
 	if not await _reach_principe(usable):
 		return false
 	await _switch_locale("Príncipe camp")
@@ -293,6 +292,7 @@ func _reach_principe(usable := false) -> bool:
 	if not await _arrive("Main scene → Title", "title_screen"):
 		return false
 	await _observe("title")
+	await _notes_entry(_stages, "v2.title.notes")
 	if not await _press(_stages, L.t("v2.menu.settings")):
 		return false
 	await _observe("settings")
