@@ -25,6 +25,8 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 		var start := height - 1.5 if vernier else 3.0
 		var stop := start - (4.5 if major else 2.8) if vernier else start + (8.0 if major else 4.8)
 		var width := (0.78 if major else 0.46) if vernier else (1.86 if major else 0.78)
+		if step == 0 and not vernier:
+			width = 2.65
 		svg.append('<path d="M%f %fV%f" stroke-width="%f"/>' % [u, start, stop, width])
 		if major:
 			var scale := 0.57 if vernier else 1.33

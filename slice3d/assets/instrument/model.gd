@@ -257,6 +257,7 @@ static func _inventory(bed: Node3D, brass: ShaderMaterial, slots: ShaderMaterial
 	lettering.mesh = text_mesh
 	lettering.material_override = engraved
 	lettering.position = Vector3(-0.018, 0.021, 0.1223)
+	lettering.scale = Vector3(0.43, 0.48, 1.0)
 	bed.add_child(lettering)
 	for x in [-0.036, 0.0]:
 		_slot(bed, Vector3(x, 0.021, 0.1222), Vector3.BACK, slots, 0.00125)
