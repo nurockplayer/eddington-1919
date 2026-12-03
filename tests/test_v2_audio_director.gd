@@ -39,9 +39,14 @@ func _run() -> void:
 	_check_player(audio._gramophone, false, -80.0, "Gramophone stopped")
 	_check_player(audio._active_music, true, -12.0, "Score recovered")
 
+	var birds: AudioStreamPlayer = audio._beds["birds"]
+	var full_bird_bed := birds.stream
 	audio.set_mood("principe_prep", 0.1)
 	await create_timer(0.2).timeout
-	_check_player(audio._beds["birds"], true, -12.0, "Birds before second contact")
+	audio.set_mood("principe_lead_in", 0.1)
+	await create_timer(0.2).timeout
+	_check(birds.stream != full_bird_bed, "Station lead-in must use the filtered bird recording")
+	_check_player(birds, true, -12.0, "Birds before second contact")
 	_check_player(audio._beds["surf"], true, -17.0, "Surf before second contact")
 	audio.set_mood("totality_hush")
 	await create_timer(1.7).timeout
@@ -58,6 +63,11 @@ func _run() -> void:
 		"totality_active must not use departure_promise or any other score")
 	_check_player(audio._beds["insects"], true, -32.0, "Faint insects during totality")
 	_check_player(audio._beds["surf"], true, -38.0, "Faint surf during totality")
+
+	audio.set_mood("principe_prep", 0.1)
+	await create_timer(0.2).timeout
+	_check(birds.stream == full_bird_bed, "C3 return must restore the original bird recording")
+	_check_player(birds, true, -12.0, "Birds returning after third contact")
 
 	audio.set_mood("darkroom")
 	audio.play_morse_burst()

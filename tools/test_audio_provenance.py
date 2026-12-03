@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory() as folder:
 
     # The export filters decide what ships: an unrecorded file under the excluded
     # tests/ passes, the same file under assets/ fails, and excluding assets/sfx/
-    # leaves its three rows with nothing shipped behind them.
+    # leaves the bed rows with nothing shipped behind them.
     stray = project / "tests/stray.wav"
     stray.parent.mkdir()
     shutil.copyfile(ROOT / "assets/sfx/bed_surf.ogg", stray)
@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory() as folder:
         'exclude_filter="tests/*,', 'exclude_filter="assets/sfx/*, tests/*,'), encoding="utf-8")
     found = errors(project)
     assert sorted(found) == [f"assets/sfx/bed_{name}.ogg: recorded in {SOURCES} but no export preset ships it"
-                             for name in ("birds", "insects", "surf")], found
+                             for name in ("birds", "birds_lead_in", "insects", "surf")], found
 
     # A newly added direct synthesiser also needs a Generator row.
     synth = project / "scripts/new_sound.gd"

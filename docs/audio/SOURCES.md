@@ -64,11 +64,15 @@ These recordings were downloaded on 2026-11-14 JST. Each excerpt was mixed to
 mono at 44.1 kHz, with a two-second tail-to-head crossfade and no processing
 gain; playback gain matches the synthesized bed's effective RMS. The bird and
 insect beds use Freesound HQ previews (lossy MP3 sources) of CC0 sounds.
+The station lead-in uses a copy of the bird bed low-passed with three 3 kHz biquads
+(`lowpass=f=3000,lowpass=f=3000,lowpass=f=3000` in FFmpeg) and re-encoded
+with `oggenc -q 5` to take the piercing calls out of the Príncipe lead-in.
 SHA-256 is the shipped OGG; Raw SHA-256 is the downloaded source.
 
 | File | Source | Author | Licence class | SHA-256 | Excerpt (start, source length) | Raw SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `assets/sfx/bed_birds.ogg` | https://freesound.org/people/felix.blume/sounds/868965/ | felix.blume | CC0 1.0 | `cf2a682242647c1ddcada3dba67c0bb2b17ecbb2801e3c14a1a1b35b4b004b97` | 60 s, 62 s | `20f899e4fa61e458844acb715afaba8119c28a962d4c52226f296416bb5c1ce9` |
+| `assets/sfx/bed_birds_lead_in.ogg` | `bed_birds.ogg`, low-passed excerpt of Freesound 868965 | felix.blume | CC0 1.0 | `a39fe37fa409e0864868c05e128fcdd45f3352beea3057819c28fe91c4b8f312` | 60 s, 62 s | `20f899e4fa61e458844acb715afaba8119c28a962d4c52226f296416bb5c1ce9` |
 | `assets/sfx/bed_insects.ogg` | https://freesound.org/people/felix.blume/sounds/669221/ | felix.blume | CC0 1.0 | `eb2d60868bb882b6d72f558176c0771142bd1cd2725a800e18a6bee3e1190395` | 60 s, 62 s | `147d3db1aefbe3dc7378a916e2a5e3281ddbd1a5637c6073c6b75841214168d8` |
 | `assets/sfx/bed_surf.ogg` | https://bigsoundbank.com/small-waves-and-beach-2-s1448.html | Joseph Sardin | CC0 1.0 | `efe11f662dac3d83a78a207239699a75cc5d5284ac0b0383a42822bbc579173c` | 300 s, 42 s | `ae2432cb02c10e1b27c377ad038cde0d6568b3bc6782b44b00b6320cef728472` |
 
