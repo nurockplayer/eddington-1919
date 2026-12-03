@@ -16,6 +16,7 @@ func _run() -> void:
 		root.add_child(instrument)
 		_check_finishes(instrument)
 		_check_drum(instrument)
+		_check_turn_counter(instrument)
 		_check_lever(instrument)
 		var pick := instrument.get_node("Eyepiece/Pick") as Area3D
 		_check(pick.input_ray_pickable and pick.get_node("CollisionShape3D").shape != null,
@@ -79,6 +80,23 @@ func _check_drum(instrument) -> void:
 			"negative travel clamps")
 	_check(clicks == [7, instrument.MAX_STEPS - 7, -2 * instrument.MAX_STEPS],
 			"click hook reports applied travel and stays silent at a stop")
+
+
+func _check_turn_counter(instrument) -> void:
+	var counter := instrument.get_node_or_null("TurnCounter") as MeshInstance3D
+	if not _check(counter != null and counter.mesh != null, "whole turns have a visible scale"):
+		return
+	instrument.turn_drum(-instrument.setting_steps)
+	var drum := instrument.get_node("Drum") as Node3D
+	var zero := counter.rotation.x
+	var fine_zero := drum.rotation.x
+	instrument.turn_drum(instrument.DIVISIONS - 1)
+	_check(is_equal_approx(counter.rotation.x, zero), "a partial turn leaves the counter on zero")
+	instrument.turn_drum(1)
+	_check(is_equal_approx(drum.rotation.x, fine_zero) and counter.rotation.x > zero,
+			"one revolution repeats the fine alignment and advances the visible counter")
+	instrument.turn_drum(-instrument.DIVISIONS - 1)
+	_check(counter.rotation.x < zero, "a negative setting borrows one whole turn")
 
 
 func _check_lever(instrument) -> void:

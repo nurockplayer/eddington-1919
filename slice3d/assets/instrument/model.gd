@@ -6,7 +6,7 @@ const Metal := preload("res://slice3d/assets/instrument/metal.gdshader")
 const Engraving := preload("res://slice3d/assets/instrument/engraving.gd")
 
 
-static func build(instrument: Node3D, divisions: int) -> void:
+static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshInstance3D:
 	var noise := FastNoiseLite.new()
 	noise.seed = 1919
 	noise.frequency = 0.032
@@ -26,8 +26,10 @@ static func build(instrument: Node3D, divisions: int) -> void:
 	var silver := _finish(wear, peel, Color8(209, 207, 195), Color8(178, 170, 156),
 			Color8(228, 226, 216), 0.48, Vector2(0.46, 0.61), 0.0, 0.07)
 	var vernier_finish := silver.duplicate() as ShaderMaterial
+	var counter_finish := silver.duplicate() as ShaderMaterial
 	silver.set_shader_parameter("engraving", Engraving.make(false, divisions))
 	vernier_finish.set_shader_parameter("engraving", Engraving.make(true, divisions))
+	counter_finish.set_shader_parameter("engraving", Engraving.make_turns(max_turns))
 	var glass := _finish(wear, peel, Color8(25, 38, 40), Color8(12, 18, 19),
 			Color8(42, 56, 52), 0.22, Vector2(0.12, 0.16), 0.0, 0.0)
 
@@ -41,6 +43,9 @@ static func build(instrument: Node3D, divisions: int) -> void:
 			Vector2(0.0112, 0.034), Vector2(0.012, 0.0332), Vector2(0.012, 0)], vernier_finish, 120)
 	_lever(instrument.get_node("BlinkLever"), brass, iron)
 	_optics(instrument.get_node("Eyepiece"), iron, brass, glass)
+	return Part.turned(instrument, "TurnCounter", drum.position - Vector3(0.018, 0, 0),
+			[Vector2(0, 0), Vector2(0, 0.030), Vector2(0.001, 0.032),
+			Vector2(0.016, 0.032), Vector2(0.017, 0.030), Vector2(0.017, 0)], counter_finish, 120)
 
 
 static func _bed(bed: Node3D, iron: Material, brass: Material) -> void:
@@ -59,8 +64,8 @@ static func _bed(bed: Node3D, iron: Material, brass: Material) -> void:
 	Part.cast(bed, "Head", Vector3(0.073, 0.159, -0.087), Vector3(0.095, 0.031, 0.038), 0.004, iron)
 	Part.cast(bed, "BearingFoot", Vector3(0.061, 0.055, 0.116), Vector3(0.037, 0.041, 0.036), 0.002, iron)
 	Part.turned(bed, "Bearing", Vector3(0.039, 0.070, 0.125),
-			[Vector2(0, 0), Vector2(0, 0.019), Vector2(0.006, 0.024), Vector2(0.032, 0.024),
-			Vector2(0.041, 0.029), Vector2(0.041, 0)], iron, 96)
+			[Vector2(0, 0), Vector2(0, 0.019), Vector2(0.006, 0.024), Vector2(0.021, 0.024),
+			Vector2(0.023, 0.029), Vector2(0.023, 0)], iron, 96)
 
 
 static func _slide(carriage: Node3D, iron: Material, brass: Material) -> void:

@@ -17,27 +17,49 @@ const DIGITS := [
 
 
 static func make(vernier: bool, divisions: int) -> ImageTexture:
-	var width := 200.0
 	var height := 12.0 if vernier else 25.0
-	var svg := PackedStringArray([
-		'<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="%d" viewBox="0 0 200 %f" preserveAspectRatio="none">' % [roundi(2048.0 * height / width), height],
-		'<rect width="200" height="%f" fill="white"/>' % height,
-		'<g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round">',
-	])
+	var svg := _sheet(height)
 	for step in (11 if vernier else divisions):
-		var u := fposmod(0.55 + (0.9 if vernier else 1.0) * step / divisions, 1.0) * width
+		var u := fposmod(0.55 + (0.9 if vernier else 1.0) * step / divisions, 1.0) * 200.0
 		var major := step % 5 == 0
 		var start := height - 1.8 if vernier else 2.0
 		var stop := start - (4.5 if major else 2.8) if vernier else start + (8.0 if major else 4.8)
 		svg.append('<path d="M%f %fV%f" stroke-width="%f"/>' % [u, start, stop, 0.44 if major else 0.34])
 		if major:
-			var figure := str(step)
 			var scale := 0.60 if vernier else 0.83
 			var centre := 3.4 if vernier else 16.0
-			svg.append('<g transform="translate(%f %f) rotate(90) scale(%f) translate(%f -2.5)" stroke-width="0.51">' % [u, centre, scale, -2.05 * figure.length()])
-			for i in figure.length():
-				svg.append('<path d="%s" transform="translate(%f 0)"/>' % [DIGITS[int(figure[i])], 4.1 * i])
-			svg.append('</g>')
+			_figure(svg, str(step), u, centre, scale)
+	if vernier:
+		# The arrow points across the left edge at the whole-turn sleeve.
+		svg.append('<path d="M110 .65L108.5 1.9H111.5Z" fill="black" stroke="none"/>')
+	return _texture(svg)
+
+
+static func make_turns(limit: int) -> ImageTexture:
+	var svg := _sheet(17.0)
+	for turns in range(-limit, limit + 1):
+		var u := fposmod(0.55 + float(turns) / (2 * limit + 1), 1.0) * 200.0
+		_figure(svg, str(turns), u, 8.5, 0.91)
+	return _texture(svg)
+
+
+static func _sheet(height: float) -> PackedStringArray:
+	return PackedStringArray([
+		'<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="%d" viewBox="0 0 200 %f" preserveAspectRatio="none">' % [roundi(2048.0 * height / 200.0), height],
+		'<rect width="200" height="%f" fill="white"/>' % height,
+		'<g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round">',
+	])
+
+
+static func _figure(svg: PackedStringArray, figure: String, u: float, centre: float, scale: float) -> void:
+	svg.append('<g transform="translate(%f %f) rotate(90) scale(%f) translate(%f -2.5)" stroke-width="0.51">' % [u, centre, scale, -2.05 * figure.length()])
+	for i in figure.length():
+		var glyph: String = "M.6 2.5H3.5" if figure[i] == "-" else DIGITS[int(figure[i])]
+		svg.append('<path d="%s" transform="translate(%f 0)"/>' % [glyph, 4.1 * i])
+	svg.append('</g>')
+
+
+static func _texture(svg: PackedStringArray) -> ImageTexture:
 	svg.append('</g></svg>')
 	var image := Image.new()
 	image.load_svg_from_string("".join(svg))

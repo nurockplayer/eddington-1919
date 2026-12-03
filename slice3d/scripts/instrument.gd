@@ -8,7 +8,8 @@ signal thrown(state: bool)
 const Model := preload("res://slice3d/assets/instrument/model.gd")
 const DIVISIONS := 50
 const PITCH_M := 0.00001 # 0.50 mm spindle lead / 50 divisions per turn.
-const MAX_STEPS := 300 # ±3 mm of carriage travel.
+const MAX_TURNS := 6
+const MAX_STEPS := MAX_TURNS * DIVISIONS # ±3 mm of carriage travel.
 const LEVER_DETENT := deg_to_rad(26.0)
 
 var setting_steps: int:
@@ -23,6 +24,7 @@ var blink_state: bool:
 
 var _steps := 0
 var _blink_state := false
+var _turn_counter: MeshInstance3D
 
 @onready var _carriage: Node3D = $Carriage
 @onready var _drum: Node3D = $Drum
@@ -30,7 +32,7 @@ var _blink_state := false
 
 
 func _ready() -> void:
-	Model.build(self, DIVISIONS)
+	_turn_counter = Model.build(self, DIVISIONS, MAX_TURNS)
 
 
 func turn_drum(steps: int) -> void:
@@ -40,6 +42,9 @@ func turn_drum(steps: int) -> void:
 	_steps += applied
 	_carriage.position.x = setting_m
 	_drum.rotation.x = TAU * float(_steps % DIVISIONS) / DIVISIONS
+	# The fine scale reads 0–49 even below zero, so a negative fraction borrows a turn.
+	var whole_turns := floori(float(_steps) / DIVISIONS)
+	_turn_counter.rotation.x = TAU * whole_turns / (2 * MAX_TURNS + 1)
 	drum_clicked.emit(applied)
 
 
