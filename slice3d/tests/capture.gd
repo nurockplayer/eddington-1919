@@ -336,11 +336,11 @@ func _save_frame_a_regions() -> bool:
 		"plate_field": _surface(camera, plate, Vector2(field.position.x, field.position.z) + Vector2(0.001, 0.001),
 			Vector2(field.end.x, field.end.z) - Vector2(0.001, 0.001), field.end.y),
 		"ledger_page": _surface(camera, _ledger, Vector2(-0.148, -0.102), Vector2(0.148, 0.102), 0.022),
-		"lit_wood": _surface(camera, _bench, Vector2(-0.217, 0.151), Vector2(-0.163, 0.185), 0.0),
+		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
 	}
 	var pool_edge: Array = []
-	for x: float in [-0.19, 0.292]:
-		var xy := camera.unproject_position(_bench.to_global(Vector3(x, 0, 0.175)))
+	for point: Vector3 in [Vector3(-0.133, 0, 0.168), Vector3(0.36, 0, 0.207)]:
+		var xy := camera.unproject_position(_bench.to_global(point))
 		pool_edge.append([xy.x, xy.y])
 	return _write("bench-wide.regions.json", JSON.stringify({
 		"size": [SIZE.x, SIZE.y],
@@ -377,11 +377,12 @@ func _mesh_box(camera: Camera3D, node: Node3D) -> Array:
 	for mesh: MeshInstance3D in meshes:
 		if not mesh.is_visible_in_tree():
 			continue
-		var bounds := mesh.get_aabb()
-		for i in range(8):
-			var xy := camera.unproject_position(mesh.to_global(bounds.get_endpoint(i)))
-			low = low.min(xy)
-			high = high.max(xy)
+		for i in range(mesh.mesh.get_surface_count()):
+			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				var xy := camera.unproject_position(mesh.to_global(vertex))
+				low = low.min(xy)
+				high = high.max(xy)
 	return [low.x, low.y, high.x, high.y]
 
 

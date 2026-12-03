@@ -75,18 +75,19 @@ material_override = SubResource("Oak")
 mesh = ExtResource("3")
 
 [node name="Lamp" parent="." instance=ExtResource("2")]
-position = Vector3(-0.348, 0, -0.142)
+position = Vector3(-0.331, 0, -0.182)
+scale = Vector3(0.72, 0.72, 0.72)
 
 [node name="Bounce" type="OmniLight3D" parent="."]
 position = Vector3(0.07, 0.38, 0.03)
 light_specular = 0.0
-omni_range = 0.95
+omni_range = 0.70
 omni_attenuation = 1.5
 
 [node name="Attachments" type="Node3D" parent="."]
 
 [node name="OpalTray" type="Marker3D" parent="Attachments"]
-position = Vector3(-0.32, 0, 0.115)
+position = Vector3(-0.269, 0, 0.121)
 
 [node name="Tray" parent="Attachments/OpalTray" instance=ExtResource("10")]
 
@@ -125,7 +126,7 @@ stream = ExtResource("16")
 unit_size = 0.4
 
 [node name="LedgerSpread" type="Marker3D" parent="Attachments"]
-position = Vector3(0.307, 0, -0.105)
+position = Vector3(0.263, 0, -0.128)
 rotation_degrees = Vector3(0, -12, 0)
 
 [node name="Ledger" parent="Attachments/LedgerSpread" instance=ExtResource("13")]
@@ -163,7 +164,7 @@ metadata/fov = 41.0
 metadata/focus_distance = 0.41
 
 [node name="Ledger" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.9977097, -0.0511693, 0.0442386, 0, 0.654017, 0.7564798, -0.0676413, -0.7547473, 0.6525191, 0.327, 0.36, 0.19)
+transform = Transform3D(0.9977097, -0.0511693, 0.0442386, 0, 0.654017, 0.7564798, -0.0676413, -0.7547473, 0.6525191, 0.283, 0.36, 0.167)
 metadata/fov = 41.0
 metadata/focus_distance = 0.45
 

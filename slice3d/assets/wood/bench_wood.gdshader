@@ -21,6 +21,7 @@ void fragment() {
 	ALBEDO = scan * oak_tint * (1.0 + 0.32 * edge)
 		* (1.0 - 0.37 * ring);
 	NORMAL_MAP = texture(wood_normal, UV).rgb;
-	NORMAL_MAP_DEPTH = 0.52;
+	NORMAL_MAP_DEPTH = 0.38;
+	SPECULAR = 0.22;
 	ROUGHNESS = mix(0.35, 0.70, clamp(texture(wood_roughness, UV).r + 0.17 * ring - 0.20 * edge, 0.0, 1.0));
 }

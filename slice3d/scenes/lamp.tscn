@@ -42,12 +42,12 @@ emission_enabled = true
 emission = Color(1, 0.67, 0.32, 1)
 emission_energy_multiplier = 8.0
 
-[sub_resource type="TorusMesh" id="FilamentLoop"]
+[sub_resource type="SphereMesh" id="Bulb"]
 material = SubResource("Filament")
-inner_radius = 0.009
-outer_radius = 0.012
-rings = 24
-ring_segments = 12
+radius = 0.012
+height = 0.034
+radial_segments = 24
+rings = 12
 
 [sub_resource type="ShaderMaterial" id="DustMaterial"]
 shader = ExtResource("3")
@@ -73,24 +73,23 @@ flex = SubResource("Flex")
 
 [node name="Shade" type="Node3D" parent="."]
 position = Vector3(0.083, 0.375, 0.035)
-rotation_degrees = Vector3(-24, 0, 40)
+rotation_degrees = Vector3(-29, 0, 43)
 
-[node name="Filament" type="MeshInstance3D" parent="Shade"]
+[node name="Bulb" type="MeshInstance3D" parent="Shade"]
 position = Vector3(0, -0.066, 0)
 cast_shadow = 0
-mesh = SubResource("FilamentLoop")
+mesh = SubResource("Bulb")
 
 [node name="Key" type="SpotLight3D" parent="Shade"]
 position = Vector3(0, -0.066, 0)
-rotation_degrees = Vector3(-90, 0, 0)
+rotation_degrees = Vector3(-76, 0, 0)
 light_temperature = 2650.0
-light_size = 0.038
+light_size = 0.062
 light_specular = 0.3
 shadow_enabled = true
 shadow_bias = 0.024
 shadow_normal_bias = 0.15
-shadow_opacity = 0.85
-spot_range = 1.48
+shadow_opacity = 0.67
 spot_attenuation = 1.15
 
 [node name="Dust" type="MultiMeshInstance3D" parent="Shade/Key"]

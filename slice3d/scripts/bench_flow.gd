@@ -4,19 +4,20 @@ const POSES: Array[StringName] = [&"Bench", &"Drum", &"Eyepiece", &"Ledger"]
 const DRUM_DRAG_PX := 24.0
 
 @export_group("Bench art")
-@export var bench_camera_position := Vector3(0.035, 0.39, 0.63)
+@export var bench_camera_position := Vector3(0.035, 0.495, 0.65)
 @export var bench_camera_rotation := Vector3(-31, 4, 0)
-@export var bench_camera_fov := 35.0
+@export var bench_camera_fov := 37.0
 @export var lamp_energy := 1.55
-@export var lamp_tint := Color(0.93, 1.0, 1.0)
-@export var lamp_pool_angle := 67.0
-@export var lamp_pool_falloff := 0.62
-@export var bounce_energy := 0.20
+@export var lamp_tint := Color(1.0, 0.81, 0.58)
+@export var lamp_pool_range := 0.77
+@export var lamp_pool_angle := 63.0
+@export var lamp_pool_falloff := 0.55
+@export var bounce_energy := 0.12
 @export var bounce_tint := Color(1.0, 0.85, 0.69)
-@export var oak_tint := Vector3(0.48, 0.44, 0.40)
-@export var plate_energy := 8.0
+@export var oak_tint := Vector3(0.47, 0.42, 0.34)
+@export var plate_energy := 1.65
 @export var plate_tint := Color(0.94, 0.98, 1.0)
-@export var plate_contrast := 3.1
+@export var plate_contrast := 2.7
 @export var plate_spill_energy := 0.12
 
 @onready var _rig := $Rig
@@ -96,6 +97,7 @@ func _apply_bench_art() -> void:
 	var key := $Lamp/Shade/Key as SpotLight3D
 	key.light_energy = lamp_energy
 	key.light_color = lamp_tint
+	key.spot_range = lamp_pool_range
 	key.spot_angle = lamp_pool_angle
 	key.spot_angle_attenuation = lamp_pool_falloff
 	$Bounce.light_energy = bounce_energy
