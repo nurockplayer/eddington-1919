@@ -8,12 +8,17 @@ static func turned(parent: Node3D, label: String, at: Vector3, profile: Array[Ve
 		lead: float = 0.0, arc: float = TAU) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var length := profile[-1].x - profile[0].x
+	var start := profile[0].x
+	var end := start
 	var strip_radius := 0.0
 	for point in profile:
+		start = minf(start, point.x)
+		end = maxf(end, point.x)
 		strip_radius = maxf(strip_radius, point.y)
+	var length := end - start
 	for row in profile.size():
 		var point := profile[row]
+		var v := (point.x - start) / length
 		var before := profile[maxi(row - 1, 0)]
 		var after := profile[mini(row + 1, profile.size() - 1)]
 		var tangent := (point - before).normalized() + (after - point).normalized()
@@ -23,7 +28,6 @@ static func turned(parent: Node3D, label: String, at: Vector3, profile: Array[Ve
 			# The scale datum at u = .55 faces the seated camera at 55 degrees.
 			var angle := deg_to_rad(55.0) + arc * (0.55 - u)
 			var radial := Vector3(0.0, cos(angle), sin(angle))
-			var v := (point.x - profile[0].x) / length
 			var crest := 0.0
 			if lead > 0.0:
 				crest = 0.5 + 0.5 * cos(TAU * (point.x / lead + u))

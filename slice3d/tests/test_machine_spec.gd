@@ -54,9 +54,17 @@ func _run() -> void:
 		previous_end = ring.global_position.x + bounds.end.x
 
 	var screws := 0
+	var grip := machine.get_node("Drum/DiamondGrip") as MeshInstance3D
+	var grip_finish := grip.material_override as ShaderMaterial
+	grip_finish.set_shader_parameter("interaction_glint", 1.0)
 	for mesh: MeshInstance3D in machine.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh is ArrayMesh:
+			_check_mesh_coordinates(mesh)
 		_check_finish(mesh)
 		var finish := mesh.material_override as ShaderMaterial
+		if mesh != grip and finish.shader == grip_finish.shader:
+			_check(finish.get_shader_parameter("interaction_glint") != 1.0,
+					str(mesh.name) + " stays unlit when the drum glints")
 		if finish != null and finish.get_shader_parameter("slotted"):
 			_check(finish.resource_name == &"BrightSteel", str(mesh.name) + " is steel")
 			_check_round(mesh, 32)
@@ -73,6 +81,20 @@ func _run() -> void:
 	machine.free()
 	print("machine spec suite: %d checks, %d failures" % [_checks, _failures])
 	quit(int(_failures > 0))
+
+
+func _check_mesh_coordinates(part: MeshInstance3D) -> void:
+	var arrays := part.mesh.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	var finite_uvs := not uvs.is_empty()
+	for uv in uvs:
+		finite_uvs = finite_uvs and uv.is_finite()
+	var finite_tangents := not tangents.is_empty()
+	for component in tangents:
+		finite_tangents = finite_tangents and is_finite(component)
+	_check(finite_uvs, str(part.name) + " has finite UVs")
+	_check(finite_tangents, str(part.name) + " has finite tangents")
 
 
 func _check_finish(part: MeshInstance3D) -> void:

@@ -140,13 +140,15 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 		Vector2(0.133, 0.012), Vector2(0.133, 0)], steel)
 	var thread: Array[Vector2] = []
 	for i in range(193):
-		thread.append(Vector2(i * 0.000125, 0.00945))
+		thread.append(Vector2(i * 0.000125, 0.00955))
+	var thread_finish := steel.duplicate() as ShaderMaterial
+	thread_finish.set_shader_parameter("roughness_range", Vector2(0.39, 0.40))
 	var screw_thread := Part.turned(drum, "ScrewThread", Vector3(-0.084, 0, 0),
-			thread, steel, 32, 0.00030, 0.45, 0.0005)
+			thread, thread_finish, 32, 0.000075, 0.45, 0.0005)
 	screw_thread.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Part.turned(drum, "ScaleBand", Vector3(0.0122, 0, 0),
 			_ring(0.0258, 0.03195), _marked(silver, Engraving.make(false, divisions)), 96)
-	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), _ring(0.0265, 0.034), knurl, 128, 0.0, 0.75)
+	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), _ring(0.0265, 0.034), knurl.duplicate(), 128, 0.0, 0.75)
 	var cap_finish := brass.duplicate() as ShaderMaterial
 	cap_finish.set_shader_parameter("turning_marks", true)
 	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0), [
@@ -209,8 +211,15 @@ static func _optics(eye: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 		Vector2(0.0615, 0)], brass.duplicate(), 96, 0.0, 0.65)
 	Part.turned(eye, "EyeCollar", Vector3(0.054, 0, 0), [
 		Vector2(0, 0.0199), Vector2(0, 0.0206), Vector2(0.0004, 0.021),
-		Vector2(0.0136, 0.021), Vector2(0.014, 0.0206), Vector2(0.014, 0.0199),
+		Vector2(0.0128, 0.021), Vector2(0.013, 0.0206), Vector2(0.013, 0.0199),
 		Vector2(0, 0.0199)], knurl, 96, 0.0, 0.85)
+	var rim_finish := brass.duplicate() as ShaderMaterial
+	rim_finish.set_shader_parameter("roughness_range", Vector2(0.44, 0.55))
+	Part.turned(eye, "EyeRim", Vector3.ZERO, [
+		Vector2(0.0668, 0.020), Vector2(0.0668, 0.0208), Vector2(0.067, 0.021),
+		Vector2(0.0686, 0.021), Vector2(0.0704, 0.0207), Vector2(0.0721, 0.0198),
+		Vector2(0.073, 0.0187), Vector2(0.073, 0.0178), Vector2(0.0724, 0.0171),
+		Vector2(0.0708, 0.0164)], rim_finish, 128, 0.0, 0.70)
 	Part.turned(eye, "EyeCup", Vector3.ZERO, [
 		Vector2(0.066, 0.0156), Vector2(0.0708, 0.0164), Vector2(0.0708, 0.0152),
 		Vector2(0.0673, 0.010), Vector2(0.066, 0.010)], iron, 96)
