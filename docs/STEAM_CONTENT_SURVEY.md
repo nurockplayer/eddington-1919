@@ -9,6 +9,7 @@
 > | --- | --- |
 > | `assets/art/plates/burlington_house.jpg`, `assets/art/plates/cambridge_exterior.jpg`, `assets/art/plates/cambridge_tribunal.jpg`, `assets/art/plates/cargo_steamer.jpg`, `assets/art/plates/sundy_arrival.jpg`, `assets/art/plates/title_totality.jpg` | OpenAI ImageGen in Codex |
 > | `assets/art/portraits/cottingham_engraving.jpg`, `eddington_engraving.jpg` | OpenAI ImageGen in Codex |
+> | `assets/art/stages/comparator_bench.jpg`, `assets/art/stages/comparator_wheel.png` | OpenAI Images API (`openai-image edit`), with deterministic image conversion and wheel masking |
 > | `assets/art/stages/darkroom_bench.jpg`, `assets/art/stages/darkroom_tray.jpg`, `assets/art/stages/voyage_chart_table.jpg` | OpenAI ImageGen in Codex |
 > | `assets/art/vignettes/coelostat.jpg`, `assets/art/vignettes/darkroom_bench.jpg`, `assets/art/vignettes/micrometer.jpg`, `assets/art/vignettes/plate_box_loupe.jpg` | OpenAI ImageGen in Codex |
 > | `assets/art/portraits/ashby_engraving.jpg`, `assets/art/stages/cambridge_study_night.jpg`, `assets/art/stages/principe_camp.jpg` | Antigravity `generate_image` |

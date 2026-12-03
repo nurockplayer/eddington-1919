@@ -6799,3 +6799,18 @@ msgstr "目盛り：←/→ · 乾板切替：B · ルーペ：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "目盛り：方向パッド←/→ · 乾板切替：X · ルーペ：Y"
+
+msgid "v2.comparator.seat"
+msgstr "乾板をセット"
+
+msgid "v2.comparator.oxford"
+msgstr "オックスフォード"
+
+msgid "v2.comparator.eclipse"
+msgstr "日食"
+
+msgid "v2.comparator.comparison"
+msgstr "オックスフォード ／ 日食"
+
+msgid "v2.comparator.entry"
+msgstr "プリンシペ島・乾板%d"
