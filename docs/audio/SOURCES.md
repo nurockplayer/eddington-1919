@@ -128,11 +128,12 @@ the KIOXIA cache, verifies the MD5 and rebuilds the OGG):
 The shipped GDScript generates these streams from computed samples.
 Each function is the source for its row.
 
+The developer tool `tools/render_score.gd` writes score cues to WAV for audition.
+
 | Generator | Sounds | Author | Licence class |
 | --- | --- | --- | --- |
 | `scripts/audio/score.gd::stream` | score cues `totality_drone`, `totality_glass`, `totality_edge` (synthesised in `render`); synthesised stand-ins for the four rendered cues above, used only when their OGG is absent | Eddington 1919 project | Original |
 | `scripts/audio/score.gd::_envelope_resolution` | stereo PCM for `coda_resolution`, with attack and release applied to the shipped OGG listed above | Eddington 1919 project; samples by Versilian Studios | Original + CC0 1.0 samples |
-| `tools/render_score.gd::_run` | none in play: a developer tool that writes the score cues to WAV for audition; it ships because the export presets do not exclude `tools/` | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_brass_click` | brass tick, blink | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_chime` | diamond ring, settle | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_choice_select` | choice selection cue | Eddington 1919 project | Original |
