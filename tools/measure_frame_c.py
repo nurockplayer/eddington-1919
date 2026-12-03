@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+from itertools import groupby
 from pathlib import Path
 from statistics import mean, pstdev
 
@@ -172,9 +173,11 @@ def ocular_rows(image, center, radius):
         for r in range(round(0.95 * radius), round(1.40 * radius)):
             rgb = pixels[round(origin[0] + r * math.cos(angle)),
                          round(origin[1] + r * math.sin(angle))]
-            if rgb[0] >= 42 and rgb[0] - rgb[2] >= 20:
-                samples.append((r, rgb))
-        return samples
+            samples.append((r, rgb))
+        runs = (list(run) for warm, run in groupby(
+            samples, key=lambda sample: sample[1][0] >= 42 and sample[1][0] - sample[1][2] >= 20)
+                if warm)
+        return max(runs, key=len, default=[])
 
     x, y = center
     chords = [band(center, i * math.pi / 2) for i in range(4)]
@@ -217,8 +220,8 @@ def before_cup(image):
 def lever_visibility(image):
     gray = image.convert("L")
     # At the left frame edge, sample across the projected thumb rest and its dark background.
-    tip = ImageStat.Stat(gray.crop((369, 107, 399, 127))).mean[0]
-    background = ImageStat.Stat(gray.crop((369, 135, 399, 151))).mean[0]
+    tip = ImageStat.Stat(gray.crop((254, 919, 280, 945))).mean[0]
+    background = ImageStat.Stat(gray.crop((211, 890, 237, 916))).mean[0]
     return ("Blink lever", tip >= 27 and tip >= background + 12,
             f"thumb-rest luma {tip:.1f}, adjacent surround {background:.1f}")
 
@@ -245,7 +248,7 @@ def measure(attempt):
     on_offset, off_offset = stars[0][3] - wire, off_star[3] - off_wire
     spacing = wires[-1] - wires[0] if wires else 0
     peak = max(wire_peak, off_wire_peak)
-    caption = aligned.convert("L").crop((680, 988, 1240, 1022)).getextrema()[1]
+    caption = aligned.convert("L").crop((680, 988, 1240, 1074)).getextrema()[1]
     field, slow, grain, specks, falloff = texture(glass, center, radius, positions)
     concentricity, brass = ocular_rows(aligned, center, radius)
     return [

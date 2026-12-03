@@ -47,5 +47,6 @@ func _draw() -> void:
 	var text: String = _hints[_hint]
 	var points := maxi(16, roundi(size.y * 0.029))
 	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
-	draw_string(_font, Vector2((size.x - width) * 0.5, size.y * 0.94), text,
+	var baseline := 0.98 if _hint >= 4 else 0.94
+	draw_string(_font, Vector2((size.x - width) * 0.5, size.y * baseline), text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(0.94, 0.84, 0.67))

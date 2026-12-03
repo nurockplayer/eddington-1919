@@ -31,7 +31,7 @@ monitorable = false
 shape = SubResource("DrumPick")
 
 [node name="BlinkLever" type="Node3D" parent="."]
-position = Vector3(-0.126, 0.063, 0.11)
+position = Vector3(-0.146, 0.063, 0.077)
 rotation = Vector3(0, 0, 0.4537856)
 
 [node name="Pick" type="Area3D" parent="BlinkLever"]

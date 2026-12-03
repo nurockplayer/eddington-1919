@@ -144,7 +144,7 @@ unit_size = 0.4
 max_polyphony = 2
 
 [node name="LeverClick" type="AudioStreamPlayer3D" parent="Attachments/ComparatorBase"]
-position = Vector3(-0.126, 0.11, 0.11)
+position = Vector3(-0.146, 0.11, 0.077)
 stream = ExtResource("16")
 unit_size = 0.4
 

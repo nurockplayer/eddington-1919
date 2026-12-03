@@ -22,7 +22,7 @@ void fragment() {
 		* smoothstep(0.78, 1.0, pull);
 	float amount = pull * (1.0 - eye_relief);
 	// Light the bevel at the seated pose, using the lip's actual depth for its outer edge.
-	if (pull >= 0.999 && radius > 0.350 && radius < 0.452 && distance < 0.024) {
+	if (pull >= 0.999 && radius > 0.350 && radius < 0.452 && distance < 0.028) {
 		float lamp = smoothstep(0.23, 1.0, dot(normalize(radial), normalize(vec2(-1.0, 0.10))));
 		float bevel = 0.80 + 0.20 * (1.0 - smoothstep(0.005, 0.029, abs(radius - 0.413)));
 		float cup = smoothstep(0.358, 0.384, radius);
