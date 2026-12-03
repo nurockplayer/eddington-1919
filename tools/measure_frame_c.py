@@ -11,6 +11,7 @@ from statistics import mean, pstdev
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 SIZE = (1920, 1080)
+CAPTION_BANDS = ((680, 986, 1240, 1022), (680, 1027, 1240, 1074))
 FIXTURE = Path(__file__).resolve().parents[1] / "slice3d/assets/plates/principe_oxford.json"
 
 
@@ -233,6 +234,10 @@ def measure(attempt):
     center, radius, outer, roundness = aperture(aligned)
     diameter = 2 * radius / SIZE[1]
     outside = ImageChops.invert(circle_mask(center, outer))
+    # Probe the same scene pixels in both poses. The CanvasLayer text is
+    # measured separately and is outside the 3D focus effect.
+    for box in CAPTION_BANDS:
+        outside.paste(0, box)
     ring = ImageChops.subtract(circle_mask(center, outer - 3), circle_mask(center, radius + 3))
     red, _, blue = ImageStat.Stat(aligned, ring).mean
     light, detail = surround_stats(aligned, outside)
@@ -248,7 +253,7 @@ def measure(attempt):
     on_offset, off_offset = stars[0][3] - wire, off_star[3] - off_wire
     spacing = wires[-1] - wires[0] if wires else 0
     peak = max(wire_peak, off_wire_peak)
-    caption = aligned.convert("L").crop((680, 988, 1240, 1074)).getextrema()[1]
+    caption = aligned.convert("L").crop(CAPTION_BANDS[1]).getextrema()[1]
     field, slow, grain, specks, falloff = texture(glass, center, radius, positions)
     concentricity, brass = ocular_rows(aligned, center, radius)
     return [
