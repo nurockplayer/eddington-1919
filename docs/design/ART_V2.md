@@ -303,3 +303,12 @@ Open minors, none blocking:
 | Store capsules (#817) | v1 shows a tilted refractor; Príncipe used a coelostat feeding a fixed horizontal tube. Parked with the store. |
 | Voyage | Caption cross-fade overlap (carried from v10). |
 | Text widows | ja 「ない」 and zh_TW 「著。」 left alone on a line (from my handoff notes; the source frames were not recorded). |
+
+## v20 — 2026-12-04 01:05 JST — v2 is frozen; the log continues in ART_V3.md
+
+The Owner watched the live v2 captures (#871, #884), judged that they still read as web forms, and approved a full-3D restart (lead-decision on #1, c7384268680). All v2 UI work and its queued GPU captures stop.
+
+- The gates listed as waiting in v19 (#871, #873, #880, #887, #888, and the later ones) end without a verdict. Their PRs stay open as drafts for reference.
+- VIS-01 and VIS-02 describe the v2 game and stay as recorded; they do not carry over to v3.
+- What carries over: the story plates and their verdicts as raw material (v15–v17), the negative rule (v15), the instrument history (v17), and the principles at the top of this log.
+- v18 is replaced, for the 3D bench slice, by the art bar in docs/design/ART_V3.md v01.
