@@ -31,18 +31,19 @@ from zoneinfo import ZoneInfo
 
 out, attempt = map(Path, sys.argv[1:3])
 main, head, pr = sys.argv[3:]
-stamp = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y-%m-%d %H:%M JST")
+tokyo = ZoneInfo("Asia/Tokyo")
+stamp = datetime.now(tokyo).strftime("%Y-%m-%d %H:%M JST")
 lines = [
     "# Príncipe comparator benchmark",
     "",
     f"Captured {stamp} in Forward+. Candidate `{head}`. Main `{main}`.",
     "",
-    f"`job-run --id a5-v2-s1-gpu -- tachi-run --heavy --host -- bash tools/comparator_bench/capture.sh {out} {main} {head} {pr}`",
+    f"`tachi-run --heavy --host -- bash tools/comparator_bench/capture.sh {out} {main} {head} {pr}`",
     "",
     "Art references are `assets/art/stages/principe_camp.jpg` and `assets/art/stages/london_press_desk.jpg`.",
     "",
-    "| File | State | Locale | Text scale | Reduced motion | Size |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| File | State | Locale | Text scale | Reduced motion | Size | Written at |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
 ]
 files = [
     ("comparator.mp4", "Pickup, seat, Oxford, eclipse, wheel, pen entry", "en", "1.0", "off", "1920×1080 · 12 s · 60 fps"),
@@ -53,7 +54,8 @@ files = [
     ("main-recorded-en.png", "Main measurement desk with comparison inset and recorded reading", "en", "1.0", "off", "1920×1080"),
 ]
 for name, state, locale, scale, reduced, size in files:
-    lines.append(f"| [{name}]({attempt.name}/{name}) | {state} | {locale} | {scale} | {reduced} | {size} |")
+    written = datetime.fromtimestamp((attempt / name).stat().st_mtime, tokyo).strftime("%Y-%m-%d %H:%M JST")
+    lines.append(f"| [{name}]({attempt.name}/{name}) | {state} | {locale} | {scale} | {reduced} | {size} | {written} |")
 
 lines += [
     "",

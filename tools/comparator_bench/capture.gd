@@ -20,6 +20,7 @@ func _initialize() -> void:
 func _run() -> void:
 	print("CAPTURE staging")
 	get_root().size = BenchSize
+	root.gui_disable_input = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	L.apply("en")
 	GameSettings.text_scale = 1.0
@@ -28,27 +29,15 @@ func _run() -> void:
 
 	DirAccess.make_dir_absolute(_out.path_join("frames"))
 	print("CAPTURE draw expected")
-	var tray: Vector2 = _bench.to_global(_bench.TRAY)
-	var seat: Vector2 = _bench.to_global(_bench.SEAT)
 	var dial: float = snappedf(_bench._sim.plates.front().value, DialStep)
 	for frame in 720:
-		match frame:
-			58: _mouse(tray, true)
-			145: _mouse(seat, false)
-			255, 330: _click(_center(_bench._blink_button))
-			377: _mouse(_wheel_point(0.0), true)
-			516: _mouse(_wheel_point(dial), false)
-			565: _click(_center(_bench._record_button))
-		if frame > 58 and frame < 145:
-			_motion(tray.lerp(seat, smoothstep(58.0, 145.0, frame)))
-		if frame > 377 and frame < 516:
-			_motion(_wheel_point(dial * smoothstep(377.0, 515.0, frame)))
+		_advance_frame(frame, dial)
 		await RenderingServer.frame_post_draw
 		var image := _image(BenchSize)
 		assert(image.save_jpg(_out.path_join("frames/%04d.jpg" % frame), 0.94) == OK)
 		if frame == 0:
 			print("CAPTURE first frame saved")
-	assert(is_equal_approx(_bench._recorded.value, dial))
+	assert(is_equal_approx(_bench._recorded.value, dial), "Clip expected %.2f″, recorded %s" % [dial, _bench._recorded])
 	await _still("recorded-en.png", BenchSize)
 
 	GameSettings.reduced_motion = true
@@ -79,6 +68,17 @@ func _run() -> void:
 	await _pairs(dial)
 	print("CAPTURE done")
 	quit()
+
+
+func _advance_frame(frame: int, dial: float) -> void:
+	match frame:
+		145: _bench._seat()
+		255, 330: _bench._blink()
+		565: _bench._record()
+	if frame > 58 and frame < 145:
+		_bench._glass.position = _bench.TRAY.lerp(_bench.SEAT, smoothstep(58.0, 145.0, frame))
+	if frame > 377 and frame <= 515:
+		_bench._set_dial(dial * smoothstep(377.0, 515.0, frame))
 
 
 func _open_candidate() -> void:
@@ -166,31 +166,3 @@ func _p95() -> float:
 		samples.append((Time.get_ticks_usec() - start) / 1000.0)
 	samples.sort()
 	return samples[ceili(samples.size() * 0.95) - 1]
-
-
-func _center(control: Control) -> Vector2:
-	return control.get_global_transform() * (control.size * 0.5)
-
-
-func _wheel_point(dial: float) -> Vector2:
-	return _bench.to_global(_bench.WHEEL + Vector2.from_angle(_bench.WHEEL_SWEEP * dial / 3.5) * 50.0)
-
-
-func _click(point: Vector2) -> void:
-	_mouse(point, true)
-	_mouse(point, false)
-
-
-func _mouse(point: Vector2, pressed: bool) -> void:
-	var event := InputEventMouseButton.new()
-	event.position = point
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.pressed = pressed
-	root.push_input(event, true)
-
-
-func _motion(point: Vector2) -> void:
-	var event := InputEventMouseMotion.new()
-	event.position = point
-	event.button_mask = MOUSE_BUTTON_MASK_LEFT
-	root.push_input(event, true)
