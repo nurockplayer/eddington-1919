@@ -3,6 +3,7 @@ extends SceneTree
 ## --main-loop lets Godot boot the configured main scene with normal player saves and locale.
 
 const GameRoot := preload("res://scripts/v2/game_root.gd")
+const Sim := preload("res://scripts/eclipse_sim.gd")
 const FULL_BEND := 2
 const RESOLUTION := Vector2i(1280, 720)
 
@@ -120,7 +121,13 @@ func _finish_journey(expected: String) -> bool:
 	if not _press(_game._stage, "◆ " + L.t("v2.principe.hotspot.coelostat")):
 		return false
 	# Fast-forward the observation without exposing a plate, then send the no-results wire.
-	_game._stage._station._finish_observation()
+	var station: Control = _game._stage._station
+	if not _press(station, L.t("v2.station.warmup.skip")):
+		return false
+	while station._phase != station.Phase.TOTALITY:
+		await process_frame
+	var duration := Sim.TOTALITY_S / Sim.TIME_SCALE
+	station._process(duration * (2.0 if GameSettings.slower_totality else 1.0))
 	while not _game._dialogue.active:
 		await process_frame
 	_finish_dialogue()
