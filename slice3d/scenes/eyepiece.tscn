@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://slice3d/scripts/eyepiece.gd" id="1"]
+[ext_resource type="Shader" path="res://slice3d/assets/plates/eyepiece.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="OpticalField"]
+resource_local_to_scene = true
+shader = ExtResource("2")
+shader_parameter/field_center = Vector2(0.54, 0.36)
+shader_parameter/field_radius = 0.29
+shader_parameter/settle_uv = Vector2(0, 0)
+
+[sub_resource type="QuadMesh" id="FieldQuad"]
+size = Vector2(0.026, 0.026)
+
+[node name="OpticalComparison" type="Node3D"]
+visible = false
+script = ExtResource("1")
+
+[node name="Reticle" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.025)
+cast_shadow = 0
+material_override = SubResource("OpticalField")
+mesh = SubResource("FieldQuad")

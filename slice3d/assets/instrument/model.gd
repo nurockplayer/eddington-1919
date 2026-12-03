@@ -114,7 +114,7 @@ static func _lever(lever: Node3D, brass: Material, iron: Material) -> void:
 	Part.cast(lever, "Arm", Vector3(0, 0.037, 0.014), Vector3(0.013, 0.077, 0.009), 0.0018, brass, 0.002)
 	var tip := Part.turned(lever, "ThumbRest", Vector3(0, 0.068, 0.014),
 			[Vector2(0, 0), Vector2(0, 0.006), Vector2(0.008, 0.011), Vector2(0.017, 0.012),
-			Vector2(0.023, 0.008), Vector2(0.026, 0),], brass, 80, 0.0, 0.98)
+			Vector2(0.023, 0.008), Vector2(0.026, 0),], brass.duplicate() as ShaderMaterial, 80, 0.0, 0.98)
 	tip.rotation.z = PI / 2.0
 
 

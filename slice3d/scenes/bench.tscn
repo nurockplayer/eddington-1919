@@ -185,9 +185,9 @@ transform = Transform3D(0.8387797, 0, -0.544471, -0.2413209, 0.8964124, -0.37176
 metadata/fov = 39.0
 
 [node name="Eyepiece" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.9037378, 0, -0.4280863, -0.0604734, 0.9899719, -0.1276661, 0.4237934, 0.1412645, 0.8946751, 0.115, 0.255, 0.115)
-metadata/fov = 38.0
-metadata/focus_distance = 0.21
+transform = Transform3D(0.9943592, -0.0456869, 0.0957209, 0, 0.9024741, 0.4307441, -0.106065, -0.4283143, 0.8973835, 0.005, 0.33, 0.42)
+metadata/fov = 40.0
+metadata/focus_distance = 0.41
 
 [node name="Ledger" type="Marker3D" parent="Rig/Poses"]
 transform = Transform3D(0.9977097, 0, -0.0676413, -0.0511693, 0.654017, -0.7547473, 0.0442386, 0.7564798, 0.6525191, 0.4, 0.36, 0.36)
