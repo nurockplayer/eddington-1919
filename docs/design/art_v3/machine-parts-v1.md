@@ -1,4 +1,4 @@
-# The measuring machine, part by part (v1)
+# The measuring machine, part by part (v1, limits made two-sided on 2026-12-04 after ART_V3.md v06)
 
 edd-art, 2026-12-04 06:58 JST. For the machine-model lane of the 3D bench slice (ART_V3.md v02 item 6). It goes with the art bar (ART_V3.md v01) and the two target frames in `/Volumes/KIOXIA/eddington-1919-cache/v3-art/bench-target/`.
 
@@ -22,7 +22,7 @@ The mechanism stays as it is: positions, axes, what turns and what slides, the p
 
 | Finish | Colour (sRGB) and gloss | Variation | Where it wears |
 |---|---|---|---|
-| **Japanned iron** | Near-black, about (28, 28, 27). Semi-gloss, roughness 0.30–0.45. | A fine orange-peel, grain under 1 mm. On a flat face the tone varies by no more than ±4 levels. **No cloud or blotch pattern at any scale**; the first frames had blotches of ±30. | Chips only within 2 mm of outer edges and on raised corners, showing grey iron (115, 115, 108). At most one edge in three is chipped. |
+| **Japanned iron** | Near-black, about (28, 28, 27). Semi-gloss, roughness 0.30–0.45. | A fine orange-peel, grain under 1 mm. On a flat face the tone varies by ±1 to ±4 levels, and the semi-gloss shows as a soft highlight peaking at 90–140 where the surface faces the lamp. **No cloud or blotch pattern at any scale**; the first frames had blotches of ±30. | Chips only within 2 mm of outer edges and on raised corners, showing grey iron (115, 115, 108). At most one edge in three is chipped. |
 | **Lacquered brass** | About (190, 150, 85), metallic, roughness 0.30–0.55. Never chrome, never yellow gold. | Fine straight scratches along the direction of use. Large-scale tone varies by no more than ±8 levels. | Brighter and smoother where hands go: knurl crests, the lever knob, the eyepiece collar. Darker, to about (120, 90, 47), in recesses and around screw heads. |
 | **Silvered scale** | Matte pale silver, about (208, 206, 196), roughness 0.50–0.65. It is a metal surface with a fine even grain. It must not read as chalk or paper. | Even. A slight warm tarnish toward the edges of each ring. | Engraved lines and numerals are filled black, about (25, 24, 22), and sit very slightly below the surface. |
 | **Bright steel** | Neutral grey, about (150, 152, 155), metallic, roughness 0.25–0.40. | Fine turning marks around the axis. | Screw heads may be blued: dark blue-black, about (30, 34, 48). |
@@ -84,9 +84,9 @@ Regions are approximate boxes in the 1536×1024 target frames: A = `bench-target
 This is the part the player reads, and frame B is its portrait.
 - **One drum on one axis.** The rings sit shoulder to shoulder, with a gap of at most 0.5 mm between them, so they read as one turned body with bands. They must not read as separate discs.
 - **TurnCounter and ScaleBand, made:** turned rings. **Finish:** silvered scale. Diameter 0.94 D.
-  - Division lines: the long ones 3 px wide or more in frame B, the short ones 2 px or more.
-  - Numerals: engraved instrument numerals, upright, 28 px tall or more in frame B. They run around the drum so that they read upright from the viewer's seat.
-- **Index (node Vernier), made:** a fixed sheet index plate, 1.5 mm thick, **silvered**, bridging the scale band from the bearing side and held by two slotted screws. It carries the vernier divisions on a bevelled edge that almost touches the drum, and one clear index line, 3 px wide or more in frame B. If the vernier must stay a ring for the mechanism, keep the ring and add this plate as the fixed line the eye reads against.
+  - Division lines: the long ones 3–4 px wide in frame B, the short ones 2–3 px, square-ended.
+  - Numerals: engraved instrument numerals, upright and light in weight, 28–36 px tall in frame B. They run around the drum so that they read upright from the viewer's seat.
+- **Index (node Vernier), made:** a fixed sheet index plate, 1.5 mm thick, **silvered**, bridging the scale band from the bearing side and held by two slotted screws. It carries the vernier divisions on a bevelled edge that almost touches the drum, and one clear index line, 3–4 px wide in frame B. If the vernier must stay a ring for the mechanism, keep the ring and add this plate as the fixed line the eye reads against.
 - **DiamondGrip, made:** turned and knurled. **Finish:** lacquered brass, with the crests polished brighter and the grooves darker. Diamond knurl of 1.0–1.2 mm pitch. The knurl stays sharp, with no shimmer, when the drum turns in frame B.
 - **EndCap, made:** turned. **Finish:** lacquered brass. A shallow dome with fine concentric turning rings and one central slotted screw.
 - **Size:** grip D across; the whole drum about 1.3 D long.
