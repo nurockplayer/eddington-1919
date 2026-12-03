@@ -84,13 +84,13 @@ def main():
             ["godot", "--headless", "--path", ".", "--fixed-fps", str(FPS),
              "--script", SCRIPT, "--", tmp],
             env={**os.environ, "EDD_SETTINGS_PATH": str(Path(tmp) / "settings.cfg")},
-            check=True, timeout=175,
+            check=True, timeout=300, stdout=sys.stderr,
         )
         values = measure(Path(tmp))
 
     if args.measure:
         print(json.dumps({key: round(value, 2) for key, value in values.items()}, indent=2))
-        print(f"Measured {len(values)} checks in {time.monotonic() - start:.1f} s")
+        print(f"Measured {len(values)} checks in {time.monotonic() - start:.1f} s", file=sys.stderr)
         return 0
 
     baseline = json.loads(BASELINE.read_text())

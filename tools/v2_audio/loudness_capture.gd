@@ -30,6 +30,7 @@ func _run() -> void:
 	_rate = int(AudioServer.get_mix_rate())
 	_capture.buffer_length = 2.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _capture)
+	print("Master capture: %s at %d Hz" % [AudioServer.get_driver_name(), _rate])
 
 	# The Cambridge gramophone is still playing when the voyage score starts.
 	_audio.set_mood("cambridge")
@@ -37,6 +38,7 @@ func _run() -> void:
 	_audio.toggle_gramophone()
 	await _seconds(2)
 	var departure := _capture.get_pushed_frames()
+	print("Gramophone/departure at %.2f s" % (float(departure) / _rate))
 	_audio.set_mood("interlude")
 	await _seconds(3)
 
@@ -45,6 +47,7 @@ func _run() -> void:
 	_sim.drive_error = 0.0
 	await _until(func(): return _station._phase == _station.Phase.HUSH)
 	var c2 := _capture.get_pushed_frames()
+	print("C2 hush at %.2f s" % (float(c2) / _rate))
 	await _until(func(): return _station._phase == _station.Phase.TOTALITY)
 	var totality := _capture.get_pushed_frames()
 	await _until(func(): return _station._t_game >= float(_sim.gaps[2].t) + 1.0)
@@ -54,6 +57,7 @@ func _run() -> void:
 	_station._toggle_shutter()
 	await _until(func(): return _station._phase == _station.Phase.FLASH)
 	var c3 := _capture.get_pushed_frames()
+	print("C3 return at %.2f s" % (float(c3) / _rate))
 	await _seconds(5.1)
 
 	_pcm.close()
