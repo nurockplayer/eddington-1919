@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://slice3d/scripts/glass_plate.gd" id="1"]
+[ext_resource type="Script" path="res://slice3d/scripts/bevelled_slab.gd" id="2"]
+[ext_resource type="Shader" path="res://slice3d/assets/plates/plate_face.gdshader" id="3"]
+[ext_resource type="Shader" path="res://slice3d/assets/plates/tray_finish.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/plates/principe.png" id="5"]
+
+[sub_resource type="ShaderMaterial" id="Glass"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/negative = ExtResource("5")
+
+[sub_resource type="ShaderMaterial" id="Emulsion"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/negative = ExtResource("5")
+shader_parameter/roughness_range = Vector2(0.76, 0.90)
+shader_parameter/clearcoat = 0.0
+
+[sub_resource type="ShaderMaterial" id="GroundGlass"]
+shader = ExtResource("4")
+shader_parameter/finish = Color(0.32, 0.52, 0.42, 1)
+shader_parameter/metalness = 0.0
+shader_parameter/roughness_range = Vector2(0.32, 0.57)
+shader_parameter/striation = Vector3(230, 1760, 213)
+
+[sub_resource type="BoxShape3D" id="Edge"]
+size = Vector3(0.160, 0.008, 0.006)
+
+[node name="GlassPlate" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Glass" type="MeshInstance3D" parent="."]
+script = ExtResource("2")
+top_material = SubResource("Glass")
+bottom_material = SubResource("Emulsion")
+edge_material = SubResource("GroundGlass")
+
+[node name="EdgePick" type="Area3D" parent="."]
+position = Vector3(0, 0.001, 0.078)
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="Region" type="CollisionShape3D" parent="EdgePick"]
+shape = SubResource("Edge")
+
+[node name="LiftFoley" type="AudioStreamPlayer3D" parent="."]
