@@ -72,3 +72,50 @@ Do not take from them:
 - **The writing and the chart.** The dates are wrong (the eclipse was on 29 May 1919) and the chart shows Leo; the eclipse field is the Hyades in Taurus. Ledger and label text come from the game data.
 - The lamp base in A, which is more pitted and more golden than the bar's lacquered brass. The oversized fingerprint on the drum in B.
 - The exact shape of the machine. Its layout follows the mechanics the slice needs: tray, drum, eyepiece, blink lever.
+
+## v02 — 2026-12-04 06:26 JST — first frames of the bench slice: A not accepted, B's numerals readable but the frame not accepted (head 6db8a956)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/6db8a95693b125e75649e74874f4d60c3461ffd1/attempt-th7vl9yk/{bench-wide,drum-plate}.png`. My crops are in `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/6db8a95693b125e75649e74874f4d60c3461ffd1/edd-art/`. Frame C (the eyepiece) was a technical fault and is not judged here; edd-lead recaptures it after the fix.
+
+1. **Technical regression:** none to compare with; these are the first frames. No panels, and no capture faults in A or B.
+2. **The change:**
+   - **A, the bench at rest: not accepted.** Next to target frame A it reads as a lit greybox. The lamp lights an empty corner of the bench, and the machine, the plate and the ledger sit outside the pool.
+   - **B, the drum and plate: the numerals can be read; the frame is not accepted.** At native size 0, −1, −2, 45, 40, 35 and their ticks are clear. The reading itself is hard to take: the index is a mark of about 8 px, and half the drum is in black.
+3. **Scene readiness:** not ready to stand for the look in the Owner's hands-on. It is fine as a mechanics test.
+
+What already works and stays:
+- Darkness as the set, and no room.
+- No panel anywhere. The one-line caption in the house serif with no box reads well in zh_TW.
+- The ledger's printed copperplate headings ("Plate Comparison", "Register of Measures"). This is the engraving hand on paper, as the bar asks.
+- The glass plate has real thickness and a green edge in B.
+- The lamp's cloth flex on the bench.
+
+What to change, in order. The numbers are means over the regions I sampled in these two frames.
+
+1. **The light must reach the work.**
+   - Now: plate on the machine (111, 73, 38); ledger page (112, 68, 28); machine body (19, 9, 2). 76% of frame A is under 8/255, and so is 45% of the bench region.
+   - Wanted: the lamp pool covers the machine, the plate and the ledger. On the bench top at most 10% of pixels are under 8/255. Over the whole frame 35–55% stay near black, so darkness remains the set.
+2. **The plate on its light box is the brightest thing and the only cool one.**
+   - Now it is a dim orange-brown card with no image, and the brightest object is a blank white pad at the lower left (211, 193, 179).
+   - Wanted: the plate field at 215 or more in at least two channels, neutral to cool (blue not more than 10 under red), lit from below, with the image visible: pale disc, dark corona, dark star dots. Nothing else that is not a highlight comes within 30 levels of it. The ledger page sits at 150–190, warm.
+   - I cannot tell what the white pad and the card with an oval below it are. Each needs to read as an object, or go.
+3. **The lamp.**
+   - Its pool ends in a hard line about 20 px wide. Wanted: a falloff over 150 px or more at this framing.
+   - The shade is a dark blob with an unlit inside, and the arm glows. Wanted: the bulb inside the shade, the shade's inner face lit and pale, and the green enamel outside catching a little light.
+4. **Colour.** The lit wood is (156, 58, 0), a saturated orange with the blue channel at zero. Wanted: brown oak, about (150–175, 95–120, 55–75), and no channel at zero in a lit area.
+5. **Staging of frame A.**
+   - The machine is about 370 px wide, 19% of the frame, and right of the pool. The top 35% of the frame is empty black.
+   - Wanted: the machine at the centre of the frame and of the pool, 40–55% of the frame width; the camera lower, looking down about 25–35°; empty black above the lamp at most 20% of the height; the lamp at the left rear with its whole shade in frame.
+6. **The machine's form and materials.** This is the largest gap to the target.
+   - The iron and the drum end carry a large cloud pattern that reads as camouflage. Japanned iron is an even near-black with a fine orange-peel and chips only at the edges.
+   - No brass is visible on the machine. The slides, the lever, the microscope tube, the drum's knurled rim and the plate clips are brass.
+   - The microscope is two stacked blocks. It is a turned tube with an eyepiece.
+   - The drum is three separate chalk-white discs. It is one brass drum with a knurled rim that carries its scales as matte silvered rings, read against a fixed silvered index plate with a line of 3 px or more in frame B. Target frame B shows this.
+   - Every edge needs a bevel; the forms now have razor edges.
+7. **Caption in close-ups.** In frame B the caption sits on the base of the drum, next to the "35". Frame the close-up so that the hero object stays out of the bottom 15% of the frame.
+
+Next gate: the same three frames at native size after items 1–6. If it helps the briefs, items 1–5 (light, colour, staging) can come to me first as frame A alone, since they do not depend on the new machine model.
+
+Images: `art_v3/v02-bench-wide.jpg`, `art_v3/v02-drum-plate.jpg`, `art_v3/v02-drum-crop-2x.jpg` (the drum at 2× point zoom).
+
+Lesson: a target frame was not enough for the machine. The first build made it from boxes and noise. A hero object needs its form named part by part in the brief (which parts are turned, which are cast, which metal each is), with the target frame beside it.
