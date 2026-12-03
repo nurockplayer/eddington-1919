@@ -225,3 +225,39 @@ How the finish is judged from here: metal needs light and something to reflect, 
 Images: `art_v3/v06-bench-wide.jpg`, `art_v3/v06-drum-plate.jpg`, `art_v3/v06-drum-and-head.jpg` (left: the drum at native size; right: the microscope head at 2× point zoom).
 
 Lesson: the parts spec said "3 px wide or more" for the division lines and got 8 px. That broke this log's own rule to give ranges, not lower bounds. The spec's other one-sided limits (numerals "28 px or more", "no cloud pattern", which produced a surface with no variation at all) failed the same way. The spec is corrected with this entry: the division lines, the index line, the numerals and the iron's tonal variation now carry two-sided limits (`art_v3/machine-parts-v1.md`, and the same file on KIOXIA).
+
+## v07 — 2026-12-04 07:45 JST — frame A after T8: the light is accepted as an improvement; frame A is not accepted yet (draft PR #903, frame captured at 76588d1b)
+
+Frame, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/76588d1b53c5310e6b4ad8fa7e8ff30426770f3e/attempt-dg3297yd/bench-wide.png`. My crop: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/76588d1b53c5310e6b4ad8fa7e8ff30426770f3e/edd-art/lamp-tray-plate-1x.jpg`. The machine in this frame is still the first build's; T10 replaces it.
+
+The PR's head is 2a4efa10. The two commits after the captured head change how the field of view is fitted in windows that are not 16:9 and how the dolly settles. Reading that diff, pose A at 16:9 is unchanged. I have not seen a frame from 2a4efa10.
+
+1. **Technical regression:** none.
+2. **The change: accepted as an improvement, and it may merge as one.** This is the first frame of the slice that reads as a scene. The value order is right: the plate is brightest, the ledger second, the machine sits in the lamp's pool, and the rest is dark.
+3. **Scene readiness:** frame A is not accepted yet. It needs T10's machine, and the points below.
+
+What works and stays:
+- The staging: the machine spans 41% of the frame width, the camera looks down 31°, and the lamp is at the left rear.
+- The pool has a soft edge, and the machine and the lever throw grounded shadows.
+- The lit oak, (193, 118, 59) near the lamp, reads as oak under a tungsten lamp. I accept it as it is; my v02 target was a guess, and the frame is better evidence.
+- Brass on the old machine now shows highlights. The finish work in T10 has light to work with.
+- 49% of the frame stays near black. Darkness is still the set.
+
+What T8 must still change, in order:
+
+1. **The lamp reads as a floating disc.** The shade is a flat tan ellipse, (146, 125, 100), with a pale patch, and neither its arm nor its outside can be seen. Wanted: a bowl with depth, its inner face shading from bright near the bulb to darker at the rim; a rim with visible thickness; the green enamel outside catching a line of light; the bulb as a small bright form inside; and the arm and the foot visible and joined to it.
+2. **The plate reads as a tablet screen.** The field is (234, 234, 233) and uniform, the disc is the same value, and the opal margin cannot be told from the plate. My v02 threshold ("215 or more") drove this. Ranges now:
+   - bare opal margin: 235–250;
+   - plate field, seen through the emulsion: 190–220, neutral to cool, visibly greyer than the margin, with a fine unevenness;
+   - the Moon's disc: 10–20 levels lighter than the field;
+   - the corona: a soft dark halo fading outward over 1–1.5 disc radii, with streamers. It is a hard ring now, like a washer;
+   - glow: no halo wider than about 6 px beyond the plate's edge.
+3. **The ledger's left page is too close to the plate.** It is (225, 205, 181); the right page, (191, 164, 132), is right. Both pages belong at 150–190, so that the plate clearly wins.
+4. **The empty tray at the lower left cannot be read.** It is a dark slab with a zigzag pattern and a bright edge, half inside the pool and half in black. Wanted: a shallow tray with a milky glass bed and no pattern, either wholly in the pool or wholly out of it.
+5. Minor: where the pool fades, the oak drifts to red, (58, 20, 5). Dim oak stays brown.
+
+One threshold of mine is withdrawn. "At most 10% of the bench top under 8/255" measures 28% here on the same crop as v02, and the frame is right all the same: the dark part is the bench beyond the pool, where nothing is used. The rule it stood for remains: nothing the player uses sits in black. The tray is the one thing that breaks it.
+
+Images: `art_v3/v07-bench-wide.jpg` and `art_v3/v07-lamp-tray-plate.jpg` (the lamp, the tray and the plate at native size).
+
+Lesson: two of my v02 numbers were wrong in opposite ways. "The plate at 215 or more" had no upper end and produced a white screen. "At most 10% of the bench in black" measured the wrong area. A number in a brief needs both ends and a named region.
