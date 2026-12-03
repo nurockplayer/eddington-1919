@@ -277,7 +277,7 @@ The diagnosis is right: column panels, black tooltip tags and floating forms ove
 
 **Gate for each lane:** one small benchmark vignette first, shown as a 1080p60 clip of at least 10 s, a reduced-motion still, and native stills of the worst case (720p × 1.2, ja). Then scale up.
 
-## v19 — 2026-12-04 00:45 JST — open gates and backlog minors
+## v19 — 2026-12-04 00:16 JST — open gates and backlog minors
 
 VIS-01 and VIS-02 still pass on main. No new backlog row is opened; the items below are minors or gates in progress.
 
