@@ -4,6 +4,11 @@ extends SceneTree
 
 const Sim := preload("res://scripts/eclipse_sim.gd")
 const Judgment := preload("res://scripts/judgment.gd")
+const C3_THIN_DENSITY := 0.483 # Accepted #827 thin-cloud capture, seed 77.
+
+class ShippedWeather extends Sim:
+	func _make_contact_clouds() -> void:
+		pass
 
 var failures := 0
 var checks := 0
@@ -45,7 +50,53 @@ func best_window(sim) -> float:
 	return best_t
 
 
+func _meter_until(sim: Sim, start: float, end: float, sunlit: bool = false) -> void:
+	sim.open_shutter(start)
+	while start < end:
+		var next := minf(start + 0.25, end)
+		sim.accumulate(next - start, sim.cloud_over_sun((start + next) * 0.5))
+		start = next
+	sim.close_shutter(sunlit)
+
+
+func _check_c3_weather() -> void:
+	var densities: Array[float] = []
+	var thin := 0
+	var thick := 0
+	var c3 := Sim.TOTALITY_S
+	for seed in range(1, 65):
+		var after := Sim.new(seed)
+		var before := ShippedWeather.new(seed)
+		var density := after.cloud_over_sun(c3)
+		print("C3 seed %02d sun density %.9f" % [seed, density])
+		densities.append(density)
+		thin += int(density <= C3_THIN_DENSITY)
+		thick += int(density >= 0.9)
+		check(density > 0.0 or before.cloud_over_sun(c3) == 0.0, "seed %d: C3 weather never forces clear sky" % seed)
+		check(after.cloud_over_sun(c3 - 0.000001) == before.cloud_over_sun(c3 - 0.000001),
+			"seed %d: the final pre-contact sample retains shipped weather" % seed)
+		for sim: Sim in [before, after]:
+			sim.drive_wound = true
+			sim.drive_error = 0.0
+			_meter_until(sim, 5.0, 10.0)
+			var gap: Dictionary = sim.gaps[2]
+			_meter_until(sim, gap.t + 1.0, gap.t + gap.d - 1.0)
+			# Leave time to change holders before the last plate rides into contact.
+			_meter_until(sim, 285.0, 295.0)
+			_meter_until(sim, 299.0, c3, true)
+			for plate in sim.plates:
+				plate.included = plate.usable
+			_read(sim)
+		check(after.plates == before.plates, "seed %d: plate quality, spoiled status and readings match" % seed)
+		check(after.combined() == before.combined(), "seed %d: combined reading matches" % seed)
+	densities.sort()
+	print("C3 distribution min %.9f median %.9f max %.9f thin %d thick %d" % [
+		densities[0], (densities[31] + densities[32]) * 0.5, densities[63], thin, thick])
+	check(thin >= 48 and thick > 0, "C3 lands in the #827 thin band for at least 48 seeds and keeps some thick")
+
+
 func _init() -> void:
+	_check_c3_weather()
 	# Determinism and gap structure across many seeds.
 	var clear_late := 0
 	for s in range(1, 41):

@@ -34,8 +34,10 @@ var sun_uv: Vector2
 var gaps: Array = []                  # [{t, d, depth}] scheduled thinning over the Sun
 var star_offsets := PackedVector2Array()   # in solar radii, local to the Sun
 var cloud_img: Image
+var contact_cloud_img: Image
 var middle_seam_time := -100.0
 var _dens := PackedFloat32Array()
+var _contact_dens := PackedFloat32Array()
 
 # --- preparation state ------------------------------------------------------
 var briefed := false
@@ -134,20 +136,38 @@ func _make_clouds() -> void:
 	# A thick bank along the Sun's track for the whole of totality…
 	var t := -30.0
 	while t < TOTALITY_S + 30.0:
-		_carve(sun_track(t), sun_track(t + 10.0), 0.05, 0.05, 0.93, true)
+		_carve(_dens, sun_track(t), sun_track(t + 10.0), 0.05, 0.05, 0.93, true)
 		t += 10.0
 	# …with the scheduled thin patches cut into it.
 	middle_seam_time = -100.0
 	for g in gaps:
-		_carve(sun_track(g.t), sun_track(g.t + g.d), 0.006, 0.03, g.depth, false)
+		_carve(_dens, sun_track(g.t), sun_track(g.t + g.d), 0.006, 0.03, g.depth, false)
 		if g.get("seam", false):
 			middle_seam_time = g.t + g.d * 0.5
-	cloud_img = Image.create_empty(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_L8)
+	cloud_img = _cloud_image(_dens)
+	_contact_dens = _dens
+	contact_cloud_img = cloud_img
+	_make_contact_clouds()
+
+
+func _make_contact_clouds() -> void:
+	var weather := RandomNumberGenerator.new()
+	weather.seed = hash([run_seed, "third contact"])
+	if weather.randf() < 0.8:
+		# Apply this patch at C3, after the last exposure sample. Keep the
+		# pre-contact field intact even where this patch overlaps its solar track.
+		_contact_dens = _dens.duplicate()
+		_carve(_contact_dens, sun_track(TOTALITY_S), sun_track(TOTALITY_S + 3.0),
+			0.022, 0.03, weather.randf_range(0.40, 0.48), false)
+		contact_cloud_img = _cloud_image(_contact_dens)
+
+
+func _cloud_image(field: PackedFloat32Array) -> Image:
 	var bytes := PackedByteArray()
 	bytes.resize(TEX_SIZE * TEX_SIZE)
-	for i in _dens.size():
-		bytes[i] = int(clampf(_dens[i], 0.0, 1.0) * 255.0)
-	cloud_img.set_data(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_L8, bytes)
+	for i in field.size():
+		bytes[i] = int(clampf(field[i], 0.0, 1.0) * 255.0)
+	return Image.create_from_data(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_L8, bytes)
 
 
 ## Where in cloud-texture space the Sun's line of sight is at game-time `t`
@@ -156,7 +176,7 @@ func sun_track(t: float) -> Vector2:
 	return sun_uv - wind * t
 
 
-func _carve(a: Vector2, b: Vector2, r_full: float, r_soft: float, target: float, thicken: bool) -> void:
+func _carve(field: PackedFloat32Array, a: Vector2, b: Vector2, r_full: float, r_soft: float, target: float, thicken: bool) -> void:
 	var edge := r_full + r_soft
 	var reach := edge if thicken else edge + 0.014
 	var x0 := int(floor((minf(a.x, b.x) - reach) * TEX_SIZE))
@@ -171,7 +191,7 @@ func _carve(a: Vector2, b: Vector2, r_full: float, r_soft: float, target: float,
 		var row := posmod(y, TEX_SIZE) * TEX_SIZE
 		for x in range(x0, x1 + 1):
 			var i := row + posmod(x, TEX_SIZE)
-			var cur := _dens[i]
+			var cur := field[i]
 			var density := maxf(cur, target) if thicken else minf(cur, target)
 			# Overlapping passes often cover pixels already at the target.
 			if density == cur:
@@ -187,25 +207,26 @@ func _carve(a: Vector2, b: Vector2, r_full: float, r_soft: float, target: float,
 			if dist > edge:
 				continue
 			var w := 1.0 - smoothstep(r_full, edge, dist)
-			_dens[i] = lerpf(cur, density, w)
+			field[i] = lerpf(cur, density, w)
 
 
-func _sample(uv: Vector2) -> float:
+func _sample(uv: Vector2, t: float = 0.0) -> float:
+	var field := _contact_dens if t >= TOTALITY_S else _dens
 	var fx := uv.x * TEX_SIZE - 0.5
 	var fy := uv.y * TEX_SIZE - 0.5
 	var x0 := int(floor(fx))
 	var y0 := int(floor(fy))
 	var tx := fx - x0
 	var ty := fy - y0
-	var a := _dens[posmod(y0, TEX_SIZE) * TEX_SIZE + posmod(x0, TEX_SIZE)]
-	var b := _dens[posmod(y0, TEX_SIZE) * TEX_SIZE + posmod(x0 + 1, TEX_SIZE)]
-	var c := _dens[posmod(y0 + 1, TEX_SIZE) * TEX_SIZE + posmod(x0, TEX_SIZE)]
-	var d := _dens[posmod(y0 + 1, TEX_SIZE) * TEX_SIZE + posmod(x0 + 1, TEX_SIZE)]
+	var a := field[posmod(y0, TEX_SIZE) * TEX_SIZE + posmod(x0, TEX_SIZE)]
+	var b := field[posmod(y0, TEX_SIZE) * TEX_SIZE + posmod(x0 + 1, TEX_SIZE)]
+	var c := field[posmod(y0 + 1, TEX_SIZE) * TEX_SIZE + posmod(x0, TEX_SIZE)]
+	var d := field[posmod(y0 + 1, TEX_SIZE) * TEX_SIZE + posmod(x0 + 1, TEX_SIZE)]
 	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), ty)
 
 
 func _sample_with_middle_band(uv: Vector2, t: float) -> float:
-	var density := _sample(uv)
+	var density := _sample(uv, t)
 	var elapsed := t - middle_seam_time
 	if middle_seam_time < 0.0 or absf(elapsed) >= 9.0:
 		return density

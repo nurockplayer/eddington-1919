@@ -476,6 +476,7 @@ func _finish_observation() -> void:
 	_phase = Phase.FLASH
 	if _sim.is_exposing():
 		_close_shutter(true)
+	_sky_material.set_shader_parameter("cloud_tex", ImageTexture.create_from_image(_sim.contact_cloud_img))
 	var peak := 0.0 if Settings.reduced_motion else 0.24 * (1.0 - _sim.cloud_over_sun(_t_game))
 	var diamond_peak := _diamond_at_contact() if Settings.reduced_motion else 1.0
 	var flare := create_tween().set_trans(Tween.TRANS_SINE)
