@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the seed-77 route's captured Master mix with FFmpeg (run from repo root)."""
+"""Measure the seed-77 route's Movie Maker Master mix with FFmpeg."""
 
 import argparse
 import array
@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
 
 
 SCRIPT = "res://tools/v2_audio/loudness_capture.gd"
@@ -19,58 +20,91 @@ BASELINE = Path(__file__).with_name("loudness_baseline.json")
 FPS = 60
 
 
-def ffmpeg(pcm, rate, start, end, filters):
-    # Seek and cut on sample boundaries in the interleaved stereo float32 capture.
+def capture(directory):
+    movie = directory / "master.png"
+    settings = directory / "settings.cfg"
+    settings.touch()
+    options = [
+        "--rendering-method", "gl_compatibility", "--resolution", "64x64",
+        "--disable-vsync", "--write-movie", str(movie),
+    ]
+    # Movie Maker uses the project dimensions independently of the window size.
+    override = Path("override.cfg")
+    with override.open("x") as f:
+        f.write("[display]\nwindow/size/window_width_override=64\n"
+                "window/size/window_height_override=64\n")
+    try:
+        if sys.platform == "darwin":
+            command = [
+                sys.executable, "-I", "tools/windowed_capture.py",
+                "--settings", str(settings), "--wall-seconds", "150",
+                "--first-frame-seconds", "20", "--expect", "1:markers.json",
+                *(f"--engine-arg={arg}" for arg in options), str(directory), SCRIPT,
+            ]
+            result = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True)
+            return Path(result.stdout.strip()) / "markers.json"
+        subprocess.run(
+            ["godot", "--path", ".", "--fixed-fps", str(FPS), *options, "--script", SCRIPT],
+            env={**os.environ, "EDD_SETTINGS_PATH": str(settings), "EDD_CAPTURE_DIR": str(directory)},
+            check=True, timeout=150, stdout=sys.stderr,
+        )
+        return directory / "markers.json"
+    finally:
+        override.unlink()
+
+
+def ffmpeg(wav, start, end, filters):
     result = subprocess.run(
         [
-            "ffmpeg", "-nostdin", "-hide_banner", "-f", "f32le", "-ar", str(rate),
-            "-ac", "2", "-skip_initial_bytes", str(start * 8), "-i", str(pcm),
-            "-af", f"atrim=end_sample={end - start},{filters}", "-f", "null", "-",
+            "ffmpeg", "-nostdin", "-hide_banner", "-i", str(wav),
+            "-af", f"atrim=start_sample={start}:end_sample={end},asetpts=PTS-STARTPTS,{filters}",
+            "-f", "null", "-",
         ],
         check=True, capture_output=True, text=True,
     )
     return result.stderr
 
 
-def fade_step(pcm, rate, at, duration):
+def fade_step(wav, rate, at, duration):
     """Largest adjacent 100 ms RMS change across a fade, in dB."""
     window = rate // 10
     first = at - 2 * window
     count = round(duration * 10) + 4
-    with pcm.open("rb") as f:
-        f.seek(first * 8)
-        samples = array.array("f")
-        samples.fromfile(f, count * window * 2)
+    with wave.open(str(wav)) as f:
+        f.setpos(first)
+        samples = array.array("i", f.readframes(count * window))
     levels = []
     for i in range(0, len(samples), window * 2):
         chunk = samples[i:i + window * 2]
-        power = sum(sample * sample for sample in chunk) / len(chunk)
+        power = sum(sample * sample for sample in chunk) / (len(chunk) * (1 << 62))
         levels.append(10 * math.log10(max(power, 1e-12)))
     return max(abs(a - b) for a, b in zip(levels, levels[1:]))
 
 
-def measure(directory):
-    pcm = directory / "master.f32"
-    marks = json.loads((directory / "markers.json").read_text())
-    rate = marks["sample_rate"]
+def measure(wav, markers):
+    with wave.open(str(wav)) as f:
+        rate = f.getframerate()
+        length = f.getnframes()
+    samples_per_frame = rate // FPS
+    marks = {key: frame * samples_per_frame for key, frame in json.loads(markers.read_text()).items()}
     c2, totality, c3 = (marks[key] for key in ("c2", "totality", "c3"))
     lead_in = c2 - 10 * rate
     end = c3 + 5 * rate
-    if pcm.stat().st_size < end * 8:
+    if length < end:
         raise ValueError("Master capture ended before the five-second C3 return")
     values = {}
     for beat, start, stop in (
         ("Lead-in", lead_in, c2), ("C2 hush", c2, totality),
         ("Totality", totality, c3), ("C3 return", c3, end),
     ):
-        log = ffmpeg(pcm, rate, start, stop, "ebur128=framelog=verbose")
+        log = ffmpeg(wav, start, stop, "ebur128=framelog=verbose")
         values[f"{beat} LUFS"] = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1])
 
     band = "firequalizer=gain_entry='entry(4650,-100);entry(4700,0);entry(5400,0);entry(5450,-100)'"
-    log = ffmpeg(pcm, rate, lead_in, c2, f"{band}:delay=0.05:zero_phase=on,astats")
+    log = ffmpeg(wav, lead_in, c2, f"{band}:delay=0.05:zero_phase=on,astats")
     values["Lead-in 4.7–5.4 kHz dBFS"] = float(re.findall(r"RMS level dB: (\S+)", log)[-1])
-    values["Gramophone/departure step dB"] = fade_step(pcm, rate, marks["departure"], 1.6)
-    values["C2 hush entry step dB"] = fade_step(pcm, rate, c2, 1.6)
+    values["Gramophone/departure step dB"] = fade_step(wav, rate, marks["departure"], 1.6)
+    values["C2 hush entry step dB"] = fade_step(wav, rate, c2, 1.6)
     return values
 
 
@@ -80,13 +114,9 @@ def main():
     args = parser.parse_args()
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="edd-loudness-") as tmp:
-        subprocess.run(
-            ["godot", "--headless", "--path", ".", "--fixed-fps", str(FPS),
-             "--script", SCRIPT, "--", tmp],
-            env={**os.environ, "EDD_SETTINGS_PATH": str(Path(tmp) / "settings.cfg")},
-            check=True, timeout=300, stdout=sys.stderr,
-        )
-        values = measure(Path(tmp))
+        directory = Path(tmp)
+        markers = capture(directory)
+        values = measure(directory / "master.wav", markers)
 
     if args.measure:
         print(json.dumps({key: round(value, 2) for key, value in values.items()}, indent=2))
@@ -118,5 +148,5 @@ if __name__ == "__main__":
     except subprocess.CalledProcessError as error:
         print(f"FAIL loudness gate: {error}\n{error.stderr or ''}", file=sys.stderr)
         sys.exit(1)
-    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+    except (OSError, ValueError, wave.Error, subprocess.TimeoutExpired) as error:
         sys.exit(f"FAIL loudness gate: {error}")
