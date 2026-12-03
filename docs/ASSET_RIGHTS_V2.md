@@ -261,7 +261,8 @@ All four cues are used by the [v2 audio director](../scripts/v2/audio_director.g
 | `assets/music/coda_resolution.ogg` | `compose_cues.py`, VSCO 2 CE, VCSL and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Cleared — Anthropic Commercial Terms ([terms](https://www.anthropic.com/legal/commercial-terms)); Owner confirmed personal account on 2026-12-01 JST | Pre-generated (AI-assisted composition) |
 | `assets/music/departure_motif.ogg` | `compose_cues.py`, VSCO 2 CE and project reed synthesis | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Cleared — Anthropic Commercial Terms ([terms](https://www.anthropic.com/legal/commercial-terms)); Owner confirmed personal account on 2026-12-01 JST | Pre-generated (AI-assisted composition) |
 | `assets/music/departure_promise.ogg` | `compose_cues.py`, VSCO 2 CE and VCSL | Eddington 1919 project and Versilian Studios | Original + CC0 1.0 samples | Cleared — OpenAI Service Terms ([terms](https://openai.com/policies/service-terms/)); Owner confirmed personal account on 2026-12-01 JST | Pre-generated (AI-assisted composition) |
-| `assets/sfx/bed_birds.ogg` | Freesound 868965, low-passed excerpt | felix.blume | CC0 1.0 | Covered | No |
+| `assets/sfx/bed_birds.ogg` | Freesound 868965, excerpt | felix.blume | CC0 1.0 | Covered | No |
+| `assets/sfx/bed_birds_lead_in.ogg` | Freesound 868965, low-passed excerpt | felix.blume | CC0 1.0 | Covered | No |
 | `assets/sfx/bed_insects.ogg` | Freesound 669221, excerpt | felix.blume | CC0 1.0 | Covered | No |
 | `assets/sfx/bed_surf.ogg` | BigSoundBank S1448, excerpt | Joseph Sardin | CC0 1.0 | Covered | No |
 

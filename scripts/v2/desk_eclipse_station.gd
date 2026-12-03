@@ -235,6 +235,7 @@ func start_station(p_sim, p_audio: Node, skip_warmup: bool = false) -> void:
 	if skip_warmup:
 		_begin_hush()
 	else:
+		_audio.set_mood("principe_lead_in")
 		_warmup_actions.show()
 		_set_callout(StoryZH.C, "v2.station.callout.warmup_rule", [])
 		_callout.modulate.a = 1.0
