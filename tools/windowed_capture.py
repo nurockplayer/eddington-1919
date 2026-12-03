@@ -16,6 +16,7 @@ import time
 
 
 GODOT = "/Applications/Godot.app/Contents/MacOS/Godot"
+SLICE_SCRIPT = "res://slice3d/tests/capture.gd"
 STAGES = ("staging", "draw expected", "first frame saved", "done")
 ENGINE_ERRORS = ("SCRIPT ERROR:", "SHADER ERROR:", "STYLE ERROR:", "ERROR:")
 SHUTDOWN_LEAK_DIAGNOSTIC = re.compile(
@@ -112,15 +113,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, default=Path.cwd())
     parser.add_argument("--settings", type=Path)
+    parser.add_argument("--realtime-1080p", action="store_true")
     parser.add_argument("--wall-seconds", type=float, required=True)
     parser.add_argument("--first-frame-seconds", type=float, required=True)
     parser.add_argument("--engine-arg", action="append", default=[])
     parser.add_argument("--expect", action="append", required=True, metavar="COUNT:GLOB")
     parser.add_argument("output_parent", type=Path)
-    parser.add_argument("script")
+    parser.add_argument("script", nargs="?")
     separator = sys.argv.index("--") if "--" in sys.argv else len(sys.argv)
     args = parser.parse_args(sys.argv[1:separator])
     script_args = sys.argv[separator + 1:]
+    if args.realtime_1080p:
+        if args.engine_arg:
+            parser.error("--engine-arg is unavailable in --realtime-1080p mode")
+        args.script = args.script or SLICE_SCRIPT
+    elif args.script is None:
+        parser.error("the following arguments are required: script")
     if not (0 < args.wall_seconds < float("inf") and 0 < args.first_frame_seconds < float("inf")):
         parser.error("deadlines must be finite positive seconds")
 
@@ -150,6 +158,17 @@ def main():
     env = dict(os.environ, EDD_CAPTURE_DIR=str(attempt), EDD_SETTINGS_PATH=str(settings), TZ="Asia/Tokyo")
     script = args.script if args.script.startswith("res://") else str(Path(args.script).resolve())
     common = [GODOT, "--path", str(args.project.resolve())]
+    if args.realtime_1080p:
+        window = [
+            "--windowed", "--resolution", "1920x1080", "--disable-vsync", "--max-fps", "0",
+            "--delta-smoothing", "disable",
+        ]
+    else:
+        window = ["--windowed", "--resolution", "1280x720", "--fixed-fps", "60", "--always-on-top"]
+    window += [*args.engine_arg, "--script", script, "--", *script_args]
+    if args.realtime_1080p:
+        env["EDD_CAPTURE_COMMAND"] = shlex.join([sys.executable, *sys.argv])
+        env["EDD_CAPTURE_GODOT_COMMAND"] = shlex.join(common + window)
 
     with (attempt / "render.log").open("w", encoding="utf-8") as log_file:
         def log(message):
@@ -162,10 +181,7 @@ def main():
             for label, options in (
                 ("import", ["--headless", "--import"]),
                 ("check-only", ["--headless", "--check-only", "--script", script]),
-                ("windowed run", [
-                    "--windowed", "--resolution", "1280x720", "--fixed-fps", "60", "--always-on-top",
-                    *args.engine_arg, "--script", script, "--", *script_args,
-                ]),
+                ("windowed run", window),
             ):
                 run_phase(label, common + options, env, deadline, args.first_frame_seconds,
                           lambda: received_signal, log)

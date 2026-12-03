@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Exercise launcher arguments, engine phases and artifact checks without Godot."""
+
+import contextlib
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import windowed_capture as capture
+
+
+ARTIFACTS = ("bench-wide.png", "drum-plate.png", "eyepiece-star-a.png", "perf.json")
+
+
+class RealtimeCaptureTest(unittest.TestCase):
+    def invoke(self, mode, script=(), empty=None):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "accept"
+            argv = ["tools/windowed_capture.py", "--project", ".", *mode,
+                    "--wall-seconds", "150", "--first-frame-seconds", "10"]
+            for name in ARTIFACTS:
+                argv.extend(["--expect", f"1:{name}"])
+            argv.extend([str(output), *script])
+            phases = {}
+
+            def run_phase(label, command, env, deadline, first_frame_seconds, interrupted, log):
+                phases[label] = command
+                self.assertEqual(first_frame_seconds, 10)
+                if label == "windowed run":
+                    attempt = Path(env["EDD_CAPTURE_DIR"])
+                    self.assertEqual(attempt.parent, output.resolve())
+                    self.assertEqual(Path(env["EDD_SETTINGS_PATH"]), attempt / "settings.cfg")
+                    for name in ARTIFACTS:
+                        (attempt / name).write_bytes(b"" if name == empty else b"artifact")
+
+            stderr = io.StringIO()
+            with patch.object(sys, "argv", argv), patch.object(capture, "run_phase", run_phase), \
+                    patch.object(capture.signal, "signal"), contextlib.redirect_stderr(stderr), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                status = capture.main()
+            return status, phases, stderr.getvalue()
+
+    def test_short_command_selects_slice_and_native_realtime_flags(self):
+        status, phases, _ = self.invoke(["--realtime-1080p"])
+        self.assertEqual(status, 0)
+        script = "res://slice3d/tests/capture.gd"
+        self.assertEqual(phases["import"][3:], ["--headless", "--import"])
+        self.assertEqual(phases["check-only"][3:], ["--headless", "--check-only", "--script", script])
+        self.assertEqual(phases["windowed run"][3:], [
+            "--windowed", "--resolution", "1920x1080", "--disable-vsync",
+            "--max-fps", "0", "--delta-smoothing", "disable", "--script", script, "--",
+        ])
+
+    def test_realtime_checks_for_nonempty_performance_summary(self):
+        status, _, log = self.invoke(["--realtime-1080p"], empty="perf.json")
+        self.assertEqual(status, 1)
+        self.assertIn("expected 1 nonempty outputs matching perf.json, found 0", log)
+
+    def test_legacy_arguments_keep_the_fixed_rate_window(self):
+        status, phases, _ = self.invoke([], ["res://legacy.gd", "--", "legacy-arg"])
+        self.assertEqual(status, 0)
+        self.assertEqual(phases["windowed run"][3:], [
+            "--windowed", "--resolution", "1280x720", "--fixed-fps", "60", "--always-on-top",
+            "--script", "res://legacy.gd", "--", "legacy-arg",
+        ])
+
+
+if __name__ == "__main__":
+    unittest.main()
