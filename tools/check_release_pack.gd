@@ -72,7 +72,7 @@ static func read_paths(path: String) -> PackedStringArray:
 static func violations(paths: PackedStringArray) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for path in paths:
-		if path.begins_with("res://assets/licensed/") or path.begins_with("res://tests/"):
+		if path.begins_with("res://assets/licensed/") or path.begins_with("res://tests/") or path.begins_with("res://tools/"):
 			errors.append("Forbidden release path: " + path)
 	for required in [
 		"res://THIRD_PARTY_NOTICES.md",
