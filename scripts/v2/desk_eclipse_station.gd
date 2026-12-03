@@ -1,5 +1,7 @@
 extends Control
 
+## Emitted at C3 after the final sample and plate append, before presentation starts.
+signal c3_locked
 signal totality_finished(sim)
 
 const Actions := preload("res://scripts/v2/input_actions.gd")
@@ -28,7 +30,7 @@ const GOLD_GREEN := Color(0.62, 0.70, 0.42)
 const AMBER := Color(1.0, 0.62, 0.23)
 const SUN_SCREEN := Vector2(0.60, 0.46)
 
-enum Phase { IDLE, WARMUP, HUSH, TOTALITY, FLASH }
+enum Phase { IDLE, WARMUP, HUSH, TOTALITY, C3_LOCKING, FLASH }
 
 @onready var _sky: ColorRect = $SkyViewport/Sky
 @onready var _sky_material: ShaderMaterial = _sky.material
@@ -348,6 +350,8 @@ func _advance_totality(delta: float) -> void:
 	var previous := _t_game
 	var speed := EclipseSim.TIME_SCALE * (0.5 if Settings.slower_totality else 1.0)
 	_t_game = minf(_t_game + delta * speed, EclipseSim.TOTALITY_S)
+	if _t_game == EclipseSim.TOTALITY_S:
+		_phase = Phase.C3_LOCKING
 	var elapsed := _t_game - previous
 	_sky_material.set_shader_parameter("cloud_time", _t_game)
 	_slip_left = maxf(0.0, _slip_left - delta)
@@ -397,8 +401,8 @@ func _advance_totality(delta: float) -> void:
 			_say(StoryZH.C, "v2.station.callout.ten_seconds" if _sim.is_exposing() else "v2.station.callout.ten_seconds_closed")
 		if previous < 298.5 and _t_game >= 298.5:
 			_audio.play_sfx("diamond_ring")
-	if _t_game >= EclipseSim.TOTALITY_S:
-		_finish_observation()
+	if _phase == Phase.C3_LOCKING:
+		_lock_c3()
 
 
 func _gear_slip(adjustment: float) -> void:
@@ -469,13 +473,18 @@ func _change_holder() -> void:
 	_refresh_console()
 
 
-func _finish_observation() -> void:
+func _lock_c3() -> void:
+	if _sim.is_exposing():
+		_close_shutter(true)
+	c3_locked.emit()
+	_start_c3_presentation()
+
+
+func _start_c3_presentation() -> void:
+	_phase = Phase.FLASH
 	if _callout_tween:
 		_callout_tween.kill()
 	_callout.modulate.a = 0.0
-	_phase = Phase.FLASH
-	if _sim.is_exposing():
-		_close_shutter(true)
 	_sky_material.set_shader_parameter("cloud_tex", ImageTexture.create_from_image(_sim.contact_cloud_img))
 	var peak := 0.0 if Settings.reduced_motion else 0.24 * (1.0 - _sim.cloud_over_sun(_t_game))
 	var diamond_peak := _diamond_at_contact() if Settings.reduced_motion else 1.0
