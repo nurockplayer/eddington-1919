@@ -40,7 +40,6 @@ func _ready() -> void:
 	bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	liner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	liner.set_layer_mask_value(3, true)
 	_braided_flex("Gooseneck", [
 		Vector3(0, 0.231, 0), Vector3(-0.024, 0.36, -0.01),
 		Vector3(0.01, 0.447, 0.04), $Shade.transform * Vector3(0, 0.035, 0),

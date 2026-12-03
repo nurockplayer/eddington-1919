@@ -41,11 +41,12 @@ glow_hdr_threshold = 2.8
 glow_hdr_scale = 1.0
 
 [sub_resource type="StandardMaterial3D" id="OpalLightBox"]
-shading_mode = 0
 albedo_color = Color(0, 0, 0, 1)
+roughness = 1.0
+metallic_specular = 0.0
 emission_enabled = true
 emission = Color(0.97, 0.99, 1, 1)
-emission_energy_multiplier = 2.05
+emission_energy_multiplier = 2.50
 
 [sub_resource type="BoxMesh" id="OpalWindow"]
 material = SubResource("OpalLightBox")
