@@ -192,3 +192,36 @@ Also seen:
 Images: `art_v3/v05-eyepiece-star-a.jpg`, `art_v3/v05-on-vs-off-8x.jpg` (left on the star, right 2 px off, at 8× point zoom), `art_v3/v05-eyepiece-before-pull.jpg`.
 
 Lesson: a threshold I set ("a viewer can tell on from 2 px off") passed on a side-by-side and still missed the point. The player sees one frame, never the pair. An alignment cue is judged on a single frame, without its neighbour.
+
+## v06 — 2026-12-04 07:42 JST — the machine after T10: the form is accepted as an improvement; the finish is not accepted (draft PR #907, head 793834ee)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/793834ee456fd87090a6bd2f8c50f1db150b1d79/attempt-bvilxcdj/{bench-wide,drum-plate}.png`. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/793834ee456fd87090a6bd2f8c50f1db150b1d79/edd-art/{drum-and-head.jpg,A-machine-3x.jpg}`. The light is still the first build's; T8 relights separately. edd-lead had already flagged white speckles near the screw, which T10 is removing.
+
+1. **Technical regression:** bright single-pixel sparkles sit on many brass and steel edges in frame A, not only at the screw thread. They are part of the fix already under way.
+2. **The change: the form is accepted as an improvement.** It is the largest step the slice has taken. In frame B the object is a measuring machine.
+3. **Scene readiness:** not accepted. The finish reads as paint, and the eyepiece cannot be found.
+
+What works and stays:
+- The swan-neck arm is one casting on a bolted foot.
+- The drum is one body: turn counter, scale band, knurled grip and end cap on one axis, read against a fixed index plate with two screws.
+- Four brass clips hold the plate, and the opal sheet shows as a white margin under it.
+- The engraved rule on the cross slide, the steel screw with its thread, the round ball on the lever, the slotted screws at the joints.
+- The inventory plate in script: "Cambridge Observatory No. 4".
+- No cloud pattern is left on the iron.
+
+What to change, in order. The numbers are means over regions of frame B.
+
+1. **The eyepiece cannot be found.** At the head I see a brass cylinder, a block, two knurled wheels and a black disc. Nothing reads as a tube with an eye cup turned toward the viewer. This is the part the player looks into, and the eyepiece view begins from it. Wanted, as in section 5 of the parts spec: an inclined draw-tube 0.5–0.6 D across and about 1.2 D long, ending in a knurled collar and a black eye cup, legible in frames A and B and whole in the frame before the focus pull.
+2. **The silver reads as card.** Scale band (140, 109, 78), index plate (149, 118, 87): the same hue as the brass, only paler. Under this warm light silver must still be the neutral metal: red minus blue at 30 or less, and 40 or more levels lighter than the brass beside it.
+3. **The brass reads as mustard paint.** Grip (132, 92, 37), elbow (132, 91, 37) with a standard deviation of 5.7, end cap (97, 64, 21). The colour is near; the surface is dead. No part shows a highlight, even where it faces the lamp, and there is no wear. Wanted: a soft highlight band on every turned brass part that faces the lamp, peaking 60–100 levels above the part's mean; brighter knurl crests and a brighter ball on the lever; darker recesses. The knurl is a printed pattern now and needs relief.
+4. **The iron reads as rubber.** Arm (22, 19, 16) with a brightest pixel of 28. Removing the cloud pattern also removed all life. Japanned iron is semi-gloss: one soft highlight along the arm's curve and along the bed's rounded top edge, peaking at 90–140 over a base of 20–30, with the fine orange-peel showing inside the highlight only.
+5. **The arm is a pipe.** Its section is round and nearly constant, so it reads as plumbing. Wanted: a flattened oval or I section with a raised rib along the outer curve, tapering from 0.9 D at the foot to 0.45 D at the head.
+6. **The drum's engraving is too heavy.** The long lines are 4–8 px with round ends and read as marker pen. Wanted: long lines 3–4 px, short lines 2–3 px, square-ended; numerals 28–36 px tall in an engraved instrument style, lighter than now. The end cap is a deep dome that makes the drum a capsule; a shallow dome keeps the whole drum near 1.3 D long.
+
+Not T10's: the plate is still an unlit brown card, (112, 73, 39), with no image (v02 item 2, in T8), and the caption again sits on the drum in frame B (v02 item 7).
+
+How the finish is judged from here: metal needs light and something to reflect, so items 2–4 are judged again on frames with T8's light under them. They are still T10's to make.
+
+Images: `art_v3/v06-bench-wide.jpg`, `art_v3/v06-drum-plate.jpg`, `art_v3/v06-drum-and-head.jpg` (left: the drum at native size; right: the microscope head at 2× point zoom).
+
+Lesson: the parts spec said "3 px wide or more" for the division lines and got 8 px. That broke this log's own rule to give ranges, not lower bounds. The spec's other one-sided limits (numerals "28 px or more", "no cloud pattern", which produced a surface with no variation at all) failed the same way. The spec is corrected with this entry: the division lines, the index line, the numerals and the iron's tonal variation now carry two-sided limits (`art_v3/machine-parts-v1.md`, and the same file on KIOXIA).
