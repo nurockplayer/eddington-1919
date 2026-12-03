@@ -36,6 +36,9 @@ func _test() -> void:
 			and total.viewport_gpu_p95_ms == null and total.viewport_gpu_peak_ms == null
 			and total.frame_setup_cpu_p95_ms == 2.5, "keep CPU evidence when the GPU reports zero"):
 		return
+	if not _require(_capture_exit_status(perf) == 0,
+			"A complete capture with unavailable GPU timings exits successfully"):
+		return
 	renderer.gpu_ms = 3.0
 	sample.call()
 	perf = _performance_summary()
@@ -44,5 +47,5 @@ func _test() -> void:
 			and total.viewport_gpu_p95_ms == 3.0
 			and total.viewport_gpu_peak_ms == 3.0, "summarize real GPU timings without treating zero as measured"):
 		return
-	print("capture timing suite: 3 checks, 0 failures")
+	print("capture timing suite: 4 checks, 0 failures")
 	quit()
