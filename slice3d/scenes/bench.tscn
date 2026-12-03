@@ -186,10 +186,10 @@ mesh = SubResource("SurroundQuad")
 
 [node name="Drum" type="Marker3D" parent="Rig/Poses"]
 transform = Transform3D(0.93790365, -0.10221688, 0.33149427, 0, 0.95560167, 0.29466158, -0.34689587, -0.27636417, 0.89626230, 0.22, 0.24, 0.38)
-metadata/fov = 39.0
+metadata/fov = 45.0
 
 [node name="Eyepiece" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(1, 0, 0, 0, 0.0174524, 0.9998477, 0, -0.9998477, 0.0174524, 0.049, 0.2825529, -0.0794762)
+transform = Transform3D(1, 0, 0, 0, 0.0174524, 0.9998477, 0, -0.9998477, 0.0174524, 0.049, 0.2825529, -0.0814194)
 metadata/fov = 106.0
 metadata/focus_distance = 0.01830
 

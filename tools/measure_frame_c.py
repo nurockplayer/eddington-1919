@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the five frame C acceptance rows from a native capture attempt (Pillow)."""
+"""Measure frame C acceptance rows from a native capture attempt (Pillow)."""
 
 import argparse
 import json
@@ -82,12 +82,22 @@ def glass_and_wire(image, center, radius):
     gray = image.convert("L")
     x, y = map(round, center)
     half = round(radius * 0.70)
-    wire = min(range(y - 6, y + 7), key=lambda j: ImageStat.Stat(
-        gray.crop((x - half, j, x + half, j + 1))).mean[0])
-    # Interpolate across the one-pixel wire to recover the dot's profile.
-    gray.paste(Image.blend(gray.crop((0, wire - 1, SIZE[0], wire)),
-                           gray.crop((0, wire + 1, SIZE[0], wire + 2)), 0.5), (0, wire))
-    return gray, wire
+    flanks = ((x - half, x - 32), (x + 32, x + half))
+    rows = {
+        j: [gray.crop((left, j, right, j + 1)) for left, right in flanks]
+        for j in range(y - 15, y + 16)
+    }
+    profiles = {j: tuple(ImageStat.Stat(strip).mean[0] for strip in strips)
+                for j, strips in rows.items()}
+    wires = [j for j, pair in profiles.items()
+             if all(value < mean(side) - 30 for value, side in zip(pair, zip(*profiles.values())))]
+    # Recover the underlying glass for the existing star and texture measurements.
+    clean = gray.copy()
+    for j in wires:
+        clean.paste(Image.blend(gray.crop((0, j - 1, SIZE[0], j)),
+                                gray.crop((0, j + 1, SIZE[0], j + 2)), 0.5), (0, j))
+    peak = max((strip.getextrema()[1] for j in wires for strip in rows[j]), default=255)
+    return clean, wires, peak
 
 
 def spot(gray, x, y):
@@ -154,6 +164,65 @@ def texture(gray, center, radius, stars):
     return field, max(slow) - min(slow), grain, count, falloff
 
 
+def ocular_rows(image, center, radius):
+    pixels = image.load()
+
+    def band(origin, angle):
+        samples = []
+        for r in range(round(0.95 * radius), round(1.40 * radius)):
+            rgb = pixels[round(origin[0] + r * math.cos(angle)),
+                         round(origin[1] + r * math.sin(angle))]
+            if rgb[0] >= 42 and rgb[0] - rgb[2] >= 20:
+                samples.append((r, rgb))
+        return samples
+
+    x, y = center
+    chords = [band(center, i * math.pi / 2) for i in range(4)]
+    if any(not samples for samples in chords):
+        return [("Concentricity", False, "an eye cup or rim edge is missing"),
+                ("Brass highlight", False, "a complete brass rim is missing")]
+    inner, outer = [
+        (x + (right[edge][0] - left[edge][0]) / 2, y + (bottom[edge][0] - top[edge][0]) / 2)
+        for edge in (0, -1) for right, bottom, left, top in [chords]
+    ]
+    offsets = [math.dist(inner, center), math.dist(outer, center), math.dist(inner, outer)]
+    arcs = [band(outer, i * math.tau / 72) for i in range(72)]
+    arcs = [points for points in arcs if points]
+    lit = [any(150 <= red <= 190 and 110 <= green <= 140 and 50 <= blue <= 75
+               for _, (red, green, blue) in points) for points in arcs]
+    peak = max((rgb for points in arcs for _, rgb in points), key=lambda rgb: sum(rgb))
+    runs = sum(lit[i] and not lit[i - 1] for i in range(len(lit)))
+    edges = [points[-1][0] for points in arcs]
+    spread = max(edges) - min(edges)
+    return [
+        ("Concentricity", max(offsets) <= 0.03 * radius,
+         f"field / cup / rim maximum centre offset {max(offsets):.1f} px ({max(offsets) / radius:.1%})"),
+        ("Brass highlight", len(arcs) == 72 and runs == 1 and lit[36]
+         and all(lo <= value <= hi for value, (lo, hi) in zip(peak, ((150, 190), (110, 140), (50, 75))))
+         and spread <= 8,
+         f"peak RGB {peak}, {runs} highlight arc(s), rim edge spread {spread} px"),
+    ]
+
+
+def before_cup(image):
+    pixels = image.load()
+    # The tube is the warm vertical silhouette above the comparator, near frame centre.
+    rows = [y for y in range(360) if sum(
+        pixels[x, y][0] >= 45 and pixels[x, y][0] - pixels[x, y][2] >= 25
+        for x in range(880, 1040)) >= 16]
+    return ("Before-pull eye cup", bool(rows) and rows[0] > 0 and rows[-1] < 359,
+            f"cup bounds y={rows[0]}–{rows[-1]} px" if rows else "no cup silhouette")
+
+
+def lever_visibility(image):
+    gray = image.convert("L")
+    # At the left frame edge, sample across the projected thumb rest and its dark background.
+    tip = ImageStat.Stat(gray.crop((369, 107, 399, 127))).mean[0]
+    background = ImageStat.Stat(gray.crop((369, 135, 399, 151))).mean[0]
+    return ("Blink lever", tip >= 27 and tip >= background + 12,
+            f"thumb-rest luma {tip:.1f}, adjacent surround {background:.1f}")
+
+
 def measure(attempt):
     aligned = load(attempt / "eyepiece-star-a.png")
     before = load(attempt / "eyepiece-before-pull.png")
@@ -166,13 +235,19 @@ def measure(attempt):
     light, detail = surround_stats(aligned, outside)
     old_light, old_detail = surround_stats(before, outside)
     light, detail = light / old_light, detail / old_detail
-    glass, wire = glass_and_wire(aligned, center, radius)
-    off_glass, off_wire = glass_and_wire(off, center, radius)
+    glass, wires, wire_peak = glass_and_wire(aligned, center, radius)
+    off_glass, off_wires, off_wire_peak = glass_and_wire(off, center, radius)
     positions = star_points(center, radius)
     stars = [spot(glass, *point) for point in positions]
     off_star = spot(off_glass, *positions[0])
+    wire = mean(wires) if wires else center[1]
+    off_wire = mean(off_wires) if off_wires else center[1]
     on_offset, off_offset = stars[0][3] - wire, off_star[3] - off_wire
+    spacing = wires[-1] - wires[0] if wires else 0
+    peak = max(wire_peak, off_wire_peak)
+    caption = aligned.convert("L").crop((680, 988, 1240, 1022)).getextrema()[1]
     field, slow, grain, specks, falloff = texture(glass, center, radius, positions)
+    concentricity, brass = ocular_rows(aligned, center, radius)
     return [
         ("Field / brass", 0.60 <= diameter <= 0.75 and red > blue + 25 and roundness <= 3,
          f"diameter {diameter:.1%}, R−B {red - blue:.1f}, radius mismatch {roundness:.1f} px"),
@@ -183,12 +258,21 @@ def measure(attempt):
          "core / diameter / edge (px): " + ", ".join(
              f"{core} / {width:.2f} / {edge:.2f}" for core, width, edge, _ in stars)),
         ("Alignment", abs(on_offset) <= 1 and 1.5 <= abs(off_offset) <= 2.5
-         and off_wire == wire and off_star[0] <= 60 and off_star[1] >= 10,
+         and off_wires == wires and off_star[0] <= 60 and off_star[1] >= 10,
          f"on {on_offset:+.2f} px, off {off_offset:+.2f} px, off core {off_star[0]}"),
         ("Texture", 185 <= field <= 205 and 3 <= slow <= 5 and grain >= 1
          and 1 <= specks <= 2 and 0.10 <= falloff <= 0.15,
          f"mean {field:.1f}, low-pass range {slow}, grain RMS {grain:.2f}, "
          f"specks {specks}, falloff {falloff:.1%}"),
+        concentricity,
+        ("Caption", caption >= 200, f"peak luma {caption}"),
+        ("Paired reticle", len(wires) == 2 and off_wires == wires and 16 <= spacing <= 18
+         and peak <= 80 and abs(on_offset) <= 0.5 and 1.5 <= abs(off_offset) <= 2.5,
+         f"{len(wires)} wire rows, spacing {spacing} px, peak gray {peak}, "
+         f"gap difference on {abs(2 * on_offset):.2f} px, off {abs(2 * off_offset):.2f} px"),
+        brass,
+        before_cup(before),
+        lever_visibility(aligned),
     ]
 
 

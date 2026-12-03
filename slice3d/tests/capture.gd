@@ -107,7 +107,7 @@ func _run() -> void:
 	var uv_per_pixel: float = field.get_shader_parameter("field_radius_uv") / (
 		field.get_shader_parameter("field_radius") * SIZE.y)
 	field.set_shader_parameter("sample_center_uv", sample_center - Vector2(0, 2.0 * uv_per_pixel))
-	if not await _save_still("eyepiece-off-2px.png", "C · Eyepiece, Star A two screen pixels below the wire"):
+	if not await _save_still("eyepiece-off-2px.png", "C · Eyepiece, Star A two screen pixels below the reticle centre"):
 		return
 	var perf := _performance_summary()
 	if not _write("perf.json", JSON.stringify(perf, "\t")) or not _write("index.md", "\n".join(_receipt)):

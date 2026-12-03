@@ -6,7 +6,7 @@
 [sub_resource type="ShaderMaterial" id="OpticalField"]
 resource_local_to_scene = true
 shader = ExtResource("2")
-shader_parameter/field_center = Vector2(0.5, 0.46)
+shader_parameter/field_center = Vector2(0.5, 0.5)
 shader_parameter/field_radius = 0.35
 shader_parameter/settle_uv = Vector2(0, 0)
 
