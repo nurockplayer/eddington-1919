@@ -40,6 +40,14 @@ glow_blend_mode = 0
 glow_hdr_threshold = 2.0
 glow_hdr_scale = 1.0
 
+[sub_resource type="StandardMaterial3D" id="OpalLightBox"]
+albedo_color = Color(0.52, 0.55, 0.56, 1)
+roughness = 0.82
+
+[sub_resource type="BoxMesh" id="OpalWindow"]
+material = SubResource("OpalLightBox")
+size = Vector3(0.166, 0.004, 0.166)
+
 [sub_resource type="CameraAttributesPractical" id="Focus"]
 resource_local_to_scene = true
 auto_exposure_enabled = false
@@ -61,24 +69,25 @@ script = ExtResource("8")
 environment = SubResource("Night")
 
 [node name="BenchTop" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.016)
+scale = Vector3(1, 1, 0.56)
 material_override = SubResource("Oak")
 mesh = ExtResource("3")
 
 [node name="Lamp" parent="." instance=ExtResource("2")]
-position = Vector3(-0.48, 0, -0.09)
+position = Vector3(-0.331, 0, -0.182)
+scale = Vector3(0.72, 0.72, 0.72)
 
 [node name="Bounce" type="OmniLight3D" parent="."]
-position = Vector3(-0.065, 0.27, 0.25)
-light_color = Color(1, 0.71, 0.45, 1)
-light_energy = 0.13
+position = Vector3(0.21, 0.23, -0.10)
 light_specular = 0.0
-omni_range = 1.05
+omni_range = 0.40
 omni_attenuation = 1.5
 
 [node name="Attachments" type="Node3D" parent="."]
 
 [node name="OpalTray" type="Marker3D" parent="Attachments"]
-position = Vector3(-0.30, 0, 0.17)
+position = Vector3(-0.269, 0, 0.121)
 
 [node name="Tray" parent="Attachments/OpalTray" instance=ExtResource("10")]
 
@@ -90,7 +99,18 @@ position = Vector3(0.08, 0.07, 0.125)
 
 [node name="Comparator" parent="Attachments/ComparatorBase" instance=ExtResource("11")]
 
+[node name="OpalWindow" type="MeshInstance3D" parent="Attachments/ComparatorBase/Comparator/Carriage"]
+position = Vector3(-0.038, 0.098, -0.007)
+mesh = SubResource("OpalWindow")
+
+[node name="PlateSpill" type="SpotLight3D" parent="Attachments/ComparatorBase/Comparator/Carriage/OpalWindow"]
+position = Vector3(0, 0.005, 0)
+rotation_degrees = Vector3(90, 0, 0)
+spot_range = 0.15
+spot_angle = 55.0
+
 [node name="Oxford" parent="Attachments/ComparatorBase/Comparator/Carriage" instance=ExtResource("9")]
+visible = false
 position = Vector3(-0.038, 0.1, -0.007)
 plate_kind = 1
 
@@ -106,23 +126,22 @@ stream = ExtResource("16")
 unit_size = 0.4
 
 [node name="LedgerSpread" type="Marker3D" parent="Attachments"]
-position = Vector3(0.38, 0, 0.065)
+position = Vector3(0.263, 0, -0.128)
 rotation_degrees = Vector3(0, -12, 0)
 
 [node name="Ledger" parent="Attachments/LedgerSpread" instance=ExtResource("13")]
 
 [node name="Principe" parent="." instance=ExtResource("9")]
-position = Vector3(-0.26, 0, 0.38)
+position = Vector3(-0.053, 0.1, -0.042)
 
 [node name="GlassGrip" type="Marker3D" parent="."]
-position = Vector3(-0.26, 0.081, 0.38)
+position = Vector3(0.095, 0.13, 0.185)
 rotation_degrees = Vector3(-24, 0, 5)
 
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("1")
 
 [node name="Camera3D" type="Camera3D" parent="Rig"]
-transform = Transform3D(0.99974873, -0.01122220, 0.01940449, 0, 0.86565793, 0.50063594, -0.02241589, -0.50051015, 0.86544042, 0.03, 0.72, 1.18)
 current = true
 attributes = SubResource("Focus")
 fov = 40.0
@@ -134,8 +153,6 @@ far = 6.0
 [node name="Poses" type="Node3D" parent="Rig"]
 
 [node name="Bench" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.99974873, -0.01122220, 0.01940449, 0, 0.86565793, 0.50063594, -0.02241589, -0.50051015, 0.86544042, 0.03, 0.72, 1.18)
-metadata/fov = 40.0
 
 [node name="Drum" type="Marker3D" parent="Rig/Poses"]
 transform = Transform3D(0.93790365, -0.10221688, 0.33149427, 0, 0.95560167, 0.29466158, -0.34689587, -0.27636417, 0.89626230, 0.22, 0.24, 0.38)
@@ -147,7 +164,7 @@ metadata/fov = 41.0
 metadata/focus_distance = 0.41
 
 [node name="Ledger" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.9977097, -0.0511693, 0.0442386, 0, 0.654017, 0.7564798, -0.0676413, -0.7547473, 0.6525191, 0.4, 0.36, 0.36)
+transform = Transform3D(0.9977097, -0.0511693, 0.0442386, 0, 0.654017, 0.7564798, -0.0676413, -0.7547473, 0.6525191, 0.283, 0.36, 0.167)
 metadata/fov = 41.0
 metadata/focus_distance = 0.45
 
