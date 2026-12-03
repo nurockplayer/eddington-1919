@@ -149,3 +149,17 @@ Next gate for C: one frame aligned on Star A and one frame 2 px off, at native s
 Images: `art_v3/v03-eyepiece-star-a.jpg` and `art_v3/v03-eyepiece-centre-star-4x.jpg` (left: the reticle centre over Star A; right: a field star; both at 4× point zoom).
 
 Lesson: "a circular field with a soft stop" described the inside of the eyepiece and said nothing about where the circle lives. A view through an instrument needs its camera position named in the bar.
+
+## v04 — 2026-12-04 06:58 JST — the measuring machine, part by part (spec for the machine-model lane)
+
+edd-lead chose the first form for the eyepiece view (the focus pull ends at the eyepiece, inside the brass ring; lead-decision on #902) and dispatched v02 items 1–5 as T8 and the v03 changes as T9. For v02 item 6 I wrote a part-by-part spec, so that the machine brief names every form instead of pointing at a picture.
+
+The spec is `art_v3/machine-parts-v1.md` (also at `/Volumes/KIOXIA/eddington-1919-cache/v3-art/machine-parts-v1.md`). In short:
+- **How each part was made decides its form:** cast (leaning sides, fillets, rounded edges), turned (crisp stepped bodies of revolution, truly round), machined (flat, square, chamfered) or sheet (thin, with a visible edge).
+- **Four finishes:** japanned iron with a fine orange-peel and no cloud pattern; lacquered brass; matte silvered scales that must not read as chalk; bright steel for the micrometer screw and the screw heads.
+- **The unit is D**, the diameter of the drum's knurled grip (68 mm now).
+- **The largest changes:** the microscope arm becomes one swan-neck casting in place of three boxes; the drum becomes one brass-and-silver body read against a fixed silvered index plate; the lever gets a round brass ball; four sheet-brass clips hold the plate; slotted screws appear at every joint.
+- **The eyepiece collar and eye cup** are the ring the player looks into in the eyepiece view, so their top face must hold up at the closest camera.
+- The mechanism, the positions and the node names stay as they are.
+
+I checked each target-frame region named in the spec against the frames before sending it.
