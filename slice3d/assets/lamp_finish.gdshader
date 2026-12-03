@@ -15,7 +15,7 @@ void fragment() {
 	if (liner) {
 		float from_bulb = length(part_position.xz) / 0.106;
 		ALBEDO = finish.rgb * 0.045;
-		EMISSION = finish.rgb * mix(0.17, 1.65, exp(-4.0 * from_bulb * from_bulb));
+		EMISSION = finish.rgb * mix(0.12, 1.65, 1.0 - smoothstep(0.42, 1.0, from_bulb));
 		ROUGHNESS = 0.74;
 	} else {
 		float wear = 0.5 + 0.3 * sin(dot(part_position, vec3(93.0, 151.0, 173.0)))
