@@ -91,18 +91,19 @@ func draw_plate(centroids: Array[Vector2], eclipsed: bool) -> Image:
 func draw_corona(pixels: PackedByteArray) -> void:
 	var centre := CENTRE * SCALE
 	var radius := PlateRender.SUN_PX * SCALE
-	var extent := ceili(radius * 3.25)
+	var extent := ceili(radius * 2.5)
 	for y in range(int(centre.y) - extent, int(centre.y) + extent):
 		for x in range(int(centre.x) - extent, int(centre.x) + extent):
 			var offset := Vector2(x + 0.5, y + 0.5) - centre
 			var r := offset.length() / radius
-			if r >= 3.25:
+			if r >= 2.5:
 				continue
 			if r <= 0.994:
 				pixels[y * SIZE + x] = DISC
 				continue
 			var a := offset.angle()
-			var falloff := 3.9 - 1.45 * cos(2.0 * a + 0.55) - 0.48 * cos(7.0 * a - 0.9)
-			var taper := 1.0 - smoothstep(2.7, 3.25, r)
-			var corona := FIELD - 142.0 * exp(-maxf(r - 1.0, 0.0) * falloff) * taper
-			pixels[y * SIZE + x] = roundi(lerpf(DISC, corona, smoothstep(0.994, 1.006, r)))
+			var streamer := 0.55 * cos(2.0 * a + 0.55) + 0.25 * cos(5.0 * a - 0.9) + 0.20 * cos(11.0 * a)
+			var falloff := 2.7 - 1.7 * streamer
+			var taper := 1.0 - smoothstep(1.65 + 0.28 * streamer, 2.45 + 0.05 * streamer, r)
+			var corona := FIELD - (60.0 + 14.0 * streamer) * exp(-maxf(r - 1.0, 0.0) * falloff) * taper
+			pixels[y * SIZE + x] = roundi(lerpf(DISC, corona, smoothstep(0.994, 1.11, r)))

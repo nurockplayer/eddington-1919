@@ -29,7 +29,7 @@ volumetric_fog_enabled = false
 ssr_enabled = false
 glow_enabled = true
 glow_levels/1 = 0.30
-glow_levels/2 = 0.12
+glow_levels/2 = 0.0
 glow_levels/3 = 0.0
 glow_levels/4 = 0.0
 glow_levels/5 = 0.0
@@ -37,12 +37,15 @@ glow_levels/6 = 0.0
 glow_levels/7 = 0.0
 glow_intensity = 0.24
 glow_blend_mode = 0
-glow_hdr_threshold = 2.0
+glow_hdr_threshold = 2.8
 glow_hdr_scale = 1.0
 
 [sub_resource type="StandardMaterial3D" id="OpalLightBox"]
-albedo_color = Color(0.52, 0.55, 0.56, 1)
-roughness = 0.82
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 1)
+emission_enabled = true
+emission = Color(0.97, 0.99, 1, 1)
+emission_energy_multiplier = 2.05
 
 [sub_resource type="BoxMesh" id="OpalWindow"]
 material = SubResource("OpalLightBox")
@@ -83,6 +86,16 @@ position = Vector3(0.21, 0.23, -0.10)
 light_specular = 0.0
 omni_range = 0.40
 omni_attenuation = 1.5
+
+[node name="TrayBounce" type="SpotLight3D" parent="."]
+position = Vector3(-0.294, 0.33, -0.10)
+rotation_degrees = Vector3(-124, 0, 0)
+light_color = Color(1, 0.91, 0.77, 1)
+light_energy = 0.39
+light_specular = 0.0
+spot_range = 0.56
+spot_angle = 42.0
+spot_angle_attenuation = 1.25
 
 [node name="Attachments" type="Node3D" parent="."]
 

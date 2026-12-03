@@ -41,6 +41,7 @@ void fragment() {
 		float margin = smoothstep(0.40, 0.5, max(abs(UV.x - 0.5), abs(UV.y - 0.5)));
 		vec3 paper = vec3(0.81, 0.71, 0.55) * (0.63 + 0.38 * fibres
 			+ 0.024 * laid - 0.035 * chain - 0.22 * fold - 0.075 * margin);
+		paper *= mix(0.60, 1.0, smoothstep(-0.010, 0.010, book_position.x));
 
 		// Supersample the live canvas across the projected pixel footprint.
 		vec2 dx = dFdx(UV) * 0.29;

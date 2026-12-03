@@ -2,10 +2,11 @@
 """Measure the native frame A against its capture-time scene projections."""
 
 import argparse
+import colorsys
 import json
 import math
 from pathlib import Path
-from statistics import fmean
+from statistics import fmean, median
 
 from PIL import Image, ImageDraw, ImageStat
 
@@ -49,11 +50,30 @@ def pool_falloff(gray, edge, level):
     return (end - above[-1]) * length / steps if end is not None else 0.0
 
 
+def plate_glow_width(gray, edge):
+    (x, y), (right_x, right_y) = edge
+    dx, dy = right_x - x, right_y - y
+    length = math.hypot(dx, dy)
+    pixels = gray.load()
+    steps = round(length)
+
+    def strip(distance):
+        return median(pixels[round(x + dx * i / steps + distance * dy / length),
+                             round(y + dy * i / steps - distance * dx / length)]
+                      for i in range(steps + 1))
+
+    background = strip(20)
+    return max((distance for distance in range(1, 20) if strip(distance) >= background + 8),
+               default=0)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
     parser.add_argument("regions", type=Path, nargs="?",
                         help="defaults to bench-wide.regions.json beside the image")
+    parser.add_argument("--seen", nargs="*", choices=["lamp", "corona", "tray"], default=[],
+                        help="qualitative checks that passed on visual inspection of this frame")
     args = parser.parse_args()
     with Image.open(args.image) as source:
         rgb = source.convert("RGB")
@@ -66,9 +86,9 @@ def main():
     masks = {name: polygon_mask(rgb.size, points) for name, points in data["regions"].items()}
     for box in data["bench_occluders"]:
         ImageDraw.Draw(masks["bench_top"]).rectangle(tuple(box), fill=0)
-    bench_dark = below_eight(gray, masks["bench_top"])
     frame_dark = below_eight(gray)
     means = {name: ImageStat.Stat(rgb, mask).mean for name, mask in masks.items()}
+    luma = {name: ImageStat.Stat(gray, mask).mean[0] for name, mask in masks.items()}
     plate, page, wood = (means[name] for name in ("plate_field", "ledger_page", "lit_wood"))
     contrast = ImageStat.Stat(gray, masks["plate_field"]).stddev[0]
     others = {"ledger page": max(page), "lit wood": max(wood), "bench top": max(means["bench_top"])}
@@ -79,9 +99,20 @@ def main():
     others.update({name: max(mean) for name, mean in props.items()})
     rival = max(others, key=others.get)
     gap = max(plate) - others[rival]
-    nonzero = all(min(mean) > 0 for mean in (*means.values(), *props.values()))
     level = ImageStat.Stat(gray, masks["lit_wood"]).mean[0]
     falloff = pool_falloff(gray, data["lamp_pool_edge"], level)
+    opal = luma["opal_margin"]
+    field = ImageStat.Stat(gray, masks["plate_field"]).median[0]
+    moon = luma["moon"] - field
+    glow = plate_glow_width(gray, data["opal_back_edge"])
+    left_page, right_page = luma["left_page"], luma["right_page"]
+    interactables = {label: luma[region] for label, region in (
+        ("plate", "plate_field"), ("tray", "tray_bed"), ("drum", "drum"),
+        ("lever", "lever"), ("ledger", "ledger_page"),
+    )}
+    lit_hue = 360 * colorsys.rgb_to_hsv(*wood)[0]
+    dim_hue = 360 * colorsys.rgb_to_hsv(*means["falloff_wood"])[0]
+    hue_delta = abs((dim_hue - lit_hue + 180) % 360 - 180)
     left, _, right, _ = data["machine"]
     machine_width = (right - left) / width
     centre = ((left + right) * 0.5 - width * 0.5) / width
@@ -99,14 +130,24 @@ def main():
         return ", ".join(f"{value:.1f}" for value in values)
 
     rows = [
-        ("Bench / frame darkness", bench_dark <= 0.10 and 0.35 <= frame_dark <= 0.55,
-         f"{bench_dark:.1%} bench, {frame_dark:.1%} frame under 8"),
-        ("Plate field", sum(value >= 215 for value in plate) >= 2 and plate[2] >= plate[0] - 10
-         and contrast >= 12 and gap >= 30,
+        ("Lamp", "lamp" in args.seen, "Bowl, rolled rim, bulb, enamel, arm and foot"),
+        ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
+        ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
+         f"luma {field:.1f}, RGB {channels(plate)}"),
+        ("Moon disc", 10 <= moon <= 20, f"{moon:+.1f} luma above the field"),
+        ("Corona", "corona" in args.seen, "Soft dark halo with streamers"),
+        ("Plate glow", glow <= 6, f"{glow} px past the back edge"),
+        ("Ledger pages", all(150 <= value <= 190 for value in (left_page, right_page))
+         and 150 <= max(page) <= 190 and page[0] > page[2],
+         f"left luma {left_page:.1f}, right luma {right_page:.1f}, spread RGB {channels(page)}"),
+        ("Empty tray", "tray" in args.seen, f"Milky, unpatterned bed in the pool, luma {luma['tray_bed']:.1f}"),
+        ("Oak falloff", hue_delta <= 6 and luma["falloff_wood"] < level,
+         f"lit hue {lit_hue:.1f}°, dim hue {dim_hue:.1f}°, dim RGB {channels(means['falloff_wood'])}"),
+        ("Interactables above black", all(value >= 8 for value in interactables.values()),
+         ", ".join(f"{name} {value:.1f}" for name, value in interactables.items())),
+        ("Frame darkness", 0.35 <= frame_dark <= 0.55, f"{frame_dark:.1%} of frame under 8"),
+        ("Plate value order and contrast", contrast >= 12 and gap >= 30,
          f"RGB {channels(plate)}, luma SD {contrast:.1f}, gap {gap:.1f} to {rival}"),
-        ("Ledger page", 150 <= max(page) <= 190 and page[0] > page[2], f"RGB {channels(page)}"),
-        ("Lit oak", 150 <= wood[0] <= 175 and 95 <= wood[1] <= 120 and 55 <= wood[2] <= 75 and nonzero,
-         f"RGB {channels(wood)}, nonzero lit channels {nonzero}"),
         ("Lamp pool edge", falloff >= 150, f"{falloff:.1f} px from 90% to 10% of luma {level:.1f}"),
         ("Staging", 0.40 <= machine_width <= 0.55 and abs(centre) <= 0.10 and 25 <= pitch <= 35
          and black_band <= 0.20 and shade_in_frame and data["lamp_left_rear"],

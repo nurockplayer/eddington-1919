@@ -13,8 +13,7 @@ void fragment() {
 	ALBEDO = field * (negative_contrast > 0.0 && backlight > 0.0 ? 0.12 : 0.51);
 	ROUGHNESS = mix(roughness_range.x, roughness_range.y, polish);
 	CLEARCOAT = clearcoat;
-	// A density window holds the pale sky while separating the corona from it.
-	vec3 transmission = negative_contrast > 0.0
-		? pow(clamp((field - 0.43) / 0.24, 0.0, 1.2), vec3(negative_contrast)) : field;
+	float emulsion = sin(dot(UV, vec2(217.0, 113.0))) * sin(dot(UV, vec2(-137.0, 281.0)));
+	vec3 transmission = pow(field, vec3(1.0 + negative_contrast)) * (1.0 + 0.022 * emulsion);
 	EMISSION = transmission * backlight * backlight_tint.rgb;
 }

@@ -20,24 +20,30 @@ func _ready() -> void:
 		Vector2(0.018, 0.221), Vector2(0.018, 0.230), Vector2(0.012, 0.235),
 	])
 	_turn($Shade, "Socket", brass, [
-		Vector2(0.024, -0.016), Vector2(0.024, -0.009), Vector2(0.018, -0.006),
-		Vector2(0.018, 0.006), Vector2(0.015, 0.010), Vector2(0.008, 0.011),
+		Vector2(0.024, 0.009), Vector2(0.024, 0.016), Vector2(0.018, 0.020),
+		Vector2(0.018, 0.032), Vector2(0.015, 0.036), Vector2(0.008, 0.037),
 	])
 	var bell := _turn($Shade, "EnamelBell", enamel, [
-		Vector2(0.105, -0.101), Vector2(0.113, -0.098), Vector2(0.114, -0.093),
-		Vector2(0.109, -0.086), Vector2(0.101, -0.065), Vector2(0.084, -0.044),
-		Vector2(0.064, -0.029), Vector2(0.045, -0.021), Vector2(0.022, -0.016),
+		Vector2(0.112, -0.097), Vector2(0.109, -0.086), Vector2(0.103, -0.062),
+		Vector2(0.091, -0.038), Vector2(0.074, -0.016), Vector2(0.052, 0.000),
+		Vector2(0.029, 0.009), Vector2(0.021, 0.010),
 	])
 	var liner := _turn($Shade, "OpalLiner", opal, [
-		Vector2(0.010, -0.041), Vector2(0.041, -0.035), Vector2(0.066, -0.044),
-		Vector2(0.088, -0.063), Vector2(0.101, -0.086), Vector2(0.105, -0.101),
+		Vector2(0.010, -0.010), Vector2(0.037, -0.012), Vector2(0.062, -0.022),
+		Vector2(0.083, -0.043), Vector2(0.098, -0.066), Vector2(0.106, -0.097),
+	])
+	var rim := _turn($Shade, "RolledRim", enamel, [
+		Vector2(0.106, -0.097), Vector2(0.106, -0.102), Vector2(0.110, -0.105),
+		Vector2(0.114, -0.103), Vector2(0.115, -0.099), Vector2(0.112, -0.095),
 	])
 	# The cone bounds the practical. Its own reflector must not block the key.
 	bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	liner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	liner.set_layer_mask_value(3, true)
 	_braided_flex("Gooseneck", [
 		Vector3(0, 0.231, 0), Vector3(-0.024, 0.36, -0.01),
-		Vector3(0.01, 0.426, 0.04), $Shade.transform * Vector3(0, 0.009, 0),
+		Vector3(0.01, 0.447, 0.04), $Shade.transform * Vector3(0, 0.035, 0),
 	])
 	_braided_flex("Lead", [
 		Vector3(-0.077, 0.014, -0.025), Vector3(-0.133, 0.005, -0.08),
@@ -100,5 +106,6 @@ func _mesh(parent: Node3D, part: String, finish: Material, surface: SurfaceTool)
 	instance.name = part
 	instance.mesh = surface.commit()
 	instance.material_override = finish
+	instance.set_layer_mask_value(2, true)
 	parent.add_child(instance)
 	return instance

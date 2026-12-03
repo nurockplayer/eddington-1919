@@ -325,6 +325,8 @@ func _save_frame_a_regions() -> bool:
 	var slab := top.get_aabb().grow(-0.008)
 	var plate := _glass.get_node("Glass") as MeshInstance3D
 	var field := plate.get_aabb()
+	var opal := _bench.get_node("Attachments/ComparatorBase/Comparator/Carriage/OpalWindow") as MeshInstance3D
+	var opal_bounds := opal.get_aabb()
 	var lamp := _bench.get_node("Lamp") as Node3D
 	var bell := lamp.get_node("Shade/EnamelBell") as MeshInstance3D
 	var machine := _mesh_box(camera, _machine)
@@ -335,8 +337,17 @@ func _save_frame_a_regions() -> bool:
 			Vector2(slab.end.x, slab.end.z), top.get_aabb().end.y),
 		"plate_field": _surface(camera, plate, Vector2(field.position.x, field.position.z) + Vector2(0.001, 0.001),
 			Vector2(field.end.x, field.end.z) - Vector2(0.001, 0.001), field.end.y),
+		"opal_margin": _surface(camera, opal, Vector2(-0.060, field.end.z + 0.0007),
+			Vector2(0.060, opal_bounds.end.z - 0.0007), opal_bounds.end.y),
+		"moon": _surface(camera, plate, Vector2(-0.008, -0.008), Vector2(0.008, 0.008), field.end.y),
 		"ledger_page": _surface(camera, _ledger, Vector2(-0.148, -0.102), Vector2(0.148, 0.102), 0.022),
+		"left_page": _surface(camera, _ledger, Vector2(-0.090, -0.082), Vector2(-0.020, 0.082), 0.022),
+		"right_page": _surface(camera, _ledger, Vector2(0.020, -0.082), Vector2(0.144, 0.082), 0.022),
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
+		"falloff_wood": [[1292, 831], [1308, 831], [1308, 847], [1292, 847]],
+		"tray_bed": _surface(camera, tray, Vector2(-0.081, -0.080), Vector2(0.081, 0.082), 0.022),
+		"drum": _mesh_outline(camera, _machine.get_node("Drum")),
+		"lever": _mesh_outline(camera, _machine.get_node("BlinkLever")),
 	}
 	var pool_edge: Array = []
 	for point: Vector3 in [Vector3(-0.133, 0, 0.168), Vector3(0.376, 0, 0.182)]:
@@ -346,6 +357,8 @@ func _save_frame_a_regions() -> bool:
 		"size": [SIZE.x, SIZE.y],
 		"regions": regions,
 		"lamp_pool_edge": pool_edge,
+		"opal_back_edge": _surface(camera, opal, Vector2(-0.040, opal_bounds.position.z),
+			Vector2(0.040, opal_bounds.position.z), opal_bounds.end.y).slice(0, 2),
 		"bench_occluders": [machine, _mesh_box(camera, lamp), _mesh_box(camera, tray), _mesh_box(camera, _ledger)],
 		"other_regions": {
 			"lamp shade": shade,
@@ -369,21 +382,34 @@ func _surface(camera: Camera3D, anchor: Node3D, low: Vector2, high: Vector2, y: 
 
 
 func _mesh_box(camera: Camera3D, node: Node3D) -> Array:
+	var low := Vector2(INF, INF)
+	var high := -low
+	for xy in _mesh_pixels(camera, node):
+		low = low.min(xy)
+		high = high.max(xy)
+	return [low.x, low.y, high.x, high.y]
+
+
+func _mesh_outline(camera: Camera3D, node: Node3D) -> Array:
+	var points: Array = []
+	for xy in Geometry2D.convex_hull(_mesh_pixels(camera, node)):
+		points.append([xy.x, xy.y])
+	return points
+
+
+func _mesh_pixels(camera: Camera3D, node: Node3D) -> PackedVector2Array:
 	var meshes := node.find_children("*", "MeshInstance3D", true, false)
 	if node is MeshInstance3D:
 		meshes.append(node)
-	var low := Vector2(INF, INF)
-	var high := -low
+	var points := PackedVector2Array()
 	for mesh: MeshInstance3D in meshes:
 		if not mesh.is_visible_in_tree():
 			continue
 		for i in range(mesh.mesh.get_surface_count()):
 			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			for vertex in vertices:
-				var xy := camera.unproject_position(mesh.to_global(vertex))
-				low = low.min(xy)
-				high = high.max(xy)
-	return [low.x, low.y, high.x, high.y]
+				points.append(camera.unproject_position(mesh.to_global(vertex)))
+	return points
 
 
 func _write(file: String, contents: String) -> bool:
