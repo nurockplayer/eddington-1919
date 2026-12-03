@@ -1137,7 +1137,7 @@ func _show_burlington() -> void:
 	_london_intro = create_tween().set_parallel()
 	_london_intro.tween_callback(_audio.play_hall_murmur).set_delay(5.1)
 	_london_intro.tween_callback(_show_headline).set_delay(7.1)
-	_london_intro.tween_callback(_show_epilogue).set_delay(11.0)
+	_london_intro.tween_callback(_show_epilogue).set_delay(10.25)
 
 
 func _show_headline() -> void:
@@ -1158,7 +1158,7 @@ func _show_headline() -> void:
 	stamp.add_child(P.make_display_label("v2.london.headline.title", 27, P.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	stamp.add_child(P.make_label("v2.london.headline.results", 20, P.INK_SOFT, true, HORIZONTAL_ALIGNMENT_CENTER))
 
-	paper.create_tween().tween_property(paper, "modulate:a", 0.0, 0.55).set_delay(3.35)
+	paper.create_tween().tween_property(paper, "modulate:a", 0.0, 0.55).set_delay(2.6)
 
 
 func _show_epilogue() -> void:
