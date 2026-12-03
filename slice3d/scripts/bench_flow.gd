@@ -1,0 +1,253 @@
+extends Node3D
+
+const POSES: Array[StringName] = [&"Bench", &"Drum", &"Eyepiece", &"Ledger"]
+const DRUM_DRAG_PX := 24.0
+
+@onready var _rig := $Rig
+@onready var _camera: Camera3D = $Rig/Camera3D
+@onready var _optics := $Rig/Camera3D/OpticalComparison
+@onready var _machine := $Attachments/ComparatorBase/Comparator
+@onready var _tray := $Attachments/OpalTray/Tray
+@onready var _plate := $Principe
+@onready var _ledger := $Attachments/LedgerSpread/Ledger
+@onready var _caption := $Caption/Hint
+@onready var _plate_pick: Area3D = _plate.get_node("EdgePick")
+@onready var _tray_pick: Area3D = _tray.get_node("TrayPick")
+@onready var _eye_pick: Area3D = _machine.get_node("Eyepiece/Pick")
+@onready var _drum_pick: Area3D = _machine.get_node("Drum/Pick")
+@onready var _lever_pick: Area3D = _machine.get_node("BlinkLever/Pick")
+@onready var _finishes: Dictionary = {
+	_plate_pick: _plate.get_node("Glass").edge_material,
+	_tray_pick: _tray.get_node("LeftGuide").material_override,
+	_eye_pick: _machine.get_node("Eyepiece/Tube").material_override,
+	_drum_pick: _machine.get_node("Drum/DiamondGrip").material_override,
+	_lever_pick: _machine.get_node("BlinkLever/ThumbRest").material_override,
+}
+
+var _pose := 0
+var _moving := false
+var _busy := false
+var _lifted := false
+var _seated := false
+var _reading: Dictionary
+var _focus: Area3D
+var _drag: Area3D
+var _drag_pixels := 0.0
+var _mouse := Vector2.ZERO
+var _mouse_mode := false
+var _mouse_events: Array[InputEventMouse] = []
+var _held_turn := 0
+var _repeat_in := 0.0
+
+
+func _ready() -> void:
+	var oxford := $Attachments/ComparatorBase/Comparator/Carriage/Oxford
+	oxford.get_node("EdgePick").collision_layer = 0
+	_optics.configure(_rig, _machine, _plate, oxford)
+	_plate.picked_up.connect(func(_glass: Node3D) -> void:
+		_lifted = true
+		_busy = false
+		_update_hint())
+	_tray.seated.connect(func(_glass: Node3D) -> void:
+		_seated = true
+		_busy = false
+		_rig.move_to(&"Drum"))
+	_rig.pose_requested.connect(func(_next: StringName) -> void:
+		_moving = true
+		_focus = null
+		_drag = null
+		_held_turn = 0
+		_update_hint())
+	_rig.pose_reached.connect(_arrive)
+	_optics.eclipse_centered.connect(func(_steps: int) -> void: _update_hint())
+	_optics.comparison_measured.connect(_measured)
+	_machine.drum_clicked.connect(func(_steps: int) -> void: $Attachments/ComparatorBase/DrumClick.play())
+	_machine.thrown.connect(func(_blinked: bool) -> void:
+		$Attachments/ComparatorBase/LeverClick.play()
+		_update_hint())
+	_update_hint()
+
+
+func _arrive(pose: StringName) -> void:
+	_pose = POSES.find(pose)
+	_moving = false
+	if pose == &"Ledger" and not _reading.is_empty():
+		_ledger.write_reading(_reading)
+		_reading.clear()
+	_update_hint()
+
+
+func _measured(_reference: int, _difference: int, limb_arcsec: float) -> void:
+	_reading = {
+		"local_arcsec": limb_arcsec / _optics.distance_solar_radii,
+		"limb_arcsec": limb_arcsec,
+	}
+	_rig.move_to(&"Ledger")
+
+
+func _available() -> Array:
+	if _moving or _busy:
+		return []
+	match _pose:
+		0: return [_tray_pick] if _lifted else [_plate_pick]
+		1: return [_eye_pick]
+		2: return [_lever_pick, _drum_pick] if _machine.blink_armed else [_drum_pick]
+	return []
+
+
+func _activate(prop: Area3D) -> void:
+	match prop:
+		_plate_pick:
+			_busy = true
+			_plate.pick_up($GlassGrip)
+			_update_hint()
+		_tray_pick:
+			if _seated:
+				_rig.move_to(&"Drum")
+			else:
+				_busy = true
+				_tray.seat(_plate)
+				_update_hint()
+		_eye_pick:
+			_rig.move_to(&"Eyepiece")
+		_lever_pick:
+			_machine.throw()
+
+
+func _back() -> void:
+	if not _moving and _pose > 0:
+		_rig.move_to(POSES[_pose - 1])
+
+
+func _update_hint() -> void:
+	var hint := -1
+	if not _moving and not _busy:
+		match _pose:
+			0: hint = 2 if _seated else int(_lifted)
+			1: hint = 3
+			2: hint = 5 if _machine.blink_armed else (6 if _machine.blink_state else 4)
+	_caption.show_hint(hint)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse_events.append(event)
+	elif event is InputEventKey and not event.echo:
+		match event.keycode:
+			KEY_TAB: _navigate(-1 if event.shift_pressed else 1, event.pressed)
+			KEY_ENTER, KEY_KP_ENTER: _use_focus(event.pressed)
+			KEY_LEFT: _arrow(-1, event.pressed)
+			KEY_RIGHT: _arrow(1, event.pressed)
+			KEY_ESCAPE:
+				if event.pressed: _back()
+	elif event is InputEventJoypadButton:
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP: _navigate(-1, event.pressed)
+			JOY_BUTTON_DPAD_DOWN: _navigate(1, event.pressed)
+			JOY_BUTTON_A: _use_focus(event.pressed)
+			JOY_BUTTON_DPAD_LEFT: _arrow(-1, event.pressed)
+			JOY_BUTTON_DPAD_RIGHT: _arrow(1, event.pressed)
+			JOY_BUTTON_B:
+				if event.pressed: _back()
+
+
+func _navigate(direction: int, pressed: bool) -> void:
+	if not pressed:
+		return
+	_mouse_mode = false
+	var props := _available()
+	if props.is_empty():
+		return
+	var index := props.find(_focus)
+	if index < 0:
+		_focus = props[0] if direction > 0 else props[-1]
+	else:
+		_focus = props[posmod(index + direction, props.size())]
+
+
+func _use_focus(pressed: bool) -> void:
+	if pressed:
+		_mouse_mode = false
+		if _focus in _available():
+			_activate(_focus)
+
+
+func _arrow(direction: int, pressed: bool) -> void:
+	if not pressed:
+		if _held_turn == direction:
+			_held_turn = 0
+	elif _drum_pick in _available():
+		_mouse_mode = false
+		_held_turn = direction
+		_repeat_in = 0.32
+		_machine.turn_drum(direction)
+
+
+func _process(delta: float) -> void:
+	if _held_turn != 0:
+		# Repeat follows rendered frames so a slow frame cannot turn a tap into a hold.
+		_repeat_in -= minf(delta / Engine.time_scale, 0.08)
+		if _repeat_in <= 0.0:
+			_repeat_in += 0.075
+			_machine.turn_drum(_held_turn)
+
+
+func _physics_process(_delta: float) -> void:
+	for event in _mouse_events:
+		_handle_mouse(event)
+	_mouse_events.clear()
+
+	var props := _available()
+	var active := _drag if _drag else (_pick(_mouse) if _mouse_mode else _focus)
+	for prop: Area3D in _finishes:
+		var glint := 0.0
+		if prop in props:
+			glint = 1.0 if prop == active else 0.42
+		_finishes[prop].set_shader_parameter("interaction_glint", glint)
+
+
+func _handle_mouse(event: InputEventMouse) -> void:
+	_mouse = event.position
+	_mouse_mode = true
+	if event is InputEventMouseMotion:
+		if _drag == _drum_pick:
+			_drag_pixels += event.relative.y
+			var steps := int(_drag_pixels / DRUM_DRAG_PX)
+			if steps != 0:
+				_drag_pixels -= steps * DRUM_DRAG_PX
+				_machine.turn_drum(steps)
+		elif _drag == _lever_pick:
+			_drag_pixels += event.relative.x
+			if _drag_pixels >= 28.0:
+				_drag = null
+				_activate(_lever_pick)
+		return
+
+	if not event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_drag = null
+		return
+	if event.button_index == MOUSE_BUTTON_RIGHT:
+		_back()
+		return
+	var prop := _pick(event.position)
+	if prop not in _available():
+		return
+	match event.button_index:
+		MOUSE_BUTTON_LEFT:
+			if prop == _drum_pick or prop == _lever_pick:
+				_drag = prop
+				_drag_pixels = 0.0
+			else:
+				_activate(prop)
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if prop == _drum_pick:
+				_machine.turn_drum(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+
+
+func _pick(pixel: Vector2) -> Area3D:
+	var origin := _camera.project_ray_origin(pixel)
+	var ray := PhysicsRayQueryParameters3D.create(origin, origin + _camera.project_ray_normal(pixel) * 5.0)
+	ray.collide_with_areas = true
+	ray.collide_with_bodies = false
+	return _camera.get_world_3d().direct_space_state.intersect_ray(ray).get("collider")

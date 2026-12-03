@@ -10,3 +10,9 @@
   [Asset](https://ambientcg.com/view?id=Paper001) · [Licence](https://docs.ambientcg.com/license/)
 - **Pinyon Script**, Nicole Fally, and **IM FELL English**, Igino Marini.
   SIL Open Font License 1.1. The license texts are in `assets/ledger/`.
+
+- **Glass, detent and drum foley** (`assets/foley/`), original synthesized
+  sounds for Eddington 1919. File hashes are recorded in [Provenance](../docs/PROVENANCE.md).
+- **Noto Serif CJK** (Japanese, Traditional Chinese and Korean Game subsets
+  under `../assets/fonts/`), Adobe and Google, SIL Open Font License 1.1.
+  The slice captions reuse the [bundled faces](../docs/PROVENANCE.md#fonts).

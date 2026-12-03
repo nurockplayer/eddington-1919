@@ -189,3 +189,11 @@ existing repertoire. Update the three subset hashes above after regeneration.
 The v2 audio director plays four rendered cues, three field recordings and
 one historical recording alongside synthesised score cues and foley. See
 [audio sources](audio/SOURCES.md) for the file and generator records.
+
+## Slice 3D foley
+
+| File | Source | Author | Licence class | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `slice3d/assets/foley/glass.wav` | Original synthesized darkroom foley | Eddington 1919 project | Original | `f4bcbce8426e8a3b9595f6cabf4c500205b6e33659aabcad3042b0742ea04d74` |
+| `slice3d/assets/foley/detent.wav` | Original synthesized darkroom foley | Eddington 1919 project | Original | `d095785015e0f4fd476d4f6b1d9a489f96ee6059b816da24e3b35907dd8b325a` |
+| `slice3d/assets/foley/drum.wav` | Original synthesized darkroom foley | Eddington 1919 project | Original | `8fd88942b3044ad33d1340132c86add713f1617729e50a4d2de01110d72b2a41` |
