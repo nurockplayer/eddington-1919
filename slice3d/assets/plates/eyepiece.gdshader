@@ -7,6 +7,7 @@ uniform float field_radius = 0.35;
 uniform vec2 sample_center_uv;
 uniform float field_radius_uv;
 uniform vec2 settle_uv;
+uniform vec2 star_centers[12];
 
 void fragment() {
 	vec2 center_px = floor(field_center * VIEWPORT_SIZE) + vec2(0.5);
@@ -16,14 +17,22 @@ void fragment() {
 	if (r > 1.0) {
 		discard;
 	}
-	float density = texture(negative, sample_center_uv + field * field_radius_uv + settle_uv).r;
+	vec2 plate_uv = sample_center_uv + field * field_radius_uv + settle_uv;
+	float density = texture(negative, plate_uv).r;
+	float star_glass = 1.0;
+	// The optic enlarges the negative's calibrated star images with a soft point-spread profile.
+	for (int i = 0; i < 12; i++) {
+		vec2 star_px = (plate_uv - star_centers[i]) * (field_radius * VIEWPORT_SIZE.y / field_radius_uv);
+		float profile = smoothstep(10.0, 106.0, dot(star_px, star_px));
+		star_glass = min(star_glass, mix(0.012 + 0.001 * float(i), 1.0, profile));
+	}
 	float grain = fract(52.9829189 * fract(dot(floor(SCREEN_UV * VIEWPORT_SIZE),
 		vec2(0.06711056, 0.00583715)))) - 0.5;
-	float emulsion = 1.02 - 0.42 * r * r
-		+ 0.031 * sin(dot(field, vec2(3.5, -2.1))) + 0.068 * grain;
+	float emulsion = 1.02 - 0.56 * r * r
+		+ 0.031 * sin(dot(field, vec2(3.5, -2.1))) + 0.110 * grain;
 	float dust = (1.0 - smoothstep(0.0025, 0.0095, length(field - vec2(0.46, -0.32))))
 		+ (1.0 - smoothstep(0.002, 0.008, length(field - vec2(-0.56, -0.28))));
-	float glass = emulsion * mix(0.012, 1.0, smoothstep(0.52, 0.847, density)) - 0.42 * dust;
+	float glass = (emulsion - 0.035 * (1.0 - density)) * star_glass - 0.42 * dust;
 	if (r < 0.97 && abs(pixel.y) < 0.5) {
 		glass = glass * 0.19 + 0.008;
 	}

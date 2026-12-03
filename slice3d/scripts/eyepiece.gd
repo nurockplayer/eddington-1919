@@ -12,6 +12,8 @@ const FIELD_RADIUS_PX := 60.0
 
 var _instrument: Instrument
 var _oxford: Texture2D
+var _oxford_centroids: PackedVector2Array
+var _eye_pick: Area3D
 var _reference_uv: Vector2
 var _step_uv: Vector2
 var _eclipse_center: int
@@ -24,7 +26,6 @@ var _reference_measured := false
 @onready var _reticle := $Reticle as MeshInstance3D
 @onready var _field := _reticle.material_override as ShaderMaterial
 @onready var _camera := get_parent() as Camera3D
-var _eye_pick: Area3D
 
 
 func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: GlassPlate) -> void:
@@ -47,7 +48,9 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_px_per_local_arcsec = calibration.px_per_local_arcsec
 	_field.set_shader_parameter("field_radius_uv", FIELD_RADIUS_PX / span)
 	_field.set_shader_parameter("negative", eclipse.get_density_texture())
+	_field.set_shader_parameter("star_centers", _plate_centroids(data.eclipse_centroids_px, span))
 	_oxford = oxford.get_density_texture()
+	_oxford_centroids = _plate_centroids(data.reference_centroids_px, span)
 
 	_instrument = instrument
 	_eye_pick = instrument.get_node("Eyepiece/Pick")
@@ -59,6 +62,13 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	rig.pose_requested.connect(_on_pose_requested)
 	rig.pose_reached.connect(_on_pose_reached)
 	get_viewport().size_changed.connect(_fit_field)
+
+
+func _plate_centroids(positions: Array, span: float) -> PackedVector2Array:
+	var centroids := PackedVector2Array()
+	for point in positions:
+		centroids.append(Vector2(point[0], point[1]) / span)
+	return centroids
 
 
 func _on_pose_requested(pose: StringName) -> void:
@@ -111,6 +121,7 @@ func _on_thrown(_blinked: bool) -> void:
 	_eclipse_steps = _instrument.setting_steps
 	_instrument.set_blink_armed(false)
 	_field.set_shader_parameter("negative", _oxford)
+	_field.set_shader_parameter("star_centers", _oxford_centroids)
 	# The plate kicks one division for the first Oxford frame. The reticle stays fixed.
 	_field.set_shader_parameter("settle_uv", -_step_uv)
 	RenderingServer.frame_post_draw.connect(_settle, CONNECT_ONE_SHOT)
