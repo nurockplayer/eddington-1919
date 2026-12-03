@@ -24,6 +24,7 @@ var _reference_measured := false
 @onready var _reticle := $Reticle as MeshInstance3D
 @onready var _field := _reticle.material_override as ShaderMaterial
 @onready var _camera := get_parent() as Camera3D
+var _eye_pick: Area3D
 
 
 func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: GlassPlate) -> void:
@@ -49,14 +50,21 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_oxford = oxford.get_density_texture()
 
 	_instrument = instrument
+	_eye_pick = instrument.get_node("Eyepiece/Pick")
 	_instrument.set_blink_armed(false)
 	_instrument.turn_drum(INITIAL_STEPS)
 	_update_sample()
 	_instrument.drum_clicked.connect(_on_drum_clicked)
 	_instrument.thrown.connect(_on_thrown)
-	rig.pose_requested.connect(func(_pose: StringName) -> void: hide())
+	rig.pose_requested.connect(_on_pose_requested)
 	rig.pose_reached.connect(_on_pose_reached)
 	get_viewport().size_changed.connect(_fit_field)
+
+
+func _on_pose_requested(pose: StringName) -> void:
+	hide()
+	# At the ocular, the camera looks through the click target used to enter this pose.
+	_eye_pick.collision_layer = 0 if pose == &"Eyepiece" else 1
 
 
 func _on_pose_reached(pose: StringName) -> void:

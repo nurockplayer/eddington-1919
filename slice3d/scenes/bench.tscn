@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://slice3d/scripts/caption.gd" id="14"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/drum.wav" id="15"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/detent.wav" id="16"]
+[ext_resource type="Shader" path="res://slice3d/assets/plates/focus_surround.gdshader" id="17"]
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -65,6 +66,14 @@ shader = ExtResource("4")
 shader_parameter/wood_color = ExtResource("5")
 shader_parameter/wood_normal = ExtResource("6")
 shader_parameter/wood_roughness = ExtResource("7")
+
+[sub_resource type="ShaderMaterial" id="FocusSurround"]
+resource_local_to_scene = true
+render_priority = 20
+shader = ExtResource("17")
+
+[sub_resource type="QuadMesh" id="SurroundQuad"]
+size = Vector2(2, 2)
 
 [node name="Bench" type="Node3D"]
 script = ExtResource("8")
@@ -164,6 +173,13 @@ far = 6.0
 
 [node name="OpticalComparison" parent="Rig/Camera3D" instance=ExtResource("12")]
 
+[node name="FocusSurround" type="MeshInstance3D" parent="Rig/Camera3D"]
+visible = false
+position = Vector3(0, 0, -0.1)
+cast_shadow = 0
+material_override = SubResource("FocusSurround")
+mesh = SubResource("SurroundQuad")
+
 [node name="Poses" type="Node3D" parent="Rig"]
 
 [node name="Bench" type="Marker3D" parent="Rig/Poses"]
@@ -173,9 +189,9 @@ transform = Transform3D(0.93790365, -0.10221688, 0.33149427, 0, 0.95560167, 0.29
 metadata/fov = 39.0
 
 [node name="Eyepiece" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.9943592, -0.0456869, 0.0957209, 0, 0.9024741, 0.4307441, -0.106065, -0.4283143, 0.8973835, 0.005, 0.33, 0.42)
-metadata/fov = 41.0
-metadata/focus_distance = 0.41
+transform = Transform3D(1, 0, 0, 0, 0.0174524, 0.9998477, 0, -0.9998477, 0.0174524, 0.049, 0.2825529, -0.0794762)
+metadata/fov = 106.0
+metadata/focus_distance = 0.01830
 
 [node name="Ledger" type="Marker3D" parent="Rig/Poses"]
 transform = Transform3D(0.9977097, -0.0511693, 0.0442386, 0, 0.654017, 0.7564798, -0.0676413, -0.7547473, 0.6525191, 0.283, 0.36, 0.167)
