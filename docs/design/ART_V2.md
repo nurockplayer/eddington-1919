@@ -151,3 +151,155 @@ Closed rows: V2-1 through V2-11 (PRs #714–#728). One minor remains open: the v
 Not art, passed to edd-lead: `scripts/l10n.gd:93–109` forces zh_TW under `--script` (harness only), and there are missing English entries for Start Journey (`title_screen.gd:84`) and the telegram heading (`act3_darkroom.gd:582`).
 
 Images: `art_v2/v10-survey2-sheet.jpg` (title, Cambridge, lightbox, voyage, camp, station, tray, desk before #723, London) and `art_v2/v10-survey3-sheet.jpg` (Kit, the tray grain, the desk and telegram after #723, third contact clear and under cloud).
+
+## v11 — 2026-12-02 20:55 JST — the v2 | v3 side-by-side, and the third-contact weather finding (#809)
+
+Entries v11–v19 were written on 2026-12-04 from the verdict comments named in each. Captures on KIOXIA may since have moved to `pcloud:tachiko-archive/kioxia/eddington-1919/` under the same relative path. Gates of 12-01 and 12-02 that are not logged here keep their verdicts in the PR comments: #827 (Sundy returning bead), #838 (telegram send beat, accepted at 9a809648, c7345140287), #843 (London ledger and plate staging) and #858 (darkroom loupe).
+
+- **19:04 JST, first clip: not fair** (c7341916715). The seed, the locale and the C2/C3 alignment were right, but v2 held its look-up through totality while the v3 autoplay never looked up. Neither side showed the return of light, and the sound was v3's only. I asked for the same input intent on both sides (look up for C2→C2+7 s and for C3−2 s→C3+3 s), a muted side-by-side, and a still at C3+0.5 s.
+- **20:55 JST, second clip: fair** (c7344588966), in `/Volumes/KIOXIA/eddington-1919-cache/clips/seed77-v2-v3-sbs-20261202-190918/`. It went to Neon and the Owner. The forced-clear seed-2 excerpt was labelled as "what the beat looks like", never as gameplay.
+- **Finding:** seeds 1–64 all had a Sun cloud density of 0.93 or more at C3. No player could see the return of light in either build. I recommended thinning the cloud over the end of totality and never forcing a clear sky. The shutter is closed by C3, so plates and scoring do not change, and Eddington's own account has the cloud thinning toward the end.
+- **My D4 recommendation: v3.** In matched frames v3 puts the player in the place: the camp, the people looking up, the horizon glow under the dark Sun. v2's totality still read as a dashboard with a small sun on a brown field.
+
+Decisions by edd-lead with Neon, under the Owner's delegation: thin the shared weather sampler (c7344604590); D4 = port the Sundy finale into the v2 station (c7347554353, c7347769248); D1 = no cold open on 12-02. The Master Plan of 12-03 brought D1 back as a 45–60 s cold open after #873. My limits for it: thin weather only, no bead and no Look Up wide shot, so that it promises nothing the game does not deliver.
+
+Lesson: a side-by-side is fair only when both sides are driven with the same input intent across the beats being compared. Check what each side has on screen at the climax before judging which side is better.
+
+## v12 — 2026-12-03 09:43 JST — darkroom loupe off-scale values accepted (#868 at 78267b2, merged)
+
+Captures: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/pr-868/78267b2a0ff8cf2760e03725fd9b05e9e970e484/attempt-y76kxwxq/{off-scale,in-range}-{720p,1080p}.png`. Verdict: c7363517172.
+
+1. **Technical regression:** none. The comparator, plate list, micrometer and chart match the accepted #858 layout at both sizes.
+2. **The change:** accepted. On the 4.617″ ± 3.066″ plate the eclipse dot sits at the right end of the image strip with an outward chevron. The ruler dot sits on the 2.6″ end tick, the upper whisker cap is pinned there with its own chevron, and the label row names what lies past the end ("● → 4.62″  ⊣ → 7.68″"). The value reads at once as past the scale, not as 2.6″. The in-range plate behaves as in #858.
+3. **Scene readiness:** the darkroom loupe stays accepted.
+
+Minors (backlog):
+- The two stacked chevrons at the ruler end merge into a squiggle at 1080p.
+- "⊣" renders as "-I" in the bundled font at 720p; a drawn cap glyph would be cleaner.
+- Inherited from #858: the cream image strip's frame loses a border to pixel snapping (right and bottom at 1080p, left at 720p).
+
+Image: `art_v2/v12-868-loupe-offscale-inset.jpg` (720p inset at 3×: off-scale above, in-range below).
+
+## v13 — 2026-12-03 09:58 JST — thin cloud at third contact accepted (#863 at d481bf0 on v2 main, #864 at bf38f47 on v3/sundy; both merged)
+
+Captures: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/pr-863/d481bf0f074d6d51bce0d1de74e6d370899582a8/attempt-65rrawis/` and `/Volumes/KIOXIA/eddington-1919-cache/director/accept/pr-864/bf38f47a7bc7fcd782cbc72cdca0bd427c030ef5/attempt-ic07w5nl/`. Each has `{clear-late-gap,thin-c3,thin-c3-plus-0.5,thick-c3,thick-c3-plus-0.5}.png` at 1920×1080 in zh_TW. Verdicts: c7363796208 and c7363796653.
+
+1. **Technical regression:** none on either build. The seed-77 clear look-up is unchanged.
+2. **The change:** accepted on both. 49 of 64 seeds are now thin at C3, with scoring unchanged. About a quarter of seeds stay unlucky, which keeps the weather honest.
+   - **v2 (#863):** on seed 2 (density 0.469) the full engraved corona shows through a light veil at C3. At C3+0.5 s the sky brightens and the west-limb streamers flare. v2 has no bead, so its return relies on the brightening.
+   - **v3 (#864):** on seed 2 the #827 diamond-ring bead fires on the west limb at C3+0.5 s: a paper-white core, a warm halo and 6–8 burin spikes, the brightest point in the frame. This is the picture the D4 port must carry into v2.
+   - On seed 52 (0.93) both builds still hide the Sun almost completely. Thick weather stays thick.
+3. **Scene readiness:** the C3 beat now lands in shipped weather.
+
+Minor: the #863 receipt lists the same cloud clock (302.00 s) for both thin frames. The frames differ and show the right progression, so only the label is off.
+
+Images: `art_v2/v13-864-sundy-thin-c3-bead.jpg` (v3, seed 2, C3+0.5 s, whole frame) and `art_v2/v13-864-sun-strip.jpg` (native Sun crops: thin C3, thin +0.5 s, thick C3, thick +0.5 s).
+
+## v14 — 2026-12-03 15:15 JST — darkroom Blink explanation: blockers cleared, acceptance held for a multi-plate still (#871 at eccfbf3a)
+
+Stills: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/pr-871/eccfbf3ac0d54d5b930fa432befbaeadbd8d2686/attempt-qhslb71l/{en,ja}-{720p-1.0x,720p-1.2x,1080p-1.2x}.png`. Verdict: c7369627784.
+
+Both 720p × 1.2 blockers from the earlier round are fixed:
+1. **The chart.** The Blink inset moved under the plate list, so the chart has its full column height. The labels sit above the grid, staggered in ja, and no longer cross the scale numbers.
+2. **The plate frame.** It sits clear of the header divider above and of the "Eclipse plate" label and the Blink/Loupe row below, at both text scales. In ja the combined value stays on one line.
+
+**Not accepted yet.** All six stills show one plate, and the chart is the one element whose layout depends on the plate count. I accept on one more still at 720p × 1.2, in ja and in en, with:
+- the most plates a run can measure (6);
+- included and excluded plates mixed;
+- one plate whose whisker passes 2.6″, such as the #868 120 s plate.
+
+I check that the row labels do not collide, that the rows stay clear of the Combined row, and that the off-scale row pins at the end the way #868 does. The PR head has since moved to 965ec941, which adds the full-chart test; the acceptance must name the head that was captured.
+
+Minors (backlog):
+- ja: the inset caption 「乾板3・オックスフォードは輪、日食は点」 leaves 「点」 alone on its line.
+- en at 720p × 1.0: "How far the stars moved on each plate" leaves "plate" alone on its line.
+
+Image: `art_v2/v14-871-ja-720p-1.2x.jpg` (the single-plate state at the worst case).
+
+## v15 — 2026-12-03 19:03 JST — London desk plate becomes a glass negative (#879 at 2db28c40, merged)
+
+1. **2026-12-02 22:53 JST: the Newton-portrait hall candidate was rejected as a drop-in** (#810 c7347649473). The dialogue box buried the table, it was a different room, the wall was a halftone screen and not burin hatching, and it had no provenance. The idea went on to become the Burlington House beat (v16). It also exposed an inherited defect: the eclipse plate on Ashby's desk was a positive print, white corona on black.
+2. **2026-12-03 16:57 JST: negative v1 accepted with one retouch** (#810 c7371630206). The edit was registered: the difference against the stage plate was 2.1% of pixels, all inside the plate. The plate read as a negative at last, but the field was the same warm cream as the newspaper, so it read as card. I asked for a grade only: cooler neutral grey, 10–15% darker, nothing outside the mask.
+3. **19:03 JST: v3 accepted** (#879 c7374670133). The clean field (174, 171, 161) sits on the darkroom plate hue, and the lavender cast of v2 is gone. At play scale it reads as grey glass on wood. Outside the plate the file differs from main by JPEG re-encode noise only.
+
+Scene readiness: the London desk is otherwise unchanged. Minors: the four-point star sparkles are a little decorative for a plate, and the small lump on the upper-right limb reads as a prominence.
+
+Rule from this entry: **every plate the player sees after the darkroom is a negative** (pale field and disc, dark corona, dark star dots). It is the object the player measured, and they must recognise it in one glance.
+
+Image: `art_v2/v15-879-london-negative-before-after.jpg` (2×: v2 left, v3 right).
+
+## v16 — 2026-12-03 20:07 JST — Burlington House empty hall plate v2 accepted for #880
+
+Plates: `/Volumes/KIOXIA/eddington-1919-cache/workbench-art-20261202/burlington-hall-v2/burlington_hall_empty_v2.jpg` (1376×768, SHA-256 d8ddc243…01ac9), with v1 in `burlington-hall-v1/`.
+
+- **17:28 JST, v1: accepted with one retouch** (#810 c7372324698). The hall is empty and seen from the back; the only face is the Newton portrait after Kneller. The eye runs aisle → lectern → Newton → eclipse screen, which is the reading order of the beat. The walls are tapered burin hatching, and the window light is built from line density. Retouch, inside the lantern screen only: replace the ringed crescent on the limb with a flame-shaped prominence, and show the plate as a negative.
+- **20:07 JST, v2: accepted** (#880 c7376243215). v1 and v2 differ in one 200×177 region, the screen, and by 0 everywhere else. The screen now shows a pale field and disc, dark tapered streamers and dark star dots under warm lantern light. The prominence fits: the 29 May 1919 eclipse is known for its large one.
+
+Still to judge on #880: the beat in motion as a 1080p60 clip, with its silence, its caption and the fade to the desk.
+
+Minors: the dark wedge streamer left of the disc is heavier than the others; a thin dark band runs along the bottom inside the screen frame; the scrolled pew ends lean toward a chapel.
+
+No image here: the plate enters the repository with #880, which carries its provenance and rights rows.
+
+## v17 — 2026-12-03 20:55 JST — Phase B stage plates (issue #37; plates by Neon)
+
+Folder: `/Volumes/KIOXIA/eddington-1919-cache/workbench-art-20261202/`. All are 1376×768, q94, 4:4:4.
+
+- **Enclosed box v1: accepted** (`phase-b-plates-1to4/cambridge_enclosed_box_v1.jpg`, c7376796156). The physics reads without words and in the right order: the ball falls in the box on the ground, falls the same way in the box accelerating in space, and the light crossing the accelerating box bends down by Δy against a dashed straight line. The hand is the notebook's. Minor: the hatching around the middle box ends in a soft smudge.
+- **Sobral camp, clear and July night: v1 accepted with one retouch at 20:30 JST; v2 accepted at 20:55 JST** (`sobral-v2/`, c7377361982).
+  - v1 had the right instrument logic: two horizontal tubes, each fed by its own coelostat. But the astrographic tube was about twice too fat and read as a cannon, the 4-inch was not the longer instrument (about 19 ft of focal length against about 11 ft), and the night lantern light was an ochre wash.
+  - v2 corrects the proportions with the same mask on both plates, so day and night still register at 2×. The night light is now opened-up hatching on the tent wall and the ground.
+  - Minor: the night plate lost its lantern, so the lit tent wall has no visible source.
+  - The scene itself is judged in the B2 PR's captures, with the dialogue box and the chapter's real light.
+- **Mercury rosette v1: rejected for its geometry; the desk and paper are kept** (c7376796156). The ellipses do not precess about the Sun: the perihelion points sit at about 100, 116 and 137 px from S. A teaching plate that draws the mechanism wrong is worse than none. The redraw comes from math: one orbit with e ≈ 0.4–0.5 and S at a focus, drawn 4–6 times, each turned by a fixed Δϖ of about 12–15° about S, inked as tapered burin lines and composited onto this plate's paper.
+
+Each accepted plate enters the repository in its integration PR with a provenance file and its ASSET_RIGHTS_V2 and STEAM_CONTENT_SURVEY rows.
+
+Lessons:
+- Instrument plates need proportions checked against a figure in the same plate. Príncipe and Sobral both used coelostats feeding fixed horizontal tubes, so a tilted refractor on a tripod is wrong for either site. The v1 store capsules (#817) have that defect.
+- A diagram that teaches a mechanism is drawn from the math and then inked. It is not generated as an image.
+
+## v18 — 2026-12-03 21:36 JST — art rules for Phase A.5 (lit 2.5D Cambridge and the darkroom bench)
+
+The Owner's verdict at 21:18 JST: the v2 screens read as a web game. Phase A.5 therefore comes before Phase B, with two lanes, each opening with one benchmark vignette: V1, a lit 2.5D Cambridge study (#887), and V2, a physical darkroom bench (#888) and telegraph desk. At 21:33 JST the Owner dropped the web target; the game is native Forward+ only. The rules below are my two posts on lead-board `edd-polish-oversight-20261201` (21:18 and 21:36 JST), merged. They replace my earlier atmosphere rule where the two conflict.
+
+The diagnosis is right: column panels, black tooltip tags and floating forms over blur are the web-game tells. The cure is diegetic objects in the engraving hand.
+
+- **One hand, lit.** Light changes the engraving; it never paints over it. Normal maps come only from paper grain, plate emboss and wood grain, at low amplitude. Lamps are warm, low-contrast pools. Specular highlights sit only on brass and glass. A lit frame that reads as a 3D render or as plastic fails.
+- **Depth from line first.** Layers separate by line density and tone (aerial perspective) plus parallax. A dolly-in with a vignette is fine. The lightbox glow is paper-white plus opened hatching, not bloom.
+- **Forward+ effects are allowed in the benchmark vignettes, and the frames decide.** That covers depth of field, volumetric shafts, PBR brass and a red-lit bench. My expectations, so the work plans for them: depth of field works better as a transition (a focus pull into the eyepiece or the lightbox) than as a resting state; light shafts read best as hatched or opened-line shafts; PBR brass needs a line or hatch pass on top. A soft fog gradient, a bokeh blob or chrome-like brass fails. The same feature drawn into the line work passes.
+- **Motion as engraved marks.** Rain is short engraved diagonal strokes on the glass with subtle refraction. Dust is a few tiny ink or paper specks inside a light shaft, never soft glowing blobs. Lamp flicker is a small change in the light pool, not a strobe. The telegraph spark is a 1–2 frame point with no bloom halo. Every effect has a reduced-motion state that is a clean still.
+- **V1 Cambridge.** The hover cue is a thin engraved brass contour around the object plus a small diegetic pointer. Labels appear only on focus, in the house serif on a paper slip, never in a black box.
+- **V2 darkroom.** Keep the plate negatives' neutral grey (v14, v15). Plates were measured by a lamp or a north window on a measuring bench, not under a safelight, so red light belongs to a developing beat if there is one. If a benchmark shows a red bench clashing with the grey negatives, the bench goes warm. Point marks and error bars ink onto the notebook as pen strokes. The comparator eyepiece is a circular crop with an engraved brass rim.
+- **V2 telegraph.** The draft is real paper in a pencil hand. The key has travel. The tape feeds from the reel, head first; that corrects the tail-first feed accepted as a minor on #838.
+
+**The pass test:** next to `principe_camp.jpg` and the current London desk, the frame must still read as one copperplate hand.
+
+**Gate for each lane:** one small benchmark vignette first, shown as a 1080p60 clip of at least 10 s, a reduced-motion still, and native stills of the worst case (720p × 1.2, ja). Then scale up.
+
+## v19 — 2026-12-04 00:45 JST — open gates and backlog minors
+
+VIS-01 and VIS-02 still pass on main. No new backlog row is opened; the items below are minors or gates in progress.
+
+Waiting for captures (the GPU window is open until 2026-12-04 09:00 JST):
+- #887 V1 Cambridge benchmark and #888 V2 darkroom bench benchmark, judged against v18.
+- #871: the multi-plate still (v14).
+- #880: the Burlington beat as a clip (v16).
+- #873: D4 port P3, the Sundy finale in the v2 station. The frame to match is `art_v2/v13-864-sundy-thin-c3-bead.jpg`.
+- Later: the Mercury rosette redraw (v17), #878 voyage diagram, #877 Settings widgets, #884 notes cards, #885.
+
+Open minors, none blocking:
+
+| Where | Minor |
+|---|---|
+| Darkroom loupe (#868) | Stacked chevrons merge at 1080p; "⊣" renders as "-I" at 720p; the image strip frame loses a border to pixel snapping. |
+| Darkroom chart (#871) | ja 「点」 and en "plate" left alone on a line. |
+| Station receipt (#863) | Same cloud clock printed for both thin frames. |
+| Telegram (#838) | The tape feeds tail first; the V2 telegraph desk replaces it. |
+| London desk (#879) | Decorative four-point star sparkles on the plate. |
+| Burlington hall (#880) | Heavy wedge streamer; dark band at the screen's bottom edge; chapel-like pew ends. |
+| Sobral night (v17) | No lantern as the source of the lit tent wall. |
+| Enclosed box (v17) | Soft smudge where the hatching around the middle box ends. |
+| Store capsules (#817) | v1 shows a tilted refractor; Príncipe used a coelostat feeding a fixed horizontal tube. Parked with the store. |
+| Voyage | Caption cross-fade overlap (carried from v10). |
+| Text widows | ja 「ない」 and zh_TW 「著。」 left alone on a line (from my handoff notes; the source frames were not recorded). |
