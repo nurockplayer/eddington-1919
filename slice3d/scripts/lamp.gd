@@ -1,0 +1,98 @@
+@tool
+extends Node3D
+
+@export var iron: Material
+@export var brass: Material
+@export var enamel: Material
+@export var opal: Material
+@export var flex: Material
+
+
+func _ready() -> void:
+	_turn(self, "Foot", iron, [
+		Vector2(0.084, 0), Vector2(0.093, 0.004), Vector2(0.094, 0.011),
+		Vector2(0.090, 0.017), Vector2(0.082, 0.019), Vector2(0.078, 0.027),
+		Vector2(0.064, 0.033), Vector2(0.028, 0.039), Vector2(0.023, 0.045),
+	])
+	_turn(self, "TurnedStem", brass, [
+		Vector2(0.022, 0.036), Vector2(0.024, 0.042), Vector2(0.024, 0.047),
+		Vector2(0.018, 0.054), Vector2(0.016, 0.064), Vector2(0.014, 0.215),
+		Vector2(0.018, 0.221), Vector2(0.018, 0.230), Vector2(0.012, 0.235),
+	])
+	_turn($Shade, "Socket", brass, [
+		Vector2(0.024, -0.016), Vector2(0.024, -0.009), Vector2(0.018, -0.006),
+		Vector2(0.018, 0.006), Vector2(0.015, 0.010), Vector2(0.008, 0.011),
+	])
+	_turn($Shade, "EnamelBell", enamel, [
+		Vector2(0.105, -0.101), Vector2(0.113, -0.098), Vector2(0.114, -0.093),
+		Vector2(0.109, -0.086), Vector2(0.101, -0.065), Vector2(0.084, -0.044),
+		Vector2(0.064, -0.029), Vector2(0.045, -0.021), Vector2(0.022, -0.016),
+	])
+	_turn($Shade, "OpalLiner", opal, [
+		Vector2(0.010, -0.041), Vector2(0.041, -0.035), Vector2(0.066, -0.044),
+		Vector2(0.088, -0.063), Vector2(0.101, -0.086), Vector2(0.105, -0.101),
+	])
+	_braided_flex("Gooseneck", [
+		Vector3(0, 0.231, 0), Vector3(-0.03, 0.45, -0.01),
+		Vector3(0.018, 0.523, 0.064), $Shade.transform * Vector3(0, 0.009, 0),
+	])
+	_braided_flex("Lead", [
+		Vector3(-0.077, 0.014, -0.025), Vector3(-0.133, 0.005, -0.08),
+		Vector3(-0.108, 0.004, -0.187), Vector3(-0.259, 0.004, -0.25),
+	])
+
+
+func _turn(parent: Node3D, part: String, finish: Material, profile: Array[Vector2]) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(profile.size() - 1):
+		for side in range(48):
+			var a := Vector2.from_angle(TAU * side / 48.0)
+			var b := Vector2.from_angle(TAU * ((side + 1) % 48) / 48.0)
+			var low := profile[row]
+			var high := profile[row + 1]
+			surface.add_triangle_fan(PackedVector3Array([
+				Vector3(a.x * low.x, low.y, a.y * low.x),
+				Vector3(b.x * low.x, low.y, b.y * low.x),
+				Vector3(b.x * high.x, high.y, b.y * high.x),
+				Vector3(a.x * high.x, high.y, a.y * high.x),
+			]))
+	_mesh(parent, part, finish, surface)
+
+
+func _braided_flex(part: String, control: Array[Vector3]) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array[PackedVector3Array] = []
+	for row in range(25):
+		var t := row / 24.0
+		var center := control[0].bezier_interpolate(control[1], control[2], control[3], t)
+		var axis := control[0].bezier_derivative(control[1], control[2], control[3], t).normalized()
+		var x := axis.cross(Vector3.FORWARD).normalized()
+		var y := x.cross(axis)
+		var ring := PackedVector3Array()
+		for side in range(12):
+			var angle := TAU * side / 12.0
+			ring.append(center + 0.004 * (cos(angle) * x + sin(angle) * y))
+		rings.append(ring)
+	for row in range(24):
+		for side in range(12):
+			var next := (side + 1) % 12
+			surface.add_triangle_fan(PackedVector3Array([
+				rings[row][side], rings[row][next], rings[row + 1][next], rings[row + 1][side],
+			]), PackedVector2Array([
+				Vector2(side / 12.0, row / 24.0), Vector2((side + 1) / 12.0, row / 24.0),
+				Vector2((side + 1) / 12.0, (row + 1) / 24.0), Vector2(side / 12.0, (row + 1) / 24.0),
+			]))
+	_mesh(self, part, flex, surface).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _mesh(parent: Node3D, part: String, finish: Material, surface: SurfaceTool) -> MeshInstance3D:
+	surface.generate_normals()
+	surface.index()
+	var instance := MeshInstance3D.new()
+	instance.name = part
+	instance.mesh = surface.commit()
+	instance.material_override = finish
+	parent.add_child(instance)
+	return instance
