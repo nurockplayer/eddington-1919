@@ -1,0 +1,48 @@
+extends "res://slice3d/tests/capture.gd"
+
+
+class TestRenderer extends RefCounted:
+	var calls: Array[Array] = []
+	var gpu_ms := 0.0
+
+	func viewport_set_measure_render_time(viewport: RID, enabled: bool) -> void:
+		RenderingServer.viewport_set_measure_render_time(viewport, enabled)
+		calls.append(["enable", viewport, enabled])
+
+	func viewport_get_measured_render_time_gpu(viewport: RID) -> float:
+		calls.append(["sample", viewport])
+		return gpu_ms
+
+	func get_frame_setup_time_cpu() -> float:
+		return 2.5
+
+
+func _initialize() -> void:
+	_test.call_deferred()
+
+
+func _test() -> void:
+	var renderer := TestRenderer.new()
+	var viewport := root.get_viewport_rid()
+	var sample := _begin_sampling(viewport, renderer)
+	sample.call()
+	if not _require(renderer.calls == [["enable", viewport, true], ["sample", viewport]],
+			"enable timing on the sampled viewport before the first sample"):
+		return
+	var perf := _performance_summary()
+	var total: Dictionary = perf.total
+	if not _require(perf.gpu_timing_status == "unavailable" and total.drawn_frames == 1
+			and total.gpu_samples == 0
+			and total.viewport_gpu_p95_ms == null and total.viewport_gpu_peak_ms == null
+			and total.frame_setup_cpu_p95_ms == 2.5, "keep CPU evidence when the GPU reports zero"):
+		return
+	renderer.gpu_ms = 3.0
+	sample.call()
+	perf = _performance_summary()
+	total = perf.total
+	if not _require(perf.gpu_timing_status == "measured" and total.gpu_samples == 1
+			and total.viewport_gpu_p95_ms == 3.0
+			and total.viewport_gpu_peak_ms == 3.0, "summarize real GPU timings without treating zero as measured"):
+		return
+	print("capture timing suite: 3 checks, 0 failures")
+	quit()

@@ -36,11 +36,12 @@ func _run() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	root.scaling_3d_scale = 1.0
 	var viewport := root.get_viewport_rid()
+	var sample: Callable
 	if not _headless:
 		if not _require(not _output.is_empty(), "EDD_CAPTURE_DIR is required for readback"):
 			return
-		RenderingServer.viewport_set_measure_render_time(viewport, true)
-		RenderingServer.frame_post_draw.connect(_sample)
+		sample = _begin_sampling(viewport, RenderingServer)
+		RenderingServer.frame_post_draw.connect(sample)
 
 	_spawn()
 	_mark("Bench")
@@ -83,7 +84,7 @@ func _run() -> void:
 		return
 
 	await RenderingServer.frame_post_draw
-	RenderingServer.frame_post_draw.disconnect(_sample)
+	RenderingServer.frame_post_draw.disconnect(sample)
 	RenderingServer.viewport_set_measure_render_time(viewport, false)
 	_routing = false
 	_bench.free()
@@ -98,9 +99,10 @@ func _run() -> void:
 			STILL_NAMES[2], "C · Eyepiece, Star A centred on the Príncipe plate before the blink"):
 		return
 	var perf := _performance_summary()
-	if not _require(perf.total.gpu_samples > 0, "the renderer returned no viewport GPU timings"):
-		return
 	if not _write("perf.json", JSON.stringify(perf, "\t")) or not _write("index.md", "\n".join(_receipt)):
+		return
+	if not _require(perf.total.gpu_samples > 0, "no viewport GPU timings from %s; CPU setup and cadence saved to perf.json"
+			% perf.capture.driver):
 		return
 	print("CAPTURE done")
 	quit()
@@ -182,15 +184,21 @@ func _at_second(second: int) -> void:
 		await process_frame
 
 
-func _sample() -> void:
+func _begin_sampling(viewport: RID, renderer: Object) -> Callable:
+	renderer.viewport_set_measure_render_time(viewport, true)
+	return _sample.bind(viewport, renderer)
+
+
+func _sample(viewport: RID, renderer: Object) -> void:
 	var now := Time.get_ticks_usec()
 	if _start_us < 0:
 		_start_us = now
 	if _last_us >= _start_us + SECONDS * US_PER_SECOND:
 		return
 	var interval := 0 if _last_us < 0 else now - _last_us
-	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
-	_frames.append([now - _start_us, _tag, interval, gpu])
+	var gpu: float = renderer.viewport_get_measured_render_time_gpu(viewport)
+	var cpu_setup: float = renderer.get_frame_setup_time_cpu()
+	_frames.append([now - _start_us, _tag, interval, gpu, cpu_setup])
 	_last_us = now
 
 
@@ -224,13 +232,15 @@ func _performance_summary() -> Dictionary:
 		windows.append(summary)
 	for pose in by_pose:
 		by_pose[pose] = _stats(by_pose[pose])
+	var total := _stats(_frames)
 	return {
 		"capture": _metadata(),
 		"viewport_px": [SIZE.x, SIZE.y],
 		"sample_seconds": SECONDS,
 		"stall_budget_ms": STALL_US / 1000.0,
 		"gpu_timing": "Latest completed viewport timing at each draw. GPU results can trail pose boundaries.",
-		"total": _stats(_frames),
+		"gpu_timing_status": "measured" if total.gpu_samples > 0 else "unavailable",
+		"total": total,
 		"one_second_windows": windows,
 		"by_pose": by_pose,
 		"stalls": stalls,
@@ -240,6 +250,7 @@ func _performance_summary() -> Dictionary:
 func _stats(frames: Array) -> Dictionary:
 	var intervals: Array[float] = []
 	var gpu_times: Array[float] = []
+	var cpu_setup_times: Array[float] = []
 	var poses := {}
 	var draws := 0
 	for frame in frames:
@@ -248,10 +259,12 @@ func _stats(frames: Array) -> Dictionary:
 			intervals.append(frame[2] / 1000.0)
 		if frame[0] < SECONDS * US_PER_SECOND:
 			draws += 1
+			cpu_setup_times.append(frame[4])
 			if frame[3] > 0.0:
 				gpu_times.append(frame[3])
 	intervals.sort()
 	gpu_times.sort()
+	cpu_setup_times.sort()
 	return {
 		"drawn_frames": draws,
 		"poses": poses.keys(),
@@ -260,6 +273,8 @@ func _stats(frames: Array) -> Dictionary:
 		"gpu_samples": gpu_times.size(),
 		"viewport_gpu_p95_ms": _p95(gpu_times),
 		"viewport_gpu_peak_ms": null if gpu_times.is_empty() else gpu_times[-1],
+		"frame_setup_cpu_p95_ms": _p95(cpu_setup_times),
+		"frame_setup_cpu_peak_ms": null if cpu_setup_times.is_empty() else cpu_setup_times[-1],
 	}
 
 
