@@ -28,6 +28,8 @@ func _run() -> void:
 	var ranges := FileAccess.open(out.path_join("movie-ranges"), FileAccess.WRITE)
 	for item: Array in CASES:
 		await _capture_case(item[0], item[1], out, manifest, ranges)
+	manifest.close()
+	ranges.close()
 	print("CAPTURE done")
 	quit()
 
@@ -57,7 +59,11 @@ func _capture_case(seed_number: int, trace: String, out: String, manifest: FileA
 		_input_trace(station, sim, trace)
 		station._process(DT)
 	var first := Engine.get_process_frames()
-	var contact := -1
+	var contact_frame := first - 1
+	var clock: float = station._t_game
+	while clock < Sim.TOTALITY_S:
+		clock += DT * Sim.TIME_SCALE
+		contact_frame += 1
 	var last_closed_at := -1.0
 	var density := sim.cloud_over_sun(Sim.TOTALITY_S)
 	var data := FileAccess.open(out.path_join(tag + ".csv"), FileAccess.WRITE)
@@ -68,19 +74,17 @@ func _capture_case(seed_number: int, trace: String, out: String, manifest: FileA
 	var debrief_drawn := false
 	while true:
 		var frame := Engine.get_process_frames()
-		var before_time: float = station._t_game
-		var until_frames := ceili((Sim.TOTALITY_S - station._t_game) / (DT * Sim.TIME_SCALE) - 0.000001)
-		var open_before := sim.is_exposing()
-		if contact < 0:
+		var relative := frame - contact_frame
+		if relative <= 0:
+			var before_time: float = station._t_game
+			var open_before := sim.is_exposing()
 			_input_trace(station, sim, trace)
 			station._process(DT)
 			if open_before and not sim.is_exposing():
 				last_closed_at = before_time
 			if trace == "open" and station._t_game == Sim.TOTALITY_S:
 				last_closed_at = sim.plates.back().start + sim.plates.back().duration
-			if station._t_game == Sim.TOTALITY_S:
-				contact = frame
-		var relative := frame - contact if contact >= 0 else 1 - until_frames
+			assert((station._t_game == Sim.TOTALITY_S) == (relative == 0), "C3 landed on an unexpected frame")
 		if debrief_drawn:
 			var before: int = dialogue._body_lbl.visible_characters
 			var advance := InputEventKey.new()
@@ -97,7 +101,7 @@ func _capture_case(seed_number: int, trace: String, out: String, manifest: FileA
 			var state: String = "debrief-input" if debrief_drawn else MARKS[relative]
 			var filename := "%s-%s.png" % [tag, state]
 			assert(image.save_png(out.path_join(filename)) == OK)
-			manifest.store_line("| %s | %s, frame %d | %s JST |" % [filename, state, relative, Time.get_datetime_string_from_system()])
+			manifest.store_line("| [%s](%s) | %s, frame %d | %s JST |" % [filename, filename, state, relative, Time.get_datetime_string_from_system()])
 			if tag == "62-gaps" and relative == -60:
 				print("CAPTURE first frame saved")
 		if is_instance_valid(stage):
