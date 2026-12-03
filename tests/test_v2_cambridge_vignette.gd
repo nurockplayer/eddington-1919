@@ -91,7 +91,8 @@ func _vignette(locale: String) -> bool:
 	_key(KEY_ENTER)
 	if not _check(flip.has_focus() and art.get_transform().is_equal_approx(close), "Reduced motion snaps to the same desk"):
 		return false
-	_key(KEY_ESCAPE)
+	if not await _press(desk, L.t("v2.cambridge.lightbox.leave")):
+		return false
 	if not _check(hotspot.has_focus() and art.get_transform().is_equal_approx(wide), "Reduced motion snaps back to the same room"):
 		return false
 

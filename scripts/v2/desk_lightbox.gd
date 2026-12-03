@@ -452,7 +452,7 @@ func _input(event: InputEvent) -> void:
 	Actions.track_family(event)
 	if _preview_row.visible:
 		return
-	if event.is_action_pressed(Actions.CANCEL):
+	if event.is_action_pressed(Actions.CANCEL) and not event.is_action_pressed(Actions.PAUSE):
 		_leave()
 		get_viewport().set_input_as_handled()
 		return
