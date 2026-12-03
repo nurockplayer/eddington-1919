@@ -664,6 +664,7 @@ func _begin_contact() -> void:
 	else:
 		last_closed = true
 		_hint_text("")
+	_sky_mat.set_shader_parameter("cloud_tex", ImageTexture.create_from_image(sim.contact_cloud_img))
 	_set_beat(Beat.CONTACT)
 	_camera_to("contact", 1.2)
 	# >= 3 figures react within 1 s: hats, cheers, one kneels.
