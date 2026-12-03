@@ -1,0 +1,85 @@
+extends SceneTree
+## Replay the #870 seed-77 station capture at the Dummy mixer's sample clock.
+
+const AudioDirector := preload("res://scripts/v2/audio_director.gd")
+const Sim := preload("res://scripts/eclipse_sim.gd")
+const Station := preload("res://scenes/v2/desk_eclipse_station.tscn")
+const FPS := 60
+
+var _audio := AudioDirector.new()
+var _station := Station.instantiate()
+var _sim := Sim.new(77)
+var _capture := AudioEffectCapture.new()
+var _pcm: FileAccess
+var _rate: int
+var _frame := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	L.apply("en")
+	root.add_child(_audio)
+	root.add_child(_station)
+	_station.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var output := OS.get_cmdline_user_args()[0]
+	_pcm = FileAccess.open(output.path_join("master.f32"), FileAccess.WRITE)
+	_rate = int(AudioServer.get_mix_rate())
+	_capture.buffer_length = 2.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _capture)
+
+	# The Cambridge gramophone is still playing when the voyage score starts.
+	_audio.set_mood("cambridge")
+	await _seconds(2)
+	_audio.toggle_gramophone()
+	await _seconds(2)
+	var departure := _capture.get_pushed_frames()
+	_audio.set_mood("interlude")
+	await _seconds(3)
+
+	_audio.set_mood("principe_prep")
+	_station.start_station(_sim, _audio)
+	_sim.drive_error = 0.0
+	await _until(func(): return _station._phase == _station.Phase.HUSH)
+	var c2 := _capture.get_pushed_frames()
+	await _until(func(): return _station._phase == _station.Phase.TOTALITY)
+	var totality := _capture.get_pushed_frames()
+	await _until(func(): return _station._t_game >= float(_sim.gaps[2].t) + 1.0)
+	var opened: float = _station._t_game
+	_station._toggle_shutter()
+	await _until(func(): return _station._t_game >= opened + 9.0)
+	_station._toggle_shutter()
+	await _until(func(): return _station._phase == _station.Phase.FLASH)
+	var c3 := _capture.get_pushed_frames()
+	await _seconds(5.1)
+
+	_pcm.close()
+	var markers := FileAccess.open(output.path_join("markers.json"), FileAccess.WRITE)
+	markers.store_string(JSON.stringify({
+		"sample_rate": _rate, "departure": departure, "c2": c2, "totality": totality, "c3": c3,
+	}))
+	markers.close()
+	var discarded := _capture.get_discarded_frames()
+	await _audio.stop_and_drain()
+	if discarded:
+		printerr("FAIL: Master capture dropped %d sample frames" % discarded)
+	quit(int(discarded > 0))
+
+
+func _seconds(seconds: float) -> void:
+	var end_frame := _frame + roundi(seconds * FPS)
+	await _until(func(): return _frame >= end_frame)
+
+
+func _until(done: Callable) -> void:
+	while not done.call():
+		await process_frame
+		_frame += 1
+		# The threaded Dummy driver mixes independently of --fixed-fps.
+		while _capture.get_pushed_frames() * FPS < _frame * _rate:
+			OS.delay_usec(3000)
+		var available := _capture.get_frames_available()
+		_pcm.store_buffer(_capture.get_buffer(available).to_byte_array())
