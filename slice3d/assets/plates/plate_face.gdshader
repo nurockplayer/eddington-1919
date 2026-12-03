@@ -4,6 +4,8 @@ uniform sampler2D negative : source_color, filter_linear_mipmap_anisotropic, rep
 uniform vec2 roughness_range = vec2(0.10, 0.19);
 uniform float clearcoat = 0.24;
 uniform float backlight = 0.0;
+uniform float negative_contrast = 1.0;
+uniform vec4 backlight_tint : source_color = vec4(1.0);
 
 void fragment() {
 	vec3 field = texture(negative, UV).rgb;
@@ -11,5 +13,5 @@ void fragment() {
 	ALBEDO = field * 0.51;
 	ROUGHNESS = mix(roughness_range.x, roughness_range.y, polish);
 	CLEARCOAT = clearcoat;
-	EMISSION = field * backlight;
+	EMISSION = pow(field, vec3(negative_contrast)) * backlight * backlight_tint.rgb;
 }

@@ -90,7 +90,7 @@ func _run() -> void:
 	_bench.free()
 	print("CAPTURE draw expected")
 	_spawn()
-	if not await _save_still(STILL_NAMES[0], "A · Bench wide at rest"):
+	if not await _save_still(STILL_NAMES[0], "A · Bench wide at rest") or not _save_frame_a_regions():
 		return
 	print("CAPTURE first frame saved")
 	if not await _seat_plate() or not await _save_still(STILL_NAMES[1], "B · Drum, glass seated"):
@@ -317,6 +317,72 @@ func _save_still(file: String, pose: String) -> bool:
 		_receipt.append("- %s `%s`" % [key, metadata[key]])
 	_receipt.append("")
 	return true
+
+
+func _save_frame_a_regions() -> bool:
+	var camera := _rig.get_node("Camera3D") as Camera3D
+	var top := _bench.get_node("BenchTop") as MeshInstance3D
+	var slab := top.get_aabb().grow(-0.008)
+	var plate := _glass.get_node("Glass") as MeshInstance3D
+	var field := plate.get_aabb()
+	var lamp := _bench.get_node("Lamp") as Node3D
+	var bell := lamp.get_node("Shade/EnamelBell") as MeshInstance3D
+	var machine := _mesh_box(camera, _machine)
+	var shade := _mesh_box(camera, bell)
+	var tray := _bench.get_node("Attachments/OpalTray/Tray")
+	var regions := {
+		"bench_top": _surface(camera, top, Vector2(slab.position.x, slab.position.z),
+			Vector2(slab.end.x, slab.end.z), top.get_aabb().end.y),
+		"plate_field": _surface(camera, plate, Vector2(field.position.x, field.position.z) + Vector2(0.001, 0.001),
+			Vector2(field.end.x, field.end.z) - Vector2(0.001, 0.001), field.end.y),
+		"ledger_page": _surface(camera, _ledger, Vector2(-0.148, -0.102), Vector2(0.148, 0.102), 0.022),
+		"lit_wood": _surface(camera, _bench, Vector2(-0.217, 0.151), Vector2(-0.163, 0.185), 0.0),
+	}
+	var pool_edge: Array = []
+	for x: float in [-0.19, 0.292]:
+		var xy := camera.unproject_position(_bench.to_global(Vector3(x, 0, 0.175)))
+		pool_edge.append([xy.x, xy.y])
+	return _write("bench-wide.regions.json", JSON.stringify({
+		"size": [SIZE.x, SIZE.y],
+		"regions": regions,
+		"lamp_pool_edge": pool_edge,
+		"bench_occluders": [machine, _mesh_box(camera, lamp), _mesh_box(camera, tray), _mesh_box(camera, _ledger)],
+		"other_regions": {
+			"lamp shade": shade,
+			"lamp foot": _mesh_box(camera, lamp.get_node("Foot")),
+			"drum": _mesh_box(camera, _machine.get_node("Drum")),
+			"empty opal tray": _mesh_box(camera, tray),
+		},
+		"machine": machine,
+		"shade": shade,
+		"lamp_left_rear": lamp.position.x < _machine.global_position.x and lamp.position.z < _machine.global_position.z,
+		"pitch": -camera.global_rotation_degrees.x,
+	}, "\t"))
+
+
+func _surface(camera: Camera3D, anchor: Node3D, low: Vector2, high: Vector2, y: float) -> Array:
+	var polygon: Array = []
+	for corner: Vector2 in [low, Vector2(high.x, low.y), high, Vector2(low.x, high.y)]:
+		var xy := camera.unproject_position(anchor.to_global(Vector3(corner.x, y, corner.y)))
+		polygon.append([xy.x, xy.y])
+	return polygon
+
+
+func _mesh_box(camera: Camera3D, node: Node3D) -> Array:
+	var meshes := node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	var low := Vector2(INF, INF)
+	var high := -low
+	for mesh: MeshInstance3D in meshes:
+		if not mesh.is_visible_in_tree():
+			continue
+		var bounds := mesh.get_aabb()
+		for i in range(8):
+			var xy := camera.unproject_position(mesh.to_global(bounds.get_endpoint(i)))
+			low = low.min(xy)
+			high = high.max(xy)
+	return [low.x, low.y, high.x, high.y]
 
 
 func _write(file: String, contents: String) -> bool:

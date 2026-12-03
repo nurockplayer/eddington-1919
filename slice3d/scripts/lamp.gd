@@ -23,18 +23,21 @@ func _ready() -> void:
 		Vector2(0.024, -0.016), Vector2(0.024, -0.009), Vector2(0.018, -0.006),
 		Vector2(0.018, 0.006), Vector2(0.015, 0.010), Vector2(0.008, 0.011),
 	])
-	_turn($Shade, "EnamelBell", enamel, [
+	var bell := _turn($Shade, "EnamelBell", enamel, [
 		Vector2(0.105, -0.101), Vector2(0.113, -0.098), Vector2(0.114, -0.093),
 		Vector2(0.109, -0.086), Vector2(0.101, -0.065), Vector2(0.084, -0.044),
 		Vector2(0.064, -0.029), Vector2(0.045, -0.021), Vector2(0.022, -0.016),
 	])
-	_turn($Shade, "OpalLiner", opal, [
+	var liner := _turn($Shade, "OpalLiner", opal, [
 		Vector2(0.010, -0.041), Vector2(0.041, -0.035), Vector2(0.066, -0.044),
 		Vector2(0.088, -0.063), Vector2(0.101, -0.086), Vector2(0.105, -0.101),
 	])
+	# The cone bounds the practical. Its own reflector must not block the key.
+	bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	liner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_braided_flex("Gooseneck", [
-		Vector3(0, 0.231, 0), Vector3(-0.03, 0.45, -0.01),
-		Vector3(0.018, 0.523, 0.064), $Shade.transform * Vector3(0, 0.009, 0),
+		Vector3(0, 0.231, 0), Vector3(-0.024, 0.36, -0.01),
+		Vector3(0.01, 0.426, 0.04), $Shade.transform * Vector3(0, 0.009, 0),
 	])
 	_braided_flex("Lead", [
 		Vector3(-0.077, 0.014, -0.025), Vector3(-0.133, 0.005, -0.08),
@@ -45,7 +48,7 @@ func _ready() -> void:
 		motes.set_instance_transform(index, Transform3D.IDENTITY)
 
 
-func _turn(parent: Node3D, part: String, finish: Material, profile: Array[Vector2]) -> void:
+func _turn(parent: Node3D, part: String, finish: Material, profile: Array[Vector2]) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for row in range(profile.size() - 1):
@@ -60,7 +63,7 @@ func _turn(parent: Node3D, part: String, finish: Material, profile: Array[Vector
 				Vector3(b.x * high.x, high.y, b.y * high.x),
 				Vector3(a.x * high.x, high.y, a.y * high.x),
 			]))
-	_mesh(parent, part, finish, surface)
+	return _mesh(parent, part, finish, surface)
 
 
 func _braided_flex(part: String, control: Array[Vector3]) -> void:

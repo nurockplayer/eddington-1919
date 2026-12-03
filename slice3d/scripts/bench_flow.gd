@@ -3,6 +3,22 @@ extends Node3D
 const POSES: Array[StringName] = [&"Bench", &"Drum", &"Eyepiece", &"Ledger"]
 const DRUM_DRAG_PX := 24.0
 
+@export_group("Bench art")
+@export var bench_camera_position := Vector3(0.035, 0.39, 0.63)
+@export var bench_camera_rotation := Vector3(-31, 4, 0)
+@export var bench_camera_fov := 35.0
+@export var lamp_energy := 1.55
+@export var lamp_tint := Color(0.93, 1.0, 1.0)
+@export var lamp_pool_angle := 67.0
+@export var lamp_pool_falloff := 0.62
+@export var bounce_energy := 0.20
+@export var bounce_tint := Color(1.0, 0.85, 0.69)
+@export var oak_tint := Vector3(0.48, 0.44, 0.40)
+@export var plate_energy := 8.0
+@export var plate_tint := Color(0.94, 0.98, 1.0)
+@export var plate_contrast := 3.1
+@export var plate_spill_energy := 0.12
+
 @onready var _rig := $Rig
 @onready var _camera: Camera3D = $Rig/Camera3D
 @onready var _optics := $Rig/Camera3D/OpticalComparison
@@ -41,6 +57,7 @@ var _repeat_in := 0.0
 
 
 func _ready() -> void:
+	_apply_bench_art()
 	var oxford := $Attachments/ComparatorBase/Comparator/Carriage/Oxford
 	oxford.get_node("EdgePick").collision_layer = 0
 	_optics.configure(_rig, _machine, _plate, oxford)
@@ -66,6 +83,32 @@ func _ready() -> void:
 		$Attachments/ComparatorBase/LeverClick.play()
 		_update_hint())
 	_update_hint()
+
+
+func _apply_bench_art() -> void:
+	var wide := $Rig/Poses/Bench as Marker3D
+	wide.position = bench_camera_position
+	wide.rotation_degrees = bench_camera_rotation
+	wide.set_meta("fov", bench_camera_fov)
+	_camera.transform = wide.transform
+	_camera.fov = bench_camera_fov
+
+	var key := $Lamp/Shade/Key as SpotLight3D
+	key.light_energy = lamp_energy
+	key.light_color = lamp_tint
+	key.spot_angle = lamp_pool_angle
+	key.spot_angle_attenuation = lamp_pool_falloff
+	$Bounce.light_energy = bounce_energy
+	$Bounce.light_color = bounce_tint
+	$BenchTop.material_override.set_shader_parameter("oak_tint", oak_tint)
+
+	var window := $Attachments/ComparatorBase/Comparator/Carriage/OpalWindow
+	window.get_node("PlateSpill").light_energy = plate_spill_energy
+	window.get_node("PlateSpill").light_color = plate_tint
+	_plate.backlight_energy = plate_energy
+	_plate.glass_face.set_shader_parameter("backlight_tint", plate_tint)
+	_plate.glass_face.set_shader_parameter("negative_contrast", plate_contrast)
+	_plate.set_backlit(true)
 
 
 func _arrive(pose: StringName) -> void:
