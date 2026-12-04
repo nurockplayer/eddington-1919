@@ -50,12 +50,12 @@ void fragment() {
 			float angle = atan(part_position.z, part_position.x);
 			float depth = (part_position.y + 0.105) / 0.008;
 			vec3 along = (vec3(angle) - vec3(-2.58, -1.73, -0.84))
-				/ vec3(0.040, 0.036, 0.045);
+				/ vec3(0.040, 0.032, 0.036);
 			vec3 side = abs(along + depth * vec3(0.52, -0.76, 0.22));
 			// Each broken edge has its own staggered peaks and tapers into the enamel.
 			vec3 teeth = abs(fract(along * vec3(1.12, 1.41, 0.91)
 				+ vec3(0.18, 0.51, 0.84)) - 0.5);
-			vec3 reach = vec3(0.59, 0.48, 0.64) - teeth * vec3(0.39, 0.34, 0.42)
+			vec3 reach = vec3(0.59, 0.48, 0.53) - teeth * vec3(0.39, 0.34, 0.42)
 				- side * side * vec3(0.23, 0.16, 0.28);
 			vec3 cuts = (1.0 - smoothstep(vec3(0.85), vec3(1.03), side))
 				* (1.0 - smoothstep(reach - 0.04, reach + 0.04, vec3(depth)));
