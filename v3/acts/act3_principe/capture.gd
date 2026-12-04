@@ -75,6 +75,18 @@ func _run() -> void:
 	receipt.append("A repeat seek to the thin state after the thick state matched the 96 × 96 px Sun crop byte for byte.")
 	print("CAPTURE cloud seek: repeated Sun crop is identical; adjacent coverage cases differ")
 
+	act.get_node("Stage/Contact").make_current()
+	for contact in [[-1.0, "C2 −1 s"], [act.c3, "C3"]]:
+		var increase := await _contact_glint_delta(contact[0])
+		if increase < 4.0 / 255.0:
+			printerr("Contact bead is missing behind the cloud veil at %s (peak luma gain %.4f)" % [contact[1], increase])
+			quit(1)
+			return
+		var result := "%s bead has a peak luma gain of %.4f through the veil." % [contact[1], increase]
+		receipt.append("")
+		receipt.append(result)
+		print("CAPTURE ", result)
+
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
 	if status == OK:
@@ -91,9 +103,26 @@ func _run() -> void:
 
 func _picture(seconds: float) -> Image:
 	act.seek(seconds)
+	return await _draw_picture()
+
+
+func _draw_picture() -> Image:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return viewport.get_texture().get_image()
+
+
+func _contact_glint_delta(seconds: float) -> float:
+	var contact := _sun_crop(await _picture(seconds))
+	# Leave the clock, cloud veil and direct scene lighting at the same state.
+	act.sky_material.set_shader_parameter("diamond", 0.0)
+	var muted := _sun_crop(await _draw_picture())
+	var peak := 0.0
+	for y in range(contact.get_height()):
+		for x in range(contact.get_width()):
+			var increase := contact.get_pixel(x, y).get_luminance() - muted.get_pixel(x, y).get_luminance()
+			peak = maxf(peak, increase)
+	return peak
 
 
 func _sun_crop(picture: Image) -> Image:

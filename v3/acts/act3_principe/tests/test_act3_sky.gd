@@ -20,18 +20,18 @@ func _run() -> void:
 	var lit := false
 	for second in range(-150, 0):
 		act.seek(second)
-		var ray := _rays()
+		var light := _direct_light()
 		if second < -120:
-			_check(ray == 0.0, "Ray before the final 120 seconds at %d" % second)
+			_check(light == 0.0, "Direct Sun light is off before the final 120 seconds at %d" % second)
 		else:
-			lit = lit or ray > 0.0
+			lit = lit or light > 0.0
 	_check(lit, "Thin Sun supplies direct light")
 	act.seek(-1.0)
 	var ambient_before: float = act.environment.ambient_light_energy
 	var zenith_before: Color = act.sky_colour(Vector3.UP)
-	_check(_rays() > 0.0, "Ingress diamond ring supplies direct light")
+	_check(_direct_light() > 0.0, "Ingress diamond ring supplies direct light")
 	act.seek(0.0)
-	_check(_rays() == 0.0, "All rays go out at C2")
+	_check(_direct_light() == 0.0, "Direct Sun light goes out at C2")
 	act.seek(1.0)
 	_check(ambient_before >= 10.0 * act.environment.ambient_light_energy,
 		"Ambient light loses at least 10× between C2−1 and C2+1")
@@ -45,11 +45,11 @@ func _run() -> void:
 		_check(rim.r > rim.b, "Amber horizon at azimuth %d°" % azimuth)
 	for second in range(1, int(act.c3)):
 		act.seek(second)
-		_check(_rays() == 0.0, "Ray during totality at C2+%d s" % second)
+		_check(_direct_light() == 0.0, "Direct Sun light is off during totality at C2+%d s" % second)
 	act.seek(act.c3)
-	_check(_rays() > 0.0, "Egress diamond ring supplies direct light")
+	_check(_direct_light() > 0.0, "Egress diamond ring supplies direct light")
 	act.seek(act.c3 + 3.0)
-	_check(_rays() == 0.0, "Rays end after the egress diamond ring")
+	_check(_direct_light() == 0.0, "Direct Sun light ends after the egress diamond ring")
 
 	_check_reference()
 	_check_volumetric_clouds()
@@ -151,7 +151,7 @@ func _check_volumetric_clouds() -> void:
 	_check(first != next and first.y == next.y, "Clearing advects at a fixed world altitude after C3")
 
 
-func _rays() -> float:
+func _direct_light() -> float:
 	return (act.get_node("Sun") as DirectionalLight3D).light_energy
 
 
