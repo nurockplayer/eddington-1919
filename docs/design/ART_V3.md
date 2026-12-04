@@ -563,3 +563,34 @@ Lessons:
 - This is the third list today with a range that has one end: the plate at "215 or more" in v02, the lamp's liner "under 200" in v11, the surround with "nothing above 40" in v13. Each time the lane went to the open end. Before a list goes out I now read every "or more", "no more than", "under" and "nothing above" in it and add the other end, or say that the open end is acceptable.
 - v13 asked for the lever's shape and tones without saying what it is made of or where it comes from, and without my having read the camera of the view. At 106° a real ball could not meet 1.2 : 1, so the lane had to draw one, and a drawn part with only tones specified comes back as a flat stick. Before I specify a part in a view, I read that view's camera.
 - I looked at the after-blink still twice (v13 and the rebased frames) and did not report the dark shape at the field's edge. A thing I cannot name in a frame gets named or asked about in the same verdict.
+
+## v16 — 2026-12-04 14:14 JST — the eyepiece's surround, lever, caption and stars: accepted as an improvement once one change is taken out; frame C is close (draft PR #933, head 5ed15245)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/933/5ed15245f009871a4d1c93d4c3a7717bf4fb141e/attempt-xj7syf56/{eyepiece-first-view,eyepiece-star-a,eyepiece-after-blink,eyepiece-before-pull}.png`. The captured head is the PR's head. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/933/5ed15245f009871a4d1c93d4c3a7717bf4fb141e/edd-art/{lever-1x.png,lever-foot-4x.png,star7-aligned-after-3x.png}`. The branch has #930 and not #926: the tray and the stage are older states and are not judged here.
+
+1. **Technical regression: one, and it is to be removed before the merge.** The PR bends the field. In `eyepiece.gdshader` the plate is now sampled at `field * (1.0 + 0.08 * smoothstep(0.65, 0.92, r))`, so everything beyond 65% of the field's radius is drawn up to 8% nearer the centre. Nobody asked for this; its comment says it "brings the edge stars into the glass". What it does:
+   - Star 7 is drawn 29 px from where the plate has it. By the fixture it belongs at about (652, 757) after the blink; it is drawn at (675, 742).
+   - In the aligned view a star now shows at (670, 763) that the plate puts outside the field (392 px from the centre, against a field radius of 375).
+   - When the drum turns, stars crossing the outer band move at about 0.7 of the speed of the centre.
+
+   The slice is about measuring where stars are on a plate. The eyepiece shows the plate as it is, with one scale across the whole field. The centre is untouched (Star A sits on rows 554, 540 and 514 as before, and one division is still 1.74 px), so the game's result does not change, but the picture is no longer true and I do not accept it. Wanted: that one term taken out, and nothing else. A small star half behind the field stop is right and needs no help. The pose markers are the same as on main.
+2. **The change: accepted as an improvement**, and it may merge when the distortion is out. The four items of v15:
+   - The surround is the scene again, dark and smoothly blurred: (16, 12, 11) on the left and (12, 11, 11) on the right in my samples, with a peak of 38 by the lane's measure. The lever no longer hangs in a void.
+   - The lever is brass: lit side (173, 119, 54) by the lane's measure against the ring's (170, 119, 57); a light upper face and a dark lower edge; a ball with one small highlight that peaks at 228 in my sample. It reads as the machine's lever in both positions.
+   - The caption names the drum again in all four languages: 「轉動滾輪，把星A移到兩條細線的正中間。」
+   - The other stars are small and grey (the lane gives a core of 53–71 and 43–55% of Star A's diameter). Star 7 now reads as a faint star, and the eye goes to Star A.
+3. **Scene readiness:** frame C is not accepted yet. One thing is left in this lane, and then C is judged inside the scene capture.
+
+The blind viewer (openai-view, shown the first view alone and asked whether the player has finished what the caption asks) answered no: the dot is nearer the lower line and the drum should be turned to bring it up to the middle. That is the reading I wanted, and it is evidence for the caption and the cue together.
+
+What to change:
+
+1. **The lever's foot stops short of the ring.** The arm ends in a rounded tip about 8 px outside the ring's outer edge, with the dark surround showing between them. edd-lead saw it as the lever still floating a little, and at 4× that is what it is. Wanted: the arm runs on at full width until the ring hides it. The ring is in front.
+
+After the distortion is out and the foot is behind the ring I have no open item for frame C on its own.
+
+Images: `art_v3/v16-eyepiece-star-a.jpg`, `art_v3/v16-lever.jpg` (the lower left at native size, before and after the pull), `art_v3/v16-lever-foot-4x.jpg` (the arm's end and the ring at 4× point zoom), `art_v3/v16-star7-3x.jpg` (star 7 in the aligned view and after the blink, 3× point zoom; in both it is drawn nearer the centre than the plate has it).
+
+Lessons:
+- v15 said the other stars should be smaller and lighter so that "a neighbour at the edge reads as a star". I did not say that a star cut by the stop is acceptable, and the lane moved the star into the field to pass its own row. When I name a fault, I also say what may stay as it is.
+- I found the distortion by reading the shader's diff, because a star stood where the fixture does not put it. Stills cannot show a change that only appears in motion or at the edge of a field; for a lane that draws the plate, I read the diff of the drawing code at every gate.
