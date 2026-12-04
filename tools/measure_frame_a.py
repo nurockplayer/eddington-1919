@@ -165,7 +165,13 @@ def isolated_lights(gray):
     return alone.crop((1, 1, gray.width - 1, gray.height - 1)).histogram()[255]
 
 
-def stage_rows(a, b, opening, seated):
+def cool_pixels(image, mask):
+    # Blue highlights on the stage count as cool light. Green enamel is its own pigment.
+    return sum(selected and blue > red + 5 and blue >= green and blue >= 110
+               for (red, green, blue), selected in zip(image.getdata(), mask.getdata()))
+
+
+def opening_stage_rows(a, opening):
     regions = opening["regions"]
     stage = rectify(a, regions["stage"])
     stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -180,6 +186,29 @@ def stage_rows(a, b, opening, seated):
                           polygon_mask(a.size, regions["ledger_page"])).median[0]
     corona, _, _, _, reflection, peak, *_ = plate_finish(
         a, a.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions)
+    cool_a = cool_pixels(a, Image.new("L", a.size, 255))
+    wall, angle = opening["box_wall_cm"], opening["lid_degrees"]
+
+    def projected_size(box):
+        return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
+
+    return [
+        ("A · Dark stage", opening["stage_empty"] and gradient >= 25
+         and all(lo <= value <= hi for value, lo, hi in zip(stage_rgb, (150, 130, 100), (180, 155, 125))),
+         f"RGB {tuple(stage_rgb)}, P95–P05 {gradient} levels; inspect reflection in A"),
+        ("A · Warm lighting", cool_a == 0, f"{cool_a} cool highlight pixels"),
+        ("A · Boxed negative", 110 <= field <= 150 and page - field >= 30 and corona <= 40
+         and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],
+         f"luma {field:.0f}, RGB {tuple(warm_rgb)}, ledger gap {page - field:.0f}, corona {corona:.0f}; "
+         f"reflection {reflection:.1%}, peak +{peak:.0f}"),
+        ("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
+         f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A"),
+        ("A · Oxford carrier", None, f"edge {projected_size(opening['oxford_edge'])}, "
+         f"label {projected_size(opening['oxford_label'])}; inspect the slot and engraving in A"),
+    ]
+
+
+def seated_stage_rows(b, seated):
     plate = polygon_mask(b.size, seated["plate_top"])
     objective = polygon_mask(b.size, seated["objective"])
     unobscured = ImageChops.subtract(plate, objective)
@@ -207,35 +236,12 @@ def stage_rows(a, b, opening, seated):
     light_box = ImageChops.lighter(plate, polygon_mask(b.size, seated["light_box"]))
     light_box = light_box.filter(ImageFilter.MaxFilter(13))
     outside = ImageChops.invert(light_box)
-    # Blue highlights on the stage count as cool light. Green enamel is its own pigment.
-    def cool_pixels(image, mask):
-        return sum(selected and blue > red + 5 and blue >= green and blue >= 110
-                   for (red, green, blue), selected in zip(image.getdata(), mask.getdata()))
-
-    cool_a = cool_pixels(a, Image.new("L", a.size, 255))
     cool_b = cool_pixels(b, outside)
     # Compare the broad surfaces. The lamp filament is a practical and may have a hotter core.
     practical = polygon_mask(b.size, seated["shade"])
     other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
                                 ImageChops.subtract(outside, practical)).extrema[0][1]
-    wall, angle = opening["box_wall_cm"], opening["lid_degrees"]
-
-    def projected_size(box):
-        return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
-
     return [
-        ("A · Dark stage", opening["stage_empty"] and gradient >= 25
-         and all(lo <= value <= hi for value, lo, hi in zip(stage_rgb, (150, 130, 100), (180, 155, 125))),
-         f"RGB {tuple(stage_rgb)}, P95–P05 {gradient} levels; inspect reflection in A"),
-        ("A · Warm lighting", cool_a == 0, f"{cool_a} cool highlight pixels"),
-        ("A · Boxed negative", 110 <= field <= 150 and page - field >= 30 and corona <= 40
-         and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],
-         f"luma {field:.0f}, RGB {tuple(warm_rgb)}, ledger gap {page - field:.0f}, corona {corona:.0f}; "
-         f"reflection {reflection:.1%}, peak +{peak:.0f}"),
-        ("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
-         f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A"),
-        ("A · Oxford carrier", None, f"edge {projected_size(opening['oxford_edge'])}, "
-         f"label {projected_size(opening['oxford_label'])}; inspect the slot and engraving in A"),
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
         ("B · Lit negative", 195 <= lit <= 210 and 235 <= margin <= 250 and lit_rgb[2] > lit_rgb[0],
@@ -272,7 +278,9 @@ def main():
             b = source.convert("RGB")
         if b.size != rgb.size or list(b.size) != seated["size"]:
             parser.error("frame B and its projections must both be 1920×1080")
-        return print_rows(stage_rows(rgb, b, data, seated))
+        return print_rows(opening_stage_rows(rgb, data) + seated_stage_rows(b, seated))
+    if "box_wall_cm" in data:
+        return print_rows(opening_stage_rows(rgb, data))
     width, height = rgb.size
     # Display-referred Rec. 709 luma in the same 0–255 units as the capture.
     gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -302,16 +310,10 @@ def main():
     highlight, ripple = enamel_highlight(rgb, gray, masks["lamp_enamel"])
     arm_shadow, arm_highlight = brass_levels(rgb, masks["lamp_arm"])
     bright_dust = isolated_lights(gray)
-    tray = means["tray_bed"]
-    bed = rectify(gray, data["regions"]["tray_bed"])
-    tray_near, tray_far = (ImageStat.Stat(bed.crop(box)).median[0]
-                          for box in ((0, 0, 27, 54), (133, 106, 160, 160)))
-    tray_gradient = tray_near - tray_far
-    tray_reflection = ImageStat.Stat(bed.crop((27, 12, 94, 96))).extrema[0][1] - tray_near
     glow = plate_glow_width(gray, data["opal_back_edge"])
     left_page, right_page = luma["left_page"], luma["right_page"]
     interactables = {label: luma[region] for label, region in (
-        ("plate", "plate_field"), ("tray", "tray_bed"), ("drum", "drum"),
+        ("plate", "plate_field"), ("drum", "drum"),
         ("lever", "lever"), ("ledger", "ledger_page"),
     )}
     lit_hue = 360 * colorsys.rgb_to_hsv(*wood)[0]
@@ -356,10 +358,6 @@ def main():
         ("Ledger pages", all(150 <= value <= 190 for value in (left_page, right_page))
          and 150 <= max(page) <= 190 and page[0] > page[2],
          f"left luma {left_page:.1f}, right luma {right_page:.1f}, spread RGB {channels(page)}"),
-        ("Empty tray", all(low <= value <= high for value, low, high in zip(tray, (150, 130, 100), (180, 155, 125)))
-         and tray_gradient >= 25 and tray_reflection >= 3 and luma["tray_bed"] < luma["ledger_page"],
-         f"bed RGB {channels(tray)}, gradient {tray_gradient:+.1f}, reflection +{tray_reflection:.1f}, "
-         f"luma {luma['tray_bed']:.1f} / ledger {luma['ledger_page']:.1f}"),
         ("Dust", data["dust"] == 0 and bright_dust == 0,
          f"{bright_dust} isolated bright pixels, {data['dust']} dust emitters"),
         ("Oak falloff", hue_delta <= 6 and luma["falloff_wood"] < level,
