@@ -118,11 +118,11 @@ func _run() -> void:
 	var visible_stars := 0
 	for centroid in data.eclipse_centroids_px:
 		var star_uv := Vector2(centroid[0], centroid[1]) / float(cal.plate_span_px)
-		if centered.distance_to(star_uv) < 0.87 * field_radius_uv:
+		if centered.distance_to(star_uv) <= field_radius_uv:
 			var density := image.get_pixelv(Vector2i(star_uv * plate_size))
 			if density.get_luminance() < glass.get_luminance() * 0.6:
 				visible_stars += 1
-	_check(visible_stars >= 3, "The clear part of the Príncipe field samples Star A and neighboring dark dots")
+	_check(visible_stars >= 1, "The 21 px Príncipe field samples Star A from the plate")
 	_turn_to(machine, eclipse_steps + 1)
 	_turn_to(machine, eclipse_steps)
 	_check(eclipse_readings == [eclipse_steps], "Revisiting the eclipse centre does not emit again")

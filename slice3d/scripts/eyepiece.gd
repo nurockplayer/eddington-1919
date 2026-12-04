@@ -8,7 +8,7 @@ const Instrument := preload("res://slice3d/scripts/instrument.gd")
 const GlassPlate := preload("res://slice3d/scripts/glass_plate.gd")
 const FIXTURE := "res://slice3d/assets/plates/principe_oxford.json"
 const STARTING_ERROR_STEPS := 8
-const FIELD_RADIUS_PX := 50.0
+const FIELD_RADIUS_PX := 21.0
 
 var _instrument: Instrument
 var _oxford: Texture2D
