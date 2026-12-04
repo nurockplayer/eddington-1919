@@ -57,11 +57,14 @@ def run_phase(label, command, env, deadline, first_frame_seconds, interrupted, l
         pending = b""
         stages = []
         first_frame_deadline = None
+        capture_error = None
 
         def record(line):
-            nonlocal first_frame_deadline
+            nonlocal first_frame_deadline, capture_error
             text = line.decode(errors="replace").rstrip("\r")
             log(text)
+            if text.startswith("CAPTURE ERROR:"):
+                capture_error = text
             if text.startswith(ENGINE_ERRORS) and not (
                 tuple(stages) == STAGES and SHUTDOWN_LEAK_DIAGNOSTIC.fullmatch(text)
             ):
@@ -102,7 +105,8 @@ def run_phase(label, command, env, deadline, first_frame_seconds, interrupted, l
                         record(line)
             if process.returncode:
                 code = process.returncode
-                raise CaptureFailure(f"{label} exited {code}", code if code > 0 else 128 - code)
+                reason = f" ({capture_error})" if capture_error else ""
+                raise CaptureFailure(f"{label} exited {code}{reason}", code if code > 0 else 128 - code)
             if label == "windowed run" and tuple(stages) != STAGES:
                 raise CaptureFailure(f"capture exited without completion (last stage: {stages[-1] if stages else 'none'})")
         except BaseException:

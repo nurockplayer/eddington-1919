@@ -61,9 +61,15 @@ func _test() -> void:
 	var no_cpu_status := _capture_exit_status(no_cpu)
 	_frames.resize((SECONDS - 1) * sampled_fps)
 	var short_status := _capture_exit_status(_performance_summary())
+	_frames.resize(SECONDS * sampled_fps + 1)
+	for frame in _frames.size():
+		if frame % sampled_fps != 0:
+			_frames[frame][2] = 0
+	var sparse_status := _capture_exit_status(_performance_summary())
 	var checks := [
 		_require(empty_status != 0, "empty capture evidence must fail"),
 		_require(short_status != 0, "an unsampled second must fail"),
+		_require(sparse_status != 0, "too few cadence samples across the capture window must fail"),
 		_require(no_cpu_status != 0, "missing CPU frame-setup evidence must fail"),
 		_require(complete_status == 0, "complete 59 FPS evidence must pass on Metal without GPU timings"),
 	]
