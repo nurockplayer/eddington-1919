@@ -14,7 +14,10 @@ func _ready() -> void:
 		Vector2(0.090, 0.017), Vector2(0.082, 0.019), Vector2(0.078, 0.027),
 		Vector2(0.064, 0.033), Vector2(0.028, 0.039), Vector2(0.023, 0.045),
 	])
-	_turn(self, "TurnedStem", brass, [
+	var satin := brass.duplicate() as ShaderMaterial
+	satin.set_shader_parameter("finish", Color(0.58, 0.47, 0.28))
+	satin.set_shader_parameter("roughness_range", Vector2(0.61, 0.73))
+	_turn(self, "TurnedStem", satin, [
 		Vector2(0.022, 0.036), Vector2(0.024, 0.042), Vector2(0.024, 0.047),
 		Vector2(0.018, 0.054), Vector2(0.016, 0.064), Vector2(0.014, 0.215),
 		Vector2(0.018, 0.221), Vector2(0.018, 0.230), Vector2(0.012, 0.235),

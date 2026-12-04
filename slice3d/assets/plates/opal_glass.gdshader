@@ -24,7 +24,7 @@ void fragment() {
 	} else if (stage) {
 		vec3 lamp = (VIEW_MATRIX * vec4(lamp_position, 1.0)).xyz - VERTEX;
 		float diffuse = 0.44 * pow(0.223 / length(lamp), 1.5);
-		vec2 shade_image = (glass_position.xz - vec2(-0.018, -0.012)) / vec2(0.074, 0.077);
+		vec2 shade_image = (glass_position.xz - vec2(-0.012, -0.043)) / vec2(0.074, 0.077);
 		float reflection = suppress_reflection ? 0.0
 			: 0.135 * (1.0 - smoothstep(0.30, 1.0, length(shade_image)));
 		float edge = 1.0 - smoothstep(0.00055, 0.00125, glass_position.y);

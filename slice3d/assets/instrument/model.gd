@@ -165,11 +165,11 @@ static func _oxford_slot(slot: Node3D, iron: ShaderMaterial, brass: ShaderMateri
 	Part.cast(slot, "GlassEdge", Vector3(-0.065, 0.0885, 0.090),
 			Vector3(0.095, 0.002, 0.004), 0.0005, glass)
 	Part.cast(slot, "Label", Vector3(0.018, 0.090, 0.105),
-			Vector3(0.037, 0.009, 0.003), 0.0006, brass)
+			Vector3(0.032, 0.009, 0.003), 0.0006, brass)
 	var text := TextMesh.new()
 	text.font = Serif
 	text.font_size = 96
-	text.pixel_size = 0.000067
+	text.pixel_size = 0.000050
 	text.depth = 0.00004
 	text.text = "OXFORD"
 	var engraving := MeshInstance3D.new()
@@ -249,6 +249,7 @@ static func _lever(lever: Node3D, brass: ShaderMaterial, iron: ShaderMaterial, s
 		sphere.append(Vector2(-cos(angle), sin(angle)) * 0.0102)
 	var polished := brass.duplicate() as ShaderMaterial
 	polished.set_shader_parameter("bench_reflection", 0.82)
+	polished.set_shader_parameter("brass_highlight", 0.80)
 	var tip := Part.turned(lever, "ThumbRest", Vector3(0, 0.081, 0.014),
 			sphere, polished, 64, 0.0, 0.98)
 	tip.rotation.z = PI / 2.0

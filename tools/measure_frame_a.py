@@ -281,7 +281,7 @@ def opening_stage_rows(a, opening, diffuse):
     ]
 
 
-def seated_stage_rows(b, seated):
+def seated_stage_rows(b, seated, surfaces):
     plate = polygon_mask(b.size, seated["plate_top"])
     objective = polygon_mask(b.size, seated["objective"])
     unobscured = ImageChops.subtract(plate, objective)
@@ -314,6 +314,9 @@ def seated_stage_rows(b, seated):
     practical = polygon_mask(b.size, seated["shade"])
     other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
                                 ImageChops.subtract(outside, practical)).extrema[0][1]
+    gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0))
+    surface_peak = ImageStat.Stat(gray_surfaces.filter(ImageFilter.MedianFilter(7)),
+                                  ImageChops.subtract(outside, practical)).extrema[0][1]
     lining = polygon_mask(b.size, seated["box_lining"]).filter(ImageFilter.MinFilter(3))
     empty = ImageStat.Stat(gray_b, lining).median[0]
     lining_cdf = list(accumulate(gray_b.histogram(mask=lining)))
@@ -332,7 +335,7 @@ def seated_stage_rows(b, seated):
         ("B · Oxford engraving", 14 <= letter_height <= 18,
          f"{letter_height:.1f} px; inspect the filled serif capitals"),
     ] + lamp_rows(gray_b, seated["lamp_inside"], "B") + lit_plate_rows(
-        b, gray_b, seated, objective, max(other_peak, liner_peak))
+        b, gray_b, seated, objective, max(surface_peak, liner_peak))
 
 
 def channels(values):
@@ -478,7 +481,8 @@ def main():
         with Image.open(args.image.with_name("bench-stage-diffuse.png")) as diffuse:
             rows.extend(opening_rows(*load_frame(args.image, args.regions, "A"), diffuse.convert("RGB")))
     if args.drum:
-        rows.extend(seated_stage_rows(*load_frame(args.drum, None, "B")))
+        with Image.open(args.drum.with_name("drum-surfaces.png")) as surfaces:
+            rows.extend(seated_stage_rows(*load_frame(args.drum, None, "B"), surfaces.convert("RGB")))
     return print_rows(rows)
 
 

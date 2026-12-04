@@ -22,11 +22,11 @@ void fragment() {
 		vec3 right = source + bulb_axis;
 		float bulb_width = length(left.xy / left.z - right.xy / right.z);
 		float distance_d = length(VERTEX.xy / VERTEX.z - source.xy / source.z) / bulb_width;
-		float halo = 1.0 - smoothstep(0.42, 1.12, distance_d);
+		float halo = 1.0 - smoothstep(0.45, 1.12, distance_d);
 		float wash = 1.0 - smoothstep(0.55, 2.2, distance_d);
 		ALBEDO = finish.rgb * 0.020;
 		SPECULAR = 0.0;
-		EMISSION = finish.rgb * (0.31 + 0.16 * wash + 2.44 * halo);
+		EMISSION = finish.rgb * (0.31 + 0.16 * wash + 3.05 * halo);
 		ROUGHNESS = 0.74;
 	} else {
 		float wear = 0.5;

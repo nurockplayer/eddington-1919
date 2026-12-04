@@ -65,11 +65,11 @@ albedo_color = Color(0.38, 0.221, 0.118, 1)
 roughness = 0.72
 
 [sub_resource type="StandardMaterial3D" id="BoxPaper"]
-albedo_color = Color(0.62, 0.51, 0.33, 1)
+albedo_color = Color(0.55, 0.45, 0.29, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(0.28, 0.20, 0.11, 1)
-emission_energy_multiplier = 0.38
+emission_energy_multiplier = 0.32
 
 [sub_resource type="StandardMaterial3D" id="BoxLining"]
 albedo_color = Color(0.26, 0.21, 0.14, 1)
@@ -298,7 +298,7 @@ layers = 9
 mesh = SubResource("BoxHinge")
 
 [node name="Label" type="MeshInstance3D" parent="PlateBox/Lid"]
-position = Vector3(-0.043, 0.029, 0.0151)
+position = Vector3(-0.057, 0.029, 0.0151)
 rotation_degrees = Vector3(90, 0, 0)
 layers = 9
 script = ExtResource("20")
@@ -309,7 +309,7 @@ bottom_material = SubResource("BoxPaper")
 edge_material = SubResource("BoxPaper")
 
 [node name="Lettering" type="Label3D" parent="PlateBox/Lid"]
-position = Vector3(-0.043, 0.029, 0.0159)
+position = Vector3(-0.057, 0.029, 0.0159)
 pixel_size = 0.00032
 modulate = Color(0.17, 0.09, 0.042, 1)
 outline_size = 0

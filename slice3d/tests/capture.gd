@@ -96,8 +96,7 @@ func _run() -> void:
 	if not await _save_opening("A · Bench wide at rest"):
 		return
 	print("CAPTURE first frame saved")
-	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Drum, glass seated") \
-			or not _save_stage_regions():
+	if not await _seat_plate() or not await _save_seated("B · Drum, glass seated"):
 		return
 	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
@@ -139,8 +138,8 @@ func _capture_stage() -> void:
 	if not await _save_opening("A · Boxed Príncipe, dark stage"):
 		return
 	print("CAPTURE first frame saved")
-	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Príncipe seated, light box on") \
-			or not _save_stage_regions() or not _write("index.md", "\n".join(_receipt)):
+	if not await _seat_plate() or not await _save_seated("B · Príncipe seated, light box on") \
+			or not _write("index.md", "\n".join(_receipt)):
 		return
 	print("CAPTURE done")
 	quit()
@@ -475,6 +474,16 @@ func _save_frame_a_regions() -> bool:
 		"lamp_left_rear": lamp.position.x < _machine.global_position.x and lamp.position.z < _machine.global_position.z,
 		"pitch": -camera.global_rotation_degrees.x,
 	}, "\t"))
+
+
+func _save_seated(description: String) -> bool:
+	if not await _save_still("drum-plate.png", description) or not _save_stage_regions():
+		return false
+	var caption := _bench.get_node("Caption") as CanvasLayer
+	caption.hide()
+	var saved := await _save_still("drum-surfaces.png", "B · Technical probe, 3D surfaces without caption")
+	caption.show()
+	return saved
 
 
 func _save_stage_regions() -> bool:

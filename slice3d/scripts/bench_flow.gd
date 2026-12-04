@@ -71,9 +71,9 @@ func _ready() -> void:
 		$Lamp/Shade/Key.visible = not at_eyepiece
 		# The seated plate leads the close-up without clipping the screw or the shade lip.
 		$Lamp/Shade/Key.light_specular = 0.0 if next == &"Drum" else _lamp_specular
-		$Lamp/Shade/Key.light_energy = lamp_energy * (0.56 if next == &"Drum" else 1.0)
+		$Lamp/Shade/Key.light_energy = lamp_energy * (0.39 if next == &"Drum" else 1.0)
 		$Bounce.visible = not at_eyepiece
-		$Bounce.light_energy = bounce_energy * (0.56 if next == &"Drum" else 1.0)
+		$Bounce.light_energy = bounce_energy * (0.39 if next == &"Drum" else 1.0)
 		$ComparatorKey.visible = at_eyepiece
 		$ComparatorBounce.visible = at_eyepiece
 		_moving = true
