@@ -14,6 +14,60 @@ from tools import measure_frame_a
 
 
 class FrameAMeasurementTest(unittest.TestCase):
+    def test_broad_surface_values_ignore_small_regions_and_reflection_peaks(self):
+        gray = Image.new("L", (100, 100))
+        draw = ImageDraw.Draw(gray)
+        draw.rectangle((0, 0, 9, 10), fill=180)
+        draw.line((0, 0, 9, 0), fill=255)
+        draw.rectangle((20, 0, 29, 9), fill=250)
+        regions = {
+            "ledger": [[0, 0], [9, 0], [9, 10], [0, 10]],
+            "silver stripe": [[20, 0], [29, 0], [29, 9], [20, 9]],
+        }
+        self.assertEqual(measure_frame_a.broad_surface_values(gray, regions), {"ledger": 180})
+
+    def test_drum_liner_excludes_antialiased_rim_pixels(self):
+        image = Image.new("RGB", (100, 100), (170, 170, 170))
+        image.putpixel((19, 20), (236, 236, 236))
+        seated = {
+            "plate_top": [[20, 45], [60, 45], [60, 65], [20, 65]],
+            "objective": [[5, 40], [10, 40], [10, 50], [5, 50]],
+            "opal_margin": [[20, 66], [60, 66], [60, 70], [20, 70]],
+            "light_box": [[18, 43], [62, 43], [62, 71], [18, 71]],
+            "drum": [0, 35, 70, 75],
+            "liner": [[10, 5], [50, 5], [50, 30], [10, 30]],
+            "bulb": [40, 15],
+            "bulb_diameter": 4,
+            "rolled_rim": [[[20, 20], [30, 20], [30, 22]]],
+        }
+        with patch.object(measure_frame_a, "lit_plate_rows", return_value=[]):
+            rows = measure_frame_a.seated_stage_rows(image, seated)
+        self.assertIn(("B · Liner", True, "peak 170 beyond one bulb diameter (4 px)"), rows)
+
+    def test_drum_light_hierarchy_rejects_cool_pixels_outside_the_drum_and_plate(self):
+        image = Image.new("RGB", (100, 100), (170, 170, 170))
+        ImageDraw.Draw(image).rectangle((20, 45, 60, 65), fill=(195, 200, 205))
+        seated = {
+            "plate_top": [[20, 45], [60, 45], [60, 65], [20, 65]],
+            "objective": [[5, 40], [10, 40], [10, 50], [5, 50]],
+            "opal_margin": [[20, 66], [60, 66], [60, 70], [20, 70]],
+            "light_box": [[18, 43], [62, 43], [62, 71], [18, 71]],
+            "drum": [10, 75, 70, 95],
+            "liner": [[10, 5], [50, 5], [50, 30], [10, 30]],
+            "bulb": [40, 15],
+            "bulb_diameter": 4,
+            "rolled_rim": [],
+            "broad_surfaces": {"comparator drum": [[10, 75], [70, 75], [70, 95], [10, 95]]},
+            "light_sources": {"lamp": [1, 0.8, 0.6]},
+        }
+        image.putpixel((20, 80), (180, 190, 255))
+        with patch.object(measure_frame_a, "lit_plate_rows", return_value=[]):
+            rows = measure_frame_a.seated_stage_rows(image, seated)
+            self.assertTrue(next(passed for label, passed, _ in rows if label == "B · Light hierarchy"))
+            image.putpixel((80, 30), (180, 190, 255))
+            rows = measure_frame_a.seated_stage_rows(image, seated)
+            self.assertFalse(next(passed for label, passed, _ in rows if label == "B · Light hierarchy"))
+
     def test_default_command_measures_boxed_plate_without_tray(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bench-wide.png"
@@ -72,6 +126,13 @@ class FrameAMeasurementTest(unittest.TestCase):
                 self.assertIn("| A · Oxford carrier | VISUAL |", output.getvalue())
                 self.assertNotIn("Empty tray", output.getvalue())
 
+                regions["stage_edge"] = regions["stage"]
+                sidecar.write_text(json.dumps(data))
+                self.assertEqual(measure_frame_a.main(), 1)
+                self.assertIn("| A · Stage reflection and glass edge | FAIL | missing bench-stage-diffuse.png |",
+                              output.getvalue())
+                del regions["stage_edge"]
+
                 del data["regions"]["stage"]
                 sidecar.write_text(json.dumps(data))
                 with self.assertRaisesRegex(KeyError, "stage"):
@@ -122,6 +183,13 @@ class FrameAMeasurementTest(unittest.TestCase):
                     "Plate rebate", "Glass edge", "Plate reflection", "Plate glow",
                     "Plate value order and contrast",
                 ])
+                self.assertIn("| B · Light hierarchy | FAIL | broad_surfaces unavailable |", output.getvalue())
+
+                data["broad_surfaces"] = {"comparator drum": [[0, 0], [300, 0], [300, 200], [0, 200]]}
+                sidecar.write_text(json.dumps(data))
+                self.assertEqual(measure_frame_a.main(), 1)
+                self.assertIn("| Plate value order and contrast | FAIL | missing drum-surfaces.png |",
+                              output.getvalue())
 
                 del data["opal_margin"]
                 sidecar.write_text(json.dumps(data))

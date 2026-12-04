@@ -6,6 +6,7 @@ uniform bool stage = false;
 uniform bool lit = false;
 uniform vec3 lamp_position;
 uniform float interaction_glint = 0.0;
+uniform bool suppress_reflection = false;
 varying vec3 glass_position;
 
 void vertex() {
@@ -23,12 +24,16 @@ void fragment() {
 	} else if (stage) {
 		vec3 lamp = (VIEW_MATRIX * vec4(lamp_position, 1.0)).xyz - VERTEX;
 		float diffuse = 0.44 * pow(0.223 / length(lamp), 1.5);
-		float mirror = dot(reflect(-VIEW, NORMAL), normalize(lamp));
-		float reflection = 0.12 * smoothstep(0.974, 0.998, mirror);
+		vec2 shade_image = (glass_position.xz - vec2(-0.012, -0.043)) / vec2(0.074, 0.077);
+		float reflection = suppress_reflection ? 0.0
+			: 0.135 * (1.0 - smoothstep(0.30, 1.0, length(shade_image)));
+		float edge = 1.0 - smoothstep(0.00055, 0.00125, glass_position.y);
+		float glint = 1.0 - smoothstep(0.001, 0.011, abs(glass_position.x + 0.047));
 		ALBEDO = vec3(0.008, 0.005, 0.002);
 		SPECULAR = 0.0;
 		ROUGHNESS = 0.40;
-		EMISSION = vec3(1.0, 0.70, 0.33) * (diffuse + reflection + 0.08 * interaction_glint);
+		EMISSION = mix(vec3(1.0, 0.70, 0.33) * (diffuse + reflection + 0.08 * interaction_glint),
+			vec3(0.030, 0.044, 0.026) * (1.0 + 0.65 * glint), edge);
 	} else {
 		ALBEDO = glass_tint.rgb;
 		ROUGHNESS = 0.36;

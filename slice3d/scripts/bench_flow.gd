@@ -19,7 +19,6 @@ const WIDE_ASPECT := 16.0 / 9.0
 @export var oak_bounce := Vector3(0.0063, 0.0055, 0.0040)
 @onready var _rig := $Rig
 @onready var _camera: Camera3D = $Rig/Camera3D
-@onready var _lamp_specular: float = $Lamp/Shade/Key.light_specular
 @onready var _optics := $Rig/Camera3D/OpticalComparison
 @onready var _machine := $Attachments/ComparatorBase/Comparator
 @onready var _stage := _machine.get_node("Carriage/Stage") as Node3D
@@ -69,8 +68,6 @@ func _ready() -> void:
 	_rig.pose_requested.connect(func(next: StringName) -> void:
 		var at_eyepiece := next == &"Eyepiece"
 		$Lamp/Shade/Key.visible = not at_eyepiece
-		# The seated plate leads the close-up without clipping the screw or the shade lip.
-		$Lamp/Shade/Key.light_specular = 0.0 if next == &"Drum" else _lamp_specular
 		$Bounce.visible = not at_eyepiece
 		$ComparatorKey.visible = at_eyepiece
 		$ComparatorBounce.visible = at_eyepiece
@@ -180,6 +177,7 @@ func _seat_plate() -> void:
 	motion.tween_property(_plate, "position", Vector3.ZERO, 0.16)
 	await motion.finished
 	_plate.set_backlit(true)
+	_finishes[_plate_pick].set_shader_parameter("glass_edge_light_x", _plate.global_position.x - 0.047)
 	_opal.set_shader_parameter("lit", true)
 	_stage.get_node("SeatFoley").play()
 	_seated = true

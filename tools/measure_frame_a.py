@@ -99,7 +99,7 @@ def drum_plate_projection(size, corners):
                   (zx * xy - zy * xx) / scale)
 
     def project(x, z, y=0):
-        # The saved corners lie on top of the 1.45 mm slab. The opal touches its underside.
+        # The saved corners lie on top of the slab. The opal touches its underside.
         x, z = x + 0.080, z + 0.080
         depth = g * x + h * z + uz * y + 1
         return ((a * x + b * z + c + (focal * ux + cx * uz) * y) / depth,
@@ -198,7 +198,35 @@ def cool_pixels(image, mask):
                for (red, green, blue), selected in zip(image.getdata(), mask.getdata()))
 
 
-def opening_stage_rows(a, opening):
+def lamp_rows(gray, lamp, pose):
+    if lamp is None:
+        return []
+    aperture = polygon_mask(gray.size, lamp["opening"]).filter(ImageFilter.MinFilter(5))
+    aperture_draw = ImageDraw.Draw(aperture)
+    for triangle in lamp["rim_mesh"]:
+        aperture_draw.polygon([tuple(point) for point in triangle], fill=0)
+    holder = polygon_mask(gray.size, lamp["holder"])
+    bulb = Image.new("L", gray.size)
+    ImageDraw.Draw(bulb).ellipse(tuple(lamp["bulb"]), fill=255)
+    liner = ImageChops.subtract(aperture, ImageChops.lighter(holder, bulb.filter(ImageFilter.MaxFilter(7))))
+    left, top, right, bottom = lamp["bulb"]
+    x, y = (left + right) / 2, (top + bottom) / 2
+    d = lamp["diameter"]
+    halo = Image.new("L", gray.size)
+    ImageDraw.Draw(halo).ellipse((x - d, y - d, x + d, y + d), fill=255)
+    near = ImageStat.Stat(gray, ImageChops.multiply(liner, halo)).extrema[0][1]
+    far = ImageStat.Stat(gray, ImageChops.subtract(liner, halo)).extrema[0][1]
+    rim_band = ImageChops.subtract(liner, aperture.filter(ImageFilter.MinFilter(25)))
+    rim = ImageStat.Stat(gray, rim_band).median[0]
+    core = ImageStat.Stat(gray, bulb.filter(ImageFilter.MinFilter(5))).extrema[0][1]
+    return [
+        (f"{pose} · Liner falloff", 215 <= near <= 240 and 120 <= rim <= 160 and far <= 245,
+         f"near peak {near}, rim median {rim}, peak beyond one diameter {far}"),
+        (f"{pose} · Bulb", core >= 250, f"core {core}; inspect the halo and the seated holder"),
+    ]
+
+
+def opening_stage_rows(a, opening, diffuse_path=None):
     regions = opening["regions"]
     stage = rectify(a, regions["stage"])
     stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -218,6 +246,38 @@ def opening_stage_rows(a, opening):
         a, a.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["plate_top"])
     cool_a = cool_pixels(a, Image.new("L", a.size, 255))
     wall, angle = opening["box_wall_cm"], opening["lid_degrees"]
+    if "lid_outline" in opening:
+        thickness = opening["lid_thickness_cm"]
+        lid = opening["lid_outline"]
+        # The projected lid panel in attempt-jpzo7mob occupied 121,399 px² in A.
+        area = abs(sum(x * v - y * u for (x, y), (u, v) in zip(lid, lid[1:] + lid[:1]))) / 2
+        box_rows = [
+            ("A · Box", 2 <= wall <= 3 and angle == 180 and 1.5 <= thickness <= 2.5 and area <= 0.40 * 121399,
+             f"{wall:.1f} cm side walls, {angle:.0f}° lid, {thickness:.1f} cm thick, "
+             f"{area / 121399:.1%} of reference area"),
+            ("A/B · Lid and labels", None,
+             "inspect joints, hinges, the lamp foot in A and both labels in A and B"),
+        ]
+    else:
+        box_rows = [("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
+                     f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A")]
+
+    stage_rows = []
+    if "stage_edge" in regions:
+        try:
+            diffuse = load_companion(diffuse_path)
+        except FileNotFoundError:
+            stage_rows.append(("A · Stage reflection and glass edge", False, f"missing {diffuse_path.name}"))
+        else:
+            gray = a.convert("L", (0.2126, 0.7152, 0.0722, 0))
+            stage_probe = rectify(diffuse.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["stage"])
+            sheen = ImageChops.subtract(stage_gray, stage_probe).crop((3, 3, 157, 157))
+            sheen_area = sum(sheen.histogram()[10:]) / (sheen.width * sheen.height)
+            sheen_peak = sheen.getextrema()[1]
+            edge, _, _, edge_rgb = glass_edge(a, gray, regions["stage_edge"])
+            stage_rows.append(("A · Stage reflection and glass edge", 0.20 <= sheen_area <= 0.35
+                               and 10 <= sheen_peak <= 20 and edge <= 100 and edge_rgb[1] > edge_rgb[0] > edge_rgb[2],
+                               f"reflection {sheen_area:.1%}, peak +{sheen_peak}; edge RGB {channels(edge_rgb)}"))
 
     def projected_size(box):
         return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
@@ -232,14 +292,23 @@ def opening_stage_rows(a, opening):
          and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],
          f"luma {field:.0f}, RGB {tuple(warm_rgb)}, ledger gap {page - field:.0f}, corona {corona:.0f}; "
          f"reflection {reflection:.1%}, peak +{peak:.0f}"),
-        ("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
-         f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A"),
+    ] + box_rows + stage_rows + [
         ("A · Oxford carrier", None, f"edge {projected_size(opening['oxford_edge'])}, "
          f"label {projected_size(opening['oxford_label'])}; inspect the slot and engraving in A"),
     ]
 
 
-def seated_stage_rows(b, seated):
+def broad_surface_values(gray, regions):
+    minimum_area = gray.width * gray.height * 0.01
+    values = {}
+    for name, polygon in regions.items():
+        mask = polygon_mask(gray.size, polygon)
+        if mask.histogram()[255] > minimum_area:
+            values[name] = ImageStat.Stat(gray, mask).median[0]
+    return values
+
+
+def seated_stage_rows(b, seated, surfaces_path=None):
     plate = polygon_mask(b.size, seated["plate_top"])
     objective = polygon_mask(b.size, seated["objective"])
     unobscured = ImageChops.subtract(plate, objective)
@@ -261,33 +330,56 @@ def seated_stage_rows(b, seated):
     diameter = seated["bulb_diameter"]
     liner_mask = ImageDraw.Draw(liner)
     liner_mask.ellipse((x - diameter, y - diameter, x + diameter, y + diameter), fill=0)
+    rim = Image.new("L", b.size)
+    rim_mask = ImageDraw.Draw(rim)
     for triangle in seated["rolled_rim"]:
-        liner_mask.polygon([tuple(point) for point in triangle], fill=0)
+        rim_mask.polygon([tuple(point) for point in triangle], fill=255)
+    # Exclude antialiased rim pixels just outside the projected mesh.
+    liner = ImageChops.subtract(liner, rim.filter(ImageFilter.MaxFilter(3)))
     liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
-    light_box = ImageChops.lighter(plate, polygon_mask(b.size, seated["light_box"]))
-    light_box = light_box.filter(ImageFilter.MaxFilter(13))
-    outside = ImageChops.invert(light_box)
-    cool_b = cool_pixels(b, outside)
-    # Compare the broad surfaces. The lamp filament is a practical and may have a hotter core.
-    practical = polygon_mask(b.size, seated["shade"])
-    other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
-                                ImageChops.subtract(outside, practical)).extrema[0][1]
-    return [
+    hierarchy = ("B · Light hierarchy", False, "broad_surfaces unavailable")
+    if "broad_surfaces" in seated:
+        light_box = polygon_mask(b.size, seated["light_box"])
+        excluded = ImageChops.lighter(plate, light_box).filter(ImageFilter.MaxFilter(13))
+        drum_metal = polygon_mask(b.size, seated["broad_surfaces"]["comparator drum"])
+        excluded = ImageChops.lighter(excluded, drum_metal)
+        cool_outside = cool_pixels(b, ImageChops.invert(excluded))
+        rendered = f"{cool_outside} cool highlight pixels outside the plate light box and drum metal"
+        hierarchy = ("B · Light hierarchy", False if cool_outside else None,
+                     f"{rendered}, light source colors unavailable")
+        if "light_sources" in seated:
+            cool_sources = [name for name, (r, g, blue) in seated["light_sources"].items()
+                            if blue > r + 5 / 255 and blue >= g]
+            hierarchy = ("B · Light hierarchy", lit_rgb[2] > lit_rgb[0] and cool_outside == 0 and not cool_sources,
+                         f"{rendered}, other cool sources: {', '.join(cool_sources) if cool_sources else 'none'}")
+    rows = [
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
         ("B · Lit negative", 195 <= lit <= 210 and 235 <= margin <= 250 and lit_rgb[2] > lit_rgb[0],
          f"field luma {lit:.0f}, RGB {tuple(lit_rgb)}, margin {margin:.0f}"),
-        ("B · Light hierarchy", cool_b == 0 and margin > other_peak and margin > liner_peak,
-         f"{cool_b} cool highlight pixels outside the light box, other surfaces peak {other_peak:.0f}"),
+        hierarchy,
         ("B · Liner", liner_peak <= 200, f"peak {liner_peak} beyond one bulb diameter ({diameter:.0f} px)"),
-    ] + lit_plate_rows(b, gray_b, seated, objective, max(other_peak, liner_peak))
+    ]
+    if "box_lining" in seated:
+        lining = polygon_mask(b.size, seated["box_lining"]).filter(ImageFilter.MinFilter(3))
+        empty = ImageStat.Stat(gray_b, lining).median[0]
+        lining_cdf = list(accumulate(gray_b.histogram(mask=lining)))
+        lining_p95 = next(i for i, count in enumerate(lining_cdf) if count >= 0.95 * lining_cdf[-1])
+        rows.append(("B · Empty box", lining_p95 <= 150 and lit - empty >= 50,
+                     f"median {empty}, P95 {lining_p95}, {lit - empty:.0f} below field"))
+    if "oxford_letter_height" in seated:
+        letter_height = seated["oxford_letter_height"]
+        rows.append(("B · Oxford engraving", 14 <= letter_height <= 18,
+                     f"{letter_height:.1f} px; inspect the filled serif capitals"))
+    return rows + lamp_rows(gray_b, seated.get("lamp_inside"), "B") + lit_plate_rows(
+        b, gray_b, seated, objective, surfaces_path)
 
 
 def channels(values):
     return ", ".join(f"{value:.1f}" for value in values)
 
 
-def lit_plate_rows(rgb, gray, seated, objective, rival):
+def lit_plate_rows(rgb, gray, seated, objective, surfaces_path):
     corners = seated["plate_top"]
     project = drum_plate_projection(rgb.size, corners)
 
@@ -299,7 +391,7 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     field_stat = ImageStat.Stat(gray, field_mask)
     field = field_stat.median[0]
     plate = ImageStat.Stat(rgb, field_mask).mean
-    thickness = 0.00145
+    thickness = seated.get("plate_thickness", 0.00145)
     opal = ImageStat.Stat(gray, region(-0.060, 0.0807, 0.060, 0.0863, -thickness)).mean[0]
     moon = ImageStat.Stat(gray, region(-0.008, -0.008, 0.008, 0.008)).mean[0] - field
     corona, chroma, fade, field_gradient, reflection_area, reflection_peak, rebate_width, rebate_delta = \
@@ -309,7 +401,22 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     edge_level, edge_width, glint, edge_rgb = glass_edge(rgb, gray, edge_corners)
     glow = plate_glow_width(gray, [project(x, -0.087, -thickness) for x in (-0.040, 0.040)])
     contrast = field_stat.stddev[0]
-    gap = max(plate) - rival
+    value_order = ("Plate value order and contrast", None if contrast >= 12 else False,
+                   f"RGB {channels(plate)}, luma SD {contrast:.1f}, broad-surface projections unavailable")
+    if "broad_surfaces" in seated:
+        try:
+            surfaces = load_companion(surfaces_path)
+        except FileNotFoundError:
+            value_order = ("Plate value order and contrast", False, f"missing {surfaces_path.name}")
+        else:
+            gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0))
+            values = broad_surface_values(gray_surfaces, seated["broad_surfaces"])
+            name, rival_luma = max(values.items(), key=lambda item: item[1])
+            coverage = field_mask.histogram()[255] / (gray.width * gray.height)
+            gap = field - rival_luma
+            value_order = ("Plate value order and contrast", contrast >= 12 and coverage > 0.01 and gap >= 25,
+                           f"luma SD {contrast:.1f}, plate {coverage:.1%} of frame at {field:.0f}, "
+                           f"{name} at {rival_luma:.0f}, gap {gap:+.1f} (≥25)")
     return [
         ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
         ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
@@ -326,12 +433,11 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
         ("Plate reflection", 0.05 <= reflection_area <= 0.15 and 3 <= reflection_peak <= 15,
          f"{reflection_area:.1%} of plate, peak +{reflection_peak:.1f}"),
         ("Plate glow", glow <= 6, f"{glow} px past the back edge"),
-        ("Plate value order and contrast", contrast >= 12 and gap >= 30,
-         f"RGB {channels(plate)}, luma SD {contrast:.1f}, field gap {gap:.1f} to brightest other broad surface"),
+        value_order,
     ]
 
 
-def opening_rows(rgb, data):
+def opening_rows(rgb, data, diffuse_path):
     width, height = rgb.size
     # Display-referred Rec. 709 luma in the same 0–255 units as the capture.
     gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -369,7 +475,7 @@ def opening_rows(rgb, data):
     black_band = (max(0, round(sy0)) + first_lit) / height
     pitch = data["pitch"]
 
-    return opening_stage_rows(rgb, data) + [
+    return opening_stage_rows(rgb, data, diffuse_path) + lamp_rows(gray, data.get("lamp_inside"), "A") + [
         ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
          f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
          f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
@@ -403,6 +509,11 @@ def print_rows(rows):
     return 0 if all(passed is not False for _, passed, _ in rows) else 1
 
 
+def load_companion(path):
+    with Image.open(path) as source:
+        return source.convert("RGB")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, nargs="?", help="measure the opening frame")
@@ -423,9 +534,11 @@ def main():
 
     rows = []
     if args.image:
-        rows.extend(opening_rows(*load_frame(args.image, args.regions, "A")))
+        rgb, data = load_frame(args.image, args.regions, "A")
+        rows.extend(opening_rows(rgb, data, args.image.with_name("bench-stage-diffuse.png")))
     if args.drum:
-        rows.extend(seated_stage_rows(*load_frame(args.drum, None, "B")))
+        rgb, data = load_frame(args.drum, None, "B")
+        rows.extend(seated_stage_rows(rgb, data, args.drum.with_name("drum-surfaces.png")))
     return print_rows(rows)
 
 

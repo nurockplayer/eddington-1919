@@ -26,5 +26,5 @@ void fragment() {
 	float edge_glint = 1.0 - smoothstep(0.0015, 0.012, abs(world_x - glass_edge_light_x));
 	ROUGHNESS *= 1.0 - 0.22 * interaction_glint;
 	EMISSION = finish.rgb * glow + bevel * interaction_glint * vec3(0.31, 0.15, 0.045)
-		+ edge_glint * vec3(0.030, 0.037, 0.035);
+		+ edge_glint * vec3(0.057, 0.070, 0.054);
 }

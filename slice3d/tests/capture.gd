@@ -93,11 +93,10 @@ func _run() -> void:
 	_bench.free()
 	print("CAPTURE draw expected")
 	_spawn()
-	if not await _save_still("bench-wide.png", "A · Bench wide at rest") or not _save_frame_a_regions():
+	if not await _save_opening("A · Bench wide at rest"):
 		return
 	print("CAPTURE first frame saved")
-	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Drum, glass seated") \
-			or not _save_stage_regions():
+	if not await _seat_plate(true) or not await _save_seated("B · Drum, glass seated"):
 		return
 	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
@@ -136,11 +135,11 @@ func _run() -> void:
 func _capture_stage() -> void:
 	_spawn()
 	print("CAPTURE draw expected")
-	if not await _save_still("bench-wide.png", "A · Boxed Príncipe, dark stage") or not _save_frame_a_regions():
+	if not await _save_opening("A · Boxed Príncipe, dark stage"):
 		return
 	print("CAPTURE first frame saved")
-	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Príncipe seated, light box on") \
-			or not _save_stage_regions() or not _write("index.md", "\n".join(_receipt)):
+	if not await _seat_plate() or not await _save_seated("B · Príncipe seated, light box on") \
+			or not _write("index.md", "\n".join(_receipt)):
 		return
 	print("CAPTURE done")
 	quit()
@@ -177,7 +176,7 @@ func _spawn() -> void:
 		func(_reference: int, _difference: int, _limb_arcsec: float) -> void: _readings += 1)
 
 
-func _seat_plate() -> bool:
+func _seat_plate(save_move := false) -> bool:
 	if not _stage_only:
 		await _at_second(6)
 	_mark("Bench/lift")
@@ -188,6 +187,8 @@ func _seat_plate() -> bool:
 		await _at_second(12)
 	_mark("Bench/seat")
 	_use_prop()
+	if save_move and not await _save_dolly():
+		return false
 	await _rig.pose_reached
 	return _require(_pose == "Drum" and _glass.get_parent() == _bench.get_node(
 		"Attachments/ComparatorBase/Comparator/Carriage/Stage"), "expected the Drum pose and seated Príncipe glass")
@@ -350,8 +351,9 @@ func _metadata() -> Dictionary:
 	}
 
 
-func _save_still(file: String, pose: String) -> bool:
-	await RenderingServer.frame_post_draw
+func _save_still(file: String, pose: String, frame_drawn := false) -> bool:
+	if not frame_drawn:
+		await RenderingServer.frame_post_draw
 	var texture := root.get_texture()
 	if not _require(texture.get_size() == Vector2(SIZE), "%s viewport must be 1920×1080" % file):
 		return false
@@ -367,6 +369,31 @@ func _save_still(file: String, pose: String) -> bool:
 		_receipt.append("- %s `%s`" % [key, metadata[key]])
 	_receipt.append("")
 	return true
+
+
+func _save_dolly() -> bool:
+	await _rig.pose_requested
+	var dolly: Tween = _rig._dolly
+	var duration: float = _rig.DOLLY_SECONDS
+	for shot in range(1, 6):
+		var target := duration * shot / 6.0
+		while dolly.get_total_elapsed_time() < target - 0.00001:
+			await RenderingServer.frame_post_draw
+		var elapsed := dolly.get_total_elapsed_time()
+		if not await _save_still("bench-to-drum-%02d.png" % shot,
+				"Bench → Drum · seated Príncipe, %.0f ms into the move" % (1000.0 * elapsed), true):
+			return false
+	return true
+
+
+func _save_opening(description: String) -> bool:
+	if not await _save_still("bench-wide.png", description) or not _save_frame_a_regions():
+		return false
+	var opal := _machine.get_node("Carriage/Stage/OpalSheet").material_override as ShaderMaterial
+	opal.set_shader_parameter("suppress_reflection", true)
+	var saved := await _save_still("bench-stage-diffuse.png", "A · Technical probe, stage without lamp reflection")
+	opal.set_shader_parameter("suppress_reflection", false)
+	return saved
 
 
 func _save_frame_a_regions() -> bool:
@@ -395,6 +422,7 @@ func _save_frame_a_regions() -> bool:
 	var box := _bench.get_node("PlateBox")
 	var stage := opal.get_parent()
 	var slot := _machine.get_node("Carriage/OxfordSlot") as Node3D
+	var lid := box.get_node("Lid") as Node3D
 	var regions := {
 		"bench_top": _surface(camera, top, Vector2(slab.position.x, slab.position.z),
 			Vector2(slab.end.x, slab.end.z), top.get_aabb().end.y),
@@ -415,6 +443,10 @@ func _save_frame_a_regions() -> bool:
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
 		"falloff_wood": _surface(camera, _bench, Vector2(0.047, 0.184), Vector2(0.056, 0.192), 0.0),
 		"stage": _surface(camera, opal, Vector2(-0.078, -0.078), Vector2(0.078, 0.078), opal_bounds.end.y),
+		"stage_edge": [_project(camera, opal, Vector3(-0.070, -0.00095, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(0.070, -0.00095, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(0.070, -0.00055, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(-0.070, -0.00055, opal_bounds.end.z))],
 		"lamp_enamel": _mesh_outline(camera, bell),
 		"lamp_stem": _mesh_outline(camera, lamp.get_node("TurnedStem")),
 		"lamp_foot": _mesh_outline(camera, lamp.get_node("Foot")),
@@ -447,7 +479,11 @@ func _save_frame_a_regions() -> bool:
 		"shade": shade,
 		"plate_box": _mesh_box(camera, box),
 		"box_wall_cm": 100.0 * box.get_node("LeftWall").mesh.size.y,
-		"lid_degrees": 90.0 - box.get_node("Lid").rotation_degrees.x,
+		"lid_degrees": 90.0 - lid.rotation_degrees.x,
+		"lid_thickness_cm": 100.0 * (lid.get_node("FoldedLeaf").position.z
+			+ lid.get_node("Panel").mesh.size.z),
+		"lid_outline": _mesh_outline(camera, lid),
+		"lamp_inside": _lamp_inside(camera, lamp.get_node("Shade")),
 		"oxford_edge": _mesh_box(camera, slot.get_node("GlassEdge")),
 		"oxford_label": _mesh_box(camera, slot.get_node("Label")),
 		"plate_at_rest": _glass.global_position.is_equal_approx(box.get_node("Rest").global_position),
@@ -458,18 +494,42 @@ func _save_frame_a_regions() -> bool:
 	}, "\t"))
 
 
+func _save_seated(description: String) -> bool:
+	if not await _save_still("drum-plate.png", description) or not _save_stage_regions():
+		return false
+	var caption := _bench.get_node("Caption") as CanvasLayer
+	caption.hide()
+	var saved := await _save_still("drum-surfaces.png", "B · Technical probe, 3D surfaces without caption")
+	caption.show()
+	return saved
+
+
 func _save_stage_regions() -> bool:
 	var camera := _rig.get_node("Camera3D") as Camera3D
 	var plate := _glass.get_node("Glass") as MeshInstance3D
 	var opal := _machine.get_node("Carriage/Stage/OpalSheet") as MeshInstance3D
 	var shade := _bench.get_node("Lamp/Shade") as Node3D
 	var bulb := shade.get_node("Bulb") as MeshInstance3D
+	var lining := _bench.get_node("PlateBox/Lining") as MeshInstance3D
+	var box := lining.get_aabb()
 	var bounds := plate.get_aabb()
 	var rim := opal.get_aabb()
+	var engraving := _machine.get_node("Carriage/OxfordSlot/Engraving") as MeshInstance3D
+	var letters := engraving.get_aabb()
+	var cap_height := camera.unproject_position(engraving.to_global(Vector3.UP * letters.end.y)).distance_to(
+		camera.unproject_position(engraving.to_global(Vector3.UP * letters.position.y)))
+	var lining_region := _surface(camera, lining, Vector2(box.position.x, box.position.z) + Vector2(0.006, 0.006),
+		Vector2(box.end.x, box.end.z) - Vector2(0.006, 0.006), box.end.y)
+	var light_sources := {}
+	for light: Light3D in _bench.find_children("*", "Light3D", true, false):
+		if light.is_visible_in_tree() and light.light_energy > 0.0:
+			var color := light.light_color
+			light_sources[str(_bench.get_path_to(light))] = [color.r, color.g, color.b]
 	return _write("drum-plate.regions.json", JSON.stringify({
 		"size": [SIZE.x, SIZE.y],
 		"plate_top": _surface(camera, plate, Vector2(bounds.position.x, bounds.position.z),
 			Vector2(bounds.end.x, bounds.end.z), bounds.end.y),
+		"plate_thickness": bounds.size.y,
 		"light_box": _mesh_outline(camera, opal),
 		"opal_margin": _surface(camera, opal, Vector2(-0.056, 0.081),
 			Vector2(0.056, rim.end.z - 0.0004), rim.end.y),
@@ -481,7 +541,34 @@ func _save_stage_regions() -> bool:
 		"bulb": _project(camera, bulb, Vector3.ZERO),
 		"bulb_diameter": camera.unproject_position(bulb.to_global(Vector3.LEFT * 0.012)).distance_to(
 			camera.unproject_position(bulb.to_global(Vector3.RIGHT * 0.012))),
+		"lamp_inside": _lamp_inside(camera, shade),
+		"box_lining": lining_region,
+		"oxford_letter_height": cap_height,
+		"light_sources": light_sources,
+		"broad_surfaces": {
+			"ledger pages": _surface(camera, _ledger, Vector2(-0.148, -0.102), Vector2(0.148, 0.102), 0.022),
+			"bench top": _mesh_outline(camera, _bench.get_node("BenchTop")),
+			"box lining": lining_region,
+			"box lid": _mesh_outline(camera, _bench.get_node("PlateBox/Lid")),
+			"lamp enamel": _mesh_outline(camera, shade.get_node("EnamelBell")),
+			"lamp liner": _mesh_outline(camera, shade.get_node("OpalLiner")),
+			"comparator bed": _mesh_outline(camera, _machine.get_node("Bed")),
+			"comparator drum": _mesh_outline(camera, _machine.get_node("Drum")),
+		},
 	}, "\t"))
+
+
+func _lamp_inside(camera: Camera3D, shade: Node3D) -> Dictionary:
+	var bulb := shade.get_node("Bulb") as MeshInstance3D
+	var rim := shade.get_node("RolledRim") as MeshInstance3D
+	var bounds := _mesh_box(camera, bulb)
+	return {
+		"opening": _mesh_outline(camera, rim),
+		"rim_mesh": _mesh_triangles(camera, rim),
+		"holder": _mesh_outline(camera, shade.get_node("BulbHolder")),
+		"bulb": bounds,
+		"diameter": bounds[2] - bounds[0],
+	}
 
 
 func _mesh_triangles(camera: Camera3D, part: MeshInstance3D) -> Array:

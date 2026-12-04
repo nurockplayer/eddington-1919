@@ -16,6 +16,8 @@
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/drum.wav" id="15"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/detent.wav" id="16"]
 [ext_resource type="Shader" path="res://slice3d/assets/plates/focus_surround.gdshader" id="18"]
+[ext_resource type="FontFile" path="res://slice3d/assets/ledger/PinyonScript-Regular.ttf" id="19"]
+[ext_resource type="Script" path="res://slice3d/scripts/bevelled_slab.gd" id="20"]
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -63,11 +65,15 @@ albedo_color = Color(0.38, 0.221, 0.118, 1)
 roughness = 0.72
 
 [sub_resource type="StandardMaterial3D" id="BoxPaper"]
-albedo_color = Color(0.76, 0.65, 0.47, 1)
+albedo_color = Color(0.55, 0.45, 0.29, 1)
 roughness = 0.9
 emission_enabled = true
-emission = Color(0.40, 0.29, 0.17, 1)
-emission_energy_multiplier = 0.54
+emission = Color(0.28, 0.20, 0.11, 1)
+emission_energy_multiplier = 0.32
+
+[sub_resource type="StandardMaterial3D" id="BoxLining"]
+albedo_color = Color(0.26, 0.21, 0.14, 1)
+roughness = 0.96
 
 [sub_resource type="StandardMaterial3D" id="HingeBrass"]
 albedo_color = Color(0.45, 0.29, 0.12, 1)
@@ -92,15 +98,15 @@ size = Vector3(0.011, 0.005, 0.003)
 
 [sub_resource type="BoxMesh" id="BoxLid"]
 material = SubResource("BoxWood")
-size = Vector3(0.190, 0.149, 0.009)
+size = Vector3(0.190, 0.083, 0.010)
+
+[sub_resource type="BoxMesh" id="HingeLeaf"]
+material = SubResource("HingeBrass")
+size = Vector3(0.021, 0.002, 0.018)
 
 [sub_resource type="BoxMesh" id="PaperLining"]
-material = SubResource("BoxPaper")
+material = SubResource("BoxLining")
 size = Vector3(0.168, 0.001, 0.168)
-
-[sub_resource type="QuadMesh" id="LidLabel"]
-material = SubResource("BoxPaper")
-size = Vector2(0.083, 0.043)
 
 [sub_resource type="CylinderMesh" id="BoxHinge"]
 material = SubResource("HingeBrass")
@@ -261,27 +267,55 @@ rotation_degrees = Vector3(0, 0, 90)
 layers = 9
 mesh = SubResource("BoxHinge")
 
+[node name="LeftHingeLeaf" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(-0.064, 0.021, -0.095)
+layers = 9
+mesh = SubResource("HingeLeaf")
+
+[node name="RightHingeLeaf" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(0.064, 0.021, -0.095)
+layers = 9
+mesh = SubResource("HingeLeaf")
+
 [node name="Lid" type="Node3D" parent="PlateBox"]
-position = Vector3(0, 0.025, -0.092)
-rotation_degrees = Vector3(-15, 0, 0)
+position = Vector3(0, 0.005, -0.097)
+rotation_degrees = Vector3(-90, 0, 0)
 
 [node name="Panel" type="MeshInstance3D" parent="PlateBox/Lid"]
-position = Vector3(0, 0.0745, 0)
+position = Vector3(0, 0.0415, 0)
 layers = 9
 mesh = SubResource("BoxLid")
 
-[node name="Label" type="MeshInstance3D" parent="PlateBox/Lid"]
-position = Vector3(-0.016, 0.090, 0.0046)
+[node name="FoldedLeaf" type="MeshInstance3D" parent="PlateBox/Lid"]
+position = Vector3(0, 0.0435, 0.010)
 layers = 9
-mesh = SubResource("LidLabel")
+mesh = SubResource("BoxLid")
+
+[node name="FoldHinge" type="MeshInstance3D" parent="PlateBox/Lid"]
+position = Vector3(0.064, 0.084, 0.005)
+rotation_degrees = Vector3(0, 0, 90)
+layers = 9
+mesh = SubResource("BoxHinge")
+
+[node name="Label" type="MeshInstance3D" parent="PlateBox/Lid"]
+position = Vector3(-0.057, 0.029, 0.0151)
+rotation_degrees = Vector3(90, 0, 0)
+layers = 9
+script = ExtResource("20")
+size = Vector3(0.067, 0.00055, 0.036)
+corner_cut = 0.0022
+top_material = SubResource("BoxPaper")
+bottom_material = SubResource("BoxPaper")
+edge_material = SubResource("BoxPaper")
 
 [node name="Lettering" type="Label3D" parent="PlateBox/Lid"]
-position = Vector3(-0.016, 0.090, 0.0048)
-pixel_size = 0.00020
-modulate = Color(0.20, 0.12, 0.065, 1)
+position = Vector3(-0.057, 0.029, 0.0159)
+pixel_size = 0.00032
+modulate = Color(0.17, 0.09, 0.042, 1)
 outline_size = 0
-text = "PRÍNCIPE\n29 MAY 1919"
-font_size = 27
+text = "Príncipe\n29 May 1919"
+font = ExtResource("19")
+font_size = 33
 
 [node name="Rest" type="Marker3D" parent="PlateBox"]
 position = Vector3(0, 0.019, 0)
