@@ -69,12 +69,12 @@ func _ready() -> void:
 		_busy = false
 		_rig.move_to(&"Drum"))
 	_rig.pose_requested.connect(func(next: StringName) -> void:
-		var close_up := next == &"Drum" or next == &"Eyepiece"
-		$Lamp/Shade/Key.visible = not close_up
-		$Bounce.visible = not close_up
-		$TrayBounce.visible = not close_up
-		$ComparatorKey.visible = close_up
-		$ComparatorBounce.visible = close_up
+		var at_eyepiece := next == &"Eyepiece"
+		$Lamp/Shade/Key.visible = not at_eyepiece
+		$Bounce.visible = not at_eyepiece
+		$TrayBounce.visible = not at_eyepiece
+		$ComparatorKey.visible = at_eyepiece
+		$ComparatorBounce.visible = at_eyepiece
 		_moving = true
 		_focus = null
 		_drag = null
