@@ -202,24 +202,30 @@ def ocular_rows(image, center, radius):
         for edge in (0, -1) for right, bottom, left, top in [chords]
     ]
     offsets = [math.dist(inner, center), math.dist(outer, center), math.dist(inner, outer)]
-    # The lever now meets the ring. Skip its radial spoke when measuring the rim.
-    lever_spoke = round(math.atan2(803 - outer[1], 570 - outer[0]) * 72 / math.tau) % 72
-    arcs = {i: band(outer, i * math.tau / 72) for i in range(72) if i != lever_spoke}
+    arcs = {i: band(outer, i * math.tau / 72) for i in range(72)}
     arcs = {i: points for i, points in arcs.items() if points}
     lit = {i: any(150 <= red <= 190 and 110 <= green <= 140 and 50 <= blue <= 75
                   for _, (red, green, blue) in points) for i, points in arcs.items()}
     peak = max((rgb for points in arcs.values() for _, rgb in points), key=lambda rgb: sum(rgb))
     lights = list(lit.values())
     runs = sum(on and not lights[i - 1] for i, on in enumerate(lights))
-    edges = [points[-1][0] for points in arcs.values()]
-    spread = max(edges) - min(edges)
+    inner_edges = [points[0][0] for points in arcs.values()]
+    outer_edges = []
+    for points in arcs.values():
+        # Measure the collar's falloff before the warm lever can prolong the band.
+        threshold = 0.8 * max(rgb[0] for _, rgb in points[:15])
+        plateau = next(r for r, rgb in points if rgb[0] >= threshold)
+        outer_edges.append(next((r - 1 for r, rgb in points if r > plateau and rgb[0] < threshold),
+                                points[-1][0]))
+    inner_spread = max(inner_edges) - min(inner_edges)
+    outer_spread = max(outer_edges) - min(outer_edges)
     return [
         ("Concentricity", max(offsets) <= 0.03 * radius,
          f"field / cup / rim maximum centre offset {max(offsets):.1f} px ({max(offsets) / radius:.1%})"),
-        ("Brass highlight", len(arcs) == 71 and runs == 1 and lit[36]
+        ("Brass highlight", len(arcs) == 72 and runs == 1 and lit[36]
          and all(lo <= value <= hi for value, (lo, hi) in zip(peak, ((150, 190), (110, 140), (50, 75))))
-         and spread <= 8,
-         f"peak RGB {peak}, {runs} highlight arc(s), rim edge spread {spread} px"),
+         and max(inner_spread, outer_spread) <= 8,
+         f"peak RGB {peak}, {runs} highlight arc(s), rim edge spreads {inner_spread}/{outer_spread} px"),
     ]
 
 
