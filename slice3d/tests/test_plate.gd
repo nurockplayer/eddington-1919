@@ -126,7 +126,8 @@ func check_seating() -> void:
 		and seated_bounds.end.z <= (right.transform * right.mesh.get_aabb()).end.z
 		and absf(seated_bounds.position.y - (bed.transform * bed.mesh.get_aabb()).end.y) <= 0.001,
 		"seated glass rests on the opal bed inside the guides")
-	check(plate.get_parent() == tray and signals == [plate, plate], "seat identifies the actual mounted plate")
+	check(tray.get_seated_plate() == plate and signals == [plate, plate],
+		"seat identifies the actual mounted plate")
 
 	var bench := (load(SCENES + "bench.tscn") as PackedScene).instantiate()
 	root.add_child(bench)
@@ -147,7 +148,8 @@ func check_seating() -> void:
 	check(root.get_visible_rect().has_point(pixel) and hit == edge,
 		"the Bench camera picks the visible edge of a seated plate (hit %s)" % hit)
 	await plate.pick_up(grip).finished
-	check(plate.get_parent() == grip and plate.glass_face.get_shader_parameter("backlight") == 0.0,
+	check(plate.get_parent() == grip and tray.get_seated_plate() == null
+		and plate.glass_face.get_shader_parameter("backlight") == 0.0,
 		"lifting the seated plate empties the tray and turns off the backlight")
 
 	var seats: Array[Node3D] = []
@@ -157,9 +159,10 @@ func check_seating() -> void:
 	await plate.pick_up(grip).finished
 	check(plate.get_parent() == grip and plate.transform.is_equal_approx(Transform3D.IDENTITY),
 		"lifting mid-slide leaves the plate in the grip")
-	check(plate.glass_face.get_shader_parameter("backlight") == 0.0 and seats.is_empty(),
+	check(tray.get_seated_plate() == null and plate.glass_face.get_shader_parameter("backlight") == 0.0
+		and seats.is_empty(),
 		"the interrupted slide never lights the plate or emits seated")
 	await tray.seat(plate).finished
-	check(plate.get_parent() == tray and plate.glass_face.get_shader_parameter("backlight") > 0.0
+	check(tray.get_seated_plate() == plate and plate.glass_face.get_shader_parameter("backlight") > 0.0
 		and seats == [plate], "seating again lights the plate and emits seated exactly once")
 	camera.free()
