@@ -1359,6 +1359,18 @@ msgstr "你的工作簿"
 msgid "v2.voyage.workbook.body"
 msgstr "兩隊上了同一條船。船上的糖不用配給。\n我只加了半匙。糖還是滿的。\nAshby 先生沒有來送行。放大鏡在我口袋裡。"
 
+msgid "v2.voyage.diagram.flat"
+msgstr "0″\n無偏折"
+
+msgid "v2.voyage.diagram.newton"
+msgstr "0.87″\n牛頓"
+
+msgid "v2.voyage.diagram.einstein"
+msgstr "1.75″\n愛因斯坦"
+
+msgid "v2.voyage.diagram.legend"
+msgstr "偏折角已放大。虛線指向恆星的視位置。"
+
 msgid "v2.voyage.funchal.date"
 msgstr "1919 年 3 月 14 日・豐沙爾"
 

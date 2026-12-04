@@ -6517,6 +6517,18 @@ msgstr "당신의 작업 공책"
 msgid "v2.voyage.workbook.body"
 msgstr "두 팀은 같은 배에 올랐다. 배에서는 설탕을 배급하지 않는다.\n반 숟갈만 넣었다. 설탕통은 아직 가득하다.\n애슈비 선생님은 배웅하러 오지 않으셨다. 돋보기는 내 주머니에 있다."
 
+msgid "v2.voyage.diagram.flat"
+msgstr "0″\n휨 없음"
+
+msgid "v2.voyage.diagram.newton"
+msgstr "0.87″\n뉴턴"
+
+msgid "v2.voyage.diagram.einstein"
+msgstr "1.75″\n아인슈타인"
+
+msgid "v2.voyage.diagram.legend"
+msgstr "편향각을 확대했다. 점선은 별이 겉보기로 있는 위치를 가리킨다."
+
 msgid "v2.voyage.funchal.date"
 msgstr "1919년 3월 14일・푼샬"
 
