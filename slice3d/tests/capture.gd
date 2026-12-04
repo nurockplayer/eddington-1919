@@ -94,8 +94,6 @@ func _run() -> void:
 	print("CAPTURE first frame saved")
 	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Drum, glass seated"):
 		return
-	if not await _save_still("eyepiece-before-pull.png", "C · Seated glass, immediately before the eyepiece pull"):
-		return
 	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
 	if not await _look_through_eyepiece() or not await _centre_star() or not await _save_still(
