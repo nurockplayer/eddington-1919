@@ -6,14 +6,18 @@ uniform vec4 recess_tint : source_color;
 uniform vec4 worn_tint : source_color;
 uniform float metallic_level;
 uniform vec2 roughness_range;
-uniform float chipped_edges;
 uniform float bench_reflection;
+uniform bool smooth_finish;
+uniform bool machined_brass;
 uniform float brass_highlight;
 uniform float lobe_variance;
 uniform bool draw_tube;
 uniform float iron_highlight;
 uniform bool rolled_edge;
 uniform bool silver_reflection;
+uniform bool silver_band;
+uniform bool brass_bounce;
+uniform bool index_plate;
 uniform bool optical_glass;
 uniform bool knurled;
 uniform bool slotted;
@@ -38,13 +42,12 @@ void vertex() {
 
 void fragment() {
 	vec2 grain_uv = UV2 * 8.0;
-	float grain = texture(wear_map, grain_uv).r;
+	float grain = smooth_finish || silver_band || index_plate ? 0.5 : texture(wear_map, grain_uv).r;
 	float polish = clamp(COLOR.g * 0.74 + grain * 0.26, 0.0, 1.0);
-	float chips = chipped_edges * COLOR.r * smoothstep(0.71, 0.86, texture(wear_map, UV2 * 2.5).r);
-	vec3 metal = mix(base_tint.rgb * mix(0.94, 1.06, grain), worn_tint.rgb, chips);
+	vec3 metal = base_tint.rgb * mix(0.94, 1.06, grain);
 	float fill = max(black_fill, 1.0 - texture(engraving, UV).r);
 	vec3 micro = texture(peel_normal, grain_uv).rgb;
-	float relief = 0.13;
+	float relief = smooth_finish || silver_band || index_plate ? 0.0 : 0.13;
 	if (knurled) {
 		// Each repeat is 2.2 mm across and contains two 1.1 mm diamond rows.
 		vec4 knurl = texture(knurl_map, UV2 * (0.12 / 0.0022));
@@ -90,7 +93,8 @@ void fragment() {
 	vec3 world_view = mat3(INV_VIEW_MATRIX) * VIEW;
 	vec3 half_vector = normalize(world_view + vec3(-0.69, 0.62, -0.37));
 	float facing = max(dot(world_normal, vec3(-0.31, 0.67, 0.67)), 0.0);
-	vec3 reflection_tint = mix(metal * vec3(1.0, 0.83, 0.64), base_tint.rgb, 0.90 * chipped_edges);
+	vec3 reflection_tint = mix(metal * vec3(1.0, 0.83, 0.64), base_tint.rgb,
+		0.90 * (1.0 - step(0.2, metallic_level)));
 	vec3 reflected = reflection_tint * bench_reflection * (0.14 + 0.57 * facing);
 	// The turning direction keeps the reflected strip broad on oblique cylinders.
 	float end_on = smoothstep(0.64, 0.91, abs(dot(turn_axis, world_view)))
@@ -112,7 +116,40 @@ void fragment() {
 	if (silver_reflection) {
 		reflected = metal * vec3(0.75, 0.78, 0.84) * mix(0.89, 1.0, facing);
 	}
+	if (machined_brass) {
+		float edge = max(COLOR.r, 1.0 - max(abs(part_normal.y), max(abs(part_normal.x), abs(part_normal.z))));
+		float lit = max(dot(world_normal, normalize(vec3(-0.32, 0.72, 0.60))), 0.0);
+		reflected = metal * vec3(1.0, 0.66, 0.48) * (0.27 + 0.19 * lit + edge * 0.42);
+		ALBEDO *= 0.025;
+	}
+	float cut_floor = 0.0;
+	if (silver_band) {
+		// The turning axis stretches the lamp reflection along the cylindrical wall.
+		vec3 lamp_reflection = world_view + 0.66 * vec3(-0.69, 0.62, -0.37);
+		vec3 radial = normalize(lamp_reflection - turn_axis * dot(turn_axis, lamp_reflection));
+		float stripe = pow(max(dot(world_normal, radial), 0.0), 42.0);
+		float grooves = part_position.x * 2200.0;
+		float resolved = 1.0 - smoothstep(0.36, 0.65, fwidth(grooves));
+		float grain_relief = 1.0 + 0.055 * resolved * sin(TAU * grooves);
+		float shoulder = smoothstep(0.18, 0.49, abs(part_normal.x));
+		float end_face = smoothstep(0.78, 0.96, abs(part_normal.x));
+		float lip = max(0.0, 1.0 - texture(engraving, UV - vec2(0.00085, -0.003)).r - fill);
+		reflected = metal * vec3(0.75, 0.78, 0.84)
+			* (0.46 + 0.52 * max(world_normal.y, 0.0) + 3.25 * stripe * grain_relief);
+		reflected += (0.31 * shoulder + 0.24 * lip) * (0.38 + 0.62 * max(world_normal.y, 0.0));
+		reflected *= 1.0 - 0.87 * end_face;
+		if (brass_bounce) {
+			reflected *= mix(vec3(1.0), vec3(1.11, 1.025, 0.86), smoothstep(0.90, 0.985, UV.y));
+		}
+		ALBEDO *= 0.025;
+		cut_floor = 0.014 * fill;
+	}
+	if (index_plate) {
+		reflected *= 0.76;
+		ALBEDO *= 0.025;
+		cut_floor = 0.014 * fill;
+	}
 	float bevel = 0.36 + 0.64 * (1.0 - abs(dot(NORMAL, VIEW)));
-	EMISSION = reflected * (1.0 - fill) + detent_glint * polish * vec3(0.12, 0.06, 0.019)
+	EMISSION = reflected * (1.0 - fill) + vec3(cut_floor) + detent_glint * polish * vec3(0.12, 0.06, 0.019)
 		+ interaction_glint * bevel * polish * vec3(0.28, 0.13, 0.040);
 }

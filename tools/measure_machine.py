@@ -73,6 +73,77 @@ def region(image, polygon):
     return ImageStat.Stat(image, mask)
 
 
+def scale_profile(luma, x):
+    """Read the cylindrical wall along a clear strip between marks and numerals."""
+    samples = {}
+    for step in range(-20, 148):
+        points = [tuple(map(round, drum_pixel(x + offset, step, 0.03195)))
+                  for offset in (-0.0004, 0, 0.0004)]
+        samples[points[1][1]] = statistics.median(luma.getpixel(point) for point in points)
+    peak_y = max(samples, key=samples.get)
+    peak = samples[peak_y]
+    far = statistics.median(value for y, value in samples.items() if y >= max(samples) - 23)
+    half = (peak + far) / 2
+    stripe = {y for y, value in samples.items() if value >= half}
+    low = high = peak_y
+    # Projection samples can land more than a pixel apart.
+    while any(y in stripe for y in range(low - 3, low)):
+        low = max(y for y in stripe if y < low)
+    while any(y in stripe for y in range(high + 1, high + 4)):
+        high = min(y for y in stripe if y > high)
+    coverage = 100 * (high - low + 1) / (max(samples) - min(samples) + 1)
+    return peak, coverage, far
+
+
+def v10_rows(b, review, heights):
+    luma = b.convert("L")
+    rows = []
+    for name, x in (("Turn counter", 0.0644), ("Scale band", 0.1068)):
+        peak, coverage, far = scale_profile(luma, x)
+        rows.append((f"v10 · {name}", f"Peak {peak}, stripe {coverage:.1f}%, far side {far:g}",
+                     "225–245, 15–25%, 110–140",
+                     225 <= peak <= 245 and 15 <= coverage <= 25 and 110 <= far <= 140))
+
+    art = review.get("v10")
+    if art is None:
+        rows.append(("v10 · Native frame observations", "Missing", "Native detail samples", False))
+        return rows
+
+    silver = art["silver"]
+    a, index = (region(luma, silver[part]).mean[0] for part in ("band", "index"))
+    delta = a - index
+    rows.append(("v10 · Index plate", f"{delta:.1f} levels darker", "10–20 levels", 10 <= delta <= 20))
+    chamfers, seams = silver["chamfers_px"], silver["seams_px"]
+    rows.append(("v10 · Turned detail", f"Chamfers {chamfers}, seams {seams} px. {silver['note']}",
+                 "Both ends per band, 1–2 px chamfers/seams, grain in stripe, bright cut lip, warm tenth",
+                 len(chamfers) == 6 and len(seams) == 3
+                 and all(1 <= width <= 2 for width in chamfers + seams)
+                 and all(silver[key] for key in ("grain", "cut_lip", "warm_grip_tenth"))))
+    strokes = [dark_width(luma, centre, along) for centre, along in art["numeral_strokes"]]
+    rows.append(("v10 · Upright numerals", f"Height {heights}, strokes {strokes} px",
+                 "24–30 px tall, 2–2.5 px strokes and upright",
+                 all(24 <= height <= 30 for height in heights)
+                 and len(strokes) == len(heights) and all(2 <= stroke <= 2.5 for stroke in strokes)
+                 and art["upright"]))
+    carriage = art["carriage"]
+    faces = [tuple(round(value) for value in region(b, polygon).mean) for polygon in carriage["faces"]]
+    peak = max(region(luma, polygon).extrema[0][1] for polygon in carriage["parts"])
+    stripe_peak = scale_profile(luma, 0.1068)[0]
+    screws, bevels = carriage["screws"], carriage["chamfers_px"]
+    rows.append(("v10 · Carriage", f"RGB {faces}, peak {peak}, {screws} screws, chamfers {bevels} px. {carriage['note']}",
+                 "RGB (105–135,70–95,25–40), peak ≤ band, 2–4 slotted screws, 1–2 px chamfers, no bloom",
+                 all(105 <= r <= 135 and 70 <= g <= 95 and 25 <= b <= 40 for r, g, b in faces)
+                 and peak <= stripe_peak and 2 <= screws <= 4
+                 and all(1 <= width <= 2 for width in bevels) and carriage["no_bloom"]))
+    for key, label, limit in (
+        ("lever", "Lever arm", "No dark blotches"),
+        ("iron_edges", "Arm foot and bed edge", "No tan flecks, exposed edges grey 70–110"),
+        ("bed_top", "Bed top", "No diagonal streak"),
+    ):
+        rows.append((f"v10 · {label}", art[key]["note"], limit, art[key]["clean"]))
+    return rows
+
+
 def finish_rows(a, b, review, arm_widths):
     """Measure the sampled regions and report the frame observations alongside them."""
     rows = []
@@ -99,6 +170,9 @@ def finish_rows(a, b, review, arm_widths):
     rows.append(("3 · Brass", f"{lift_text}, crest +{crest - groove:.1f}. {brass['note']}",
                  "Every sampled peak +60–100, brighter crests and visible relief",
                  all(60 <= value <= 100 for value in lifts.values()) and crest > groove and brass["relief"]))
+    rows.append(("v10 · Lit brass", lift_text, "+60–100, cap and objective collar may reach +125",
+                 all(60 <= value <= (125 if name in ("cap", "objective collar") else 100)
+                     for name, value in lifts.items())))
 
     iron = review["iron"]
     soft_a = a.convert("L").filter(ImageFilter.MedianFilter(3))
@@ -136,6 +210,7 @@ def finish_rows(a, b, review, arm_widths):
 
     edges = review["edges"]
     rows.append(("7 · Brass/steel edges", edges["note"], "No edge sparkles in A", edges["clean"]))
+    rows.extend(v10_rows(b, review, heights))
     return rows
 
 
