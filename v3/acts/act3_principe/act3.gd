@@ -97,7 +97,9 @@ func seek(seconds: float) -> void:
 		diamond = 1.0 - smoothstep(c3, c3 + 2.0, _clock)
 	ray += 0.38 * diamond
 
-	var zenith := Vector3(0.011, 0.013, 0.019) if totality else Vector3(0.29, 0.36, 0.43) * daylight
+	var twilight := Vector3(0.007, 0.009, 0.019).lerp(Vector3(0.011, 0.013, 0.019),
+		smoothstep(1.0, 9.0, _clock))
+	var zenith := twilight if totality else Vector3(0.29, 0.36, 0.43) * daylight
 	var horizon := Vector3(0.34, 0.135, 0.024) * 0.62 if totality else Vector3(0.55, 0.59, 0.61) * daylight
 	var alt_az := _sun_alt_az(gmt)
 	var alt := deg_to_rad(alt_az.x)
