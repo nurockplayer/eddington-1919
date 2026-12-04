@@ -66,20 +66,21 @@ func install(world: WorldEnvironment) -> void:
 	textures_ready.emit()
 
 
-func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float) -> void:
-	var update := _apply_weather.bind(clock, c3, weather, sun, daylight)
+func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3) -> void:
+	var update := _apply_weather.bind(clock, c3, weather, sun, daylight, horizon)
 	if _has_render_device:
 		RenderingServer.call_on_render_thread(update)
 	else:
 		update.call()
 
 
-func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float) -> void:
+func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3) -> void:
 	var storm := 1.0 - smoothstep(-150.0, -10.0, clock)
-	var veil_density := lerpf(0.012, 0.265, smoothstep(0.72, 1.10, weather.x))
+	var veil_density := lerpf(0.018, 0.185, smoothstep(0.66, 1.10, weather.x))
 	effect.clouds_density = lerpf(veil_density, 0.205, storm)
-	effect.clouds_coverage = lerpf(clampf(0.72 + (weather.x - 0.72) * 0.52, 0.64, 0.94), 0.86, storm)
-	effect.current_time = 0.25 # Keep ray jitter fixed while the volume moves through it.
+	effect.clouds_coverage = lerpf(0.75, 0.86, storm)
+	effect.storm_weight = storm
+	effect.horizon_light = horizon
 	effect.extra_large_scale_clouds_position = Vector3(1040, 0, -2310) + WIND * clock * 12.0
 	effect.large_scale_clouds_position = Vector3(3650, 810, 1300) + WIND * clock * 17.0
 	effect.medium_scale_clouds_position = Vector3(-785, 270, 1400) + WIND * clock * 23.0

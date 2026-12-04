@@ -156,6 +156,7 @@ float sampleScene(
 	bool ambientsample)
 	{
 	float clampedWorldHeight = remap(worldPosition.y, cloudfloor, cloudceiling, 0.0, 1.0);
+	float layerHeight = clampedWorldHeight;
 	vec4 gradientSample = texture(heightmask, vec2(clampedWorldHeight, 0.5)).rgba;
 	
 
@@ -186,6 +187,7 @@ float sampleScene(
 	}
 
 	float largeShape = texture(large_noise, (worldPosition - largeNoisePos) / largenoisescale).r * extraLargeShape;
+	float sheetVariation = mix(0.28, 0.58, largeShape);
 	largeShape = smoothstep(coverage , coverage - 0.1, 1.0 - (largeShape * gradientSample.r)) + max(effectorAdditive, 0.0);
 	vec4 mediumShapes = texture(noise_medium, (worldPosition - mediumNoisePos) / mediumnoisescale).rgba;
 	float mediumshape = 1.0 - mediumShapes.b;
@@ -195,10 +197,14 @@ float sampleScene(
 	float shape = mediumshape + max(effectorAdditive, 0.0);
 	shape = clamp(remap(shape, 1.0 - largeShape, 1.0, 0.0, 1.0), 0.0, 1.0);
 	shape = clamp(remap(shape, smallShape, 1.0, 0.0, 1.0), 0.0, 1.0);
-	shape = max(shape, genericData.data.minimum_cloud_shape * gradientSample.r);
-	shape += min(effectorAdditive, 0.0);
-
-	return clamp((shape * edgeFade), 0.0, 1.0);
+	float clearing = min(effectorAdditive, 0.0);
+	float stormShape = clamp((max(shape, genericData.data.minimum_cloud_shape * gradientSample.r) + clearing) * edgeFade, 0.0, 1.0);
+	float lower = (1.0 - smoothstep(0.43, 0.61, layerHeight)) * edgeFade;
+	float sheet = smoothstep(0.60, 0.71, layerHeight) * (1.0 - smoothstep(0.74, 0.85, layerHeight));
+	// Keep the broken lower deck independent of the upper sheet's optical preset.
+	float lowerShape = lower * max(shape + clearing, 0.0) * 0.15 / genericData.data.cloud_density;
+	float upperShape = sheet * max(sheetVariation + clearing, 0.0);
+	return mix(lowerShape + upperShape, stormShape, genericData.data.storm_weight);
 }
 
 float sampleSceneCoarse(
@@ -539,7 +545,8 @@ void main() {
 	//float halfCeiling = cloudceiling - halfcloudThickness;
 	
 
-	float newStep = maxstep * ditherValue;
+	// Sample the thin sheet coherently across neighboring pixels.
+	float newStep = maxstep * mix(0.5, ditherValue, genericData.data.storm_weight * 0.12);
 	float traveledDistance = newStep;
 
 	vec4 currentColorAccumilation = vec4(0.0);
@@ -665,6 +672,7 @@ void main() {
 
 	float density = 0.0;
 	float ambient = 0.0;
+	float undersideLight = 0.0;
 	float depthFade = 1.0;
 	float newdensity = 0.0;
 	vec3 curPos = vec3(0.0);
@@ -703,12 +711,15 @@ void main() {
 			curLod = 1.0 - clamp(traveledDistance / lodMaxDistance, 0.0, 1.0);
 			// newdensity = sampleSceneCoarse(largeNoisePos, curPos, cloudceiling, cloudfloor, maskSample.a, largenoiseScale, coverage, curLod);
 			newdensity = pow(sampleScene(largeNoisePos, mediumNoisePos, smallNoisePos, curPos, cloudceiling, cloudfloor, maskSample.a, largenoiseScale, mediumnoiseScale, smallnoiseScale, coverage, smallNoiseMultiplier, curlPower, curLod, false) * densityMultiplier, sharpness) * depthFade;
+			// Fade each distant sample into the air before the march runs out.
+			newdensity *= 1.0 - smoothstep(5200.0, 14500.0, traveledDistance);
 			// if (newdensity > 0.0) {
 			// 	newdensity = pow(sampleScene(largeNoisePos, mediumNoisePos, smallNoisePos, curPos, cloudceiling, cloudfloor, maskSample.a, largenoiseScale, mediumnoiseScale, smallnoiseScale, coverage, smallNoiseMultiplier, curlPower, curLod, false) * densityMultiplier, sharpness) * depthFade;
 			// }
 			
 			
 			if (newdensity > 0.0){
+				undersideLight += newdensity * (1.0 - smoothstep(0.0, 0.52, (curPos.y - cloudfloor) / (cloudceiling - cloudfloor)));
 				if (initialdistanceSample == 0.0){
 					initialdistanceSample = traveledDistance;
 				}
@@ -832,19 +843,19 @@ void main() {
 		
 	}
 
-	density *= 1.0 - smoothstep(minstep * stepCount, maxTheoreticalStep, traveledDistance);
 	if (leftCloudSlab) {
-		// Integrate the atmosphere beyond the layer without fading out the cloud just sampled.
 		traveledDistance = min(maxTheoreticalStep, linear_depth);
 	}
 
-	ambient = clamp(ambient / lightingSamples, 0.0, 1.0);
-	paintedColor = clamp(paintedColor / lightingSamples, 0.0, 1.0);
+	ambient = clamp(ambient / max(lightingSamples, 1.0), 0.0, 1.0);
+	paintedColor = clamp(paintedColor / max(lightingSamples, 1.0), 0.0, 1.0);
 
 
 	vec3 ambientLight = genericData.data.ambientLightColor.rgb * totalLightPower;
 	ambientLight = mix(ambientLight, ambientLight * aobase.rgb, ambient * aobase.a) * paintedColor;
 	lightColor.rgb += ambientLight;
+	float horizonFalloff = 1.0 - smoothstep(0.02, 0.27, abs(raydirection.y));
+	lightColor.rgb += genericData.data.horizon_light.rgb * horizonFalloff * (0.32 * undersideLight / max(density, 0.001));
 	// lightColor.rgb = ambientLight + clamp(lightColor.rgb / lightingSamples, vec3(0.0), vec3(1.0));
 	lightColor.a = density;
 

@@ -29,16 +29,25 @@ func _run() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	var clouds = act.cloud_deck.effect
+	clouds.resolution_scale = 0 # Raymarch every pixel of the still, independent of the window.
 	if not act.cloud_deck.effect.enabled:
 		await act.cloud_deck.textures_ready
 	# The effect allocates its buffers on the first render callback.
-	await _picture(-150.0)
+	var storm := await _picture(-150.0)
+	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
+	if cloud_size != SIZE or storm.get_size() != SIZE:
+		printerr("Expected %s native cloud pixels, got %s" % [SIZE, cloud_size])
+		quit(1)
+		return
 
 	receipt.append("# Príncipe sky gates")
 	receipt.append("")
 	receipt.append("Launcher: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"))
 	receipt.append("")
 	receipt.append("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
+	receipt.append("")
+	receipt.append("Cloud raymarch and stills: %d × %d in the SubViewport." % [cloud_size.x, cloud_size.y])
 	receipt.append("")
 	receipt.append("| Still | State | Locale | Text scale | Reduced motion | Size | Time |")
 	receipt.append("| --- | --- | --- | --- | --- | --- | --- |")
@@ -119,6 +128,7 @@ func _run() -> void:
 		_place_tile(bands, picture, Vector2i(column * 640, 360))
 	_save_still(bands, "grid-band", "0.62×, 1.00×, 1.55×, left to right. Sea outlook.")
 	act.band_strength = 1.0
+	_save_still(storm, "storm-daylight-wide", "Storm daylight wide, C2 −150 s")
 
 	glance.make_current()
 	for contact in [[-2.0, "C2 −2 s"], [-1.0, "C2 −1 s"], [act.c3, "C3"]]:

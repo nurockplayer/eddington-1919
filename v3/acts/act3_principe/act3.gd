@@ -133,7 +133,7 @@ func seek(seconds: float) -> void:
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = 0.018 if totality else 0.0
 	$Stage.set_sea_light(zenith, horizon * (band_strength if totality else 1.0), sun, _clock)
-	cloud_deck.seek(_clock, c3, weather, sun, daylight)
+	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon * band_strength if totality else Vector3.ZERO)
 
 
 func cloud_conditions() -> Vector2:

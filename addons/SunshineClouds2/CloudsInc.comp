@@ -322,6 +322,8 @@ struct GenericData{
 	float isAccumulationA;
     float resolutionscale;
 	float minimum_cloud_shape;
+	float storm_weight;
+	vec4 horizon_light;
 };
 
 struct DirectionalLight {
