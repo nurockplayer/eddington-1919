@@ -129,6 +129,14 @@ func _run() -> void:
 
 
 func _capture_exit_status(perf: Dictionary) -> int:
+	var total: Dictionary = perf.get("total", {})
+	if total.get("frame_setup_cpu_p95_ms") == null:
+		printerr("CAPTURE ERROR: no CPU frame-setup samples")
+		return 1
+	for window in perf.one_second_windows:
+		if window.frame_intervals_ms.is_empty():
+			printerr("CAPTURE ERROR: no cadence samples in second %d" % window.second)
+			return 1
 	if perf.total.gpu_samples == 0:
 		print("CAPTURE WARNING: viewport GPU timings unavailable from %s; recorded as unavailable in perf.json"
 				% perf.capture.driver)
