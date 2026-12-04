@@ -139,11 +139,11 @@ class Finishes:
         v, u = np.ogrid[:rows, :cols]
         contact = np.zeros((rows, cols), dtype=np.float32)
         # Two grip areas on the back half of the tube, one on either shoulder.
-        for x, y, width, height in ((0.18, 0.10, 0.059, 0.044), (0.68, 0.125, 0.049, 0.036)):
+        for x, y, width, height in ((0.18, 0.24, 0.059, 0.044), (0.68, 0.265, 0.049, 0.036)):
             falloff = ((u / cols - x) / width) ** 2 + ((v / rows - y) / height) ** 2
             contact += np.exp(-2.8 * falloff) * np.clip(0.64 + 0.45 * wood[..., 0], 0, 1)
-        self.tube = scanned("Amber varnished fir", (124, 88, 59), 0.38 * (wood - 1), rough_wood,
-                            0.32, contact=contact, normal=wood_normal)
+        self.tube = scanned("Amber varnished fir", (124, 88, 59), 0.54 * (wood - 1), rough_wood,
+                            0.40, contact=contact, normal=wood_normal)
 
         iron = read_scan("metal_plate_02_diff")[..., :1][::2, ::2]
         iron -= iron.mean()
@@ -162,8 +162,10 @@ class Finishes:
                                 -0.29 * brass, 0.33, 1)
         self.tarnished = scanned("Tarnish in brass recesses", (144, 107, 59), 0.8 * brass[..., None],
                                  -0.22 * brass, 0.52, 1)
-        self.silver = scanned("Silvered scale limb", (208, 206, 196), 0.34 * brass[..., None],
-                              -0.18 * brass, 0.53, 0.92)
+        edge = np.linspace(-1, 1, brass.shape[0])[:, None] ** 4
+        self.silver = scanned("Silvered scale limb", (172, 173, 170),
+                              (.26 * brass - .16 * edge)[..., None],
+                              -.18 * brass + .13 * edge, .32, 1)
         grain, tarnish, wipe = breech_wear(brass, iron[..., 0] + .35)
         self.breech = scanned("Lacquered breech with scan wear", BENCH_BRASS,
                               (.45 * grain - tarnish + .19 * wipe)[..., None],
@@ -178,11 +180,15 @@ class Finishes:
             return np.concatenate([scan[-74:-20, x:x + 192] for x in (112, 345, 648)], axis=1)
 
         brick = brick_faces("diff").mean(axis=2)
-        brick_grain = .11 * (brick - brick.mean())
-        brick_normal = bake("Gault brick surface", brick_faces("nor_gl"), directory, "Non-Color")
+        tones = np.repeat((-.058, -.012, .035), brick.shape[1] // 3)
+        brick_grain = .11 * (brick - brick.mean()) + tones
+        grain_atlas = np.concatenate([brick_grain - .09 * i / 7 for i in range(8)], axis=0)
+        brick_normal = bake("Gault brick surface", np.tile(brick_faces("nor_gl"), (8, 1, 1)),
+                            directory, "Non-Color")
         brick_rough = brick_faces("rough").mean(axis=2)
-        self.brick = scanned("Pale buff Gault brick", (193, 180, 157), brick_grain[..., None],
-                             .11 * (brick_rough - brick_rough.mean()), .73,
+        rough_atlas = np.tile(.11 * (brick_rough - brick_rough.mean()), (8, 1))
+        self.brick = scanned("Pale buff Gault brick", (193, 180, 157), grain_atlas[..., None],
+                             rough_atlas, .73,
                              normal=(brick_normal, .20))
         mortar = tuple(((channel / 255 + .055) / 1.055) ** 2.4 for channel in (185, 172, 150))
         self.mortar = material("Recessed Roman cement", mortar, .79)
@@ -190,4 +196,4 @@ class Finishes:
             (0.071 + 0.07 * brass)[..., None], 3, axis=-1), directory, "Non-Color")
         self.glass = material("Crown and flint optical glass", (0.74, 0.84, 0.81),
                               glass_rough, transmission=1)
-        self.eye_glass = material("Eye lens glass", (.46, .64, .59), .09, transmission=.82)
+        self.eye_glass = material("Eye lens glass", (.012, .019, .017), .14, transmission=.12)
