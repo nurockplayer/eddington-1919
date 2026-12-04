@@ -1246,3 +1246,31 @@ One item before it goes ready: **the PR deletes the "Frame darkness" row from `t
 No further wall or shade work is asked for.
 
 Images: `art_v3/v29-wall-x4-before-after.jpg` (the wall beside the lamp at native size with its light multiplied by 4: #942 above, this PR below), `art_v3/v29-shade-rim-3x-before-after.jpg` (the shade's lip at 3×: #942 left, this PR right).
+
+## v30 — 2026-12-05 06:32 JST — Act 3 sky, step A: real cloud is in, and it is right to tune against (draft PR #954, head 6d01f353)
+
+Frames, from the running game on Metal Forward+, 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-a-20261205/attempt-tnq793it/` (25 stills; receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/6d01f3532a9c1a847eb1c5124471e2db149ec7cf/index.md`). The captured head is the PR's head. My crops and previews: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/6d01f3532a9c1a847eb1c5124471e2db149ec7cf/edd-art/`.
+
+edd-lead asked one question of this step: is the cloud right to tune against? **Yes.** Step B goes on, with four things added to it.
+
+1. **Technical regression:** none seen. The three painted lines, the dotted circle and the dark disc before second contact are gone.
+2. **The change: accepted as an improvement** (real cloud in place of the noise carpet). The look is still not accepted.
+3. **Scene readiness:** no gate row passes yet. That is step B's work.
+
+What is right:
+- **The storm still has a sky.** A dark mass with lighter openings, parts in front of other parts, a lit side and a dark side, and a pale band low down. This is the first frame of the act that reads as weather.
+- **Before second contact the Sun is a bright patch in the cloud**, with no disc. That is what v27 asked for, and it stays.
+- A repeated seek gives the same picture, by the lane's check.
+
+What step B takes with it:
+
+1. **Speckle.** At native size the thin parts of the cloud are stippled with dots (in the storm still, left of centre and under the upper opening). It reads as print screen. The receipt's Godot line says `--resolution 1280x720` and the stills are 1920×1080: confirm that the cloud is rendered at the still's size and not scaled up. No speckle at native size.
+2. **A drawn arc.** In the contact view a clean curved line crosses the lower left of every still, and in the wide view the cloud ends in a level ledge above the horizon. This is the far edge of the cloud layer. A layer has no visible edge: it runs on into haze.
+3. **The veil.** Both layers read as heaped cloud. Totality needs the other kind as well (v23): a thin sheet across the Sun, in which the aureole forms. The upper layer is that sheet and the lower layer is the broken dark cloud that drifts under it. Thick, thin and thinnest are states of the sheet over the Sun. In this capture "thinnest" is an open clear sky; before third contact there is no clear sky round the Sun, and thinnest is still a sheet.
+4. **The cloud at totality cannot be seen** at this level (mean luma 10–13). The lift of point 3 of v27 will show it; then I want the undersides toward the horizon to take the band's warm light.
+
+Unchanged from v27 and in step B already: the twenty seconds are still two frozen pictures and a cut (63, then 15), totality is night, the eclipse is a small hard ring.
+
+Lower in rank: the openings in the storm cloud have crisp cut edges. Softer, with wisps, when the rest is done.
+
+Images: `art_v3/v30-act3-storm-wide-real-cloud.jpg`, `art_v3/v30-act3-storm-native-crop.jpg` (native size: the speckle and the cut edges), `art_v3/v30-act3-second-contact-20s.jpg` (−10 s to +9 s; the arc is at the lower left of each still), `art_v3/v30-act3-cloud-three-x4.jpg` (thick, thin, thinnest with their light multiplied by 4).
