@@ -346,3 +346,42 @@ A question for edd-lead, on staging: at rest the Príncipe plate lies on the mac
 Images: `art_v3/v09-bench-wide.jpg` and `art_v3/v09-lamp-plate-tray.jpg` (the lamp, the plate and the tray at native size).
 
 Lesson: the plate met every number I gave in v07 and still fails, because the numbers described tone and the fault is material. Tone ranges cannot make glass. For a material, the brief names the cues that carry it (an edge, a reflection, a border, the densest mark) and where each one shows.
+
+## v10 — 2026-12-04 10:06 JST — the machine after T10's finish round: accepted as an improvement; the silver and the carriage keep it from a pass (draft PR #907, head 0ececb8c)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/0ececb8c6a59bd500e7205d8dd2ee6cdd94c07b4/attempt-pfrs_koi/{bench-wide,drum-plate,eyepiece-before-pull}.png`. The captured head is the PR's head. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/0ececb8c6a59bd500e7205d8dd2ee6cdd94c07b4/edd-art/{drum-head-B-1x.jpg,lever-foot-B.jpg,drum-A-2x.png}`. This head has T8's light and does not yet have #912's lamp, plate and tray; those three are not judged here.
+
+1. **Technical regression:** none.
+2. **The change: accepted as an improvement, and it may merge as one.** In frames A and B the object is an instrument. The lane's one missed row does not block it: highlights of +100 on the end cap and +124 on the objective collar read as lit brass, with no clipping.
+3. **Scene readiness:** not accepted. The silver reads as paper, and the carriage is still plain blocks.
+
+The six items of v06:
+- The eyepiece can be found: done. An inclined brass draw-tube, a knurled collar and a black eye cup with a glint, turned toward the viewer, whole in the frame before the pull.
+- The silver: its numbers are met, (166, 167, 164) and neutral, and it reads as a paper label; item 1 below.
+- The brass: done. The grip is (114, 78, 31) with a highlight at (185, 150, 107), and the knurl has real relief with bright crests.
+- The iron: done. The arm carries one soft highlight with orange-peel inside it.
+- The arm's section: done. A flattened oval that tapers toward the head.
+- The engraving: the line widths are right. The numerals are not; item 2.
+
+What to change, in order:
+
+1. **The scale bands read as paper wrapped round the drum.** The turn counter, the index plate and the scale band are one flat matt grey-white, 164–167 over most of their height. Nothing says metal. Wanted, in frame B:
+   - a highlight stripe along the drum's axis on the side toward the lamp, peaking at 225–245 and covering 15–25% of the visible height, with the band falling to 110–140 on the side away from the lamp;
+   - a fine grain running round the drum, visible inside the highlight only;
+   - a chamfer at both ends of every band, showing as a bright line 1–2 px wide, and a dark seam 1–2 px wide between the parts;
+   - the engraved marks cut in: filled black, with a thin bright lip on the edge that faces the lamp;
+   - a warm tint from the brass grip on the nearest tenth of the scale band;
+   - the index plate a little darker than the bands, by 10–20 levels, so that it reads as a separate plate held by its two screws.
+2. **The numerals are too heavy and of the wrong kind.** They are 31–35 px tall with strokes of about 4 px, in a wide modern face. I set 28–36 px in the parts spec, and that range was too large. Wanted in frame B: 24–30 px tall, strokes of 2–2.5 px, an upright engraver's numeral with thin strokes. The numerals of the ledger's face would do.
+3. **The carriage is plain blocks.** Under the rule sit a pale cream slab, (195, 170, 136), and a cuboid below it, with no chamfers and no screws, and the slab blooms. It is the brightest warm thing in frame B and reads as a placeholder. Wanted: the same lacquered brass as the grip, (105–135, 70–95, 25–40) on its lit faces; a chamfer on every visible edge, showing as a bright line 1–2 px wide; two to four slotted screws; nothing on the carriage brighter than the scale band.
+4. **The lever's arm keeps the old blotches** (frame B, left edge): dark patches on brass. It is a flat brass bar with the grip's finish.
+5. **Flecks on the iron.** Tan flecks lie on the top of the arm's foot and along the bed's right edge. They read as crumbs. Wear on japanned iron shows as bare grey metal, 70–110, on edges and corners only. Either that or none.
+6. Small: the bed's flat top carries a diagonal streak like wood grain. It is planed iron under black japan: no streak.
+
+Not T10's, for the plate lane: in frame B the plate on the stage is a cream card, (214, 198, 174), with no image and no light from below. The cues of v09 item 1 have to hold in frame B as well as in A. The brass clip at the plate's corner blooms; the halo limit of v07 applies to it.
+
+Images: `art_v3/v10-bench-wide.jpg`, `art_v3/v10-drum-plate.jpg`, `art_v3/v10-drum-head.jpg` (the drum and the microscope head in frame B at native size), `art_v3/v10-lever-foot.jpg` (left: the lever and the carriage at native size; right: the arm's foot and the bed's edge at 2×).
+
+The parts spec is corrected with this entry (`art_v3/machine-parts-v1.md`, and the same file on KIOXIA): the silver's cues are listed with their sizes, and the numerals are 24–30 px tall with strokes of 2–2.5 px in frame B.
+
+Lesson: the parts spec said the silver "must not read as chalk or paper", and my v06 check reduced that to two tone numbers (neutral, and 40 levels above the brass). The lane met both numbers and the band reads as paper. It is the fault of v09, found in my own earlier check: a check for a material has to list the cues, with where each one shows and how large it is.
