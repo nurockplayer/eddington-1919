@@ -298,10 +298,13 @@ def lever_and_surround(image, center, thrown):
     mid_x, mid_y = (x + base[0]) // 2, (y + base[1]) // 2
     arm = ImageStat.Stat(gray.crop((mid_x - 4, mid_y - 4, mid_x + 5, mid_y + 5))).mean[0]
     outside = ImageChops.invert(circle_mask(center, 467))
-    ImageDraw.Draw(outside).line((x, y, *base), fill=0, width=34)
-    ImageDraw.Draw(outside).ellipse((x - 31, y - 31, x + 31, y + 31), fill=0)
-    for box in CAPTION_BANDS:
-        outside.paste(0, box)
+    lever = ImageDraw.Draw(outside)
+    lever.line((x, y, *base), fill=0, width=34)
+    lever.ellipse((x - 31, y - 31, x + 31, y + 31), fill=0)
+    bx, by = base
+    lever.ellipse((bx - 14, by - 14, bx + 14, by + 14), fill=0)
+    # The Oxford instruction extends farther than the legacy caption sample.
+    outside.paste(0, (0, CAPTION_BANDS[1][1], SIZE[0], CAPTION_BANDS[1][3]))
     peak = ImageChops.multiply(gray, outside).getextrema()[1]
     return pixels[x, y] > 40 and aspect <= 1.2 and 120 <= head <= 170 and 60 <= arm <= 110, peak, (
         f"head {aspect:.2f}:1, peak {head}, arm {arm:.1f}")
