@@ -75,7 +75,10 @@ static func cast(parent: Node3D, label: String, at: Vector3, size: Vector3, beve
 			var uv := point / Vector2(size.x, size.z) + Vector2(0.5, 0.5) if face_uv else wear_uv
 			_vertex(surface, vertex, normal, uv, wear_uv, Color(edge, touch, 0.0))
 	_index(surface, heights.size(), SEGMENTS)
-	return _instance(surface, parent, label, at, finish)
+	var part := _instance(surface, parent, label, at, finish)
+	if finish.resource_name in [&"LacqueredBrass", &"JapannedIron"]:
+		part.set_instance_shader_parameter("wear_box", Vector4(half.x, size.y * 0.5, half.y, bevel))
+	return part
 
 
 static func cast_profile(parent: Node3D, label: String, profile: Array[Vector4],
@@ -137,7 +140,8 @@ static func swan(parent: Node3D, finish: Material) -> void:
 			var uv := Vector2(u * 0.12, t * 0.16)
 			_vertex(surface, point, normal, uv, uv, Color(0, 0.26, 0))
 	_index(surface, ROWS + 1, SEGMENTS)
-	_instance(surface, parent, "Column", Vector3.ZERO, finish)
+	var arm := _instance(surface, parent, "Column", Vector3.ZERO, finish)
+	arm.set_instance_shader_parameter("iron_rib", true)
 
 
 static func _vertex(surface: SurfaceTool, point: Vector3, normal: Vector3,

@@ -26,8 +26,10 @@ static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshIns
 	var silver := _finish(&"SilveredScale", grain, peel, Color8(208, 206, 196), 0.92, Vector2(0.50, 0.65))
 	var steel := _finish(&"BrightSteel", grain, peel, Color8(150, 152, 155), 1.0, Vector2(0.25, 0.40))
 	iron.set_shader_parameter("bench_reflection", 2.15)
+	iron.set_shader_parameter("chipped_iron", true)
 	brass.set_shader_parameter("bench_reflection", 0.62)
 	brass.set_shader_parameter("brass_highlight", 1.0)
+	brass.set_shader_parameter("handled_brass", true)
 	silver.set_shader_parameter("silver_reflection", true)
 	var scale := silver.duplicate() as ShaderMaterial
 	scale.set_shader_parameter("silver_band", true)
@@ -59,18 +61,20 @@ static func _bed(bed: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 	var deck_glaze := glazed.duplicate() as ShaderMaterial
 	deck_glaze.set_shader_parameter("rolled_edge", true)
 	# All three names share one casting profile. The joints share vertices and normals.
-	Part.cast_profile(bed, "Plinth", [
+	var plinth := Part.cast_profile(bed, "Plinth", [
 		Vector4(0.009, 0, 0, -90), Vector4(0.009, 0.158, 0.118, -90),
 		Vector4(0.010, 0.160, 0.120, -42), Vector4(0.012, 0.161, 0.121, 0),
 		Vector4(0.029, 0.160, 0.120, 4)], iron)
+	plinth.set_instance_shader_parameter("iron_rims", Vector2(0.0112, -1))
 	Part.cast_profile(bed, "Web", [
 		Vector4(0.029, 0.160, 0.120, 4), Vector4(0.033, 0.1585, 0.1185, 34),
 		Vector4(0.036, 0.155, 0.115, 50), Vector4(0.039, 0.153, 0.113, 30),
 		Vector4(0.043, 0.153, 0.113, -20)], iron)
-	Part.cast_profile(bed, "Deck", [
+	var deck := Part.cast_profile(bed, "Deck", [
 		Vector4(0.043, 0.153, 0.113, -20), Vector4(0.046, 0.1555, 0.1155, -32),
 		Vector4(0.049, 0.157, 0.117, -8), Vector4(0.051, 0.157, 0.117, 25),
 		Vector4(0.052, 0.156, 0.116, 90)], deck_glaze)
+	deck.set_instance_shader_parameter("iron_rims", Vector2(0.0493, -1))
 	Part.cast_profile(bed, "DeckLip", [
 		Vector4(0.052, 0.156, 0.116, 90), Vector4(0.052, 0.154, 0.114, 90)], steel)
 	var deck_top := iron.duplicate() as ShaderMaterial
@@ -86,7 +90,10 @@ static func _bed(bed: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 			foot.rotation.z = PI / 2.0
 			_slot(bed, at + Vector3(signf(x) * 0.011, 0.011, signf(z) * 0.004), Vector3.UP, slots, 0.0032)
 
-	Part.cast(bed, "Way", Vector3(-0.027, 0.0555, 0.069), Vector3(0.226, 0.009, 0.071), 0.0005, brass)
+	var way := Part.cast(bed, "Way", Vector3(-0.027, 0.0555, 0.069),
+			Vector3(0.226, 0.009, 0.071), 0.0005, brass)
+	way.set_instance_shader_parameter("wear_screw_a", Vector4(-0.101, 0.005, -0.007, 0.0035))
+	way.set_instance_shader_parameter("wear_screw_b", Vector4(0.098, 0.005, -0.007, 0.0035))
 	Part.cast(bed, "LappedWay", Vector3(-0.027, 0.060, 0.073),
 			Vector3(0.220, 0.0008, 0.021), 0.00028, brass, 0.0, 0.85)
 	for x in [-0.128, 0.071]:
@@ -117,6 +124,8 @@ static func _slide(carriage: Node3D, iron: ShaderMaterial, brass: ShaderMaterial
 	slide.rotation.y = PI / 2.0
 	var nut := Part.cast(carriage, "ScrewNut", Vector3(-0.035, 0.070, 0.109),
 			Vector3(0.043, 0.027, 0.040), 0.00045, lapped)
+	nut.set_instance_shader_parameter("wear_screw_a", Vector4(-0.011, 0.0135, 0.008, 0.0028))
+	nut.set_instance_shader_parameter("wear_screw_b", Vector4(0.011, 0.0135, 0.008, 0.0028))
 	Part.cast(carriage, "CrossSlide", Vector3(-0.038, 0.081, -0.004),
 			Vector3(0.117, 0.011, 0.115), 0.00045, lapped)
 	var rule := Part.cast(carriage, "MillimetreRule", Vector3(-0.035, 0.0875, 0.098),
@@ -134,6 +143,7 @@ static func _slide(carriage: Node3D, iron: ShaderMaterial, brass: ShaderMaterial
 		for z in [-0.080, 0.066]:
 			var clip := Part.cast(clips, "Clip", Vector3(x - signf(x) * 0.0035, 0.103, z),
 					Vector3(0.017, 0.0015, 0.010), 0.0005, brass, 0.0, 0.72)
+			clip.set_instance_shader_parameter("wear_screw_a", Vector4(signf(x) * 0.0045, 0.00075, 0, 0.0024))
 			Part.cast(clip, "SpringHeel", Vector3(signf(x) * 0.006, -0.002, 0),
 					Vector3(0.004, 0.004, 0.010), 0.0005, brass)
 			_slot(clip, Vector3(signf(x) * 0.0045, 0.001, 0), Vector3.UP, slots, 0.0024)
@@ -201,18 +211,20 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 			_scale_ring(0.0255), hand_side, 96)
 	var grip := knurl.duplicate() as ShaderMaterial
 	grip.set_shader_parameter("roughness_range", Vector2(0.45, 0.55))
-	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), [
+	var diamond := Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), [
 		Vector2(0, 0), Vector2(0, 0.0315), Vector2(0.00012, 0.03322), Vector2(0.00045, 0.034),
 		Vector2(0.02605, 0.034), Vector2(0.0265, 0.03355), Vector2(0.0265, 0)], grip, 128, 0.0, 0.75)
+	diamond.set_instance_shader_parameter("wear_turn", Vector4(-1, -1, 0.00025, 0.02628))
 	var cap_finish := brass.duplicate() as ShaderMaterial
 	cap_finish.set_shader_parameter("turning_marks", true)
 	cap_finish.set_shader_parameter("bench_reflection", 0.86)
 	cap_finish.set_shader_parameter("brass_highlight", 0.62)
 	cap_finish.set_shader_parameter("lobe_variance", 0.025)
-	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0), [
+	var cap := Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0), [
 		Vector2(0, 0), Vector2(0, 0.0328), Vector2(0.0005, 0.0333), Vector2(0.002, 0.0328),
 		Vector2(0.0044, 0.0295), Vector2(0.006, 0.024), Vector2(0.0071, 0.017),
 		Vector2(0.0076, 0.009), Vector2(0.0076, 0)], cap_finish, 96, 0.0, 0.70)
+	cap.set_instance_shader_parameter("wear_screw_a", Vector4(0.0076, 0, 0, 0.005))
 	_slot(drum, Vector3(0.0721, 0, 0), Vector3.RIGHT, slots, 0.005)
 
 
@@ -238,11 +250,14 @@ static func _lever(lever: Node3D, brass: ShaderMaterial, iron: ShaderMaterial, s
 			Vector3(0.042, 0.029, 0.031), 0.003, iron)
 	var pivot := Part.turned(lever, "Pivot", Vector3(0, 0, -0.016), _ring(0.039, 0.013), brass)
 	pivot.rotation.y = -PI / 2.0
+	pivot.set_instance_shader_parameter("wear_screw_a", Vector4(0.039, 0, 0, 0.004))
+	pivot.set_instance_shader_parameter("wear_turn", Vector4(-1, -1, 0.00026, 0.03874))
 	_slot(lever, Vector3(0, 0, 0.023), Vector3.BACK, slots, 0.004)
 	var bar := brass.duplicate() as ShaderMaterial
 	bar.set_shader_parameter("smooth_finish", true)
-	Part.cast(lever, "Arm", Vector3(0, 0.035, 0.014),
+	var arm := Part.cast(lever, "Arm", Vector3(0, 0.035, 0.014),
 			Vector3(0.011, 0.074, 0.009), 0.0005, bar, 0.001, 0.55, false, 0.001)
+	arm.set_instance_shader_parameter("wear_turn", Vector4(-0.024, -1, -1, -1))
 	var sphere: Array[Vector2] = []
 	for i in range(25):
 		var angle := PI * float(i) / 24.0
@@ -261,33 +276,39 @@ static func _optics(eye: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 		Vector2(0.0185, 0.0145), Vector2(0.019, 0.015), Vector2(0.070, 0.015),
 		Vector2(0.071, 0.016), Vector2(0.082, 0.016), Vector2(0.083, 0)], brass, 80)
 	objective.rotation.z = PI / 2.0
+	objective.set_instance_shader_parameter("wear_turn", Vector4(0.0178, 0.028, 0.00033, 0.081))
 	Part.turned(objective, "NoseRing", Vector3.ZERO, _ring(0.004, 0.0104), steel)
 	var objective_knurl := knurl.duplicate() as ShaderMaterial
 	objective_knurl.set_shader_parameter("roughness_range", Vector2(0.51, 0.55))
 	objective_knurl.set_shader_parameter("brass_highlight", 0.74)
 	objective_knurl.set_shader_parameter("lobe_variance", 0.20)
-	Part.turned(objective, "ObjectiveCollar", Vector3(0.020, 0, 0),
+	var collar := Part.turned(objective, "ObjectiveCollar", Vector3(0.020, 0, 0),
 			_ring(0.008, 0.0162), objective_knurl)
+	collar.set_instance_shader_parameter("wear_turn", Vector4(-1, -1, 0.00026, 0.00774))
 	var elbow := brass.duplicate() as ShaderMaterial
 	elbow.set_shader_parameter("roughness_range", Vector2(0.48, 0.55))
 	elbow.set_shader_parameter("brass_highlight", 0.78)
-	Part.cast(eye, "Elbow", Vector3(0.004, -0.015, 0.007),
+	var elbow_part := Part.cast(eye, "Elbow", Vector3(0.004, -0.015, 0.007),
 			Vector3(0.028, 0.024, 0.028), 0.004, elbow)
+	elbow_part.set_instance_shader_parameter("wear_screw_a", Vector4(-0.009, -0.002, 0.014, 0.0028))
+	elbow_part.set_instance_shader_parameter("wear_screw_b", Vector4(0.008, -0.002, 0.014, 0.0028))
 	for x in [-0.005, 0.012]:
 		_slot(eye, Vector3(x, -0.017, 0.021), Vector3.BACK, slots, 0.0028)
 	var tube_finish := brass.duplicate() as ShaderMaterial
 	tube_finish.set_shader_parameter("draw_tube", true)
 	tube_finish.set_shader_parameter("brass_highlight", 0.76)
-	Part.turned(eye, "Tube", Vector3.ZERO, [
+	var tube := Part.turned(eye, "Tube", Vector3.ZERO, [
 		Vector2(-0.014, 0), Vector2(-0.014, 0.014), Vector2(-0.0135, 0.015),
 		Vector2(0.010, 0.015), Vector2(0.0105, 0.0175), Vector2(0.011, 0.018),
 		Vector2(0.038, 0.018), Vector2(0.0385, 0.0162), Vector2(0.050, 0.0162),
 		Vector2(0.0505, 0.0185), Vector2(0.061, 0.0185), Vector2(0.062, 0.0175),
 		Vector2(0.062, 0)], tube_finish, 96, 0.0, 0.65)
-	Part.turned(eye, "EyeCollar", Vector3(0.049, 0, 0), [
+	tube.set_instance_shader_parameter("wear_turn", Vector4(0.0102, 0.0385, 0.0108, 0.0508))
+	var eye_collar := Part.turned(eye, "EyeCollar", Vector3(0.049, 0, 0), [
 		Vector2(0, 0.0184), Vector2(0, 0.0192), Vector2(0.0004, 0.020),
 		Vector2(0.0108, 0.020), Vector2(0.011, 0.0193), Vector2(0.011, 0.0184),
 		Vector2(0, 0.0184)], knurl, 96, 0.0, 0.85)
+	eye_collar.set_instance_shader_parameter("wear_turn", Vector4(-1, -1, 0.00025, 0.01086))
 	var rim_finish := brass.duplicate() as ShaderMaterial
 	rim_finish.set_shader_parameter("roughness_range", Vector2(0.44, 0.55))
 	Part.turned(eye, "EyeRim", Vector3.ZERO, [
