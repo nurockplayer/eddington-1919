@@ -140,8 +140,7 @@ static func swan(parent: Node3D, finish: Material) -> void:
 			var uv := Vector2(u * 0.12, t * 0.16)
 			_vertex(surface, point, normal, uv, uv, Color(0, 0.26, 0))
 	_index(surface, ROWS + 1, SEGMENTS)
-	var arm := _instance(surface, parent, "Column", Vector3.ZERO, finish)
-	arm.set_instance_shader_parameter("iron_rib", true)
+	_instance(surface, parent, "Column", Vector3.ZERO, finish)
 
 
 static func _vertex(surface: SurfaceTool, point: Vector3, normal: Vector3,

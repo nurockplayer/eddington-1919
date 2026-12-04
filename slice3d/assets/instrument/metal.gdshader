@@ -10,7 +10,8 @@ uniform float bench_reflection;
 uniform bool smooth_finish;
 uniform bool machined_brass;
 uniform bool handled_brass;
-uniform bool chipped_iron;
+uniform float iron_chip_height;
+uniform vec4 iron_chips[6];
 uniform float brass_highlight;
 uniform float lobe_variance;
 uniform bool draw_tube;
@@ -36,8 +37,6 @@ instance uniform vec4 wear_box;
 instance uniform vec4 wear_turn = vec4(-1.0);
 instance uniform vec4 wear_screw_a;
 instance uniform vec4 wear_screw_b;
-instance uniform vec2 iron_rims = vec2(-1.0);
-instance uniform bool iron_rib = false;
 
 varying vec3 part_position;
 varying vec3 part_normal;
@@ -58,18 +57,34 @@ float rim_wear(float offset) {
 }
 
 float screw_tarnish(vec4 screw) {
+	if (machined_brass) {
+		vec2 point = part_position.xz;
+		vec2 offset = point - screw.xz;
+		float radius = length(offset);
+		vec2 radial = offset / max(radius, screw.w * 0.5 + 0.00001);
+		float meters_per_pixel = length(vec2(dot(radial, dFdx(point)), dot(radial, dFdy(point))));
+		float gap = (radius - screw.w) / max(meters_per_pixel, 0.00009);
+		return step(0.0001, screw.w) * smoothstep(0.5, 0.95, part_normal.y)
+			* (1.0 - smoothstep(0.5, 5.6, gap));
+	}
 	float gap = wear_pixels(length(part_position - screw.xyz) - screw.w);
 	return step(0.0001, screw.w) * smoothstep(-0.8, 0.45, gap) * (1.0 - smoothstep(4.0, 5.6, gap));
 }
 
-float chip_run(float along) {
-	float position = along * 68.0 + 0.33 * sin(along * 107.0) + 0.12 * sin(along * 391.0);
-	float cell = floor(position);
-	float offset = fract(sin(cell * 62.17 + 2.3) * 43758.55);
-	float size = fract(sin(cell * 19.79 + 4.1) * 21633.71);
-	float width = mix(0.105, 0.43, size);
-	float from_chip = abs(fract(position) - mix(0.04, 0.96, offset));
-	return step(0.16, size) * (1.0 - smoothstep(width * 0.43, width * 0.50, from_chip));
+float iron_chip(vec4 mark, float height, float phase) {
+	float extent = length(mark.zw);
+	if (extent == 0.0) {
+		return 0.0;
+	}
+	vec2 axis = mark.zw / extent;
+	vec2 offset = part_position.xz - mark.xy;
+	float along = dot(offset, axis) / extent;
+	float across = dot(offset, vec2(-axis.y, axis.x));
+	float fray = sin(along * 7.0 + phase) + 0.4 * sin(along * 16.0 - phase);
+	float width = 1.19 + 0.21 * fray - 0.48 * abs(along);
+	return (1.0 - smoothstep(0.78, 1.0, abs(along)))
+		* (1.0 - smoothstep(0.0010, 0.0023, abs(across)))
+		* (1.0 - smoothstep(0.28, width, abs(height - 0.24 * fray)));
 }
 
 void fragment() {
@@ -221,7 +236,7 @@ void fragment() {
 		float luma = dot(reflected, vec3(0.213, 0.715, 0.072));
 		float open = (1.0 - recess) * (1.0 - smoothstep(0.18, 0.48, luma));
 		vec3 polish_tint = vec3(1.0, 0.79, 0.50);
-		vec3 patina = mix(reflected, vec3(luma), 0.34) * (machined_brass ? 0.04 : 0.28);
+		vec3 patina = mix(reflected, vec3(luma), machined_brass ? 0.52 : 0.34) * (machined_brass ? 0.38 : 0.28);
 		reflected = mix(reflected, patina, recess * (machined_brass ? 1.0 : 0.95 + 0.05 * tone));
 		reflected = max(vec3(0.0), reflected * (1.0 + open * 0.16 * tone)
 			+ polish_tint * open * (0.080 * rubbed + 0.011 * rubbed_knurl + 0.006 * tone));
@@ -230,21 +245,12 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS, 0.65, recess * 0.50);
 		}
 	}
-	if (chipped_iron) {
-		float edge = 0.0;
-		float along = part_position.x + 1.13 * part_position.z;
-		if (bevel_size > 0.0) {
-			edge = box_rim * step(0.0, part_position.y);
-			along += 0.37 * part_position.y;
-		} else if (iron_rib) {
-			// Follow the crest of the raised rib along the swan casting.
-			edge = rim_wear(UV2.x - 0.089);
-			along = UV2.y * 0.12 + 0.008;
-		} else {
-			edge = max(rim_wear(part_position.y - iron_rims.x), rim_wear(part_position.y - iron_rims.y));
-			along += 0.53 * part_position.y;
+	if (iron_chip_height > 0.0) {
+		float height = wear_pixels(part_position.y - iron_chip_height);
+		float chip = 0.0;
+		for (int i = 0; i < 6; i++) {
+			chip = max(chip, iron_chip(iron_chips[i], height, float(i) * 4.1));
 		}
-		float chip = edge * chip_run(along);
 		ALBEDO = mix(ALBEDO, vec3(0.095), chip);
 		METALLIC = mix(METALLIC, 0.72, chip);
 		ROUGHNESS = mix(ROUGHNESS, 0.57, chip);

@@ -26,7 +26,6 @@ static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshIns
 	var silver := _finish(&"SilveredScale", grain, peel, Color8(208, 206, 196), 0.92, Vector2(0.50, 0.65))
 	var steel := _finish(&"BrightSteel", grain, peel, Color8(150, 152, 155), 1.0, Vector2(0.25, 0.40))
 	iron.set_shader_parameter("bench_reflection", 2.15)
-	iron.set_shader_parameter("chipped_iron", true)
 	brass.set_shader_parameter("bench_reflection", 0.62)
 	brass.set_shader_parameter("brass_highlight", 1.0)
 	brass.set_shader_parameter("handled_brass", true)
@@ -60,21 +59,36 @@ static func _bed(bed: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 	glazed.set_shader_parameter("iron_highlight", 1.0)
 	var deck_glaze := glazed.duplicate() as ShaderMaterial
 	deck_glaze.set_shader_parameter("rolled_edge", true)
+	deck_glaze.set_shader_parameter("iron_chip_height", 0.0493)
+	# Local x/z centres and half-length vectors along the rolled edge.
+	deck_glaze.set_shader_parameter("iron_chips", PackedVector4Array([
+		Vector4(-0.1535, 0.1135, 0.0017, 0.0017),
+		Vector4(-0.123, 0.117, 0.0028, 0),
+		Vector4(-0.087, 0.117, 0.0014, 0),
+		Vector4(0.014, 0.117, 0.0020, 0),
+		Vector4(0.1553, 0.1111, -0.0011, 0.0023),
+		Vector4(0.1535, -0.1135, -0.0023, -0.0023),
+	]))
+	var plinth_finish := iron.duplicate() as ShaderMaterial
+	plinth_finish.set_shader_parameter("iron_chip_height", 0.0112)
+	plinth_finish.set_shader_parameter("iron_chips", PackedVector4Array([
+		Vector4(-0.1532, 0.1197, 0.0031, 0.0013),
+		Vector4(0.1601, 0.1120, -0.0005, 0.0015),
+		Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO,
+	]))
 	# All three names share one casting profile. The joints share vertices and normals.
-	var plinth := Part.cast_profile(bed, "Plinth", [
+	Part.cast_profile(bed, "Plinth", [
 		Vector4(0.009, 0, 0, -90), Vector4(0.009, 0.158, 0.118, -90),
 		Vector4(0.010, 0.160, 0.120, -42), Vector4(0.012, 0.161, 0.121, 0),
-		Vector4(0.029, 0.160, 0.120, 4)], iron)
-	plinth.set_instance_shader_parameter("iron_rims", Vector2(0.0112, -1))
+		Vector4(0.029, 0.160, 0.120, 4)], plinth_finish)
 	Part.cast_profile(bed, "Web", [
 		Vector4(0.029, 0.160, 0.120, 4), Vector4(0.033, 0.1585, 0.1185, 34),
 		Vector4(0.036, 0.155, 0.115, 50), Vector4(0.039, 0.153, 0.113, 30),
 		Vector4(0.043, 0.153, 0.113, -20)], iron)
-	var deck := Part.cast_profile(bed, "Deck", [
+	Part.cast_profile(bed, "Deck", [
 		Vector4(0.043, 0.153, 0.113, -20), Vector4(0.046, 0.1555, 0.1155, -32),
 		Vector4(0.049, 0.157, 0.117, -8), Vector4(0.051, 0.157, 0.117, 25),
 		Vector4(0.052, 0.156, 0.116, 90)], deck_glaze)
-	deck.set_instance_shader_parameter("iron_rims", Vector2(0.0493, -1))
 	Part.cast_profile(bed, "DeckLip", [
 		Vector4(0.052, 0.156, 0.116, 90), Vector4(0.052, 0.154, 0.114, 90)], steel)
 	var deck_top := iron.duplicate() as ShaderMaterial
