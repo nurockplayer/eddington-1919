@@ -821,3 +821,117 @@ Images: `art_v3/v21-carriage.jpg` (frame B at native size: #938 on the left, thi
 
 Lesson:
 - When I cannot preview both ends of a range, I ask for an audition at three strengths and choose from stills. That costs one round and saves the two that a guessed range has cost each time today.
+
+## v22 — 2026-12-04 22:42 JST — the game becomes five acts: the art bar for scale, and for Act 3 (Príncipe) and Act 1 (the Cambridge dome)
+
+The Owner looked at today's bench stills and at a five-act vision with two key-art frames, and said go (decision on #1, recorded by edd-gemini at 22:36 JST; vision at `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-vision/epic_v3_master_vision.md`). The game grows from one bench to five full-3D acts, and two acts come first: Act 3, the eclipse at Príncipe, and Act 1, the Cambridge dome. The Owner's words for the aim are "breathtaking", "exciting and magical", "grand cinematic wonder". Models come from Blender with scanned CC0 materials. This entry sets the art bar for that scale. v01 stays in force for the bench, which becomes the core of Act 4.
+
+### What happens to the bench
+
+- Frame C stays accepted. Frames A and B stay not accepted, and I stop the rounds on them. The Owner calls the bench a "black-void table", which is finding 2 of v19; the fix is now a real room in Act 4 (panelling, shelves, a window with rain), not a hint of wall.
+- Three requests of mine are withdrawn: the brighter wall and the shade's chips (v20), and the roughness audition (v21). Scanned materials on Blender models replace all three. If captures of those rounds arrive, I judge them as improvements only and ask for nothing more.
+- What v01–v21 settled carries over to every act: the three metals, the silver scale that can be read, one lamp at one strength, the plate as a negative, wear by count and place, and a frame judged beside its target.
+- One correction to the vision for Act 4: no red safelight at the measuring bench. Plates were measured in lamp light (v01). Red light belongs where plates are developed, and may show as a glow through a doorway.
+
+### The picture for the whole game
+
+**Each act stages one small warm light that people work by against one vast cool light from the sky.** The lamp is ours and the cool light is the thing we measure.
+
+| Act | The warm light | The cool light |
+| --- | --- | --- |
+| 1, Cambridge dome | the desk lamp's pool | the winter sky in the dome's slit |
+| 2, the voyage | the cabin lamp | sea twilight in the porthole |
+| 3, Príncipe | a shielded lantern by the chronometer | the corona in the cloud rift |
+| 4, the bench | the desk lamp | the plate on its light box |
+| 5, Burlington House | the lantern-slide projector's lamp | the projected plate on the screen |
+
+In every establishing frame the cool light is the brightest cool area and the warm pool is small. This is v01's value order made general.
+
+### Six rules for scale
+
+1. **Three depths in every wide frame.** An instrument within arm's reach, built to be looked at from 30 cm; the room or shelter round it, 2–8 m away; and the world or the sky beyond. The far depth moves: cloud, rain, the sky turning.
+2. **The sky is the true sky.** Stars stand where they stood at that place, date and hour, from the catalogue the simulation already uses. The Hyades that the player sees through the dome's slit in Act 1 are the stars behind the Sun in Act 3. No nebula colours, and no galactic core over Cambridge in winter.
+3. **Light has a source and a stop.** Every shaft of light starts at something in the world (the Moon, the Sun in a cloud gap) and ends on a surface. Fog is thin: at arm's length the scale and the knurl stay as sharp as on the bench.
+4. **Wonder comes from real things at full strength**: totality, a dome opening, a mirror holding the Sun. No magic glows, no fantasy architecture. The Owner's "Hogwarts Astronomy Tower" names a feeling of height and night; nothing is drawn from that or any other film or game.
+5. **Glow is rationed.** Bloom on the diamond ring, on the corona's inner edge and on a lamp's filament. No lens flare, no starburst spikes, no haze over the frame.
+6. **The seat is a person's.** In play the camera is where a seated or standing person's eyes are. A flying camera belongs to an act's opening or closing shot only.
+
+### Act 3, Príncipe: the bar
+
+The key art (`art_v3/v22-keyart-act3-principe.jpg`) sets the mood: timber framing the sky, the instrument near, wet surfaces, a rift with the eclipse in it, a warm band on the horizon.
+
+Take from it: the composition in three depths; the wet timber and metal; the palm silhouettes; the plate holder and the watch on the bench; the cold light with one warm band at the horizon.
+
+Do not take from it:
+- **The telescope.** The key art has a refractor on a tripod, aimed sideways. At Príncipe the lens lay in a long fixed tube near the horizontal, and a flat 16-inch mirror on a clockwork mount (a coelostat) turned the Sun's light into it. The player works at the tube's plate end. The mirror is the shot: a disc of sky with the eclipse in it, an arm's length from the brass.
+- **The rays.** The key art has beams of light fanning from the eclipsed Sun. The corona is about as bright as a full Moon and throws no beams. Beams belong before totality, when the thin Sun breaks through gaps in the storm cloud, and to the two instants of the diamond ring.
+- **The corona.** The key art has a symmetric starburst. The corona of 1919 is known from the plates: long streamers on two sides, short plumes at the poles, and a large prominence on the limb. It is built from those photographs.
+
+The act is one change of light in four states, and each state gets its own still:
+
+1. **Storm daylight.** Grey-green and wet. Rain, low cloud, flat light, no shadows.
+2. **The thin Sun.** The last two minutes. The light turns silver and sharp, colours drain, and beams come through the cloud gaps. This is where the "god rays" live.
+3. **Totality.** The beams go out all at once. The sky in the rift is deep indigo, not black, with the corona and a few stars. Round the whole horizon lies a band of amber. The shelter is lit by the lantern's small pool and by cold light from above.
+4. **The diamond ring.** One point of sunlight on the Moon's edge, the only frame of the game where the screen may clip to white, and the beams return.
+
+The drop from state 2 to state 3 is the act. It is judged from ten seconds before second contact, not from its end.
+
+Gate for Act 3, stills from the running game at native 1920×1080:
+- (A) state 1, wide, from the plate end, with the tube, the mirror and the forest;
+- (B) state 3, the same view;
+- (C) state 3 at arm's length: the plate holder and the dark slide, with the mirror in the frame;
+- (D) the twenty seconds round second contact, one still each second;
+- (E) state 3 with the cloud thin, broken and thick, since the cloud is simulated.
+
+Pass: B could be a wallpaper, and in C the brass and timber stand next to the bench's frame B without looking like a different game.
+
+### Act 1, the Cambridge dome: the bar
+
+The key art (`art_v3/v22-keyart-act1-dome.jpg`) sets the mood: iron ribs and timber boards, the slit with stars, a warm lamp pool, a cold shaft across the telescope, the orrery at the centre.
+
+Take from it: the ribs and boards of the dome; the telescope as a dark shape in the shaft; the desk in the foreground with the lamp's pool; the orrery as the hero of the desk.
+
+Do not take from it:
+- **The sky.** It has a dense, bright Milky Way beside a moonlit shaft. A Moon bright enough to throw that shaft washes the Milky Way out, and the winter Milky Way over Cambridge is faint in any case. The slit shows the winter constellations with the Hyades; the Moon is out of frame.
+- **The lamp.** The glass trough shade is an American pattern. The game's lamp is the one on the bench: a brass stem with a green enamel dome. The same family of lamp appears in Acts 1 and 4.
+- **The orrery.** The key art's is a generic gear sculpture. Ours teaches one thing, the turning of Mercury's ellipse, so it is designed from that motion first (the design is edd-lead's), then dressed: a visible gear train in brass, a silvered engraved ring in the drum's silver, blued steel screws as the one new accent.
+- **The glowing panel with two plates** on the desk reads as a tablet. A light box belongs to Act 4.
+
+Gate for Act 1, stills from the running game at native 1920×1080:
+- (A) wide from the desk: the dome, the slit, the telescope, the lamp's pool;
+- (B) the orrery at arm's length, with its scale readable;
+- (C) the slit alone, with the Hyades where the catalogue puts them;
+- (D) the slit opening, one still each second.
+
+Pass: A could be a wallpaper, and B meets the bench's material bar.
+
+### Materials and models
+
+- The three metals stay: black japanned iron, lacquered brass, silvered scales. New in these acts: weathered timber, canvas, mirror glass, wet surfaces, and blued steel for small screws.
+- Every hero model is judged first alone, on a grey ground under the bench's lamp, at arm's length, before it goes into a scene. A model that fails there does not get a scene.
+- Wear and roughness come from scanned maps. Nothing repeats visibly at arm's length.
+- Two candidates for a hero model or shader are judged blind: I see the two stills without knowing which lane made which.
+
+### Facts to check before anything is modelled (edd-lead's fact-check lane)
+
+1. The Príncipe instrument: tube, lens, stop, coelostat, plate holders, and how the shelter stood round them.
+2. The Sun's height and direction at totality at Roça Sundy, which sets where the rift is in the frame.
+3. The weather that day, minute by minute as far as the reports give it.
+4. Whether a lamp stood by the chronometer during totality.
+5. The Cambridge telescope and its dome: which instrument, which mount, the dome's build.
+6. The date and hour of Act 1, the Moon's phase then, and whether the Hyades stand in a slit that also takes the Moon's light.
+7. The corona and the prominence of 29 May 1919, from the published plates.
+
+### Target frames
+
+I generated two frames to stand beside the key art with the corrections made: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/{act3-totality-target-v1.png,act1-dome-target-v1.png}` (openai-image, 1536×1024, US$0.09 for both; the prompts and the provenance files are beside them, with a README). They are targets for depth, value and mood. They are not blueprints: nothing is modelled from them, and the instrument and the dome are built from the fact check.
+
+Act 3 (`art_v3/v22-target-act3-totality.jpg`).
+- Take: the long tube on trestles with its plate end at the near hand and the dark slide half drawn; the mirror on its pier, holding the eclipse an arm's length from the brass; the rift in deep indigo with no beams; the amber band along the horizon; the lantern's small pool on the wet bench; water dripping from the thatch.
+- Do not take: the cloud, which is lit as if by a full Moon (at totality the cloud is dark, with a faint silver edge round the rift and amber on its far underside); the corona, which is too small and too even; the lantern, which is bare (ours is shielded so that it lights the chronometer and nothing else); the tube, which passes beside the mirror and not toward its centre; the instrument standing in the open (where the shelter stood is a fact to check).
+
+Act 1 (`art_v3/v22-target-act1-dome.jpg`).
+- Take: the ribs and boards; the cold patch of moonlight on the floor with the telescope's shadow in it; the green enamel dome lamp and its small pool; the orrery as a gear train under a silvered ring, with a crank; how dark the room is outside the two lights.
+- Do not take: the stars (they are invented; ours come from the catalogue); the sun with spikes on the orrery (ours is a plain gilt ball); the telescope's warm brass in the moonlight (in that light it is a dark shape with a cool edge, and brass is warm only where the lamp reaches); the slit, which is as wide as a window and stops at a sill (a dome's shutter is narrow and runs from the rail to past the zenith).
+
+Images: `art_v3/v22-keyart-act3-principe.jpg` and `art_v3/v22-keyart-act1-dome.jpg` (the key art the Owner approved, from edd-gemini's workbench, downscaled), `art_v3/v22-target-act3-totality.jpg` and `art_v3/v22-target-act1-dome.jpg` (my target frames, downscaled).
