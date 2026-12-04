@@ -119,8 +119,10 @@ void fragment() {
 	if (machined_brass) {
 		float edge = max(COLOR.r, 1.0 - max(abs(part_normal.y), max(abs(part_normal.x), abs(part_normal.z))));
 		float lit = max(dot(world_normal, normalize(vec3(-0.32, 0.72, 0.60))), 0.0);
-		reflected = metal * vec3(1.0, 0.66, 0.48) * (0.27 + 0.19 * lit + edge * 0.42);
-		ALBEDO *= 0.025;
+		reflected = metal * vec3(1.0, 0.69, 0.56) * (0.27 + 0.19 * lit + edge * 0.42);
+		ALBEDO = vec3(0.0);
+		SPECULAR = 0.0;
+		ROUGHNESS = 1.0;
 	}
 	float cut_floor = 0.0;
 	if (silver_band) {
@@ -128,15 +130,15 @@ void fragment() {
 		vec3 lamp_reflection = world_view + 0.66 * vec3(-0.69, 0.62, -0.37);
 		vec3 radial = normalize(lamp_reflection - turn_axis * dot(turn_axis, lamp_reflection));
 		float stripe = pow(max(dot(world_normal, radial), 0.0), 42.0);
-		float grooves = part_position.x * 2200.0;
+		float grooves = part_position.x * 1350.0;
 		float resolved = 1.0 - smoothstep(0.36, 0.65, fwidth(grooves));
-		float grain_relief = 1.0 + 0.055 * resolved * sin(TAU * grooves);
+		float grain_relief = 1.0 + 0.10 * resolved * sin(TAU * grooves);
 		float shoulder = smoothstep(0.18, 0.49, abs(part_normal.x));
 		float end_face = smoothstep(0.78, 0.96, abs(part_normal.x));
 		float lip = max(0.0, 1.0 - texture(engraving, UV - vec2(0.00085, -0.003)).r - fill);
 		reflected = metal * vec3(0.75, 0.78, 0.84)
-			* (0.46 + 0.52 * max(world_normal.y, 0.0) + 3.25 * stripe * grain_relief);
-		reflected += (0.31 * shoulder + 0.24 * lip) * (0.38 + 0.62 * max(world_normal.y, 0.0));
+			* (0.46 + 0.52 * max(world_normal.y, 0.0) + 4.30 * stripe * grain_relief);
+		reflected += (0.39 * shoulder + 0.36 * lip) * (0.38 + 0.62 * max(world_normal.y, 0.0));
 		reflected *= 1.0 - 0.87 * end_face;
 		if (brass_bounce) {
 			reflected *= mix(vec3(1.0), vec3(1.11, 1.025, 0.86), smoothstep(0.90, 0.985, UV.y));

@@ -30,6 +30,8 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 				width = 2.23
 			elif step == 35:
 				width = 1.24
+			elif step == 45:
+				width = 1.08
 			elif step == 49:
 				width = 1.10
 			elif step in [1, 34]:
@@ -40,16 +42,21 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 			var centre := 3.4 if vernier else 17.5
 			var height_factor := 1.0
 			var numeral_u := u
+			var weight := 0.51 if vernier else 0.42
 			if not vernier:
 				if step == 0:
 					# Bring the zero's counter clear of the upper silhouette in the seated view.
 					numeral_u -= 3.5
-					height_factor = 2.06
+					height_factor = 1.82
+					weight = 0.24
 				elif step == 40:
-					height_factor = 0.77
+					height_factor = 0.74
 				elif step == 45:
-					height_factor = 0.93
-			_figure(svg, str(step), numeral_u, centre, scale, 0.24 if not vernier else 0.51, height_factor)
+					height_factor = 0.83
+				elif step == 35:
+					height_factor = 0.92
+					weight = 0.40
+			_figure(svg, str(step), numeral_u, centre, scale, weight, height_factor)
 	if vernier:
 		# The arrow points across the left edge at the whole-turn sleeve.
 		svg.append('<path d="M110 .65L108.5 1.9H111.5Z" fill="black" stroke="none"/>')
@@ -69,7 +76,7 @@ static func index() -> ImageTexture:
 	for step in range(-5, 6):
 		var y := 92.5 + step * 10.0
 		var length := 46 if step == 0 else (29 if step % 5 == 0 else 19)
-		var width := 8.0 if step == 0 else 4.0
+		var width := 7.0 if step == 0 else 4.0
 		svg.append('<path d="M%d %fH198" stroke-width="%f"/>' % [198 - length, y, width])
 	return _texture(svg, 0.25)
 

@@ -47,7 +47,7 @@ static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshIns
 	_lever(instrument.get_node("BlinkLever"), brass, iron, slots)
 	_optics(instrument.get_node("Eyepiece"), iron, brass, knurl, steel, slots)
 	return Part.turned(instrument, "TurnCounter", drum.position - Vector3(0.018, 0, 0),
-			_ring(0.0177, 0.03195), _marked(scale, Engraving.make_turns(max_turns)), 96)
+			_scale_ring(0.0177), _marked(scale, Engraving.make_turns(max_turns)), 96)
 
 
 static func _bed(bed: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
@@ -166,8 +166,10 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 	var hand_side := _marked(silver, Engraving.make(false, divisions))
 	hand_side.set_shader_parameter("brass_bounce", true)
 	Part.turned(drum, "ScaleBand", Vector3(0.0122, 0, 0),
-			_ring(0.0255, 0.03195), hand_side, 96)
-	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), _ring(0.0265, 0.034), knurl.duplicate(), 128, 0.0, 0.75)
+			_scale_ring(0.0255), hand_side, 96)
+	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), [
+		Vector2(0, 0), Vector2(0, 0.0315), Vector2(0.00035, 0.0315), Vector2(0.0008, 0.034),
+		Vector2(0.02605, 0.034), Vector2(0.0265, 0.03355), Vector2(0.0265, 0)], knurl.duplicate(), 128, 0.0, 0.75)
 	var cap_finish := brass.duplicate() as ShaderMaterial
 	cap_finish.set_shader_parameter("turning_marks", true)
 	cap_finish.set_shader_parameter("bench_reflection", 0.86)
@@ -183,7 +185,7 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 static func _index_plate(instrument: Node3D, axis: Vector3, silver: ShaderMaterial,
 		slots: ShaderMaterial, divisions: int) -> void:
 	# The stationary vernier sleeve remains the fractional scale's datum.
-	Part.turned(instrument, "Vernier", axis, _ring(0.0119, 0.03195),
+	Part.turned(instrument, "Vernier", axis, _scale_ring(0.0119),
 			_marked(silver, Engraving.make(true, divisions)), 96)
 	var tilt := deg_to_rad(55.0)
 	var radial := Vector3(0, cos(tilt), sin(tilt))
@@ -317,6 +319,13 @@ static func _ring(length: float, radius: float) -> Array[Vector2]:
 	var bevel := minf(0.00045, length * 0.25)
 	return [Vector2.ZERO, Vector2(0, radius - bevel), Vector2(bevel, radius),
 		Vector2(length - bevel, radius), Vector2(length, radius - bevel), Vector2(length, 0)]
+
+
+static func _scale_ring(length: float) -> Array[Vector2]:
+	# Keep bevel normals on the shoulder, with a straight cylindrical wall between them.
+	return [Vector2.ZERO, Vector2(0, 0.03155), Vector2(0.00040, 0.03195), Vector2(0.00045, 0.03195),
+		Vector2(length - 0.00045, 0.03195), Vector2(length - 0.00040, 0.03195),
+		Vector2(length, 0.03155), Vector2(length, 0)]
 
 
 static func _slot(parent: Node3D, at: Vector3, axis: Vector3, slots: ShaderMaterial, radius := 0.0035) -> void:
