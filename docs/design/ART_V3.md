@@ -987,3 +987,34 @@ Images: `art_v3/v23-target-act3-through-cloud.jpg`, `art_v3/v23-target-act1-moon
 Lessons:
 - v22 set an act's bar and generated its target from memory of the history, an hour before the fact check came back. Six things in the target were wrong. For a scene from the record, the facts come first and the target frame second.
 - v22 asked "did a lamp stand by the chronometer" after I had already put both in the target. A question I send to a fact lane stays out of the picture until it is answered.
+
+## v24 — 2026-12-05 03:54 JST — blind best-of-2 for the orrery: candidate 2, with seven fixes before it ships
+
+Stills: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/blind-orrery-20261205/{cand-1,cand-2}/{wide,scale,crank,turned}.png` (Blender, 1920×1080). My crops: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/blind-orrery-20261205/edd-art/{c1-scale-text-1x.png,c2-scale-text-1x.png,c1-gear-face-1x.png,c2-gear-face-1x.png}`. The note for edd-lead: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/edd-art-orrery-blind-verdict.md`.
+
+**Pick: candidate 2.** It is not ready to ship; seven fixes are listed below, and the first one is a failed gate row.
+
+I judged blind: two folders, four stills each, no lane names. These are Blender renders on a pale ground under soft light. They are not the grey-stage gate, which is a Godot still under the bench's lamp. So this pick is of the design and the model. The materials are judged again in Godot.
+
+Why candidate 2:
+- **It reads as a clockwork orrery at first sight.** In the wide still the gear train lies open on a wooden deck and throws shadows on it, the crank stands up beside the ring where a hand would take it, and the base is turned wood with a brass name plate. Candidate 1's wide still shows a heavy ring on a drum; its gears lie on a brass plate under the ring and are mostly hidden, and its crank is a small knob low on the base.
+- **It has four materials that can be told apart**: brass, a neutral silvered ring, wood, blued steel. Candidate 1 is one copper-pink from top to bottom (posts about (230, 162, 105), deck (195, 162, 127)); its brass gears lie on brass, and its wooden base reads as copper.
+- Its ticks are cut into the ring with depth.
+
+What candidate 1 does better, and candidate 2 must reach:
+- **The scale can be read.** Numbers every 15°, NEWTON at 0°, all legible in the wide still. Candidate 2's lettering is broken: its 0° reads as "IP" and NEWTON as "NIWIIN". That fails v22's row "the orrery at arm's length, with its scale readable".
+- Its wheels are thin, and Mercury's ball is large enough to find.
+
+What the winner fixes before it ships in Godot, in order:
+
+1. **The lettering on the ring.** Every numeral and word reads in the wide still at native size, without zoom. Layout as candidate 1 has it: a number every 15°, NEWTON at 0°. Style as the maker's plate on the bench: engraved capitals with serifs, filled dark. No degree sign after each number, and no word DEGREES. The name plate on the base gets the same lettering and is whole in the wide still.
+2. **The teeth.** Both candidates have thick wheels with a few blocky teeth, which read as a wooden toy. Wanted: about twice as many teeth on each wheel (the ratios stay), slim, with rounded tips, on wheels about half as thick.
+3. **The brass's surface.** The wheel faces carry a woven cross-hatch and the brass ring round the deck is mottled like leather. Wanted: a turned finish (fine concentric lines) on round parts and a plain polished finish on the wheels, from a scanned map, with no pattern that repeats at arm's length.
+4. **The deck.** Its grain is smeared into soft streaks and it is pale and pink, (204, 171, 154). Wanted: scanned dark polished wood, near the base's tone, so that the brass is the lightest warm thing on it.
+5. **The pointer.** The long brass arrow with a broad head reads as a sign on a diagram. Wanted: an instrument's hand, slim, of blued steel, with a fine tip that ends over the ticks. Blued steel reads against the silver, and it is the accent v22 named.
+6. **Mercury and the orbit.** Mercury's ball is about 30 px in the wide still and is lost against the ring. Wanted: about one and a half times that size. From the seat the orbit reads as an ellipse with the Sun at a focus and not at the centre; how far to exaggerate it is edd-lead's call.
+7. **The same game as the bench.** In the Godot grey-stage still under the bench's lamp, beside a crop of the bench's drum, the brass and the silver sit together without reading as two games. That still is the gate.
+
+What stays from candidate 2: the open train on the deck, the standing crank with its knurled handle, the double wire of the orbit, the plain gilt ball for the Sun, the cut ticks, the blued screws, the turned base and the name plate.
+
+Images: `art_v3/v24-orrery-wide-1-vs-2.jpg` (the wide stills, candidate 1 on the left), `art_v3/v24-orrery-scale-text.jpg` (the scale at native size: candidate 1 above, candidate 2 below), `art_v3/v24-orrery-gears.jpg` (the wheels at native size, same order as the wide stills).
