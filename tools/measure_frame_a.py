@@ -199,7 +199,10 @@ def stage_rows(a, b, opening, seated):
     liner = polygon_mask(b.size, seated["liner"])
     x, y = seated["bulb"]
     diameter = seated["bulb_diameter"]
-    ImageDraw.Draw(liner).ellipse((x - diameter, y - diameter, x + diameter, y + diameter), fill=0)
+    liner_mask = ImageDraw.Draw(liner)
+    liner_mask.ellipse((x - diameter, y - diameter, x + diameter, y + diameter), fill=0)
+    for triangle in seated["rolled_rim"]:
+        liner_mask.polygon([tuple(point) for point in triangle], fill=0)
     liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
     light_box = ImageChops.lighter(plate, polygon_mask(b.size, seated["light_box"]))
     light_box = light_box.filter(ImageFilter.MaxFilter(13))

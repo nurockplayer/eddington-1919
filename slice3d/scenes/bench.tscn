@@ -67,7 +67,7 @@ albedo_color = Color(0.76, 0.65, 0.47, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(0.40, 0.29, 0.17, 1)
-emission_energy_multiplier = 0.24
+emission_energy_multiplier = 0.54
 
 [sub_resource type="StandardMaterial3D" id="HingeBrass"]
 albedo_color = Color(0.45, 0.29, 0.12, 1)
@@ -200,46 +200,65 @@ rotation_degrees = Vector3(0, -12, 0)
 [node name="PlateBox" type="Node3D" parent="."]
 position = Vector3(-0.240, 0, 0.121)
 
+[node name="BenchBounce" type="OmniLight3D" parent="PlateBox"]
+position = Vector3(-0.052, 0.145, 0.135)
+light_color = Color(1, 0.76, 0.54, 1)
+light_energy = 0.65
+light_specular = 0.2
+light_cull_mask = 8
+omni_range = 0.38
+omni_attenuation = 1.2
+
 [node name="Floor" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0, 0.009, 0)
+layers = 9
 mesh = SubResource("BoxFloor")
 
 [node name="Lining" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0, 0.0185, 0)
+layers = 9
 mesh = SubResource("PaperLining")
 
 [node name="LeftWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(-0.0895, 0.012, 0)
+layers = 9
 mesh = SubResource("BoxSide")
 
 [node name="RightWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0.0895, 0.012, 0)
+layers = 9
 mesh = SubResource("BoxSide")
 
 [node name="FrontWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0, 0.012, 0.0895)
+layers = 9
 mesh = SubResource("BoxEnd")
 
 [node name="BackWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0, 0.012, -0.0895)
+layers = 9
 mesh = SubResource("BoxEnd")
 
 [node name="LeftJoint" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(-0.0895, 0.016, 0.0945)
+layers = 9
 mesh = SubResource("BoxJoint")
 
 [node name="RightJoint" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0.0895, 0.016, 0.0945)
+layers = 9
 mesh = SubResource("BoxJoint")
 
 [node name="LeftHinge" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(-0.064, 0.025, -0.092)
 rotation_degrees = Vector3(0, 0, 90)
+layers = 9
 mesh = SubResource("BoxHinge")
 
 [node name="RightHinge" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0.064, 0.025, -0.092)
 rotation_degrees = Vector3(0, 0, 90)
+layers = 9
 mesh = SubResource("BoxHinge")
 
 [node name="Lid" type="Node3D" parent="PlateBox"]
@@ -248,16 +267,18 @@ rotation_degrees = Vector3(-15, 0, 0)
 
 [node name="Panel" type="MeshInstance3D" parent="PlateBox/Lid"]
 position = Vector3(0, 0.0745, 0)
+layers = 9
 mesh = SubResource("BoxLid")
 
 [node name="Label" type="MeshInstance3D" parent="PlateBox/Lid"]
-position = Vector3(0, 0.090, 0.0046)
+position = Vector3(-0.016, 0.090, 0.0046)
+layers = 9
 mesh = SubResource("LidLabel")
 
 [node name="Lettering" type="Label3D" parent="PlateBox/Lid"]
-position = Vector3(0, 0.090, 0.0048)
+position = Vector3(-0.016, 0.090, 0.0048)
 pixel_size = 0.00020
-modulate = Color(0.30, 0.20, 0.12, 1)
+modulate = Color(0.20, 0.12, 0.065, 1)
 outline_size = 0
 text = "PRÍNCIPE\n29 MAY 1919"
 font_size = 27

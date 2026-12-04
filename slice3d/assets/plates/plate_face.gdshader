@@ -18,7 +18,7 @@ void fragment() {
 	vec3 lamp = (VIEW_MATRIX * vec4(lamp_position, 1.0)).xyz;
 	vec3 to_lamp = lamp - VERTEX;
 	float mirror = dot(reflect(-VIEW, NORMAL), normalize(to_lamp));
-	float reflection = show_rebate ? 0.08 * smoothstep(0.970, 0.999, mirror) : 0.0;
+	float reflection = show_rebate ? 0.11 * smoothstep(0.985, 0.999, mirror) : 0.0;
 	ALBEDO = vec3(0.0015 * density);
 	SPECULAR = 0.0;
 	ROUGHNESS = roughness_range.y;

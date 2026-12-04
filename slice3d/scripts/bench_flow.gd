@@ -108,7 +108,7 @@ func _apply_bench_art() -> void:
 	var shade_reflection := shade.to_global(Vector3(-0.099, -0.064, -0.020))
 	_plate.glass_face.set_shader_parameter("lamp_position", shade_reflection)
 	_finishes[_plate_pick].set_shader_parameter("glass_edge_light_x", shade_reflection.x)
-	_opal.set_shader_parameter("lamp_position", shade.to_global(Vector3(0.112, -0.097, 0.04)))
+	_opal.set_shader_parameter("lamp_position", shade.to_global(Vector3(0.071, -0.104, -0.079)))
 
 
 func _fit_bench_fov() -> void:

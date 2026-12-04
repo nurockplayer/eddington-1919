@@ -15,6 +15,7 @@ void fragment() {
 	if (liner) {
 		float from_bulb = distance(part_position, vec3(0.0, -0.078, 0.0));
 		ALBEDO = finish.rgb * 0.045;
+		SPECULAR = 0.0;
 		EMISSION = finish.rgb * mix(0.12, 1.25, 1.0 - smoothstep(0.018, 0.065, from_bulb));
 		ROUGHNESS = 0.74;
 	} else {

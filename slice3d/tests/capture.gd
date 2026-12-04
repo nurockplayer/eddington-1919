@@ -470,18 +470,31 @@ func _save_stage_regions() -> bool:
 		"size": [SIZE.x, SIZE.y],
 		"plate_top": _surface(camera, plate, Vector2(bounds.position.x, bounds.position.z),
 			Vector2(bounds.end.x, bounds.end.z), bounds.end.y),
-		"light_box": _surface(camera, opal, Vector2(rim.position.x, rim.position.z),
-			Vector2(rim.end.x, rim.end.z), rim.end.y),
+		"light_box": _mesh_outline(camera, opal),
 		"opal_margin": _surface(camera, opal, Vector2(-0.056, 0.081),
 			Vector2(0.056, rim.end.z - 0.0004), rim.end.y),
 		"drum": _mesh_box(camera, _machine.get_node("Drum")),
 		"objective": _mesh_outline(camera, _machine.find_child("Objective", true, false)),
 		"liner": _mesh_outline(camera, shade.get_node("OpalLiner")),
+		"rolled_rim": _mesh_triangles(camera, shade.get_node("RolledRim")),
 		"shade": _mesh_outline(camera, shade.get_node("EnamelBell")),
 		"bulb": _project(camera, bulb, Vector3.ZERO),
 		"bulb_diameter": camera.unproject_position(bulb.to_global(Vector3.LEFT * 0.012)).distance_to(
 			camera.unproject_position(bulb.to_global(Vector3.RIGHT * 0.012))),
 	}, "\t"))
+
+
+func _mesh_triangles(camera: Camera3D, part: MeshInstance3D) -> Array:
+	var surface := part.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+	var pixels: Array = []
+	for vertex in vertices:
+		pixels.append(_project(camera, part, vertex))
+	var triangles: Array = []
+	for i in range(0, indices.size(), 3):
+		triangles.append([pixels[indices[i]], pixels[indices[i + 1]], pixels[indices[i + 2]]])
+	return triangles
 
 
 func _project(camera: Camera3D, anchor: Node3D, point: Vector3) -> Array:

@@ -22,13 +22,13 @@ void fragment() {
 		EMISSION = vec3(0.93, 0.98, 1.0) * mix(0.38, 3.36, edge_light);
 	} else if (stage) {
 		vec3 lamp = (VIEW_MATRIX * vec4(lamp_position, 1.0)).xyz - VERTEX;
-		float diffuse = 0.44 * pow(0.255 / length(lamp), 1.5);
+		float diffuse = 0.44 * pow(0.223 / length(lamp), 1.5);
 		float mirror = dot(reflect(-VIEW, NORMAL), normalize(lamp));
-		float reflection = 0.09 * smoothstep(0.954, 0.999, mirror);
+		float reflection = 0.12 * smoothstep(0.974, 0.998, mirror);
 		ALBEDO = vec3(0.008, 0.005, 0.002);
 		SPECULAR = 0.0;
 		ROUGHNESS = 0.40;
-		EMISSION = vec3(1.0, 0.76, 0.49) * (diffuse + reflection + 0.08 * interaction_glint);
+		EMISSION = vec3(1.0, 0.70, 0.33) * (diffuse + reflection + 0.08 * interaction_glint);
 	} else {
 		ALBEDO = glass_tint.rgb;
 		ROUGHNESS = 0.36;
