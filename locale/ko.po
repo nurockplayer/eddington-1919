@@ -6802,3 +6802,12 @@ msgstr "눈금: ←/→ · 건판 전환: B · 확대경: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "눈금: 십자키 ←/→ · 건판 전환: X · 확대경: Y"
+
+msgid "v2.title.continue_sobral"
+msgstr "여정 계속 · 소브랄"
+
+msgid "v2.sobral.archive"
+msgstr "소브랄 기록 · 1919년 5월"
+
+msgid "v2.sobral.continue"
+msgstr "계속"

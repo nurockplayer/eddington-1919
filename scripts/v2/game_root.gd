@@ -153,6 +153,14 @@ func _continue_game() -> void:
 		if resume.get("sim", null) is Dictionary:
 			Checkpoint.restore_darkroom(_sim, resume["sim"])
 		_transition(_show_darkroom.bind(legacy and not _from_cambridge))
+	elif chapter == "v2_sobral":
+		var progress: Dictionary = _story.sobral_resume
+		_story.sobral_resume = {}
+		_kit_page = progress.kit_page
+		_bet_1917 = progress.wager
+		_sim = EclipseSim.new(progress.run_seed)
+		Checkpoint.restore_darkroom(_sim, progress.sim)
+		_transition(_show_darkroom.bind(false, progress))
 
 
 func _show_cambridge() -> void:
@@ -197,13 +205,13 @@ func _on_principe_finished(sim: EclipseSim, kit_page: int) -> void:
 	_transition(_show_darkroom)
 
 
-func _show_darkroom(legacy_standalone := false) -> void:
+func _show_darkroom(legacy_standalone := false, sobral: Dictionary = {}) -> void:
 	var act := _mount_act(DARKROOM)
 	if act != null:
 		_story.v2_bet = _bet_1917
 		_story.v2_from_cambridge = _from_cambridge
 		_story.v2_run_seed = _sim.run_seed
-		if _from_cambridge:
+		if _from_cambridge and sobral.is_empty():
 			Checkpoint.save("darkroom", {
 				"run_seed": _sim.run_seed,
 				"kit_page": _kit_page,
@@ -213,7 +221,22 @@ func _show_darkroom(legacy_standalone := false) -> void:
 		act.replay_requested.connect(_replay)
 		act.notes_requested.connect(_open_notes)
 		act.title_requested.connect(_return_to_title)
-		act.start_act(_sim, _dialogue, _audio, _bet_1917, _kit_page)
+		act.sobral_reached.connect(_save_sobral)
+		if sobral.is_empty():
+			act.start_act(_sim, _dialogue, _audio, _bet_1917, _kit_page, _from_cambridge)
+		else:
+			act.resume_sobral(_sim, _dialogue, _audio, sobral)
+
+
+func _save_sobral(telegram_id: String, reason_id: String) -> void:
+	Checkpoint.save("v2_sobral", {
+		"run_seed": _sim.run_seed,
+		"sim": Checkpoint.darkroom_state(_sim),
+		"kit_page": _kit_page,
+		"wager": _bet_1917,
+		"telegram_id": telegram_id,
+		"reason_id": reason_id,
+	})
 
 
 func _on_epilogue_reached(legacy_standalone := false) -> void:
@@ -242,6 +265,7 @@ func _pick_seed(same_sky: bool) -> int:
 
 
 func _replay(same_sky: bool) -> void:
+	_from_cambridge = false
 	_sim = EclipseSim.new(_pick_seed(same_sky))
 	_transition(_show_principe)
 
