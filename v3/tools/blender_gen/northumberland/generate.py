@@ -404,7 +404,8 @@ def eye_end(optic, focus, m):
                m.tarnished),
         collar("Wire micrometer position circle", optic, (0, 0, -2.432), .087, .047, .012, m.brass),
         divisions(optic, "Position circle divisions", (0, 0, -2.4382), BACK, .083, 180,
-                  {0: "0", 45: "90", 90: "180", 135: "270"}, m.cut, .011, .0006, .008),
+                  {0: "0", 45: "90", 90: "180", 135: "270"}, m.cut, .011, .0006, .008,
+                  text_up=(0, -1)),
     ]
     for x, y in BREECH_SCREWS:
         pieces.append(slotted_screw(optic, (x, y, -2.371), BACK, .0085, m.steel))
