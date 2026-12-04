@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the native frame A against its capture-time scene projections."""
+"""Measure the native opening and drum frames against their scene projections."""
 
 import argparse
 import colorsys
@@ -69,21 +69,46 @@ def plate_glow_width(gray, edge):
                default=0)
 
 
-def rectify(image, corners, size=(160, 160)):
+def perspective(corners, size):
     (x0, y0), (x1, y1), (x2, y2), (x3, y3) = corners
     u, v = (x1 - x2, y1 - y2), (x3 - x2, y3 - y2)
     dx, dy = x0 - x1 + x2 - x3, y0 - y1 + y2 - y3
     det = u[0] * v[1] - u[1] * v[0]
     g, h = (dx * v[1] - dy * v[0]) / det, (u[0] * dy - u[1] * dx) / det
     w, z = size
-    return image.transform(size, Image.Transform.PERSPECTIVE, (
+    return (
         (x1 - x0 + g * x1) / w, (x3 - x0 + h * x3) / z, x0,
         (y1 - y0 + g * y1) / w, (y3 - y0 + h * y3) / z, y0, g / w, h / z,
-    ), Image.Resampling.BILINEAR)
+    )
 
 
-def plate_finish(rgb, gray, regions):
-    corners = regions["plate_top"]
+def rectify(image, corners, size=(160, 160)):
+    return image.transform(size, Image.Transform.PERSPECTIVE, perspective(corners, size),
+                           Image.Resampling.BILINEAR)
+
+
+def drum_plate_projection(size, corners):
+    # Recover the off-plane coordinates from the saved 160 mm square and the 45° drum camera.
+    a, b, c, d, e, f, g, h = perspective(corners, (0.160, 0.160))
+    cx, cy = (extent / 2 for extent in size)
+    focal = cy / math.tan(math.radians(45 / 2))
+    xx, xy, xz = (a - cx * g) / focal, (d - cy * g) / focal, g
+    zx, zy, zz = (b - cx * h) / focal, (e - cy * h) / focal, h
+    scale = math.hypot(xx, xy, xz)
+    ux, uy, uz = ((zy * xz - zz * xy) / scale, (zz * xx - zx * xz) / scale,
+                  (zx * xy - zy * xx) / scale)
+
+    def project(x, z, y=0):
+        # The saved corners lie on top of the 1.45 mm slab. The opal touches its underside.
+        x, z = x + 0.080, z + 0.080
+        depth = g * x + h * z + uz * y + 1
+        return ((a * x + b * z + c + (focal * ux + cx * uz) * y) / depth,
+                (d * x + e * z + f + (focal * uy + cy * uz) * y) / depth)
+
+    return project
+
+
+def plate_finish(rgb, gray, corners):
     plate = rectify(gray, corners)
     color = rectify(rgb, corners)
     pixels = plate.load()
@@ -120,15 +145,17 @@ def plate_finish(rgb, gray, regions):
     height = abs(dx * (d[1] - a[1]) - dy * (d[0] - a[0])) / math.hypot(dx, dy)
     rebate_width = rebate_samples * height / 160
 
-    edge_corners = regions["plate_near_edge"]
+    return corona, chroma, fade, gradient, reflection_area, reflection_peak, rebate_width, rebate_delta
+
+
+def glass_edge(rgb, gray, edge_corners):
     edge = rectify(gray, edge_corners, (160, 8))
     edge_rgb = rectify(rgb, edge_corners, (160, 8))
     edge_level = median(edge.crop((0, 3, 160, 5)).getdata())
     channels = tuple(median(channel.crop((0, 3, 160, 5)).getdata()) for channel in edge_rgb.split())
     edge_width = fmean(math.dist(edge_corners[i], edge_corners[3-i]) for i in range(2))
     glint = max(edge.crop((0, 3, 160, 5)).getdata()) - edge_level
-    return (corona, chroma, fade, gradient, reflection_area, reflection_peak,
-            rebate_width, rebate_delta, edge_level, edge_width, glint, channels)
+    return edge_level, edge_width, glint, channels
 
 
 def enamel_highlight(rgb, gray, mask):
@@ -165,56 +192,165 @@ def isolated_lights(gray):
     return alone.crop((1, 1, gray.width - 1, gray.height - 1)).histogram()[255]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("image", type=Path)
-    parser.add_argument("regions", type=Path, nargs="?",
-                        help="defaults to bench-wide.regions.json beside the image")
-    args = parser.parse_args()
-    with Image.open(args.image) as source:
-        rgb = source.convert("RGB")
-    data = json.loads((args.regions or args.image.with_suffix(".regions.json")).read_text())
-    if rgb.size != (1920, 1080) or list(rgb.size) != data["size"]:
-        parser.error("frame A and its projections must both be 1920×1080")
+def cool_pixels(image, mask):
+    # Blue highlights on the stage count as cool light. Green enamel is its own pigment.
+    return sum(selected and blue > red + 5 and blue >= green and blue >= 110
+               for (red, green, blue), selected in zip(image.getdata(), mask.getdata()))
+
+
+def opening_stage_rows(a, opening):
+    regions = opening["regions"]
+    stage = rectify(a, regions["stage"])
+    stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
+    stage_rgb = ImageStat.Stat(stage).median
+    stage_luma = ImageStat.Stat(stage_gray).median[0]
+    stage_near = ImageStat.Stat(stage_gray.crop((0, 0, 27, 54))).median[0]
+    stage_reflection = ImageStat.Stat(stage_gray.crop((27, 12, 94, 96))).extrema[0][1] - stage_near
+    stage_levels = sorted(stage_gray.getdata())
+    gradient = stage_levels[int(len(stage_levels) * 0.95)] - stage_levels[int(len(stage_levels) * 0.05)]
+    cold = rectify(a, regions["plate_top"])
+    warm_field = cold.crop((24, 22, 136, 138))
+    warm_rgb = ImageStat.Stat(warm_field).median
+    field = ImageStat.Stat(warm_field.convert("L", (0.2126, 0.7152, 0.0722, 0))).median[0]
+    page = ImageStat.Stat(a.convert("L", (0.2126, 0.7152, 0.0722, 0)),
+                          polygon_mask(a.size, regions["ledger_page"])).median[0]
+    corona, _, _, _, reflection, peak, *_ = plate_finish(
+        a, a.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["plate_top"])
+    cool_a = cool_pixels(a, Image.new("L", a.size, 255))
+    wall, angle = opening["box_wall_cm"], opening["lid_degrees"]
+
+    def projected_size(box):
+        return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
+
+    return [
+        ("A · Dark stage", opening["stage_empty"] and gradient >= 25 and stage_reflection >= 3 and stage_luma < page
+         and all(lo <= value <= hi for value, lo, hi in zip(stage_rgb, (150, 130, 100), (180, 155, 125))),
+         f"RGB {tuple(stage_rgb)}, P95–P05 {gradient} levels, reflection {stage_reflection:+.0f}; "
+         f"stage luma {stage_luma:.0f} / ledger {page:.0f}"),
+        ("A · Warm lighting", cool_a == 0, f"{cool_a} cool highlight pixels"),
+        ("A · Boxed negative", 110 <= field <= 150 and page - field >= 30 and corona <= 40
+         and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],
+         f"luma {field:.0f}, RGB {tuple(warm_rgb)}, ledger gap {page - field:.0f}, corona {corona:.0f}; "
+         f"reflection {reflection:.1%}, peak +{peak:.0f}"),
+        ("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
+         f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A"),
+        ("A · Oxford carrier", None, f"edge {projected_size(opening['oxford_edge'])}, "
+         f"label {projected_size(opening['oxford_label'])}; inspect the slot and engraving in A"),
+    ]
+
+
+def seated_stage_rows(b, seated):
+    plate = polygon_mask(b.size, seated["plate_top"])
+    objective = polygon_mask(b.size, seated["objective"])
+    unobscured = ImageChops.subtract(plate, objective)
+    # Count the screen area against the full projected plate, including any offscreen portion.
+    corners = seated["plate_top"]
+    area = abs(sum(x * v - y * u for (x, y), (u, v) in zip(corners, corners[1:] + corners[:1]))) / 2
+    visible = min(1, unobscured.histogram()[255] / area)
+    inset = ImageChops.subtract(plate.filter(ImageFilter.MinFilter(9)), objective)
+    gray_b = b.convert("L", (0.2126, 0.7152, 0.0722, 0))
+    lit = ImageStat.Stat(gray_b, inset).median[0]
+    margin_mask = polygon_mask(b.size, seated["opal_margin"])
+    margin = ImageStat.Stat(gray_b, margin_mask).median[0]
+    lit_rgb = ImageStat.Stat(b, inset).median
+    lx, ly, rx, ry = seated["drum"]
+    drum_whole = 0 <= lx < rx <= b.width and 0 <= ly < ry <= b.height
+    objective_visible = objective.histogram()[255] > 0
+    liner = polygon_mask(b.size, seated["liner"])
+    x, y = seated["bulb"]
+    diameter = seated["bulb_diameter"]
+    liner_mask = ImageDraw.Draw(liner)
+    liner_mask.ellipse((x - diameter, y - diameter, x + diameter, y + diameter), fill=0)
+    for triangle in seated["rolled_rim"]:
+        liner_mask.polygon([tuple(point) for point in triangle], fill=0)
+    liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
+    light_box = ImageChops.lighter(plate, polygon_mask(b.size, seated["light_box"]))
+    light_box = light_box.filter(ImageFilter.MaxFilter(13))
+    outside = ImageChops.invert(light_box)
+    cool_b = cool_pixels(b, outside)
+    # Compare the broad surfaces. The lamp filament is a practical and may have a hotter core.
+    practical = polygon_mask(b.size, seated["shade"])
+    other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
+                                ImageChops.subtract(outside, practical)).extrema[0][1]
+    return [
+        ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
+         f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
+        ("B · Lit negative", 195 <= lit <= 210 and 235 <= margin <= 250 and lit_rgb[2] > lit_rgb[0],
+         f"field luma {lit:.0f}, RGB {tuple(lit_rgb)}, margin {margin:.0f}"),
+        ("B · Light hierarchy", cool_b == 0 and margin > other_peak and margin > liner_peak,
+         f"{cool_b} cool highlight pixels outside the light box, other surfaces peak {other_peak:.0f}"),
+        ("B · Liner", liner_peak <= 200, f"peak {liner_peak} beyond one bulb diameter ({diameter:.0f} px)"),
+    ] + lit_plate_rows(b, gray_b, seated, objective, max(other_peak, liner_peak))
+
+
+def channels(values):
+    return ", ".join(f"{value:.1f}" for value in values)
+
+
+def lit_plate_rows(rgb, gray, seated, objective, rival):
+    corners = seated["plate_top"]
+    project = drum_plate_projection(rgb.size, corners)
+
+    def region(x0, z0, x1, z1, y=0):
+        points = [project(x, z, y) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]
+        return ImageChops.subtract(polygon_mask(rgb.size, points), objective)
+
+    field_mask = region(-0.079, -0.079, 0.079, 0.079)
+    field_stat = ImageStat.Stat(gray, field_mask)
+    field = field_stat.median[0]
+    plate = ImageStat.Stat(rgb, field_mask).mean
+    thickness = 0.00145
+    opal = ImageStat.Stat(gray, region(-0.060, 0.0807, 0.060, 0.0863, -thickness)).mean[0]
+    moon = ImageStat.Stat(gray, region(-0.008, -0.008, 0.008, 0.008)).mean[0] - field
+    corona, chroma, fade, field_gradient, reflection_area, reflection_peak, rebate_width, rebate_delta = \
+        plate_finish(rgb, gray, corners)
+    edge_corners = [project(x, 0.080, y) for x, y in
+                    ((-0.071, -thickness), (0.071, -thickness), (0.071, 0), (-0.071, 0))]
+    edge_level, edge_width, glint, edge_rgb = glass_edge(rgb, gray, edge_corners)
+    glow = plate_glow_width(gray, [project(x, -0.087, -thickness) for x in (-0.040, 0.040)])
+    contrast = field_stat.stddev[0]
+    gap = max(plate) - rival
+    return [
+        ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
+        ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
+         f"luma {field:.1f}, RGB {channels(plate)}"),
+        ("Moon disc", 10 <= moon <= 20, f"{moon:+.1f} luma above the field"),
+        ("Corona", 40 <= corona <= 80 and chroma <= 5 and 1 <= fade <= 1.5,
+         f"limb {corona:.1f}, chroma {chroma:.1f}, fade {fade:.2f} disc radii"),
+        ("Plate field variation", 195 <= field <= 210 and 10 <= field_gradient <= 20,
+         f"median {field:.1f}, gradient {field_gradient:.1f} levels"),
+        ("Plate rebate", 4 <= rebate_width <= 8 and 10 <= rebate_delta <= 20,
+         f"{rebate_width:.1f} px, +{rebate_delta:.1f} luma"),
+        ("Glass edge", 2 <= edge_width <= 3 and edge_level <= 100 and edge_rgb[1] > edge_rgb[0] and glint >= 10,
+         f"{edge_width:.1f} px, RGB {channels(edge_rgb)}, glint +{glint:.1f}"),
+        ("Plate reflection", 0.05 <= reflection_area <= 0.15 and 3 <= reflection_peak <= 15,
+         f"{reflection_area:.1%} of plate, peak +{reflection_peak:.1f}"),
+        ("Plate glow", glow <= 6, f"{glow} px past the back edge"),
+        ("Plate value order and contrast", contrast >= 12 and gap >= 30,
+         f"RGB {channels(plate)}, luma SD {contrast:.1f}, field gap {gap:.1f} to brightest other broad surface"),
+    ]
+
+
+def opening_rows(rgb, data):
     width, height = rgb.size
     # Display-referred Rec. 709 luma in the same 0–255 units as the capture.
     gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
-    masks = {name: polygon_mask(rgb.size, points) for name, points in data["regions"].items()}
-    for box in data["bench_occluders"]:
-        ImageDraw.Draw(masks["bench_top"]).rectangle(tuple(box), fill=0)
+    masks = {name: polygon_mask(rgb.size, data["regions"][name]) for name in (
+        "plate_field", "ledger_page", "lit_wood", "falloff_wood", "lamp_enamel", "lamp_arm",
+        "lamp_stem", "lamp_foot", "left_page", "right_page", "drum", "lever",
+    )}
     frame_dark = below_eight(gray)
     means = {name: ImageStat.Stat(rgb, mask).mean for name, mask in masks.items()}
     luma = {name: ImageStat.Stat(gray, mask).mean[0] for name, mask in masks.items()}
-    plate, page, wood = (means[name] for name in ("plate_field", "ledger_page", "lit_wood"))
-    contrast = ImageStat.Stat(gray, masks["plate_field"]).stddev[0]
-    others = {"ledger page": max(page), "lit wood": max(wood), "bench top": max(means["bench_top"])}
-    props = {
-        name: ImageStat.Stat(rgb.crop(tuple(round(v) for v in box))).mean
-        for name, box in data["other_regions"].items()
-    }
-    others.update({name: max(mean) for name, mean in props.items()})
-    rival = max(others, key=others.get)
-    gap = max(plate) - others[rival]
-    level = ImageStat.Stat(gray, masks["lit_wood"]).mean[0]
+    page, wood = (means[name] for name in ("ledger_page", "lit_wood"))
+    level = luma["lit_wood"]
     falloff = pool_falloff(gray, data["lamp_pool_edge"], level)
-    opal = luma["opal_margin"]
-    field = ImageStat.Stat(gray, masks["plate_field"]).median[0]
-    moon = luma["moon"] - field
-    corona, chroma, fade, field_gradient, reflection_area, reflection_peak, rebate_width, rebate_delta, \
-        edge_level, edge_width, glint, edge_rgb = plate_finish(rgb, gray, data["regions"])
     highlight, ripple = enamel_highlight(rgb, gray, masks["lamp_enamel"])
     arm_shadow, arm_highlight = brass_levels(rgb, masks["lamp_arm"])
     bright_dust = isolated_lights(gray)
-    tray = means["tray_bed"]
-    bed = rectify(gray, data["regions"]["tray_bed"])
-    tray_near, tray_far = (ImageStat.Stat(bed.crop(box)).median[0]
-                          for box in ((0, 0, 27, 54), (133, 106, 160, 160)))
-    tray_gradient = tray_near - tray_far
-    tray_reflection = ImageStat.Stat(bed.crop((27, 12, 94, 96))).extrema[0][1] - tray_near
-    glow = plate_glow_width(gray, data["opal_back_edge"])
     left_page, right_page = luma["left_page"], luma["right_page"]
     interactables = {label: luma[region] for label, region in (
-        ("plate", "plate_field"), ("tray", "tray_bed"), ("drum", "drum"),
+        ("plate", "plate_field"), ("drum", "drum"),
         ("lever", "lever"), ("ledger", "ledger_page"),
     )}
     lit_hue = 360 * colorsys.rgb_to_hsv(*wood)[0]
@@ -233,36 +369,14 @@ def main():
     black_band = (max(0, round(sy0)) + first_lit) / height
     pitch = data["pitch"]
 
-    def channels(values):
-        return ", ".join(f"{value:.1f}" for value in values)
-
-    rows = [
+    return opening_stage_rows(rgb, data) + [
         ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
          f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
          f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
          f"foot RGB {channels(means['lamp_foot'])}"),
-        ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
-        ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
-         f"luma {field:.1f}, RGB {channels(plate)}"),
-        ("Moon disc", 10 <= moon <= 20, f"{moon:+.1f} luma above the field"),
-        ("Corona", 40 <= corona <= 80 and chroma <= 5 and 1 <= fade <= 1.5,
-         f"limb {corona:.1f}, chroma {chroma:.1f}, fade {fade:.2f} disc radii"),
-        ("Plate field variation", 195 <= field <= 210 and 10 <= field_gradient <= 20,
-         f"median {field:.1f}, gradient {field_gradient:.1f} levels"),
-        ("Plate rebate", 4 <= rebate_width <= 8 and 10 <= rebate_delta <= 20,
-         f"{rebate_width:.1f} px, +{rebate_delta:.1f} luma"),
-        ("Glass edge", 2 <= edge_width <= 3 and edge_level <= 100 and edge_rgb[1] > edge_rgb[0] and glint >= 10,
-         f"{edge_width:.1f} px, RGB {channels(edge_rgb)}, glint +{glint:.1f}"),
-        ("Plate reflection", 0.05 <= reflection_area <= 0.15 and 3 <= reflection_peak <= 15,
-         f"{reflection_area:.1%} of plate, peak +{reflection_peak:.1f}"),
-        ("Plate glow", glow <= 6, f"{glow} px past the back edge"),
         ("Ledger pages", all(150 <= value <= 190 for value in (left_page, right_page))
          and 150 <= max(page) <= 190 and page[0] > page[2],
          f"left luma {left_page:.1f}, right luma {right_page:.1f}, spread RGB {channels(page)}"),
-        ("Empty tray", all(low <= value <= high for value, low, high in zip(tray, (150, 130, 100), (180, 155, 125)))
-         and tray_gradient >= 25 and tray_reflection >= 3 and luma["tray_bed"] < luma["ledger_page"],
-         f"bed RGB {channels(tray)}, gradient {tray_gradient:+.1f}, reflection +{tray_reflection:.1f}, "
-         f"luma {luma['tray_bed']:.1f} / ledger {luma['ledger_page']:.1f}"),
         ("Dust", data["dust"] == 0 and bright_dust == 0,
          f"{bright_dust} isolated bright pixels, {data['dust']} dust emitters"),
         ("Oak falloff", hue_delta <= 6 and luma["falloff_wood"] < level,
@@ -270,8 +384,6 @@ def main():
         ("Interactables above black", all(value >= 8 for value in interactables.values()),
          ", ".join(f"{name} {value:.1f}" for name, value in interactables.items())),
         ("Frame darkness", 0.35 <= frame_dark <= 0.55, f"{frame_dark:.1%} of frame under 8"),
-        ("Plate value order and contrast", contrast >= 12 and gap >= 30,
-         f"RGB {channels(plate)}, luma SD {contrast:.1f}, gap {gap:.1f} to {rival}"),
         ("Lamp pool edge", falloff >= 150, f"{falloff:.1f} px from 90% to 10% of luma {level:.1f}"),
         ("Staging", 0.40 <= machine_width <= 0.55 and abs(centre) <= 0.10 and 25 <= pitch <= 35
          and black_band <= 0.20 and shade_in_frame and data["lamp_left_rear"],
@@ -281,10 +393,40 @@ def main():
          and data["plate_box"][2] < width / 2 and data["plate_box"][3] > height / 2,
          f"in box {data['plate_at_rest']}, stage empty {data['stage_empty']}"),
     ]
+
+
+def print_rows(rows):
     print("| Check | Result | Measured |\n| --- | --- | --- |")
     for label, passed, measured in rows:
-        print(f"| {label} | {'PASS' if passed else 'FAIL'} | {measured} |")
-    return 0 if all(passed for _, passed, _ in rows) else 1
+        result = "VISUAL" if passed is None else "PASS" if passed else "FAIL"
+        print(f"| {label} | {result} | {measured} |")
+    return 0 if all(passed is not False for _, passed, _ in rows) else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", type=Path, nargs="?", help="measure the opening frame")
+    parser.add_argument("regions", type=Path, nargs="?",
+                        help="defaults to bench-wide.regions.json beside the image")
+    parser.add_argument("--drum", type=Path, help="measure the seated plate in the drum frame")
+    args = parser.parse_args()
+    if not (args.image or args.drum):
+        parser.error("provide an opening image, a --drum image, or both")
+
+    def load_frame(path, sidecar, name):
+        with Image.open(path) as source:
+            rgb = source.convert("RGB")
+        data = json.loads((sidecar or path.with_suffix(".regions.json")).read_text())
+        if rgb.size != (1920, 1080) or list(rgb.size) != data["size"]:
+            parser.error(f"frame {name} and its projections must both be 1920×1080")
+        return rgb, data
+
+    rows = []
+    if args.image:
+        rows.extend(opening_rows(*load_frame(args.image, args.regions, "A")))
+    if args.drum:
+        rows.extend(seated_stage_rows(*load_frame(args.drum, None, "B")))
+    return print_rows(rows)
 
 
 if __name__ == "__main__":

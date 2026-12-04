@@ -13,9 +13,10 @@ void vertex() {
 
 void fragment() {
 	if (liner) {
-		float from_bulb = length(part_position.xz) / 0.106;
+		float from_bulb = distance(part_position, vec3(0.0, -0.078, 0.0));
 		ALBEDO = finish.rgb * 0.045;
-		EMISSION = finish.rgb * mix(0.12, 1.65, 1.0 - smoothstep(0.42, 1.0, from_bulb));
+		SPECULAR = 0.0;
+		EMISSION = finish.rgb * mix(0.12, 1.25, 1.0 - smoothstep(0.018, 0.065, from_bulb));
 		ROUGHNESS = 0.74;
 	} else {
 		float wear = 0.5;

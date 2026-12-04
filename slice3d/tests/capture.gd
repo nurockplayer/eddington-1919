@@ -8,6 +8,7 @@ const US_PER_SECOND := 1_000_000
 const STALL_US := 16_670
 
 var _headless := DisplayServer.get_name() == "headless"
+var _stage_only := "--stage" in OS.get_cmdline_user_args()
 var _output := OS.get_environment("EDD_CAPTURE_DIR")
 var _bench: Node3D
 var _rig
@@ -34,6 +35,9 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	root.scaling_3d_scale = 1.0
+	if _stage_only:
+		await _capture_stage()
+		return
 	var viewport := root.get_viewport_rid()
 	var sample: Callable
 	if not _headless:
@@ -92,7 +96,8 @@ func _run() -> void:
 	if not await _save_still("bench-wide.png", "A · Bench wide at rest") or not _save_frame_a_regions():
 		return
 	print("CAPTURE first frame saved")
-	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Drum, glass seated"):
+	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Drum, glass seated") \
+			or not _save_stage_regions():
 		return
 	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
@@ -128,6 +133,19 @@ func _run() -> void:
 	quit(exit_status)
 
 
+func _capture_stage() -> void:
+	_spawn()
+	print("CAPTURE draw expected")
+	if not await _save_still("bench-wide.png", "A · Boxed Príncipe, dark stage") or not _save_frame_a_regions():
+		return
+	print("CAPTURE first frame saved")
+	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Príncipe seated, light box on") \
+			or not _save_stage_regions() or not _write("index.md", "\n".join(_receipt)):
+		return
+	print("CAPTURE done")
+	quit()
+
+
 func _capture_exit_status(perf: Dictionary) -> int:
 	var total: Dictionary = perf.get("total", {})
 	if total.get("frame_setup_cpu_p95_ms") == null:
@@ -160,17 +178,19 @@ func _spawn() -> void:
 
 
 func _seat_plate() -> bool:
-	await _at_second(6)
+	if not _stage_only:
+		await _at_second(6)
 	_mark("Bench/lift")
 	_use_prop()
 	await _glass.picked_up
 	_mark("Bench/lifted")
-	await _at_second(12)
+	if not _stage_only:
+		await _at_second(12)
 	_mark("Bench/seat")
 	_use_prop()
 	await _rig.pose_reached
 	return _require(_pose == "Drum" and _glass.get_parent() == _bench.get_node(
-		"Attachments/OpalTray/Tray"), "expected the Drum pose and seated Príncipe glass")
+		"Attachments/ComparatorBase/Comparator/Carriage/Stage"), "expected the Drum pose and seated Príncipe glass")
 
 
 func _look_through_eyepiece() -> bool:
@@ -355,7 +375,7 @@ func _save_frame_a_regions() -> bool:
 	var slab := top.get_aabb().grow(-0.008)
 	var plate := _glass.get_node("Glass") as MeshInstance3D
 	var field := plate.get_aabb()
-	var opal := _bench.get_node("Attachments/ComparatorBase/Comparator/Carriage/OpalWindow") as MeshInstance3D
+	var opal := _machine.get_node("Carriage/Stage/OpalSheet") as MeshInstance3D
 	var opal_bounds := opal.get_aabb()
 	var lamp := _bench.get_node("Lamp") as Node3D
 	var bell := lamp.get_node("Shade/EnamelBell") as MeshInstance3D
@@ -372,10 +392,9 @@ func _save_frame_a_regions() -> bool:
 	var grip := _machine.get_node("Drum/DiamondGrip") as MeshInstance3D
 	var diameter := grip.get_aabb().size.y
 	var shade := _mesh_box(camera, bell)
-	var tray := _bench.get_node("Attachments/OpalTray/Tray")
 	var box := _bench.get_node("PlateBox")
-	var tray_bed := tray.get_node("Bed") as MeshInstance3D
-	var carriage := opal.get_parent()
+	var stage := opal.get_parent()
+	var slot := _machine.get_node("Carriage/OxfordSlot") as Node3D
 	var regions := {
 		"bench_top": _surface(camera, top, Vector2(slab.position.x, slab.position.z),
 			Vector2(slab.end.x, slab.end.z), top.get_aabb().end.y),
@@ -395,7 +414,7 @@ func _save_frame_a_regions() -> bool:
 		"right_page": _surface(camera, _ledger, Vector2(0.020, -0.082), Vector2(0.144, 0.082), 0.022),
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
 		"falloff_wood": _surface(camera, _bench, Vector2(0.047, 0.184), Vector2(0.056, 0.192), 0.0),
-		"tray_bed": _surface(camera, tray_bed, Vector2(-0.079, -0.079), Vector2(0.079, 0.079), tray_bed.get_aabb().end.y),
+		"stage": _surface(camera, opal, Vector2(-0.078, -0.078), Vector2(0.078, 0.078), opal_bounds.end.y),
 		"lamp_enamel": _mesh_outline(camera, bell),
 		"lamp_stem": _mesh_outline(camera, lamp.get_node("TurnedStem")),
 		"lamp_foot": _mesh_outline(camera, lamp.get_node("Foot")),
@@ -413,13 +432,12 @@ func _save_frame_a_regions() -> bool:
 		"lamp_pool_edge": pool_edge,
 		"opal_back_edge": _surface(camera, opal, Vector2(-0.040, opal_bounds.position.z),
 			Vector2(0.040, opal_bounds.position.z), opal_bounds.end.y).slice(0, 2),
-		"bench_occluders": [machine, _mesh_box(camera, lamp), _mesh_box(camera, tray),
+		"bench_occluders": [machine, _mesh_box(camera, lamp),
 			_mesh_box(camera, _ledger), _mesh_box(camera, box)],
 		"other_regions": {
 			"lamp shade": shade,
 			"lamp foot": _mesh_box(camera, lamp.get_node("Foot")),
 			"drum": _mesh_box(camera, _machine.get_node("Drum")),
-			"empty opal tray": _mesh_box(camera, tray),
 		},
 		"machine": machine,
 		"arm_width_d": [
@@ -428,12 +446,55 @@ func _save_frame_a_regions() -> bool:
 		],
 		"shade": shade,
 		"plate_box": _mesh_box(camera, box),
+		"box_wall_cm": 100.0 * box.get_node("LeftWall").mesh.size.y,
+		"lid_degrees": 90.0 - box.get_node("Lid").rotation_degrees.x,
+		"oxford_edge": _mesh_box(camera, slot.get_node("GlassEdge")),
+		"oxford_label": _mesh_box(camera, slot.get_node("Label")),
 		"plate_at_rest": _glass.global_position.is_equal_approx(box.get_node("Rest").global_position),
-		"stage_empty": not carriage.is_ancestor_of(_glass) and not carriage.get_node("Oxford").is_visible_in_tree(),
+		"stage_empty": not stage.is_ancestor_of(_glass),
 		"dust": lamp.find_children("*Dust*", "MultiMeshInstance3D").size(),
 		"lamp_left_rear": lamp.position.x < _machine.global_position.x and lamp.position.z < _machine.global_position.z,
 		"pitch": -camera.global_rotation_degrees.x,
 	}, "\t"))
+
+
+func _save_stage_regions() -> bool:
+	var camera := _rig.get_node("Camera3D") as Camera3D
+	var plate := _glass.get_node("Glass") as MeshInstance3D
+	var opal := _machine.get_node("Carriage/Stage/OpalSheet") as MeshInstance3D
+	var shade := _bench.get_node("Lamp/Shade") as Node3D
+	var bulb := shade.get_node("Bulb") as MeshInstance3D
+	var bounds := plate.get_aabb()
+	var rim := opal.get_aabb()
+	return _write("drum-plate.regions.json", JSON.stringify({
+		"size": [SIZE.x, SIZE.y],
+		"plate_top": _surface(camera, plate, Vector2(bounds.position.x, bounds.position.z),
+			Vector2(bounds.end.x, bounds.end.z), bounds.end.y),
+		"light_box": _mesh_outline(camera, opal),
+		"opal_margin": _surface(camera, opal, Vector2(-0.056, 0.081),
+			Vector2(0.056, rim.end.z - 0.0004), rim.end.y),
+		"drum": _mesh_box(camera, _machine.get_node("Drum")),
+		"objective": _mesh_outline(camera, _machine.find_child("Objective", true, false)),
+		"liner": _mesh_outline(camera, shade.get_node("OpalLiner")),
+		"rolled_rim": _mesh_triangles(camera, shade.get_node("RolledRim")),
+		"shade": _mesh_outline(camera, shade.get_node("EnamelBell")),
+		"bulb": _project(camera, bulb, Vector3.ZERO),
+		"bulb_diameter": camera.unproject_position(bulb.to_global(Vector3.LEFT * 0.012)).distance_to(
+			camera.unproject_position(bulb.to_global(Vector3.RIGHT * 0.012))),
+	}, "\t"))
+
+
+func _mesh_triangles(camera: Camera3D, part: MeshInstance3D) -> Array:
+	var surface := part.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+	var pixels: Array = []
+	for vertex in vertices:
+		pixels.append(_project(camera, part, vertex))
+	var triangles: Array = []
+	for i in range(0, indices.size(), 3):
+		triangles.append([pixels[indices[i]], pixels[indices[i + 1]], pixels[indices[i + 2]]])
+	return triangles
 
 
 func _project(camera: Camera3D, anchor: Node3D, point: Vector3) -> Array:

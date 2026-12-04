@@ -19,20 +19,22 @@ const WIDE_ASPECT := 16.0 / 9.0
 @export var oak_bounce := Vector3(0.0063, 0.0055, 0.0040)
 @onready var _rig := $Rig
 @onready var _camera: Camera3D = $Rig/Camera3D
+@onready var _lamp_specular: float = $Lamp/Shade/Key.light_specular
 @onready var _optics := $Rig/Camera3D/OpticalComparison
 @onready var _machine := $Attachments/ComparatorBase/Comparator
-@onready var _tray := $Attachments/OpalTray/Tray
+@onready var _stage := _machine.get_node("Carriage/Stage") as Node3D
+@onready var _opal := _stage.get_node("OpalSheet").material_override as ShaderMaterial
 @onready var _plate := $Principe
 @onready var _ledger := $Attachments/LedgerSpread/Ledger
 @onready var _caption := $Caption/Hint
 @onready var _plate_pick: Area3D = _plate.get_node("EdgePick")
-@onready var _tray_pick: Area3D = _tray.get_node("TrayPick")
+@onready var _stage_pick: Area3D = _stage.get_node("Pick")
 @onready var _eye_pick: Area3D = _machine.get_node("Eyepiece/Pick")
 @onready var _drum_pick: Area3D = _machine.get_node("Drum/Pick")
 @onready var _lever_pick: Area3D = _machine.get_node("BlinkLever/Pick")
 @onready var _finishes: Dictionary = {
 	_plate_pick: _plate.get_node("Glass").edge_material,
-	_tray_pick: _tray.get_node("LeftGuide").material_override,
+	_stage_pick: _opal,
 	_eye_pick: _machine.get_node("Eyepiece/Tube").material_override,
 	_drum_pick: _machine.get_node("Drum/DiamondGrip").material_override,
 	_lever_pick: _machine.get_node("BlinkLever/ThumbRest").material_override,
@@ -57,22 +59,19 @@ var _repeat_in := 0.0
 func _ready() -> void:
 	_apply_bench_art()
 	get_viewport().size_changed.connect(_fit_bench_fov)
-	var oxford := $Attachments/ComparatorBase/Comparator/Carriage/Oxford
+	var oxford := $Attachments/ComparatorBase/Comparator/Carriage/OxfordSlot/Oxford
 	oxford.get_node("EdgePick").collision_layer = 0
 	_optics.configure(_rig, _machine, _plate, oxford)
 	_plate.picked_up.connect(func(_glass: Node3D) -> void:
 		_lifted = true
 		_busy = false
 		_update_hint())
-	_tray.seated.connect(func(_glass: Node3D) -> void:
-		_seated = true
-		_busy = false
-		_rig.move_to(&"Drum"))
 	_rig.pose_requested.connect(func(next: StringName) -> void:
 		var at_eyepiece := next == &"Eyepiece"
 		$Lamp/Shade/Key.visible = not at_eyepiece
+		# The seated plate leads the close-up without clipping the screw or the shade lip.
+		$Lamp/Shade/Key.light_specular = 0.0 if next == &"Drum" else _lamp_specular
 		$Bounce.visible = not at_eyepiece
-		$TrayBounce.visible = not at_eyepiece
 		$ComparatorKey.visible = at_eyepiece
 		$ComparatorBounce.visible = at_eyepiece
 		_moving = true
@@ -112,10 +111,11 @@ func _apply_bench_art() -> void:
 	var shade_reflection := shade.to_global(Vector3(-0.099, -0.064, -0.020))
 	_plate.glass_face.set_shader_parameter("lamp_position", shade_reflection)
 	_finishes[_plate_pick].set_shader_parameter("glass_edge_light_x", shade_reflection.x)
+	_opal.set_shader_parameter("lamp_position", shade.to_global(Vector3(0.071, -0.104, -0.079)))
 
 
 func _fit_bench_fov() -> void:
-	# Keep the tray reachable in narrow windows and retain the art pose at 16:9.
+	# Keep the bench picks reachable in narrow windows and retain the art pose at 16:9.
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var tangent := tan(deg_to_rad(bench_camera_fov) * 0.5)
 	var fitted := rad_to_deg(2.0 * atan(tangent * WIDE_ASPECT / aspect))
@@ -148,7 +148,7 @@ func _available() -> Array:
 	if _moving or _busy:
 		return []
 	match _pose:
-		0: return [_tray_pick] if _lifted else [_plate_pick]
+		0: return [_stage_pick] if _lifted else [_plate_pick]
 		1: return [_eye_pick]
 		2: return [_lever_pick, _drum_pick] if _machine.blink_armed else [_drum_pick]
 	return []
@@ -160,17 +160,31 @@ func _activate(prop: Area3D) -> void:
 			_busy = true
 			_plate.pick_up($GlassGrip)
 			_update_hint()
-		_tray_pick:
+		_stage_pick:
 			if _seated:
 				_rig.move_to(&"Drum")
 			else:
-				_busy = true
-				_tray.seat(_plate)
-				_update_hint()
+				_seat_plate()
 		_eye_pick:
 			_rig.move_to(&"Eyepiece")
 		_lever_pick:
 			_machine.throw()
+
+
+func _seat_plate() -> void:
+	_busy = true
+	_update_hint()
+	_plate.reparent(_stage)
+	var motion := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	motion.tween_property(_plate, "transform", Transform3D(Basis.IDENTITY, Vector3.UP * 0.020), 0.24)
+	motion.tween_property(_plate, "position", Vector3.ZERO, 0.16)
+	await motion.finished
+	_plate.set_backlit(true)
+	_opal.set_shader_parameter("lit", true)
+	_stage.get_node("SeatFoley").play()
+	_seated = true
+	_busy = false
+	_rig.move_to(&"Drum")
 
 
 func _back() -> void:
