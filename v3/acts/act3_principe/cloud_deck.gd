@@ -75,14 +75,17 @@ func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: flo
 
 
 func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float) -> void:
-	effect.clouds_density = lerpf(0.035, 0.205, clampf(inverse_lerp(0.65, 0.82, weather.x), 0.0, 1.0))
+	var storm := 1.0 - smoothstep(-150.0, -10.0, clock)
+	var veil_density := 0.009 + 0.083 * pow(maxf(0.0, (weather.x - 0.58) / 0.33), 2.4)
+	effect.clouds_density = lerpf(veil_density, 0.205, storm)
+	effect.clouds_coverage = lerpf(clampf(0.72 + (weather.x - 0.72) * 0.52, 0.64, 0.94), 0.86, storm)
 	effect.current_time = 0.25 # Keep ray jitter fixed while the volume moves through it.
 	effect.extra_large_scale_clouds_position = Vector3(1040, 0, -2310) + WIND * clock * 12.0
 	effect.large_scale_clouds_position = Vector3(3650, 810, 1300) + WIND * clock * 17.0
 	effect.medium_scale_clouds_position = Vector3(-785, 270, 1400) + WIND * clock * 23.0
 	effect.detail_clouds_position = WIND * clock * 28.0
 	effect.wind_swept_strength = (clock + 150.0) * 11.0
-	effect.cloud_ambient_tint = Color(0.13, 0.15, 0.19) if daylight > 0.0 else Color(0.047, 0.057, 0.075)
+	effect.cloud_ambient_tint = Color(0.047, 0.057, 0.075).lerp(Color(0.13, 0.15, 0.19), daylight)
 	effect.directional_lights_data = [
 		Vector4(sun.x, sun.y, sun.z, 10),
 		Vector4(0.86, 0.91, 1.0, 0.13 + 0.38 * daylight),

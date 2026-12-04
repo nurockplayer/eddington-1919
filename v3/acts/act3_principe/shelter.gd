@@ -1,9 +1,14 @@
 extends Node3D
 
+const SEA := preload("res://v3/acts/act3_principe/sea.gdshader")
+
+var _sea_material := ShaderMaterial.new()
 
 func _ready() -> void:
 	var timber := _material("#694e3b", 0.83)
 	var canvas := _material("#a99d83", 0.96)
+	canvas.backlight_enabled = true
+	canvas.backlight = Color(0.64, 0.55, 0.41)
 	_box("Canvas roof", Vector3(1.12, 2.48, -0.15), Vector3(2.63, 0.04, 2.75), canvas)
 	_box("Canvas side", Vector3(2.41, 1.32, -0.15), Vector3(0.03, 2.28, 2.75), canvas)
 	_box("Eave", Vector3(1.12, 2.43, -1.51), Vector3(2.67, 0.07, 0.08), timber)
@@ -53,56 +58,25 @@ func _ready() -> void:
 		_box("Carrier", Vector3(0, i * 0.026, 0), Vector3(0.198, 0.021, 0.198), timber, stack)
 		_box("CarrierPull", Vector3(0, i * 0.026, 0.104), Vector3(0.037, 0.010, 0.012), brass, stack)
 
-	_box("Damp clearing", Vector3(0.0, -0.31, 1.0), Vector3(108.0, 0.60, 76.0),
-		_material("#484e43", 0.75))
-	_ridge(134.0, 3.0, 5.2, Color("#344445"), 941)
-	_ridge(79.0, 2.0, 6.9, Color("#34443e"), 619)
-	_ridge(42.0, -0.5, 5.8, Color("#303d32"), 172)
+	var earth := _material("#484e43", 0.94)
+	earth.metallic_specular = 0.0
+	_box("Damp clearing", Vector3(0.0, -0.31, 5.0), Vector3(36.0, 0.60, 24.0), earth)
+	var water := MeshInstance3D.new()
+	water.name = "Atlantic"
+	water.position.y = -150.0
+	var sea := PlaneMesh.new()
+	sea.size = Vector2(52000.0, 52000.0)
+	water.mesh = sea
+	_sea_material.shader = SEA
+	water.material_override = _sea_material
+	add_child(water)
 
 
-func _ridge(distance: float, base: float, height: float, color: Color, seed_value: int) -> void:
-	var material := _material(color.to_html(false), 0.90)
-	var terrain := SurfaceTool.new()
-	terrain.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var crowns := MultiMesh.new()
-	crowns.transform_format = MultiMesh.TRANSFORM_3D
-	crowns.use_colors = true
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radial_segments = 7
-	crown_mesh.rings = 4
-	crown_mesh.material = material
-	crowns.mesh = crown_mesh
-	crowns.instance_count = 160
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var last := Vector3(0.0, 0.0, 0.0)
-	for i in range(81):
-		var x := (float(i) - 40.0) * distance * 0.042
-		var peak := base + height * (0.65 + 0.55 * sin(x / (distance * 0.24) + 0.4)
-			+ 0.20 * sin(x / (distance * 0.08)))
-		var edge := Vector3(x, peak, -distance + 0.10 * distance * cos(x / distance * 4.0))
-		if i > 0:
-			var a := last - Vector3(0.0, 25.0, -8.0)
-			var b := edge - Vector3(0.0, 25.0, -8.0)
-			for vertex in [a, last, edge, a, edge, b]:
-				terrain.add_vertex(vertex)
-			for j in range(2):
-				var size := rng.randf_range(0.8, 1.7) * (distance / 48.0)
-				var center := last.lerp(edge, rng.randf()) + Vector3(0.0, size * 0.18, 0.0)
-				var basis := Basis.from_scale(Vector3(size * 1.5, size, size * 1.4))
-				var index := (i - 1) * 2 + j
-				crowns.set_instance_transform(index, Transform3D(basis, center))
-				crowns.set_instance_color(index, Color.WHITE.darkened(rng.randf_range(0.0, 0.3)))
-		last = edge
-	terrain.generate_normals()
-	var hill := MeshInstance3D.new()
-	hill.mesh = terrain.commit()
-	hill.material_override = material
-	add_child(hill)
-	var canopy := MultiMeshInstance3D.new()
-	crown_mesh.material.vertex_color_use_as_albedo = true
-	canopy.multimesh = crowns
-	add_child(canopy)
+func set_sea_light(zenith: Vector3, horizon: Vector3, sun: Vector3, seconds: float) -> void:
+	_sea_material.set_shader_parameter("sky_fill", zenith)
+	_sea_material.set_shader_parameter("horizon_fill", horizon)
+	_sea_material.set_shader_parameter("sun_direction", sun)
+	_sea_material.set_shader_parameter("clock", seconds)
 
 
 func _material(hex: String, roughness: float) -> StandardMaterial3D:

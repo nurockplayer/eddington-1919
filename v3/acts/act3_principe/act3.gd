@@ -5,6 +5,7 @@ const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
 const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
 const START := -150.0
 const C2 := 0.0
+const CONTACT_FALL := -10.0
 const STAGE_AZIMUTH := 319.0
 const TUBE_AZIMUTH := 68.0
 
@@ -15,6 +16,8 @@ var c3: float
 var sky_material := ShaderMaterial.new()
 var environment := Environment.new()
 var cloud_deck := CLOUD_DECK.new()
+var aureole_degrees := 3.0
+var band_strength := 1.0
 
 var _data: Dictionary
 var _c2_gmt: float
@@ -77,17 +80,24 @@ func seek(seconds: float) -> void:
 	var diamond := 0.0
 	var ray := 0.0
 	var daylight := 0.0
+	var moon_offset := _moon_at_c2.lerp(_moon_at_c3, _clock / c3)
 	if _clock < C2:
-		daylight = 1.0 - 0.62 * smoothstep(START, C2, _clock)
-		diamond = 1.0 - smoothstep(0.0, 2.0, -_clock)
+		daylight = 1.0 - 0.32 * smoothstep(START, CONTACT_FALL, _clock)
+		if _clock > CONTACT_FALL:
+			var rim: float = sky_material.get_shader_parameter("moon_radius")
+			var at_start := _moon_at_c2.lerp(_moon_at_c3, CONTACT_FALL / c3).length()
+			var uncovered := _uncovered_sun(moon_offset.length(), rim) / _uncovered_sun(at_start, rim)
+			daylight = lerpf(0.22, daylight, pow(uncovered, 0.65))
+		diamond = 0.72 + 0.14 * _clock if _clock >= -2.0 else 0.0
 		ray = smoothstep(-120.0, -88.0, _clock) * (0.20 + 0.25 * smoothstep(-88.0, C2, _clock))
+		ray *= daylight
 	elif _clock >= c3:
 		daylight = lerpf(0.38, 0.68, smoothstep(c3, c3 + 30.0, _clock))
 		diamond = 1.0 - smoothstep(c3, c3 + 2.0, _clock)
 	ray += 0.38 * diamond
 
 	var zenith := Vector3(0.007, 0.009, 0.019) if totality else Vector3(0.29, 0.36, 0.43) * daylight
-	var horizon := Vector3(0.135, 0.045, 0.010) if totality else Vector3(0.55, 0.59, 0.61) * daylight
+	var horizon := Vector3(0.34, 0.135, 0.024) if totality else Vector3(0.55, 0.59, 0.61) * daylight
 	var alt_az := _sun_alt_az(gmt)
 	var alt := deg_to_rad(alt_az.x)
 	var az := deg_to_rad(alt_az.y)
@@ -95,19 +105,22 @@ func seek(seconds: float) -> void:
 	var pole := Vector3(0.0, sin(_latitude), -cos(_latitude))
 	var north := (pole - sun * pole.dot(sun)).normalized()
 	var east := north.cross(sun)
-	var moon_offset := _moon_at_c2.lerp(_moon_at_c3, _clock / c3)
 
 	sky_material.set_shader_parameter("sky_zenith", zenith)
 	sky_material.set_shader_parameter("sky_horizon", horizon)
 	sky_material.set_shader_parameter("daylight", daylight)
 	var weather := cloud_conditions()
+	sky_material.set_shader_parameter("veil", weather.x)
 	sky_material.set_shader_parameter("totality", totality)
 	sky_material.set_shader_parameter("diamond", diamond)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
+	sky_material.set_shader_parameter("aureole_width", sin(deg_to_rad(aureole_degrees)))
+	sky_material.set_shader_parameter("horizon_strength", band_strength)
 
+	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(clampf(_clock / 9.0, 0.0, 1.0), 0.75)) if totality else 1.0
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
 	_sun.look_at(-sun, Vector3.UP)
@@ -115,14 +128,15 @@ func seek(seconds: float) -> void:
 	$CoronaFill.look_at(-sun, Vector3.UP)
 	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
-	$HorizonRim.light_energy = 0.032 if totality else 0.0
+	$HorizonRim.light_energy = 0.018 if totality else 0.0
+	$Stage.set_sea_light(zenith, horizon * (band_strength if totality else 1.0), sun, _clock)
 	cloud_deck.seek(_clock, c3, weather, sun, daylight)
 
 
 func cloud_conditions() -> Vector2:
 	# Optical veil, then a transient clear patch advected in after egress.
 	var late_thinning := smoothstep(c3 * 2.0 / 3.0, c3, _clock)
-	var veil := 0.76 + 0.08 * cloud_state - 0.18 * late_thinning
+	var veil := 0.72 + 0.19 * cloud_state - 0.10 * late_thinning
 	var clearing := smoothstep(c3 + 2.0, c3 + 15.0, _clock) * (1.0 - smoothstep(c3 + 21.0, c3 + 30.0, _clock))
 	return Vector2(veil, clearing)
 
@@ -133,6 +147,16 @@ func sky_colour(direction: Vector3) -> Color:
 	var horizon: Vector3 = sky_material.get_shader_parameter("sky_horizon")
 	var rgb := zenith.lerp(horizon, exp(-maxf(direction.y, 0.0) * 24.0))
 	return Color(rgb.x, rgb.y, rgb.z)
+
+
+func _uncovered_sun(separation: float, moon_radius: float) -> float:
+	# Circle intersection in solar radii near internal tangency.
+	var chord := (separation * separation + 1.0 - moon_radius * moon_radius) / (2.0 * separation)
+	var moon_chord := separation - chord
+	var overlap := acos(clampf(chord, -1.0, 1.0))
+	overlap += moon_radius * moon_radius * acos(clampf(moon_chord / moon_radius, -1.0, 1.0))
+	overlap -= separation * sqrt(maxf(0.0, 1.0 - chord * chord))
+	return maxf(0.0, 1.0 - overlap / PI)
 
 
 func _sun_alt_az(gmt: float) -> Vector2:

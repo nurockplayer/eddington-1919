@@ -7,6 +7,9 @@ uniform vec3 sky_horizon;
 uniform float daylight;
 uniform bool totality;
 uniform float diamond;
+uniform float aureole_width = 0.05234; // sine of 3 degrees
+uniform float horizon_strength = 1.0;
+uniform float veil;
 uniform vec3 sun_direction;
 uniform vec3 celestial_east;
 uniform vec3 celestial_north;
@@ -37,7 +40,7 @@ vec3 corona(vec2 point, float r) {
 		* pow(0.5 + 0.5 * cos(plume_angle * 52.0 - height), 3.0);
 	float south = wing(a, coronal_axes.w, 0.29) * exp(-height * 1.4);
 	float outer = (0.54 * east + 0.62 * west) * striation + north * 0.30 + south * 0.23;
-	float inner = 2.8 * exp(-height * 18.0) + 0.17 * exp(-height * 3.0);
+	float inner = 0.27 * (1.0 - smoothstep(0.0, 0.5, height));
 	float rim = 1.0 - smoothstep(3.8, 5.4, r);
 	float u = angle_from(prominence_pa + 0.035, a) / 0.68;
 	float arch = sin(PI * clamp(u, 0.0, 1.0));
@@ -49,11 +52,15 @@ vec3 corona(vec2 point, float r) {
 
 void sky() {
 	vec3 dir = EYEDIR;
-	float altitude = max(dir.y, 0.0);
+	float altitude = abs(dir.y);
 	float horizon = exp(-altitude * 24.0);
-	vec3 sky_light = mix(sky_zenith, sky_horizon, horizon);
+	vec3 sky_light = mix(sky_zenith, sky_horizon * (totality ? horizon_strength : 1.0), horizon);
+	float solar_distance = distance(dir, sun_direction);
 	if (!totality) {
 		sky_light = mix(sky_light, daylight * sky3d_daylight(dir, sun_direction), 0.32);
+	} else {
+		float spread = solar_distance / aureole_width;
+		sky_light += vec3(0.064, 0.077, 0.090) * veil * exp(-spread * spread);
 	}
 	COLOR = sky_light;
 
@@ -61,20 +68,20 @@ void sky() {
 	// well inside the shaded patch, including the diamond bead.
 	if (!AT_CUBEMAP_PASS) {
 		float pixel = max(length(dFdx(dir)), length(dFdy(dir)));
-		if (distance(dir, sun_direction) < sun_radius * 6.0) {
+		if (solar_distance < sun_radius * 6.0) {
 			vec2 point = vec2(dot(dir, celestial_east), dot(dir, celestial_north)) / sun_radius;
 			float r = length(point);
 			float moon_r = length(point - moon_offset);
 			float aa = max(0.025, pixel / sun_radius * 0.65);
 			if (totality) {
 				float moon = 1.0 - smoothstep(moon_radius - aa, moon_radius + aa, moon_r);
-				COLOR = mix(sky_light + corona(point, r), vec3(0.0006, 0.0010, 0.0021), moon);
+				COLOR = mix(sky_light + corona(point, r), sky_light * 0.35, moon);
 			} else {
 				float sun_edge = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
 				float fringe = min(sun_edge, smoothstep(moon_radius - aa, moon_radius + aa, moon_r));
 				// Subtract coincident edge coverage so a hairline stays a crescent.
 				float cut = max(0.0, min(fringe, (moon_r - r + 1.0 - moon_radius) / (2.0 * aa)));
-				COLOR += vec3(0.96, 0.91, 0.80) * cut;
+				COLOR += vec3(0.96, 0.91, 0.80) * cut * (diamond > 0.0 ? 0.0 : 1.0);
 				if (diamond > 0.0) {
 					float bead = length(point + normalize(moon_offset));
 					float falloff = (1.0 - smoothstep(1.6, 2.5, r))

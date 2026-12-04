@@ -27,14 +27,20 @@ script = ExtResource("2")
 position = Vector3(0.55, 1.23, -1.07)
 
 [node name="Wide" type="Camera3D" parent="Stage"]
-position = Vector3(-0.24, 1.60, 0.45)
-rotation = Vector3(0.314159, -0.139626, 0)
+position = Vector3(-0.24, 1.60, 0.90)
+rotation = Vector3(0.296706, 0.10472, 0)
 current = true
-fov = 80.0
-far = 330.0
+fov = 60.0
+far = 24000.0
 
 [node name="Contact" type="Camera3D" parent="Stage"]
 position = Vector3(-0.24, 1.60, 0.45)
-rotation = Vector3(0.575959, 0.296706, 0)
-fov = 52.0
-far = 330.0
+rotation = Vector3(0.776672, 0.349066, 0)
+fov = 30.0
+far = 24000.0
+
+[node name="SeaGlance" type="Camera3D" parent="Stage"]
+position = Vector3(-0.24, 1.60, 0.45)
+rotation = Vector3(-0.0698132, 0.349066, 0)
+fov = 30.0
+far = 24000.0
