@@ -31,7 +31,9 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 			elif step == 35:
 				width = 1.24
 			elif step == 45:
-				width = 1.08
+				width = 1.24
+			elif step == 44:
+				width = 0.73
 			elif step == 49:
 				width = 1.10
 			elif step in [1, 34]:
@@ -48,14 +50,16 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 					# Bring the zero's counter clear of the upper silhouette in the seated view.
 					numeral_u -= 3.5
 					height_factor = 1.82
-					weight = 0.24
+					weight = 0.275
 				elif step == 40:
-					height_factor = 0.74
+					height_factor = 0.72
+					weight = 0.48
 				elif step == 45:
-					height_factor = 0.83
+					height_factor = 0.86
+					weight = 0.55
 				elif step == 35:
 					height_factor = 0.92
-					weight = 0.40
+					weight = 0.53
 			_figure(svg, str(step), numeral_u, centre, scale, weight, height_factor)
 	if vernier:
 		# The arrow points across the left edge at the whole-turn sleeve.

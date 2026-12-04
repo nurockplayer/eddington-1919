@@ -167,9 +167,11 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 	hand_side.set_shader_parameter("brass_bounce", true)
 	Part.turned(drum, "ScaleBand", Vector3(0.0122, 0, 0),
 			_scale_ring(0.0255), hand_side, 96)
+	var grip := knurl.duplicate() as ShaderMaterial
+	grip.set_shader_parameter("roughness_range", Vector2(0.45, 0.55))
 	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), [
-		Vector2(0, 0), Vector2(0, 0.0315), Vector2(0.00035, 0.0315), Vector2(0.0008, 0.034),
-		Vector2(0.02605, 0.034), Vector2(0.0265, 0.03355), Vector2(0.0265, 0)], knurl.duplicate(), 128, 0.0, 0.75)
+		Vector2(0, 0), Vector2(0, 0.0315), Vector2(0.00012, 0.03322), Vector2(0.00045, 0.034),
+		Vector2(0.02605, 0.034), Vector2(0.0265, 0.03355), Vector2(0.0265, 0)], grip, 128, 0.0, 0.75)
 	var cap_finish := brass.duplicate() as ShaderMaterial
 	cap_finish.set_shader_parameter("turning_marks", true)
 	cap_finish.set_shader_parameter("bench_reflection", 0.86)

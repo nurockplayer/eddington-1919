@@ -73,12 +73,11 @@ def region(image, polygon):
     return ImageStat.Stat(image, mask)
 
 
-def scale_profile(luma, x):
-    """Read the cylindrical wall along a clear strip between marks and numerals."""
+def scale_profile(luma, xs):
+    """Sample across the wall so a cut crossing one strip cannot split the reflection."""
     samples = {}
-    for step in range(-20, 148):
-        points = [tuple(map(round, drum_pixel(x + offset, step, 0.03195)))
-                  for offset in (-0.0004, 0, 0.0004)]
+    for half_step in range(-40, 295):
+        points = [tuple(map(round, drum_pixel(x, half_step / 2, 0.03195))) for x in xs]
         samples[points[1][1]] = statistics.median(luma.getpixel(point) for point in points)
     peak_y = max(samples, key=samples.get)
     peak = samples[peak_y]
@@ -98,8 +97,9 @@ def scale_profile(luma, x):
 def v10_rows(b, review, heights):
     luma = b.convert("L")
     rows = []
-    for name, x in (("Turn counter", 0.0644), ("Scale band", 0.1068)):
-        peak, coverage, far = scale_profile(luma, x)
+    counter = scale_profile(luma, (0.0644, 0.0695, 0.0745))
+    band = scale_profile(luma, (0.0950, 0.1060, 0.1142))
+    for name, (peak, coverage, far) in (("Turn counter", counter), ("Scale band", band)):
         rows.append((f"v10 · {name}", f"Peak {peak}, stripe {coverage:.1f}%, far side {far:g}",
                      "225–245, 15–25%, 110–140",
                      225 <= peak <= 245 and 15 <= coverage <= 25 and 110 <= far <= 140))
@@ -128,7 +128,7 @@ def v10_rows(b, review, heights):
     carriage = art["carriage"]
     faces = [tuple(round(value) for value in region(b, polygon).mean) for polygon in carriage["faces"]]
     peak = max(region(luma, polygon).extrema[0][1] for polygon in carriage["parts"])
-    stripe_peak = scale_profile(luma, 0.1068)[0]
+    stripe_peak = band[0]
     screws, bevels = carriage["screws"], carriage["chamfers_px"]
     rows.append(("v10 · Carriage", f"RGB {faces}, peak {peak}, {screws} screws, chamfers {bevels} px. {carriage['note']}",
                  "RGB (105–135,70–95,25–40), peak ≤ band, 2–4 slotted screws, 1–2 px chamfers, no bloom",
