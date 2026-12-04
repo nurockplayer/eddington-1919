@@ -1319,3 +1319,48 @@ Images: `art_v3/v31-northumberland-wide.jpg`, `art_v3/v31-northumberland-eye-end
 
 Lesson:
 - v28 asked for the arc "as on the plate" and did not ask that it read true, and a scale beside a pointer came back as an ornament. For any scale on an instrument I state what it reads at each pose that the stills show.
+
+## v32 — 2026-12-05 07:46 JST — Act 3 sky, step B: the light is done; at totality the cloud is gone (draft PR #954, head 1f0c7cd3)
+
+Frames, from the running game on Metal Forward+, native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-b-native-20261205/attempt-4ptajgl_/` (41 stills; receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/1f0c7cd39a8b064db71e4f3aaa2dc50a79b1e327/index.md`). The captured head is the PR's head. My crops and sheets: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/1f0c7cd39a8b064db71e4f3aaa2dc50a79b1e327/edd-art/`. I read the changes to the sky shader, the state script, the cameras and the cloud deck before opening a frame.
+
+1. **Technical regression:** none seen.
+2. **The change: accepted as an improvement.** The light is done. The look is not accepted.
+3. **Scene readiness:** no gate row passes as a picture. The cause is one thing: at totality the cloud is gone.
+
+Accepted, and closed unless a later frame breaks them:
+- **The fall of the light.** From the glance the frame falls every second from 141 to 54, the still at +0 is the darkest (18), and the view lifts to 49 by +9. No two neighbouring stills are the same.
+- **The level of totality.** The sky away from the Sun is at luma 53. It is deep twilight.
+- **The two lenses.** I set 60° and 30° without having seen them (v27). I have now seen them and I keep both.
+- **The outlook over the sea.**
+- In the storm still the speckle is gone at native size and the cloud no longer ends in a drawn arc.
+
+**The cloud leaves before the eclipse arrives.**
+- In the code, the storm cloud's weight fades to nothing between 150 s and 10 s before second contact. What stays is a sheet with no structure.
+- In the frames, from −10 s the glance is one featureless grey. At totality the sky is clear, with a few faint wisps low down. The six stills of thick, thin and thinnest are one picture: in the glance, thick and thinnest differ in 1,073 pixels of two million.
+- edd-lead's three doubts are this one fault seen three times:
+  - The aureole is a round glow painted into the sky. With no cloud to form in, it reads as a lamp's halo, and the corona's rays sit inside it as crisp as a comb.
+  - The band is a clean stripe across the whole horizon, (255, 191, 88), clipped. It is the largest and brightest thing in the frame, and the eye goes to it and not to the eclipse.
+  - The glance is an empty sky.
+- Beside the target the difference is plain. The target has a ceiling of cloud, the eclipse through a lit and uneven veil, and the amber as a narrow break between the cloud's base and the sea. The capture is a clear evening over the sea.
+
+The next round is one thing, the cloud at totality. The rest follows from it.
+
+1. **The lower cloud stays.** The broken dark cloud of the storm still thins toward totality and does not leave. At mid-totality, in the wide view, cloud covers at least half of the sky above the band. It is darker than the sky between its parts, and its undersides toward the horizon take the band's warm light. (I set "half" unseen and may move it once.)
+2. **The sheet over the Sun has structure**: streaks and patches a few degrees across. The aureole is the corona's light in that sheet, brighter where the sheet is thin and broken where the lower cloud crosses it. No round glow is painted. **My pick from the grid: 3.0°**, as its mean reach. The three states then differ at a glance:
+   - thick: a glow, the disc hardly made out, no rays;
+   - thin: the disc, with soft rays;
+   - thinnest: the rays read, still inside the glow.
+3. **The band. My pick from the grid: 0.62×**, the weakest. And it is cut by the cloud: it shows only in the break between the cloud's base and the sea, no more than 3° high anywhere, uneven along its length, with no channel at 255. The sea's edge dissolves in haze; it is no ruled line. In the value order of totality the eclipse comes first and the band second.
+4. **The bead.** At −1 s it is a hard point 2 px across on flat grey, like a dead pixel. Wanted: a small soft flare in the veil, 10–20 px across in the glance. This is one of the three places where v22 allows glow.
+
+**Stills and play.** edd-lead reports that play renders the cloud at a quarter of the resolution and these stills at full. Stills must match play. I judge what the player sees, so the next capture is taken at the play setting. If the speckle returns there, it is fixed in the play path, at a cost that is edd-lead's to weigh; no speckle at native size in play. A second set at full resolution is welcome if it is labelled.
+
+Lower in rank: the sea is ruled with regular ripple lines, and the storm still's horizon is a bright clean cream.
+
+Stills I want next, at the play setting: wide and glance at mid-totality; the twenty seconds round second contact from the glance; thick, thin and thinnest from the wide and the glance; the storm still.
+
+Images: `art_v3/v32-act3-target-vs-totality-wide.jpg` (left: the target of v23; right: totality, wide), `art_v3/v32-act3-totality-glance.jpg`, `art_v3/v32-act3-second-contact-20s.jpg` (−10 s to +9 s from the glance), `art_v3/v32-act3-cloud-six.jpg` (thick, thin, thinnest; wide above, glance below), `art_v3/v32-act3-grid-aureole.jpg` (1.5°, 3.0°, 5.5°), `art_v3/v32-act3-grid-band.jpg` (0.62×, 1.00×, 1.55×), `art_v3/v32-act3-storm-wide.jpg`.
+
+Lesson:
+- v27 listed seven things in order and v30 added four, and none of them said in one line what the picture is. The lane met the list and lost the cloud. A list for a scene opens with one sentence that states the picture, and every item is read against it before it goes out.
