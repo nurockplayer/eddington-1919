@@ -17,7 +17,7 @@ void sky() {
 		float radius = length(limb) / 0.0045;
 		float lit = dot(limb, normalize(cross(moon, vec3(0.0, 1.0, 0.0)))) / 0.0045
 			+ 0.126 * sqrt(max(0.0, 1.0 - radius * radius));
-		COLOR += vec3(0.95, 0.97, 1.0) * (1.0 - smoothstep(0.95, 1.02, radius))
+		COLOR += vec3(0.23, 0.24, 0.25) * (1.0 - smoothstep(0.95, 1.02, radius))
 			* smoothstep(-0.04, 0.04, lit);
 	}
 }

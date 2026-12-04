@@ -8,6 +8,7 @@ uniform bool liner = false;
 uniform bool bulb = false;
 uniform bool chipped_rim = false;
 uniform vec3 bulb_position;
+uniform float emission_scale = 1.0;
 
 varying vec3 part_position;
 
@@ -20,7 +21,7 @@ void fragment() {
 		float core = pow(max(dot(NORMAL, VIEW), 0.0), 2.2);
 		ALBEDO = vec3(0.0);
 		SPECULAR = 0.0;
-		EMISSION = vec3(1.0, 0.80, 0.52) * mix(2.8, 16.0, core);
+		EMISSION = vec3(1.0, 0.80, 0.52) * mix(2.8, 16.0, core) * emission_scale;
 	} else if (liner) {
 		// Foreshorten the pool with the visible bulb so its soft light stays in the shade.
 		mat4 shade_view = VIEW_MATRIX * MODEL_MATRIX;
@@ -34,7 +35,7 @@ void fragment() {
 		float wash = 1.0 - smoothstep(0.55, 2.2, distance_d);
 		ALBEDO = finish.rgb * 0.020;
 		SPECULAR = 0.0;
-		EMISSION = finish.rgb * (0.31 + 0.16 * wash + 3.05 * halo);
+		EMISSION = finish.rgb * (0.31 + 0.16 * wash + 3.05 * halo) * emission_scale;
 		ROUGHNESS = 0.74;
 	} else {
 		float wear = 0.5;

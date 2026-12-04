@@ -9,7 +9,9 @@ const BELT_Y := 6.60
 const BELT_RADIUS := 2.92
 const CROWN := Vector3(0.0, 7.70, -0.30)
 const OPEN_SECONDS := 4
-const JANUARY_SLIT := 175.25
+const DESK_EYE := Vector3(-2.60, 1.34, -0.55)
+const DESK_AZIMUTH := 135.0
+const LAMP_ENERGY := 3.1
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -22,7 +24,7 @@ var opening_progress := 0.0:
 			var last := 1.0 if index == 0 else 0.5
 			var angle := deg_to_rad(105.0) * smoothstep(first, last, progress)
 			shutters[index].basis = Basis(hinge_axes[index], angle)
-		environment.ambient_light_energy = progress * (0.048 if moonlit else 0.033)
+		environment.ambient_light_energy = 0.035 + progress * (0.072 if moonlit else 0.055)
 
 var shutters: Array[Node3D] = []
 var hinge_axes: Array[Vector3] = []
@@ -36,7 +38,8 @@ var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
 
 func _ready() -> void:
 	timber.shader = preload("timber.gdshader")
-	var dome_azimuth := 197.55 if moonlit else JANUARY_SLIT
+	# Rotate the roof for each sky as seen from the same off-centre observer.
+	var dome_azimuth := 244.0 if moonlit else 225.0
 	var sky := WorldEnvironment.new()
 	environment = NightSky.environment(moonlit)
 	sky.environment = environment
@@ -50,14 +53,14 @@ func _ready() -> void:
 	var cool := DirectionalLight3D.new()
 	cool.name = "SkyLight"
 	cool.light_color = Color(0.55, 0.70, 1.0)
-	cool.light_energy = 0.93 if moonlit else 0.035
+	cool.light_energy = 0.62 if moonlit else 0.035
 	cool.shadow_enabled = true
 	cool.shadow_bias = 0.025
 	cool.directional_shadow_max_distance = 15.0
 	add_child(cool)
-	var source := NightSky.MOON if moonlit else Vector2(67.0, dome_azimuth)
+	var source := NightSky.MOON if moonlit else Vector2(67.0, 174.4)
 	cool.look_at(global_position - NightSky.direction(source))
-	_build_cameras(dome_azimuth)
+	_build_cameras()
 	_build_animation()
 	show_pose("Desk")
 
@@ -70,6 +73,16 @@ func show_pose(pose: String) -> void:
 	var camera := get_node("Cameras/" + pose) as Camera3D
 	camera.make_current()
 	stars.global_position = camera.global_position
+
+
+func dim_lamp() -> void:
+	var shade := get_node("Desk/Lamp/Shade")
+	(shade.get_node("Key") as SpotLight3D).light_energy = LAMP_ENERGY * 0.16
+	for part in ["Bulb", "OpalLiner"]:
+		var mesh := shade.get_node(part) as MeshInstance3D
+		var finish := mesh.get_active_material(0).duplicate() as ShaderMaterial
+		finish.set_shader_parameter("emission_scale", 0.16)
+		mesh.material_override = finish
 
 
 func _build_room() -> void:
@@ -118,8 +131,8 @@ func _build_roof(azimuth: float) -> void:
 		_quad(boards, a[0], b[0], b[1], a[1], shade)
 		_quad(boards, a[1], b[1], b[2], a[2], shade * 0.96)
 		if board % 4 == 0 and board != 0:
-			_beam(roof, a[0], a[1], 0.055, 0.083, iron)
-			_beam(roof, a[1], a[2], 0.044, 0.071, iron)
+			_beam(roof, a[0], a[1], 0.085, 0.13, timber)
+			_beam(roof, a[1], a[2], 0.061, 0.11, timber)
 		if board % 2 == 0:
 			var end := _roof_section((board + 2) / 112.0)
 			_beam(roof, a[1], end[1], 0.079, 0.084, iron)
@@ -167,18 +180,21 @@ func _build_telescope() -> void:
 	var grey := _finish(Color(0.30, 0.31, 0.32))
 	var pier := _finish(Color(0.24, 0.24, 0.24))
 	# Airy's English mount carries the tube between a high north bearing and a low south pier.
-	var south := Vector3(0, 0.43, 2.09)
+	var south := Vector3(0, 0.43, 2.89)
 	var north := south + NightSky.direction(Vector2(52.2145, 0)) * 6.90
-	_box(scope, Vector3(0, 0.20, 2.09), Vector3(1.30, 0.40, 0.87), pier, "SouthPier")
+	_box(scope, Vector3(0, 0.20, south.z), Vector3(2.34, 0.40, 0.87), pier, "SouthPier")
 	for side in [-1.0, 1.0]:
-		var foot := Vector3(side * 2.20, 0.02, -3.05)
-		_beam(scope, foot, north + Vector3.RIGHT * side * 0.19, 0.076, 0.279, grey)
+		var foot := Vector3(side * 1.93, 0.02, -2.45)
+		_beam(scope, foot, north + Vector3.RIGHT * side * 0.19, 0.19, 0.30, grey)
 		_beam(scope, south + Vector3.RIGHT * side * 1.06,
-			north + Vector3.RIGHT * side * 0.19, 0.13, 0.17, grey)
-	_beam(scope, south - Vector3.RIGHT * 1.06, south + Vector3.RIGHT * 1.06, 0.19, 0.19, grey)
+			north + Vector3.RIGHT * side * 0.19, 0.25, 0.29, grey)
+	for fraction in [0.0, 0.18, 0.36, 0.72, 0.89, 1.0]:
+		var pivot := south.lerp(north, fraction)
+		var span := Vector3.RIGHT * lerpf(1.06, 0.19, fraction)
+		_beam(scope, pivot - span, pivot + span, 0.17, 0.20, grey)
 	var center := south.lerp(north, 0.54)
 	_beam(scope, center + Vector3.LEFT * 0.67, center + Vector3.RIGHT * 0.67, 0.22, 0.22, grey)
-	var axis := NightSky.direction(Vector2(45.0, 210.0))
+	var axis := NightSky.direction(Vector2(47.0, 171.0))
 	# Airy gives nearly 19 ft for the square tapered wooden tube and 19 ft 6 in focal length.
 	var tube := _beam(scope, center - axis * 2.89, center + axis * 2.89, 0.343, 0.343, grey)
 	tube.name = "SquareTube"
@@ -189,8 +205,8 @@ func _build_telescope() -> void:
 func _build_desk() -> void:
 	var desk := Node3D.new()
 	desk.name = "Desk"
-	desk.rotation.y = deg_to_rad(180.0 - JANUARY_SLIT)
-	desk.position = desk.basis * Vector3(0.06, 0.0, -0.90)
+	desk.rotation.y = deg_to_rad(180.0 - DESK_AZIMUTH)
+	desk.position = Vector3(DESK_EYE.x, 0, DESK_EYE.z) + desk.basis.z * 1.86
 	add_child(desk)
 	_box(desk, Vector3(0, 0.755, 0), Vector3(1.55, 0.075, 0.74), timber, "Top")
 	_box(desk, Vector3(0, 0.661, 0), Vector3(1.46, 0.13, 0.64), timber)
@@ -199,7 +215,7 @@ func _build_desk() -> void:
 			_box(desk, Vector3(x, 0.34, z), Vector3(0.075, 0.68, 0.075), timber)
 	var slot := Marker3D.new()
 	slot.name = "OrrerySlot"
-	slot.position = Vector3(0, 0.793, 0.05)
+	slot.position = Vector3(-0.40, 0.793, 0.035)
 	desk.add_child(slot)
 	if orrery_path.is_empty():
 		for x in [-1.0, 1.0]:
@@ -208,31 +224,37 @@ func _build_desk() -> void:
 				_box(slot, Vector3(x * 0.20, 0, z * 0.179), Vector3(0.004, 0.001, 0.048), zinc)
 	else:
 		slot.add_child((load(orrery_path) as PackedScene).instantiate())
+	var paper := _finish(Color(0.64, 0.54, 0.37))
+	_box(desk, Vector3(0.045, 0.798, -0.088), Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
+	for x in [-0.047, 0.137]:
+		_box(desk, Vector3(x, 0.807, -0.088), Vector3(0.178, 0.010, 0.252), paper, "LedgerPage")
+	_beam(desk, Vector3(0.069, 0.818, -0.132), Vector3(0.163, 0.818, -0.051), 0.008, 0.008, iron)
 	var lamp := LAMP.instantiate() as Node3D
 	lamp.get_node("EnamelFill").free()
-	lamp.position = Vector3(0.38, 0.793, -0.045)
+	lamp.position = Vector3(0.48, 0.793, 0.09)
 	lamp.rotation.y = PI
 	desk.add_child(lamp)
 	var key := lamp.get_node("Shade/Key") as SpotLight3D
 	key.light_cull_mask = 3
 	key.light_color = Color(1.0, 0.81, 0.58)
-	key.light_energy = 2.8
-	key.spot_range = 0.78
-	key.spot_angle = 44.0
-	key.look_at(slot.global_position + Vector3.RIGHT * 0.08)
+	key.light_energy = LAMP_ENERGY
+	key.spot_range = 2.45
+	key.spot_angle = 53.0
+	key.look_at(desk.to_global(Vector3(0.015, 0.77, 0.03)))
 
 
-func _build_cameras(azimuth: float) -> void:
+func _build_cameras() -> void:
 	var cameras := Node3D.new()
 	cameras.name = "Cameras"
 	add_child(cameras)
-	var eye := roof.basis * Vector3(0.02, 1.26, -2.35)
+	var eye := DESK_EYE
 	var slot := get_node("Desk/OrrerySlot") as Node3D
-	_camera(cameras, "Desk", eye, eye + NightSky.direction(Vector2(15, azimuth - 3.0)), 83)
-	_camera(cameras, "ArmLength", slot.global_position + Vector3(0.04, 0.29, -0.37),
+	_camera(cameras, "Desk", eye, eye + NightSky.direction(Vector2(29, DESK_AZIMUTH)), 94)
+	_camera(cameras, "ArmLength", slot.to_global(Vector3(0.04, 0.29, -0.37)),
 		slot.global_position, 52)
-	_camera(cameras, "Slit", eye, eye + NightSky.direction(Vector2(55, azimuth)), 21)
-	_camera(cameras, "Opening", eye, eye + NightSky.direction(Vector2(45, azimuth)), 65)
+	var hyades := Vector2(53.6, 197.1) if moonlit else Vector2(54.5, 174.4)
+	_camera(cameras, "Slit", eye, eye + NightSky.direction(hyades), 21)
+	_camera(cameras, "Opening", eye, eye + NightSky.direction(Vector2(45, hyades.y)), 65)
 
 
 func _build_animation() -> void:

@@ -28,13 +28,14 @@ func _run() -> void:
 		quit(1)
 		return
 	var scene := load(SCENE) as PackedScene
-	_exercise(scene, false, JANUARY)
-	_exercise(scene, true, FEBRUARY)
+	var january_view := _exercise(scene, false, JANUARY)
+	var february_view := _exercise(scene, true, FEBRUARY)
+	_check(january_view.is_equal_approx(february_view), "both dates use the same wide desk camera")
 	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions)" if failures == 0 else "%d failures" % failures))
 	quit(int(failures != 0))
 
 
-func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> void:
+func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> Transform3D:
 	var dome = scene.instantiate()
 	dome.moonlit = moonlit
 	root.add_child(dome)
@@ -55,6 +56,13 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> void:
 
 	var width := _edge(roof, 1.0) - _edge(roof, -1.0)
 	_check(absf(width / 0.0254 - 29.0) <= 1.0, "clear slit width in inches: %.2f" % (width / 0.0254))
+	if not moonlit:
+		var center := _direction(Vector2(54.5, 174.4))
+		var across := center.cross(Vector3.UP).normalized()
+		var strip := _angular_edge(roof, camera.position, center, across)
+		strip += _angular_edge(roof, camera.position, center, -across)
+		print("January desk sky strip: %.2f°" % strip)
+		_check(absf(strip - 8.0) <= 1.0, "January sky strip at the desk: %.2f°" % strip)
 	_check(not _blocked(roof, roof.to_global(Vector3(0, 0, -0.27)), Vector3.UP)
 		and _blocked(roof, roof.to_global(Vector3(0, 0, -0.33)), Vector3.UP),
 		"slit continues 0.30 m across the zenith")
@@ -79,7 +87,9 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> void:
 		_check(not _blocked(roof, camera.position, drawn)
 			and not _blocked(dome.get_node("Telescope"), camera.position, drawn),
 			"HIP %d visible through the slit at the desk" % id)
+	var view := camera.global_transform
 	dome.free()
+	return view
 
 
 func _direction(alt_az: Vector2) -> Vector3:
@@ -98,6 +108,19 @@ func _edge(roof: Node3D, side: float) -> float:
 		else:
 			inside = midpoint
 	return side * inside
+
+
+func _angular_edge(roof: Node3D, eye: Vector3, center: Vector3, across: Vector3) -> float:
+	var inside := 0.0
+	var outside := 12.0
+	for step in 12:
+		var midpoint := (inside + outside) * 0.5
+		var angle := deg_to_rad(midpoint)
+		if _blocked(roof, eye, center * cos(angle) + across * sin(angle)):
+			outside = midpoint
+		else:
+			inside = midpoint
+	return inside
 
 
 func _blocked(group: Node, origin: Vector3, direction: Vector3) -> bool:

@@ -43,7 +43,7 @@ func _capture() -> void:
 	animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animator.seek(dome.OPEN_SECONDS, true)
 	print("CAPTURE draw expected")
-	await _save("a-desk-wide", "January, open")
+	await _save("wide-a-moonless-on", "1918-01-12 20:45 GMT, open, desk lamp on")
 	if not failed:
 		print("CAPTURE first frame saved")
 	dome.show_pose("ArmLength")
@@ -54,6 +54,9 @@ func _capture() -> void:
 	for second in dome.OPEN_SECONDS + 1:
 		animator.seek(second, true)
 		await _save("d-opening-%02ds" % second, "January, opening at %d s" % second)
+	dome.show_pose("Desk")
+	dome.dim_lamp()
+	await _save("wide-b-moonless-down", "1918-01-12 20:45 GMT, open, desk lamp turned down")
 	dome.free()
 
 	var moonlit = DOME.instantiate()
@@ -62,7 +65,7 @@ func _capture() -> void:
 	animator = moonlit.get_node("ShutterAnimation") as AnimationPlayer
 	animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animator.seek(moonlit.OPEN_SECONDS, true)
-	await _save("a-desk-moonlit", "February, open and moonlit")
+	await _save("wide-c-moonlit-on", "1918-02-18 19:15 GMT, open, desk lamp on")
 	receipt.close()
 	if not failed:
 		print("CAPTURE done")
