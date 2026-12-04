@@ -36,12 +36,32 @@ class FrameAMeasurementTest(unittest.TestCase):
                 "lid_degrees": 105,
                 "oxford_edge": [10, 200, 100, 210],
                 "oxford_label": [20, 220, 60, 230],
+                "bench_occluders": [],
+                "other_regions": {},
+                "lamp_pool_edge": [[360, 50], [550, 50]],
+                "opal_back_edge": [[180, 40], [339, 40]],
+                "machine": [560, 10, 1360, 400],
+                "shade": [350, 10, 509, 169],
+                "plate_box": [170, 10, 350, 600],
+                "plate_at_rest": False,
+                "dust": 0,
+                "lamp_left_rear": True,
+                "pitch": 10,
             }
+            regions = data["regions"]
+            regions["plate_field"] = regions["plate_top"]
+            for name in ("bench_top", "lit_wood", "falloff_wood", "opal_margin", "moon", "left_page",
+                         "right_page", "lamp_enamel", "lamp_arm", "lamp_stem", "lamp_foot", "drum", "lever"):
+                regions[name] = regions["ledger_page"]
             sidecar = path.with_suffix(".regions.json")
             sidecar.write_text(json.dumps(data))
             output = io.StringIO()
             with patch("sys.argv", ["measure_frame_a.py", str(path)]), redirect_stdout(output):
-                self.assertEqual(measure_frame_a.main(), 0)
+                self.assertEqual(measure_frame_a.main(), 1)
+                self.assertIn("| Opal margin | FAIL |", output.getvalue())
+                self.assertIn("| Plate field | FAIL |", output.getvalue())
+                self.assertIn("| Staging | FAIL |", output.getvalue())
+                self.assertIn("| Plate at rest | FAIL |", output.getvalue())
                 self.assertIn("| A · Dark stage | PASS |", output.getvalue())
                 self.assertIn("| A · Warm lighting | PASS |", output.getvalue())
                 self.assertIn("| A · Boxed negative | PASS |", output.getvalue())

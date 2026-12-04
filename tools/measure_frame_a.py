@@ -279,8 +279,7 @@ def main():
         if b.size != rgb.size or list(b.size) != seated["size"]:
             parser.error("frame B and its projections must both be 1920×1080")
         return print_rows(opening_stage_rows(rgb, data) + seated_stage_rows(b, seated))
-    if "box_wall_cm" in data:
-        return print_rows(opening_stage_rows(rgb, data))
+    opening_rows = opening_stage_rows(rgb, data) if "box_wall_cm" in data else []
     width, height = rgb.size
     # Display-referred Rec. 709 luma in the same 0–255 units as the capture.
     gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -376,7 +375,7 @@ def main():
          and data["plate_box"][2] < width / 2 and data["plate_box"][3] > height / 2,
          f"in box {data['plate_at_rest']}, stage empty {data['stage_empty']}"),
     ]
-    return print_rows(rows)
+    return print_rows(opening_rows + rows)
 
 
 if __name__ == "__main__":
