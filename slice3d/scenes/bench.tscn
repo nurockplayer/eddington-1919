@@ -142,9 +142,9 @@ position = Vector3(-0.331, 0, -0.182)
 scale = Vector3(0.72, 0.72, 0.72)
 
 [node name="Bounce" type="OmniLight3D" parent="."]
-position = Vector3(0.21, 0.23, -0.10)
+position = Vector3(0.21, 0.275, -0.10)
 light_specular = 0.0
-omni_range = 0.40
+omni_range = 0.47
 omni_attenuation = 0.98
 
 [node name="ComparatorKey" type="SpotLight3D" parent="."]

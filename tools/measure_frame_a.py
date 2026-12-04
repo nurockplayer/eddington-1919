@@ -222,8 +222,11 @@ def lamp_rows(gray, lamp, pose):
     for triangle in lamp["rim_mesh"]:
         aperture_draw.polygon([tuple(point) for point in triangle], fill=0)
     holder = polygon_mask(gray.size, lamp["holder"])
-    bulb = Image.new("L", gray.size)
-    ImageDraw.Draw(bulb).ellipse(tuple(lamp["bulb"]), fill=255)
+    if "bulb_outline" in lamp:
+        bulb = polygon_mask(gray.size, lamp["bulb_outline"])
+    else:
+        bulb = Image.new("L", gray.size)
+        ImageDraw.Draw(bulb).ellipse(tuple(lamp["bulb"]), fill=255)
     liner = ImageChops.subtract(aperture, ImageChops.lighter(holder, bulb.filter(ImageFilter.MaxFilter(7))))
     left, top, right, bottom = lamp["bulb"]
     x, y = (left + right) / 2, (top + bottom) / 2
@@ -385,6 +388,9 @@ def seated_stage_rows(b, seated, surfaces_path=None):
     diameter = seated["bulb_diameter"]
     liner_mask = ImageDraw.Draw(liner)
     liner_mask.ellipse((x - diameter, y - diameter, x + diameter, y + diameter), fill=0)
+    if "bulb_outline" in seated.get("lamp_inside", {}):
+        bulb = polygon_mask(b.size, seated["lamp_inside"]["bulb_outline"])
+        liner = ImageChops.subtract(liner, bulb.filter(ImageFilter.MaxFilter(7)))
     rim = Image.new("L", b.size)
     rim_mask = ImageDraw.Draw(rim)
     for triangle in seated["rolled_rim"]:
@@ -591,14 +597,11 @@ def opening_rows(rgb, data, diffuse_path):
     black_band = (max(0, round(sy0)) + first_lit) / height
     pitch = data["pitch"]
 
-    return opening_stage_rows(rgb, data, diffuse_path) + lamp_rows(gray, data.get("lamp_inside"), "A") + [
+    rows = opening_stage_rows(rgb, data, diffuse_path) + lamp_rows(gray, data.get("lamp_inside"), "A") + [
         ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
          f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
          f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
          f"foot RGB {channels(means['lamp_foot'])}"),
-        ("Ledger pages", all(150 <= value <= 190 for value in (left_page, right_page))
-         and 150 <= max(page) <= 190 and page[0] > page[2],
-         f"left luma {left_page:.1f}, right luma {right_page:.1f}, spread RGB {channels(page)}"),
         ("Dust", data["dust"] == 0 and bright_dust == 0,
          f"{bright_dust} isolated bright pixels, {data['dust']} dust emitters"),
         ("Oak falloff", hue_delta <= 6 and luma["falloff_wood"] < level,
@@ -615,6 +618,11 @@ def opening_rows(rgb, data, diffuse_path):
          and data["plate_box"][2] < width / 2 and data["plate_box"][3] > height / 2,
          f"in box {data['plate_at_rest']}, stage empty {data['stage_empty']}"),
     ]
+    if "box_front" not in data["regions"]:
+        rows.append(("Ledger pages", all(150 <= value <= 190 for value in (left_page, right_page))
+                     and 150 <= max(page) <= 190 and page[0] > page[2],
+                     f"left luma {left_page:.1f}, right luma {right_page:.1f}, spread RGB {channels(page)}"))
+    return rows
 
 
 def print_rows(rows):

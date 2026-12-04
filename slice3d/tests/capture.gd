@@ -584,6 +584,7 @@ func _lamp_inside(camera: Camera3D, shade: Node3D) -> Dictionary:
 		"holder": _mesh_outline(camera, shade.get_node("BulbHolder")),
 		"holder_length_ratio": shade.get_node("BulbHolder").mesh.height / (2.0 * bulb.mesh.radius),
 		"bulb": bounds,
+		"bulb_outline": _mesh_outline(camera, bulb),
 		"diameter": bounds[2] - bounds[0],
 	}
 

@@ -38,13 +38,13 @@ shader_parameter/bulb = true
 [sub_resource type="CylinderMesh" id="BulbHolder"]
 top_radius = 0.010
 bottom_radius = 0.010
-height = 0.0264
+height = 0.0284
 radial_segments = 32
 
 [sub_resource type="SphereMesh" id="Bulb"]
 material = SubResource("Filament")
 radius = 0.012
-height = 0.058
+height = 0.050
 radial_segments = 24
 rings = 12
 
@@ -61,12 +61,12 @@ position = Vector3(0.083, 0.375, 0.035)
 rotation_degrees = Vector3(-29, 0, 43)
 
 [node name="Bulb" type="MeshInstance3D" parent="Shade"]
-position = Vector3(0, -0.065, 0)
+position = Vector3(0, -0.0634, 0)
 cast_shadow = 0
 mesh = SubResource("Bulb")
 
 [node name="BulbHolder" type="MeshInstance3D" parent="Shade"]
-position = Vector3(0, -0.023, 0)
+position = Vector3(0, -0.0242, 0)
 layers = 2
 cast_shadow = 0
 mesh = SubResource("BulbHolder")
