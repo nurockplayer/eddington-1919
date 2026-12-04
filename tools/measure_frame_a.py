@@ -165,17 +165,111 @@ def isolated_lights(gray):
     return alone.crop((1, 1, gray.width - 1, gray.height - 1)).histogram()[255]
 
 
+def stage_rows(a, b, opening, seated):
+    regions = opening["regions"]
+    stage = rectify(a, regions["stage"])
+    stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
+    stage_rgb = ImageStat.Stat(stage).median
+    stage_levels = sorted(stage_gray.getdata())
+    gradient = stage_levels[int(len(stage_levels) * 0.95)] - stage_levels[int(len(stage_levels) * 0.05)]
+    cold = rectify(a, regions["plate_top"])
+    warm_field = cold.crop((24, 22, 136, 138))
+    warm_rgb = ImageStat.Stat(warm_field).median
+    field = ImageStat.Stat(warm_field.convert("L", (0.2126, 0.7152, 0.0722, 0))).median[0]
+    page = ImageStat.Stat(a.convert("L", (0.2126, 0.7152, 0.0722, 0)),
+                          polygon_mask(a.size, regions["ledger_page"])).median[0]
+    corona, _, _, _, reflection, peak, *_ = plate_finish(
+        a, a.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions)
+    plate = polygon_mask(b.size, seated["plate_top"])
+    objective = polygon_mask(b.size, seated["objective"])
+    unobscured = ImageChops.subtract(plate, objective)
+    # Count the screen area against the full projected plate, including any offscreen portion.
+    corners = seated["plate_top"]
+    area = abs(sum(x * v - y * u for (x, y), (u, v) in zip(corners, corners[1:] + corners[:1]))) / 2
+    visible = min(1, unobscured.histogram()[255] / area)
+    inset = ImageChops.subtract(plate.filter(ImageFilter.MinFilter(9)), objective)
+    gray_b = b.convert("L", (0.2126, 0.7152, 0.0722, 0))
+    lit = ImageStat.Stat(gray_b, inset).median[0]
+    margin_mask = polygon_mask(b.size, seated["opal_margin"])
+    margin = ImageStat.Stat(gray_b, margin_mask).median[0]
+    lit_rgb = ImageStat.Stat(b, inset).median
+    lx, ly, rx, ry = seated["drum"]
+    drum_whole = 0 <= lx < rx <= b.width and 0 <= ly < ry <= b.height
+    objective_visible = objective.histogram()[255] > 0
+    liner = polygon_mask(b.size, seated["liner"])
+    x, y = seated["bulb"]
+    diameter = seated["bulb_diameter"]
+    ImageDraw.Draw(liner).ellipse((x - diameter, y - diameter, x + diameter, y + diameter), fill=0)
+    liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
+    light_box = ImageChops.lighter(plate, polygon_mask(b.size, seated["light_box"]))
+    light_box = light_box.filter(ImageFilter.MaxFilter(13))
+    outside = ImageChops.invert(light_box)
+    # Blue highlights on the stage count as cool light. Green enamel is its own pigment.
+    def cool_pixels(image, mask):
+        return sum(selected and blue > red + 5 and blue >= green and blue >= 110
+                   for (red, green, blue), selected in zip(image.getdata(), mask.getdata()))
+
+    cool_a = cool_pixels(a, Image.new("L", a.size, 255))
+    cool_b = cool_pixels(b, outside)
+    # Compare the broad surfaces. The lamp filament is a practical and may have a hotter core.
+    practical = polygon_mask(b.size, seated["shade"])
+    other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
+                                ImageChops.subtract(outside, practical)).extrema[0][1]
+    wall, angle = opening["box_wall_cm"], opening["lid_degrees"]
+
+    def projected_size(box):
+        return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
+
+    return [
+        ("A · Dark stage", opening["stage_empty"] and gradient >= 25
+         and all(lo <= value <= hi for value, lo, hi in zip(stage_rgb, (150, 130, 100), (180, 155, 125))),
+         f"RGB {tuple(stage_rgb)}, P95–P05 {gradient} levels; inspect reflection in A"),
+        ("A · Warm lighting", cool_a == 0, f"{cool_a} cool highlight pixels"),
+        ("A · Boxed negative", 110 <= field <= 150 and page - field >= 30 and corona <= 40
+         and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],
+         f"luma {field:.0f}, RGB {tuple(warm_rgb)}, ledger gap {page - field:.0f}, corona {corona:.0f}; "
+         f"reflection {reflection:.1%}, peak +{peak:.0f}"),
+        ("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
+         f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A"),
+        ("A · Oxford carrier", None, f"edge {projected_size(opening['oxford_edge'])}, "
+         f"label {projected_size(opening['oxford_label'])}; inspect the slot and engraving in A"),
+        ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
+         f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
+        ("B · Lit negative", 195 <= lit <= 210 and 235 <= margin <= 250 and lit_rgb[2] > lit_rgb[0],
+         f"field luma {lit:.0f}, RGB {tuple(lit_rgb)}, margin {margin:.0f}"),
+        ("B · Light hierarchy", cool_b == 0 and margin > other_peak and margin > liner_peak,
+         f"{cool_b} cool highlight pixels outside the light box, other surfaces peak {other_peak:.0f}"),
+        ("B · Liner", liner_peak <= 200, f"peak {liner_peak} beyond one bulb diameter ({diameter:.0f} px)"),
+    ]
+
+
+def print_rows(rows):
+    print("| Check | Result | Measured |\n| --- | --- | --- |")
+    for label, passed, measured in rows:
+        result = "VISUAL" if passed is None else "PASS" if passed else "FAIL"
+        print(f"| {label} | {result} | {measured} |")
+    return 0 if all(passed is not False for _, passed, _ in rows) else 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
     parser.add_argument("regions", type=Path, nargs="?",
                         help="defaults to bench-wide.regions.json beside the image")
+    parser.add_argument("--drum", type=Path, help="measure the stage in frames A and B")
     args = parser.parse_args()
     with Image.open(args.image) as source:
         rgb = source.convert("RGB")
     data = json.loads((args.regions or args.image.with_suffix(".regions.json")).read_text())
     if rgb.size != (1920, 1080) or list(rgb.size) != data["size"]:
         parser.error("frame A and its projections must both be 1920×1080")
+    if args.drum:
+        seated = json.loads(args.drum.with_suffix(".regions.json").read_text())
+        with Image.open(args.drum) as source:
+            b = source.convert("RGB")
+        if b.size != rgb.size or list(b.size) != seated["size"]:
+            parser.error("frame B and its projections must both be 1920×1080")
+        return print_rows(stage_rows(rgb, b, data, seated))
     width, height = rgb.size
     # Display-referred Rec. 709 luma in the same 0–255 units as the capture.
     gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -281,10 +375,7 @@ def main():
          and data["plate_box"][2] < width / 2 and data["plate_box"][3] > height / 2,
          f"in box {data['plate_at_rest']}, stage empty {data['stage_empty']}"),
     ]
-    print("| Check | Result | Measured |\n| --- | --- | --- |")
-    for label, passed, measured in rows:
-        print(f"| {label} | {'PASS' if passed else 'FAIL'} | {measured} |")
-    return 0 if all(passed for _, passed, _ in rows) else 1
+    return print_rows(rows)
 
 
 if __name__ == "__main__":

@@ -9,14 +9,12 @@
 [ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_rough_2k.jpg" id="7"]
 [ext_resource type="Script" path="res://slice3d/scripts/bench_flow.gd" id="8"]
 [ext_resource type="PackedScene" path="res://slice3d/scenes/glass_plate.tscn" id="9"]
-[ext_resource type="PackedScene" path="res://slice3d/scenes/opal_tray.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://slice3d/scenes/comparator.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://slice3d/scenes/eyepiece.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://slice3d/scenes/ledger.tscn" id="13"]
 [ext_resource type="Script" path="res://slice3d/scripts/caption.gd" id="14"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/drum.wav" id="15"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/detent.wav" id="16"]
-[ext_resource type="Shader" path="res://slice3d/assets/plates/opal_glass.gdshader" id="17"]
 [ext_resource type="Shader" path="res://slice3d/assets/plates/focus_surround.gdshader" id="18"]
 
 [sub_resource type="Environment" id="Night"]
@@ -42,14 +40,6 @@ glow_blend_mode = 0
 glow_hdr_threshold = 3.4
 glow_hdr_scale = 1.0
 
-[sub_resource type="ShaderMaterial" id="OpalLightBox"]
-shader = ExtResource("17")
-shader_parameter/inset_light_box = true
-
-[sub_resource type="BoxMesh" id="OpalWindow"]
-material = SubResource("OpalLightBox")
-size = Vector3(0.166, 0.004, 0.166)
-
 [sub_resource type="CameraAttributesPractical" id="Focus"]
 resource_local_to_scene = true
 auto_exposure_enabled = false
@@ -65,20 +55,60 @@ shader_parameter/wood_normal = ExtResource("6")
 shader_parameter/wood_roughness = ExtResource("7")
 
 [sub_resource type="StandardMaterial3D" id="BoxWood"]
-albedo_color = Color(0.24, 0.13, 0.074, 1)
+albedo_color = Color(0.27, 0.145, 0.078, 1)
 roughness = 0.61
+
+[sub_resource type="StandardMaterial3D" id="EndGrain"]
+albedo_color = Color(0.38, 0.221, 0.118, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="BoxPaper"]
+albedo_color = Color(0.76, 0.65, 0.47, 1)
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.40, 0.29, 0.17, 1)
+emission_energy_multiplier = 0.24
+
+[sub_resource type="StandardMaterial3D" id="HingeBrass"]
+albedo_color = Color(0.45, 0.29, 0.12, 1)
+metallic = 0.7
+roughness = 0.48
 
 [sub_resource type="BoxMesh" id="BoxFloor"]
 material = SubResource("BoxWood")
-size = Vector3(0.183, 0.008, 0.183)
+size = Vector3(0.190, 0.018, 0.190)
 
 [sub_resource type="BoxMesh" id="BoxSide"]
 material = SubResource("BoxWood")
-size = Vector3(0.008, 0.014, 0.183)
+size = Vector3(0.011, 0.024, 0.190)
+
+[sub_resource type="BoxMesh" id="BoxEnd"]
+material = SubResource("BoxWood")
+size = Vector3(0.168, 0.024, 0.011)
+
+[sub_resource type="BoxMesh" id="BoxJoint"]
+material = SubResource("EndGrain")
+size = Vector3(0.011, 0.005, 0.003)
 
 [sub_resource type="BoxMesh" id="BoxLid"]
 material = SubResource("BoxWood")
-size = Vector3(0.183, 0.151, 0.009)
+size = Vector3(0.190, 0.149, 0.009)
+
+[sub_resource type="BoxMesh" id="PaperLining"]
+material = SubResource("BoxPaper")
+size = Vector3(0.168, 0.001, 0.168)
+
+[sub_resource type="QuadMesh" id="LidLabel"]
+material = SubResource("BoxPaper")
+size = Vector2(0.083, 0.043)
+
+[sub_resource type="CylinderMesh" id="BoxHinge"]
+material = SubResource("HingeBrass")
+top_radius = 0.003
+bottom_radius = 0.003
+height = 0.024
+radial_segments = 12
+rings = 1
 
 [sub_resource type="ShaderMaterial" id="FocusSurround"]
 resource_local_to_scene = true
@@ -110,17 +140,6 @@ light_specular = 0.0
 omni_range = 0.40
 omni_attenuation = 1.5
 
-[node name="TrayBounce" type="SpotLight3D" parent="."]
-position = Vector3(-0.116, 0.31, -0.09)
-rotation_degrees = Vector3(-116, -58, 0)
-light_color = Color(1, 0.91, 0.77, 1)
-light_energy = 0.93
-light_specular = 0.65
-light_cull_mask = 8
-spot_range = 0.70
-spot_angle = 42.0
-spot_angle_attenuation = 1.25
-
 [node name="ComparatorKey" type="SpotLight3D" parent="."]
 transform = Transform3D(0.792624, 0.6097108, 0, 0.0818625, -0.1064212, -0.9909455, -0.6041902, 0.7854472, -0.1342645, -0.4140196, 0.3855280, -0.0511742)
 visible = false
@@ -148,11 +167,6 @@ omni_attenuation = 1.5
 
 [node name="Attachments" type="Node3D" parent="."]
 
-[node name="OpalTray" type="Marker3D" parent="Attachments"]
-position = Vector3(0.227, 0, 0.096)
-
-[node name="Tray" parent="Attachments/OpalTray" instance=ExtResource("10")]
-
 [node name="ComparatorBase" type="Marker3D" parent="Attachments"]
 position = Vector3(-0.015, 0, -0.035)
 
@@ -161,13 +175,9 @@ position = Vector3(0.08, 0.07, 0.125)
 
 [node name="Comparator" parent="Attachments/ComparatorBase" instance=ExtResource("11")]
 
-[node name="OpalWindow" type="MeshInstance3D" parent="Attachments/ComparatorBase/Comparator/Carriage"]
-position = Vector3(-0.038, 0.098, -0.007)
-mesh = SubResource("OpalWindow")
-
-[node name="Oxford" parent="Attachments/ComparatorBase/Comparator/Carriage" instance=ExtResource("9")]
+[node name="Oxford" parent="Attachments/ComparatorBase/Comparator/Carriage/OxfordSlot" instance=ExtResource("9")]
 visible = false
-position = Vector3(-0.038, 0.1, -0.007)
+position = Vector3(-0.038, 0.0875, 0.010)
 plate_kind = 1
 
 [node name="DrumClick" type="AudioStreamPlayer3D" parent="Attachments/ComparatorBase"]
@@ -191,27 +201,72 @@ rotation_degrees = Vector3(0, -12, 0)
 position = Vector3(-0.240, 0, 0.121)
 
 [node name="Floor" type="MeshInstance3D" parent="PlateBox"]
-position = Vector3(0, 0.004, 0)
+position = Vector3(0, 0.009, 0)
 mesh = SubResource("BoxFloor")
 
+[node name="Lining" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(0, 0.0185, 0)
+mesh = SubResource("PaperLining")
+
 [node name="LeftWall" type="MeshInstance3D" parent="PlateBox"]
-position = Vector3(-0.088, 0.011, 0)
+position = Vector3(-0.0895, 0.012, 0)
 mesh = SubResource("BoxSide")
 
 [node name="RightWall" type="MeshInstance3D" parent="PlateBox"]
-position = Vector3(0.088, 0.011, 0)
+position = Vector3(0.0895, 0.012, 0)
 mesh = SubResource("BoxSide")
 
-[node name="Lid" type="MeshInstance3D" parent="PlateBox"]
-position = Vector3(0, 0.023, -0.166)
-rotation_degrees = Vector3(-80, 0, 0)
+[node name="FrontWall" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(0, 0.012, 0.0895)
+mesh = SubResource("BoxEnd")
+
+[node name="BackWall" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(0, 0.012, -0.0895)
+mesh = SubResource("BoxEnd")
+
+[node name="LeftJoint" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(-0.0895, 0.016, 0.0945)
+mesh = SubResource("BoxJoint")
+
+[node name="RightJoint" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(0.0895, 0.016, 0.0945)
+mesh = SubResource("BoxJoint")
+
+[node name="LeftHinge" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(-0.064, 0.025, -0.092)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("BoxHinge")
+
+[node name="RightHinge" type="MeshInstance3D" parent="PlateBox"]
+position = Vector3(0.064, 0.025, -0.092)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("BoxHinge")
+
+[node name="Lid" type="Node3D" parent="PlateBox"]
+position = Vector3(0, 0.025, -0.092)
+rotation_degrees = Vector3(-15, 0, 0)
+
+[node name="Panel" type="MeshInstance3D" parent="PlateBox/Lid"]
+position = Vector3(0, 0.0745, 0)
 mesh = SubResource("BoxLid")
 
+[node name="Label" type="MeshInstance3D" parent="PlateBox/Lid"]
+position = Vector3(0, 0.090, 0.0046)
+mesh = SubResource("LidLabel")
+
+[node name="Lettering" type="Label3D" parent="PlateBox/Lid"]
+position = Vector3(0, 0.090, 0.0048)
+pixel_size = 0.00020
+modulate = Color(0.30, 0.20, 0.12, 1)
+outline_size = 0
+text = "PRÍNCIPE\n29 MAY 1919"
+font_size = 27
+
 [node name="Rest" type="Marker3D" parent="PlateBox"]
-position = Vector3(0, 0.008, 0)
+position = Vector3(0, 0.019, 0)
 
 [node name="Principe" parent="." instance=ExtResource("9")]
-position = Vector3(-0.240, 0.008, 0.121)
+position = Vector3(-0.240, 0.019, 0.121)
 
 [node name="GlassGrip" type="Marker3D" parent="."]
 position = Vector3(0.095, 0.13, 0.185)

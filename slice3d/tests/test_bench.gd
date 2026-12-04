@@ -61,13 +61,15 @@ func _run() -> void:
 			_check(camera.fov >= 35.0 and camera.fov <= 45.0, "%s FOV is 35–45°" % pose_name)
 		_check(not _has_dof(camera), "%s sharp at rest" % pose_name)
 
-	for marker_path in ["OpalTray", "ComparatorBase", "ComparatorBase/ShaftAxis", "LedgerSpread"]:
+	for marker_path in ["ComparatorBase", "ComparatorBase/ShaftAxis", "LedgerSpread"]:
 		_check(bench.get_node_or_null("Attachments/" + marker_path) is Marker3D,
 			"Attachment marker %s exists" % marker_path)
+	_check(bench.has_node("Attachments/ComparatorBase/Comparator/Carriage/Stage/Pick"),
+		"The plate destination belongs to the comparator carriage")
 
 	var top := bench.get_node("BenchTop") as MeshInstance3D
 	var bench_y := (top.global_transform * top.get_aabb()).end.y
-	for path in ["Lamp", "Attachments/OpalTray", "Attachments/ComparatorBase", "Attachments/LedgerSpread"]:
+	for path in ["Lamp", "PlateBox", "Attachments/ComparatorBase", "Attachments/LedgerSpread"]:
 		var prop := bench.get_node(path)
 		var lowest := INF
 		for mesh: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):

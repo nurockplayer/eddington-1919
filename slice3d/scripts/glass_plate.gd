@@ -19,6 +19,7 @@ func _ready() -> void:
 	var density := get_density_texture()
 	glass_face.set_shader_parameter("negative", density)
 	emulsion_face.set_shader_parameter("negative", density)
+	set_backlit(false)
 
 
 func get_density_texture() -> Texture2D:

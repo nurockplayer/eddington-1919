@@ -5,7 +5,8 @@ const Part := preload("res://slice3d/assets/instrument/mesh.gd")
 const Metal := preload("res://slice3d/assets/instrument/metal.gdshader")
 const Engraving := preload("res://slice3d/assets/instrument/engraving.gd")
 const Hand := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
-const TrayFinish := preload("res://slice3d/assets/plates/tray_finish.gdshader")
+const OpalGlass := preload("res://slice3d/assets/plates/opal_glass.gdshader")
+const GlassEdge := preload("res://slice3d/assets/plates/tray_finish.gdshader")
 
 
 static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshInstance3D:
@@ -135,18 +136,47 @@ static func _slide(carriage: Node3D, iron: ShaderMaterial, brass: ShaderMaterial
 			Part.cast(clip, "SpringHeel", Vector3(signf(x) * 0.006, -0.002, 0),
 					Vector3(0.004, 0.004, 0.010), 0.0005, brass)
 			_slot(clip, Vector3(signf(x) * 0.0045, 0.001, 0), Vector3.UP, slots, 0.0024)
-	for z in [-0.094, 0.080]:
-		Part.cast(carriage, "PlateFrameRail", Vector3(-0.038, 0.089, z),
-				Vector3(0.163, 0.014, 0.009), 0.0018, iron)
+	Part.cast(carriage, "PlateFrameRail", Vector3(-0.038, 0.089, -0.094),
+			Vector3(0.163, 0.014, 0.009), 0.0018, iron)
 	var opal := ShaderMaterial.new()
 	opal.resource_name = &"OpticalGlass"
-	opal.shader = TrayFinish
-	opal.set_shader_parameter("finish", Color(0.26, 0.23, 0.175))
-	opal.set_shader_parameter("metalness", 0.0)
-	opal.set_shader_parameter("roughness_range", Vector2(0.78, 0.91))
-	opal.set_shader_parameter("glow", 0.02)
-	Part.cast(carriage, "OpalSheet", Vector3(-0.038, 0.097, -0.007),
-			Vector3(0.170, 0.003, 0.170), 0.0005, opal)
+	opal.shader = OpalGlass
+	opal.set_shader_parameter("stage", true)
+	Part.cast(carriage.get_node("Stage"), "OpalSheet", Vector3(0, -0.0015, 0),
+			Vector3(0.174, 0.003, 0.174), 0.0005, opal)
+	_oxford_slot(carriage.get_node("OxfordSlot"), iron, brass)
+
+
+static func _oxford_slot(slot: Node3D, iron: ShaderMaterial, brass: ShaderMaterial) -> void:
+	# Upper and lower lips leave a shadowed opening across the face of the stage.
+	Part.cast(slot, "UpperLip", Vector3(-0.038, 0.095, 0.083),
+			Vector3(0.163, 0.004, 0.017), 0.0008, iron)
+	Part.cast(slot, "LowerLip", Vector3(-0.038, 0.083, 0.083),
+			Vector3(0.163, 0.004, 0.017), 0.0008, iron)
+	Part.cast(slot, "SlotBack", Vector3(-0.038, 0.089, 0.075),
+			Vector3(0.163, 0.011, 0.004), 0.0006, iron)
+	var glass := ShaderMaterial.new()
+	glass.resource_name = &"OpticalGlass"
+	glass.shader = GlassEdge
+	glass.set_shader_parameter("finish", Color(0.27, 0.29, 0.21))
+	glass.set_shader_parameter("metalness", 0.0)
+	glass.set_shader_parameter("glow", 0.75)
+	Part.cast(slot, "GlassEdge", Vector3(-0.065, 0.0885, 0.090),
+			Vector3(0.095, 0.002, 0.004), 0.0005, glass)
+	Part.cast(slot, "Label", Vector3(0.017, 0.089, 0.090),
+			Vector3(0.039, 0.011, 0.003), 0.0008, brass)
+	var text := TextMesh.new()
+	text.font_size = 96
+	text.pixel_size = 0.000066
+	text.depth = 0.00004
+	text.text = "OXFORD"
+	var engraving := MeshInstance3D.new()
+	engraving.name = "Engraving"
+	engraving.mesh = text
+	engraving.material_override = brass.duplicate()
+	engraving.material_override.set_shader_parameter("black_fill", 1.0)
+	engraving.position = Vector3(0.017, 0.089, 0.09153)
+	slot.add_child(engraving)
 
 
 static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,

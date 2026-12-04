@@ -15,13 +15,19 @@ void fragment() {
 	vec2 distance_to_edge = (0.5 - abs(UV - 0.5)) / vec2(0.018, 0.029);
 	float rebate = show_rebate ? 1.0 - smoothstep(0.90, 1.10,
 		min(distance_to_edge.x, distance_to_edge.y)) : 0.0;
-	float bounced = 0.85 + 0.36 * UV.x + 0.09 * UV.y;
 	vec3 lamp = (VIEW_MATRIX * vec4(lamp_position, 1.0)).xyz;
-	float mirror = dot(reflect(-VIEW, NORMAL), normalize(lamp - VERTEX));
-	float reflection = show_rebate ? 0.23 * smoothstep(0.987, 0.999, mirror) : 0.0;
+	vec3 to_lamp = lamp - VERTEX;
+	float mirror = dot(reflect(-VIEW, NORMAL), normalize(to_lamp));
+	float reflection = show_rebate ? 0.08 * smoothstep(0.970, 0.999, mirror) : 0.0;
 	ALBEDO = vec3(0.0015 * density);
 	SPECULAR = 0.0;
 	ROUGHNESS = roughness_range.y;
 	float transmission = pow(density, density > 1.0 ? 2.4 : 4.15);
-	EMISSION = vec3(transmission * (bounced + backlight) + rebate * 0.55 + reflection);
+	if (backlight > 0.0) {
+		float field = backlight * (8.8 + 1.45 * UV.x + 0.35 * UV.y);
+		EMISSION = vec3(0.92, 0.99, 1.08) * (transmission * field + rebate * 0.35);
+	} else {
+		float bounced = 0.25 * pow(0.28 / max(length(to_lamp), 0.16), 1.35);
+		EMISSION = vec3(1.0, 0.77, 0.51) * (transmission * bounced + rebate * 0.085 + reflection);
+	}
 }

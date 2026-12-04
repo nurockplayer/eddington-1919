@@ -1,16 +1,16 @@
 extends Node2D
 
 const HINTS := {
-	"en": ["Lift the glass plate.", "Seat it in the opal tray.", "Return to the instrument.",
+	"en": ["Lift the glass plate.", "Seat the plate on the comparator stage.", "Return to the instrument.",
 		"Look through the eyepiece.", "Move Star A halfway between the two fine lines.", "Throw the lever to switch plates.",
 		"Move Star A on the Oxford plate halfway between the two fine lines."],
-	"ja": ["ガラス乾板を持ち上げる。", "受け皿に乾板を置く。", "測定器に戻る。",
+	"ja": ["ガラス乾板を持ち上げる。", "測定器のステージに乾板を置く。", "測定器に戻る。",
 		"接眼部をのぞく。", "星Aを2本の細い線の真ん中に移動する。", "レバーで乾板を切り替える。",
 		"オックスフォードの乾板の星Aを2本の細い線の真ん中に移動する。"],
-	"zh": ["拿起玻璃底片。", "將底片放入盤中。", "回到測量儀。",
+	"zh": ["拿起玻璃底片。", "將底片放到測量儀的載台上。", "回到測量儀。",
 		"從目鏡觀察。", "把星A移到兩條細線的正中間。", "拉動拉桿切換底片。",
 		"把牛津底片上的星A移到兩條細線的正中間。"],
-	"ko": ["유리 건판을 들어 올리세요.", "건판을 받침대에 놓으세요.", "측정기로 돌아가세요.",
+	"ko": ["유리 건판을 들어 올리세요.", "건판을 측정기의 스테이지에 놓으세요.", "측정기로 돌아가세요.",
 		"접안부를 들여다보세요.", "별 A를 두 가는 선의 정중앙으로 옮기세요.", "레버로 건판을 바꾸세요.",
 		"옥스퍼드 건판의 별 A를 두 가는 선의 정중앙으로 옮기세요."],
 }

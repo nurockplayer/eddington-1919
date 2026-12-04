@@ -16,7 +16,7 @@ class W extends RefCounted:
 	var ledger
 	var plate
 	var oxford
-	var tray
+	var stage: Node3D
 	var measured: Array = []
 
 var _checks := 0
@@ -32,6 +32,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	TranslationServer.set_locale("en")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
 	var star: Dictionary = data.star_a
 	var axis := Vector2(star.radial_axis_xy[0], star.radial_axis_xy[1])
@@ -76,8 +77,10 @@ func _case_cold_start() -> void:
 		var box := w.bench.get_node_or_null("PlateBox/Rest") as Marker3D
 		_check(box != null and w.plate.global_position.is_equal_approx(box.global_position),
 			"case 1: Príncipe starts inside the open plate box")
-		var carriage: Node3D = w.oxford.get_parent()
-		_check(not w.oxford.is_visible_in_tree() and not carriage.is_ancestor_of(w.plate),
+		_check(not w.bench.has_node("Attachments/OpalTray") and not _stage_lit(w)
+			and is_zero_approx(float(w.plate.glass_face.get_shader_parameter("backlight"))),
+			"E1: the stage and boxed plate start unlit and the bench has no tray")
+		_check(not w.oxford.is_visible_in_tree() and not w.stage.is_ancestor_of(w.plate),
 			"case 1: neither plate occupies the comparator stage at rest")
 		_check(_entry(w).is_empty() and w.measured.is_empty(), "case 1: zero ledger entries at start")
 		var focus := w.camera.attributes as CameraAttributesPractical
@@ -107,26 +110,45 @@ func _journey_mouse() -> String:
 	if not w.ok:
 		await _drop(w)
 		return ""
+	_expect_caption(w, "Lift the glass plate.")
 	var edge = _pick_px(w, w.plate.get_node_or_null("EdgePick"), "case 3: plate edge")
 	if edge != null:
 		await _click(edge)
 		await _wait(0.8)
-	var tray_px = _pick_px(w, w.tray.get_node_or_null("TrayPick"), "case 3: tray")
-	if tray_px != null:
-		await _click(tray_px)
-	_check(await _until(func() -> bool: return _pose(w) == "Drum", 3.0) and w.tray.is_ancestor_of(w.plate),
-		"case 3 mouse: click plate edge then tray seats the plate and reaches the Drum pose")
+	_expect_caption(w, "Seat the plate on the comparator stage.")
+	_check(not _stage_lit(w), "E2: lifting the plate leaves the stage dark")
+	var stage_px = _pick_px(w, w.stage.get_node_or_null("Pick"), "case 3: stage")
+	if stage_px != null:
+		await _click(stage_px)
+	_check(await _until(func() -> bool: return _stage_lit(w), 0.5)
+		and w.plate.get_parent() == w.stage and w.plate.transform.is_equal_approx(Transform3D.IDENTITY)
+		and float(w.plate.glass_face.get_shader_parameter("backlight")) > 0.0,
+		"E2: the glass is seated and backlit when the stage lights within half a second")
+	_check(await _until(func() -> bool: return _pose(w) == "Drum", 3.0) and w.stage.is_ancestor_of(w.plate),
+		"case 3 mouse: click plate edge then stage seats the plate and reaches the Drum pose")
+	_expect_caption(w, "Look through the eyepiece.")
 	var eye = _pick_px(w, w.machine.get_node_or_null("Eyepiece/Pick"), "case 3: eyepiece")
 	if eye != null:
 		await _click(eye)
 	_check(await _until(func() -> bool: return _pose(w) == "Eyepiece", 3.0),
 		"case 3 mouse: clicking the eyepiece reaches the Eyepiece pose")
+	var reticle := w.eyepiece.get_node("Reticle") as MeshInstance3D
+	var field := reticle.material_override as ShaderMaterial
+	_check(field.get_shader_parameter("negative") == w.plate.get_density_texture(),
+		"E3: the eyepiece starts on the Príncipe plate")
+	_expect_caption(w, "Turn the drum to centre Star A.")
 	await _mouse_turn(w, _eclipse_steps, "wheel", "case 3 mouse wheel")
 	_check(w.machine.blink_armed, "case 3 mouse: wheel-centring Star A arms the lever")
+	_expect_caption(w, "Throw the lever to switch plates.")
 	_check(await _mouse_lever(w), "case 3 mouse: drag or click on the lever blinks to Oxford")
 	_check(_shows_oxford(w), "case 3 mouse: the eyepiece shows the Oxford plate after the blink")
+	_expect_caption(w, "Centre Star A on the Oxford plate.")
 	await _mouse_turn(w, 0, "drag", "case 3 mouse drag")
-	return await _finish_journey(w, "case 3 mouse")
+	var ink := await _finish_journey(w, "case 3 mouse")
+	_check(ink.contains("1.75″") and w.measured.size() == 1
+		and w.measured[0][0] == 0 and w.measured[0][1] == _eclipse_steps,
+		"E3: the exact Oxford division inks 1.75″")
+	return ink
 
 
 func _case_back_out(label: String, m: Dictionary) -> void:
@@ -228,16 +250,15 @@ func _spawn(label: String) -> W:
 			w.eyepiece = n
 		elif n.has_method("write_reading") and w.ledger == null:
 			w.ledger = n
-		elif n.has_method("seat") and w.tray == null:
-			w.tray = n
 		elif n.has_method("pick_up"):
 			if int(n.get("plate_kind")) == 0 and w.plate == null:
 				w.plate = n
 			elif int(n.get("plate_kind")) == 1 and w.oxford == null:
 				w.oxford = n
+	w.stage = w.machine.get_node_or_null("Carriage/Stage") if w.machine != null else null
 	var found := {"rig/camera": w.camera != null, "comparator": w.machine != null,
 		"eyepiece (comparison_measured)": w.eyepiece != null, "ledger (write_reading)": w.ledger != null,
-		"opal tray (seat)": w.tray != null, "Principe plate": w.plate != null,
+		"comparator stage": w.stage != null, "Principe plate": w.plate != null,
 		"Oxford plate": w.oxford != null}
 	w.ok = true
 	for key in found:
@@ -268,6 +289,16 @@ func _pose(w: W) -> String:
 func _entry(w: W) -> PackedStringArray:
 	var layout = w.ledger.get_node_or_null("PageMask/Layout")
 	return layout.entry if layout != null else PackedStringArray()
+
+
+func _stage_lit(w: W) -> bool:
+	var window := w.machine.get_node_or_null("Carriage/Stage/OpalSheet") as MeshInstance3D
+	return window != null and window.material_override.get_shader_parameter("lit") == true
+
+
+func _expect_caption(w: W, expected: String) -> void:
+	var hint = w.bench.get_node("Caption/Hint")
+	_check(hint._hint >= 0 and hint._hints[hint._hint] == expected, "E4: caption is " + expected)
 
 
 func _shows_oxford(w: W) -> bool:
@@ -317,7 +348,7 @@ func _mode_pad() -> Dictionary:
 
 func _buttons_to_eyepiece(w: W, m: Dictionary, label: String) -> void:
 	var seated := await _drive(w, m.fwd, m.use,
-		func() -> bool: return _pose(w) == "Drum" and w.tray.is_ancestor_of(w.plate), 12)
+		func() -> bool: return _pose(w) == "Drum" and w.stage.is_ancestor_of(w.plate), 12)
 	_check(seated, "%s: focus + use seats the Principe plate and the camera reaches Drum (pose '%s')" % [label, _pose(w)])
 	var looked := await _drive(w, m.bwd, m.use, func() -> bool: return _pose(w) == "Eyepiece", 12)
 	_check(looked, "%s: focus + use on the eyepiece reaches the Eyepiece pose (pose '%s')" % [label, _pose(w)])
