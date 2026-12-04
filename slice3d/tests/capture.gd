@@ -4,6 +4,7 @@ extends SceneTree
 const BENCH := preload("res://slice3d/scenes/bench.tscn")
 const SIZE := Vector2i(1920, 1080)
 const SECONDS := 60
+const MIN_CADENCE_FPS := 60
 const US_PER_SECOND := 1_000_000
 const STALL_US := 16_670
 
@@ -116,6 +117,17 @@ func _run() -> void:
 
 
 func _capture_exit_status(perf: Dictionary) -> int:
+	var total: Dictionary = perf.get("total", {})
+	if total.get("frame_setup_cpu_p95_ms") == null:
+		printerr("CAPTURE ERROR: no CPU frame-setup samples")
+		return 1
+	var cadence_samples := 0
+	for window in perf.one_second_windows:
+		cadence_samples += window.frame_intervals_ms.size()
+	var expected_samples: int = perf.sample_seconds * MIN_CADENCE_FPS
+	if cadence_samples < expected_samples:
+		printerr("CAPTURE ERROR: %d cadence samples, expected at least %d" % [cadence_samples, expected_samples])
+		return 1
 	if perf.total.gpu_samples == 0:
 		print("CAPTURE WARNING: viewport GPU timings unavailable from %s; recorded as unavailable in perf.json"
 				% perf.capture.driver)
@@ -240,7 +252,7 @@ func _performance_summary() -> Dictionary:
 				intervals.append(frame[2] / 1000.0)
 		summary.merge({
 			"second": second,
-			"under_60_draws": summary.drawn_frames < 60,
+			"under_60_draws": summary.drawn_frames < MIN_CADENCE_FPS,
 			"frame_intervals_ms": intervals,
 		})
 		windows.append(summary)
