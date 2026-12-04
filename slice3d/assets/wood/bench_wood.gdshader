@@ -12,9 +12,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 stain_delta = (slab_position.xz - vec2(-0.024, 0.273)) * vec2(1.0, 0.56);
+	vec2 stain_delta = (slab_position.xz - vec2(-0.014, 0.281)) * vec2(1.0, 0.79);
 	float ring_distance = length(stain_delta) + 0.0008 * sin(230.0 * stain_delta.x + 80.0 * stain_delta.y);
-	float ring = (1.0 - smoothstep(0.0009, 0.0032, abs(ring_distance - 0.032)))
+	float ring = (1.0 - smoothstep(0.0009, 0.0032, abs(ring_distance - 0.030)))
 		* (0.86 + 0.14 * sin(86.0 * stain_delta.x - 34.0 * stain_delta.y));
 	float edge = smoothstep(0.411, 0.428, slab_position.z)
 		* smoothstep(-0.018, -0.002, slab_position.y);
@@ -23,7 +23,7 @@ void fragment() {
 	float polish = 1.0 + 0.29 * exp(-pow((slab_position.x + 0.060) / 0.062, 2.0));
 	float falloff = 1.0 - smoothstep(0.12, 0.40, slab_position.x);
 	ALBEDO = scan * oak_tint * stain * polish * (0.23 + 0.77 * falloff) * (1.0 + 0.32 * edge)
-		* (1.0 - 0.23 * ring);
+		* (1.0 - 0.31 * ring);
 	// A trace of warm bounce onto the slab under the practical.
 	EMISSION = oak_bounce * falloff * mix(0.96, 1.04, scan.r);
 	NORMAL_MAP = texture(wood_normal, UV).rgb;

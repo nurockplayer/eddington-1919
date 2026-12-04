@@ -44,7 +44,7 @@ func _draw() -> void:
 	for row in CHECKS.size():
 		for column in range(3):
 			var at := Vector2(110 + column * 193, 359 + row * 90)
-			draw_string_outline(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, 52, 2, INK)
+			draw_string_outline(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, 52, 3, INK)
 			draw_string(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, 52, INK)
 	for line in entry.size():
 		draw_string(HAND, Vector2(869, 365 + line * 90), entry[line],

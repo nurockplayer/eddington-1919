@@ -56,10 +56,12 @@ void fragment() {
 		float line = clamp(floor((UV.y * 1080.0 - 296.0) / 90.0), 0.0, 2.0);
 		float stroke = (line + clamp((UV.x - 0.55) / 0.42, 0.02, 0.97)) / 3.0;
 		float written = smoothstep(stroke - 0.006, stroke + 0.006, ink_reveal);
-		float ink = mark.g * mix(1.0, written, step(0.5, UV.x));
+		float live_page = step(0.5, UV.x);
+		float ink = mark.g * mix(1.0, written, live_page);
 		paper = mix(paper, vec3(0.34, 0.22, 0.17), mark.b * 0.38);
 		paper = mix(paper, vec3(0.075, 0.044, 0.028), mark.r);
-		ALBEDO = mix(paper, vec3(0.020, 0.031, 0.052), ink);
+		vec3 ink_tone = mix(vec3(0.014, 0.031, 0.100), vec3(0.020, 0.031, 0.052), live_page);
+		ALBEDO = mix(paper, ink_tone, ink);
 		SPECULAR = mix(0.25, 0.55, ink);
 		ROUGHNESS = mix(0.68 + 0.25 * texture(paper_roughness, UV).r + 0.02 * laid, ink_roughness, ink);
 	}

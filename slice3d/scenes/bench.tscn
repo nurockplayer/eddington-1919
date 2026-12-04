@@ -81,12 +81,14 @@ emission = Color(0.28, 0.20, 0.11, 1)
 emission_energy_multiplier = 0.32
 
 [sub_resource type="StandardMaterial3D" id="EnvelopePaper"]
-albedo_color = Color(0.55, 0.43, 0.28, 1)
-roughness = 0.92
+albedo_color = Color(0.56, 0.53, 0.44, 1)
+metallic_specular = 0.04
+roughness = 0.97
 
 [sub_resource type="StandardMaterial3D" id="EnvelopeFold"]
-albedo_color = Color(0.52, 0.40, 0.255, 1)
-roughness = 0.92
+albedo_color = Color(0.53, 0.50, 0.41, 1)
+metallic_specular = 0.04
+roughness = 0.97
 
 [sub_resource type="StandardMaterial3D" id="BoxLining"]
 albedo_color = Color(0.26, 0.21, 0.14, 1)
@@ -353,7 +355,7 @@ font_size = 33
 position = Vector3(0, 0.019, 0)
 
 [node name="PlateEnvelope" type="Node3D" parent="."]
-position = Vector3(-0.101, 0.0007, 0.12)
+position = Vector3(-0.111, 0.0007, 0.12)
 rotation_degrees = Vector3(0, -6, 0)
 
 [node name="Paper" type="MeshInstance3D" parent="PlateEnvelope"]
