@@ -61,13 +61,22 @@ func _test() -> void:
 	var no_cpu_status := _capture_exit_status(no_cpu)
 	_frames.resize((SECONDS - 1) * sampled_fps)
 	var short_status := _capture_exit_status(_performance_summary())
+	_frames.clear()
+	var sparse_last_us := 0
+	for frame in range(SECONDS * sampled_fps + 1):
+		var elapsed_us := floori(frame * US_PER_SECOND / float(sampled_fps))
+		var interval := elapsed_us - sparse_last_us if frame % sampled_fps == 1 else 0
+		_frames.append([elapsed_us, "Bench", interval, 0.0, 2.5])
+		sparse_last_us = elapsed_us
+	var sparse_status := _capture_exit_status(_performance_summary())
 	var checks := [
 		_require(empty_status != 0, "empty capture evidence must fail"),
 		_require(short_status != 0, "an unsampled second must fail"),
+		_require(sparse_status != 0, "too few cadence samples across the capture window must fail"),
 		_require(no_cpu_status != 0, "missing CPU frame-setup evidence must fail"),
 		_require(complete_status == 0, "complete 59 FPS evidence must pass on Metal without GPU timings"),
 	]
 	if checks.has(false):
 		return
-	print("capture timing suite: 7 checks, 0 failures")
+	print("capture timing suite: 8 checks, 0 failures")
 	quit()
