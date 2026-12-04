@@ -1018,3 +1018,61 @@ What the winner fixes before it ships in Godot, in order:
 What stays from candidate 2: the open train on the deck, the standing crank with its knurled handle, the double wire of the orbit, the plain gilt ball for the Sun, the cut ticks, the blued screws, the turned base and the name plate.
 
 Images: `art_v3/v24-orrery-wide-1-vs-2.jpg` (the wide stills, candidate 1 on the left), `art_v3/v24-orrery-scale-text.jpg` (the scale at native size: candidate 1 above, candidate 2 below), `art_v3/v24-orrery-gears.jpg` (the wheels at native size, same order as the wide stills).
+
+## v25 — 2026-12-05 04:35 JST — blind best-of-2 for the Príncipe rig: candidate 2, with eight fixes; the orrery's design is accepted (draft PR #951, head d026b4c1)
+
+### The Príncipe rig
+
+Stills: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/blind-rig-20261205/{cand-1,cand-2}/{wide,plate-end,mirror}.png` (Blender). The note for edd-lead: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/edd-art-rig-blind-verdict.md`.
+
+**Pick: candidate 2.** It has the right machine and the wrong surfaces. Eight fixes are listed below.
+
+I judged blind: two folders, three stills each, no lane names. These are Blender renders; the pick is of the design and the model. Neither lane had my calls of 4 December 23:12 and 23:15 JST (no lamp, the metronome, the corona through cloud); the winner gets them with this list.
+
+Why candidate 2:
+- **It is the instrument in the record.** A round steel tube in two sections joined at a bolted flange; wooden V-blocks on packing cases; a wooden breech with a square plate carrier, its dark slide part drawn, and three registering screws; a stone pier with the drive's weight hanging into a lined pit; a screen on a stick at the objective; a metronome on the case. Candidate 1's tube is a square duct with a chamfered top and a round nose, on flat blocks, and it has no pit.
+- **The plate end is something for hands.** At arm's length there are the carrier, the slide, a knob and the screws, each a separate shape. This is where the player works for five minutes. Candidate 1's plate end is one flat frame with a panel in it.
+- Its proportions fit the facts: the tube is about eight and a half times as long as it is wide, and the mirror is about as wide as the tube.
+
+What candidate 1 does better, and candidate 2 must reach:
+- **It is sober.** Its cases are plain sawn boards with battens and iron handles, and its metal is dark and quiet. Candidate 2 is drawn in the manner of a stylised fantasy prop: the wood has deep carved waves of grain and swollen edges, the tube is blotched green and black like camouflage with a hammered skin, and the brass is orange. Beside the bench it would be a second game.
+- Its mirror turns between two posts on a level axis, which is nearly right for a place 1.7° from the equator.
+
+What the winner fixes before it ships in Godot, in order:
+
+1. **The wood.** No carved grain and no swollen edges. Packing cases of plain sawn softwood from a scan: flat boards, battens, nail heads, square edges with a little wear, stencil marks if the record gives any. The breech and the V-blocks in a harder, darker wood, also scanned.
+2. **The tube.** Smooth sheet steel painted black, with a riveted seam and the bolted flange. Wear where it lies in the V-blocks, at the flange's edge and round the breech. No blotches and no hammered skin.
+3. **The brass.** The bench's lacquered brass, not orange. The fittings are about half their present size: the breech's knob, the three screws and the carrier's pulls are fat enough to read as toy parts.
+4. **The mirror.** Silvered glass, with its thickness showing at the edge, in a black iron cell with three clips; no copper rim. It is a true mirror in Godot, because what it holds is the shot. It turns on one axis that lies in its own plane, set almost level and north–south, and the clock drives that axis.
+5. **The drive.** The large wheel is an orange toy gear with a few thick teeth. Wanted: a brass wheel with fine teeth and thin spokes, the cord and the plain iron weight as they are, the pit kept.
+6. **The pier.** Its stones are cushions with a cloud pattern. Wanted: dressed stone or brick from a scan, with joints, square and heavy.
+7. **The screen at the objective** reads as cardboard: grey-brown board, about 3 mm thick, with soft worn corners, on a plain stick.
+8. **The same game as the bench.** In the Godot grey-stage still under the bench's lamp, the plate end at arm's length stands beside a crop of the bench's frame B without reading as two games. That still is the gate.
+
+What stays from candidate 2: the tube's form and its flange, the V-blocks and the adjustable support under the breech, the breech with its carrier, slide and three screws, the metronome, the pier's place and height, the weight and the pit, the screen's place.
+
+For the scene, later: the tube points about 2° down toward the mirror, and the lanes check by ray from the seat whether the mirror shows the eclipse (v23).
+
+### The orrery, second look
+
+Stills: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/951/d026b4c1c35a56164a710c44f7007b6c73c42232/{wide,scale,crank,turned}.png` (Blender, 1920×1080; the captured revision is the PR's head). My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/951/d026b4c1c35a56164a710c44f7007b6c73c42232/edd-art/`.
+
+**Design accepted.** The model goes on to the Godot grey-stage still, which is the gate (fix 7 of v24). I ask for no further Blender round.
+
+The six fixes that could be done in Blender, checked on the four stills at native size:
+1. **Lettering: done.** Roman capitals and old-style figures with serifs, cut and filled. All 24 numbers, NEWTON and the name plate read in the wide still without zoom.
+2. **Teeth: done.** Fine and many, on thin wheels. The train reads as clockwork.
+3. **Brass surface: done.** Turned lines on the posts and the deck's ring, plain wheels. No weave and no mottle.
+4. **Deck: partly.** It is real grain now, but it is pale and red, (212, 141, 114), against a base of (43, 38, 38). v24 asked for a tone near the base's.
+5. **Pointer: done.** A slim blued hand with a fine tip, and a small fixed index at 0°.
+6. **Mercury and orbit: done.** The ball is found at once. The orbit is plainly an ellipse with the Sun at one focus, and the turned still shows the ellipse and the hand moved together.
+
+Three things to carry into the Godot step:
+- The numbers 120 and 210 are larger and heavier than the other 22. All 24 are one size and one weight.
+- The deck goes darker and less red, to a tone near the base's. I judge it in the Godot still, since this light flatters it.
+- The brass is still orange in this light, (160, 97, 54) on the wheels. Under the bench's lamp it must be the bench's brass.
+
+Images: `art_v3/v25-rig-wide-1-vs-2.jpg`, `art_v3/v25-rig-plate-end-1-vs-2.jpg`, `art_v3/v25-rig-mirror-1-vs-2.jpg` (candidate 1 on the left in each), `art_v3/v25-orrery-revised-wide.jpg`, `art_v3/v25-orrery-numerals.jpg` (the ring at native size: the front above, the back below, with the heavier 210 and 120).
+
+Lesson:
+- Both blind pairs split the same way: one candidate had the right object in a manner foreign to the bench, the other a sober manner on a weaker object. v22 named the materials and not the manner. A brief for a hero model says that surfaces come from scans and that nothing is stylised: no carved grain, no swollen edges, no painted wear.
