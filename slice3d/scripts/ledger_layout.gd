@@ -7,6 +7,14 @@ const REFERENCES := [
 	"1919 Príncipe reduction 1.61″ ± 0.30″ (probable error)",
 	"Historical plates measured film to film",
 ]
+const CHECKS := [
+	["Plate II", "Star b", "+0.04"],
+	["Plate II", "Star d", "−0.02"],
+	["Plate III", "Star b", "+0.03"],
+	["Plate III", "Star e", "−0.05"],
+	["Plate IV", "Star d", "+0.02"],
+	["Plate IV", "Star e", "+0.01"],
+]
 const PRINT := Color.RED
 const INK := Color.GREEN
 const RULING := Color.BLUE
@@ -32,6 +40,12 @@ func _draw() -> void:
 
 	for line in REFERENCES.size():
 		_centred(_reference_type, REFERENCES[line], 385, 844 + line * 40, 26, PRINT)
+	_centred(HAND, "Check-star practice · divisions", 385, 285, 47, PRINT)
+	for row in CHECKS.size():
+		for column in range(3):
+			var at := Vector2(110 + column * 193, 359 + row * 90)
+			draw_string_outline(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, 52, 2, INK)
+			draw_string(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, 52, INK)
 	for line in entry.size():
 		draw_string(HAND, Vector2(869, 365 + line * 90), entry[line],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 63, INK)

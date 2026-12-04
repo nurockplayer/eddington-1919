@@ -6,7 +6,14 @@ uniform vec2 roughness_range = vec2(0.30, 0.55);
 uniform bool braid = false;
 uniform bool liner = false;
 uniform bool bulb = false;
+uniform bool chipped_rim = false;
 uniform vec3 bulb_position;
+
+varying vec3 part_position;
+
+void vertex() {
+	part_position = VERTEX;
+}
 
 void fragment() {
 	if (bulb) {
@@ -39,5 +46,17 @@ void fragment() {
 		ALBEDO = finish.rgb * mix(0.68, 1.18, wear);
 		METALLIC = metalness;
 		ROUGHNESS = mix(roughness_range.x, roughness_range.y, wear);
+		if (chipped_rim) {
+			float angle = atan(part_position.z, part_position.x);
+			float lip = clamp((part_position.y + 0.105) / 0.010, 0.0, 1.0);
+			vec3 distance_to_chip = abs(vec3(angle) - vec3(-2.58, -1.73, -0.84)
+				+ lip * vec3(0.022, -0.018, 0.014));
+			vec3 cuts = 1.0 - smoothstep(vec3(0.021, 0.025, 0.024),
+				vec3(0.031, 0.035, 0.034), distance_to_chip);
+			float chip = max(cuts.x, max(cuts.y, cuts.z));
+			ALBEDO = mix(ALBEDO, vec3(0.024, 0.023, 0.021), chip);
+			ROUGHNESS = mix(ROUGHNESS, 0.83, chip);
+			SPECULAR = mix(0.5, 0.07, chip);
+		}
 	}
 }
