@@ -145,7 +145,8 @@ def texture(gray, center, radius, stars):
     rim_glass = gray.filter(ImageFilter.GaussianBlur(5)).load()
     rim = [rim_glass[round(x + 0.91 * radius * math.cos(a)), round(y + 0.91 * radius * math.sin(a))]
            for a in (i * math.tau / 32 for i in range(32))]
-    middle = smooth[round(x + 0.10 * radius), round(y)]
+    # Keep the low-pass reference on clear glass beyond the magnified star.
+    middle = smooth[round(x + 0.18 * radius), round(y)]
     falloff = 1.0 - mean(rim) / middle
     pixels = gray.load()
     sx, sy = round(x + 0.32 * radius), round(y + 0.20 * radius)
