@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/core/stage/model_stage.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_Stage"]
+resource_local_to_scene = true
+background_mode = 1
+background_color = Color(0.008, 0.008, 0.009, 1)
+ambient_light_source = 1
+reflected_light_source = 1
+
+[sub_resource type="StandardMaterial3D" id="Material_Grey"]
+albedo_color = Color(0.32, 0.32, 0.32, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="Mesh_Grey"]
+material = SubResource("Material_Grey")
+size = Vector2(24, 24)
+
+[node name="ModelStage" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_Stage")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_Grey")
+
+[node name="WorkingLight" type="SpotLight3D" parent="."]
+
+[node name="SkyFill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, 150, 0)
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+near = 0.01
+far = 30.0
+
+[node name="Turntable" type="Node3D" parent="."]
+
+[node name="Placement" type="Node3D" parent="Turntable"]
