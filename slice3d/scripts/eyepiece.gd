@@ -7,8 +7,8 @@ const Rig := preload("res://slice3d/scripts/bench_rig.gd")
 const Instrument := preload("res://slice3d/scripts/instrument.gd")
 const GlassPlate := preload("res://slice3d/scripts/glass_plate.gd")
 const FIXTURE := "res://slice3d/assets/plates/principe_oxford.json"
-const INITIAL_STEPS := -8
-const FIELD_RADIUS_PX := 60.0
+const STARTING_ERROR_STEPS := 8
+const FIELD_RADIUS_PX := 21.0
 
 var _instrument: Instrument
 var _oxford: Texture2D
@@ -55,7 +55,7 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_instrument = instrument
 	_eye_pick = instrument.get_node("Eyepiece/Pick")
 	_instrument.set_blink_armed(false)
-	_instrument.turn_drum(INITIAL_STEPS)
+	_instrument.turn_drum(_eclipse_center - STARTING_ERROR_STEPS)
 	_update_sample()
 	_instrument.drum_clicked.connect(_on_drum_clicked)
 	_instrument.thrown.connect(_on_thrown)

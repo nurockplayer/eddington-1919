@@ -43,6 +43,8 @@ func run() -> void:
 		var limb: float = shift.dot(axis) * star.distance_solar_radii / calibration.px_per_local_arcsec
 		var graduation: float = calibration.graduation_px * star.distance_solar_radii / calibration.px_per_local_arcsec
 		check(absf(limb - 1.75) <= graduation, "Star A gives 1.75 arcsec at the limb within one graduation")
+		var centre_steps := roundi(shift.dot(axis) / calibration.graduation_px)
+		check_eyepiece(calibration.plate_span_px, calibration.graduation_px, centre_steps - 8)
 
 	for file in ["oxford.png", "principe.png"]:
 		var path: String = PLATES + file
@@ -68,6 +70,21 @@ func run() -> void:
 		await check_seating()
 	print("Plate checks: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures else 0)
+
+
+func check_eyepiece(span: float, division: float, starting_steps: int) -> void:
+	var bench := (load(SCENES + "bench.tscn") as PackedScene).instantiate()
+	root.add_child(bench)
+	var reticle := bench.get_node("Rig/Camera3D/OpticalComparison/Reticle") as MeshInstance3D
+	var field := reticle.material_override as ShaderMaterial
+	var radius_px: float = field.get_shader_parameter("field_radius") * 1080.0
+	var radius_uv: float = field.get_shader_parameter("field_radius_uv")
+	var px_per_division := division * radius_px / (span * radius_uv)
+	check(px_per_division >= 1.5 and px_per_division <= 2.0, "one drum division spans 1.5–2 native pixels")
+	var instrument := bench.get_node("Attachments/ComparatorBase/Comparator")
+	check(instrument.get("setting_steps") == starting_steps,
+		"Star A starts exactly eight drum divisions off")
+	bench.free()
 
 
 func check_seating() -> void:

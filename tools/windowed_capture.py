@@ -17,7 +17,7 @@ import time
 
 GODOT = "/Applications/Godot.app/Contents/MacOS/Godot"
 SLICE_SCRIPT = "res://slice3d/tests/capture.gd"
-SLICE_FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-off-2px.png")
+SLICE_FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-first-view.png", "eyepiece-after-blink.png")
 STAGES = ("staging", "draw expected", "first frame saved", "done")
 ENGINE_ERRORS = ("SCRIPT ERROR:", "SHADER ERROR:", "STYLE ERROR:", "ERROR:")
 SHUTDOWN_LEAK_DIAGNOSTIC = re.compile(
@@ -169,9 +169,8 @@ def main():
     else:
         window = ["--windowed", "--resolution", "1280x720", "--fixed-fps", "60", "--always-on-top"]
     window += [*args.engine_arg, "--script", script, "--", *script_args]
-    if args.realtime_1080p:
-        env["EDD_CAPTURE_COMMAND"] = shlex.join([sys.executable, *sys.argv])
-        env["EDD_CAPTURE_GODOT_COMMAND"] = shlex.join(common + window)
+    env["EDD_CAPTURE_COMMAND"] = shlex.join([sys.executable, *sys.argv])
+    env["EDD_CAPTURE_GODOT_COMMAND"] = shlex.join(common + window)
 
     with (attempt / "render.log").open("w", encoding="utf-8") as log_file:
         def log(message):

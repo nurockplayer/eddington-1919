@@ -22,8 +22,8 @@ void fragment() {
 	float star_glass = 1.0;
 	// The optic enlarges the negative's calibrated star images with a soft point-spread profile.
 	for (int i = 0; i < 12; i++) {
-		vec2 star_px = (plate_uv - star_centers[i]) * (field_radius * VIEWPORT_SIZE.y / field_radius_uv);
-		float profile = smoothstep(10.0, 106.0, dot(star_px, star_px));
+		vec2 star = (plate_uv - star_centers[i]) / field_radius_uv;
+		float profile = smoothstep(0.00115, 0.00492, dot(star, star));
 		star_glass = min(star_glass, mix(0.012 + 0.001 * float(i), 1.0, profile));
 	}
 	float grain = fract(52.9829189 * fract(dot(floor(SCREEN_UV * VIEWPORT_SIZE),
@@ -33,9 +33,9 @@ void fragment() {
 	float dust = (1.0 - smoothstep(0.0025, 0.0095, length(field - vec2(0.46, -0.32))))
 		+ (1.0 - smoothstep(0.002, 0.008, length(field - vec2(-0.56, -0.28))));
 	float glass = (emulsion - 0.035 * (1.0 - density)) * star_glass - 0.42 * dust;
-	float wire_offset = round(9.0 * VIEWPORT_SIZE.y / 1080.0);
+	float wire_offset = round(22.0 * VIEWPORT_SIZE.y / 1080.0);
 	if (r < 0.97 && abs(abs(pixel.y) - wire_offset) < 0.5) {
-		glass = glass * 0.072 + 0.008;
+		glass = min(glass, emulsion * 0.072 + 0.008);
 	}
 	ALBEDO = vec3(mix(glass, 0.004, smoothstep(0.957, 0.997, r)));
 }
