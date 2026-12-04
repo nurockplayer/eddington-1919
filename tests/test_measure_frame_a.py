@@ -14,6 +14,29 @@ from tools import measure_frame_a
 
 
 class FrameAMeasurementTest(unittest.TestCase):
+    def test_new_opening_capture_keeps_ledger_color_and_mean_brightness_gate(self):
+        page = [[10, 10], [50, 10], [50, 50], [10, 50]]
+        regions = dict.fromkeys((
+            "plate_field", "ledger_page", "lit_wood", "falloff_wood", "lamp_enamel",
+            "lamp_arm", "lamp_stem", "lamp_foot", "left_page", "right_page",
+            "drum", "lever", "box_front",
+        ), page)
+        data = {
+            "regions": regions, "lamp_pool_edge": [[10, 30], [50, 30]],
+            "machine": [10, 10, 50, 50], "shade": [10, 10, 50, 50], "pitch": 31,
+            "dust": 0, "lamp_left_rear": True, "plate_at_rest": True,
+            "stage_empty": True, "plate_box": [10, 10, 30, 50],
+        }
+        for color, expected in (((151, 156, 170), False), ((150, 138, 120), False),
+                                ((171, 157, 140), True)):
+            with self.subTest(color=color), patch.object(measure_frame_a, "opening_stage_rows", return_value=[]):
+                image = Image.new("RGB", (64, 64), color)
+                self.assertTrue(measure_frame_a.ledger_row(image, regions, "A", None)[1])
+                rows = measure_frame_a.opening_rows(image, data, None)
+                outcomes = {label: passed for label, passed, _ in rows}
+                self.assertIn("Ledger pages", outcomes)
+                self.assertEqual(outcomes["Ledger pages"], expected)
+
     def test_broad_peak_rejects_a_bright_patch_hidden_by_the_surface_median(self):
         gray = Image.new("L", (200, 200), 140)
         draw = ImageDraw.Draw(gray)
