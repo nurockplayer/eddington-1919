@@ -1402,3 +1402,48 @@ Lower in rank, unchanged: the sea is ruled with regular ripple lines.
 Stills I want next, at the play setting: the wide and the glance at mid-totality; thick, thin and thinnest from both; the twenty seconds round second contact from the glance; and one new still, the wide view in the last third of totality with the cloud thinned.
 
 Images: `art_v3/v33-act3-target-vs-totality-wide.jpg` (left: the target of v23; right: totality, wide), `art_v3/v33-act3-totality-wide.jpg`, `art_v3/v33-act3-totality-glance.jpg`, `art_v3/v33-act3-band-crop.jpg` (the lower third of the wide still), `art_v3/v33-act3-cloud-six.jpg` (thick, thin, thinnest; wide above, glance below), `art_v3/v33-act3-second-contact-20s.jpg` (−10 s to +9 s from the glance; the hatching is in the first ten).
+
+## v34 — 2026-12-05 08:43 JST — Act 3 sky: thick state, level and hatching done; the band is three hills and the last third does not thin (draft PR #954, head bb0a61af)
+
+Frames, from the running game on Metal Forward+, 1920×1080 at the play setting (cloud marched at 480×270): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-fu5-20261205/attempt-_nk1puvp/` (30 stills; receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/bb0a61aff8249aad2b546782404ec8c6890a5cd8/index.md`). The captured head is the PR's head. My sheets and crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/bb0a61aff8249aad2b546782404ec8c6890a5cd8/edd-art/`. I read the changes to the horizon function, the sky shader, the sea and the state script before opening a frame.
+
+The picture, in one sentence: a ceiling of dark cloud, the eclipse burning through a thin uneven place in it, and far off under the cloud's edge a broken line of amber over the sea.
+
+1. **Technical regression:** none seen. The stills are at the play setting (cloud marched at 480×270), with no speckle at native size.
+2. **The change: accepted as an improvement. This head may merge as one.** Three of the four things of v33 are done.
+3. **Scene readiness:** rows B, D and E are not yet accepted. Two things stand between, the band and the last third.
+
+Done, and closed unless a later frame breaks them:
+- **The thick state.** It is now a broad pale glow crossed by the cloud's own shapes, with no disc and no rays. The thin state is the eclipse of the target; the thinnest shows the rays in a faint glow.
+- **The level under the cloud.** The cloud away from the Sun is at luma 31–37 in the wide view and 48 in the glance. It reads as deep twilight under a ceiling.
+- **The hatching.** The cloud before second contact is in patches. A trace of slanted strokes remains at the upper right of the first stills; I let it go.
+
+Two things, in order:
+
+1. **The band reads as three orange hills on the sea.** edd-lead's doubt is mine, and the cause is mine as well (see the lesson). Each lit length is a mound: flat on the sea line, highest in the middle, with a jagged crest and ends that taper to a point. That is the outline of land. The three are of like size and evenly spaced, and the gaps between them are a flat dark grey.
+
+   What the band is: the amber is one continuous light along the far horizon, behind everything. In front of it stands a far bank of cloud, of the same kind as the deck overhead, with a nearly level base a little above the sea line. The player sees the amber only through the slit under that base, where the bank does not come down to the sea. Wanted:
+   - each opening is a slit: at least six times as long as it is high, with a top edge that is nearly level;
+   - the top edge is cloud: dark tatters hang down into the light, and nothing rises to a crest;
+   - an opening ends where the base comes down or rain reaches the sea, as a soft grey curtain, and never in a point on the sea line;
+   - one long opening and one or two short ones, the longest at least three times the shortest, unequally spaced, lit along 35–50% of the horizon in the wide view (this is my one move of the two thirds of v33);
+   - the peaks stay as they are (218, 164, 98);
+   - the warm light on the cloud's underside sits above the openings and fades away from them (it is one even band across the frame now, with a grey strip between it and the light);
+   - the water under each opening carries a faint warm reflection, strongest at the horizon. The sea is one even blue now, (29, 36, 49) from edge to edge. Light on the water is what tells the eye that an opening is light and not land.
+2. **The last third does not thin.** The late still differs from the mid-totality still in the aureole (mean 82 against 63) and one wisp; the cloud is the same, (33, 38, 44) in both. v23 has the cloud thin in the last third, with clear sky only after third contact. Wanted in the late wide still, seen at a glance beside the mid-totality one:
+   - the rays read at the wide view's size;
+   - the cloud within about 15° of the Sun is more broken, and its lighter parts are 10–20 levels above mid-totality;
+   - no clear sky.
+   
+   I set the 15° and the levels unseen and may move them once.
+
+Lower in rank:
+- The cloud has lost its blue. It was (24, 29, 42) and is (33, 38, 44): blue stood 18 above red and now stands 11 above. Wanted: at this level, blue at least 15 above red. The sky's light in this act is the cool one.
+- The sea is ruled with regular ripple lines (unchanged).
+
+Stills I want next, at the play setting: the wide at mid-totality and in the last third; the glance at mid-totality; one new still, the sea outlook at mid-totality, for the band at the 30° lens. The states and the twenty seconds need no new capture unless they change.
+
+Images: `art_v3/v34-act3-target-vs-totality-wide.jpg` (left: the target of v23; right: totality, wide), `art_v3/v34-act3-totality-wide.jpg`, `art_v3/v34-act3-band-1x.jpg` (the band at native size), `art_v3/v34-act3-mid-vs-late.jpg` (left: mid-totality; right: the last third), `art_v3/v34-act3-cloud-six.jpg` (thick, thin, thinnest; wide above, glance below), `art_v3/v34-act3-second-contact-20s.jpg` (−10 s to +9 s from the glance).
+
+Lesson:
+- I have now specified the band three times by its own measures: a height and "broken" in v32, a share of the horizon, a count and peaks in v33. Each round met the measures with a drawn shape: a stripe, a ribbon, three hills. The band is not a thing; it is what a cloud bank leaves open. A light that is seen through an opening is specified by describing what makes the opening, and by what the light does to its surroundings (here the water and the cloud above it).
