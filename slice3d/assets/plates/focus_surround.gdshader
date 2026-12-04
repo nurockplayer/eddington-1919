@@ -21,8 +21,8 @@ void fragment() {
 	float eye_relief = (1.0 - smoothstep(0.024, 0.043, distance))
 		* smoothstep(0.78, 1.0, pull);
 	float amount = pull * (1.0 - eye_relief);
-	// Light the bevel at the seated pose, using the lip's actual depth for its outer edge.
-	if (pull >= 0.999 && radius > 0.350 && radius < 0.452 && distance < 0.028) {
+	// Keep the apparent lip coaxial with the optical field once the pull has settled.
+	if (pull >= 0.999 && radius > 0.350 && radius < 0.438) {
 		float lamp = smoothstep(0.23, 1.0, dot(normalize(radial), normalize(vec2(-1.0, 0.10))));
 		float bevel = 0.80 + 0.20 * (1.0 - smoothstep(0.005, 0.029, abs(radius - 0.413)));
 		float cup = smoothstep(0.358, 0.384, radius);
@@ -31,6 +31,9 @@ void fragment() {
 	} else if (amount < 0.001) {
 		discard;
 	} else {
+		// Preserve the thumb rest at the edge of the darkened bench view.
+		float thumb = 1.0 - smoothstep(0.018, 0.062, length(radial - vec2(-0.642, 0.363)));
+		amount *= 1.0 - 0.24 * thumb * smoothstep(0.78, 1.0, pull);
 		// Sample beyond the lip near the boundary so the bright glass does not bleed into the bench.
 		float rim = 0.465 * smoothstep(0.70, 1.0, pull);
 		vec2 source_uv = SCREEN_UV + normalize(radial) * max(rim - radius, 0.0) / aspect;

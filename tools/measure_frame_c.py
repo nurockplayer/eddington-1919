@@ -210,10 +210,10 @@ def ocular_rows(image, center, radius):
 
 def before_cup(image):
     pixels = image.load()
-    # The tube is the warm vertical silhouette above the comparator, near frame centre.
+    # Sample the tilted cup and collar to the left of the upright tube.
     rows = [y for y in range(360) if sum(
         pixels[x, y][0] >= 45 and pixels[x, y][0] - pixels[x, y][2] >= 25
-        for x in range(880, 1040)) >= 16]
+        for x in range(790, 915)) >= 16]
     return ("Before-pull eye cup", bool(rows) and rows[0] > 0 and rows[-1] < 359,
             f"cup bounds y={rows[0]}–{rows[-1]} px" if rows else "no cup silhouette")
 
