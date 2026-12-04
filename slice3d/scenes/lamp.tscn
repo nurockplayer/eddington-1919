@@ -35,18 +35,10 @@ shader_parameter/liner = true
 shader = ExtResource("2")
 shader_parameter/bulb = true
 
-[sub_resource type="StandardMaterial3D" id="Porcelain"]
-albedo_color = Color(0.65, 0.54, 0.40, 1)
-roughness = 0.6
-emission_enabled = true
-emission = Color(0.62, 0.40, 0.19, 1)
-emission_energy_multiplier = 0.96
-
 [sub_resource type="CylinderMesh" id="BulbHolder"]
-material = SubResource("Porcelain")
-top_radius = 0.017
-bottom_radius = 0.009
-height = 0.056
+top_radius = 0.010
+bottom_radius = 0.010
+height = 0.0264
 radial_segments = 32
 
 [sub_resource type="SphereMesh" id="Bulb"]
@@ -69,12 +61,13 @@ position = Vector3(0.083, 0.375, 0.035)
 rotation_degrees = Vector3(-29, 0, 43)
 
 [node name="Bulb" type="MeshInstance3D" parent="Shade"]
-position = Vector3(0, -0.079, 0)
+position = Vector3(0, -0.050, 0)
 cast_shadow = 0
 mesh = SubResource("Bulb")
 
 [node name="BulbHolder" type="MeshInstance3D" parent="Shade"]
-position = Vector3(0, -0.040, 0)
+position = Vector3(0, -0.023, 0)
+layers = 2
 cast_shadow = 0
 mesh = SubResource("BulbHolder")
 

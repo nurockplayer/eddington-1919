@@ -17,6 +17,7 @@ func _ready() -> void:
 	var satin := brass.duplicate() as ShaderMaterial
 	satin.set_shader_parameter("finish", Color(0.58, 0.47, 0.28))
 	satin.set_shader_parameter("roughness_range", Vector2(0.61, 0.73))
+	$Shade/BulbHolder.material_override = satin
 	_turn(self, "TurnedStem", satin, [
 		Vector2(0.022, 0.036), Vector2(0.024, 0.042), Vector2(0.024, 0.047),
 		Vector2(0.018, 0.054), Vector2(0.016, 0.064), Vector2(0.014, 0.215),
@@ -35,6 +36,7 @@ func _ready() -> void:
 		Vector2(0.010, -0.010), Vector2(0.037, -0.012), Vector2(0.062, -0.022),
 		Vector2(0.083, -0.043), Vector2(0.098, -0.066), Vector2(0.106, -0.097),
 	])
+	opal.set_shader_parameter("bulb_position", $Shade/Bulb.position)
 	var rim := _turn($Shade, "RolledRim", enamel, [
 		Vector2(0.106, -0.097), Vector2(0.106, -0.102), Vector2(0.110, -0.105),
 		Vector2(0.114, -0.103), Vector2(0.115, -0.099), Vector2(0.112, -0.095),

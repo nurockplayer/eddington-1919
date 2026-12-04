@@ -440,6 +440,14 @@ func _save_frame_a_regions() -> bool:
 		"ledger_page": _surface(camera, _ledger, Vector2(-0.148, -0.102), Vector2(0.148, 0.102), 0.022),
 		"left_page": _surface(camera, _ledger, Vector2(-0.090, -0.082), Vector2(-0.020, 0.082), 0.022),
 		"right_page": _surface(camera, _ledger, Vector2(0.020, -0.082), Vector2(0.144, 0.082), 0.022),
+		"box_front": _quad(camera, box.get_node("FrontWall"), Vector3(-0.072, -0.006, 0.0055),
+			Vector3(0.144, 0, 0), Vector3(0, 0.018, 0)),
+		"box_side": _quad(camera, box.get_node("RightWall"), Vector3(0.0055, -0.006, -0.073),
+			Vector3(0, 0, 0.146), Vector3(0, 0.018, 0)),
+		"box_lid": _quad(camera, lid.get_node("FoldedLeaf"), Vector3(-0.018, -0.018, 0.005),
+			Vector3(0.060, 0, 0), Vector3(0, 0.048, 0)),
+		"box_joint": _quad(camera, box.get_node("RightJoint"), Vector3(-0.004, -0.002, 0.0015),
+			Vector3(0.008, 0, 0), Vector3(0, 0.004, 0)),
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
 		"falloff_wood": _surface(camera, _bench, Vector2(0.047, 0.184), Vector2(0.056, 0.192), 0.0),
 		"stage": _surface(camera, opal, Vector2(-0.078, -0.078), Vector2(0.078, 0.078), opal_bounds.end.y),
@@ -533,6 +541,14 @@ func _save_stage_regions() -> bool:
 		"light_box": _mesh_outline(camera, opal),
 		"opal_margin": _surface(camera, opal, Vector2(-0.056, 0.081),
 			Vector2(0.056, rim.end.z - 0.0004), rim.end.y),
+		"slab_front": _quad(camera, opal, Vector3(-0.060, -0.001, rim.end.z),
+			Vector3(0.120, 0, 0), Vector3(0, 0.002, 0)),
+		"slab_right": _quad(camera, opal, Vector3(rim.end.x, -0.001, -0.060),
+			Vector3(0, 0, 0.120), Vector3(0, 0.002, 0)),
+		"left_page": _surface(camera, _ledger, Vector2(-0.090, -0.082), Vector2(-0.020, 0.082), 0.022),
+		"right_page": _surface(camera, _ledger, Vector2(0.020, -0.082), Vector2(0.144, 0.082), 0.022),
+		"bench_occluders": [_mesh_outline(camera, _machine), _mesh_outline(camera, _ledger),
+			_mesh_outline(camera, _bench.get_node("PlateBox"))],
 		"drum": _mesh_box(camera, _machine.get_node("Drum")),
 		"objective": _mesh_outline(camera, _machine.find_child("Objective", true, false)),
 		"liner": _mesh_outline(camera, shade.get_node("OpalLiner")),
@@ -566,6 +582,7 @@ func _lamp_inside(camera: Camera3D, shade: Node3D) -> Dictionary:
 		"opening": _mesh_outline(camera, rim),
 		"rim_mesh": _mesh_triangles(camera, rim),
 		"holder": _mesh_outline(camera, shade.get_node("BulbHolder")),
+		"holder_length_ratio": shade.get_node("BulbHolder").mesh.height / (2.0 * bulb.mesh.radius),
 		"bulb": bounds,
 		"diameter": bounds[2] - bounds[0],
 	}
@@ -587,6 +604,11 @@ func _mesh_triangles(camera: Camera3D, part: MeshInstance3D) -> Array:
 func _project(camera: Camera3D, anchor: Node3D, point: Vector3) -> Array:
 	var xy := camera.unproject_position(anchor.to_global(point))
 	return [xy.x, xy.y]
+
+
+func _quad(camera: Camera3D, anchor: Node3D, origin: Vector3, across: Vector3, up: Vector3) -> Array:
+	return [_project(camera, anchor, origin), _project(camera, anchor, origin + across),
+		_project(camera, anchor, origin + across + up), _project(camera, anchor, origin + up)]
 
 
 func _surface(camera: Camera3D, anchor: Node3D, low: Vector2, high: Vector2, y: float) -> Array:

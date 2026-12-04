@@ -6,6 +6,7 @@ uniform vec2 roughness_range = vec2(0.30, 0.55);
 uniform bool braid = false;
 uniform bool liner = false;
 uniform bool bulb = false;
+uniform vec3 bulb_position;
 
 void fragment() {
 	if (bulb) {
@@ -16,7 +17,7 @@ void fragment() {
 	} else if (liner) {
 		// Foreshorten the pool with the visible bulb so its soft light stays in the shade.
 		mat4 shade_view = VIEW_MATRIX * MODEL_MATRIX;
-		vec3 source = (shade_view * vec4(0.0, -0.079, 0.0, 1.0)).xyz;
+		vec3 source = (shade_view * vec4(bulb_position, 1.0)).xyz;
 		vec3 bulb_axis = (shade_view * vec4(0.012, 0.0, 0.0, 0.0)).xyz;
 		vec3 left = source - bulb_axis;
 		vec3 right = source + bulb_axis;

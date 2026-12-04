@@ -8,13 +8,21 @@ uniform vec3 lamp_position;
 uniform float interaction_glint = 0.0;
 uniform bool suppress_reflection = false;
 varying vec3 glass_position;
+varying vec3 glass_normal;
 
 void vertex() {
 	glass_position = VERTEX;
+	glass_normal = NORMAL;
 }
 
 void fragment() {
-	if (stage && lit) {
+	if (stage && lit && glass_normal.y < 0.95) {
+		ALBEDO = vec3(0.016, 0.015, 0.013);
+		METALLIC = 0.35;
+		SPECULAR = 0.14;
+		ROUGHNESS = 0.77;
+		EMISSION = vec3(0.018, 0.018, 0.017);
+	} else if (stage && lit) {
 		float rim = max(abs(glass_position.x), abs(glass_position.z));
 		float edge_light = smoothstep(0.079, 0.081, rim);
 		ALBEDO = vec3(0.0);

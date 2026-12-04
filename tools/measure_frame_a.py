@@ -24,6 +24,22 @@ def below_eight(gray, mask=None):
     return sum(histogram[:8]) / sum(histogram)
 
 
+def percentile(image, mask, fraction):
+    counts = list(accumulate(image.histogram(mask=mask)))
+    return next(level for level, count in enumerate(counts) if count >= fraction * counts[-1])
+
+
+def inset_polygon(size, points, pixels):
+    mask = polygon_mask(size, points)
+    bounds = mask.getbbox()
+    if bounds is not None:
+        x0, y0, x1, y1 = bounds
+        box = (x0 - pixels, y0 - pixels, x1 + pixels, y1 + pixels)
+        inset = mask.crop(box).filter(ImageFilter.MinFilter(2 * pixels + 1))
+        mask.paste(inset, box)
+    return mask
+
+
 def pool_falloff(gray, edge, level):
     start, end = edge
     length = math.dist(start, end)
@@ -219,11 +235,18 @@ def lamp_rows(gray, lamp, pose):
     rim_band = ImageChops.subtract(liner, aperture.filter(ImageFilter.MinFilter(25)))
     rim = ImageStat.Stat(gray, rim_band).median[0]
     core = ImageStat.Stat(gray, bulb.filter(ImageFilter.MinFilter(5))).extrema[0][1]
-    return [
+    rows = [
         (f"{pose} · Liner falloff", 215 <= near <= 240 and 120 <= rim <= 160 and far <= 245,
          f"near peak {near}, rim median {rim}, peak beyond one diameter {far}"),
         (f"{pose} · Bulb", core >= 250, f"core {core}; inspect the halo and the seated holder"),
     ]
+    if "holder_length_ratio" in lamp and pose == "B":
+        exposed = ImageChops.subtract(inset_polygon(gray.size, lamp["holder"], 2), bulb)
+        metal = percentile(gray, exposed, 0.75)
+        ratio = lamp["holder_length_ratio"]
+        rows.append(("B · Brass socket", 0 < ratio <= 1.2 and 60 <= metal <= 110,
+                     f"{ratio:.2f}× bulb width, lit brass P75 luma {metal}; inspect the lower seam in the halo"))
+    return rows
 
 
 def opening_stage_rows(a, opening, diffuse_path=None):
@@ -308,6 +331,38 @@ def broad_surface_values(gray, regions):
     return values
 
 
+def broad_peak(gray, mask, minimum_area):
+    total = 0
+    for level, count in reversed(list(enumerate(gray.histogram(mask=mask)))):
+        total += count
+        if total > minimum_area:
+            return level
+    return None
+
+
+def broad_light_row(gray, field, seated, excluded):
+    filtered = gray.filter(ImageFilter.GaussianBlur(9))
+    minimum_area = gray.width * gray.height * 0.01
+    regions = seated["broad_surfaces"]
+    masks = {name: inset_polygon(gray.size, points, 10) for name, points in regions.items()}
+    for name, mask in masks.items():
+        other = excluded
+        if name == "bench top":
+            for shape in seated["bench_occluders"]:
+                other = ImageChops.lighter(other, polygon_mask(gray.size, shape))
+        if name == "comparator bed":
+            other = ImageChops.lighter(other, masks["comparator drum"])
+        masks[name] = ImageChops.subtract(mask, other)
+    values = {name: peak for name, mask in masks.items()
+              if (peak := broad_peak(filtered, mask, minimum_area)) is not None}
+    name, level = max(values.items(), key=lambda item: item[1])
+    low = percentile(filtered, field, 0.10)
+    gap = low - level
+    return ("B · Low-pass broad hierarchy", gap >= 25,
+            f"field P10 {low}, {name} {level}, gap {gap:+d} (≥25); " +
+            ", ".join(f"{surface} {value}" for surface, value in values.items()))
+
+
 def seated_stage_rows(b, seated, surfaces_path=None):
     plate = polygon_mask(b.size, seated["plate_top"])
     objective = polygon_mask(b.size, seated["objective"])
@@ -371,12 +426,66 @@ def seated_stage_rows(b, seated, surfaces_path=None):
         letter_height = seated["oxford_letter_height"]
         rows.append(("B · Oxford engraving", 14 <= letter_height <= 18,
                      f"{letter_height:.1f} px; inspect the filled serif capitals"))
+    if "slab_front" in seated:
+        sides = [ImageStat.Stat(gray_b, polygon_mask(b.size, seated[key])).median[0]
+                 for key in ("slab_front", "slab_right")]
+        rows.append(("B · Iron slab sides", all(20 <= side <= 45 for side in sides),
+                     f"front {sides[0]}, right {sides[1]} luma; margin {margin:.0f}"))
     return rows + lamp_rows(gray_b, seated.get("lamp_inside"), "B") + lit_plate_rows(
         b, gray_b, seated, objective, surfaces_path)
 
 
 def channels(values):
     return ", ".join(f"{value:.1f}" for value in values)
+
+
+def ledger_values(rgb, regions):
+    gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
+    background = gray.filter(ImageFilter.GaussianBlur(3))
+    ink = ImageChops.subtract(background, gray)
+    levels = [band.filter(ImageFilter.GaussianBlur(5)) for band in (*rgb.split(), gray)]
+    values = []
+    for name in ("left_page", "right_page"):
+        mask = inset_polygon(rgb.size, regions[name], 8)
+        r, g, b, luma = (percentile(band, mask, 0.90) for band in levels)
+        contrast = percentile(ink, mask, 0.95) / luma
+        values.append((max(r, g, b), luma, contrast))
+    return values
+
+
+def ledger_row(rgb, regions, pose, reference):
+    values = ledger_values(rgb, regions)
+    lighting = all(150 <= channel <= 175 and 135 <= luma <= 160 for channel, luma, _ in values)
+    detail = ", ".join(f"channel {channel}, luma {luma}" for channel, luma, _ in values)
+    if reference is None:
+        return (f"{pose} · Page substrate", lighting, detail)
+    ratios = [current[2] / baseline[2] for current, baseline in zip(values, reference)]
+    return (f"{pose} · Page substrate and ink", lighting and min(ratios) >= 0.90,
+            f"{detail}; local ink contrast left/right {ratios[0]:.0%}/{ratios[1]:.0%} of v18")
+
+
+def box_rows(gray, regions):
+    detail = ImageChops.subtract(gray, gray.filter(ImageFilter.GaussianBlur(4)), offset=128)
+    front, side, lid, joint = (inset_polygon(gray.size, regions[f"box_{name}"], 1)
+                               for name in ("front", "side", "lid", "joint"))
+    spreads = [percentile(detail, mask, 0.95) - percentile(detail, mask, 0.05)
+               for mask in (front, side, lid)]
+    front_level, joint_level = (ImageStat.Stat(gray, mask).median[0] for mask in (front, joint))
+    corners = regions["box_front"]
+    height = round((math.dist(corners[0], corners[3]) + math.dist(corners[1], corners[2])) / 2)
+    face = rectify(gray, corners, (160, height))
+    profile = [ImageStat.Stat(face.crop((24, y, 136, y + 1))).median[0] for y in range(height)]
+    unworn = median(profile[-9:-5])
+    wear = [level - unworn for level in reversed(profile[-4:])]
+    width = next((index for index, gain in enumerate(wear) if gain < 10), len(wear))
+    return [
+        ("A · Box grain", all(8 <= spread <= 20 for spread in spreads),
+         f"front / side / lid high-pass P95–P05 {spreads}; inspect grain direction"),
+        ("A · Finger joint end grain", joint_level < front_level,
+         f"joint {joint_level}, front face {front_level} luma"),
+        ("A · Box edge wear", 2 <= width <= 3 and max(wear[:width]) <= 25,
+         f"front edge {width} px, gains {wear} luma from the edge inward"),
+    ]
 
 
 def lit_plate_rows(rgb, gray, seated, objective, surfaces_path):
@@ -403,6 +512,7 @@ def lit_plate_rows(rgb, gray, seated, objective, surfaces_path):
     contrast = field_stat.stddev[0]
     value_order = ("Plate value order and contrast", None if contrast >= 12 else False,
                    f"RGB {channels(plate)}, luma SD {contrast:.1f}, broad-surface projections unavailable")
+    low_pass = []
     if "broad_surfaces" in seated:
         try:
             surfaces = load_companion(surfaces_path)
@@ -417,6 +527,12 @@ def lit_plate_rows(rgb, gray, seated, objective, surfaces_path):
             value_order = ("Plate value order and contrast", contrast >= 12 and coverage > 0.01 and gap >= 25,
                            f"luma SD {contrast:.1f}, plate {coverage:.1%} of frame at {field:.0f}, "
                            f"{name} at {rival_luma:.0f}, gap {gap:+.1f} (≥25)")
+            if "bench_occluders" in seated:
+                low_field = ImageChops.subtract(
+                    inset_polygon(gray.size, corners, 16), ImageChops.lighter(
+                        objective, region(-0.022, -0.022, 0.022, 0.022)))
+                light_box = polygon_mask(gray.size, seated["light_box"])
+                low_pass.append(broad_light_row(gray_surfaces, low_field, seated, light_box))
     return [
         ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
         ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
@@ -434,7 +550,7 @@ def lit_plate_rows(rgb, gray, seated, objective, surfaces_path):
          f"{reflection_area:.1%} of plate, peak +{reflection_peak:.1f}"),
         ("Plate glow", glow <= 6, f"{glow} px past the back edge"),
         value_order,
-    ]
+    ] + low_pass
 
 
 def opening_rows(rgb, data, diffuse_path):
@@ -520,6 +636,7 @@ def main():
     parser.add_argument("regions", type=Path, nargs="?",
                         help="defaults to bench-wide.regions.json beside the image")
     parser.add_argument("--drum", type=Path, help="measure the seated plate in the drum frame")
+    parser.add_argument("--reference", type=Path, help="v18 capture directory for ledger contrast")
     args = parser.parse_args()
     if not (args.image or args.drum):
         parser.error("provide an opening image, a --drum image, or both")
@@ -536,9 +653,23 @@ def main():
     if args.image:
         rgb, data = load_frame(args.image, args.regions, "A")
         rows.extend(opening_rows(rgb, data, args.image.with_name("bench-stage-diffuse.png")))
+        if "box_front" in data["regions"]:
+            reference = None
+            if args.reference:
+                baseline, projection = load_frame(args.reference / "bench-wide.png", None, "v18 A")
+                reference = ledger_values(baseline, projection["regions"])
+            rows.append(ledger_row(rgb, data["regions"], "A", reference))
+            gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
+            rows.extend(box_rows(gray, data["regions"]))
     if args.drum:
         rgb, data = load_frame(args.drum, None, "B")
         rows.extend(seated_stage_rows(rgb, data, args.drum.with_name("drum-surfaces.png")))
+        if "left_page" in data:
+            reference = None
+            if args.reference:
+                baseline, _ = load_frame(args.reference / "drum-plate.png", None, "v18 B")
+                reference = ledger_values(baseline, data)
+            rows.append(ledger_row(rgb, data, "B", reference))
     return print_rows(rows)
 
 

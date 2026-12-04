@@ -14,6 +14,14 @@ from tools import measure_frame_a
 
 
 class FrameAMeasurementTest(unittest.TestCase):
+    def test_broad_peak_rejects_a_bright_patch_hidden_by_the_surface_median(self):
+        gray = Image.new("L", (200, 200), 140)
+        draw = ImageDraw.Draw(gray)
+        draw.rectangle((35, 10, 64, 39), fill=174)
+        draw.rectangle((75, 10, 79, 39), fill=255)
+        ledger = measure_frame_a.polygon_mask(gray.size, [[10, 5], [95, 5], [95, 45], [10, 45]])
+        self.assertEqual(measure_frame_a.broad_peak(gray, ledger, 400), 174)
+
     def test_broad_surface_values_ignore_small_regions_and_reflection_peaks(self):
         gray = Image.new("L", (100, 100))
         draw = ImageDraw.Draw(gray)
