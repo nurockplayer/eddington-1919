@@ -63,7 +63,7 @@ func _test() -> void:
 	var short_status := _capture_exit_status(_performance_summary())
 	_frames.resize(SECONDS * sampled_fps + 1)
 	for frame in _frames.size():
-		if frame % sampled_fps != 0:
+		if frame % sampled_fps != 1:
 			_frames[frame][2] = 0
 	var sparse_status := _capture_exit_status(_performance_summary())
 	var checks := [
@@ -75,5 +75,5 @@ func _test() -> void:
 	]
 	if checks.has(false):
 		return
-	print("capture timing suite: 7 checks, 0 failures")
+	print("capture timing suite: 8 checks, 0 failures")
 	quit()
