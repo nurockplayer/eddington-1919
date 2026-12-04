@@ -1274,3 +1274,48 @@ Unchanged from v27 and in step B already: the twenty seconds are still two froze
 Lower in rank: the openings in the storm cloud have crisp cut edges. Softer, with wisps, when the rest is done.
 
 Images: `art_v3/v30-act3-storm-wide-real-cloud.jpg`, `art_v3/v30-act3-storm-native-crop.jpg` (native size: the speckle and the cut edges), `art_v3/v30-act3-second-contact-20s.jpg` (−10 s to +9 s; the arc is at the lower left of each still), `art_v3/v30-act3-cloud-three-x4.jpg` (thick, thin, thinnest with their light multiplied by 4).
+
+## v31 — 2026-12-05 07:43 JST — the Northumberland telescope, second look: the design is accepted, with three corrections on the way to Godot (draft PR #965, head 2abc582b)
+
+Stills, 1920×1080, rendered in Blender (Cycles): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/northumberland-20261205-0635/{wide,hour-circle-2m,hyades}.png` from 4a16696c and `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/northumberland-fu2-2abc582b/{eyepiece,eye-end-close}.png` from 2abc582b, the PR's head (the second commit moves only the declination index). My crops: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/northumberland-fu2-2abc582b/edd-art/`. I read the design note and the arc's construction in the generator.
+
+Second design check, again on Blender previews.
+
+1. **Technical regression:** none. The branch still adds only the model, its generator and its test.
+2. **The change: the design is accepted**, the eye end included, with three corrections to make on the way to Godot. I ask for no further preview round; I check the three in the gate stills.
+3. **Scene readiness:** not judged until the Godot stills. The PR stays a draft.
+
+Done from v28:
+- The clock faces are gone. Declination is on a silvered arc with an index, and the hour angle is on the great circle.
+- Numerals are engraved serif figures, the bench's face.
+- The ocular is brass with a black eye cup. The knurling is fine. The screws are slotted.
+- The breech plate has wiping marks, dents on its edge and darker seats round the screws.
+- The surround is mid-grey, and the tube now stands apart from the poles along its whole length.
+- The Hyades still shows the ocular against the floor, clear of both piers.
+
+The two fact questions. Neither is settled by a source of the time, and the note says so and gives what it found. I accept both reconstructions: a tube of amber varnished fir, a step lighter than the oiled poles, and piers of pale buff brick with recessed cement joints.
+
+Three corrections:
+
+1. **The arc's numerals are upside down** for a person standing at the eyepiece. In the same two stills the 180 and the 0 of the position circle are upright. The arc's numerals read upright from the eyepiece.
+2. **The readings do not move.** The arc and its index are both fastened to the tube. At the rest pose the index stands at about 42, where the declination is 0, and it will stand at 42 at every pose. The great circle has no index at all. Wanted:
+   - under the arc's index, the pose's declination: 0 at the rest pose, about +17 at the Hyades pose;
+   - a scale that carries southern declinations as well (it runs 0 to 80 now);
+   - on the great circle, a fixed index on the south stone on the side seen from the room, showing the pose's hour angle.
+   
+   How the parts move is the lane's choice.
+3. **The great circle's numerals are unequal.** The 22 is about twice the height and weight of the 23 beside it. One height and one weight for all 24.
+
+Carried to the gate stills, because a preview cannot settle a surface:
+- The silvered limb reads as white card, a flat (208, 200, 189). Wanted: metal like the scale of the bench's drum, with a sheen and darker toward its edges.
+- The eye lens is a flat pale green disc. Wanted: dark glass with one reflection.
+- The brass now takes the bench's value; I judge it under the bench lamp.
+- Every brick has the same tone, and the piers read as new tile. Wanted: bricks that differ from each other by 8–15 levels, and grime that darkens toward the floor and under the padstones.
+- The end of the tube beside the breech reads as a glossy block without grain. The grain runs to the end.
+
+The gate stills are the four of v28. Still 1 is taken at the Hyades pose, so that the arc is seen reading about +17.
+
+Images: `art_v3/v31-northumberland-wide.jpg`, `art_v3/v31-northumberland-eye-end.jpg`, `art_v3/v31-northumberland-eye-end-close.jpg`, `art_v3/v31-northumberland-hyades.jpg`, `art_v3/v31-northumberland-hour-numerals.jpg` (the great circle at native size, light multiplied by 2.5).
+
+Lesson:
+- v28 asked for the arc "as on the plate" and did not ask that it read true, and a scale beside a pointer came back as an ornament. For any scale on an instrument I state what it reads at each pose that the stills show.
