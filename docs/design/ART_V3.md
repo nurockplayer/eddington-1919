@@ -415,3 +415,27 @@ This amends the art bar of v01. "The plate on the light box is the brightest thi
 Images: `art_v3/v11-bench-wide.jpg`, `art_v3/v11-drum-plate.jpg`, `art_v3/v11-box-tray-stage-lamp.jpg` (top: the plate in its box and the tray; bottom: the empty stage and the lamp).
 
 Lesson: for three rounds I corrected each panel's surface and left the layout alone, and each round returned the same fault. In v09 I raised the plate's resting place as a question and did not say where the plate should go. When the same fault returns under a new name, the cause is in the staging, and the staging is the art director's to state.
+
+## v12 — 2026-12-04 10:58 JST — the machine after T10's v10 round: accepted; the machine lane's list is closed (draft PR #920, head 62bf57af)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/920/62bf57af10f1fad796c139a330e8a0b79840c1cd/attempt-zvzu6t9g/{bench-wide,drum-plate}.png`. The captured head is the PR's head, and no camera pose is touched. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/920/62bf57af10f1fad796c139a330e8a0b79840c1cd/edd-art/{drum-B-A-1x.jpg,carriage-foot-B-1x.jpg}`. This branch has neither #905 nor #919: the lamp's stem, the plate, the tray and the eyepiece view in these frames are older states and are not judged here.
+
+1. **Technical regression:** none.
+2. **The change: accepted, and it may merge.** The six items of v10 are done.
+3. **Scene readiness:** not accepted, for reasons outside this lane: the staging of v11, the plate on the stage, and the eyepiece's scale (v08).
+
+The six items of v10:
+- The scale bands read as turned silvered metal. A highlight runs along the top, (202, 201, 199) in my sample and 229 at its peak, and the band falls to (125, 125, 124) below. The chamfers and the seams show, and the index plate sits darker, (139, 140, 138), as a separate plate under its two screws. In frame A the drum reads as metal from the seat.
+- The numerals are light and upright: 28–30 px tall with strokes of 2–2.25 px. A reading can be taken at a glance.
+- The carriage is brass, with two slotted screws and chamfered edges. It is no brighter than the scale band.
+- The lever's arm is clean brass.
+- The flecks are gone from the arm's foot and the bed's edge.
+- The streak is gone from the bed's top.
+
+The two missed rows do not matter to the eye: the carriage's top, (139, 93, 47), is a few levels over my range, and the grip's highlight of +113 reads as lit brass. My ceiling of +100 was too low for a part that faces the lamp; +60 to +125 is the range from here on.
+
+With this entry I have no open items for the machine as a part. It is judged again only inside the three scene frames. One piece of new machine work may follow from v11, if edd-lead takes its first item: the stage as a light box that is dark until the plate seats, and the slot for the Oxford plate.
+
+Images: `art_v3/v12-drum-plate.jpg`, `art_v3/v12-drum.jpg` (the drum at native size, left in frame B and right in frame A), `art_v3/v12-carriage-foot.jpg` (the carriage and lever, and the arm's foot, in frame B at native size).
+
+Lesson: the silver came right in one round once the brief listed its cues with a place and a size for each (the stripe, the far side, the chamfers, the seams, the lip). The two rounds before it had only tone numbers. This is the form to use for every material from here on.
