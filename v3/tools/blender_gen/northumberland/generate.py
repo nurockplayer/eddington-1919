@@ -12,8 +12,9 @@ from mathutils import Quaternion, Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from finishes import Finishes
-from geometry import block, beam, bolt, collar, combine, divisions, knurl, mesh, node, shaft, turned
+from finishes import BREECH_SCREWS, Finishes
+from geometry import (block, beam, bolt, collar, combine, divisions, knurl, mesh, node,
+                      shaft, slotted_screw, turned)
 
 
 LATITUDE = radians(52.2)
@@ -25,9 +26,49 @@ CENTER = LOW + PIVOT_HALF_SPAN * POLE
 HIGH = CENTER + PIVOT_HALF_SPAN * POLE
 FRAME = 3.226
 FOCUS_SEAT = -2.36
+HOUR_CENTER = Vector((0, 0, -3.365))
 X = Vector((1, 0, 0))
 Z = Vector((0, 0, 1))
 BACK = -Z
+
+
+def brick_pier(root, m, base, width, depth, height, courses):
+    vertices, faces, uvs = [], [], []
+    joint, return_depth = .007, .105
+    course = height / courses
+    for row in range(courses):
+        for axis, length, cross in ((0, width, depth), (1, depth, width)):
+            # The headers alternate which face owns the corner; both faces share the same bed.
+            full = (row + axis) % 2 == 0
+            start = -length / 2 + (0 if full else return_depth + joint / 2)
+            end = -start
+            count = round((end - start) / .22)
+            step = (end - start) / count
+            for side in (-1, 1):
+                for i in range(count):
+                    lo = start + i * step + (0 if full and i == 0 else joint / 2)
+                    hi = start + (i + 1) * step - (0 if full and i == count - 1 else joint / 2)
+                    along = (lo + hi) / 2
+                    middle = side * (cross - return_depth) / 2
+                    xy = (along, middle) if axis == 0 else (middle, along)
+                    w, d = (hi - lo, return_depth) if axis == 0 else (return_depth, hi - lo)
+                    z = base[2] + (row + .5) * course
+                    lower, upper = z - (course - joint) / 2, z + (course - joint) / 2
+                    first = len(vertices)
+                    vertices.extend((base[0] + xy[0] + dx * w, base[1] + xy[1] + dy * d, h)
+                                    for h in (lower, upper)
+                                    for dx, dy in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)))
+                    tile = (row + 2 * i + axis + side) % 3
+                    u0, u1 = (tile + .018) / 3, (tile + .982) / 3
+                    for face in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4),
+                                 (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+                        faces.append(tuple(first + index for index in face))
+                        uvs.append(((u0, .02), (u1, .02), (u1, .98), (u0, .98)))
+    return [
+        mesh("Pale bricks with bonded corners", vertices, faces, uvs, m.brick, root),
+        block("Recessed bedding mortar", root, (*base[:2], base[2] + height / 2),
+              (width - .006, depth - .006, height), m.mortar, 0),
+    ]
 
 
 def north_support(root, m):
@@ -35,9 +76,8 @@ def north_support(root, m):
     for sign in (-1, 1):
         foot = Vector((sign * 2.06, 2.94, 0.43))
         shoulder = Vector((sign * 0.73, HIGH.y + 0.39, HIGH.z - 0.45))
+        pieces.extend(brick_pier(root, m, (*foot.xy, 0), .90, .76, 1.38, 19))
         pieces.extend([
-            block("Independent brick pier", root, (*foot.xy, 0.69), (0.90, 0.76, 1.38),
-                  m.brick, 0.007, 1.05),
             block("Stone padstone", root, (*foot.xy, 1.418), (0.88, 0.75, 0.076),
                   m.stone, 0.004, 1.4),
             beam("North deal, set edge-on", root, foot, shoulder, 0.079, 0.280, m.timber),
@@ -62,15 +102,15 @@ def north_support(root, m):
 
 
 def south_support(root, m):
-    pieces = [
-        block("South pier foot", root, (0, -2.27, .10), (1.18, .93, .20), m.stone, .009, 1.35),
-        block("South dressed stone pier", root, (0, -2.31, .28), (.94, .72, .36), m.stone, .008, 1.3),
+    pieces = brick_pier(root, m, (0, -2.27, 0), 1.18, .93, .20, 3)
+    pieces.extend(brick_pier(root, m, (0, -2.31, .10), .94, .72, .36, 5))
+    pieces.extend([
         block("Inclined bearing stone", root, LOW - .18 * POLE, (.70, .61, .28),
               m.stone, .006, 1.3, POLE),
         block("South adjusting plate", root, LOW - .065 * POLE, (.502, .502, .034),
               m.iron, .002, .42, POLE),
         collar("Lower brass bearing", root, LOW, .126, .048, .105, m.brass, POLE),
-    ]
+    ])
     for x in (-.205, .205):
         for t in (-.205, .205):
             across = Vector((0, POLE.z, -POLE.y))
@@ -139,37 +179,29 @@ def polar_frame(polar, m):
     combine(polar, "Two braced fir prisms and their iron end polygons", pieces)
 
 
-def large_circle(parent, m, at, direction, radius, hour):
-    at, direction = Vector(at), Vector(direction)
-    depth = .036 if hour else .024
-    ring_width = .108 if hour else .067
-    inner = radius - ring_width
-    face = at + direction * (depth / 2)
+def hour_circle(parent, m):
+    at = HOUR_CENTER
+    radius, depth, inner = .8255, .036, .7175
+    face = at + Z * (depth / 2)
     pieces = [
-        collar("Circle rim", parent, at, radius, inner, depth, m.brass, direction, 192),
+        collar("Equatoreal brass rim", parent, at, radius, inner, depth, m.brass, segments=192),
         collar("Handled outer lip", parent, face, radius, radius - .008, .008,
-               m.polished, direction, 192),
-        collar("Silvered divided limb", parent, face, radius - .009, inner + .005, .003,
-               m.silver, direction, 192),
-        collar("Circle hub", parent, at, .114 if hour else .068, .048 if hour else .035,
-               .076 if hour else .042, m.iron, direction),
+               m.polished, segments=192),
+        collar("Lacquered brass hour limb", parent, face, radius - .009, inner + .005, .003,
+               m.brass, segments=192),
+        collar("Circle hub", parent, at, .114, .048, .076, m.iron),
     ]
-    rotation = direction.to_track_quat("Z", "Y")
-    for i in range(6 if hour else 4):
-        angle = tau * i / (6 if hour else 4)
-        radial = rotation @ Vector((cos(angle), sin(angle), 0))
-        start = .105 if hour else .062
-        pieces.append(beam("Thin circle spoke", parent, at + radial * start, at + radial * inner,
+    for i in range(6):
+        angle = tau * i / 6
+        radial = Vector((cos(angle), sin(angle), 0))
+        pieces.append(beam("Thin circle spoke", parent, at + radial * .105, at + radial * inner,
                            .031, .033, m.brass))
-    if hour:
-        pieces.append(knurl(parent, "Fine racked drive edge", at, radius + .002,
-                            depth * .73, m.brass, direction, 288))
-    count = 240 if hour else 360
-    labels = {i: str(i // 10 if hour else min(i, 360 - i)) for i in range(0, count, 10)}
-    pieces.append(divisions(parent, "Engraved and filled divisions", face + .00158 * direction,
-                            direction, radius - .016, count, labels, m.cut,
-                            .034 if hour else .021, .0019 if hour else .00115, .020 if hour else .010))
-    combine(parent, "Equatoreal hour circle" if hour else "Declination circle", pieces)
+    pieces.append(knurl(parent, "Fine racked drive edge", at, radius + .002,
+                        depth * .73, m.brass, Z, 288))
+    labels = {i: str(i // 10) for i in range(0, 240, 10)}
+    pieces.append(divisions(parent, "Dark filled hour-angle divisions", face + .00158 * Z,
+                            Z, radius - .016, 240, labels, m.cut, .034, .0024, .028))
+    return combine(parent, "Equatoreal hour circle", pieces)
 
 
 def dec_cradle(dec, m):
@@ -195,18 +227,34 @@ def dec_cradle(dec, m):
 def tube_body(optic, m):
     sections = [(-2.36, .146, .060), (-1.36, .151, .035), (0, .17145, .019),
                 (1.77, .166, .034), (3.39, .164, .093)]
-    vertices = []
+    vertices, perimeter_u = [], []
     for z, edge, cut in sections:
         b = edge - cut
-        vertices.extend((x, y, z) for x, y in ((edge, b), (b, edge), (-b, edge), (-edge, b),
-                      (-edge, -b), (-b, -edge), (b, -edge), (edge, -b)))
+        corners = [Vector(p) for p in ((edge, b), (b, edge), (-b, edge), (-edge, b),
+                   (-edge, -b), (-b, -edge), (b, -edge), (edge, -b))]
+        perimeter_u = []
+        for j, point in enumerate(corners):
+            # The four plank seams follow one shoulder of each continuous chamfer.
+            if j % 2 == 0:
+                before = corners[j - 1] - point
+                after = corners[(j + 1) % 8] - point
+                vertices.extend((*p, z) for p in (point + before.normalized() * .0009,
+                                                  point - point.normalized() * .00065,
+                                                  point + after.normalized() * .0009))
+                perimeter_u.extend(((j - .02) / 8, j / 8, (j + .02) / 8))
+            else:
+                vertices.append((*point, z))
+                perimeter_u.append(j / 8)
     faces, uvs = [], []
+    stride = len(perimeter_u)
     for i, (start, end) in enumerate(zip(sections, sections[1:])):
-        for j in range(8):
-            k = (j + 1) % 8
-            faces.append((8 * i + j, 8 * i + k, 8 * (i + 1) + k, 8 * (i + 1) + j))
+        for j in range(stride):
+            k = (j + 1) % stride
+            faces.append((stride * i + j, stride * i + k,
+                          stride * (i + 1) + k, stride * (i + 1) + j))
             v0, v1 = (start[0] + 2.36) / 5.75, (end[0] + 2.36) / 5.75
-            uvs.append(((j / 8, v0), ((j + 1) / 8, v0), ((j + 1) / 8, v1), (j / 8, v1)))
+            u0, u1 = perimeter_u[j], perimeter_u[k] + int(k == 0)
+            uvs.append(((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
     mesh("Four plank wooden tube with chamfered ends", vertices, faces, uvs, m.tube, optic)
     rods = []
     for x, y in ((.122, .102), (-.122, .102), (.122, -.102)):
@@ -214,7 +262,7 @@ def tube_body(optic, m):
                           .006, m.steel, 12))
     for z in (-1.98, -.76, .84, 2.47):
         rods.append(collar("Adjustment rod keep", optic, (0, 0, z), .216, .197, .020,
-                           m.iron, segments=8, phase=pi / 8))
+                           m.brass, segments=8, phase=pi / 8))
     combine(optic, "Objective control rods and keeps", rods)
 
 
@@ -263,63 +311,97 @@ def finder(optic, m):
     combine(optic, "Finder and two adjustable saddles", pieces)
 
 
-def readout(parent, m, at, hour):
-    at = Vector(at)
-    radius = .071
-    face = at + .016 * BACK
-    pieces = [
-        collar("Reader body", parent, at, radius, 0, .033, m.brass, BACK),
-        collar("Reader rim burnished by fingers", parent, face, radius, radius - .004,
-               .006, m.polished, BACK),
-        collar("Silvered reader scale", parent, face + .002 * BACK,
-               radius - .004, .015, .002, m.silver, BACK),
+def declination_arc(parent, m):
+    center = Vector((.215, -.012, -2.404))
+    phase, sweep = pi / 4, pi / 2
+    radius = .157
+    edge = [(radius - .039, -.005), (radius, -.005), (radius, .005),
+            (radius - .039, .005), (radius - .039, -.005)]
+    limb = [(r, z) for r, z in ((radius - .036, .005), (radius - .003, .005),
+                                (radius - .003, .0065), (radius - .036, .0065),
+                                (radius - .036, .005))]
+    index = center + Vector((0, radius - .006, -.011))
+    return [
+        beam("Declination rod alongside the tube", parent, (.160, .055, -1.04),
+             (.188, .086, -2.370), .014, .018, m.brass),
+        beam("Bar carrying the divided declination arc", parent, (.187, .085, -2.365),
+             center + Vector((0, .128, .006)), .022, .011, m.brass),
+        turned("Bound brass declination sector", parent, center, edge, m.brass, BACK,
+               segments=48, phase=phase, sweep=sweep),
+        turned("Silvered declination limb", parent, center, limb, m.silver, BACK,
+               segments=48, phase=phase, sweep=sweep),
+        divisions(parent, "Dark filled declination divisions", center + .00657 * BACK, BACK,
+                  radius - .007, 42, {i: str(i * 2) for i in range(0, 42, 10)},
+                  m.cut, .011, .00078, .0105, phase=3 * pi / 4, sweep=sweep),
+        beam("Index bridge fixed to the breech", parent, (.073, .116, -2.356),
+             index + Vector((.008, .014, .006)), .012, .014, m.brass),
+        mesh("Fixed declination index", [index + Vector(p) for p in
+             ((-.004, .009, 0), (.004, .009, 0), (0, -.009, 0))],
+             [(0, 1, 2)], [((0, 1), (1, 1), (.5, 0))], m.steel, parent),
     ]
-    labels = ({i: str(i // 5) for i in range(0, 120, 15)} if hour else
-              {0: "0", 10: "+10", 20: "+20", 30: "+30", 40: "40",
-               50: "−30", 60: "−20", 70: "−10"})
-    pieces.append(divisions(parent, "Dark filled cuts", face + .0031 * BACK, BACK,
-                            radius - .007, 120 if hour else 80, labels, m.cut, .011, .00075, .0105))
-    pieces.extend([
-        collar("Index hub", parent, face + .005 * BACK, .018, 0, .012, m.polished, BACK),
-        beam("Reader index", parent, face + .008 * BACK,
-             face + Vector((-.015, .047, -.008)), .0035, .0022, m.steel, .0004),
-    ])
-    return pieces
+
+
+def breech_ring(optic, m):
+    ring = collar("Brass breech plate", optic, (0, 0, -2.330), .161, .059, .078,
+                  m.brass, segments=96, phase=pi / 8)
+    dents = ((9, 1.8, .0016), (36, 3.2, .0021), (67, 1.35, .0011))
+    for vertex in ring.data.vertices:
+        i = vertex.index % 96
+        # Keep the octagonal outline and cut three shallow, differently sized edge dents.
+        side = (i % 12) * tau / 96 - pi / 8
+        facet = cos(pi / 8) / cos(side)
+        inset = sum(depth * max(0, 1 - abs(i - center) / span) ** 2
+                    for center, span, depth in dents)
+        r = vertex.co.xy.length
+        if r > .14:
+            wear = max(0, 1 - (vertex.co.z + .039) / .018)
+            vertex.co.xy *= facet - inset * wear / r
+    ring.data.materials.append(m.breech)
+    for face in ring.data.polygons[:96]:
+        face.material_index = 1
+        for vertex_index, loop in zip(face.vertices, face.loop_indices):
+            x, y = ring.data.vertices[vertex_index].co.xy
+            ring.data.uv_layers.active.data[loop].uv = (x / .322 + .5, y / .322 + .5)
+    ring.data.update()
+    return ring
 
 
 def eye_end(optic, focus, m):
     pieces = [
-        collar("Brass breech ring", optic, (0, 0, -2.330), .161, .059, .078,
-               m.brass, segments=8, phase=pi / 8),
+        breech_ring(optic, m),
         collar("Fixed drawtube guide", optic, (0, 0, -2.385), .078, .052, .081, m.brass),
+        collar("Tarnished drawtube seat", optic, (0, 0, -2.439), .060, .049, .006,
+               m.tarnished),
         collar("Wire micrometer position circle", optic, (0, 0, -2.432), .087, .047, .012, m.brass),
         divisions(optic, "Position circle divisions", (0, 0, -2.4382), BACK, .083, 180,
                   {0: "0", 45: "90", 90: "180", 135: "270"}, m.cut, .011, .0006, .008),
     ]
-    for a in (pi / 4, 3 * pi / 4, 5 * pi / 4, 7 * pi / 4):
-        pieces.append(bolt(optic, (.122 * cos(a), .122 * sin(a), -2.372), BACK, .012, m.steel))
-    for x, y, hour in ((-.134, -.115, True), (.133, .117, False)):
-        center = Vector((x, y, -2.397))
-        pieces.append(beam("Reader brass mounting bridge", optic,
-                           (x * .47, y * .44, -2.347), center, .031, .024, m.brass))
-        pieces.extend(readout(optic, m, center, hour))
+    for x, y in BREECH_SCREWS:
+        pieces.append(slotted_screw(optic, (x, y, -2.371), BACK, .0085, m.steel))
+    pieces.extend(declination_arc(optic, m))
     for x, y, z in ((.205, .026, -2.308), (-.211, -.061, -2.383), (.086, -.133, -2.442)):
         origin = Vector((x, y, z))
         axis = X if x > 0 else -X
         pieces.extend([
             shaft("Slow-motion spindle", optic, (x * .45, y, z), origin, .011, m.steel),
             collar("Slow-motion brass handwheel", optic, origin, .027, 0, .019, m.brass, axis),
-            knurl(optic, "Touch-polished handwheel milling", origin, .028, .016, m.polished, axis, 64),
-            collar("Retaining screw", optic, origin + .011 * axis, .009, 0, .006, m.steel, axis),
+            knurl(optic, "Touch-polished handwheel milling", origin, .028, .016,
+                  m.polished, axis, 176, groove=.00023, root_material=m.tarnished),
+            slotted_screw(optic, origin + .011 * axis, axis, .007, m.steel),
         ])
-    combine(optic, "Breech, divided readers and slow-motion controls", pieces)
+    combine(optic, "Breech, declination arc and slow-motion controls", pieces)
     pieces = [
         collar("Rack focus drawtube", focus, (0, 0, -.085), .049, .035, .169, m.brass),
-        collar("Ocular retaining body", focus, (0, 0, -.167), .058, .031, .043, m.iron),
-        collar("Eyepiece threaded grip", focus, (0, 0, -.191), .055, .022, .028, m.brass),
-        knurl(focus, "Burnished ocular grip", (0, 0, -.194), .056, .019, m.polished, teeth=96),
-        collar("Blackened ocular cup", focus, (0, 0, -.218), .046, .021, .026, m.iron),
-        lens(focus, "Eye lens", (0, 0, -.224), .0205, m.glass, .005),
+        collar("Brass ocular shoulder", focus, (0, 0, -.167), .041, .024, .043, m.brass),
+        collar("Eyepiece threaded grip", focus, (0, 0, -.191), .045, .022, .028, m.brass),
+        knurl(focus, "Burnished ocular grip", (0, 0, -.194), .046, .019, m.polished,
+              teeth=288, groove=.00022, root_material=m.tarnished),
+        collar("Rounded brass rim below the cup", focus, (0, 0, -.208), .033, .024, .012, m.brass),
+        turned("Shallow blackened eye cup", focus, (0, 0, -.221),
+               [(.012, -.010), (.022, -.010), (.023, -.004), (.027, .008),
+                (.025, .010), (.022, .009), (.010, .001), (.010, -.010), (.012, -.010)],
+               m.blackened, BACK),
+        lens(focus, "20 mm eye lens", (0, 0, -.220), .010, m.eye_glass, .002),
     ]
     combine(focus, "Sliding drawtube and ocular", pieces)
 
@@ -334,9 +416,8 @@ def make_instrument(materials):
     north_support(root, materials)
     south_support(root, materials)
     polar_frame(polar, materials)
-    large_circle(polar, materials, (0, 0, -3.365), Z, .8255, hour=True)
+    hour_circle(polar, materials)
     dec_cradle(dec, materials)
-    large_circle(dec, materials, (-.922, 0, 0), -X, .359, hour=False)
     tube_body(optic, materials)
     objective(optic, materials)
     finder(optic, materials)
@@ -374,7 +455,9 @@ def main():
                                       export_animations=False, export_tangents=True)
         if args.previews is not None:
             from preview import render_previews
-            render_previews(args.previews, optic, lambda: point_at_hyades(polar, dec, optic))
+            bpy.context.view_layer.update()
+            render_previews(args.previews, optic, polar.matrix_world @ HOUR_CENTER,
+                            lambda: point_at_hyades(polar, dec, optic))
 
 
 if __name__ == "__main__":

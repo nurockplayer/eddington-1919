@@ -24,7 +24,7 @@ def area(name, color, power, shape, width, height):
     return obj
 
 
-def render_previews(directory, optic, turn_to_hyades):
+def render_previews(directory, optic, hour_center, turn_to_hyades):
     directory.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -41,19 +41,21 @@ def render_previews(directory, optic, turn_to_hyades):
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.view_settings.view_transform = "AgX"
-    scene.view_settings.exposure = .55
-    scene.world = bpy.data.worlds.new("Unlit surround")
+    scene.view_settings.exposure = .05
+    scene.world = bpy.data.worlds.new("Mid-grey surround")
     scene.world.use_nodes = True
-    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0
+    background = scene.world.node_tree.nodes["Background"]
+    background.inputs["Color"].default_value = (.20, .20, .20, 1)
+    background.inputs["Strength"].default_value = .75
 
-    floor = material("Preview ground", (.031, .033, .041), .74)
+    floor = material("Preview ground", (.19, .19, .19), .77)
     enamel = material("Lamp enamel", (.021, .058, .037), .29)
     brass = bpy.data.materials["Lacquered brass"]
     block("Preview ground", None, (0, 0, -.095), (200, 200, .19), floor, bevel=0)
-    cool = area("Moonless sky through the slit", (.42, .60, 1), 172, "RECTANGLE", .737, 4.1)
-    cool.location = (-.54, -2.6, 8.0)
+    cool = area("Sky through the slit", (.56, .71, 1), 218, "RECTANGLE", .82, 5.1)
+    cool.location = (2.7, -3.25, 7.4)
     aim(cool, (0, .65, 2.46))
-    warm = area("Small working lamp", (1, .68, .36), 36, "DISK", .13, .13)
+    warm = area("Small working lamp", (1, .82, .63), 22, "DISK", .26, .26)
 
     camera = bpy.data.objects.new("Preview camera", bpy.data.cameras.new("Preview camera"))
     bpy.context.collection.objects.link(camera)
@@ -64,7 +66,7 @@ def render_previews(directory, optic, turn_to_hyades):
         for part in lamp_fixture:
             bpy.data.objects.remove(part, do_unlink=True)
         eye = optic.matrix_world @ Vector((0, 0, -2.57))
-        warm.location = eye + Vector((.47, .18, -.46))
+        warm.location = eye + Vector((.75, .35, -.34))
         aim(warm, eye + Vector((-.095, -.16, .055)))
         direction = (eye + Vector((-.095, -.16, .055)) - warm.location).normalized()
         socket = warm.location - .09 * direction
@@ -90,8 +92,15 @@ def render_previews(directory, optic, turn_to_hyades):
     lamp_by_eyepiece()
     still("wide", (8.9, -7.6, 3.62), (-.06, .12, 2.93), 35)
     local = optic.matrix_world
-    still("eyepiece", local @ Vector((.155, -.065, -3.128)),
-          local @ Vector((-.034, .011, -2.408)), 47)
+    still("eyepiece", local @ Vector((.24, -.105, -3.14)),
+          local @ Vector((.04, .018, -2.40)), 46)
+    still("eye-end-close", local @ Vector((.085, .070, -2.98)),
+          local @ Vector((.058, .055, -2.412)), 53)
+    hour_camera = hour_center + Vector((.69, -.06, .94)).normalized() * 2
+    still("hour-circle-2m", hour_camera, hour_center, 37)
     turn_to_hyades()
     lamp_by_eyepiece()
-    still("hyades", (8.3, -6.8, 3.61), (0, .06, 3.04), 34)
+    eye = optic.matrix_world @ Vector((0, 0, -2.591))
+    floor_at_eye = Vector((eye.x, eye.y, 0))
+    still("hyades", eye + Vector((6.10, -.32, 4.05)),
+          floor_at_eye + Vector((0, .18, 1.47)), 39)
