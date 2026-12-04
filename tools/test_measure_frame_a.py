@@ -58,8 +58,8 @@ class FrameAMeasurementTest(unittest.TestCase):
             output = io.StringIO()
             with patch("sys.argv", ["measure_frame_a.py", str(path)]), redirect_stdout(output):
                 self.assertEqual(measure_frame_a.main(), 1)
-                self.assertIn("| Opal margin | FAIL |", output.getvalue())
-                self.assertIn("| Plate field | FAIL |", output.getvalue())
+                self.assertNotIn("| Opal margin |", output.getvalue())
+                self.assertNotIn("| Plate field |", output.getvalue())
                 self.assertIn("| Staging | FAIL |", output.getvalue())
                 self.assertIn("| Plate at rest | FAIL |", output.getvalue())
                 self.assertIn("| A · Dark stage | PASS |", output.getvalue())
