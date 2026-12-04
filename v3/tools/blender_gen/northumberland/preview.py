@@ -93,8 +93,12 @@ def render_previews(directory, optic, hour_center, turn_to_hyades, *, only_hyade
         turn_to_hyades()
         lamp_by_eyepiece()
         local = optic.matrix_world
-        still("hyades-eye-end", local @ Vector((.085, .070, -2.98)),
-              local @ Vector((.058, .055, -2.412)), 53)
+        still("hyades-eye-end", local @ Vector((.24, .08, -3.10)),
+              local @ Vector((.135, -.075, -2.43)), 46)
+        hour_camera = hour_center + Vector((.059, -.337, .940)).normalized() * 2
+        warm.location = hour_center + Vector((.55, -.75, .70))
+        aim(warm, bpy.data.objects["Hour index"].matrix_world.translation)
+        still("hyades-hour-circle-2m", hour_camera, hour_center - Vector((0, 0, .10)), 27)
         return
 
     lamp_by_eyepiece()

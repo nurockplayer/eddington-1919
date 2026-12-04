@@ -154,7 +154,7 @@ def combine(parent, name, objects):
 
 
 def divisions(parent, name, at, direction, radius, count, labels, material, breadth, width,
-              text_height, phase=pi / 2, step=None, flip_text=False, font=SERIF):
+              text_height, phase=pi / 2, step=None, flip_text=False, font=SERIF, text_up=None):
     rotation = Vector(direction).to_track_quat("Z", "Y")
     points, faces, uvs = [], [], []
 
@@ -184,6 +184,8 @@ def divisions(parent, name, at, direction, radius, count, labels, material, brea
             continue
         center = radial * (radius - breadth - text_height * 0.83)
         up = radial if (sin(a) >= 0) != flip_text else -radial
+        if text_up is not None:
+            up = Vector(text_up)
         across = Vector((up.y, -up.x))
         letters.body = label
         bpy.context.view_layer.update()
