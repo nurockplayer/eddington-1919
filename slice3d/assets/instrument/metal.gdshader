@@ -8,6 +8,9 @@ uniform float metallic_level;
 uniform vec2 roughness_range;
 uniform float chipped_edges;
 uniform float bench_reflection;
+uniform float brass_highlight;
+uniform float iron_highlight;
+uniform bool silver_reflection;
 uniform bool optical_glass;
 uniform bool knurled;
 uniform bool slotted;
@@ -22,10 +25,12 @@ uniform sampler2D knurl_map : filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 part_position;
 varying vec3 part_normal;
+varying vec3 turn_axis;
 
 void vertex() {
 	part_position = VERTEX;
 	part_normal = NORMAL;
+	turn_axis = normalize(MODEL_MATRIX[0].xyz);
 }
 
 void fragment() {
@@ -41,8 +46,8 @@ void fragment() {
 		// Each repeat is 2.2 mm across and contains two 1.1 mm diamond rows.
 		vec4 knurl = texture(knurl_map, UV2 * (0.12 / 0.0022));
 		micro = knurl.rgb;
-		relief = 0.67;
-		metal *= mix(0.57, 1.19, knurl.a);
+		relief = 0.84;
+		metal *= mix(0.48, 1.22, knurl.a);
 		polish = mix(polish, 1.0, knurl.a * 0.50);
 	}
 	if (slotted && part_normal.x > 0.95 && part_position.x > 0.0011) {
@@ -64,21 +69,32 @@ void fragment() {
 
 	ALBEDO = mix(metal, vec3(0.0097, 0.0091, 0.0080), fill);
 	METALLIC = metallic_level * (1.0 - fill);
-	ROUGHNESS = mix(mix(roughness_range.y, roughness_range.x, polish), 0.72, fill);
+	vec3 shading_normal = normalize(NORMAL);
+	vec3 dx = dFdx(shading_normal);
+	vec3 dy = dFdy(shading_normal);
+	float normal_variance = min(0.26 * (dot(dx, dx) + dot(dy, dy)), 0.22);
+	float roughness = mix(mix(roughness_range.y, roughness_range.x, polish), 0.72, fill);
+	roughness *= 1.0 - 0.22 * interaction_glint;
+	ROUGHNESS = sqrt(sqrt(pow(roughness, 4.0) + normal_variance));
 	NORMAL_MAP = micro;
 	NORMAL_MAP_DEPTH = relief;
 
-	// Low-order reflection of the warm bench and lamp, baked into the metal
-	// rather than adding a light or a probe to the bench.
-	vec3 world_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
-	vec3 world_reflection = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+	vec3 world_normal = mat3(INV_VIEW_MATRIX) * shading_normal;
+	vec3 world_view = mat3(INV_VIEW_MATRIX) * VIEW;
+	vec3 half_vector = normalize(world_view + vec3(-0.69, 0.62, -0.37));
 	float facing = max(dot(world_normal, vec3(-0.31, 0.67, 0.67)), 0.0);
-	float sheen = pow(max(dot(world_reflection, vec3(-0.56, 0.73, 0.39)), 0.0), 11.0);
 	vec3 reflection_tint = mix(metal * vec3(1.0, 0.83, 0.64), base_tint.rgb, 0.90 * chipped_edges);
-	float broad = 0.14 + 0.57 * facing + (0.28 + 0.25 * polish) * sheen;
-	vec3 reflected = reflection_tint * bench_reflection * broad * (1.0 - fill);
+	vec3 reflected = reflection_tint * bench_reflection * (0.14 + 0.57 * facing);
+	// The turning direction keeps the reflected strip broad on oblique cylinders.
+	vec3 brass_axis = half_vector - turn_axis * dot(half_vector, turn_axis) * (COLOR.b * 0.85);
+	float brass_band = pow(max(dot(world_normal, normalize(brass_axis)), 0.0), 16.0);
+	reflected += brass_highlight * brass_band * vec3(0.68, 0.44, 0.21) * (0.54 + polish * 0.46);
+	float iron_band = pow(max(dot(world_normal, normalize(vec3(-0.22, 0.48, 0.85))), 0.0), 18.0);
+	reflected += iron_highlight * iron_band * mix(0.12, 0.22, grain) * vec3(1.0, 0.95, 0.87);
+	if (silver_reflection) {
+		reflected = metal * vec3(0.75, 0.78, 0.84) * mix(0.89, 1.0, facing);
+	}
 	float bevel = 0.36 + 0.64 * (1.0 - abs(dot(NORMAL, VIEW)));
-	ROUGHNESS *= 1.0 - 0.22 * interaction_glint;
-	EMISSION = reflected + detent_glint * polish * vec3(0.12, 0.06, 0.019)
+	EMISSION = reflected * (1.0 - fill) + detent_glint * polish * vec3(0.12, 0.06, 0.019)
 		+ interaction_glint * bevel * polish * vec3(0.28, 0.13, 0.040);
 }

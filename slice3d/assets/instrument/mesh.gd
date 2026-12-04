@@ -36,7 +36,7 @@ static func turned(parent: Node3D, label: String, at: Vector3, profile: Array[Ve
 			# Light the fine thread with the shaft normals to avoid a specular stripe on every crest.
 			var normal := (Vector3(-tangent.y, 0.0, 0.0) + radial * tangent.x).normalized()
 			_vertex(surface, vertex, normal, Vector2(u, v),
-					Vector2(u * TAU * strip_radius, point.x), Color(bevel_wear, touch + crest * 0.25, 0.0))
+					Vector2(u * TAU * strip_radius, point.x), Color(bevel_wear, touch + crest * 0.25, 1.0))
 	_index(surface, profile.size(), segments)
 	return _instance(surface, parent, label, at, finish)
 
@@ -119,13 +119,18 @@ static func swan(parent: Node3D, finish: Material) -> void:
 		var axis := FOOT.bezier_derivative(LOWER, UPPER, HEAD, t).normalized()
 		var side := axis.cross(Vector3.BACK).normalized()
 		var depth := side.cross(axis)
-		var width := lerpf(0.022, 0.007, t)
-		var thickness := lerpf(0.024, 0.011, t)
+		var width := lerpf(0.0306, 0.0153, t)
+		var thickness := width * 0.63
 		for column in SEGMENTS + 1:
 			var u := float(column) / SEGMENTS
 			var roundness := Vector2.from_angle(TAU * u)
-			var normal := (side * roundness.x / width + depth * roundness.y / thickness).normalized()
-			var point := centre + side * (roundness.x * width) + depth * (roundness.y * thickness)
+			# The raised rib follows the outside (+side) of the bend.
+			var rib := 0.15 * pow(maxf(roundness.x, 0.0), 24.0)
+			var tangent := side * roundness.y * width * (1.0 + 25.0 * rib) / 1.075 \
+					- depth * roundness.x * thickness
+			var normal := tangent.cross(axis).normalized()
+			var point := centre + side * (roundness.x * width * (1.0 + rib) / 1.075 - width * 0.075 / 1.075) \
+					+ depth * (roundness.y * thickness)
 			var uv := Vector2(u * 0.12, t * 0.16)
 			_vertex(surface, point, normal, uv, uv, Color(0, 0.26, 0))
 	_index(surface, ROWS + 1, SEGMENTS)

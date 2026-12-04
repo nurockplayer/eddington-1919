@@ -7,7 +7,7 @@ import math
 import statistics
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter, ImageStat
 
 # Native frame A coordinates, inside the plinth face and the three brass parts.
 BED_FACE = (805, 602, 862, 611)
@@ -66,32 +66,99 @@ def line_width(image, x, angle, radius):
     return dark_width(image, drum_pixel(x, angle, radius), drum_pixel(x + 0.001, angle, radius))
 
 
+def region(image, polygon):
+    """Use native-pixel outlines drawn around the visible part in the review."""
+    mask = Image.new("L", image.size)
+    ImageDraw.Draw(mask).polygon([tuple(point) for point in polygon], fill=255)
+    return ImageStat.Stat(image, mask)
+
+
+def finish_rows(a, b, review, arm_widths):
+    """Measure the sampled regions and report the frame observations alongside them."""
+    rows = []
+    eye = review["eyepiece"]
+    rows.append(("1 · Eyepiece", eye["note"], "Inclined tube and cup in A/B, whole before the pull",
+                 all(eye[pose] for pose in ("a", "b", "before_pull"))))
+
+    colour = review["silver"]
+    polygons = (colour["scale_band"], colour["adjacent_brass"])
+    red, _, blue = region(b, polygons[0]).mean
+    b_luma = b.convert("L")
+    silver_luma, brass_luma = (region(b_luma, polygon).mean[0] for polygon in polygons)
+    neutral, lighter = red - blue, silver_luma - brass_luma
+    rows.append(("2 · Silver", f"R−B {neutral:.1f}, Δ luma +{lighter:.1f}",
+                 "R−B ≤ 30, Δ luma ≥ 40", neutral <= 30 and lighter >= 40))
+
+    # Reject single-pixel peaks when assessing the two soft reflection bands.
+    soft_b = b_luma.filter(ImageFilter.MedianFilter(3))
+    brass = review["brass"]
+    lifts = {name: region(soft_b, polygon).extrema[0][1] - region(b_luma, polygon).mean[0]
+             for name, polygon in brass["parts"].items()}
+    crest, groove = (region(b_luma, brass[name]).mean[0] for name in ("crest", "groove"))
+    lift_text = ", ".join(f"{name} +{value:.1f}" for name, value in lifts.items())
+    rows.append(("3 · Brass", f"{lift_text}, crest +{crest - groove:.1f}. {brass['note']}",
+                 "Every sampled peak +60–100, brighter crests and visible relief",
+                 all(60 <= value <= 100 for value in lifts.values()) and crest > groove and brass["relief"]))
+
+    iron = review["iron"]
+    soft_a = a.convert("L").filter(ImageFilter.MedianFilter(3))
+    iron_image = soft_a if iron["frame"] == "a" else soft_b
+    peaks = [region(iron_image, iron[part]).extrema[0][1] for part in ("arm", "bed_edge")]
+    rows.append(("4 · Iron", f"Arm {peaks[0]}, bed edge {peaks[1]}. {iron['note']}",
+                 "One soft highlight per part, peaking at 90–140",
+                 all(90 <= peak <= 140 for peak in peaks) and iron["soft_bands"]))
+
+    arm = review["arm"]
+    foot, head = arm_widths
+    rows.append(("5 · Arm section", f"{foot:.2f} D → {head:.2f} D. {arm['note']}",
+                 "Ribbed flattened oval, 0.90 D to 0.45 D",
+                 arm["rib_visible"] and math.isclose(foot, 0.90, abs_tol=0.0001)
+                 and math.isclose(head, 0.45, abs_tol=0.0001)))
+
+    drum = review["drum"]
+    # Eyepiece.INITIAL_STEPS seats frame B at −8 divisions on a 50-division drum.
+    start_angle = 55 - 8 * 360 / 50
+    majors = [line_width(b_luma, 0.101, start_angle + ((-n) % 50) * 7.2, 0.03195)
+              for n in (0, 45, 40, 35)]
+    minors = [line_width(b_luma, 0.101, start_angle + ((-n) % 50) * 7.2, 0.03195)
+              for n in (49, 44, 42, 39, 36)]
+    fixed = line_width(b_luma, 0.092, 55, 0.03455)
+    heights = [bottom - top + 1 for top, bottom in drum["numeral_bounds_y"]]
+    long_text, short_text, height_text = (", ".join(f"{value:g}" for value in values)
+                                           for values in (majors, minors, heights))
+    rows.append(("6 · Drum", f"Long {long_text}, short {short_text}, index {fixed:.2f}, "
+                 f"numerals {height_text} px. {drum['note']}",
+                 "Long/index 3–4 px, short 2–3 px, numerals 28–36 px, square ends and shallow cap",
+                 all(3 <= width <= 4 for width in [fixed, *majors])
+                 and all(2 <= width <= 3 for width in minors)
+                 and all(28 <= height <= 36 for height in heights)
+                 and drum["square_ends"] and drum["light_numerals"] and drum["shallow_cap"]))
+
+    edges = review["edges"]
+    rows.append(("7 · Brass/steel edges", edges["note"], "No edge sparkles in A", edges["clean"]))
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("attempt", type=Path)
     parser.add_argument("--baseline", type=Path, help="T7 perf.json for the cadence comparison")
     args = parser.parse_args()
     a = Image.open(args.attempt / "bench-wide.png").convert("RGB")
-    b = Image.open(args.attempt / "drum-plate.png").convert("L")
-    if a.size != (1920, 1080) or b.size != a.size:
-        parser.error("both frames must be native 1920×1080")
+    b = Image.open(args.attempt / "drum-plate.png").convert("RGB")
+    before_pull = Image.open(args.attempt / "eyepiece-before-pull.png")
+    if a.size != (1920, 1080) or b.size != a.size or before_pull.size != a.size:
+        parser.error("all three frames must be native 1920×1080")
+    review = json.loads((args.attempt / "machine-review.json").read_text())
+    arm_widths = json.loads((args.attempt / "bench-wide.regions.json").read_text())["arm_width_d"]
 
-    rows = []
+    rows = finish_rows(a, b, review, arm_widths)
     deviation = statistics.pstdev(a.crop(BED_FACE).convert("L").tobytes())
     rows.append(("A · flat bed luma σ", f"{deviation:.2f} levels", "≤ 6", deviation <= 6))
     for part, box in BRASS_REGIONS.items():
         count = sum(120 <= r <= 230 and r > b_channel + 40
                     for r, _, b_channel in a.crop(box).get_flattened_data())
         rows.append((f"A · {part} brass", f"{count} pixels", "> 0", count > 0))
-    index = line_width(b, 0.092, 55, 0.03455)
-    rows.append(("B · fixed index line", f"{index:.2f} px", "≥ 3 px", index >= 3))
-    # Eyepiece.INITIAL_STEPS seats frame B at −8 divisions on a 50-division drum.
-    start_angle = 55 - 8 * 360 / 50
-    for number in (0, 45, 40, 35):
-        angle = start_angle + ((-number) % 50) * 360 / 50
-        width = line_width(b, 0.101, angle, 0.03195)
-        rows.append((f"B · {number:02d} long division", f"{width:.2f} px", "≥ 3 px", width >= 3))
-
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())["total"]
         actual = json.loads((args.attempt / "perf.json").read_text())["total"]

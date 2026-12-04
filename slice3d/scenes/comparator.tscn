@@ -44,7 +44,8 @@ monitorable = false
 shape = SubResource("LeverPick")
 
 [node name="Eyepiece" type="Node3D" parent="."]
-transform = Transform3D(0, 0.6, 0.8, 0, 0.8, -0.6, -1, 0, 0, 0.064, 0.192, -0.048)
+position = Vector3(0.064, 0.192, -0.048)
+rotation = Vector3(0, -1.815142, 0.575959)
 
 [node name="Pick" type="Area3D" parent="Eyepiece"]
 position = Vector3(0.069, 0, 0)

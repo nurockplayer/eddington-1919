@@ -24,14 +24,19 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 		var major := step % 5 == 0
 		var start := height - 1.5 if vernier else 3.0
 		var stop := start - (4.5 if major else 2.8) if vernier else start + (8.0 if major else 4.8)
-		var width := (0.78 if major else 0.46) if vernier else (1.86 if major else 0.78)
-		if step == 0 and not vernier:
-			width = 2.65
-		svg.append('<path d="M%f %fV%f" stroke-width="%f"/>' % [u, start, stop, width])
+		var width := (0.78 if major else 0.46) if vernier else (0.88 if major else 0.63)
+		if not vernier:
+			if step == 0:
+				width = 2.15
+			elif step == 35:
+				width = 1.24
+			elif step in [1, 34, 49]:
+				width = 0.92
+		svg.append('<path d="M%f %fV%f" stroke-width="%f" stroke-linecap="butt"/>' % [u, start, stop, width])
 		if major:
-			var scale := 0.57 if vernier else 1.33
+			var scale := 0.57 if vernier else 1.67
 			var centre := 3.4 if vernier else 17.5
-			_figure(svg, str(step), u, centre, scale)
+			_figure(svg, str(step), u, centre, scale, 0.36 if not vernier else 0.51)
 	if vernier:
 		# The arrow points across the left edge at the whole-turn sleeve.
 		svg.append('<path d="M110 .65L108.5 1.9H111.5Z" fill="black" stroke="none"/>')
@@ -73,8 +78,9 @@ static func _sheet(height: float) -> PackedStringArray:
 	])
 
 
-static func _figure(svg: PackedStringArray, figure: String, u: float, centre: float, scale: float) -> void:
-	svg.append('<g transform="translate(%f %f) rotate(90) scale(%f) translate(%f -2.5)" stroke-width="0.51">' % [u, centre, scale, -2.05 * figure.length()])
+static func _figure(svg: PackedStringArray, figure: String, u: float, centre: float, scale: float,
+		weight := 0.51) -> void:
+	svg.append('<g transform="translate(%f %f) rotate(90) scale(%f) translate(%f -2.5)" stroke-width="%f">' % [u, centre, scale, -2.05 * figure.length(), weight])
 	for i in figure.length():
 		var glyph: String = "M.6 2.5H3.5" if figure[i] == "-" else DIGITS[int(figure[i])]
 		svg.append('<path d="%s" transform="translate(%f 0)"/>' % [glyph, 4.1 * i])
