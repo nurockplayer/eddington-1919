@@ -11,7 +11,7 @@ uniform bool smooth_finish;
 uniform bool machined_brass;
 uniform bool handled_brass;
 uniform float iron_chip_height;
-uniform vec4 iron_chips[6];
+uniform vec4 iron_chips[7];
 uniform float brass_highlight;
 uniform float lobe_variance;
 uniform bool draw_tube;
@@ -73,9 +73,6 @@ float screw_tarnish(vec4 screw) {
 
 float iron_chip(vec4 mark, float height, float phase) {
 	float extent = length(mark.zw);
-	if (extent == 0.0) {
-		return 0.0;
-	}
 	vec2 axis = mark.zw / extent;
 	vec2 offset = part_position.xz - mark.xy;
 	float along = dot(offset, axis) / extent;
@@ -236,7 +233,7 @@ void fragment() {
 		float luma = dot(reflected, vec3(0.213, 0.715, 0.072));
 		float open = (1.0 - recess) * (1.0 - smoothstep(0.18, 0.48, luma));
 		vec3 polish_tint = vec3(1.0, 0.79, 0.50);
-		vec3 patina = mix(reflected, vec3(luma), machined_brass ? 0.52 : 0.34) * (machined_brass ? 0.38 : 0.28);
+		vec3 patina = mix(reflected, vec3(luma), machined_brass ? 0.52 : 0.34) * (machined_brass ? 0.30 : 0.28);
 		reflected = mix(reflected, patina, recess * (machined_brass ? 1.0 : 0.95 + 0.05 * tone));
 		reflected = max(vec3(0.0), reflected * (1.0 + open * 0.16 * tone)
 			+ polish_tint * open * (0.080 * rubbed + 0.011 * rubbed_knurl + 0.006 * tone));
@@ -248,7 +245,7 @@ void fragment() {
 	if (iron_chip_height > 0.0) {
 		float height = wear_pixels(part_position.y - iron_chip_height);
 		float chip = 0.0;
-		for (int i = 0; i < 6; i++) {
+		for (int i = 0; i < 7; i++) {
 			chip = max(chip, iron_chip(iron_chips[i], height, float(i) * 4.1));
 		}
 		ALBEDO = mix(ALBEDO, vec3(0.095), chip);
