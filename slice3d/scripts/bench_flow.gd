@@ -17,9 +17,9 @@ const WIDE_ASPECT := 16.0 / 9.0
 @export var bounce_tint := Color(1.0, 0.85, 0.69)
 @export var oak_tint := Vector3(1.00, 1.10, 1.10)
 @export var oak_bounce := Vector3(0.0063, 0.0055, 0.0040)
-@export var plate_energy := 1.65
+@export var plate_energy := 1.40
 @export var plate_tint := Color(0.91, 0.97, 1.0)
-@export var plate_contrast := 3.0
+@export var plate_contrast := 6.5
 @export var plate_spill_energy := 0.12
 
 @onready var _rig := $Rig

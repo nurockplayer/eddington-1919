@@ -19,7 +19,8 @@ void fragment() {
 	float edge = smoothstep(0.411, 0.428, slab_position.z)
 		* smoothstep(-0.018, -0.002, slab_position.y);
 	vec3 scan = texture(wood_color, UV).rgb;
-	ALBEDO = scan * oak_tint * (1.0 + 0.32 * edge)
+	vec3 stain = mix(vec3(1.0), vec3(0.91, 1.55, 1.38), smoothstep(-0.10, 0.12, slab_position.x));
+	ALBEDO = scan * oak_tint * stain * (1.0 + 0.32 * edge)
 		* (1.0 - 0.37 * ring);
 	// A trace of warm bounce onto the slab under the practical.
 	EMISSION = oak_bounce * mix(0.96, 1.04, scan.r);

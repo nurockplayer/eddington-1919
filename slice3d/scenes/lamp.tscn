@@ -27,20 +27,17 @@ shader_parameter/finish = Color(0.26, 0.20, 0.14, 1)
 shader_parameter/roughness_range = Vector2(0.66, 0.88)
 shader_parameter/braid = true
 
-[sub_resource type="StandardMaterial3D" id="Opal"]
-cull_mode = 2
-albedo_color = Color(0.78, 0.61, 0.40, 1)
-roughness = 0.56
-emission_enabled = true
-emission = Color(1, 0.85, 0.66, 1)
-emission_energy_multiplier = 0.32
+[sub_resource type="ShaderMaterial" id="Reflector"]
+shader = ExtResource("2")
+shader_parameter/finish = Color(0.94, 0.83, 0.69, 1)
+shader_parameter/liner = true
 
 [sub_resource type="StandardMaterial3D" id="Filament"]
 albedo_color = Color(0.62, 0.48, 0.34, 1)
 roughness = 0.39
 emission_enabled = true
 emission = Color(1, 0.86, 0.66, 1)
-emission_energy_multiplier = 1.4
+emission_energy_multiplier = 2.4
 
 [sub_resource type="SphereMesh" id="Bulb"]
 material = SubResource("Filament")
@@ -68,7 +65,7 @@ script = ExtResource("1")
 iron = SubResource("Iron")
 brass = SubResource("Brass")
 enamel = SubResource("Enamel")
-opal = SubResource("Opal")
+opal = SubResource("Reflector")
 flex = SubResource("Flex")
 
 [node name="Shade" type="Node3D" parent="."]
@@ -76,9 +73,16 @@ position = Vector3(0.083, 0.375, 0.035)
 rotation_degrees = Vector3(-29, 0, 43)
 
 [node name="Bulb" type="MeshInstance3D" parent="Shade"]
-position = Vector3(0, -0.066, 0)
+position = Vector3(0, -0.078, 0)
 cast_shadow = 0
 mesh = SubResource("Bulb")
+
+[node name="EnamelFill" type="OmniLight3D" parent="."]
+position = Vector3(0.15, 0.38, 0.32)
+light_color = Color(0.86, 0.94, 0.90, 1)
+light_energy = 0.55
+light_cull_mask = 2
+omni_range = 0.60
 
 [node name="Key" type="SpotLight3D" parent="Shade"]
 position = Vector3(0, -0.066, 0)
@@ -86,6 +90,7 @@ rotation_degrees = Vector3(-76, 0, 0)
 light_temperature = 2650.0
 light_size = 0.062
 light_specular = 0.3
+light_cull_mask = 1
 shadow_enabled = true
 shadow_bias = 0.024
 shadow_normal_bias = 0.15

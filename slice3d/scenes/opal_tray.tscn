@@ -16,12 +16,12 @@ shader_parameter/finish = Color(0.745, 0.588, 0.333, 1)
 shader_parameter/metalness = 1.0
 shader_parameter/roughness_range = Vector2(0.30, 0.55)
 
-[sub_resource type="ShaderMaterial" id="Opal"]
-shader = ExtResource("3")
-shader_parameter/finish = Color(0.26, 0.23, 0.175, 1)
-shader_parameter/metalness = 0.0
-shader_parameter/roughness_range = Vector2(0.78, 0.91)
-shader_parameter/glow = 0.02
+[sub_resource type="StandardMaterial3D" id="Opal"]
+albedo_color = Color(0.52, 0.54, 0.52, 1)
+roughness = 0.78
+emission_enabled = true
+emission = Color(0.66, 0.72, 0.65, 1)
+emission_energy_multiplier = 0.105
 
 [sub_resource type="BoxShape3D" id="Tray"]
 size = Vector3(0.184, 0.016, 0.184)
@@ -37,6 +37,7 @@ bevel = 0.0016
 
 [node name="Bed" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.018, 0)
+layers = 8
 material_override = SubResource("Opal")
 cast_shadow = 0
 script = ExtResource("2")
