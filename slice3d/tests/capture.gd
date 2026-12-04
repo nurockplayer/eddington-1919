@@ -96,7 +96,7 @@ func _run() -> void:
 	if not await _save_opening("A · Bench wide at rest"):
 		return
 	print("CAPTURE first frame saved")
-	if not await _seat_plate() or not await _save_seated("B · Drum, glass seated"):
+	if not await _seat_plate(true) or not await _save_seated("B · Drum, glass seated"):
 		return
 	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
@@ -176,7 +176,7 @@ func _spawn() -> void:
 		func(_reference: int, _difference: int, _limb_arcsec: float) -> void: _readings += 1)
 
 
-func _seat_plate() -> bool:
+func _seat_plate(save_move := false) -> bool:
 	if not _stage_only:
 		await _at_second(6)
 	_mark("Bench/lift")
@@ -187,6 +187,8 @@ func _seat_plate() -> bool:
 		await _at_second(12)
 	_mark("Bench/seat")
 	_use_prop()
+	if save_move and not await _save_dolly():
+		return false
 	await _rig.pose_reached
 	return _require(_pose == "Drum" and _glass.get_parent() == _bench.get_node(
 		"Attachments/ComparatorBase/Comparator/Carriage/Stage"), "expected the Drum pose and seated Príncipe glass")
@@ -349,8 +351,9 @@ func _metadata() -> Dictionary:
 	}
 
 
-func _save_still(file: String, pose: String) -> bool:
-	await RenderingServer.frame_post_draw
+func _save_still(file: String, pose: String, frame_drawn := false) -> bool:
+	if not frame_drawn:
+		await RenderingServer.frame_post_draw
 	var texture := root.get_texture()
 	if not _require(texture.get_size() == Vector2(SIZE), "%s viewport must be 1920×1080" % file):
 		return false
@@ -365,6 +368,21 @@ func _save_still(file: String, pose: String) -> bool:
 	for key in metadata:
 		_receipt.append("- %s `%s`" % [key, metadata[key]])
 	_receipt.append("")
+	return true
+
+
+func _save_dolly() -> bool:
+	await _rig.pose_requested
+	var dolly: Tween = _rig._dolly
+	var duration: float = _rig.DOLLY_SECONDS
+	for shot in range(1, 6):
+		var target := duration * shot / 6.0
+		while dolly.get_total_elapsed_time() < target - 0.00001:
+			await RenderingServer.frame_post_draw
+		var elapsed := dolly.get_total_elapsed_time()
+		if not await _save_still("bench-to-drum-%02d.png" % shot,
+				"Bench → Drum · seated Príncipe, %.0f ms into the move" % (1000.0 * elapsed), true):
+			return false
 	return true
 
 
@@ -500,6 +518,13 @@ func _save_stage_regions() -> bool:
 	var letters := engraving.get_aabb()
 	var cap_height := camera.unproject_position(engraving.to_global(Vector3.UP * letters.end.y)).distance_to(
 		camera.unproject_position(engraving.to_global(Vector3.UP * letters.position.y)))
+	var lining_region := _surface(camera, lining, Vector2(box.position.x, box.position.z) + Vector2(0.006, 0.006),
+		Vector2(box.end.x, box.end.z) - Vector2(0.006, 0.006), box.end.y)
+	var light_sources := {}
+	for light: Light3D in _bench.find_children("*", "Light3D", true, false):
+		if light.is_visible_in_tree() and light.light_energy > 0.0:
+			var color := light.light_color
+			light_sources[str(_bench.get_path_to(light))] = [color.r, color.g, color.b]
 	return _write("drum-plate.regions.json", JSON.stringify({
 		"size": [SIZE.x, SIZE.y],
 		"plate_top": _surface(camera, plate, Vector2(bounds.position.x, bounds.position.z),
@@ -517,9 +542,19 @@ func _save_stage_regions() -> bool:
 		"bulb_diameter": camera.unproject_position(bulb.to_global(Vector3.LEFT * 0.012)).distance_to(
 			camera.unproject_position(bulb.to_global(Vector3.RIGHT * 0.012))),
 		"lamp_inside": _lamp_inside(camera, shade),
-		"box_lining": _surface(camera, lining, Vector2(box.position.x, box.position.z) + Vector2(0.006, 0.006),
-			Vector2(box.end.x, box.end.z) - Vector2(0.006, 0.006), box.end.y),
+		"box_lining": lining_region,
 		"oxford_letter_height": cap_height,
+		"light_sources": light_sources,
+		"broad_surfaces": {
+			"ledger pages": _surface(camera, _ledger, Vector2(-0.148, -0.102), Vector2(0.148, 0.102), 0.022),
+			"bench top": _mesh_outline(camera, _bench.get_node("BenchTop")),
+			"box lining": lining_region,
+			"box lid": _mesh_outline(camera, _bench.get_node("PlateBox/Lid")),
+			"lamp enamel": _mesh_outline(camera, shade.get_node("EnamelBell")),
+			"lamp liner": _mesh_outline(camera, shade.get_node("OpalLiner")),
+			"comparator bed": _mesh_outline(camera, _machine.get_node("Bed")),
+			"comparator drum": _mesh_outline(camera, _machine.get_node("Drum")),
+		},
 	}, "\t"))
 
 

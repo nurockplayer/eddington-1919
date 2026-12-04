@@ -14,6 +14,18 @@ from tools import measure_frame_a
 
 
 class FrameAMeasurementTest(unittest.TestCase):
+    def test_broad_surface_values_ignore_small_regions_and_reflection_peaks(self):
+        gray = Image.new("L", (100, 100))
+        draw = ImageDraw.Draw(gray)
+        draw.rectangle((0, 0, 9, 10), fill=180)
+        draw.line((0, 0, 9, 0), fill=255)
+        draw.rectangle((20, 0, 29, 9), fill=250)
+        regions = {
+            "ledger": [[0, 0], [9, 0], [9, 10], [0, 10]],
+            "silver stripe": [[20, 0], [29, 0], [29, 9], [20, 9]],
+        }
+        self.assertEqual(measure_frame_a.broad_surface_values(gray, regions), {"ledger": 180})
+
     def test_default_command_measures_boxed_plate_without_tray(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bench-wide.png"

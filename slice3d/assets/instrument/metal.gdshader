@@ -114,7 +114,7 @@ void fragment() {
 	}
 	reflected += iron_highlight * iron_band * mix(0.14, 0.25, grain) * vec3(1.0, 0.95, 0.87);
 	if (silver_reflection) {
-		reflected = metal * vec3(0.70, 0.73, 0.79) * mix(0.89, 1.0, facing);
+		reflected = metal * vec3(0.75, 0.78, 0.84) * mix(0.89, 1.0, facing);
 	}
 	if (machined_brass) {
 		vec3 face = abs(normalize(part_normal));
@@ -138,8 +138,8 @@ void fragment() {
 		float end_face = smoothstep(0.78, 0.96, abs(part_normal.x));
 		float lip = max(0.0, 1.0 - texture(engraving, UV - vec2(0.00085, -0.003)).r - fill);
 		reflected = metal * vec3(0.75, 0.78, 0.84)
-			* (0.32 + 0.25 * max(world_normal.y, 0.0) + 0.36 * stripe * grain_relief);
-		reflected += (0.13 * shoulder + 0.13 * lip) * (0.38 + 0.62 * max(world_normal.y, 0.0));
+			* (0.46 + 0.44 * max(world_normal.y, 0.0) + 4.30 * stripe * grain_relief);
+		reflected += (0.39 * shoulder + 0.36 * lip) * (0.38 + 0.62 * max(world_normal.y, 0.0));
 		reflected *= 1.0 - 0.87 * end_face;
 		if (brass_bounce) {
 			reflected *= mix(vec3(1.0), vec3(1.14, 1.035, 0.83), smoothstep(0.90, 0.985, UV.y));
@@ -148,7 +148,7 @@ void fragment() {
 		cut_floor = 0.014 * fill;
 	}
 	if (index_plate) {
-		reflected *= 0.54;
+		reflected *= 0.76;
 		ALBEDO *= 0.025;
 		cut_floor = 0.014 * fill;
 	}

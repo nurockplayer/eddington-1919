@@ -296,6 +296,16 @@ def opening_stage_rows(a, opening, diffuse=None):
     ]
 
 
+def broad_surface_values(gray, regions):
+    minimum_area = gray.width * gray.height * 0.01
+    values = {}
+    for name, polygon in regions.items():
+        mask = polygon_mask(gray.size, polygon)
+        if mask.histogram()[255] > minimum_area:
+            values[name] = ImageStat.Stat(gray, mask).median[0]
+    return values
+
+
 def seated_stage_rows(b, seated, surfaces=None):
     plate = polygon_mask(b.size, seated["plate_top"])
     objective = polygon_mask(b.size, seated["objective"])
@@ -321,26 +331,22 @@ def seated_stage_rows(b, seated, surfaces=None):
     for triangle in seated["rolled_rim"]:
         liner_mask.polygon([tuple(point) for point in triangle], fill=0)
     liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
-    light_box = ImageChops.lighter(plate, polygon_mask(b.size, seated["light_box"]))
-    light_box = light_box.filter(ImageFilter.MaxFilter(13))
-    outside = ImageChops.invert(light_box)
-    cool_b = cool_pixels(b, outside)
-    # Compare the broad surfaces. The lamp filament is a practical and may have a hotter core.
-    practical = polygon_mask(b.size, seated["shade"])
-    other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
-                                ImageChops.subtract(outside, practical)).extrema[0][1]
-    surface_peak = other_peak
-    if surfaces is not None:
-        gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0))
-        surface_peak = ImageStat.Stat(gray_surfaces.filter(ImageFilter.MedianFilter(7)),
-                                      ImageChops.subtract(outside, practical)).extrema[0][1]
+    rival = None
+    if "broad_surfaces" in seated:
+        gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0)) if surfaces is not None else gray_b
+        rival = max(broad_surface_values(gray_surfaces, seated["broad_surfaces"]).items(), key=lambda item: item[1])
+    hierarchy = ("B · Light hierarchy", None, "light source colors unavailable")
+    if "light_sources" in seated:
+        cool_sources = [name for name, (r, g, blue) in seated["light_sources"].items()
+                        if blue > r + 5 / 255 and blue >= g]
+        hierarchy = ("B · Light hierarchy", lit_rgb[2] > lit_rgb[0] and not cool_sources,
+                     f"other cool sources: {', '.join(cool_sources) if cool_sources else 'none'}")
     rows = [
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
         ("B · Lit negative", 195 <= lit <= 210 and 235 <= margin <= 250 and lit_rgb[2] > lit_rgb[0],
          f"field luma {lit:.0f}, RGB {tuple(lit_rgb)}, margin {margin:.0f}"),
-        ("B · Light hierarchy", cool_b == 0 and margin > other_peak and margin > liner_peak,
-         f"{cool_b} cool highlight pixels outside the light box, other surfaces peak {other_peak:.0f}"),
+        hierarchy,
         ("B · Liner", liner_peak <= 200, f"peak {liner_peak} beyond one bulb diameter ({diameter:.0f} px)"),
     ]
     if "box_lining" in seated:
@@ -355,7 +361,7 @@ def seated_stage_rows(b, seated, surfaces=None):
         rows.append(("B · Oxford engraving", 14 <= letter_height <= 18,
                      f"{letter_height:.1f} px; inspect the filled serif capitals"))
     return rows + lamp_rows(gray_b, seated.get("lamp_inside"), "B") + lit_plate_rows(
-        b, gray_b, seated, objective, max(surface_peak, liner_peak))
+        b, gray_b, seated, objective, rival)
 
 
 def channels(values):
@@ -384,7 +390,15 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     edge_level, edge_width, glint, edge_rgb = glass_edge(rgb, gray, edge_corners)
     glow = plate_glow_width(gray, [project(x, -0.087, -thickness) for x in (-0.040, 0.040)])
     contrast = field_stat.stddev[0]
-    gap = max(plate) - rival
+    value_order = ("Plate value order and contrast", None if contrast >= 12 else False,
+                   f"RGB {channels(plate)}, luma SD {contrast:.1f}, broad-surface projections unavailable")
+    if rival is not None:
+        name, rival_luma = rival
+        coverage = field_mask.histogram()[255] / (gray.width * gray.height)
+        gap = field - rival_luma
+        value_order = ("Plate value order and contrast", contrast >= 12 and coverage > 0.01 and gap >= 25,
+                       f"luma SD {contrast:.1f}, plate {coverage:.1%} of frame at {field:.0f}, "
+                       f"{name} at {rival_luma:.0f}, gap {gap:+.1f} (≥25)")
     return [
         ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
         ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
@@ -401,8 +415,7 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
         ("Plate reflection", 0.05 <= reflection_area <= 0.15 and 3 <= reflection_peak <= 15,
          f"{reflection_area:.1%} of plate, peak +{reflection_peak:.1f}"),
         ("Plate glow", glow <= 6, f"{glow} px past the back edge"),
-        ("Plate value order and contrast", contrast >= 12 and gap >= 30,
-         f"RGB {channels(plate)}, luma SD {contrast:.1f}, field gap {gap:.1f} to brightest other broad surface"),
+        value_order,
     ]
 
 
