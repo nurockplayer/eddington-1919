@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+import re
 from itertools import groupby
 from pathlib import Path
 from statistics import mean, pstdev
@@ -180,16 +181,41 @@ def texture(gray, center, radius, stars):
 def ocular_rows(image, center, radius):
     pixels = image.load()
 
+    def warm(rgb):
+        red, _, blue = rgb
+        return red >= 42 and red - blue >= 20
+
+    def sample(origin, angle, r):
+        return (round(origin[0] + r * math.cos(angle)), round(origin[1] + r * math.sin(angle)))
+
     def band(origin, angle):
-        samples = []
-        for r in range(round(0.95 * radius), round(1.40 * radius)):
-            rgb = pixels[round(origin[0] + r * math.cos(angle)),
-                         round(origin[1] + r * math.sin(angle))]
-            samples.append((r, rgb))
-        runs = (list(run) for warm, run in groupby(
-            samples, key=lambda sample: sample[1][0] >= 42 and sample[1][0] - sample[1][2] >= 20)
-                if warm)
+        samples = ((r, pixels[sample(origin, angle, r)])
+                   for r in range(round(0.95 * radius), round(1.40 * radius)))
+        runs = (list(run) for is_warm, run in groupby(samples, key=lambda pair: warm(pair[1])) if is_warm)
         return max(runs, key=len, default=[])
+
+    def lever_overlap(point):
+        # Match the projected aligned arm and collar in focus_surround.gdshader.
+        x, y = point
+        if math.dist(point, (960, 540)) <= (0.393 + 0.023) * SIZE[1]:
+            return False  # The collar is opaque here.
+        dx, dy = 302, -132
+        length = math.hypot(dx, dy)
+        along = ((x - 268) * dx + (y - 935) * dy) / (length * length)
+        along = min(max(along, 0), 1 + 32 / length)
+        width = 31 * (0.44 - 0.12 * min(along, 1)) + 5
+        return math.dist(point, (268 + along * dx, 935 + along * dy)) <= width
+
+    def rim_edge(angle, start):
+        last_warm = start
+        for r in range(start + 1, round(1.40 * radius)):
+            point = sample(outer, angle, r)
+            if lever_overlap(point):
+                continue
+            if not warm(pixels[point]):
+                return last_warm, r == last_warm + 1
+            last_warm = r
+        return last_warm, False
 
     x, y = center
     chords = [band(center, i * math.pi / 2) for i in range(4)]
@@ -201,21 +227,33 @@ def ocular_rows(image, center, radius):
         for edge in (0, -1) for right, bottom, left, top in [chords]
     ]
     offsets = [math.dist(inner, center), math.dist(outer, center), math.dist(inner, outer)]
-    arcs = [band(outer, i * math.tau / 72) for i in range(72)]
-    arcs = [points for points in arcs if points]
-    lit = [any(150 <= red <= 190 and 110 <= green <= 140 and 50 <= blue <= 75
-               for _, (red, green, blue) in points) for points in arcs]
-    peak = max((rgb for points in arcs for _, rgb in points), key=lambda rgb: sum(rgb))
-    runs = sum(lit[i] and not lit[i - 1] for i in range(len(lit)))
-    edges = [points[-1][0] for points in arcs]
-    spread = max(edges) - min(edges)
+    arcs = {i: band(outer, i * math.tau / 72) for i in range(72)}
+    arcs = {i: points for i, points in arcs.items() if points}
+    lit = {i: any(150 <= red <= 190 and 110 <= green <= 140 and 50 <= blue <= 75
+                  for _, (red, green, blue) in points) for i, points in arcs.items()}
+    peak = max((rgb for points in arcs.values() for _, rgb in points), key=lambda rgb: sum(rgb))
+    lights = list(lit.values())
+    runs = sum(on and not lights[i - 1] for i, on in enumerate(lights))
+    inner_edges = [points[0][0] for points in arcs.values()]
+    outer_edges = [rim_edge(i * math.tau / 72, points[0][0]) for i, points in arcs.items()]
+    # Sample the exposed rim within the spoke where the arm hides the boundary.
+    for i, (_, visible) in zip(arcs, outer_edges.copy()):
+        if not visible:
+            for offset in (-2, -1, 1, 2):
+                angle = math.radians(5 * i + offset)
+                points = band(outer, angle)
+                if points:
+                    outer_edges.append(rim_edge(angle, points[0][0]))
+    inner_spread = max(inner_edges) - min(inner_edges)
+    # A masked interval gives a lower bound on the edge, not a measured minimum.
+    outer_spread = max(edge for edge, _ in outer_edges) - min(edge for edge, visible in outer_edges if visible)
     return [
         ("Concentricity", max(offsets) <= 0.03 * radius,
          f"field / cup / rim maximum centre offset {max(offsets):.1f} px ({max(offsets) / radius:.1%})"),
         ("Brass highlight", len(arcs) == 72 and runs == 1 and lit[36]
          and all(lo <= value <= hi for value, (lo, hi) in zip(peak, ((150, 190), (110, 140), (50, 75))))
-         and spread <= 8,
-         f"peak RGB {peak}, {runs} highlight arc(s), rim edge spread {spread} px"),
+         and max(inner_spread, outer_spread) <= 8,
+         f"peak RGB {peak}, {runs} highlight arc(s), rim edge spreads {inner_spread}/{outer_spread} px"),
     ]
 
 
@@ -299,15 +337,173 @@ def lever_and_surround(image, center, thrown):
     arm = ImageStat.Stat(gray.crop((mid_x - 4, mid_y - 4, mid_x + 5, mid_y + 5))).mean[0]
     outside = ImageChops.invert(circle_mask(center, 467))
     lever = ImageDraw.Draw(outside)
-    lever.line((x, y, *base), fill=0, width=34)
+    dx, dy = base[0] - x, base[1] - y
+    extension = 32 / math.hypot(dx, dy)
+    lever.line((x, y, base[0] + dx * extension, base[1] + dy * extension), fill=0, width=34)
     lever.ellipse((x - 31, y - 31, x + 31, y + 31), fill=0)
-    bx, by = base
-    lever.ellipse((bx - 14, by - 14, bx + 14, by + 14), fill=0)
     # The Oxford instruction extends farther than the legacy caption sample.
     outside.paste(0, (0, CAPTION_BANDS[1][1], SIZE[0], CAPTION_BANDS[1][3]))
     peak = ImageChops.multiply(gray, outside).getextrema()[1]
-    return pixels[x, y] > 40 and aspect <= 1.2 and 120 <= head <= 170 and 60 <= arm <= 110, peak, (
+    return pixels[x, y] > 40 and aspect <= 1.2 and 200 <= head <= 235 and 60 <= arm <= 110, peak, (
         f"head {aspect:.2f}:1, peak {head}, arm {arm:.1f}")
+
+
+def frame_c_v15(image, center, thrown):
+    gray = image.convert("L")
+    x, y = (468 if thrown else 268), 935
+    bx, by = 570, 803
+    arm_length = math.hypot(bx - x, by - y)
+    nx, ny = (by - y) / arm_length, (x - bx) / arm_length
+    mx, my = (x + bx) / 2, (y + by) / 2
+    upper = image.getpixel((round(mx + 7 * nx), round(my + 7 * ny)))
+    upper_luma = gray.getpixel((round(mx + 7 * nx), round(my + 7 * ny)))
+    lower_luma = gray.getpixel((round(mx - 7 * nx), round(my - 7 * ny)))
+    ball = gray.crop((x - 33, y - 33, x + 34, y + 34))
+    ball_mask = Image.new("L", ball.size)
+    ImageDraw.Draw(ball_mask).ellipse((5, 5, 61, 61), fill=255)
+    highlight = ImageChops.multiply(ball, ball_mask).point(lambda v: 255 if v >= 200 else 0)
+    box = highlight.getbbox()
+    glint = max(box[2] - box[0], box[3] - box[1]) if box else 0
+    peak = ImageChops.multiply(ball, ball_mask).getextrema()[1]
+    shadow = gray.getpixel((x + 4, y + 15))
+    # The leftward chord avoids both the arm and the specular highlight.
+    profile = [gray.getpixel((x - i, y)) for i in range(20, 37)]
+    high, low = profile[0], profile[-1]
+    edge = sum(low + 0.1 * (high - low) < v < low + 0.9 * (high - low) for v in profile)
+    outside = ImageChops.invert(circle_mask(center, 475))
+    mask = ImageDraw.Draw(outside)
+    mask.line((x, y, bx, by), fill=0, width=42)
+    mask.ellipse((x - 35, y - 35, x + 35, y + 35), fill=0)
+    outside.paste(0, (0, 1027, SIZE[0], SIZE[1]))
+    quarter = (0, SIZE[1] // 2, SIZE[0] // 2, 1027)
+    surround = ImageChops.multiply(gray, outside).crop(quarter)
+    hist = surround.histogram()
+    shape = sum(hist[10:41])
+    w, h = surround.size
+    wide, tall = (0, 0, w - 1, h), (0, 0, w, h - 1)
+    gx = ImageChops.difference(surround.crop(wide), surround.crop((1, 0, w, h)))
+    gy = ImageChops.difference(surround.crop(tall), surround.crop((0, 1, w, h)))
+    # Outline the mask separately, so its cuts cannot count as scene edges.
+    interior = outside.crop(quarter).filter(ImageFilter.MinFilter(3))
+    along_edge = (ImageChops.multiply(gx, interior.crop(wide)).transpose(Image.Transpose.TRANSPOSE),
+                  ImageChops.multiply(gy, interior.crop(tall)))
+    straight = max((len(list(run)) for im in along_edge for j in range(im.height) for bright, run in groupby(
+        im.crop((0, j, im.width, j + 1)).tobytes(), key=lambda v: v >= 3) if bright), default=0)
+    foot = gray.getpixel((round(bx + 17 * nx), round(by + 17 * ny)))
+    return [
+        ("Bench and machine surround", shape >= 10_000 and not any(hist[41:]) and straight < 64,
+         f"{shape:,} px at luma 10–40, peak {surround.getextrema()[1]}, longest lit edge {straight} px"),
+        ("Lever brass and arm", all(abs(a - b) <= 15 for a, b in zip(upper, (170, 119, 57)))
+         and upper_luma - lower_luma >= 30,
+         f"lit RGB {upper}, faces {upper_luma}/{lower_luma} luma"),
+        ("Lever ball and foot", 200 <= peak <= 235 and 0 < glint <= 14 and 40 <= shadow <= 70
+         and 6 <= edge <= 10 and 10 <= foot <= 40,
+         f"peak {peak}, highlight {glint} px, shadow {shadow}, edge {edge} px, foot surround {foot}"),
+    ]
+
+
+def field_star_rows(center, frames):
+    fixture = json.loads(FIXTURE.read_text())
+    index = fixture["star_a"]["index"]
+    axis_x, axis_y = fixture["star_a"]["radial_axis_xy"]
+    for pose, gray, star_a, plate in frames:
+        centroids = fixture[plate + "_centroids_px"]
+        ax, ay = centroids[index]
+        shift = star_a[3] - center[1]
+        locations, profiles = [], []
+        for i, (px, py) in enumerate(centroids):
+            if i == index:
+                continue
+            dx = (px - ax) * FIELD_STOP_RADIUS / PLATE_RADIUS + shift * axis_x / axis_y
+            dy = (py - ay) * FIELD_STOP_RADIUS / PLATE_RADIUS + shift
+            radius = math.hypot(dx, dy)
+            # The search covers the v15 displacement plus the profile's visible extent.
+            if radius > FIELD_STOP_RADIUS + 50:
+                continue
+            x, y = center[0] + dx, center[1] + dy
+            angle = math.atan2(dy, dx)
+            samples = []
+            # Compare to the same radius on either side to remove the stop's falloff.
+            for j in range(round(y) - 48, round(y) + 49, 3):
+                for k in range(round(x) - 48, round(x) + 49, 3):
+                    r = math.dist(center, (k, j))
+                    if r >= 0.982 * FIELD_STOP_RADIUS:
+                        continue
+                    flank = mean(gray.getpixel((round(center[0] + r * math.cos(t)),
+                                                round(center[1] + r * math.sin(t))))
+                                 for t in (angle - 0.18, angle + 0.18))
+                    luma = gray.getpixel((k, j))
+                    samples.append((k, j, luma, 1 - (luma / flank) ** 2))
+            # Fit the visible part of the calibrated profile, including clipped stars.
+            inner = (0.56 * FIELD_STOP_RADIUS) ** 2 * 0.00115
+            edge = (0.56 * FIELD_STOP_RADIUS) ** 2 * 0.00492
+
+            def score(cx, cy):
+                fit = 0.0
+                for k, j, _, contrast in samples:
+                    d2 = (k - cx) ** 2 + (j - cy) ** 2
+                    if d2 < edge:
+                        t = max(0, (d2 - inner) / (edge - inner))
+                        shape = 0.85 * (1 - t * t * (3 - 2 * t))
+                        fit += shape * (2 * contrast - shape)
+                return fit
+
+            coarse = max((score(x + u, y + v), x + u, y + v)
+                         for u in range(-32, 33, 4) for v in range(-32, 33, 4))
+            strength, cx, cy = max((score(coarse[1] + u, coarse[2] + v), coarse[1] + u, coarse[2] + v)
+                                   for u in range(-3, 4) for v in range(-3, 4))
+            if strength < 1:
+                if radius <= FIELD_STOP_RADIUS or (plate == "reference" and i == 7):
+                    locations.append((False, f"star {i} missing at ({x:.1f}, {y:.1f})"))
+                continue
+            error = math.hypot(cx - x, cy - y)
+            pulled_inside = radius > FIELD_STOP_RADIUS and math.dist(center, (cx, cy)) < FIELD_STOP_RADIUS
+            locations.append((error <= 2 and not pulled_inside,
+                              f"star {i} at ({cx:.1f}, {cy:.1f}), error {error:.2f} px"))
+            if radius <= FIELD_STOP_RADIUS:
+                core = [luma for k, j, luma, _ in samples if math.dist((k, j), (cx, cy)) <= 5]
+                dark = sum(contrast >= 0.425 for k, j, _, contrast in samples
+                           if math.dist((k, j), (cx, cy)) < math.sqrt(edge))
+                width = 2 * math.sqrt(9 * dark / math.pi) / star_a[1]
+                profiles.append((i, width, min(core) if core else None))
+        yield (f"Secondary stars · {pose}",
+               all(0 < width <= 0.60 and (core is None or core <= 90) for _, width, core in profiles),
+               ", ".join(f"star {i}: diameter {width:.1%} of A, core "
+                         f"{core if core is not None else 'behind stop'}" for i, width, core in profiles)
+               or "no secondary core inside the stop")
+        yield (f"Plate positions and field stop · {pose}", all(passed for passed, _ in locations),
+               "; ".join(detail for _, detail in locations) or "no displaced star inside the stop")
+
+
+def lever_to_ring(image, center, thrown):
+    x, y = (468 if thrown else 268), 935
+    length = math.hypot(570 - x, 803 - y)
+    dx, dy = (570 - x) / length, (803 - y) / length
+    gray = image.convert("L")
+    # Just outside the collar's blend, the middle and lit side must still be brass.
+    values = []
+    for offset in (0, 4, 8):
+        px, py = 570 + offset * dy, 803 - offset * dx
+        while math.dist(center, (px, py)) < 471:
+            px, py = px - dx, py - dy
+        values.append(gray.getpixel((round(px), round(py))))
+    return "Lever to ring", min(values) >= 55, f"arm luma at the collar {values}"
+
+
+def drum_caption_row():
+    path = FIXTURE.parents[2] / "scripts/caption.gd"
+    hints = path.read_text().split("const SERIFS", 1)[0]
+    control = {"en": "Turn the drum", "ja": "ドラムを回して", "zh": "轉動滾輪，", "ko": "드럼을 돌려"}
+    midpoint = {"en": "halfway between the two fine lines.", "ja": "2本の細い線の真ん中に合わせる。",
+                "zh": "移到兩條細線的正中間。", "ko": "두 가는 선의 정중앙으로 옮기세요."}
+    passed = []
+    for locale, prefix in control.items():
+        captions = re.findall(r'"([^"]+)"', hints.split(f'"{locale}": [', 1)[1].split("]", 1)[0])
+        if locale == "zh" and captions[4] != "轉動滾輪，把星A移到兩條細線的正中間。":
+            continue
+        if all(text.startswith(prefix) and text.endswith(midpoint[locale]) for text in (captions[4], captions[6])):
+            passed.append(locale)
+    return "Drum captions", len(passed) == 4, ", ".join(passed) or "drum instruction missing"
 
 
 def measure(attempt):
@@ -391,6 +587,13 @@ def measure(attempt):
          "; ".join(f"{pose}: {detail}" for pose, _, _, detail in levers)),
         ("Surround luma ceiling", all(peak <= 40 for _, _, peak, _ in levers),
          ", ".join(f"{pose}: {peak}" for pose, _, peak, _ in levers)),
+        *((f"{label} · {pose}", passed, detail) for pose, image in frame_c
+          for label, passed, detail in [*frame_c_v15(image, center, pose == "after blink"),
+                                       lever_to_ring(image, center, pose == "after blink")]),
+        *field_star_rows(center, [("first", off_glass, off_star, "eclipse"),
+                                 ("aligned", glass, stars[0], "eclipse"),
+                                 ("after blink", blink_glass, blink_star, "reference")]),
+        drum_caption_row(),
     ]
 
 

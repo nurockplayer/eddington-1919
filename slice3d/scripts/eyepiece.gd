@@ -14,6 +14,8 @@ var _instrument: Instrument
 var _oxford: Texture2D
 var _oxford_centroids: PackedVector2Array
 var _eye_pick: Area3D
+var _lever_arm: MeshInstance3D
+var _lever_head: MeshInstance3D
 var _reference_uv: Vector2
 var _step_uv: Vector2
 var _eclipse_center: int
@@ -48,6 +50,7 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_graduation_px = graduation
 	_px_per_local_arcsec = calibration.px_per_local_arcsec
 	_field.set_shader_parameter("field_radius_uv", FIELD_RADIUS_PX / span)
+	_field.set_shader_parameter("star_a", index)
 	_field.set_shader_parameter("negative", eclipse.get_density_texture())
 	_field.set_shader_parameter("star_centers", _plate_centroids(data.eclipse_centroids_px, span))
 	_oxford = oxford.get_density_texture()
@@ -55,6 +58,8 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 
 	_instrument = instrument
 	_eye_pick = instrument.get_node("Eyepiece/Pick")
+	_lever_arm = instrument.get_node("BlinkLever/Arm")
+	_lever_head = instrument.get_node("BlinkLever/ThumbRest")
 	_project_eye_cup(instrument.get_node("Eyepiece/EyeCup"))
 	_instrument.set_blink_armed(false)
 	_instrument.turn_drum(_eclipse_center - STARTING_ERROR_STEPS)
@@ -75,6 +80,8 @@ func _plate_centroids(positions: Array, span: float) -> PackedVector2Array:
 
 func _on_pose_requested(pose: StringName) -> void:
 	hide()
+	_lever_arm.show()
+	_lever_head.show()
 	# At the ocular, the camera looks through the click target used to enter this pose.
 	_eye_pick.collision_layer = 0 if pose == &"Eyepiece" else 1
 
@@ -82,6 +89,9 @@ func _on_pose_requested(pose: StringName) -> void:
 func _on_pose_reached(pose: StringName) -> void:
 	visible = pose == &"Eyepiece"
 	if visible:
+		# The projection replaces these meshes in the defocused bench image.
+		_lever_arm.hide()
+		_lever_head.hide()
 		_fit_field()
 
 
@@ -118,18 +128,16 @@ func _project_eye_cup(cup: MeshInstance3D) -> void:
 
 
 func _project_lever() -> void:
-	var head := _instrument.get_node("BlinkLever/ThumbRest") as MeshInstance3D
-	var arm := _instrument.get_node("BlinkLever/Arm") as MeshInstance3D
 	var frame := get_viewport().get_visible_rect().size
 	var center := frame * 0.5
-	var head_px := _camera.unproject_position(head.global_position)
-	var radius := head.get_aabb().size.z * 0.5
-	var rim_px := _camera.unproject_position(head.global_position + _camera.global_basis.y * radius)
-	var base := arm.get_aabb().get_center()
-	base.y = arm.get_aabb().position.y
+	var head_px := _camera.unproject_position(_lever_head.global_position)
+	var radius := _lever_head.get_aabb().size.z * 0.5
+	var rim_px := _camera.unproject_position(_lever_head.global_position + _camera.global_basis.y * radius)
+	var base := _lever_arm.get_aabb().get_center()
+	base.y = _lever_arm.get_aabb().position.y
 	_surround.set_shader_parameter("lever_head", (head_px - center) / frame.y)
 	_surround.set_shader_parameter("lever_radius", head_px.distance_to(rim_px) / frame.y)
-	_surround.set_shader_parameter("lever_base", (_camera.unproject_position(arm.to_global(base)) - center) / frame.y)
+	_surround.set_shader_parameter("lever_base", (_camera.unproject_position(_lever_arm.to_global(base)) - center) / frame.y)
 
 
 func _update_sample() -> void:
