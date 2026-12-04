@@ -484,3 +484,44 @@ Images: `art_v3/v13-eyepiece-first-view.jpg`, `art_v3/v13-three-states-4x.jpg` (
 Lessons:
 - v08 gave the sizes in the game's own units (divisions, then pixels on screen), and the lane met all of them in one round.
 - v08 also said the ring's form "belongs to the machine lane" and that the eyepiece lane does no more work on it. That named where the geometry comes from and gave nobody the job of putting it into this view. v12 then closed the machine list with the ring still drawn. An item that crosses two lanes needs its owner asked for on the day it is written.
+
+## v14 — 2026-12-04 12:28 JST — the plate's place: the staging is accepted as an improvement; frames A and B are not accepted yet (draft PR #926, head 25a821a4)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/926/25a821a4a8f70269e7b1fa03dcbed10789697a8f/attempt-jpzo7mob/{bench-wide,drum-plate}.png`. The captured head is the PR's head. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/926/25a821a4a8f70269e7b1fa03dcbed10789697a8f/edd-art/{a-box-lid-1x.png,b-left-1x.png,lamp-three-1x.png,oxford-label-2x.png,stage-dark-lit-1x.png}`. The branch starts from 4527e371 and has neither #920 nor #924: the drum and the eyepiece view are older states and are not judged here.
+
+edd-lead took the first item of v11 (decision on #919): the plate's one place is the stage under the objective, the tray is gone, the Oxford plate is inside the instrument, and the light box comes on when the plate seats.
+
+1. **Technical regression:** none. The four camera poses are the same as on main.
+2. **The change: accepted as an improvement.** It may merge after the rebase. The lamp's inside got worse in this round and is the first item below; it does not hold the merge.
+3. **Scene readiness:** frames A and B are not accepted yet.
+
+What the staging does:
+- Frame A now tells the slice's first move without the caption: a plate lies in a box, and the machine beside it has an empty stage under the objective. edd-lead read it the same way.
+- The empty stage is a warm unlit surface, (162, 138, 101). It no longer reads as a screen.
+- The plate in its box does not glow: field (115, 100, 82), below the ledger's page (194, 176, 147).
+- In frame B the plate on the stage is the brightest thing in the frame and the only cool light: field about (193, 196, 199), margin 236, with a glass edge line along the front. This is the frame the art bar asked for.
+- The lane's measures for the six items of v11 all pass, and mine agree where I repeated them.
+
+Pose B. While checking the poses I found that #905 widened pose B from 39° to 45° so that the whole eye cup is in the frame before the pull. It reached main without my seeing a frame B from it. I looked at it here and I keep it: at 45° frame B holds the whole plate, the drum and the eye cup, and the drum's numerals still read. 45° is the top of the art bar's range and pose B does not go wider.
+
+What to change, in order:
+
+1. **The lamp reads as switched off inside** (my fault, see the lessons). v11 said only that the liner in frame B must stay under 200. The liner is now one flat tone in both frames: (110, 98, 78) to (124, 115, 96) in A, (120, 106, 85) in B. The bulb is a flat cream ellipse with no glow round it. In B a black hole shows above the bulb where the stem enters, and the bulb hangs away from it. In A the lamp was better at #919, where the liner brightened toward the bulb. Wanted in both frames:
+   - the liner brightest next to the bulb, 215–240 within one bulb diameter, falling smoothly to 120–160 at the rim; never one flat tone, and never above 245 beyond one bulb diameter;
+   - the bulb as a glowing body: a core of 250 or more with a soft halo on the liner behind it;
+   - the bulb seated in a holder at the top of the shade, where the hole is now. No black hole.
+2. **The lid is a board** (my fault as well: v11 asked for a lid standing open at 100–110°). In A it is a flat orange rectangle of about 400 × 330 px, (105, 51, 21) with a spread of 4–6 levels, the largest flat surface in the frame. It hides the lamp's foot, and the lever's ball sits in front of its label. In B it fills the left of the frame behind the lever, and the label is cut by the ball. Wanted: the lid lies flat on the bench behind the box, opened right back on its hinges, with its thickness (1.5–2.5 cm), its joints and its hinges showing. Tests: in A the lamp's stem and foot are visible down to the bench; the lid covers no more than 40% of the area it covers now; in A and in B nothing crosses the label.
+3. **The empty box is a bright blank in frame B.** With the plate gone, the box's lining shows at the lower left edge as a flat peach panel, (219, 174, 122) with a peak of 229. It is the second brightest thing in the frame and it lies on the frame's edge. Wanted in B: the empty box's inside at 150 or lower, at least 50 below the plate's field. The plate in its box in A stays as it is.
+4. **The two labels are in a modern heavy sans.**
+   - OXFORD: black bold capitals about 30 px tall in B, on a brass strip, half behind the rule. It reads as a printed sticker. Wanted: engraved capitals with serifs, filled dark, 14–18 px tall in B, in the manner of the maker's plate on the bed, and wholly visible in A and B.
+   - PRÍNCIPE 29 MAY 1919: a clean sans on a blank cream rectangle. Wanted: written in ink in the hand of the ledger's headings, on a paper label with worn corners.
+5. Small: the unlit stage in A reads as a sheet of card under four clips. It is glass. Wanted: one soft reflection of the lamp across it, 10–20 levels over 20–35% of its area, and the glass edge line that the lit plate already has in B.
+
+Next: #926 after its rebase carries #920's drum and #924's eyepiece. From that head I want all three frames (A, B, and the four eyepiece stills) in one capture. That is the scene gate.
+
+Images: `art_v3/v14-bench-wide.jpg`, `art_v3/v14-drum-plate.jpg`, `art_v3/v14-lamp.jpg` (the lamp at native size: frame A at #919, frame A here, frame B here), `art_v3/v14-lid-lever.jpg` (the lid, the lever and the empty box in frame B at native size), `art_v3/v14-oxford-label-2x.jpg` (the label in A and in B at 2× point zoom), `art_v3/v14-stage-dark-lit.jpg` (the stage unlit in A and lit in B, at native size).
+
+Lessons:
+- v11's lamp item gave a ceiling and no floor, and the liner went from blown white to flat brown. My own working note says a range has both ends; I did not apply it. A light source also needs its gradient stated, since one flat tone inside the range still reads as unlit.
+- v11's lid item gave an angle without looking at what a lid at that angle does from the camera: it faces the lens and becomes the largest flat surface in the frame. When I place an object, I state what it may cover and how much of the frame it may take.
+- A golden pose changed in a PR that I judged on other frames. For every visual PR I now compare every pose marker with main, whichever frames I am asked to judge.
