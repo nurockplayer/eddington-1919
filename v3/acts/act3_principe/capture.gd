@@ -33,7 +33,8 @@ func _run() -> void:
 	clouds.resolution_scale = 0 # Raymarch every pixel of the still, independent of the window.
 	if not act.cloud_deck.effect.enabled:
 		await act.cloud_deck.textures_ready
-	# The effect allocates its buffers on the first render callback.
+	# The first callback initializes the pipelines. The next one allocates and draws the cloud buffers.
+	await RenderingServer.frame_post_draw
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
 	if cloud_size != SIZE or storm.get_size() != SIZE:
