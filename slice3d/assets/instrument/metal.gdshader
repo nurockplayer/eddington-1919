@@ -9,6 +9,9 @@ uniform vec2 roughness_range;
 uniform float bench_reflection;
 uniform bool smooth_finish;
 uniform bool machined_brass;
+uniform bool handled_brass;
+uniform float iron_chip_height;
+uniform vec4 iron_chips[7];
 uniform float brass_highlight;
 uniform float lobe_variance;
 uniform bool draw_tube;
@@ -30,6 +33,11 @@ uniform sampler2D peel_normal : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform sampler2D engraving : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D knurl_map : filter_linear_mipmap_anisotropic, repeat_enable;
 
+instance uniform vec4 wear_box;
+instance uniform vec4 wear_turn = vec4(-1.0);
+instance uniform vec4 wear_screw_a;
+instance uniform vec4 wear_screw_b;
+
 varying vec3 part_position;
 varying vec3 part_normal;
 varying vec3 turn_axis;
@@ -40,6 +48,42 @@ void vertex() {
 	turn_axis = normalize(MODEL_MATRIX[0].xyz);
 }
 
+float wear_pixels(float offset) {
+	return offset / max(length(vec2(dFdx(offset), dFdy(offset))), 0.00009);
+}
+
+float rim_wear(float offset) {
+	return 1.0 - smoothstep(0.46, 1.18, abs(wear_pixels(offset)));
+}
+
+float screw_tarnish(vec4 screw) {
+	if (machined_brass) {
+		vec2 point = part_position.xz;
+		vec2 offset = point - screw.xz;
+		float radius = length(offset);
+		vec2 radial = offset / max(radius, screw.w * 0.5 + 0.00001);
+		float meters_per_pixel = length(vec2(dot(radial, dFdx(point)), dot(radial, dFdy(point))));
+		float gap = (radius - screw.w) / max(meters_per_pixel, 0.00009);
+		return step(0.0001, screw.w) * smoothstep(0.5, 0.95, part_normal.y)
+			* (1.0 - smoothstep(0.5, 5.6, gap));
+	}
+	float gap = wear_pixels(length(part_position - screw.xyz) - screw.w);
+	return step(0.0001, screw.w) * smoothstep(-0.8, 0.45, gap) * (1.0 - smoothstep(4.0, 5.6, gap));
+}
+
+float iron_chip(vec4 mark, float height, float phase) {
+	float extent = length(mark.zw);
+	vec2 axis = mark.zw / extent;
+	vec2 offset = part_position.xz - mark.xy;
+	float along = dot(offset, axis) / extent;
+	float across = dot(offset, vec2(-axis.y, axis.x));
+	float fray = sin(along * 7.0 + phase) + 0.4 * sin(along * 16.0 - phase);
+	float width = 1.19 + 0.21 * fray - 0.48 * abs(along);
+	return (1.0 - smoothstep(0.78, 1.0, abs(along)))
+		* (1.0 - smoothstep(0.0010, 0.0023, abs(across)))
+		* (1.0 - smoothstep(0.28, width, abs(height - 0.24 * fray)));
+}
+
 void fragment() {
 	vec2 grain_uv = UV2 * 8.0;
 	float grain = smooth_finish || silver_band || index_plate ? 0.5 : texture(wear_map, grain_uv).r;
@@ -48,6 +92,7 @@ void fragment() {
 	float fill = max(black_fill, 1.0 - texture(engraving, UV).r);
 	vec3 micro = texture(peel_normal, grain_uv).rgb;
 	float relief = smooth_finish || silver_band || index_plate ? 0.0 : 0.13;
+	float rubbed_knurl = 0.0;
 	if (knurled) {
 		// Each repeat is 2.2 mm across and contains two 1.1 mm diamond rows.
 		vec4 knurl = texture(knurl_map, UV2 * (0.12 / 0.0022));
@@ -56,6 +101,7 @@ void fragment() {
 		relief = mix(relief, 0.84, grip_face);
 		metal *= mix(1.0, mix(0.48, 1.22, knurl.a), grip_face);
 		polish = mix(polish, 1.0, knurl.a * grip_face * 0.50);
+		rubbed_knurl = smoothstep(0.65, 0.96, knurl.a) * grip_face;
 	}
 	if (slotted && part_normal.x > 0.95 && part_position.x > 0.0011) {
 		float edge = max(fwidth(part_position.z), 0.00002);
@@ -151,6 +197,61 @@ void fragment() {
 		reflected *= 0.76;
 		ALBEDO *= 0.025;
 		cut_floor = 0.014 * fill;
+	}
+
+	vec3 inset = wear_box.xyz - abs(part_position);
+	float bevel_size = wear_box.w;
+	float box_rim = 0.0;
+	if (bevel_size > 0.0) {
+		box_rim = rim_wear(inset.y - 0.34 * bevel_size)
+			* (1.0 - smoothstep(bevel_size, 1.35 * bevel_size, min(inset.x, inset.z)));
+	}
+	if (handled_brass && fill < 1.0) {
+		float recess = max(screw_tarnish(wear_screw_a), screw_tarnish(wear_screw_b));
+		float rubbed = box_rim;
+		if (bevel_size > 0.0) {
+			float corner = rim_wear(inset.x - inset.z)
+				* (1.0 - smoothstep(bevel_size, 1.4 * bevel_size, max(inset.x, inset.z)));
+			rubbed = max(rubbed, corner);
+			// The lever arm seats against the pivot here.
+			float joint = wear_pixels(part_position.y - wear_turn.x);
+			recess = max(recess, smoothstep(-1.5, 0.0, joint) * (1.0 - smoothstep(3.1, 5.5, joint)));
+		} else {
+			float side = 1.0 - smoothstep(0.24, 0.86, abs(part_normal.x));
+			vec2 joint = vec2(wear_pixels(part_position.x - wear_turn.x),
+				wear_pixels(part_position.x - wear_turn.y));
+			float seam = min(abs(joint.x), abs(joint.y));
+			recess = max(recess, side * (1.0 - smoothstep(1.2, 2.8, seam)));
+			rubbed = side * max(rim_wear(part_position.x - wear_turn.z),
+				rim_wear(part_position.x - wear_turn.w));
+		}
+
+		// Broad, overlapping patina patches in the metal's own coordinates.
+		float tone = 0.56 * sin(dot(part_position, vec3(123.0, 71.0, -92.0)))
+			+ 0.29 * sin(dot(part_position, vec3(-221.0, 168.0, 237.0)) + 1.4)
+			+ 0.15 * sin(dot(part_position, vec3(97.0, -354.0, 145.0)) - 2.7);
+		float luma = dot(reflected, vec3(0.213, 0.715, 0.072));
+		float open = (1.0 - recess) * (1.0 - smoothstep(0.18, 0.48, luma));
+		vec3 polish_tint = vec3(1.0, 0.79, 0.50);
+		vec3 patina = mix(reflected, vec3(luma), machined_brass ? 0.52 : 0.34) * (machined_brass ? 0.30 : 0.28);
+		reflected = mix(reflected, patina, recess * (machined_brass ? 1.0 : 0.95 + 0.05 * tone));
+		reflected = max(vec3(0.0), reflected * (1.0 + open * 0.16 * tone)
+			+ polish_tint * open * (0.080 * rubbed + 0.011 * rubbed_knurl + 0.006 * tone));
+		ALBEDO *= (1.0 - 0.60 * recess) * (1.0 + 0.16 * open * rubbed);
+		if (!machined_brass) {
+			ROUGHNESS = mix(ROUGHNESS, 0.65, recess * 0.50);
+		}
+	}
+	if (iron_chip_height > 0.0) {
+		float height = wear_pixels(part_position.y - iron_chip_height);
+		float chip = 0.0;
+		for (int i = 0; i < 7; i++) {
+			chip = max(chip, iron_chip(iron_chips[i], height, float(i) * 4.1));
+		}
+		ALBEDO = mix(ALBEDO, vec3(0.095), chip);
+		METALLIC = mix(METALLIC, 0.72, chip);
+		ROUGHNESS = mix(ROUGHNESS, 0.57, chip);
+		reflected = mix(reflected, vec3(0.103, 0.101, 0.098), chip);
 	}
 	float bevel = 0.36 + 0.64 * (1.0 - abs(dot(NORMAL, VIEW)));
 	EMISSION = reflected * (1.0 - fill) + vec3(cut_floor) + detent_glint * polish * vec3(0.12, 0.06, 0.019)
