@@ -159,8 +159,9 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), _ring(0.0265, 0.034), knurl.duplicate(), 128, 0.0, 0.75)
 	var cap_finish := brass.duplicate() as ShaderMaterial
 	cap_finish.set_shader_parameter("turning_marks", true)
-	cap_finish.set_shader_parameter("bench_reflection", 0.80)
-	cap_finish.set_shader_parameter("brass_highlight", 0.70)
+	cap_finish.set_shader_parameter("bench_reflection", 0.86)
+	cap_finish.set_shader_parameter("brass_highlight", 0.62)
+	cap_finish.set_shader_parameter("lobe_variance", 0.025)
 	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0), [
 		Vector2(0, 0), Vector2(0, 0.0328), Vector2(0.0005, 0.0333), Vector2(0.002, 0.0328),
 		Vector2(0.0044, 0.0295), Vector2(0.006, 0.024), Vector2(0.0071, 0.017),
@@ -212,6 +213,7 @@ static func _optics(eye: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 	var objective_knurl := knurl.duplicate() as ShaderMaterial
 	objective_knurl.set_shader_parameter("roughness_range", Vector2(0.51, 0.55))
 	objective_knurl.set_shader_parameter("brass_highlight", 0.74)
+	objective_knurl.set_shader_parameter("lobe_variance", 0.20)
 	Part.turned(objective, "ObjectiveCollar", Vector3(0.020, 0, 0),
 			_ring(0.008, 0.0162), objective_knurl)
 	var elbow := brass.duplicate() as ShaderMaterial
@@ -221,12 +223,15 @@ static func _optics(eye: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 			Vector3(0.028, 0.024, 0.028), 0.004, elbow)
 	for x in [-0.005, 0.012]:
 		_slot(eye, Vector3(x, -0.017, 0.021), Vector3.BACK, slots, 0.0028)
+	var tube_finish := brass.duplicate() as ShaderMaterial
+	tube_finish.set_shader_parameter("draw_tube", true)
+	tube_finish.set_shader_parameter("brass_highlight", 0.76)
 	Part.turned(eye, "Tube", Vector3.ZERO, [
 		Vector2(-0.014, 0), Vector2(-0.014, 0.014), Vector2(-0.0135, 0.015),
 		Vector2(0.010, 0.015), Vector2(0.0105, 0.0175), Vector2(0.011, 0.018),
 		Vector2(0.038, 0.018), Vector2(0.0385, 0.0162), Vector2(0.050, 0.0162),
 		Vector2(0.0505, 0.0185), Vector2(0.061, 0.0185), Vector2(0.062, 0.0175),
-		Vector2(0.062, 0)], brass.duplicate(), 96, 0.0, 0.65)
+		Vector2(0.062, 0)], tube_finish, 96, 0.0, 0.65)
 	Part.turned(eye, "EyeCollar", Vector3(0.049, 0, 0), [
 		Vector2(0, 0.0184), Vector2(0, 0.0192), Vector2(0.0004, 0.020),
 		Vector2(0.0108, 0.020), Vector2(0.011, 0.0193), Vector2(0.011, 0.0184),

@@ -9,6 +9,8 @@ uniform vec2 roughness_range;
 uniform float chipped_edges;
 uniform float bench_reflection;
 uniform float brass_highlight;
+uniform float lobe_variance;
+uniform bool draw_tube;
 uniform float iron_highlight;
 uniform bool rolled_edge;
 uniform bool silver_reflection;
@@ -80,7 +82,7 @@ void fragment() {
 		+ 1.6 * (dot(bump_x, bump_x) + dot(bump_y, bump_y)), 0.23);
 	float roughness = mix(mix(roughness_range.y, roughness_range.x, polish), 0.72, fill);
 	roughness *= 1.0 - 0.22 * interaction_glint;
-	ROUGHNESS = sqrt(sqrt(pow(roughness, 4.0) + normal_variance));
+	ROUGHNESS = sqrt(sqrt(pow(roughness, 4.0) + normal_variance + lobe_variance));
 	NORMAL_MAP = micro;
 	NORMAL_MAP_DEPTH = relief;
 
@@ -95,6 +97,11 @@ void fragment() {
 		* COLOR.b * (1.0 - smoothstep(0.35, 0.75, abs(part_normal.x)));
 	vec3 band_direction = normalize(mix(half_vector, world_view, 0.69 * end_on));
 	vec3 brass_axis = band_direction - turn_axis * dot(band_direction, turn_axis) * (COLOR.b * 0.85);
+	if (draw_tube) {
+		// On the oblique draw-tube, reflect the bench fill along the visible wall.
+		vec3 fill_direction = world_view + 0.10 * half_vector;
+		brass_axis = fill_direction - turn_axis * dot(fill_direction, turn_axis);
+	}
 	float brass_band = pow(max(dot(world_normal, normalize(brass_axis)), 0.0), 16.0);
 	reflected += brass_highlight * brass_band * vec3(0.68, 0.44, 0.21) * (0.54 + polish * 0.46);
 	float iron_band = pow(max(dot(world_normal, normalize(vec3(-0.22, 0.48, 0.85))), 0.0), 18.0);

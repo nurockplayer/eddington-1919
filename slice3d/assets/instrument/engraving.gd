@@ -39,12 +39,15 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 			var scale := 0.57 if vernier else 1.67
 			var centre := 3.4 if vernier else 17.5
 			var height_factor := 1.0
+			var numeral_u := u
 			if not vernier:
 				if step == 0:
-					height_factor = 2.18
+					# Bring the zero's counter clear of the upper silhouette in the seated view.
+					numeral_u -= 3.5
+					height_factor = 2.06
 				elif step == 40:
 					height_factor = 0.84
-			_figure(svg, str(step), u, centre, scale, 0.36 if not vernier else 0.51, height_factor)
+			_figure(svg, str(step), numeral_u, centre, scale, 0.36 if not vernier else 0.51, height_factor)
 	if vernier:
 		# The arrow points across the left edge at the whole-turn sleeve.
 		svg.append('<path d="M110 .65L108.5 1.9H111.5Z" fill="black" stroke="none"/>')
