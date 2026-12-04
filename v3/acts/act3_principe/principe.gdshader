@@ -40,7 +40,7 @@ vec3 corona(vec2 point, float r) {
 		* pow(0.5 + 0.5 * cos(plume_angle * 52.0 - height), 3.0);
 	float south = wing(a, coronal_axes.w, 0.29) * exp(-height * 1.4);
 	float outer = (0.54 * east + 0.62 * west) * striation + north * 0.30 + south * 0.23;
-	float inner = 0.27 * (1.0 - smoothstep(0.0, 0.5, height));
+	float inner = 0.13 * (1.0 - smoothstep(0.0, 0.5, height));
 	float rim = 1.0 - smoothstep(3.8, 5.4, r);
 	float u = angle_from(prominence_pa + 0.035, a) / 0.68;
 	float arch = sin(PI * clamp(u, 0.0, 1.0));
@@ -75,7 +75,8 @@ void sky() {
 			float aa = max(0.025, pixel / sun_radius * 0.65);
 			if (totality) {
 				float moon = 1.0 - smoothstep(moon_radius - aa, moon_radius + aa, moon_r);
-				COLOR = mix(sky_light + corona(point, r), sky_light * 0.35, moon);
+				float limb = smoothstep(0.0, 0.20, moon_r - moon_radius);
+				COLOR = mix(sky_light, sky_light * 0.42, moon) + corona(point, r) * limb;
 			} else {
 				float sun_edge = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
 				float fringe = min(sun_edge, smoothstep(moon_radius - aa, moon_radius + aa, moon_r));

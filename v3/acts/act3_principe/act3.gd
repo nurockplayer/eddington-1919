@@ -80,6 +80,7 @@ func seek(seconds: float) -> void:
 	var diamond := 0.0
 	var ray := 0.0
 	var daylight := 0.0
+	var exposure := 1.0
 	var moon_offset := _moon_at_c2.lerp(_moon_at_c3, _clock / c3)
 	if _clock < C2:
 		daylight = 1.0 - 0.32 * smoothstep(START, CONTACT_FALL, _clock)
@@ -87,7 +88,9 @@ func seek(seconds: float) -> void:
 			var rim: float = sky_material.get_shader_parameter("moon_radius")
 			var at_start := _moon_at_c2.lerp(_moon_at_c3, CONTACT_FALL / c3).length()
 			var uncovered := _uncovered_sun(moon_offset.length(), rim) / _uncovered_sun(at_start, rim)
-			daylight = lerpf(0.22, daylight, pow(uncovered, 0.65))
+			var light_remaining := pow(uncovered, 0.65)
+			daylight = lerpf(0.22, daylight, light_remaining)
+			exposure = lerpf(0.27, 1.0, light_remaining)
 		diamond = 0.72 + 0.14 * _clock if _clock >= -2.0 else 0.0
 		ray = smoothstep(-120.0, -88.0, _clock) * (0.20 + 0.25 * smoothstep(-88.0, C2, _clock))
 		ray *= daylight
@@ -120,7 +123,7 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("aureole_width", sin(deg_to_rad(aureole_degrees)))
 	sky_material.set_shader_parameter("horizon_strength", band_strength)
 
-	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(clampf(_clock / 9.0, 0.0, 1.0), 0.75)) if totality else 1.0
+	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(clampf(_clock / 9.0, 0.0, 1.0), 0.75)) if totality else exposure
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
 	_sun.look_at(-sun, Vector3.UP)

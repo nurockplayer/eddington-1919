@@ -76,7 +76,7 @@ func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: flo
 
 func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float) -> void:
 	var storm := 1.0 - smoothstep(-150.0, -10.0, clock)
-	var veil_density := 0.009 + 0.083 * pow(maxf(0.0, (weather.x - 0.58) / 0.33), 2.4)
+	var veil_density := lerpf(0.012, 0.265, smoothstep(0.72, 1.10, weather.x))
 	effect.clouds_density = lerpf(veil_density, 0.205, storm)
 	effect.clouds_coverage = lerpf(clampf(0.72 + (weather.x - 0.72) * 0.52, 0.64, 0.94), 0.86, storm)
 	effect.current_time = 0.25 # Keep ray jitter fixed while the volume moves through it.
