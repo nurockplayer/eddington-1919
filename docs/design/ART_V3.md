@@ -789,3 +789,35 @@ Images: `art_v3/v20-target-vs-game.jpg` (left: the target frames A and B of v01;
 Lessons:
 - A coverage figure for wear ("15–35% of each edge") is met most simply by an even pattern, and an even pattern is the one thing wear never is. Wear is specified by count, by place and by difference: how many marks, where they sit, and that no two are alike. v19's own line for the shade (2–4 chips on the rim) was closer and still lacked the shape.
 - A range whose bottom I have not looked at is half a range. I wrote "5–18" for the wall without checking what 5 looks like on a dark frame. Before I give a range for something meant to be seen, I look at a patch of its lowest value in the frame.
+
+## v21 — 2026-12-04 18:24 JST — the machine's wear, second round: the stitching and the toothed rings are gone; accepted as a small improvement (draft PR #941, head 2aca0cb9)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/941/2aca0cb935ff4b79d9b72324c51c032cdcb0221e/attempt-sb2o7dqr/{bench-wide,drum-plate,bench-to-drum-01..05,eyepiece-first-view,eyepiece-after-blink}.png`. The captured head is the PR's head. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/941/2aca0cb935ff4b79d9b72324c51c032cdcb0221e/edd-art/{b-carriage-938-vs-fu1-1x.png,b-screws-938-vs-fu1-4x.png,b-deck-rim-938-over-fu1-2x.png,sim-smudge-0-10-25.png}`. The branch starts from main at 872e608c and does not have #942, so the wall, the ledger's entries and the envelope are not in these frames.
+
+1. **Technical regression:** none. The pose markers are the same as on main; in B the silver's stripe peaks at 230, the grip at 232 and the lever's ball at 255; the eyepiece stills are the same pictures as at the gate of v18.
+2. **The change: accepted as an improvement.** #941 may merge after its rebase onto main. It touches only the instrument's three files and #942 touched none of them, so I need no new stills for the merge; I see both together at the scene gate.
+3. **Scene readiness:** frames A and B are not accepted. This capture has half of the scene's open work; I make the comparison with the target frames at the gate, on one head.
+
+What the round did with v20's two faults:
+- **The stitching is gone.** The arm is clean again. The iron carries seven chips on the deck's rolled rim, four of them within 20 px of an outer corner, 3–14 px long, at 70–90.
+- **The toothed rings are gone.** The brass round the two carriage screws is 30–34 levels darker by the lane's measure, without teeth, fading over 5–6 px; the heads and slots show. It reads as dirt that has gathered round a screw.
+- The carriage's edges kept their light lip, which makes the block read as machined metal with handled edges.
+
+The chips cannot be seen at native size, in A or in B; at 2× they are pale ticks on a rim that already has a light edge. They do no harm, and I ask for no more work on them: larger chips would bring the pattern back before they brought wear.
+
+**What this leaves.** The round is right and it is quiet: the machine is still a new machine. Edge marks will not change that. What the target frames have and the game lacks is a surface that breaks the light: where the lamp lies on brass or on the iron's deck, the sheen is perfectly even from end to end. v01 asked for "roughness from a wear map" and "no surface with uniform roughness".
+
+I do not give a range for this, because I cannot see its ends. I tried: a soft tone variation of 10 levels laid over the drum and grip in frame B is invisible, and 25 is barely there (`art_v3/v21-range-preview.jpg`). A crude overlay is not a roughness map, so the test only tells me that numbers picked at the desk would be wrong again, as with the wall.
+
+Wanted instead, an **audition**, as the next round for the machine lane:
+- A scanned surface-imperfection map (smudges, handling marks, a few fine scratches) drives the roughness of the brass and of the black iron. A free CC0 scan is right for this; ambientCG has such sets. Mapped so that no repeat shows in A or B.
+- Three strengths from one head, switched by a setting and not by three branches: frame A and frame B at each strength, six stills. The lane sets the three so that the variation inside the grip's highlight and along the deck's sheen is clearly different from one to the next.
+- It changes roughness only. The colours, the silver's stripe, the brass highlights' peaks and the numerals' legibility stay as accepted; the drum's scale stays readable in B at every strength.
+- I pick one strength or none, from the stills beside the target frames.
+
+Open for the scene after this entry: the wall and the shade's chips (bench lane, v20); the surface audition (machine lane, this entry).
+
+Images: `art_v3/v21-carriage.jpg` (frame B at native size: #938 on the left, this head on the right), `art_v3/v21-screws-2x.jpg` (the carriage screws at 2×, same order), `art_v3/v21-deck-rim-2x.jpg` (the deck's front rim at 2×: #938 above, this head below), `art_v3/v21-range-preview.jpg` (my overlay test on the drum: none, 10 levels, 25 levels).
+
+Lesson:
+- When I cannot preview both ends of a range, I ask for an audition at three strengths and choose from stills. That costs one round and saves the two that a guessed range has cost each time today.
