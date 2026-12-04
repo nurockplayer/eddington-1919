@@ -1364,3 +1364,41 @@ Images: `art_v3/v32-act3-target-vs-totality-wide.jpg` (left: the target of v23; 
 
 Lesson:
 - v27 listed seven things in order and v30 added four, and none of them said in one line what the picture is. The lane met the list and lost the cloud. A list for a scene opens with one sentence that states the picture, and every item is read against it before it goes out.
+
+## v33 — 2026-12-05 08:13 JST — Act 3 sky, the cloud at totality: the first capture that is the act's picture; four things remain (draft PR #954, head 38b3c47a)
+
+Frames, from the running game on Metal Forward+, 1920×1080 at the play setting (cloud marched at 480×270): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-fu4-20261205/attempt-gs52reb2/` (29 stills; receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/38b3c47a36643980c37a459633d43ae24fec4b85/index.md`). The captured head is the PR's head. My sheets: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/38b3c47a36643980c37a459633d43ae24fec4b85/edd-art/`. I read the changes to the state script, the sky shader and the cloud deck before opening a frame.
+
+The picture, in one sentence: a ceiling of dark cloud, the eclipse burning through a thin uneven place in it, and far off under the cloud's edge a broken line of amber over the sea.
+
+1. **Technical regression:** none seen. These stills are at the play setting (cloud marched at 480×270), and I find no speckle at native size.
+2. **The change: accepted as an improvement, and it may merge** as one; that is edd-lead's call. This is the first capture that is the act's picture.
+3. **Scene readiness:** row A's sky is accepted. Rows B, D and E are close and not yet accepted; four things stand between, listed below.
+
+What is right now:
+- **The cloud stays.** At totality the wide view is a ceiling of cloud with form in it, and the undersides toward the horizon are warm.
+- **The aureole is formed in the cloud.** In the thin state it is uneven, the disc sits in it and the rays are soft. This is the eclipse of the target.
+- **The three states differ at a glance.**
+- **Cover.** edd-lead asks whether 91% is too much. No. I asked for at least half; a ceiling is the picture, and I keep it for mid-totality. The thinning of the last third (v23) comes on top of it.
+- **The bead** is a small soft flare.
+- **The storm still** reads as weather over the sea at the play setting.
+
+Four things, in order:
+
+1. **The band is a ribbon.** edd-lead's doubt is mine. It is one even stripe across the whole horizon with a gently waving upper edge, and a blue-grey strip separates it from the warm cloud above. It is drawn into the sky; it reads as a strip light. Wanted:
+   - its upper edge is the cloud's base, dark and irregular, with cloud hanging down into it;
+   - it shows along no more than two thirds of the horizon in the wide view, in two to four lengths of unequal brightness, and in between the cloud or its rain reaches the sea;
+   - the brightest length peaks no higher than 235 and the weakest at no more than half of that;
+   - no blue strip between the band and the warm undersides;
+   - the sea's edge under it is hazed.
+   
+   I set the two thirds and the count unseen and may move them once.
+2. **Under the cloud, totality has gone dark again.** The cloud away from the Sun is at luma 27 (the clear sky of the last capture was at 53), and the lift after second contact ends at 30. Wanted at mid-totality in the wide view: the lighter parts of the cloud at 35–50 and the darkest parts no lower than 12, with the still at +9 at that level.
+3. **The thick state is a smooth bright ball.** It is as bright as the thin state's aureole and has a clean edge, like a lamp behind frosted glass. Wanted: dimmer than the thin state's aureole at its peak, at least twice as broad, and crossed by the cloud's own structure.
+4. **The sheet is hatched.** In the stills before second contact the cloud is covered with short strokes that all lean the same way; it reads as fur. Wanted: features 3–8° across, of varied direction, with no repeated stroke.
+
+Lower in rank, unchanged: the sea is ruled with regular ripple lines.
+
+Stills I want next, at the play setting: the wide and the glance at mid-totality; thick, thin and thinnest from both; the twenty seconds round second contact from the glance; and one new still, the wide view in the last third of totality with the cloud thinned.
+
+Images: `art_v3/v33-act3-target-vs-totality-wide.jpg` (left: the target of v23; right: totality, wide), `art_v3/v33-act3-totality-wide.jpg`, `art_v3/v33-act3-totality-glance.jpg`, `art_v3/v33-act3-band-crop.jpg` (the lower third of the wide still), `art_v3/v33-act3-cloud-six.jpg` (thick, thin, thinnest; wide above, glance below), `art_v3/v33-act3-second-contact-20s.jpg` (−10 s to +9 s from the glance; the hatching is in the first ten).
