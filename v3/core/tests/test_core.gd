@@ -58,7 +58,8 @@ func _run() -> void:
 	viewport.size = Vector2i(1920, 1080)
 	viewport.own_world_3d = true
 	root.add_child(viewport)
-	var stage = load("res://v3/core/stage/model_stage.tscn").instantiate()
+	var stage_scene := load("res://v3/core/stage/model_stage.tscn") as PackedScene
+	var stage = stage_scene.instantiate()
 	viewport.add_child(stage)
 	var error: Error = stage.load_model(FIXTURE)
 	_expect(error == OK, "the stage must load the GLB from its source file")
@@ -93,5 +94,47 @@ func _run() -> void:
 		and fill.light_color.b > fill.light_color.r
 		and is_equal_approx(fill.light_energy, 0.08) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
+	stage.free()
+	_check_large_light_range(stage_scene, viewport)
 	print("cinema core: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_large_light_range(stage_scene: PackedScene, viewport: SubViewport) -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(4, 4, 4)
+	var cube := MeshInstance3D.new()
+	cube.mesh = box
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var result := document.append_from_scene(cube, state)
+	var path := "user://cinema-core-cube-%d.glb" % OS.get_process_id()
+	if result == OK:
+		result = document.write_to_filesystem(state, path)
+	cube.free()
+	_expect(result == OK, "export the 4 m cube fixture")
+	if result != OK:
+		return
+
+	var stage = stage_scene.instantiate()
+	viewport.add_child(stage)
+	result = stage.load_model(path)
+	DirAccess.remove_absolute(path)
+	_expect(result == OK and stage.bounds.size.is_equal_approx(box.size), "load the 4 m cube")
+	if result != OK:
+		return
+
+	for light: Light3D in stage.find_children("*", "Light3D", true, false):
+		var reach: float
+		if light is SpotLight3D:
+			reach = (light as SpotLight3D).spot_range
+		elif light is OmniLight3D:
+			reach = (light as OmniLight3D).omni_range
+		else:
+			continue
+		var farthest := 0.0
+		for corner: int in range(8):
+			var point: Vector3 = stage.to_global(stage.bounds.get_endpoint(corner))
+			farthest = maxf(farthest, light.global_position.distance_to(point))
+		_expect(farthest < reach, "%s must reach the entire 4 m cube (%.2f m needs > %.2f m range)"
+			% [light.name, reach, farthest])
