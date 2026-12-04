@@ -4,6 +4,8 @@ const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
 const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
 const START := -150.0
 const C2 := 0.0
+const STAGE_AZIMUTH := 319.0
+const TUBE_AZIMUTH := 68.0
 
 @export var playing := true
 @export_enum("Thin", "Broken", "Thick") var cloud_state := 1
@@ -28,7 +30,8 @@ func _ready() -> void:
 	_c2_gmt = contacts["c2"]
 	c3 = float(contacts["c3"]) - _c2_gmt
 	_latitude = deg_to_rad(_data["latitude_deg"])
-	$Stage.rotation.y = -deg_to_rad(_sun_alt_az(_c2_gmt + c3 * 0.5).y - 13.0)
+	$Stage.rotation.y = -deg_to_rad(STAGE_AZIMUTH)
+	$Stage/Tube.rotation.y = -deg_to_rad(TUBE_AZIMUTH - STAGE_AZIMUTH)
 
 	sky_material.shader = SKY_SHADER
 	sky_material.set_shader_parameter("sun_radius", sin(deg_to_rad(_data["sun_semidiameter_deg"])))
@@ -80,7 +83,7 @@ func seek(seconds: float) -> void:
 		diamond = 1.0 - smoothstep(c3, c3 + 2.0, _clock)
 	ray += 0.38 * diamond
 
-	var zenith := Vector3(0.006, 0.009, 0.023) if totality else Vector3(0.29, 0.36, 0.43) * daylight
+	var zenith := Vector3(0.007, 0.009, 0.019) if totality else Vector3(0.29, 0.36, 0.43) * daylight
 	var horizon := Vector3(0.135, 0.045, 0.010) if totality else Vector3(0.55, 0.59, 0.61) * daylight
 	var alt_az := _sun_alt_az(gmt)
 	var alt := deg_to_rad(alt_az.x)
@@ -95,7 +98,8 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("sky_horizon", horizon)
 	sky_material.set_shader_parameter("daylight", daylight)
 	sky_material.set_shader_parameter("clock_s", _clock)
-	sky_material.set_shader_parameter("cloud_state", float(cloud_state))
+	var weather := cloud_conditions()
+	sky_material.set_shader_parameter("cloud_conditions", weather)
 	sky_material.set_shader_parameter("totality", totality)
 	sky_material.set_shader_parameter("ray_intensity", ray)
 	sky_material.set_shader_parameter("diamond", diamond)
@@ -103,12 +107,23 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
-	sky_material.set_shader_parameter("stars", _star_field(gmt))
 
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
 	_sun.look_at(-sun, Vector3.UP)
 	_sun.light_energy = 0.52 * ray
+	$CoronaFill.look_at(-sun, Vector3.UP)
+	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
+	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
+	$HorizonRim.light_energy = 0.032 if totality else 0.0
+
+
+func cloud_conditions() -> Vector2:
+	# Optical veil, then a transient clear patch advected in after egress.
+	var late_thinning := smoothstep(c3 * 2.0 / 3.0, c3, _clock)
+	var veil := 0.76 + 0.08 * cloud_state - 0.18 * late_thinning
+	var clearing := smoothstep(c3 + 2.0, c3 + 15.0, _clock) * (1.0 - smoothstep(c3 + 21.0, c3 + 30.0, _clock))
+	return Vector2(veil, clearing)
 
 
 func sky_colour(direction: Vector3) -> Color:
@@ -127,21 +142,21 @@ func _sun_alt_az(gmt: float) -> Vector2:
 	return Vector2(a[1], a[2]).lerp(Vector2(b[1], b[2]), inverse_lerp(a[0], b[0], gmt))
 
 
-func _star_field(gmt: float) -> PackedVector4Array:
-	var lst: float = _data["local_sidereal_deg_at_reference"]
-	lst += (gmt - float(_data["sidereal_reference_gmt_seconds"])) * (360.985647 / 86400.0)
-	var stars := PackedVector4Array()
-	for star in _data["stars_hr_ra_dec_mag_epoch_1919"]:
-		var hour_angle := deg_to_rad(lst - float(star[1]))
-		var declination := deg_to_rad(star[2])
-		var equator := cos(declination) * cos(hour_angle)
-		var axis := sin(declination)
-		var east := -cos(declination) * sin(hour_angle)
-		var up := axis * sin(_latitude) + equator * cos(_latitude)
-		var north := axis * cos(_latitude) - equator * sin(_latitude)
-		var brightness := 0.22 * pow(10.0, -0.25 * (float(star[3]) - 3.5))
-		stars.append(Vector4(east, up, -north, brightness))
-	return stars
+func plate_star_directions(plate: String) -> Dictionary:
+	var star_directions := {}
+	var mid := _sun_alt_az(_c2_gmt + c3 * 0.5)
+	var alt := deg_to_rad(mid.x)
+	var az := deg_to_rad(mid.y)
+	var sun := Vector3(cos(alt) * sin(az), sin(alt), -cos(alt) * cos(az))
+	var pole := Vector3(0.0, sin(_latitude), -cos(_latitude))
+	var north := (pole - sun * pole.dot(sun)).normalized()
+	var east := north.cross(sun)
+	for star_number in _data["measured_plates"][plate]:
+		var offsets: Array = _data["plate_star_offsets_arcmin"][str(int(star_number))]
+		var east_offset := tan(deg_to_rad(float(offsets[0]) / 60.0))
+		var north_offset := tan(deg_to_rad(float(offsets[1]) / 60.0))
+		star_directions[int(star_number)] = (sun + east * east_offset + north * north_offset).normalized()
+	return star_directions
 
 
 func _position_angle(degrees: float) -> Vector2:

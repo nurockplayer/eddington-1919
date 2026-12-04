@@ -1,10 +1,12 @@
 shader_type sky;
 
+#include "res://v3/acts/act3_principe/sky3d_atmosphere.gdshaderinc"
+
 uniform vec3 sky_zenith;
 uniform vec3 sky_horizon;
 uniform float daylight;
 uniform float clock_s;
-uniform float cloud_state;
+uniform vec2 cloud_conditions;
 uniform bool totality;
 uniform float ray_intensity;
 uniform float diamond;
@@ -16,7 +18,6 @@ uniform float moon_radius;
 uniform vec2 moon_offset;
 uniform vec4 coronal_axes;
 uniform float prominence_pa;
-uniform vec4 stars[13];
 
 float hash2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -38,6 +39,26 @@ float cloud_noise(vec2 p) {
 	return 0.58 * body + 0.27 * folds + 0.10 * noise2(p * 4.3) + 0.05 * noise2(p * 9.7);
 }
 
+// Cloud compositing interface. The clock supplies the optical veil and post-C3 clearing.
+vec4 cloud_layer(vec3 dir, float angular_distance, float horizon) {
+	float altitude = max(dir.y, 0.0);
+	vec2 p = dir.xz / (altitude + 0.17) * 3.6 + vec2(0.00029, -0.00057) * clock_s;
+	float grain = cloud_noise(p);
+	float ridge = cloud_noise(p + vec2(0.12, 0.18));
+	float opacity = clamp(cloud_conditions.x + (grain - 0.5) * 0.29, 0.35, 0.98);
+	opacity *= mix(0.36, 1.0, smoothstep(0.0, 0.14, altitude));
+	float passing_patch = 1.0 - smoothstep(0.07, 0.19, angular_distance + (grain - 0.50) * 0.20);
+	opacity *= 1.0 - cloud_conditions.y * passing_patch;
+
+	float relief = clamp(0.40 + 2.8 * (ridge - grain) + 0.43 * grain, 0.0, 1.0);
+	vec3 storm = mix(vec3(0.044, 0.052, 0.065), vec3(0.27, 0.30, 0.34), relief);
+	vec3 slate = vec3(0.006, 0.007, 0.010) * (0.40 + 1.1 * relief);
+	slate += vec3(0.050, 0.014, 0.003) * horizon;
+	float aureole = exp(-angular_distance / 0.016) * (0.018 + 0.055 * relief);
+	slate += vec3(0.88, 0.94, 1.0) * aureole;
+	return vec4(totality ? slate : storm * daylight, opacity);
+}
+
 float angle_from(float pa, float axis) {
 	return atan(sin(pa - axis), cos(pa - axis));
 }
@@ -53,17 +74,19 @@ vec3 corona(vec2 point, float r) {
 	float east = wing(a, coronal_axes.x + 0.12 * height, 0.31) * exp(-height * 0.83);
 	float west = wing(a, coronal_axes.y - 0.10 * height, 0.45) * exp(-height * 0.67);
 	float striation = 0.65 + 0.20 * cos(a * 29.0 + height * 2.0) + 0.15 * cos(a * 57.0);
-	float north = wing(a, coronal_axes.z, 0.48) * exp(-height * 3.9)
-		* pow(0.5 + 0.5 * cos(a * 54.0 - height), 3.0);
-	float south = wing(a, coronal_axes.w, 0.31) * exp(-height * 1.9);
+	float north = wing(a, coronal_axes.z, 0.44) * exp(-height * 2.9);
+	float plume_angle = angle_from(a, coronal_axes.z);
+	north *= (1.0 - smoothstep(0.49, 0.56, abs(plume_angle)))
+		* pow(0.5 + 0.5 * cos(plume_angle * 52.0 - height), 3.0);
+	float south = wing(a, coronal_axes.w, 0.29) * exp(-height * 1.4);
 	float outer = (0.54 * east + 0.62 * west) * striation + north * 0.30 + south * 0.23;
 	float inner = 2.8 * exp(-height * 18.0) + 0.17 * exp(-height * 3.0);
 	float rim = 1.0 - smoothstep(3.8, 5.4, r);
-	float u = angle_from(a, prominence_pa) / 0.31;
-	float arch = max(0.0, 1.0 - u * u);
+	float u = angle_from(prominence_pa + 0.035, a) / 0.68;
+	float arch = sin(PI * clamp(u, 0.0, 1.0));
 	float crest = 1.02 + 0.23 * arch;
 	float thread = exp(-abs(r - crest) * 55.0) + 0.5 * exp(-abs(r - crest + 0.065 * arch) * 45.0);
-	vec3 prominence = vec3(0.94, 0.13, 0.25) * thread * smoothstep(0.0, 0.4, arch);
+	vec3 prominence = vec3(1.35, 0.19, 0.37) * thread * smoothstep(0.0, 0.4, arch);
 	return vec3(0.82, 0.90, 1.0) * (inner + outer) * rim + prominence;
 }
 
@@ -91,41 +114,15 @@ void sky() {
 	float altitude = max(dir.y, 0.0);
 	float horizon = exp(-altitude * 24.0);
 	vec3 sky_light = mix(sky_zenith, sky_horizon, horizon);
+	if (!totality) {
+		sky_light = mix(sky_light, daylight * sky3d_daylight(dir, sun_direction), 0.32);
+	}
 	COLOR = sky_light;
 
 	if (!AT_CUBEMAP_PASS) {
 		float towards_sun = dot(dir, sun_direction);
 		float angular_distance = distance(dir, sun_direction);
-		vec2 plane = dir.xz / max(altitude + 0.17, 0.17);
-		vec2 p = plane * 3.6 + vec2(0.00029, -0.00057) * clock_s;
-		float grain = cloud_noise(p);
-		float ridge = cloud_noise(p + vec2(0.12, 0.18));
-		float sun_break = smoothstep(-150.0, -118.0, clock_s);
-		float rift_edge = angular_distance + (grain - 0.52) * 0.48;
-		float rift = (1.0 - smoothstep(0.12 - 0.025 * cloud_state, 0.26 - 0.038 * cloud_state,
-			rift_edge)) * sun_break;
-		float threshold = 0.46 - 0.068 * cloud_state;
-		float opacity = smoothstep(threshold - 0.12, threshold + 0.17, grain);
-		opacity *= mix(0.63, 1.0, smoothstep(0.0, 0.13, altitude));
-		float veil = (0.03 + 0.12 * grain) * cloud_state
-			+ 0.66 * smoothstep(1.0, 2.0, cloud_state);
-		opacity = mix(opacity, veil, rift);
-
-		float cloud_relief = clamp(0.40 + 2.8 * (ridge - grain) + 0.43 * grain, 0.0, 1.0);
-		vec3 storm = vec3(0.10, 0.14, 0.18) + vec3(0.31, 0.35, 0.39) * cloud_relief;
-		vec3 night_cloud = vec3(0.0019, 0.0031, 0.0049) * (0.63 + 0.66 * cloud_relief);
-		night_cloud += vec3(0.052, 0.014, 0.0025) * horizon * (0.5 + 0.5 * cloud_relief);
-		float silver = rift * (1.0 - rift) * cloud_relief * smoothstep(0.25, 0.71, grain);
-		night_cloud += vec3(0.012, 0.019, 0.031) * silver;
-		vec3 clouds = mix(night_cloud, storm * daylight, float(!totality));
-
-		if (totality && towards_sun > 0.973) {
-			float pixel = max(length(dFdx(dir)), length(dFdy(dir)));
-			for (int i = 0; i < 13; i++) {
-				float d = length(stars[i].xyz - dir) / pixel;
-				sky_light += vec3(0.75, 0.84, 1.0) * exp(-2.3 * d * d) * stars[i].w;
-			}
-		}
+		vec4 clouds = cloud_layer(dir, angular_distance, horizon);
 		if (towards_sun > 0.998) {
 			vec2 point = vec2(dot(dir, celestial_east), dot(dir, celestial_north)) / sun_radius;
 			float r = length(point);
@@ -151,9 +148,9 @@ void sky() {
 				}
 			}
 		}
-		COLOR = mix(sky_light, clouds, opacity);
+		COLOR = mix(sky_light, clouds.rgb, clouds.a);
 		if (ray_intensity > 0.0 && towards_sun > 0.66) {
-			COLOR += solar_shafts(dir, 1.0 - veil);
+			COLOR += solar_shafts(dir, 1.0 - clouds.a);
 		}
 	}
 }

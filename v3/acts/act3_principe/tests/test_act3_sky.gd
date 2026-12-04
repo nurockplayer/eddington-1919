@@ -1,23 +1,8 @@
 extends SceneTree
 
 const Act := preload("res://v3/acts/act3_principe/act3.tscn")
-const CATALOGUE_C2 := {
-	1339: Vector2(43.84740, 297.90493), # 53 Tauri
-	1346: Vector2(45.52240, 290.50984), # Gamma Tauri
-	1373: Vector2(45.74149, 293.43606), # Delta¹ Tauri
-	1375: Vector2(44.80355, 298.14395),
-	1387: Vector2(44.73613, 300.08357), # Kappa¹ Tauri
-	1388: Vector2(44.78059, 299.96587), # Kappa² Tauri
-	1392: Vector2(44.74476, 300.87620), # 69 Tauri
-	1399: Vector2(44.88741, 301.23596), # 72 Tauri
-	1403: Vector2(45.55287, 299.51022),
-	1409: Vector2(46.52596, 296.28047), # Epsilon Tauri
-	1411: Vector2(47.47740, 291.77145), # Theta¹ Tauri
-	1412: Vector2(47.52215, 291.64947), # Theta² Tauri
-	1457: Vector2(49.01167, 293.31801), # Aldebaran, foreground
-}
-
 var failures := 0
+var checks := 0
 var act: Node3D
 
 
@@ -66,28 +51,68 @@ func _run() -> void:
 	act.seek(act.c3 + 3.0)
 	_check(_rays() == 0.0, "Rays end after the egress diamond ring")
 
-	act.seek(0.0)
-	var stars: PackedVector4Array = act.sky_material.get_shader_parameter("stars") if act.sky_material.shader else PackedVector4Array()
-	_check(stars.size() == CATALOGUE_C2.size(), "Rendered field contains the catalogue subset")
-	var index := 0
-	for hr in CATALOGUE_C2:
-		var alt_az: Vector2 = CATALOGUE_C2[hr]
-		var alt := deg_to_rad(alt_az.x)
-		var az := deg_to_rad(alt_az.y)
-		var expected := Vector3(cos(alt) * sin(az), sin(alt), -cos(alt) * cos(az))
-		if index < stars.size():
-			var star := Vector3(stars[index].x, stars[index].y, stars[index].z)
-			_check(rad_to_deg(star.angle_to(expected)) <= 0.1, "HR %d within 0.1° of Yale position" % hr)
-		index += 1
-
-	for mesh in act.find_children("*", "MeshInstance3D", true, false):
-		# The shaded celestial field itself has no mesh. The lamp is the lone emitter.
-		var material: StandardMaterial3D = mesh.material_override
-		_check(not material.emission_enabled or mesh.name == &"Filament",
-			"No celestial or shaft emission mesh: %s" % mesh.name)
+	_check_reference()
 	act.queue_free()
-	print("Act 3 sky: 6 checks %s (%d failures)" % ["passed" if failures == 0 else "failed", failures])
+	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_reference() -> void:
+	act.seek(act.c3 / 2.0)
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	_check(absf(rad_to_deg(asin(sun.y)) - 44.5) < 0.1, "Sun near 44.5° altitude")
+	_check(absf(wrapf(rad_to_deg(atan2(sun.x, -sun.z)), 0.0, 360.0) - 299.1) < 0.1,
+		"Sun at WNW bearing")
+	var axes: Vector4 = act.sky_material.get_shader_parameter("coronal_axes")
+	_check(axes.is_equal_approx(Vector4(deg_to_rad(73.0), deg_to_rad(253.0),
+		deg_to_rad(343.0), deg_to_rad(163.0))), "Approved corona axes")
+	var prominence: float = act.sky_material.get_shader_parameter("prominence_pa")
+	_check(rad_to_deg(prominence) >= 110.0 and rad_to_deg(prominence) <= 115.0,
+		"Prominence root at PA 110–115°")
+	_check(act.find_child("Metronome", true, false) != null, "Metronome in the set")
+	_check(act.find_child("CarrierStack", true, false) != null, "Plate carriers in the set")
+	_check(act.find_child("Filament", true, false) == null, "No lamp")
+	var tube := act.find_child("Tube", true, false) as Node3D
+	if tube != null:
+		var tube_axis := -tube.global_basis.z
+		var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
+		_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
+			"Glance reads about 130° to the left of the tube in plan")
+		_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
+		var wide := act.get_node("Stage/Wide") as Camera3D
+		var breech := act.find_child("Breech", true, false) as Node3D
+		_check(wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
+		_check(wide.is_position_in_frustum(wide.global_position + sun * 100.0),
+			"Veiled Sun in wide frame")
+	else:
+		_check(false, "Breech seat has a tube")
+
+	_check(act.has_method("plate_star_directions"), "W and X have independent plate fields")
+	if act.has_method("plate_star_directions"):
+		var plate_w: Dictionary = act.call("plate_star_directions", "W")
+		var plate_x: Dictionary = act.call("plate_star_directions", "X")
+		_check(plate_w.keys() == [3, 4, 5, 6, 10], "Five measured stars on W")
+		_check(plate_x.keys() == [3, 4, 5, 6, 11], "Five measured stars on X")
+		var east: Vector3 = act.sky_material.get_shader_parameter("celestial_east")
+		var north: Vector3 = act.sky_material.get_shader_parameter("celestial_north")
+		var x_star: Vector3 = plate_x[11]
+		_check(absf(rad_to_deg(atan2(x_star.dot(east), x_star.dot(sun))) * 60.0 + 91.0) < 0.1,
+			"66 Tauri at its measured X offset")
+	_check(act.sky_material.get_shader_parameter("stars") == null, "No naked-eye stellar field")
+
+	_check(act.has_method("cloud_conditions"), "Cloud renderers share the weather timeline")
+	if act.has_method("cloud_conditions"):
+		for state in range(3):
+			act.cloud_state = state
+			act.seek(act.c3 * 0.5)
+			var mid: Vector2 = act.call("cloud_conditions")
+			act.seek(act.c3 * 0.95)
+			var late: Vector2 = act.call("cloud_conditions")
+			_check(late.x > 0.0 and late.x < mid.x and late.y == 0.0,
+				"Cloud state %d thins in the last third and retains a veil" % state)
+		act.seek(act.c3 + 18.0)
+		var after: Vector2 = act.call("cloud_conditions")
+		_check(after.y > 0.0, "Clear patch only after C3")
 
 
 func _rays() -> float:
@@ -96,6 +121,7 @@ func _rays() -> float:
 
 
 func _check(condition: bool, message: String) -> void:
+	checks += 1
 	if not condition:
 		failures += 1
 		# Keep the red run readable even when a whole sampled band is wrong.

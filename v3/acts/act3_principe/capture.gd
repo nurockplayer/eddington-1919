@@ -52,7 +52,7 @@ func _run() -> void:
 	for cloud in range(3):
 		var label: String = ["thin", "broken", "thick"][cloud]
 		act.cloud_state = cloud
-		await _still("totality-cloud-" + label, "Mid-totality, " + label, act.c3 * 0.5)
+		await _still("totality-cloud-" + label, "Late totality, " + label, act.c3 * 0.85)
 
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
