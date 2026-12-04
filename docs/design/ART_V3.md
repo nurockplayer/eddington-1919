@@ -935,3 +935,55 @@ Act 1 (`art_v3/v22-target-act1-dome.jpg`).
 - Do not take: the stars (they are invented; ours come from the catalogue); the sun with spikes on the orrery (ours is a plain gilt ball); the telescope's warm brass in the moonlight (in that light it is a dark shape with a cool edge, and brass is warm only where the lamp reaches); the slit, which is as wide as a window and stops at a sill (a dome's shutter is narrow and runs from the rail to past the zenith).
 
 Images: `art_v3/v22-keyart-act3-principe.jpg` and `art_v3/v22-keyart-act1-dome.jpg` (the key art the Owner approved, from edd-gemini's workbench, downscaled), `art_v3/v22-target-act3-totality.jpg` and `art_v3/v22-target-act1-dome.jpg` (my target frames, downscaled).
+
+## v23 — 2026-12-04 23:15 JST — the fact check corrects v22: no rift, no lamp, no rain at totality; two calls for edd-lead
+
+edd-lead's fact lane answered v22's seven questions with sources: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-facts-v1.md`. Several things I wrote in v22 are wrong by the record, and so is my first Act 3 target frame. This entry restates them. Where v22 and this entry differ, this entry holds.
+
+### Two calls edd-lead asked for
+
+**1. Act 3 has no lamp.** The record has a metronome and spoken calls; a lamp by a chronometer is not attested. The lantern and the chronometer leave the totality frames, and the metronome stands where they stood.
+
+The warm light of Act 3 is the amber glow along the horizon under the cloud. It comes in low through the hut's open side and puts a faint warm rim on the breech's brass, the plate carrier and the canvas. The cool light is the veiled corona, from above. Act 3 is then the one act where the people have no lamp: they work by the sky's two lights and by ear. Totality with the Sun 44.5° high is deep twilight, not night.
+
+Condition: in the arm's-length still, the dark slide's handle and the carrier's edge read without help. If they do not, I ask for more of the two sky lights (exposure, light through the canvas), not for a lamp.
+
+**2. Act 1: the Moon is a setting, and moonless is the default.** The sky still (the slit with the Hyades) is judged on the moonless night, 12 January 1918 at 20:45 GMT. I choose the wide frame from stills, not at the desk. From one head and one camera I need the wide view from the desk three times: moonless with the lamp on; moonless with the lamp turned down; moonlit (18 February 1918 at 19:15 GMT) with the lamp on.
+- The moonless frame must not be the bench's void again: the far wall, the dome's frame and the mount read as shapes.
+- The moonlit frame must not wash the Hyades or put a blown Moon in the slit; the Moon stands 6° above the cluster that night.
+
+An idea I passed to edd-lead, whose call it is: the lamp has a pull chain. Turning it down and watching the Hyades come up as the eye adapts is the through-line as something the player does.
+
+### What changes in v22
+
+1. **There is no rift.** The corona was seen through cloud for the whole of totality. The cloud thinned in the last third, and a clear patch reached the Sun only after third contact. State 3 is a veiled disc and inner corona with a soft aureole in the cloud, almost lost at moments, opening in the last third to the wings and the prominence. There is no round hole and no patch of clear indigo. No stars are seen by eye; they arrive on plates T to Z, and that is the play. The clear patch and the returning sunlight belong after third contact.
+
+   The through-line's row for Act 3 becomes: warm, the horizon's glow; cool, the corona through cloud.
+
+   This also contradicts the key art's torn hole. Whether the act follows the record is a story decision above me. My recommendation is the record: the veil thinning in the last third is the miracle, and it is why plates W and X exist.
+2. **It does not rain at totality.** The storm ended about 11:30 GMT and totality began at 14:13. Rain and streaming water belong to the morning state. At totality the surfaces are damp.
+3. **The seat.** Eddington stood inside a canvas hut at the tube's wooden breech. The Sun was west-northwest and the tube pointed east-northeast, so the eclipse stood over his left shoulder, about 130° from the tube's line. No single frame holds the mirror and the eclipse. Gate still (B) becomes the glance up: the veiled eclipse past the canvas edge, with the breech in the foreground. The mirror holding the eclipse shows only to an eye near the tube's line. The rig lanes check that by ray from the seat; if it does not show, it is not faked.
+4. **The rig.** A black steel tube in two flanged sections with a wooden breech, on wooden V-blocks on packing cases. The mirror on a stone pier, its drive weight going down into a pit. A cardboard screen at the objective, a canvas sun screen, canvas huts. v22's thatch and timber shelter are withdrawn.
+5. **The corona.** Two equatorial wings (toward position angles 73° and 253°), about nine plumes round the north pole (343°), a broad southern streamer, a V-shaped gap beside it, and the prominence on the south-east limb with its root at 110–115°. Through Príncipe's cloud the outer wings are mostly lost and the prominence shows well.
+6. **Act 1's room.** The Northumberland telescope on Airy's English mount: a long polar frame held at both ends, which is the room's great shape. A timber-framed dome clad in zinc, 7.8 m inside, with a slit 29 inches wide. From the desk the sky is a strip about 8° across, and the Hyades just fill it. The dome is modelled from Airy's plates.
+
+Gate (E) of v22 stands, with its cases restated for cloud over the Sun: thick (the disc barely there), thin (the inner corona and the prominence), thinnest (the last third).
+
+### Target frames, second version
+
+Generated after the fact check (openai-image, US$0.09 for both): `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/{act3-totality-target-v2.png,act1-dome-moonless-target-v2.png}`.
+
+Act 3 (`art_v3/v23-target-act3-through-cloud.jpg`). It replaces v22's Act 3 target.
+- Take: the eclipse through cloud, with the aureole and the pink prominence; the dark slate cloud with no hole; the amber band over the sea; the canvas on a light frame; the steel tube on V-blocks on packing cases; the wooden breech with the carrier and its slide half drawn; the metronome and the stack of carriers. The frame holds without a lamp.
+- Do not take: the light on the foreground, which is an overcast afternoon (at totality it is several stops darker, cool from above with the warm rim from the side); the beads of water (damp, not wet); the hut open along one whole side (how it opened is not known); the disc's height (44.5° is higher than this).
+
+Act 1, moonless (`art_v3/v23-target-act1-moonless.jpg`). v22's Act 1 target stays as the moonlit variant.
+- Take: the slit as a narrow strip with the cluster's V in it; the long tilted frame of the mount as the room's shape; the dome's timbers reading by the lamp's spill; the lamp, the ledger and the orrery in one small pool; the plain gilt ball on the orrery.
+- Do not take: the stars (invented); the amount of warm light on the far timbers, which is more than one desk lamp gives (in the game this is the test: the room must read without a second lamp); the mount's details (Airy's plates decide).
+- What the frame tells me: without the Moon the sky is about 3% of the picture. The room is handsome and intimate, and the wonder has to come from the slit opening and the lamp going down. That is what the three-still comparison is for.
+
+Images: `art_v3/v23-target-act3-through-cloud.jpg`, `art_v3/v23-target-act1-moonless.jpg`.
+
+Lessons:
+- v22 set an act's bar and generated its target from memory of the history, an hour before the fact check came back. Six things in the target were wrong. For a scene from the record, the facts come first and the target frame second.
+- v22 asked "did a lamp stand by the chronometer" after I had already put both in the target. A question I send to a fact lane stays out of the picture until it is answered.
