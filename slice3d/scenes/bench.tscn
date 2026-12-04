@@ -98,7 +98,7 @@ size = Vector3(0.011, 0.005, 0.003)
 
 [sub_resource type="BoxMesh" id="BoxLid"]
 material = SubResource("BoxWood")
-size = Vector3(0.190, 0.092, 0.010)
+size = Vector3(0.190, 0.083, 0.010)
 
 [sub_resource type="BoxMesh" id="HingeLeaf"]
 material = SubResource("HingeBrass")
@@ -282,17 +282,17 @@ position = Vector3(0, 0.005, -0.097)
 rotation_degrees = Vector3(-90, 0, 0)
 
 [node name="Panel" type="MeshInstance3D" parent="PlateBox/Lid"]
-position = Vector3(0, 0.046, 0)
+position = Vector3(0, 0.0415, 0)
 layers = 9
 mesh = SubResource("BoxLid")
 
 [node name="FoldedLeaf" type="MeshInstance3D" parent="PlateBox/Lid"]
-position = Vector3(0, 0.048, 0.010)
+position = Vector3(0, 0.0435, 0.010)
 layers = 9
 mesh = SubResource("BoxLid")
 
 [node name="FoldHinge" type="MeshInstance3D" parent="PlateBox/Lid"]
-position = Vector3(0.064, 0.093, 0.005)
+position = Vector3(0.064, 0.084, 0.005)
 rotation_degrees = Vector3(0, 0, 90)
 layers = 9
 mesh = SubResource("BoxHinge")

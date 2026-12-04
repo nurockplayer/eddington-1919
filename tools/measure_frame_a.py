@@ -200,6 +200,9 @@ def cool_pixels(image, mask):
 
 def lamp_rows(gray, lamp, pose):
     aperture = polygon_mask(gray.size, lamp["opening"]).filter(ImageFilter.MinFilter(5))
+    aperture_draw = ImageDraw.Draw(aperture)
+    for triangle in lamp["rim_mesh"]:
+        aperture_draw.polygon([tuple(point) for point in triangle], fill=0)
     holder = polygon_mask(gray.size, lamp["holder"])
     bulb = Image.new("L", gray.size)
     ImageDraw.Draw(bulb).ellipse(tuple(lamp["bulb"]), fill=255)

@@ -373,10 +373,9 @@ func _save_opening(description: String) -> bool:
 	if not await _save_still("bench-wide.png", description) or not _save_frame_a_regions():
 		return false
 	var opal := _machine.get_node("Carriage/Stage/OpalSheet").material_override as ShaderMaterial
-	var energy: float = opal.get_shader_parameter("reflection_energy")
-	opal.set_shader_parameter("reflection_energy", 0.0)
+	opal.set_shader_parameter("suppress_reflection", true)
 	var saved := await _save_still("bench-stage-diffuse.png", "A · Technical probe, stage without lamp reflection")
-	opal.set_shader_parameter("reflection_energy", energy)
+	opal.set_shader_parameter("suppress_reflection", false)
 	return saved
 
 
@@ -427,10 +426,10 @@ func _save_frame_a_regions() -> bool:
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
 		"falloff_wood": _surface(camera, _bench, Vector2(0.047, 0.184), Vector2(0.056, 0.192), 0.0),
 		"stage": _surface(camera, opal, Vector2(-0.078, -0.078), Vector2(0.078, 0.078), opal_bounds.end.y),
-		"stage_edge": [_project(camera, opal, Vector3(-0.070, 0.00015, opal_bounds.end.z)),
-			_project(camera, opal, Vector3(0.070, 0.00015, opal_bounds.end.z)),
-			_project(camera, opal, Vector3(0.070, 0.00055, opal_bounds.end.z)),
-			_project(camera, opal, Vector3(-0.070, 0.00055, opal_bounds.end.z))],
+		"stage_edge": [_project(camera, opal, Vector3(-0.070, -0.00095, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(0.070, -0.00095, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(0.070, -0.00055, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(-0.070, -0.00055, opal_bounds.end.z))],
 		"lamp_enamel": _mesh_outline(camera, bell),
 		"lamp_stem": _mesh_outline(camera, lamp.get_node("TurnedStem")),
 		"lamp_foot": _mesh_outline(camera, lamp.get_node("Foot")),
@@ -517,9 +516,11 @@ func _save_stage_regions() -> bool:
 
 func _lamp_inside(camera: Camera3D, shade: Node3D) -> Dictionary:
 	var bulb := shade.get_node("Bulb") as MeshInstance3D
+	var rim := shade.get_node("RolledRim") as MeshInstance3D
 	var bounds := _mesh_box(camera, bulb)
 	return {
-		"opening": _mesh_outline(camera, shade.get_node("RolledRim")),
+		"opening": _mesh_outline(camera, rim),
+		"rim_mesh": _mesh_triangles(camera, rim),
 		"holder": _mesh_outline(camera, shade.get_node("BulbHolder")),
 		"bulb": bounds,
 		"diameter": bounds[2] - bounds[0],
