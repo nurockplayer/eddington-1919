@@ -1,5 +1,5 @@
 extends SceneTree
-## A minute of keyboard play, followed by three viewport readbacks in a fresh bench.
+## A minute of keyboard play, followed by viewport readbacks in a fresh bench.
 
 const BENCH := preload("res://slice3d/scenes/bench.tscn")
 const SIZE := Vector2i(1920, 1080)
@@ -94,6 +94,8 @@ func _run() -> void:
 		return
 	print("CAPTURE first frame saved")
 	if not await _seat_plate() or not await _save_still(STILL_NAMES[1], "B · Drum, glass seated"):
+		return
+	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
 	if not await _look_through_eyepiece() or not await _centre_star() or not await _save_still(
 			STILL_NAMES[2], "C · Eyepiece, Star A centred on the Príncipe plate before the blink"):
@@ -330,6 +332,17 @@ func _save_frame_a_regions() -> bool:
 	var lamp := _bench.get_node("Lamp") as Node3D
 	var bell := lamp.get_node("Shade/EnamelBell") as MeshInstance3D
 	var machine := _mesh_box(camera, _machine)
+	var arm := _machine.get_node("Bed/Column") as MeshInstance3D
+	var arrays := arm.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var stride := 0
+	while uv[stride].y == 0.0:
+		stride += 1
+	var half_ring := stride >> 1
+	var end := vertices.size() - stride
+	var grip := _machine.get_node("Drum/DiamondGrip") as MeshInstance3D
+	var diameter := grip.get_aabb().size.y
 	var shade := _mesh_box(camera, bell)
 	var tray := _bench.get_node("Attachments/OpalTray/Tray")
 	var regions := {
@@ -367,6 +380,10 @@ func _save_frame_a_regions() -> bool:
 			"empty opal tray": _mesh_box(camera, tray),
 		},
 		"machine": machine,
+		"arm_width_d": [
+			vertices[0].distance_to(vertices[half_ring]) / diameter,
+			vertices[end].distance_to(vertices[end + half_ring]) / diameter,
+		],
 		"shade": shade,
 		"lamp_left_rear": lamp.position.x < _machine.global_position.x and lamp.position.z < _machine.global_position.z,
 		"pitch": -camera.global_rotation_degrees.x,

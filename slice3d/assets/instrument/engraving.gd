@@ -22,13 +22,32 @@ static func make(vernier: bool, divisions: int) -> ImageTexture:
 	for step in (11 if vernier else divisions):
 		var u := fposmod(0.55 + (0.9 if vernier else 1.0) * step / divisions, 1.0) * 200.0
 		var major := step % 5 == 0
-		var start := height - 1.8 if vernier else 2.0
+		var start := height - 1.5 if vernier else 3.0
 		var stop := start - (4.5 if major else 2.8) if vernier else start + (8.0 if major else 4.8)
-		svg.append('<path d="M%f %fV%f" stroke-width="%f"/>' % [u, start, stop, 0.44 if major else 0.34])
+		var width := (0.78 if major else 0.46) if vernier else (0.92 if major else 0.63)
+		if not vernier:
+			if step == 0:
+				width = 2.23
+			elif step == 35:
+				width = 1.24
+			elif step == 49:
+				width = 1.10
+			elif step in [1, 34]:
+				width = 0.92
+		svg.append('<path d="M%f %fV%f" stroke-width="%f" stroke-linecap="butt"/>' % [u, start, stop, width])
 		if major:
-			var scale := 0.60 if vernier else 0.83
-			var centre := 3.4 if vernier else 16.0
-			_figure(svg, str(step), u, centre, scale)
+			var scale := 0.57 if vernier else 1.67
+			var centre := 3.4 if vernier else 17.5
+			var height_factor := 1.0
+			var numeral_u := u
+			if not vernier:
+				if step == 0:
+					# Bring the zero's counter clear of the upper silhouette in the seated view.
+					numeral_u -= 3.5
+					height_factor = 2.06
+				elif step == 40:
+					height_factor = 0.84
+			_figure(svg, str(step), numeral_u, centre, scale, 0.36 if not vernier else 0.51, height_factor)
 	if vernier:
 		# The arrow points across the left edge at the whole-turn sleeve.
 		svg.append('<path d="M110 .65L108.5 1.9H111.5Z" fill="black" stroke="none"/>')
@@ -39,7 +58,26 @@ static func make_turns(limit: int) -> ImageTexture:
 	var svg := _sheet(17.0)
 	for turns in range(-limit, limit + 1):
 		var u := fposmod(0.55 + float(turns) / (2 * limit + 1), 1.0) * 200.0
-		_figure(svg, str(turns), u, 8.5, 0.91)
+		_figure(svg, str(turns), u, 8.5, 1.16)
+	return _texture(svg)
+
+
+static func index() -> ImageTexture:
+	var svg := _sheet(185.0)
+	for step in range(-5, 6):
+		var y := 92.5 + step * 10.0
+		var length := 46 if step == 0 else (29 if step % 5 == 0 else 19)
+		var width := 8.0 if step == 0 else 4.0
+		svg.append('<path d="M%d %fH198" stroke-width="%f"/>' % [198 - length, y, width])
+	return _texture(svg, 0.25)
+
+
+static func rule() -> ImageTexture:
+	var svg := _sheet(17.0)
+	for mm in 106:
+		var x := 2.0 + mm * 1.86
+		var length := 10 if mm % 10 == 0 else (6 if mm % 5 == 0 else 3)
+		svg.append('<path d="M%f 1v%d" stroke-width="0.55"/>' % [x, length])
 	return _texture(svg)
 
 
@@ -51,17 +89,18 @@ static func _sheet(height: float) -> PackedStringArray:
 	])
 
 
-static func _figure(svg: PackedStringArray, figure: String, u: float, centre: float, scale: float) -> void:
-	svg.append('<g transform="translate(%f %f) rotate(90) scale(%f) translate(%f -2.5)" stroke-width="0.51">' % [u, centre, scale, -2.05 * figure.length()])
+static func _figure(svg: PackedStringArray, figure: String, u: float, centre: float, scale: float,
+		weight := 0.51, height_factor := 1.0) -> void:
+	svg.append('<g transform="translate(%f %f) rotate(90) scale(%f %f) translate(%f -2.5)" stroke-width="%f">' % [u, centre, scale, scale * height_factor, -2.05 * figure.length(), weight])
 	for i in figure.length():
 		var glyph: String = "M.6 2.5H3.5" if figure[i] == "-" else DIGITS[int(figure[i])]
 		svg.append('<path d="%s" transform="translate(%f 0)"/>' % [glyph, 4.1 * i])
 	svg.append('</g>')
 
 
-static func _texture(svg: PackedStringArray) -> ImageTexture:
+static func _texture(svg: PackedStringArray, scale := 1.0) -> ImageTexture:
 	svg.append('</g></svg>')
 	var image := Image.new()
-	image.load_svg_from_string("".join(svg))
+	image.load_svg_from_string("".join(svg), scale)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
