@@ -89,7 +89,7 @@ void fragment() {
 		vec2 source_uv = SCREEN_UV + normalize(radial) * max(0.485 - radius, 0.0) / aspect;
 		vec3 bench = blurred_bench(source_uv, vec2(24.0) / VIEWPORT_SIZE, 5.0);
 		float brightest = max(bench.r, max(bench.g, bench.b));
-		vec3 surround = vec3(0.006) + bench * (0.026 / (0.14 + brightest));
+		vec3 surround = vec3(0.006) + bench * (0.023 / (0.14 + brightest));
 		surround = light_lever(surround, radial, 1.0 / VIEWPORT_SIZE.y);
 		ALBEDO = mix(surround, mix(cup, collar, flange), edge);
 	}
