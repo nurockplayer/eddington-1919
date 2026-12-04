@@ -10,8 +10,8 @@ const WIDE_ASPECT := 16.0 / 9.0
 @export var bench_camera_fov := 37.0
 @export var lamp_energy := 1.95
 @export var lamp_tint := Color(1.0, 0.81, 0.58)
-@export var lamp_pool_range := 0.70
-@export var lamp_pool_angle := 63.0
+@export var lamp_pool_range := 0.67
+@export var lamp_pool_angle := 57.0
 @export var lamp_pool_falloff := 0.55
 @export var bounce_energy := 0.21
 @export var bounce_tint := Color(1.0, 0.85, 0.69)
@@ -94,6 +94,7 @@ func _apply_bench_art() -> void:
 	_fit_bench_fov()
 
 	var key := $Lamp/Shade/Key as SpotLight3D
+	key.look_at(to_global(Vector3(-0.055, 0.0, 0.005)))
 	key.light_energy = lamp_energy
 	key.light_color = lamp_tint
 	key.spot_range = lamp_pool_range

@@ -18,6 +18,7 @@
 [ext_resource type="Shader" path="res://slice3d/assets/plates/focus_surround.gdshader" id="18"]
 [ext_resource type="FontFile" path="res://slice3d/assets/ledger/PinyonScript-Regular.ttf" id="19"]
 [ext_resource type="Script" path="res://slice3d/scripts/bevelled_slab.gd" id="20"]
+[ext_resource type="Shader" path="res://slice3d/assets/wood/box_wood.gdshader" id="21"]
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -56,13 +57,13 @@ shader_parameter/wood_color = ExtResource("5")
 shader_parameter/wood_normal = ExtResource("6")
 shader_parameter/wood_roughness = ExtResource("7")
 
-[sub_resource type="StandardMaterial3D" id="BoxWood"]
-albedo_color = Color(0.27, 0.145, 0.078, 1)
-roughness = 0.61
+[sub_resource type="ShaderMaterial" id="BoxWood"]
+shader = ExtResource("21")
 
-[sub_resource type="StandardMaterial3D" id="EndGrain"]
-albedo_color = Color(0.38, 0.221, 0.118, 1)
-roughness = 0.72
+[sub_resource type="ShaderMaterial" id="EndGrain"]
+shader = ExtResource("21")
+shader_parameter/finish = Color(0.218, 0.109, 0.054, 1)
+shader_parameter/end_grain = true
 
 [sub_resource type="StandardMaterial3D" id="BoxPaper"]
 albedo_color = Color(0.55, 0.45, 0.29, 1)
@@ -141,10 +142,10 @@ position = Vector3(-0.331, 0, -0.182)
 scale = Vector3(0.72, 0.72, 0.72)
 
 [node name="Bounce" type="OmniLight3D" parent="."]
-position = Vector3(0.21, 0.23, -0.10)
+position = Vector3(0.21, 0.275, -0.10)
 light_specular = 0.0
-omni_range = 0.40
-omni_attenuation = 1.5
+omni_range = 0.47
+omni_attenuation = 0.98
 
 [node name="ComparatorKey" type="SpotLight3D" parent="."]
 transform = Transform3D(0.792624, 0.6097108, 0, 0.0818625, -0.1064212, -0.9909455, -0.6041902, 0.7854472, -0.1342645, -0.4140196, 0.3855280, -0.0511742)
@@ -218,6 +219,7 @@ omni_attenuation = 1.2
 [node name="Floor" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0, 0.009, 0)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.095, 0.009, 0.095)
 mesh = SubResource("BoxFloor")
 
 [node name="Lining" type="MeshInstance3D" parent="PlateBox"]
@@ -228,31 +230,37 @@ mesh = SubResource("PaperLining")
 [node name="LeftWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(-0.0895, 0.012, 0)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.0055, 0.012, 0.095)
 mesh = SubResource("BoxSide")
 
 [node name="RightWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0.0895, 0.012, 0)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.0055, 0.012, 0.095)
 mesh = SubResource("BoxSide")
 
 [node name="FrontWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0, 0.012, 0.0895)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.084, 0.012, 0.0055)
 mesh = SubResource("BoxEnd")
 
 [node name="BackWall" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0, 0.012, -0.0895)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.084, 0.012, 0.0055)
 mesh = SubResource("BoxEnd")
 
 [node name="LeftJoint" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(-0.0895, 0.016, 0.0945)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.0055, 0.0025, 0.0015)
 mesh = SubResource("BoxJoint")
 
 [node name="RightJoint" type="MeshInstance3D" parent="PlateBox"]
 position = Vector3(0.0895, 0.016, 0.0945)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.0055, 0.0025, 0.0015)
 mesh = SubResource("BoxJoint")
 
 [node name="LeftHinge" type="MeshInstance3D" parent="PlateBox"]
@@ -284,11 +292,13 @@ rotation_degrees = Vector3(-90, 0, 0)
 [node name="Panel" type="MeshInstance3D" parent="PlateBox/Lid"]
 position = Vector3(0, 0.0415, 0)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.095, 0.0415, 0.005)
 mesh = SubResource("BoxLid")
 
 [node name="FoldedLeaf" type="MeshInstance3D" parent="PlateBox/Lid"]
 position = Vector3(0, 0.0435, 0.010)
 layers = 9
+instance_shader_parameters/half_size = Vector3(0.095, 0.0415, 0.005)
 mesh = SubResource("BoxLid")
 
 [node name="FoldHinge" type="MeshInstance3D" parent="PlateBox/Lid"]
