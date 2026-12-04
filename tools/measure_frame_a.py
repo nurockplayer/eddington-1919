@@ -203,6 +203,9 @@ def opening_stage_rows(a, opening):
     stage = rectify(a, regions["stage"])
     stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
     stage_rgb = ImageStat.Stat(stage).median
+    stage_luma = ImageStat.Stat(stage_gray).median[0]
+    stage_near = ImageStat.Stat(stage_gray.crop((0, 0, 27, 54))).median[0]
+    stage_reflection = ImageStat.Stat(stage_gray.crop((27, 12, 94, 96))).extrema[0][1] - stage_near
     stage_levels = sorted(stage_gray.getdata())
     gradient = stage_levels[int(len(stage_levels) * 0.95)] - stage_levels[int(len(stage_levels) * 0.05)]
     cold = rectify(a, regions["plate_top"])
@@ -220,9 +223,10 @@ def opening_stage_rows(a, opening):
         return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
 
     return [
-        ("A · Dark stage", opening["stage_empty"] and gradient >= 25
+        ("A · Dark stage", opening["stage_empty"] and gradient >= 25 and stage_reflection >= 3 and stage_luma < page
          and all(lo <= value <= hi for value, lo, hi in zip(stage_rgb, (150, 130, 100), (180, 155, 125))),
-         f"RGB {tuple(stage_rgb)}, P95–P05 {gradient} levels; inspect reflection in A"),
+         f"RGB {tuple(stage_rgb)}, P95–P05 {gradient} levels, reflection {stage_reflection:+.0f}; "
+         f"stage luma {stage_luma:.0f} / ledger {page:.0f}"),
         ("A · Warm lighting", cool_a == 0, f"{cool_a} cool highlight pixels"),
         ("A · Boxed negative", 110 <= field <= 150 and page - field >= 30 and corona <= 40
          and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],

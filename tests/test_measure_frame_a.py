@@ -1,5 +1,6 @@
 import io
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -8,7 +9,8 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-import measure_frame_a
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools import measure_frame_a
 
 
 class FrameAMeasurementTest(unittest.TestCase):
@@ -19,6 +21,7 @@ class FrameAMeasurementTest(unittest.TestCase):
             draw = ImageDraw.Draw(image)
             draw.rectangle((10, 10, 169, 169), fill=(167, 143, 106))
             draw.rectangle((10, 130, 169, 169), fill=(123, 99, 62))
+            draw.ellipse((50, 40, 80, 65), fill=(175, 151, 114))
             draw.rectangle((180, 10, 339, 169), fill=(135, 112, 90))
             draw.ellipse((239, 69, 280, 110), fill=(30, 20, 10))
             draw.rectangle((350, 10, 509, 169), fill=(185, 175, 150))
@@ -72,6 +75,57 @@ class FrameAMeasurementTest(unittest.TestCase):
                 del data["regions"]["stage"]
                 sidecar.write_text(json.dumps(data))
                 with self.assertRaisesRegex(KeyError, "stage"):
+                    measure_frame_a.main()
+
+            regions["stage"] = [[10, 10], [170, 10], [170, 170], [10, 170]]
+            for name, bounds, fill in (
+                ("no stage reflection", (50, 40, 80, 65), (167, 143, 106)),
+                ("stage brighter than ledger", (350, 10, 509, 169), (135, 125, 100)),
+            ):
+                with self.subTest(name=name):
+                    altered = image.copy()
+                    ImageDraw.Draw(altered).rectangle(bounds, fill=fill)
+                    label, passed, measured = measure_frame_a.opening_stage_rows(altered, data)[0]
+                    self.assertEqual(label, "A · Dark stage")
+                    self.assertFalse(passed, measured)
+
+    def test_drum_command_measures_seated_plate_and_requires_regions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "drum-plate.png"
+            image = Image.new("RGB", (1920, 1080))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((840, 420, 1080, 660), fill=(199, 202, 205))
+            draw.rectangle((840, 661, 1080, 677), fill=(236, 236, 236))
+            image.save(path)
+            data = {
+                "size": [1920, 1080],
+                "plate_top": [[840, 420], [1080, 420], [1080, 660], [840, 660]],
+                "objective": [[770, 420], [820, 420], [820, 470], [770, 470]],
+                "opal_margin": [[850, 664], [1070, 664], [1070, 675], [850, 675]],
+                "drum": [730, 365, 1130, 720],
+                "liner": [[730, 480], [810, 480], [810, 600], [730, 600]],
+                "bulb": [770, 540],
+                "bulb_diameter": 12,
+                "rolled_rim": [],
+                "light_box": [[830, 410], [1090, 410], [1090, 680], [830, 680]],
+                "shade": [[710, 380], [750, 380], [750, 410], [710, 410]],
+            }
+            sidecar = path.with_suffix(".regions.json")
+            sidecar.write_text(json.dumps(data))
+            output = io.StringIO()
+            with patch("sys.argv", ["measure_frame_a.py", "--drum", str(path)]), redirect_stdout(output):
+                self.assertEqual(measure_frame_a.main(), 1)
+                labels = [line.split(" | ")[0][2:] for line in output.getvalue().splitlines()[2:]]
+                self.assertEqual(labels, [
+                    "B · Framing", "B · Lit negative", "B · Light hierarchy", "B · Liner",
+                    "Opal margin", "Plate field", "Moon disc", "Corona", "Plate field variation",
+                    "Plate rebate", "Glass edge", "Plate reflection", "Plate glow",
+                    "Plate value order and contrast",
+                ])
+
+                del data["opal_margin"]
+                sidecar.write_text(json.dumps(data))
+                with self.assertRaisesRegex(KeyError, "opal_margin"):
                     measure_frame_a.main()
 
 
