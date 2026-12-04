@@ -1177,3 +1177,72 @@ Images: `art_v3/v27-act3-storm-and-totality-wide.jpg`, `art_v3/v27-act3-second-c
 
 Lesson:
 - v22 asked for "the eclipse wide" and for readable structure without working out how large the Sun is in a wide view: 8 px. A bar for a thing in the sky states its angular size and the view's angle, and says which view carries which reading.
+
+## v28 — 2026-12-05 06:23 JST — the Northumberland telescope, first look: the mount is accepted, the eye end is not (draft PR #965, head 19957a41)
+
+Stills: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/northumberland-20261205-0528/{wide,eyepiece,hyades}.png`, 1920×1080, rendered in Blender (Cycles) from the PR's head. My crops and previews: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/northumberland-20261205-0528/edd-art/`. The design note is `v3/tools/blender_gen/northumberland/DESIGN.md` on the branch. I read the generator, the finishes and the preview's lighting before judging.
+
+This is a design check on three Blender preview renders. It is not the gate; the gate is in Godot (stills named at the end).
+
+1. **Technical regression:** none. The branch adds 22 new files (the model, its generator, its scans) and touches no scene.
+2. **The change:** the mount's design is accepted. The eye end is not accepted.
+3. **Scene readiness:** not judged until the Godot stills. The PR stays a draft.
+
+What works and stays:
+- **The great shape.** The long polar frame of six fir poles, the 1.65 m hour circle at its foot on an inclined stone, the north end on two edge-on deals that stand on separate piers, the tube swinging through the middle. Beside the Act 1 target it gives the same great diagonal. It will carry the room, and it comes from Airy's plates.
+- **The sizes.** The tube is 5.75 m long and 0.29–0.34 m square with chamfered corners; the top of the instrument is 6.4 m up.
+- **Where the eye is.** I worked it out from the generator: 1.80 m above the floor at the rest pose and 1.28 m at the Hyades pose. One is a standing eye and the other a seated one, which suits the seat.
+- The lane lit its previews with the act's two lights, a cool strip from the slit and one small warm lamp. (The thin stand with a green shade in the wide stills is that preview lamp. It is not part of the model.)
+
+edd-lead's three points:
+
+**(3) The eye end does not touch the pier.** At the Hyades pose the ocular is 0.15 m west of the centre line, 1.51 m north and 1.28 m up. The nearest pier begins 1.46 m further west and 1.05 m further north, so about 1.8 m is clear. The preview camera stands to the south-east and the ocular lies in front of the west pier. A still that reads as a collision is still the wrong still: the Hyades still is taken from where the ocular stands against the floor.
+
+**(2) The tube and the frame.** Two causes.
+- The preview: the surround is black and the floor nearly so, and the tube is the darkest material on the instrument. Its upper half measures 0.
+- The model: nothing on the tube catches light along its length. Wanted, in the wide still: both long edges of the tube read from the objective to the breech. The chamfers take the slit's light as one unbroken line, the joints between the planks show, and the brass keeps of the adjusting rods repeat along it.
+- A fact question, for the fact lane: the note says the tube's dark finish is reconstructed. What finish did the tube have in 1918, by a photograph of the time? I set no colour until that is answered. Whatever the answer, the tube stands one clear step apart from the poles in tone.
+
+**(1) The eye end.** I agree, and there is more. This is the part the player has at arm's length.
+- **The two round readers are clock faces.** Each has a full circle, a hand on a hub and plain single-stroke numerals. The declination face runs 0, +10, +20, +30, 40, −30, −20, −10 round the circle, which is no instrument's scale. They read as kitchen timers. The lane's note says they are a choice made for legibility, and that Airy gives a graduated declination arc at the observer and the hour circle at the south end. Wanted: the declination reader is that arc, a silvered sector with an index, as on the plate. The hour angle is read on the great circle, the largest brass thing in the room; its divisions and numerals read from 2 m. No hands on hubs anywhere. If the play of Act 1 needs an hour reading at the eye, edd-lead says so and I set its form.
+- **Numerals on every circle** are engraved, with serifs and thick and thin strokes, and filled dark, in the manner of the bench's drum.
+- **The ocular is a grey cylinder with a flat face and a hole.** Wanted: a brass ocular with a shallow blackened eye cup and the 20 mm eye lens visible in it. The reference is the eye cup of the measuring machine (v15).
+- **The knurling is coarse**: 2.7 mm from tooth to tooth on the handwheels and 3.7 mm on the ocular's grip, so they read as gears. Wanted: 0.8–1.2 mm, drawn in the normal map if triangles matter.
+- **The bolt heads on the breech plate are modern hexagons.** Wanted: what Plate XVI shows; if it shows nothing, slotted screws.
+- **The brass cannot be judged here.** The preview lamp is half a metre from it and drives the breech plate to (227, 182, 143) with clipped highlights, so it reads as flat peach. It goes to the gate still, where it must be the bench's brass under the bench lamp (the same condition as the orrery, v25).
+- **Wear.** The note says the handwheels and the grip are worn; nothing shows in the still. Wanted in the gate still, from the scans and not drawn: lacquer rubbed brighter on the crests of the three handwheels and on the ocular's grip; tarnish darker round each screw head, at the root of the drawtube and in the divisions; 6–10 fine wiping scratches on the breech plate; 2–3 small dents on its outer edge, no two alike.
+
+The piers:
+- The mortar is a bright regular grid, the strongest pattern in the wide still after the brass. Wanted: mortar recessed and no more than 25 levels from the brick under the same light, with the courses running round the corner.
+- A second fact question: what were the piers built of, and in what colour? Cambridge's local brick is pale. The scan is a dark modern wall.
+
+The gate for this hero. v22's gate, a grey ground under the bench lamp, does not fit an instrument 6.4 m tall, so I set its stills here, in Godot:
+1. The eye end at arm's length (0.6 m) on the grey stage under the bench lamp, to stand beside the bench's frame B.
+2. The whole instrument from where the desk will stand, in a mid-grey surround (not black), lit by the slit's strip and the lamp, with a plain grey figure 1.75 m tall at the eyepiece.
+3. The Hyades pose from a camera that shows the ocular clear of both piers.
+4. The great hour circle from 2 m.
+
+Images: `art_v3/v28-northumberland-wide-hyades-x6.jpg` (the wide and the Hyades stills with their light multiplied by 6), `art_v3/v28-northumberland-eye-end.jpg`, `art_v3/v28-northumberland-hyades-eye-end-3x.jpg` (the ocular in front of the west pier, 3×, light multiplied by 3), `art_v3/v28-northumberland-target-vs-wide.jpg` (left: the Act 1 target; right: the wide still, light multiplied by 6).
+
+Lesson:
+- v22 gave one gate for every hero, a grey ground under the bench lamp, without asking how large each hero is. The lane for a 6.4 m instrument had to invent its own previews. A hero's gate stills are set with their distances before its lane starts.
+
+## v29 — 2026-12-05 06:23 JST — the bench wall and the shade's lip: accepted as an improvement (draft PR #945, head c4143e1d)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/945/c4143e1dce8832198ae649de64690d22e7d85b80/attempt-g1edfqig/{bench-wide,drum-plate,bench-to-drum-01..05}.png` (receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/945/c4143e1dce8832198ae649de64690d22e7d85b80/index.md`). The captured head is the PR's head. Compared with #942's capture at 7f5dd3fd. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/945/c4143e1dce8832198ae649de64690d22e7d85b80/edd-art/`. The branch starts before #941 reached main.
+
+Judged as an improvement only; the bench rounds are parked (v22).
+
+1. **Technical regression:** none. The PR changes two shaders and touches no scene. Frames A and B and the five stills of the move differ from #942's capture only at the wall and at the shade's lip (219 pixels in A and 118 in B beyond a 2% tolerance).
+2. **The change: accepted as an improvement.** It may merge after the item below.
+3. **Scene readiness:** unchanged. Frames A and B stay parked as not accepted; C stays accepted.
+
+What I see:
+- **The wall.** With the frame's light multiplied by 4, #942's wall is a smooth wash with stepped rings and one hairline; this one has a soft dado rail with a shadow under it, a fine grain, and no rings. At native levels it stays dark and quiet (peak 20), as edd-lead says.
+- **The shade's lip.** Three dark bands across the rim have become three small ragged chips. They read as chipped enamel and no longer as tape.
+
+One item before it goes ready: **the PR deletes the "Frame darkness" row from `tools/measure_frame_a.py`.** That row is the art bar's (v02): 35–55% of the frame stays near black, so that darkness remains the set. By my measure the frames still meet it: 37.8% in A (40.4% at #942) and 41.7% in B (44.1%). The row goes back. A is now near the low end, so the wall gets no brighter than this.
+
+No further wall or shade work is asked for.
+
+Images: `art_v3/v29-wall-x4-before-after.jpg` (the wall beside the lamp at native size with its light multiplied by 4: #942 above, this PR below), `art_v3/v29-shade-rim-3x-before-after.jpg` (the shade's lip at 3×: #942 left, this PR right).
