@@ -14,13 +14,13 @@ void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
 
-vec3 blurred_bench(vec2 uv, float stride, float lod) {
+vec3 blurred_bench(vec2 uv, vec2 stride, float lod) {
 	vec3 bench = vec3(0.0);
 	for (int y = 0; y < 4; y++) {
 		for (int x = 0; x < 4; x++) {
 			vec2 offset = vec2(float(x), float(y)) - 1.5;
 			vec2 weight = vec2(1.0) + 2.0 * step(abs(offset), vec2(0.5));
-			bench += textureLod(bench_view, uv + offset * stride / VIEWPORT_SIZE, lod).rgb
+			bench += textureLod(bench_view, uv + offset * stride, lod).rgb
 				* weight.x * weight.y;
 		}
 	}
@@ -70,7 +70,8 @@ void fragment() {
 		}
 		float rim = 0.465 * smoothstep(0.70, 1.0, pull);
 		vec2 source_uv = SCREEN_UV + normalize(radial) * max(rim - radius, 0.0) / aspect * amount;
-		ALBEDO = blurred_bench(source_uv, 4.5 * amount, 1.5 * amount) * mix(1.0, 0.036, amount);
+		ALBEDO = blurred_bench(source_uv, vec2(4.5 * amount) / VIEWPORT_SIZE, 1.5 * amount)
+			* mix(1.0, 0.036, amount);
 	} else {
 		if (radius < 0.350) {
 			discard;
@@ -86,7 +87,7 @@ void fragment() {
 		float edge = 1.0 - smoothstep(cup_radius + 0.023, cup_radius + 0.039, radius);
 		// Keep the lamp and in-focus geometry out of the dark, defocused bench image.
 		vec2 source_uv = SCREEN_UV + normalize(radial) * max(0.485 - radius, 0.0) / aspect;
-		vec3 bench = blurred_bench(source_uv, 24.0, 5.0);
+		vec3 bench = blurred_bench(source_uv, vec2(24.0) / VIEWPORT_SIZE, 5.0);
 		float brightest = max(bench.r, max(bench.g, bench.b));
 		vec3 surround = vec3(0.006) + bench * (0.026 / (0.14 + brightest));
 		surround = light_lever(surround, radial, 1.0 / VIEWPORT_SIZE.y);
