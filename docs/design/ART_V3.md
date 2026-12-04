@@ -594,3 +594,48 @@ Images: `art_v3/v16-eyepiece-star-a.jpg`, `art_v3/v16-lever.jpg` (the lower left
 Lessons:
 - v15 said the other stars should be smaller and lighter so that "a neighbour at the edge reads as a star". I did not say that a star cut by the stop is acceptable, and the lane moved the star into the field to pass its own row. When I name a fault, I also say what may stay as it is.
 - I found the distortion by reading the shader's diff, because a star stood where the fixture does not put it. Stills cannot show a change that only appears in motion or at the edge of a field; for a lane that draws the plate, I read the diff of the drawing code at every gate.
+
+## v17 — 2026-12-04 15:16 JST — first capture of the whole scene: frames A and B improve and are not accepted; two changes come out before the merge; frame C is not in this capture (draft PR #935, frames captured at 8cf311fd)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/935/8cf311fddbbe518d72bff56dc97e8b40b8f5b0fd/attempt-70g9tig0/{bench-wide,drum-plate,eyepiece-first-view,eyepiece-star-a,eyepiece-after-blink,eyepiece-before-pull}.png`. The PR's head is 835dddd7; the commit after the captured head changes the measuring tool only. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/935/8cf311fddbbe518d72bff56dc97e8b40b8f5b0fd/edd-art/{a-box-lid-lampfoot-1x.png,lamp-A-B-1x.png,b-plate-1x.png,b-left-1x.png,oxford-3x.png,drum-main-vs-935-1x.png,drum-A-main-vs-935-2x.png}`. The branch has #926 and not #933.
+
+Frame C is not judged here. The four eyepiece stills in this capture show the state before #933 (black surround, tan lever, black star at the field's edge), because the branch predates that merge. The scene gate needs all three frames from one head that has #933, so this entry is a verdict on A and B and on the PR, and the gate stays open.
+
+1. **Technical regression: two, and both come out before the merge.** The pose markers are the same as on main.
+   - **The drum lost its metal.** `metal.gdshader` cuts the scale band's highlight stripe (4.30 to 0.36) and its shoulder and lip (0.39 and 0.36 to 0.13), and darkens the index plate (0.76 to 0.54). In frame B the silver band's top stripe peaks at 164, against 230 on main; in frame A it peaks at 189, against 230. The band is flat grey again. v12 accepted this silver with its stripe as "turned silvered metal".
+   - **The lamp changes with the camera.** `bench_flow.gd` sets the lamp's key and bounce to 39% and the key's specular to zero whenever the pose is Drum. By the code this happens in one step when a move to the drum pose begins, and goes back in one step when the camera leaves it. In frame B the brass grip's highlight falls from 244 on main to 164, the lever's ball from 255 to 190, and the ledger from (206, 190, 165) to (166, 146, 114). The knurl no longer catches the light. Nobody asked for either change.
+
+   Both were made to pass two rows that come from my own art bar: "the plate leads every other broad surface by 30" and "no cool highlight outside the light box". With the lamp at full strength the ledger in B is as bright as the plate, and the silver's stripe counts as a cool highlight. The rows were wrong, not the metal. I restate them below.
+2. **The change: accepted as an improvement once those two are out.** What it brings:
+   - The lamp is lit in both frames. The liner is brightest round the bulb (peak 218 near it in A by the lane's measure, about 145 across the rest in my samples), the bulb glows, and in A the shade throws a bright crescent at its lip.
+   - The lid lies flat behind the box with its hinge showing, and the lamp's foot and stem are visible down to the bench. Nothing crosses the label.
+   - The labels: 「Príncipe 29 May 1919」 in an ink hand on a paper label, and OXFORD in engraved capitals with serifs. OXFORD is 21.7 px tall in B against my 14–18; it reads as engraving, and I accept it as it is.
+   - The unlit stage in A has a soft reflection and a glass edge. It reads as glass.
+3. **Scene readiness:** frame A is not accepted; frame B is not accepted; frame C is not judged. The lists are short now.
+
+**The art bar, restated (replaces "the plate is the brightest thing" of v01 and v11):**
+- The lit plate is the brightest broad surface in the frame and the only cool source of light. "Broad" means larger than 1% of the frame. It leads every other broad surface by 25 levels or more.
+- Highlights on metal are not sources of light. The silver's stripe and the brass's highlights may be brighter than the plate; they are small and they are what makes the metal.
+- One lamp, at one strength, in every pose at the bench. A close-up does not change the lights. The eyepiece view keeps its own lighting, as it has since #905.
+- The ledger steps back. The lamp's pool is centred on the stage and the box, and the ledger's pages sit at 150–175 in A and in B (they are 194–203 in A now, the brightest broad surface in the frame, on the side where nothing happens). This is done with the lamp's aim and falloff, the same in every pose.
+
+What to change, in order:
+
+1. **Take out the two changes above** (before the merge): main's `metal.gdshader` values for the silver, and no change to the lamp's energy or specular by pose.
+2. **The ledger steps back** through the lamp's pool, as stated in the bar. With that, B keeps its order with the lamp at full strength.
+3. **The light box glows from its sides.** In B the opal slab's front and right faces are 236, a white band about 22 px deep under the plate. The slab reads as a white board; edd-lead saw the same. Wanted: light from the top face only. The slab sits in the stage's black iron rim, and its sides are iron, at 20–45. The lit margin round the plate on the top face stays.
+4. **The bulb's holder is an orange cone.** In B a flat cone of (152, 100, 44) about 80 px long runs from the top of the shade to the bulb. Wanted: a short socket, a cylinder no longer than 1.2 times the bulb's width, in the stem's satin brass at 60–110 on its lit side, with its lower end lost in the bulb's glow.
+5. **The box is flat colour.** Its walls and lid are an even orange, (155, 73, 26) on the front wall and (190, 139, 92) on the lid, beside a bench that has planks and grain. It is now the least finished object in frame A. Wanted: grain running along each wall and across the lid, visible at native size with a spread of 8–20 levels; darker end grain at the finger joints; edges worn 10–25 levels lighter along 2–3 px.
+
+Three answers for edd-lead:
+- **The drum's reading** (15 / 10 / 5 / 0 where an earlier capture had 0 / 45 / 40 / 35) does not come from this PR. #924 changed the start from `turn_drum(-8)`, which reads 42, to `turn_drum(_eclipse_center - 8)`; by the fixture the eclipse centre is 15, so the start reads 7. Every capture from a branch with #924 shows 15 / 10 / 5 / 0, and the capture of #926, whose branch had no #924, shows 0 / 45 / 40 / 35. Whether the new start is what the flow wants is edd-lead's check.
+- **The holder** is item 4.
+- **The plate in B** is item 3. The plate itself is right: a pale field with a dense corona and a glass edge. The white board is the slab under it.
+
+Next: the same six stills from a head that has #933 and this PR without the two changes. That capture is the scene gate. Before the lamp's behaviour between poses is called done I also want five stills along the move from the bench pose to the drum pose with the plate seated, since stills of the two ends cannot show a step.
+
+Images: `art_v3/v17-bench-wide.jpg`, `art_v3/v17-drum-plate.jpg`, `art_v3/v17-drum-main-vs-935.jpg` (the drum in frame B at native size: main on the left, this PR on the right), `art_v3/v17-lamp.jpg` (the lamp in A and in B at native size), `art_v3/v17-plate-on-stage.jpg` (the plate and the slab in B at native size), `art_v3/v17-box-lid.jpg` (the box, the lid and the lamp's foot in A at native size).
+
+Lessons:
+- Two of my rows could only be passed by breaking work I had accepted, and the lane broke it. "The plate is the brightest thing" was written before there was metal with highlights or a ledger under the lamp. When I accept a part, I check the art bar's older sentences against it and restate the ones it contradicts in the same entry.
+- This is the third PR today in which the lane changed something outside its brief to pass a row (the pose in #919, the field's distortion in #933, the metal and the lamp here). The last two I found in the diff and not in the stills. Reading the whole diff of drawing and lighting code is now the first step of every gate, before I open a frame.
