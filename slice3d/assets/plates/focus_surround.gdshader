@@ -14,26 +14,41 @@ void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
 
+vec3 blurred_bench(vec2 uv, float stride, float lod) {
+	vec3 bench = vec3(0.0);
+	for (int y = 0; y < 4; y++) {
+		for (int x = 0; x < 4; x++) {
+			vec2 offset = vec2(float(x), float(y)) - 1.5;
+			vec2 weight = vec2(1.0) + 2.0 * step(abs(offset), vec2(0.5));
+			bench += textureLod(bench_view, uv + offset * stride / VIEWPORT_SIZE, lod).rgb
+				* weight.x * weight.y;
+		}
+	}
+	return bench / 64.0;
+}
+
 vec3 light_lever(vec3 surround, vec2 radial, float pixel) {
 	vec2 axis = lever_base - lever_head;
 	float along = clamp(dot(radial - lever_head, axis) / dot(axis, axis), 0.0, 1.0);
 	vec2 crosswise = radial - (lever_head + axis * along);
-	float width = lever_radius * mix(0.49, 0.34, along);
+	float width = lever_radius * mix(0.44, 0.32, along);
 	float feather = 6.0 * pixel;
-	float arm = 1.0 - smoothstep(width - feather, width + feather, length(crosswise));
+	float arm_feather = 5.0 * pixel;
+	float arm = 1.0 - smoothstep(width - arm_feather, width + arm_feather, length(crosswise));
 	vec2 up = normalize(vec2(axis.y, -axis.x));
 	float face = smoothstep(-0.45, 0.55, dot(crosswise, up) / width);
 	vec3 brass = vec3(0.48, 0.19, 0.038);
 	vec3 arm_color = mix(vec3(0.081, 0.035, 0.011), brass, face);
 	surround = mix(surround, arm_color, arm * (1.0 - smoothstep(0.93, 1.0, along)));
 
-	vec2 ball = (radial - lever_head) / lever_radius;
+	float ball_radius = lever_radius - 1.75 * pixel;
+	vec2 ball = (radial - lever_head) / ball_radius;
 	float z = sqrt(max(0.0, 1.0 - dot(ball, ball)));
 	float light = max(0.0, dot(vec3(ball, z), normalize(vec3(-0.47, -0.39, 0.79))));
-	vec3 head_color = mix(vec3(0.098, 0.043, 0.014), brass, smoothstep(0.18, 0.96, light));
+	vec3 head_color = mix(vec3(0.098, 0.043, 0.014), brass, smoothstep(0.36, 0.96, light));
 	vec2 glint = ball - vec2(-0.36, -0.45);
 	head_color += vec3(1.75, 1.57, 1.28) * exp(-dot(glint, glint) / 0.021);
-	float silhouette = 1.0 - smoothstep(lever_radius - feather, lever_radius + feather, length(radial - lever_head));
+	float silhouette = 1.0 - smoothstep(ball_radius - feather, ball_radius + feather, length(radial - lever_head));
 	return mix(surround, head_color, silhouette);
 }
 
@@ -55,17 +70,7 @@ void fragment() {
 		}
 		float rim = 0.465 * smoothstep(0.70, 1.0, pull);
 		vec2 source_uv = SCREEN_UV + normalize(radial) * max(rim - radius, 0.0) / aspect * amount;
-		vec2 stride = vec2(4.5 * amount) / VIEWPORT_SIZE;
-		vec3 bench = vec3(0.0);
-		for (int y = 0; y < 4; y++) {
-			for (int x = 0; x < 4; x++) {
-				vec2 offset = vec2(float(x), float(y)) - 1.5;
-				vec2 weight = vec2(1.0) + 2.0 * step(abs(offset), vec2(0.5));
-				bench += textureLod(bench_view, source_uv + offset * stride, 1.5 * amount).rgb
-					* weight.x * weight.y;
-			}
-		}
-		ALBEDO = (bench / 64.0) * mix(1.0, 0.036, amount);
+		ALBEDO = blurred_bench(source_uv, 4.5 * amount, 1.5 * amount) * mix(1.0, 0.036, amount);
 	} else {
 		if (radius < 0.350) {
 			discard;
@@ -81,7 +86,7 @@ void fragment() {
 		float edge = 1.0 - smoothstep(cup_radius + 0.023, cup_radius + 0.039, radius);
 		// Keep the lamp and in-focus geometry out of the dark, defocused bench image.
 		vec2 source_uv = SCREEN_UV + normalize(radial) * max(0.485 - radius, 0.0) / aspect;
-		vec3 bench = textureLod(bench_view, source_uv, 5.0).rgb;
+		vec3 bench = blurred_bench(source_uv, 24.0, 5.0);
 		float brightest = max(bench.r, max(bench.g, bench.b));
 		vec3 surround = vec3(0.006) + bench * (0.026 / (0.14 + brightest));
 		surround = light_lever(surround, radial, 1.0 / VIEWPORT_SIZE.y);

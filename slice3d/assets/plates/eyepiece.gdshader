@@ -25,11 +25,14 @@ void fragment() {
 	// The optic enlarges the negative's calibrated star images with a soft point-spread profile.
 	for (int i = 0; i < 12; i++) {
 		vec2 star = (plate_uv - star_centers[i]) / field_radius_uv;
+		float core = 0.012 + 0.001 * float(i);
 		if (i != star_a) {
 			star /= 0.56;
+			// Let a centroid passing behind the stop fade with its halo.
+			float off_axis = length(star_centers[i] - sample_center_uv - settle_uv) / field_radius_uv;
+			core = mix(0.145, 1.0, smoothstep(1.048, 1.065, off_axis));
 		}
 		float profile = smoothstep(0.00115, 0.00492, dot(star, star));
-		float core = i == star_a ? 0.012 + 0.001 * float(i) : 0.145;
 		star_glass = min(star_glass, mix(core, 1.0, profile));
 	}
 	float grain = fract(52.9829189 * fract(dot(floor(SCREEN_UV * VIEWPORT_SIZE),
