@@ -261,3 +261,47 @@ One threshold of mine is withdrawn. "At most 10% of the bench top under 8/255" m
 Images: `art_v3/v07-bench-wide.jpg` and `art_v3/v07-lamp-tray-plate.jpg` (the lamp, the tray and the plate at native size).
 
 Lesson: two of my v02 numbers were wrong in opposite ways. "The plate at 215 or more" had no upper end and produced a white screen. "At most 10% of the bench in black" measured the wrong area. A number in a brief needs both ends and a named region.
+
+## v08 — 2026-12-04 09:05 JST — the eyepiece after T9's second round: accepted as an improvement; frame C is not accepted, and the cause is scale (draft PR #905, frames captured at 6bf27ce9)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/6bf27ce96f3eede066aedd4a1723356e28e3b25b/attempt-2fg1iv4l/{eyepiece-star-a,eyepiece-off-2px,eyepiece-before-pull}.png`. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/6bf27ce96f3eede066aedd4a1723356e28e3b25b/edd-art/{on-vs-off-1x.png,on-vs-off-8x.jpg,lever-ring-1x.jpg,hairline-4x.jpg}`.
+
+These frames were captured before T8's light reached main. The bench light in the surround and in the frame before the pull is the old one, and I do not judge it here. The PR's head is 135326e0. The commits after the captured head change the measuring tool's mask and the lever's pick box; reading that diff, no rendered pixel changes. I have not seen a frame from 135326e0.
+
+1. **Technical regression:** none against main. Two small defects came in with this round: blocks in the blur, and a hairline at the field's top edge. Both are listed below.
+2. **The change: accepted as an improvement.** It may merge as one after the rebase, on one condition: the lane's eleven measured rows still pass on a capture from the rebased head. I judge that capture at the next gate.
+3. **Scene readiness:** frame C is not accepted.
+
+The four items of v05:
+- Centre the field: done. The field, the cup and the rim are concentric to 1.5%.
+- Keep the caption bright: done. Its peak is 216.
+- The paired wires: built exactly as I specified, two 1 px wires at grey 72–79, 18 px apart. The cue is still too weak; see item 1.
+- The ring as brass: the tones are in range, lit (173, 121, 59) and shadow (58, 41, 25). The form is missing; see item 3.
+
+What works and stays: the neutral field (202 at the centre, 176 at the edge), the star images (core 20, about 12 px, soft-edged), the two specks, the dark surround (25% of its luma before the pull), and the whole eye cup in the frame before the pull.
+
+What to change, in order:
+
+1. **The alignment happens below what the eye can read.** From the plate fixture and the eyepiece script, at 1080p:
+   - one drum division moves the star 0.6 px;
+   - the player starts 8 divisions off, which is 4.8 px;
+   - the blink moves Star A 15 divisions, which is 9 px;
+   - the game accepts only the exact division.
+
+   The whole task of the slice takes place inside 9 px of a 740 px field. In the two stills, "2 px off" is plain at 8× and cannot be called on one frame at native size; edd-lead found the same. No wire spacing repairs this. The view is too small for the job. Wanted on screen at 1080p:
+   - one division: 1.5–2 px;
+   - the starting error (8 divisions): 12–16 px;
+   - the blink jump (15 divisions): 22–30 px;
+   - Star A's image: 30–40 px across, core 26 or darker, a soft edge of 6–9 px;
+   - the wire gap: the star's diameter plus 4–6 px on each side; wires 1–2 px wide at grey 60–80.
+
+   That is 2.5–3.3 times the present magnification: the field shows a radius of 18–24 plate pixels where it now shows 60. Star A and perhaps one neighbour stay in view, which is how such an eyepiece looks. The star image and the grain must stay smooth at that scale, with no texture blocks. The other way is a larger division, which changes the resolution of the measurement and is edd-lead's decision. I recommend the magnification.
+2. **The lever cannot be recognised.** It is a tan smear, (87, 66, 37), crossed by a black bar, and the bar is stepped in blocks of about 8 px: the blur runs at low resolution. The caption tells the player to pull this. Wanted: a smooth blur with no blocks, and a lever whose knob and arm read as a knob on an arm, with a highlight on the knob. It may carry less blur than the rest of the surround. Test: a first-time viewer shown this one frame can point at the thing to pull.
+3. **The ring is a flat band.** It has two flat tones with a gradient between them, and no bevel, no step and no highlight arc. Its outer edge is the sharpest edge outside the field. It reads as a paper ring. Its form belongs to the machine lane: when T10's eye cup is on main, the ring in this view is that geometry seen from the eye, lit by the lamp. This lane does no further work on a drawn ring.
+4. Small: a 1 px orange hairline shows between the field stop and the field along part of the top edge (near x 880, y 170).
+
+Next gate for C, on a head that has T8's light, each still judged alone: the view as the player first meets it (8 divisions off), the aligned view, the first settled frame after the blink, and the frame before the pull. The "2 px off" still is retired.
+
+Images: `art_v3/v08-eyepiece-star-a.jpg`, `art_v3/v08-on-vs-off-8x.jpg` (top on the star, bottom 2 px off, at 8× point zoom), `art_v3/v08-lever-ring.jpg` (the lever in the surround, and the ring's top, at native size).
+
+Lesson: I set "2 px off" as the test without asking what the game's own unit is on screen. One division is 0.6 px, so my test sat three divisions away from anything the player does. A cue is specified in the game's units first (one division, the starting error, the jump), and the pixel sizes follow from them.
