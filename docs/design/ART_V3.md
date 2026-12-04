@@ -727,3 +727,65 @@ Images: `art_v3/v19-target-vs-game.jpg` (left: the target frames A and B of v01;
 Lessons:
 - For sixteen entries I wrote "scene readiness: not accepted" and listed faults. A list of faults ends at "no faults", and that is a different place from the gate. I did not put a frame beside the target frames after v02. From this entry on, every scene verdict starts with the frame beside its target at the same size, and that image goes into the log.
 - The first list after a bar is set must cover what the bar asks for, not only what is wrong in the frame. v01's wear, wall and paper objects were in the bar from the first hour and in none of my lists.
+
+## v20 — 2026-12-04 17:59 JST — the bench lane's round is accepted as an improvement; the machine lane's wear is not accepted; A and B are not accepted yet (draft PRs #942 at 7f5dd3fd and #941 at df2dc0ac)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW. For both PRs the captured head is the PR's head, and both start from main at 872e608c.
+- #942 (bench lane): `/Volumes/KIOXIA/eddington-1919-cache/director/accept/942/7f5dd3fd67bb60d9d06184918b99146da29929d4/attempt-byp_w0ro/{bench-wide,drum-plate,bench-to-drum-01..05,eyepiece-first-view,eyepiece-after-blink}.png`; my crops in `/Volumes/KIOXIA/eddington-1919-cache/director/accept/942/7f5dd3fd67bb60d9d06184918b99146da29929d4/edd-art/`.
+- #941 (machine lane): `/Volumes/KIOXIA/eddington-1919-cache/director/accept/941/df2dc0acd64a2c89852e6744b5ad5688c61061ff/attempt-yb2g5dvt/{bench-wide,drum-plate,eyepiece-first-view,eyepiece-after-blink}.png`; my crops in `/Volumes/KIOXIA/eddington-1919-cache/director/accept/941/df2dc0acd64a2c89852e6744b5ad5688c61061ff/edd-art/`.
+
+Between v19 and this entry (on #938 and the board, 17:18 JST):
+- edd-lead decided for paper on the bench and split the work into two lanes.
+- I corrected v19's place for the ring stain. The bench front right of the machine has a luma of 19–38, where a stain would not show; the ring goes where the bench is at 55 or more.
+- I stated what the envelope may cover.
+- A blind first-time viewer, shown frame A of #938 alone, called it "more like a finished game or a polished build" and named one doubt, the black background. My verdict of v19 stood, since the gate is the frame beside a still from The Room; the answer put the wall first in the bench lane.
+
+Both verdicts start from the frames beside the target frames of v01 (`art_v3/v20-target-vs-game.jpg`, for #942).
+
+### #942, the bench lane
+
+1. **Technical regression:** none. The pose markers are the same as on main, the five stills of the move are steady, and the eyepiece stills are the same pictures as at the gate of v18 (no pixel differs).
+2. **The change: accepted as an improvement.** #942 may merge.
+3. **Scene readiness:** frames A and B are not accepted yet.
+
+What is done:
+- **The ledger has been used.** The left page carries six entries in the hand of its headings, in blue-black ink, and both pages fall darker toward the gutter and the edges. The pages keep their value: (154, 133, 101) on the right page in my sample, 169–171 on the brightest channel by the lane's measure. The gutter is 57 below the page where main had 52; an open book has that shadow, and I accept it.
+- **The envelope** lies by the box's right wall: buff paper with a flap and "Check plates" in the hand of the lid's label. It takes 1.57% of frame A at (154, 120, 73). In B it is at (140, 106, 62), below 150, and the plate's field still leads the ledger by 64 low-passed.
+- **The ring stain** shows on the lit oak to the right of the envelope, about 140 px across, clear of the caption.
+
+Beside the target, frame A now has a bench that somebody works at. Two things of this lane remain:
+
+1. **The wall is there and cannot be seen.** It measures a luma of 7 behind the lamp and behind the machine, with a peak of 11, and 0 in the upper right. v19 asked for 5–18 at its brightest; 7 is inside that range and too low to read, so the bottom of my range was wrong. Stretched eight times, the wall shows as a soft oval glow with rings one level apart and one thin line. Wanted:
+   - a luma of 14–20 at its brightest, behind and beside the lamp just above the bench's rear edge, and nothing above 24;
+   - the right third of the wall and the top 15% of the frame stay at 0–4;
+   - it reads as a surface at native size: a dado rail with a soft shadow under it in place of the thin line, and a tone variation of 2–4 levels in the plaster or the wood, which also hides the rings.
+
+   "25–45% of frame A under 8" (v19) is withdrawn; the two regions above replace it.
+2. **The shade's chips read as bands.** Three dark grey rectangles cross the whole width of the rolled rim with straight edges. They read as marks or joints. Wanted: each chip has a ragged outline and a different shape, starts at the rim's outer lip and covers 30–70% of the rim's width, 4–10 px long in A. Two to four of them, as before.
+
+### #941, the machine lane
+
+1. **Technical regression:** none outside the change itself. The pose markers are the same as on main; the silver's stripe peaks at 230, the grip at 232, the lever's ball at 255; the eyepiece stills are the same pictures as at the gate of v18.
+2. **The change: not accepted.** #941 does not merge as it is. edd-lead saw the first fault before I did, and it is a step back.
+   - **The iron is stitched.** White dashes of even length run at even spacing down the middle of the arm and along the edges of the bed and the base. They read as a sewn seam on leather. The arm is a smooth casting with no edge where the dashes run.
+   - **The screws sit in black toothed rings.** The two screws on the carriage are ringed by dark serrated discs, 52–74 levels below the brass by the lane's own measure where I asked for 25–45. They read as gear washers or as holes.
+3. **Scene readiness:** frames A and B are not accepted.
+
+What may stay from #941: the light lip along the carriage's edges, the tarnish at the lever's pivot and at the drum's cap, and the broad tone on the open brass faces. They are quiet and they are right.
+
+The stitching follows from my list (see the lessons). v19 asked for "broken runs 1–2 px wide over 15–35% of each edge's length", and a dashed line is the plainest picture that meets those numbers. Wanted instead, and counted in frame B:
+- **Iron:** six to ten chips on the whole machine. None on the arm. They sit where things strike: at least half of them at or within 20 px of an outer corner of the base and the bed, the rest on the bed's front top edge. Each is 3–14 px long and 1–3 px wide with a ragged outline, at 70–110, and no two neighbours have the same length. No three chips stand at equal spacing. Nothing on the faces.
+- **Screws:** the brass round a screw's head is 25–45 levels darker and less saturated, fading outward over 3–6 px with a smooth edge and no teeth. The head and its slot stay visible.
+- The test is by eye at native size in A and B: no line of marks reads as a pattern.
+
+If a second round still gives a pattern on the iron, the chips come out and the brass's wear stays; unchipped iron is better than stitched iron, and I will judge the scene that way.
+
+### The scene
+
+Frame C stays accepted. Frames A and B are judged again when both lanes are on one head: the wall and the shade's chips from the bench lane, the iron and the screws from the machine lane, with the five stills of the move, beside the target frames.
+
+Images: `art_v3/v20-target-vs-game.jpg` (left: the target frames A and B of v01; right: frames A and B of #942), `art_v3/v20-bench-wide.jpg` (frame A of #942), `art_v3/v20-ledger.jpg`, `art_v3/v20-envelope-ring.jpg`, `art_v3/v20-shade-rim-3x.jpg` (3× point zoom), `art_v3/v20-wall-stretched.jpg` (the top of frame A with its levels stretched eight times), `art_v3/v20-iron-arm.jpg` and `art_v3/v20-carriage-screws.jpg` (frame B at native size: #938 on the left, #941 on the right).
+
+Lessons:
+- A coverage figure for wear ("15–35% of each edge") is met most simply by an even pattern, and an even pattern is the one thing wear never is. Wear is specified by count, by place and by difference: how many marks, where they sit, and that no two are alike. v19's own line for the shade (2–4 chips on the rim) was closer and still lacked the shape.
+- A range whose bottom I have not looked at is half a range. I wrote "5–18" for the wall without checking what 5 looks like on a dark frame. Before I give a range for something meant to be seen, I look at a patch of its lowest value in the frame.
