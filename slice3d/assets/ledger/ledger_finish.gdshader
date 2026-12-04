@@ -39,7 +39,7 @@ void fragment() {
 		float chain = pow(0.5 + 0.5 * grain(book_position.x * 52.0), 12.0);
 		float fold = exp(-abs(book_position.x) * 125.0);
 		float margin = smoothstep(0.40, 0.5, max(abs(UV.x - 0.5), abs(UV.y - 0.5)));
-		vec3 paper = vec3(0.81, 0.71, 0.55) * (0.63 + 0.38 * fibres
+		vec3 paper = vec3(0.69, 0.71, 0.58) * (0.63 + 0.38 * fibres
 			+ 0.024 * laid - 0.035 * chain - 0.22 * fold - 0.075 * margin);
 		paper *= mix(0.60, 1.0, smoothstep(-0.010, 0.010, book_position.x));
 

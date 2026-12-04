@@ -366,7 +366,7 @@ func _save_frame_a_regions() -> bool:
 		"left_page": _surface(camera, _ledger, Vector2(-0.090, -0.082), Vector2(-0.020, 0.082), 0.022),
 		"right_page": _surface(camera, _ledger, Vector2(0.020, -0.082), Vector2(0.144, 0.082), 0.022),
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
-		"falloff_wood": _surface(camera, _bench, Vector2(0.145, 0.201), Vector2(0.155, 0.210), 0.0),
+		"falloff_wood": _surface(camera, _bench, Vector2(0.047, 0.184), Vector2(0.056, 0.192), 0.0),
 		"tray_bed": _surface(camera, tray_bed, Vector2(-0.079, -0.079), Vector2(0.079, 0.079), tray_bed.get_aabb().end.y),
 		"lamp_enamel": _mesh_outline(camera, bell),
 		"lamp_stem": _mesh_outline(camera, lamp.get_node("TurnedStem")),
@@ -376,7 +376,7 @@ func _save_frame_a_regions() -> bool:
 		"lever": _mesh_outline(camera, _machine.get_node("BlinkLever")),
 	}
 	var pool_edge: Array = []
-	for point: Vector3 in [Vector3(-0.133, 0, 0.200), Vector3(0.376, 0, 0.210)]:
+	for point: Vector3 in [Vector3(-0.055, 0, 0.197), Vector3(0.358, 0, 0.187)]:
 		var xy := camera.unproject_position(_bench.to_global(point))
 		pool_edge.append([xy.x, xy.y])
 	return _write("bench-wide.regions.json", JSON.stringify({

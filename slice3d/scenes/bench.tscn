@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://slice3d/scripts/caption.gd" id="14"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/drum.wav" id="15"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/detent.wav" id="16"]
+[ext_resource type="Shader" path="res://slice3d/assets/plates/opal_glass.gdshader" id="17"]
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -40,13 +41,9 @@ glow_blend_mode = 0
 glow_hdr_threshold = 3.4
 glow_hdr_scale = 1.0
 
-[sub_resource type="StandardMaterial3D" id="OpalLightBox"]
-albedo_color = Color(0, 0, 0, 1)
-roughness = 1.0
-metallic_specular = 0.0
-emission_enabled = true
-emission = Color(0.97, 0.99, 1, 1)
-emission_energy_multiplier = 0.48
+[sub_resource type="ShaderMaterial" id="OpalLightBox"]
+shader = ExtResource("17")
+shader_parameter/inset_light_box = true
 
 [sub_resource type="BoxMesh" id="OpalWindow"]
 material = SubResource("OpalLightBox")
@@ -172,8 +169,8 @@ position = Vector3(0.088, 0.011, 0)
 mesh = SubResource("BoxSide")
 
 [node name="Lid" type="MeshInstance3D" parent="PlateBox"]
-position = Vector3(0, 0.041, -0.156)
-rotation_degrees = Vector3(-65, 0, 0)
+position = Vector3(0, 0.023, -0.166)
+rotation_degrees = Vector3(-80, 0, 0)
 mesh = SubResource("BoxLid")
 
 [node name="Rest" type="Marker3D" parent="PlateBox"]
@@ -203,8 +200,8 @@ far = 6.0
 [node name="Bench" type="Marker3D" parent="Rig/Poses"]
 
 [node name="Drum" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.93790365, -0.10221688, 0.33149427, 0, 0.95560167, 0.29466158, -0.34689587, -0.27636417, 0.89626230, 0.22, 0.24, 0.38)
-metadata/fov = 39.0
+transform = Transform3D(0.93790365, -0.12791052, 0.32245254, 0, 0.92953699, 0.36872888, -0.34689587, -0.34583216, 0.87181614, 0.22, 0.24, 0.404)
+metadata/fov = 41.0
 
 [node name="Eyepiece" type="Marker3D" parent="Rig/Poses"]
 transform = Transform3D(0.9943592, -0.0456869, 0.0957209, 0, 0.9024741, 0.4307441, -0.106065, -0.4283143, 0.8973835, 0.005, 0.33, 0.42)

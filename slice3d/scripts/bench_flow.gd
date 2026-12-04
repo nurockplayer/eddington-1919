@@ -103,8 +103,9 @@ func _apply_bench_art() -> void:
 	$BenchTop.material_override.set_shader_parameter("oak_bounce", oak_bounce)
 
 	var shade := $Lamp/Shade as Node3D
-	_plate.glass_face.set_shader_parameter("lamp_position",
-		shade.to_global(Vector3(-0.083, -0.070, 0.0)))
+	var shade_reflection := shade.to_global(Vector3(-0.099, -0.064, -0.020))
+	_plate.glass_face.set_shader_parameter("lamp_position", shade_reflection)
+	_finishes[_plate_pick].set_shader_parameter("glass_edge_light_x", shade_reflection.x)
 
 
 func _fit_bench_fov() -> void:

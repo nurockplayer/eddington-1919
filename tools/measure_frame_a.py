@@ -5,6 +5,7 @@ import argparse
 import colorsys
 import json
 import math
+from functools import reduce
 from itertools import accumulate
 from pathlib import Path
 from statistics import fmean, median
@@ -148,6 +149,22 @@ def enamel_highlight(rgb, gray, mask):
     return highlight - base, ripple
 
 
+def brass_levels(rgb, mask):
+    box = mask.getbbox()
+    levels = sorted(0.2126 * r + 0.7152 * g + 0.0722 * b
+                    for (r, g, b), selected in zip(rgb.crop(box).getdata(), mask.crop(box).getdata())
+                    if selected and r >= 24 and r >= 1.25 * b and g >= 1.15 * b)
+    return (median(levels), levels[int(0.9 * len(levels))]) if levels else (0, 0)
+
+
+def isolated_lights(gray):
+    neighbors = reduce(ImageChops.lighter, (ImageChops.offset(gray, x, y)
+                       for y in (-1, 0, 1) for x in (-1, 0, 1) if x or y))
+    alone = ImageChops.multiply(neighbors.point([255] * 8 + [0] * 248),
+                                gray.point([0] * 32 + [255] * 224))
+    return alone.crop((1, 1, gray.width - 1, gray.height - 1)).histogram()[255]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
@@ -186,6 +203,8 @@ def main():
     corona, chroma, fade, field_gradient, reflection_area, reflection_peak, rebate_width, rebate_delta, \
         edge_level, edge_width, glint, edge_rgb = plate_finish(rgb, gray, data["regions"])
     highlight, ripple = enamel_highlight(rgb, gray, masks["lamp_enamel"])
+    arm_shadow, arm_highlight = brass_levels(rgb, masks["lamp_arm"])
+    bright_dust = isolated_lights(gray)
     tray = means["tray_bed"]
     bed = rectify(gray, data["regions"]["tray_bed"])
     tray_near, tray_far = (ImageStat.Stat(bed.crop(box)).median[0]
@@ -218,9 +237,9 @@ def main():
         return ", ".join(f"{value:.1f}" for value in values)
 
     rows = [
-        ("Lamp", highlight >= 10 and ripple <= 3 and max(means["lamp_arm"]) >= 60,
+        ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
          f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
-         f"arm RGB {channels(means['lamp_arm'])}, stem RGB {channels(means['lamp_stem'])}, "
+         f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
          f"foot RGB {channels(means['lamp_foot'])}"),
         ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
         ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
@@ -244,7 +263,8 @@ def main():
          and tray_gradient >= 25 and tray_reflection >= 3 and luma["tray_bed"] < luma["ledger_page"],
          f"bed RGB {channels(tray)}, gradient {tray_gradient:+.1f}, reflection +{tray_reflection:.1f}, "
          f"luma {luma['tray_bed']:.1f} / ledger {luma['ledger_page']:.1f}"),
-        ("Dust", data["dust"] == 0, f"{data['dust']} dust emitters in the scene"),
+        ("Dust", data["dust"] == 0 and bright_dust == 0,
+         f"{bright_dust} isolated bright pixels, {data['dust']} dust emitters"),
         ("Oak falloff", hue_delta <= 6 and luma["falloff_wood"] < level,
          f"lit hue {lit_hue:.1f}°, dim hue {dim_hue:.1f}°, dim RGB {channels(means['falloff_wood'])}"),
         ("Interactables above black", all(value >= 8 for value in interactables.values()),
