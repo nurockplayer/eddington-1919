@@ -189,8 +189,8 @@ float sampleScene(
 	float largeShape = texture(large_noise, (worldPosition - largeNoisePos) / largenoisescale).r * extraLargeShape;
 	vec3 sheetPosition = (worldPosition - mediumNoisePos) / vec3(2400.0, 1800.0, 410.0);
 	float streak = texture(noise_medium, sheetPosition).r;
-	float patch = texture(large_noise, (worldPosition - largeNoisePos) / 1500.0).r;
-	float sheetVariation = mix(0.23, 1.0, smoothstep(0.22, 0.76, mix(patch, streak, 0.65)));
+	float patchNoise = texture(large_noise, (worldPosition - largeNoisePos) / 1500.0).r;
+	float sheetVariation = mix(0.23, 1.0, smoothstep(0.22, 0.76, mix(patchNoise, streak, 0.65)));
 	largeShape = smoothstep(coverage , coverage - 0.1, 1.0 - (largeShape * gradientSample.r)) + max(effectorAdditive, 0.0);
 	vec4 mediumShapes = texture(noise_medium, (worldPosition - mediumNoisePos) / mediumnoisescale).rgba;
 	float mediumshape = 1.0 - mediumShapes.b;
