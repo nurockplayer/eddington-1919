@@ -328,8 +328,12 @@ def seated_stage_rows(b, seated, surfaces=None):
     diameter = seated["bulb_diameter"]
     liner_mask = ImageDraw.Draw(liner)
     liner_mask.ellipse((x - diameter, y - diameter, x + diameter, y + diameter), fill=0)
+    rim = Image.new("L", b.size)
+    rim_mask = ImageDraw.Draw(rim)
     for triangle in seated["rolled_rim"]:
-        liner_mask.polygon([tuple(point) for point in triangle], fill=0)
+        rim_mask.polygon([tuple(point) for point in triangle], fill=255)
+    # Exclude antialiased rim pixels just outside the projected mesh.
+    liner = ImageChops.subtract(liner, rim.filter(ImageFilter.MaxFilter(3)))
     liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
     rival = None
     if "broad_surfaces" in seated:

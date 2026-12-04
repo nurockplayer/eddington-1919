@@ -26,6 +26,23 @@ class FrameAMeasurementTest(unittest.TestCase):
         }
         self.assertEqual(measure_frame_a.broad_surface_values(gray, regions), {"ledger": 180})
 
+    def test_drum_liner_excludes_antialiased_rim_pixels(self):
+        image = Image.new("RGB", (100, 100), (170, 170, 170))
+        image.putpixel((19, 20), (236, 236, 236))
+        seated = {
+            "plate_top": [[20, 45], [60, 45], [60, 65], [20, 65]],
+            "objective": [[5, 40], [10, 40], [10, 50], [5, 50]],
+            "opal_margin": [[20, 66], [60, 66], [60, 70], [20, 70]],
+            "drum": [0, 35, 70, 75],
+            "liner": [[10, 5], [50, 5], [50, 30], [10, 30]],
+            "bulb": [40, 15],
+            "bulb_diameter": 4,
+            "rolled_rim": [[[20, 20], [30, 20], [30, 22]]],
+        }
+        with patch.object(measure_frame_a, "lit_plate_rows", return_value=[]):
+            rows = measure_frame_a.seated_stage_rows(image, seated)
+        self.assertIn(("B · Liner", True, "peak 170 beyond one bulb diameter (4 px)"), rows)
+
     def test_default_command_measures_boxed_plate_without_tray(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bench-wide.png"
