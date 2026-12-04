@@ -8,8 +8,8 @@ const HINTS := {
 		"接眼部をのぞく。", "ドラムを回して星Aを中央に合わせる。", "レバーで乾板を切り替える。",
 		"オックスフォードの乾板で星Aを中央に合わせる。"],
 	"zh": ["拿起玻璃底片。", "將底片放入盤中。", "回到測量儀。",
-		"從目鏡觀察。", "轉動滾輪，將星A對準十字。", "拉動拉桿切換底片。",
-		"將牛津底片上的星A對準十字。"],
+		"從目鏡觀察。", "轉動滾輪，將星A對準細線。", "拉動拉桿切換底片。",
+		"將牛津底片上的星A對準細線。"],
 	"ko": ["유리 건판을 들어 올리세요.", "건판을 받침대에 놓으세요.", "측정기로 돌아가세요.",
 		"접안부를 들여다보세요.", "드럼을 돌려 별 A를 중앙에 맞추세요.", "레버로 건판을 바꾸세요.",
 		"옥스퍼드 건판의 별 A를 중앙에 맞추세요."],
@@ -47,5 +47,6 @@ func _draw() -> void:
 	var text: String = _hints[_hint]
 	var points := maxi(16, roundi(size.y * 0.029))
 	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
-	draw_string(_font, Vector2((size.x - width) * 0.5, size.y * 0.94), text,
+	var baseline := 0.98 if _hint >= 4 else 0.94
+	draw_string(_font, Vector2((size.x - width) * 0.5, size.y * baseline), text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(0.94, 0.84, 0.67))

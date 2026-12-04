@@ -12,6 +12,8 @@ const FIELD_RADIUS_PX := 60.0
 
 var _instrument: Instrument
 var _oxford: Texture2D
+var _oxford_centroids: PackedVector2Array
+var _eye_pick: Area3D
 var _reference_uv: Vector2
 var _step_uv: Vector2
 var _eclipse_center: int
@@ -46,17 +48,33 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_px_per_local_arcsec = calibration.px_per_local_arcsec
 	_field.set_shader_parameter("field_radius_uv", FIELD_RADIUS_PX / span)
 	_field.set_shader_parameter("negative", eclipse.get_density_texture())
+	_field.set_shader_parameter("star_centers", _plate_centroids(data.eclipse_centroids_px, span))
 	_oxford = oxford.get_density_texture()
+	_oxford_centroids = _plate_centroids(data.reference_centroids_px, span)
 
 	_instrument = instrument
+	_eye_pick = instrument.get_node("Eyepiece/Pick")
 	_instrument.set_blink_armed(false)
 	_instrument.turn_drum(INITIAL_STEPS)
 	_update_sample()
 	_instrument.drum_clicked.connect(_on_drum_clicked)
 	_instrument.thrown.connect(_on_thrown)
-	rig.pose_requested.connect(func(_pose: StringName) -> void: hide())
+	rig.pose_requested.connect(_on_pose_requested)
 	rig.pose_reached.connect(_on_pose_reached)
 	get_viewport().size_changed.connect(_fit_field)
+
+
+func _plate_centroids(positions: Array, span: float) -> PackedVector2Array:
+	var centroids := PackedVector2Array()
+	for point in positions:
+		centroids.append(Vector2(point[0], point[1]) / span)
+	return centroids
+
+
+func _on_pose_requested(pose: StringName) -> void:
+	hide()
+	# At the ocular, the camera looks through the click target used to enter this pose.
+	_eye_pick.collision_layer = 0 if pose == &"Eyepiece" else 1
 
 
 func _on_pose_reached(pose: StringName) -> void:
@@ -103,6 +121,7 @@ func _on_thrown(_blinked: bool) -> void:
 	_eclipse_steps = _instrument.setting_steps
 	_instrument.set_blink_armed(false)
 	_field.set_shader_parameter("negative", _oxford)
+	_field.set_shader_parameter("star_centers", _oxford_centroids)
 	# The plate kicks one division for the first Oxford frame. The reticle stays fixed.
 	_field.set_shader_parameter("settle_uv", -_step_uv)
 	RenderingServer.frame_post_draw.connect(_settle, CONNECT_ONE_SHOT)

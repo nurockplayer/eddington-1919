@@ -6,7 +6,6 @@ const SIZE := Vector2i(1920, 1080)
 const SECONDS := 60
 const US_PER_SECOND := 1_000_000
 const STALL_US := 16_670
-const STILL_NAMES := ["bench-wide.png", "drum-plate.png", "eyepiece-star-a.png"]
 
 var _headless := DisplayServer.get_name() == "headless"
 var _output := OS.get_environment("EDD_CAPTURE_DIR")
@@ -90,15 +89,23 @@ func _run() -> void:
 	_bench.free()
 	print("CAPTURE draw expected")
 	_spawn()
-	if not await _save_still(STILL_NAMES[0], "A · Bench wide at rest") or not _save_frame_a_regions():
+	if not await _save_still("bench-wide.png", "A · Bench wide at rest") or not _save_frame_a_regions():
 		return
 	print("CAPTURE first frame saved")
-	if not await _seat_plate() or not await _save_still(STILL_NAMES[1], "B · Drum, glass seated"):
+	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Drum, glass seated"):
 		return
 	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
 	if not await _look_through_eyepiece() or not await _centre_star() or not await _save_still(
-			STILL_NAMES[2], "C · Eyepiece, Star A centred on the Príncipe plate before the blink"):
+			"eyepiece-star-a.png", "C · Eyepiece, Star A centred on the Príncipe plate before the blink"):
+		return
+	var reticle := _rig.get_node("Camera3D/OpticalComparison/Reticle") as MeshInstance3D
+	var field := reticle.material_override as ShaderMaterial
+	var sample_center: Vector2 = field.get_shader_parameter("sample_center_uv")
+	var uv_per_pixel: float = field.get_shader_parameter("field_radius_uv") / (
+		field.get_shader_parameter("field_radius") * SIZE.y)
+	field.set_shader_parameter("sample_center_uv", sample_center - Vector2(0, 2.0 * uv_per_pixel))
+	if not await _save_still("eyepiece-off-2px.png", "C · Eyepiece, Star A two screen pixels below the reticle centre"):
 		return
 	var perf := _performance_summary()
 	if not _write("perf.json", JSON.stringify(perf, "\t")) or not _write("index.md", "\n".join(_receipt)):
