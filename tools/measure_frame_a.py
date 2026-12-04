@@ -335,16 +335,24 @@ def seated_stage_rows(b, seated, surfaces=None):
     # Exclude antialiased rim pixels just outside the projected mesh.
     liner = ImageChops.subtract(liner, rim.filter(ImageFilter.MaxFilter(3)))
     liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
+    light_box = polygon_mask(b.size, seated["light_box"])
+    excluded = ImageChops.lighter(plate, light_box).filter(ImageFilter.MaxFilter(13))
     rival = None
     if "broad_surfaces" in seated:
+        broad_surfaces = seated["broad_surfaces"]
         gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0)) if surfaces is not None else gray_b
-        rival = max(broad_surface_values(gray_surfaces, seated["broad_surfaces"]).items(), key=lambda item: item[1])
-    hierarchy = ("B · Light hierarchy", None, "light source colors unavailable")
+        rival = max(broad_surface_values(gray_surfaces, broad_surfaces).items(), key=lambda item: item[1])
+        drum_metal = polygon_mask(b.size, broad_surfaces["comparator drum"])
+        excluded = ImageChops.lighter(excluded, drum_metal)
+    cool_outside = cool_pixels(b, ImageChops.invert(excluded))
+    rendered = f"{cool_outside} cool highlight pixels outside the plate light box and drum metal"
+    hierarchy = ("B · Light hierarchy", False if cool_outside else None,
+                 f"{rendered}, light source colors unavailable")
     if "light_sources" in seated:
         cool_sources = [name for name, (r, g, blue) in seated["light_sources"].items()
                         if blue > r + 5 / 255 and blue >= g]
-        hierarchy = ("B · Light hierarchy", lit_rgb[2] > lit_rgb[0] and not cool_sources,
-                     f"other cool sources: {', '.join(cool_sources) if cool_sources else 'none'}")
+        hierarchy = ("B · Light hierarchy", lit_rgb[2] > lit_rgb[0] and cool_outside == 0 and not cool_sources,
+                     f"{rendered}, other cool sources: {', '.join(cool_sources) if cool_sources else 'none'}")
     rows = [
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
