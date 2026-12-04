@@ -205,8 +205,8 @@ float sampleScene(
 	float lower = (1.0 - smoothstep(0.43, 0.61, layerHeight)) * edgeFade;
 	float sheet = smoothstep(0.60, 0.71, layerHeight) * (1.0 - smoothstep(0.74, 0.85, layerHeight));
 	// Keep the broken lower deck independent of the upper sheet's optical preset.
-	float brokenDeck = smoothstep(0.29, 0.54, mix(mediumshape, largeShape, 0.10));
-	float lowerShape = lower * max(brokenDeck + clearing, 0.0) * 0.086 / genericData.data.cloud_density;
+	float brokenDeck = smoothstep(0.33, 0.58, mediumShapes.r);
+	float lowerShape = lower * max(brokenDeck + clearing, 0.0) * 0.039 / genericData.data.cloud_density;
 	float upperShape = sheet * max(sheetVariation + clearing, 0.0);
 	return mix(lowerShape + upperShape, stormShape, genericData.data.storm_weight);
 }
@@ -866,10 +866,10 @@ void main() {
 		// The same streaks that extinguish the rays scatter the corona into the veil.
 		float spread = length(raydirection - directionalLights[0].direction.xyz) / 0.05234;
 		vec3 scatteredCorona = vec3(0.13, 0.16, 0.19) * exp(-spread * spread);
-		vec3 lowerLight = vec3(0.0021, 0.0032, 0.0061);
-		vec3 sheetLight = vec3(0.0025, 0.0040, 0.009) + scatteredCorona;
+		vec3 lowerLight = vec3(0.0009, 0.0015, 0.0034);
+		vec3 sheetLight = vec3(0.0025, 0.0040, 0.0068) + scatteredCorona;
 		lightColor.rgb = mix(lowerLight, sheetLight, sheetShare)
-			+ min(lightColor.rgb, vec3(0.0015))
+			+ min(lightColor.rgb, vec3(0.0007))
 			+ genericData.data.horizon_light.rgb * horizonFalloff
 				* (0.065 * undersideLight / max(density, 0.001));
 	}
