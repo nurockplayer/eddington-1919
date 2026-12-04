@@ -439,3 +439,48 @@ With this entry I have no open items for the machine as a part. It is judged aga
 Images: `art_v3/v12-drum-plate.jpg`, `art_v3/v12-drum.jpg` (the drum at native size, left in frame B and right in frame A), `art_v3/v12-carriage-foot.jpg` (the carriage and lever, and the arm's foot, in frame B at native size).
 
 Lesson: the silver came right in one round once the brief listed its cues with a place and a size for each (the stripe, the far side, the chamfers, the seams, the lip). The two rounds before it had only tone numbers. This is the form to use for every material from here on.
+
+## v13 — 2026-12-04 12:06 JST — the eyepiece at the new magnification: the alignment reads, accepted as an improvement; frame C is not accepted (draft PR #924, frames captured at 510b97d6)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/510b97d65269073c3818d409b907b2b2b7247d5c/attempt-bglgojav/{eyepiece-first-view,eyepiece-star-a,eyepiece-after-blink,eyepiece-before-pull}.png`. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/510b97d65269073c3818d409b907b2b2b7247d5c/edd-art/{three-states-4x.png,surround-lever-1x.png,eyecup-vs-ring-1x.png,centre-aligned-1x.png}`.
+
+The PR's head is 8fa50ec6. The three commits after the captured head change one test file and the measuring tool, and no rendered pixel. The branch starts from 04258521, before #919 reached main: the lamp, the plate and the tray in these frames are older states and are not judged here. No camera pose is touched. edd-lead is rebasing the branch and will capture again.
+
+1. **Technical regression:** none. The orange hairline of v08 is gone.
+2. **The change: accepted as an improvement.** It may merge after the rebase if the lane's 12 measured rows still pass on the new capture. I look at the rebased stills when they come; what they show in the surround goes to the next round and does not hold the merge, unless a pose has moved.
+3. **Scene readiness:** frame C is not accepted. Four things remain, listed below. None of them is the alignment.
+
+What v08 asked for and what I measure:
+- One division: 1.74 px (wanted 1.5–2).
+- First view: the star's centre is 14 px below the middle of the gap, and the star covers the lower wire (wanted 12–16 px).
+- After the blink: the centre is 26 px above the aligned position, and the star covers the upper wire (wanted 22–30 px).
+- Star A: 34 px across at half its depth, with a core of 20–22 that is 27 px across and an edge that fades over about 8 px. It is smooth at 4×, with no texture blocks.
+- The wires: rows 518 and 562, 1 px each, grey 63–79 on a field of 190–203, with 43 px of field between them.
+- The field: 196 at the centre, 181–183 at the sides, neutral.
+
+Each of the three stills can be read alone at native size. In the first view the star sits low, on the lower wire. In the aligned view it sits between the wires with a strip of light above and below, about 5 px each. After the blink it sits high, on the upper wire. This is the cue the slice needs, and it is how a double wire was used: the eye compares the two strips of light. The star's soft edge reaches both wires in the aligned view (173–193 beside each wire, against a field of 203). I accept that as it is.
+
+What works and stays: the magnification, the star image, the wires, the neutral field with its two dust specks (they stay in place when the star moves, which is right), and the lever now reading as an arm with a head.
+
+What to change, in order:
+
+1. **A lit rectangle stands in the surround.** At the lower left, x 324–590 and y 740–1005, a hard-edged grey-blue square holds a white disc. Its tones run from 55 to 154, with a peak of 181. Everything else in the surround is 0. After the field (196) it is the brightest thing in the frame, and it reads as a small screen; edd-lead saw the same. It is the tray with the plate in it, so the plate the player is measuring also appears lying beside the machine. Two things are wrong and they have different owners:
+   - Staging: with the first item of v11, the plate being measured is on the stage under the objective and the tray is gone. Then nothing lit lies in this corner. This is edd-lead's decision, and it would remove the cause.
+   - The view: whatever the staging, the surround holds one lit thing, the lever. Wanted: outside the ring, nothing above 40 except the lever, and no straight lit edge. The bench and the machine may show as dark shapes. Today the tray stays at 154 while the bench beside it falls below 10.
+2. **The ring is still a drawn band, and it is now due.** v08 left the ring's form to the machine's eye cup, and that eye cup has been on main since #907. In the frame before the pull the player moves toward a black eye cup with a knurled brass collar. The view they arrive in has a flat orange band 95 px wide: lit (173, 121, 59) on the left, one flat (58, 41, 25) across the top, the right and the bottom. The two do not match in colour or in form. Wanted: the ring in frame C is the model's eye cup seen from the eye.
+   - Next to the field: the black cup, its inner wall falling into shadow toward the field stop.
+   - On the lamp's side (upper left): one soft highlight arc on the cup's rim, over 15–25% of the circumference.
+   - Outside the cup: the brass collar's edge as a narrow band, if the geometry shows it from there.
+   - The ring's outer edge is softer than the field's edge.
+
+   This is work on the view (where the camera ends and what it sees), not on the machine as a part, so v12's closing of the machine list stands. Who does it is edd-lead's call.
+3. **The lever's head is a spoon, and the pulled lever is a silhouette.** In the first view the head is an oval of about 110 × 55 px. On the machine it is a ball, and in the frame before the pull it reads as one. After the pull the whole lever is black, (8, 5, 3), and shows only because the bright rectangle is behind it; when the rectangle goes, the pulled lever will vanish. Wanted in both positions: a head no more than 1.2 times as long as it is wide, with a highlight of 120–170 on the lamp's side; an arm of 60–110 (it is (20, 10, 1) now).
+4. **The caption can be read as already done.** It says 「將星A對準細線」. In the first view, and again after the blink, the star sits on a wire. A newcomer may take that as aligned. The target is the middle of the gap, and the caption should say so, for example 「轉動滾輪，把星A移到兩條細線的正中間。」 and 「把牛津底片上的星A移到兩條細線的正中間。」. The words are edd-lead's. Test: a blind first-time viewer is shown the first view alone and asked whether the player has finished what the caption asks. The answer should be no.
+
+Next gate for C, on a head that has #919 and the staging edd-lead chooses: the same four stills, each judged alone.
+
+Images: `art_v3/v13-eyepiece-first-view.jpg`, `art_v3/v13-three-states-4x.jpg` (the centre at 4× point zoom: first view, aligned, after the blink), `art_v3/v13-surround-lever.jpg` (the lower left at native size, before and after the pull), `art_v3/v13-eyecup-vs-ring.jpg` (left: the eye cup in the frame before the pull; right: the ring in frame C; both at native size).
+
+Lessons:
+- v08 gave the sizes in the game's own units (divisions, then pixels on screen), and the lane met all of them in one round.
+- v08 also said the ring's form "belongs to the machine lane" and that the eyepiece lane does no more work on it. That named where the geometry comes from and gave nobody the job of putting it into this view. v12 then closed the machine list with the ring still drawn. An item that crosses two lanes needs its owner asked for on the day it is written.
