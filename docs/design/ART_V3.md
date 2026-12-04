@@ -1112,3 +1112,68 @@ Images: `art_v3/v26-rig-plate-end-before-after.jpg` (the plate end: the blind ro
 
 Lesson:
 - "No carved grain, no painted wear" came back with no grain and no wear. When I take a manner away, I say in the same list what stays visible: grain at arm's length, a seam, wear by count and place.
+
+## v27 — 2026-12-05 05:59 JST — Act 3 sky, first capture: sound groundwork, no gate row passes; real cloud comes first (draft PR #954, head a7a0ca35)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-f1-20261205/attempt-n04_a4qr/{storm-daylight-wide,totality-wide,c2-minus-10..01,c2-plus-00..09,totality-cloud-thin,totality-cloud-broken,totality-cloud-thick}.png` (receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/a7a0ca35f20494806bebe54d6248224ef1b3b20e/index.md`). The captured head is the PR's head. My crops and previews: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/a7a0ca35f20494806bebe54d6248224ef1b3b20e/edd-art/`. The tube, the screen and the huts are flat stand-ins, and the cloud is the lane's own noise; I do not judge the stand-ins.
+
+1. **Technical regression:** none. The branch adds only `v3/acts/act3_principe/`; the bench's pose markers are the same as on main.
+2. **The change: not accepted as a look.** It is sound groundwork: the Sun's true place and the contacts, the corona's axes from the record, a clock that drives the states, tests. I do not object to merging it as groundwork, since no accepted frame exists that it could harm; that is edd-lead's call.
+3. **Scene readiness:** no row of the Act 3 gate passes yet.
+
+I read the sky shader and the state script before opening a frame. edd-lead's three observations are mine too.
+
+What works and stays:
+- The Sun is where it stood (44.5° up, west-north-west), and totality lasts 302 s.
+- No rift, no stars, no lamp. The corona is behind cloud.
+- The hush of the totality frame: a dark veiled sky and a low warm band.
+- The corona is asymmetric on the record's axes; at 4× the wings and a pink point at the prominence's place can be made out.
+
+Against the gate's rows:
+
+**(D) The twenty seconds round second contact are two frozen pictures and a cut.** Stills −10 to −1 are the same frame (mean luma 80 or 81 in each). Stills +0 to +9 are the same frame (17 in each). Between −1 and +0 the light drops in one step. v22 called this drop the act. Nothing leads into it and nothing follows it.
+
+**(B) Totality is night.** The sky away from the Sun is luma 21, the canvas 5, the breech 3. v23 set deep twilight, with the slide's handle readable without a lamp. I multiplied the frame's light by 4 and by 11 to see both (`art_v3/v27-act3-totality-exposure-preview.jpg`): at 4 it is deep twilight and keeps the hush (sky 48, ground 37); at 11 it is an overcast dusk and the hush is gone.
+
+**(B) The eclipse is 8 px across in the wide frame.** The Sun is drawn at its true size, 0.53°, in a view 80° high. In the contact view (52°) it is 12 px. At that size the corona is a hard thin ring, which reads as an annular eclipse, and no structure can be read; edd-lead saw the same.
+
+**(E) The three cloud cases cannot be told apart.** Thin, broken and thick differ by a few levels round the Sun.
+
+**(A) The storm still.** The cloud is one carpet of soft noise, stretched toward the horizon, with nothing lit and nothing in front of anything. The Sun shows as a grey dot darker than the cloud.
+
+Three things are drawn that cannot happen:
+- **Three straight pale lines fan down from the Sun** in every still before second contact. They are painted in the sky shader at fixed angles. They start at no gap and end on no surface (v22, rule 3), and they read as wires.
+- **A dotted circle stands round the Sun** in the still at −1 s. It is the edge of the patch where the shader draws the disc.
+- **The Moon shows as a dark disc before totality.** The Moon is behind the cloud and the air, and it cannot be darker than they are. Before second contact there is a bright sliver, or a bright patch in the cloud, or nothing.
+
+One thing I found in the code that stills cannot show: the clearing after third contact is a thin place pinned to the Sun's direction. In motion the cloud will drift while the hole stays on the Sun. The clearing is cloud that moves across.
+
+### The next round, in order
+
+**1. Real cloud first.** edd-lead asked whether the cloud module is wired before anything else. Yes. Cloud is half of every picture in this act, and the aureole, the veil, the three cases, the band under the deck and any beam are all tuned against it; tuned against the noise carpet they would be done twice. Which module is edd-lead's call. Two conditions: the veil over the Sun follows the act's clock, so that a capture repeats; and the cloud has a lit side and a dark side, with layers that pass in front of each other.
+
+**2. The fall of the light.** From −10 s each one-second still is darker than the one before; the light follows the part of the Sun still uncovered. A single bead of sunlight stands on the Moon's edge for the last two seconds. The still at +0 is the darkest of the twenty. From +1 to +9 the view comes up to the level of totality as the eye adapts, and the band and the corona come out. No two neighbouring stills are the same picture.
+
+**3. The level of totality.** About two stops above this capture: the sky away from the Sun at luma 40–55, as in my preview at 4. The canvas is cloth that lets light through. It is not a black board.
+
+**4. The eclipse's size comes from the lens, never from a larger Sun.** The Sun keeps its true size in the sky (v22, rule 2). Three views, three sizes:
+   - the wide view at 60° high (80° now);
+   - the glance, at 30° high (52° now), where the disc is about 19 px and the wings span about 100 px;
+   - the lens's view, if edd-lead takes that shot (v26): the plate's field is 2.7° high, the disc is about 210 px, and there the wings, the plumes and the prominence are read.
+   
+   I set these two angles without having seen them; the next capture shows me, and I may move them once.
+
+**5. The corona and the aureole.** The inner corona fades outward over half a solar radius, with no bright hard ring. In the wide view the eclipse's presence comes from the aureole, which is true for thin cloud: light spread through the cloud for some degrees round the Sun. I cannot give its width from the desk, so: three widths from one head, the wide and the glance at each, and I pick.
+
+**6. The band on the horizon.** It is a dull red-brown, luma 15, darker than the cloud above it. Wanted: amber, the brightest warm thing in the frame and brighter than the cloud above it. Three strengths in the same audition. The orange patch on the flat ground under the Sun goes with the stand-in ground.
+
+**7. The outlook.** The eclipse stands in the west-north-west, and the site was open to the sea to the west and north. The glance looks over the sea, about 150 m below, with the band lying over the water. The capture has a wooded ridge there.
+
+Removed without replacement: the three lines, the dotted circle, the dark disc before totality.
+
+Stills I want next: the wide and the glance at mid-totality; the twenty seconds round second contact from the glance; totality at thick, thin and thinnest cloud over the Sun; the audition of point 5 and point 6. The morning storm with rain is a separate hour and can wait.
+
+Images: `art_v3/v27-act3-storm-and-totality-wide.jpg`, `art_v3/v27-act3-second-contact-20s.jpg` (−10 s to +9 s, left to right, top to bottom), `art_v3/v27-act3-totality-exposure-preview.jpg` (the totality frame as captured, with its light multiplied by 4, and by 11), `art_v3/v27-act3-eclipse-4x.jpg` (the eclipse at 4×: thin, broken, thick cloud in the wide view; −1 s and +0 s in the contact view), `art_v3/v27-act3-cloud-three.jpg`.
+
+Lesson:
+- v22 asked for "the eclipse wide" and for readable structure without working out how large the Sun is in a wide view: 8 px. A bar for a thing in the sky states its angular size and the view's angle, and says which view carries which reading.
