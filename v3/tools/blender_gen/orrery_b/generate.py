@@ -175,7 +175,7 @@ def light(name, position, target, color, power, size):
     obj.rotation_euler = (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def previews(directory, parts):
+def previews(directory, parts, only=None):
     directory.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -0.00015))
@@ -220,6 +220,8 @@ def previews(directory, parts):
         ("crank-turned", *scale, 1.25),
     ]
     for name, position, target, focal, turns in shots:
+        if only is not None and name != only:
+            continue
         wind(parts, turns)
         camera.location = position
         camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
@@ -228,7 +230,7 @@ def previews(directory, parts):
         bpy.ops.render.render(write_still=True)
 
 
-def main():
+def main(preview_only=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path)
     parser.add_argument("--previews", type=Path)
@@ -245,7 +247,7 @@ def main():
         bpy.ops.export_scene.gltf(filepath=str(args.model), export_format="GLB",
                                   export_apply=True, export_animations=False, export_tangents=True)
     if args.previews:
-        previews(args.previews, parts)
+        previews(args.previews, parts, preview_only)
 
 
 if __name__ == "__main__":
