@@ -102,6 +102,17 @@ func _run() -> void:
 	if not await _centre_star() or not await _save_still(
 			"eyepiece-star-a.png", "C · Eyepiece, Star A centred on the Príncipe plate before the blink"):
 		return
+	var reticle := _rig.get_node("Camera3D/OpticalComparison/Reticle") as MeshInstance3D
+	var field := reticle.material_override as ShaderMaterial
+	var sample_center: Vector2 = field.get_shader_parameter("sample_center_uv")
+	var uv_per_pixel: float = field.get_shader_parameter("field_radius_uv") / (
+		field.get_shader_parameter("field_radius") * SIZE.y)
+	field.set_shader_parameter("sample_center_uv", sample_center - Vector2(0, 2.0 * uv_per_pixel))
+	var probe_saved := await _save_still(
+		"eyepiece-off-2px.png", "C · Technical probe, Star A two pixels below the reticle centre")
+	field.set_shader_parameter("sample_center_uv", sample_center)
+	if not probe_saved:
+		return
 	_use_prop()
 	if not _require(_machine.blink_state, "the aligned lever must blink to Oxford for the still"):
 		return

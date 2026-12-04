@@ -255,6 +255,7 @@ def measure(attempt):
     before = load(attempt / "eyepiece-before-pull.png")
     off = load(attempt / "eyepiece-first-view.png")
     blink = load(attempt / "eyepiece-after-blink.png")
+    two_px = load(attempt / "eyepiece-off-2px.png")
     center, radius, outer, roundness = aperture(aligned)
     diameter = 2 * radius / SIZE[1]
     outside = ImageChops.invert(circle_mask(center, outer))
@@ -270,11 +271,14 @@ def measure(attempt):
     glass, wires, low, high = glass_and_wire(aligned, center, radius)
     off_glass, off_wires, off_low, off_high = glass_and_wire(off, center, radius)
     blink_glass, blink_wires, blink_low, blink_high = glass_and_wire(blink, center, radius)
+    two_px_glass, two_px_wires, _, _ = glass_and_wire(two_px, center, radius)
     positions = star_points(center)
     stars = [spot(glass, *point) for point in positions]
     x, y = positions[0]
     off_star = spot(off_glass, x, y + 14)
     blink_star = spot(blink_glass, x, y - 26)
+    two_px_core, two_px_width, two_px_edge, two_px_y = spot(two_px_glass, x, y + 2)
+    two_px_shift = two_px_y - stars[0][3]
     wire = mean(mean(band) for band in wires) if wires else center[1]
     on_offset = stars[0][3] - wire
     start_error = off_star[3] - stars[0][3]
@@ -299,6 +303,10 @@ def measure(attempt):
         ("Alignment", abs(on_offset) <= 1 and 1.5 <= division <= 2 and 12 <= start_error <= 16 and 22 <= jump <= 30,
          f"on {on_offset:+.2f} px, one division {division:.2f} px, first-view error {start_error:.2f} px, "
          f"blink jump {jump:.2f} px"),
+        ("Two-pixel probe", 1.5 <= two_px_shift <= 2.5 and two_px_wires == wires
+         and two_px_core <= 26 and 30 <= two_px_width <= 40 and 6 <= two_px_edge <= 9,
+         f"shift {two_px_shift:+.2f} px, core / diameter / edge "
+         f"{two_px_core} / {two_px_width:.2f} / {two_px_edge:.2f}"),
         ("Texture", 185 <= field <= 205 and 3 <= slow <= 5 and grain >= 1
          and 1 <= specks <= 2 and 0.10 <= falloff <= 0.15,
          f"mean {field:.1f}, low-pass range {slow}, grain RMS {grain:.2f}, "
