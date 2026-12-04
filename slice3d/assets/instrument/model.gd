@@ -5,7 +5,7 @@ const Part := preload("res://slice3d/assets/instrument/mesh.gd")
 const Metal := preload("res://slice3d/assets/instrument/metal.gdshader")
 const Engraving := preload("res://slice3d/assets/instrument/engraving.gd")
 const Hand := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
-const Tray := preload("res://slice3d/scenes/opal_tray.tscn")
+const TrayFinish := preload("res://slice3d/assets/plates/tray_finish.gdshader")
 
 
 static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshInstance3D:
@@ -132,10 +132,13 @@ static func _slide(carriage: Node3D, iron: ShaderMaterial, brass: ShaderMaterial
 	for z in [-0.094, 0.080]:
 		Part.cast(carriage, "PlateFrameRail", Vector3(-0.038, 0.089, z),
 				Vector3(0.163, 0.014, 0.009), 0.0018, iron)
-	var tray := Tray.instantiate()
-	var opal := tray.get_node("Bed").material_override.duplicate() as ShaderMaterial
-	tray.free()
+	var opal := ShaderMaterial.new()
 	opal.resource_name = &"OpticalGlass"
+	opal.shader = TrayFinish
+	opal.set_shader_parameter("finish", Color(0.26, 0.23, 0.175))
+	opal.set_shader_parameter("metalness", 0.0)
+	opal.set_shader_parameter("roughness_range", Vector2(0.78, 0.91))
+	opal.set_shader_parameter("glow", 0.02)
 	Part.cast(carriage, "OpalSheet", Vector3(-0.038, 0.097, -0.007),
 			Vector3(0.170, 0.003, 0.170), 0.0005, opal)
 
