@@ -51,8 +51,8 @@ vec3 corona(vec2 point, float r) {
 void sky() {
 	vec3 dir = EYEDIR;
 	float altitude = abs(dir.y);
-	float horizon = totality ? horizon_break(dir) : exp(-altitude * 24.0);
-	vec3 sky_light = mix(sky_zenith, sky_horizon, horizon);
+	vec3 sky_light = totality ? totality_horizon(dir, sky_zenith, sky_horizon)
+		: mix(sky_zenith, sky_horizon, exp(-altitude * 24.0));
 	float solar_distance = distance(dir, sun_direction);
 	if (!totality) {
 		sky_light = mix(sky_light, daylight * sky3d_daylight(dir, sun_direction), 0.32);

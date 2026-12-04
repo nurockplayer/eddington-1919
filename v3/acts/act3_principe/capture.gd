@@ -80,6 +80,7 @@ func _run() -> void:
 	receipt.append("C2 glance mean rendered luma (8-bit scale): " + ", ".join(luma_trace))
 	var cloud_crops: Array[Image] = []
 	var glance_ends: Array[Image] = []
+	var aureoles: Array[Vector2] = []
 	for view in ["wide", "glance"]:
 		(wide if view == "wide" else glance).make_current()
 		for cloud in range(3):
@@ -88,8 +89,11 @@ func _run() -> void:
 			var picture := await _still("cloud-%s-%s" % [view, label], "Mid-totality, %s, %s" % [view, label], mid)
 			if view == "wide":
 				cloud_crops.append(_sun_crop(picture))
-			elif cloud != 1:
-				glance_ends.append(picture)
+			else:
+				if cloud != 0:
+					aureoles.append(_aureole(glance, picture))
+				if cloud != 1:
+					glance_ends.append(picture)
 	wide.make_current()
 	act.cloud_state = 1
 	var repeat := _sun_crop(await _picture(mid))
@@ -107,15 +111,20 @@ func _run() -> void:
 	print("CAPTURE cloud seek: repeated Sun crop is identical; adjacent coverage cases differ")
 
 	_save_still(storm, "storm-daylight-wide", "Storm daylight wide, C2 −150 s")
+	await _still("totality-late-wide", "Last third of totality, thinning cloud", act.c3 * 0.91)
+	var ninth_wide := await _picture(9.0)
 
 	var difference := _variant_difference(glance_ends[0], glance_ends[1])
 	var sky_mask := wide.cull_mask
 	wide.cull_mask = 0
-	var sky_only := await _draw_picture()
+	var ninth_sky := await _draw_picture()
+	var sky_only := await _picture(mid)
 	clouds.enabled = false
 	var cloudless := await _draw_picture()
+	var ninth_clear := await _picture(9.0)
 	clouds.enabled = true
 	wide.cull_mask = sky_mask
+	act.seek(mid)
 	var metrics := _wide_metrics(wide, totality_wide, sky_only, cloudless)
 	var summary := ("Glance thick vs thinnest: %.2f%% differ by ≥ 12 RGB levels. "
 		+ "Wide sky cloud cover: %.2f%%. Band: %d/255 maximum channel, %.2f° maximum height.") % [
@@ -127,6 +136,11 @@ func _run() -> void:
 		return
 	receipt.append("")
 	receipt.append(summary)
+	var mid_luma := _cloud_luma(wide, totality_wide, sky_only, cloudless)
+	var ninth_luma := _cloud_luma(wide, ninth_wide, ninth_sky, ninth_clear)
+	if not _check_totality_pixels(_band_runs(wide, totality_wide), mid_luma, ninth_luma, aureoles):
+		quit(1)
+		return
 
 	glance.make_current()
 	for contact in [[-2.0, "C2 −2 s"], [-1.0, "C2 −1 s"], [act.c3, "C3"]]:
@@ -229,6 +243,106 @@ func _wide_metrics(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> 
 				band_peak = maxf(band_peak, maxf(pixel.r, maxf(pixel.g, pixel.b)))
 		band_height = maxf(band_height, top - base)
 	return Vector3(float(cloud_pixels) / sky_pixels, roundf(band_peak * 255.0), band_height)
+
+
+func _band_runs(camera: Camera3D, frame: Image) -> PackedInt32Array:
+	var runs := PackedInt32Array()
+	var bright_columns := 0
+	var run_peak := 0
+	for x in range(0, SIZE.x, 4):
+		var peak := 0
+		for y in range(0, SIZE.y, 2):
+			var ray := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5))
+			if ray.y < -0.025 or ray.y > 0.0524:
+				continue
+			var pixel := frame.get_pixel(x, y)
+			if pixel.r >= 0.24 and pixel.r - pixel.b >= 0.12:
+				peak = maxi(peak, pixel.r8)
+		if peak > 0:
+			bright_columns += 1
+			run_peak = maxi(run_peak, peak)
+		elif run_peak > 0:
+			runs.append(run_peak)
+			run_peak = 0
+	if run_peak > 0:
+		runs.append(run_peak)
+	runs.sort()
+	runs.append(bright_columns * 4)
+	return runs
+
+
+func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var samples := PackedFloat32Array()
+	for y in range(0, SIZE.y, 4):
+		for x in range(0, SIZE.x, 4):
+			var ray := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5))
+			if ray.y < 0.10 or ray.dot(sun) > cos(deg_to_rad(12.0)):
+				continue
+			var pixel := frame.get_pixel(x, y)
+			var luma := pixel.get_luminance()
+			if pixel.is_equal_approx(sky.get_pixel(x, y)) and clear.get_pixel(x, y).get_luminance() - luma >= 6.0 / 255.0:
+				samples.append(luma * 255.0)
+	if samples.is_empty():
+		return Vector2.ZERO
+	samples.sort()
+	return Vector2(samples[0], samples[floori((samples.size() - 1) * 0.90)])
+
+
+func _aureole(camera: Camera3D, frame: Image) -> Vector2:
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var core := cos(deg_to_rad(1.5))
+	var outer := cos(deg_to_rad(12.0))
+	var background_edge := cos(deg_to_rad(14.0))
+	var background := PackedFloat32Array()
+	var glow := PackedFloat32Array()
+	var peak := 0.0
+	for y in range(0, SIZE.y, 4):
+		for x in range(0, SIZE.x, 4):
+			var angle := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).dot(sun)
+			if angle >= core or angle < background_edge:
+				continue
+			var luma := frame.get_pixel(x, y).get_luminance() * 255.0
+			if angle < outer:
+				background.append(luma)
+			else:
+				glow.append(luma)
+				peak = maxf(peak, luma)
+	background.sort()
+	var ambient := background[background.size() >> 1]
+	var area := 0
+	for luma in glow:
+		if luma > lerpf(ambient, peak, 0.20):
+			area += 16
+	return Vector2(peak, sqrt(area / PI))
+
+
+func _check_totality_pixels(band: PackedInt32Array, mid: Vector2, ninth: Vector2,
+		aureoles: Array[Vector2]) -> bool:
+	var lit_width := band[band.size() - 1]
+	band.resize(band.size() - 1)
+	var thin := aureoles[0]
+	var thick := aureoles[1]
+	var summary := ("Band lit width: %.1f%%, run peaks %s/255. Wide cloud luma minimum / 90th percentile: "
+		+ "mid %.1f / %.1f, C2 +9 s %.1f / %.1f. Glance aureole peak luma / effective radius: "
+		+ "thin %.1f / %.1f px, thick %.1f / %.1f px.") % [
+			100.0 * lit_width / SIZE.x, str(band), mid.x, mid.y, ninth.x, ninth.y,
+			thin.x, thin.y, thick.x, thick.y]
+	print("CAPTURE ", summary)
+	if lit_width * 3 > SIZE.x * 2 or band.size() < 2 or band.size() > 4 \
+			or band[-1] > 235 or band[0] * 2 > band[-1]:
+		printerr("Totality horizon is outside the lit width, run count or peak limits")
+		return false
+	for luma in [mid, ninth]:
+		if luma.x < 12.0 or luma.y < 35.0 or luma.y > 50.0:
+			printerr("Totality wide cloud luma is outside the twilight limits")
+			return false
+	if thick.x >= thin.x or thick.y < 2.0 * thin.y:
+		printerr("Thick aureole must have a lower peak and at least twice the thin radius")
+		return false
+	receipt.append("")
+	receipt.append(summary)
+	return true
 
 
 func _frame_luma(picture: Image) -> float:

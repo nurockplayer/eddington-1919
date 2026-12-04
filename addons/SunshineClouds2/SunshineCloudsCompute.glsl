@@ -138,6 +138,15 @@ float sampleEffectorAdditive(vec3 worldPosition) {
 	return effectorAdditive;
 }
 
+float sheetStructure(vec3 worldPosition, vec3 noisePosition) {
+	// Broad cells in the high sheet with finer, oblique relief across them.
+	vec3 p = worldPosition - noisePosition;
+	float body = texture(noise_medium, p / vec3(1750.0, 1300.0, 1560.0)).r;
+	vec3 crossGrain = vec3(p.x + p.z, p.y * 1.4, p.z - p.x) / 3100.0;
+	float relief = texture(large_noise, crossGrain).r;
+	return smoothstep(0.28, 0.73, mix(body, relief, 0.32));
+}
+
 float sampleScene(
 	vec3 largeNoisePos, 
 	vec3 mediumNoisePos, 
@@ -187,10 +196,6 @@ float sampleScene(
 	}
 
 	float largeShape = texture(large_noise, (worldPosition - largeNoisePos) / largenoisescale).r * extraLargeShape;
-	vec3 sheetPosition = (worldPosition - mediumNoisePos) / vec3(2400.0, 1800.0, 410.0);
-	float streak = texture(noise_medium, sheetPosition).r;
-	float patchNoise = texture(large_noise, (worldPosition - largeNoisePos) / 1500.0).r;
-	float sheetVariation = mix(0.23, 1.0, smoothstep(0.22, 0.76, mix(patchNoise, streak, 0.65)));
 	largeShape = smoothstep(coverage , coverage - 0.1, 1.0 - (largeShape * gradientSample.r)) + max(effectorAdditive, 0.0);
 	vec4 mediumShapes = texture(noise_medium, (worldPosition - mediumNoisePos) / mediumnoisescale).rgba;
 	float mediumshape = 1.0 - mediumShapes.b;
@@ -207,7 +212,7 @@ float sampleScene(
 	// Keep the broken lower deck independent of the upper sheet's optical preset.
 	float brokenDeck = smoothstep(0.33, 0.58, mediumShapes.r);
 	float lowerShape = lower * max(brokenDeck + clearing, 0.0) * 0.039 / genericData.data.cloud_density;
-	float upperShape = sheet * max(sheetVariation + clearing, 0.0);
+	float upperShape = sheet * max(mix(0.23, 1.0, sheetStructure(worldPosition, mediumNoisePos)) + clearing, 0.0);
 	return mix(lowerShape + upperShape, stormShape, genericData.data.storm_weight);
 }
 
@@ -675,6 +680,7 @@ void main() {
 	float depthFade = 1.0;
 	float newdensity = 0.0;
 	float sheetDepth = 0.0;
+	float sheetRelief = 0.0;
 	bool totality = genericData.data.horizon_light.r > 0.0;
 	vec3 curPos = vec3(0.0);
 	
@@ -825,7 +831,9 @@ void main() {
 			}
 
 			if (totality && curPos.y > mix(cloudfloor, cloudceiling, 0.60)) {
-				sheetDepth += min(newdensity, 1.0 - density);
+				float opticalStep = min(newdensity, 1.0 - density);
+				sheetDepth += opticalStep;
+				sheetRelief += opticalStep * sheetStructure(curPos, mediumNoisePos);
 			}
 			density += newdensity;
 			if (density >= 1.0){
@@ -863,11 +871,15 @@ void main() {
 	float horizonFalloff = 1.0 - smoothstep(0.02, 0.27, abs(raydirection.y));
 	if (totality) {
 		float sheetShare = sheetDepth / max(min(density, 1.0), 0.001);
-		// The same streaks that extinguish the rays scatter the corona into the veil.
-		float spread = length(raydirection - directionalLights[0].direction.xyz) / 0.05234;
-		vec3 scatteredCorona = vec3(0.13, 0.16, 0.19) * exp(-spread * spread);
-		vec3 lowerLight = vec3(0.0009, 0.0015, 0.0034);
-		vec3 sheetLight = vec3(0.0025, 0.0040, 0.0068) + scatteredCorona;
+		// Additional scattering in an optically thick sheet spreads the same light farther.
+		float thick = smoothstep(0.09, 0.38, densityMultiplier);
+		float spread = length(raydirection - directionalLights[0].direction.xyz)
+			/ mix(0.05234, 0.152, thick);
+		float structure = sheetRelief / max(sheetDepth, 0.001);
+		vec3 scatteredCorona = vec3(0.13, 0.16, 0.19) * exp(-spread * spread)
+			* mix(1.0, 0.18, thick) * mix(0.48, 1.15, structure);
+		vec3 lowerLight = vec3(0.0021, 0.0028, 0.0038);
+		vec3 sheetLight = vec3(0.0041, 0.0054, 0.0069) + scatteredCorona;
 		lightColor.rgb = mix(lowerLight, sheetLight, sheetShare)
 			+ min(lightColor.rgb, vec3(0.0007))
 			+ genericData.data.horizon_light.rgb * horizonFalloff

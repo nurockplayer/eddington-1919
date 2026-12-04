@@ -27,8 +27,9 @@ void fragment() {
 	vec3 reflection = horizon_fill * west * (0.40 + 0.09 * swell * swell_detail);
 	vec3 sea = mix(water, reflection, grazing);
 	if (totality) {
-		vec3 haze = mix(sky_fill, horizon_fill, horizon_break(sight));
-		sea = mix(sea, haze, 1.0 - smoothstep(0.007, 0.017, -sight.y));
+		vec3 haze = totality_horizon(sight, sky_fill, horizon_fill);
+		vec3 dark_water = water * 0.70 + haze * 0.12;
+		sea = mix(dark_water, haze, 1.0 - smoothstep(0.010, 0.031, -sight.y));
 	}
 	ALBEDO = sea;
 }
