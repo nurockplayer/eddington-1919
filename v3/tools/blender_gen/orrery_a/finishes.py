@@ -93,7 +93,7 @@ def finish(name, rgb, metal, roughness, directory, kind="", size=(384, 384)):
     u, v = x / width, y / height
     grit = rng.normal(0, 1, (height, width))
     cut = np.zeros_like(grit)
-    grain = 0.36 * np.sin(math.tau * (31 * v + 0.17 * np.sin(math.tau * u))) + 0.16 * grit
+    grain = 0.11 * np.sin(math.tau * (73 * v + 0.17 * np.sin(math.tau * u))) + 0.16 * grit
     if kind == "wood":
         warped = v + 0.034 * np.sin(math.tau * (u + 0.35 * v))
         grain = (0.34 * np.sin(math.tau * 13 * warped)
@@ -120,7 +120,7 @@ def finish(name, rgb, metal, roughness, directory, kind="", size=(384, 384)):
     tint = color * (1 + (0.23 if kind == "wood" else 0.10) * grain[..., None])
     tint *= 1 - 0.81 * cut[..., None]
     rough = np.repeat((roughness + 0.09 * grain + 0.24 * cut)[..., None], 3, axis=2)
-    dy, dx = np.gradient(0.06 * grain - 0.8 * cut)
+    dy, dx = np.gradient(0.03 * grain - 0.24 * cut)
     normal = np.stack((-dx, -dy, np.ones_like(dx)), axis=-1)
     normal = 0.5 + 0.5 * normal / np.linalg.norm(normal, axis=-1, keepdims=True)
 

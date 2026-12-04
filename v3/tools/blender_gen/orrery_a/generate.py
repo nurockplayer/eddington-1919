@@ -25,7 +25,7 @@ def polar(radius, angle, z):
     return radius * math.cos(angle), radius * math.sin(angle), z
 
 
-def orbit(anomaly, offset, z):
+def orbit(offset, anomaly, z):
     x = (A + offset) * math.cos(anomaly) - A * E
     y = (B + offset) * math.sin(anomaly)
     return y, -x, z
@@ -259,9 +259,9 @@ def grip(parent):
 def build(dial, plaque):
     turned("Walnut plinth", [(0.246, 0.009), (0.255, 0.011), (0.259, 0.015),
            (0.259, 0.022), (0.267, 0.025), (0.270, 0.028), (0.270, 0.033),
-           (0.264, 0.039), (0.259, 0.041)], wood, sides=192)
+           (0.264, 0.041), (0.259, 0.045)], wood, sides=192)
     ring("Drawn brass plinth bead", 0.260, 0.269, 0.029, 0.034, 0.001, brass, sides=192)
-    cylinder("Machined deck", 0.237, 0.040, 0.045, brass, sides=192)
+    ring("Brass bearing bed", 0.219, 0.256, 0.043, 0.047, 0.001, brass, sides=192)
     plate = block("Mercury identification plate", (0, -0.264, 0.028), (0.122, 0.013, 0.031),
                   brass, edge=0.002)
     plate.data.materials.append(plaque)
@@ -273,7 +273,7 @@ def build(dial, plaque):
                 plate.data.uv_layers.active.data[index].uv = (v.x / 0.122 + 0.5, v.z / 0.031 + 0.5)
 
     for angle in map(math.radians, (-134, -62, 44, 138)):
-        x, y, _ = polar(0.232, angle, 0)
+        x, y, _ = polar(0.243, angle, 0)
         cylinder("Turned foot", 0.020, 0, 0.012, brass, at=(x, y))
         cylinder("Pillar bottom flange", 0.016, 0.045, 0.057, bright, at=(x, y))
         turned("Shouldered ring pillar", [(0.010, 0.056), (0.010, 0.060), (0.007, 0.064),
@@ -320,7 +320,7 @@ def build(dial, plaque):
              0.154, 0.160, 0.0005, bright, carrier, sides=200, curve=orbit)
     spoke("Near apsidal rule", 0.013, 0.194, ZERO, 0.150, 0.0055, 0.004, brass, carrier)
     spoke("Far apsidal rule", 0.013, A * (1 + E), ZERO + math.pi, 0.150, 0.0045, 0.004, brass, carrier)
-    for at in (orbit(0, 0, 0), orbit(math.pi, 0, 0)):
+    for at in (orbit(0, 0, 0), orbit(0, math.pi, 0)):
         block("Guide yoke", (at[0], at[1], 0.153), (0.009, 0.010, 0.008), brass, carrier)
     prism("Turning perihelion needle", [(-0.006, -0.178), (0, -0.217), (0.006, -0.178)],
           0.148, 0.153, bright, carrier)
@@ -347,7 +347,7 @@ def main():
 
     global brass, bright, silver, blue, wood
     with tempfile.TemporaryDirectory(prefix="orrery-a-") as textures:
-        brass = finish("Turned lacquered brass", (0.66, 0.36, 0.115), 1, 0.30, textures, "brass")
+        brass = finish("Turned lacquered brass", (0.66, 0.42, 0.150), 1, 0.30, textures, "brass")
         bright = finish("Polished brass and gilt", (0.82, 0.49, 0.19), 1, 0.235, textures)
         silver = finish("Polished silver plate", (0.72, 0.70, 0.67), 1, 0.24, textures)
         blue = finish("Heat-blued steel", (0.065, 0.128, 0.251), 0.94, 0.30, textures)
@@ -355,6 +355,9 @@ def main():
         dial = finish("Burin-cut silver dial", (0.71, 0.69, 0.65), 0.94, 0.32, textures, "dial", (2048, 512))
         plaque = finish("Burin-cut brass plate", (0.67, 0.38, 0.135), 0.93, 0.33, textures, "plaque", (768, 192))
         build(dial, plaque)
+        for obj in bpy.context.scene.objects:
+            if obj.type == "MESH":
+                obj.modifiers.new("Export triangulation", "TRIANGULATE").keep_custom_normals = True
         bpy.ops.export_scene.gltf(filepath=str(args.glb.resolve()), export_apply=True, export_tangents=True)
         if args.blend:
             bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()))

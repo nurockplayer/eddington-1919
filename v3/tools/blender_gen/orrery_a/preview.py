@@ -9,8 +9,8 @@ from mathutils import Vector
 
 
 VIEWS = {
-    "wide": ((0.32, -0.66, 0.52), (0.013, 0, 0.113), 42),
-    "scale": ((0.13, -0.49, 0.54), (0.007, -0.081, 0.137), 60),
+    "wide": ((0.32, -0.68, 0.52), (0.013, 0, 0.100), 35),
+    "scale": ((0.11, -0.52, 0.53), (0.008, -0.144, 0.137), 53),
     "crank": ((0.43, -0.52, 0.267), (0.105, -0.043, 0.109), 63),
 }
 TURNS = 1.75
@@ -43,7 +43,7 @@ def main():
 
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -0.0005))
     ground = bpy.data.materials.new("Neutral grey ground")
-    ground.diffuse_color = (0.145, 0.145, 0.145, 1)
+    ground.diffuse_color = (0.070, 0.070, 0.070, 1)
     bpy.context.object.data.materials.append(ground)
 
     bpy.ops.object.light_add(type="AREA", location=(-0.26, 0.045, 0.55))
@@ -51,8 +51,8 @@ def main():
     lamp.name = "Warm desk lamp"
     lamp.data.shape = "DISK"
     lamp.data.size = 0.21
-    lamp.data.energy = 62
-    lamp.data.color = (1, 0.77, 0.55)
+    lamp.data.energy = 29
+    lamp.data.color = (1, 0.83, 0.66)
     aim(lamp, (0.03, -0.11, 0.02))
 
     bpy.ops.object.camera_add()
@@ -60,9 +60,11 @@ def main():
     scene.camera = camera
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 24
+    scene.cycles.samples = 16
     scene.cycles.use_denoising = True
-    scene.cycles.time_limit = 510
+    scene.cycles.time_limit = 235
+    scene.cycles.adaptive_threshold = 0.08
+    scene.cycles.max_bounces = 6
     scene.render.threads_mode = "FIXED"
     scene.render.threads = 4
     scene.render.resolution_x = 1920
