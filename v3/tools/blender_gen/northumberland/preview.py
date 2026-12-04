@@ -24,7 +24,7 @@ def area(name, color, power, shape, width, height):
     return obj
 
 
-def render_previews(directory, optic, hour_center, turn_to_hyades):
+def render_previews(directory, optic, hour_center, turn_to_hyades, *, only_hyades_eye=False):
     directory.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -89,6 +89,14 @@ def render_previews(directory, optic, hour_center, turn_to_hyades):
         bpy.ops.render.render(write_still=True)
 
     bpy.context.view_layer.update()
+    if only_hyades_eye:
+        turn_to_hyades()
+        lamp_by_eyepiece()
+        local = optic.matrix_world
+        still("hyades-eye-end", local @ Vector((.085, .070, -2.98)),
+              local @ Vector((.058, .055, -2.412)), 53)
+        return
+
     lamp_by_eyepiece()
     still("wide", (8.9, -7.6, 3.62), (-.06, .12, 2.93), 35)
     local = optic.matrix_world

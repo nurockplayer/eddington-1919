@@ -30,6 +30,7 @@ HOUR_CENTER = Vector((0, 0, -3.365))
 X = Vector((1, 0, 0))
 Z = Vector((0, 0, 1))
 BACK = -Z
+HOUR_FONT = HERE.parents[3] / "assets/fonts/NotoSerifTC-Game.otf"
 
 
 def brick_pier(root, m, base, width, depth, height, courses):
@@ -60,10 +61,15 @@ def brick_pier(root, m, base, width, depth, height, courses):
                                     for dx, dy in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)))
                     tile = (row + 2 * i + axis + side) % 3
                     u0, u1 = (tile + .018) / 3, (tile + .982) / 3
+                    # UV rows select the same scanned faces at progressively darker grime levels.
+                    floor_grime = max(0, 1 - (z - base[2]) / (height * .48))
+                    cap_grime = max(0, 1 - (base[2] + height - z) / (height * .23))
+                    band = round(7 * max(floor_grime, .7 * cap_grime))
+                    v0, v1 = (band + .025) / 8, (band + .975) / 8
                     for face in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4),
                                  (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
                         faces.append(tuple(first + index for index in face))
-                        uvs.append(((u0, .02), (u1, .02), (u1, .98), (u0, .98)))
+                        uvs.append(((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
     return [
         mesh("Pale bricks with bonded corners", vertices, faces, uvs, m.brick, root),
         block("Recessed bedding mortar", root, (*base[:2], base[2] + height / 2),
@@ -117,6 +123,19 @@ def south_support(root, m):
             pieces.append(bolt(root, LOW - .038 * POLE + Vector((x, 0, 0)) + t * across,
                                POLE, .019, m.steel))
     combine(root, "South inclined stone pier and bearing", pieces)
+    bracket = node("Hour index mount", root, CENTER + HOUR_CENTER.z * POLE,
+                   (INCLINATION, 0, 0))
+    tip = Vector((0, .8095, .01965))
+    combine(bracket, "Bracket on the south bearing stone", [
+        beam("Index bracket on the stone", bracket, (0, .13, -.18), (0, .86, -.18),
+             .026, .025, m.iron),
+        beam("Index bracket outside the rim", bracket, (0, .86, -.18), (0, .86, .021),
+             .018, .020, m.iron),
+        beam("Index seat", bracket, (0, .86, .021), (0, .834, .021), .018, .011, m.brass),
+    ])
+    pointer = mesh("Hour index", [(0, 0, 0), (.009, .028, 0), (-.009, .028, 0)],
+                   [(0, 1, 2)], [((.5, 0), (1, 1), (0, 1))], m.steel, bracket)
+    pointer.location = tip
 
 
 def polar_frame(polar, m):
@@ -180,9 +199,10 @@ def polar_frame(polar, m):
 
 
 def hour_circle(parent, m):
-    at = HOUR_CENTER
     radius, depth, inner = .8255, .036, .7175
-    face = at + Z * (depth / 2)
+    at = Vector((0, 0, 0))
+    parent = node("Hour circle", parent, HOUR_CENTER)
+    face = Z * (depth / 2)
     pieces = [
         collar("Equatoreal brass rim", parent, at, radius, inner, depth, m.brass, segments=192),
         collar("Handled outer lip", parent, face, radius, radius - .008, .008,
@@ -198,10 +218,10 @@ def hour_circle(parent, m):
                            .031, .033, m.brass))
     pieces.append(knurl(parent, "Fine racked drive edge", at, radius + .002,
                         depth * .73, m.brass, Z, 288))
-    labels = {i: str(i // 10) for i in range(0, 240, 10)}
-    pieces.append(divisions(parent, "Dark filled hour-angle divisions", face + .00158 * Z,
-                            Z, radius - .016, 240, labels, m.cut, .034, .0024, .028))
-    return combine(parent, "Equatoreal hour circle", pieces)
+    labels = {i: str((-i // 10) % 24) for i in range(0, 240, 10)}
+    divisions(parent, "Hour divisions", face + .00158 * Z,
+              Z, radius - .016, 240, labels, m.cut, .034, .0024, .028, font=HOUR_FONT)
+    combine(parent, "Equatoreal hour circle", pieces)
 
 
 def dec_cradle(dec, m):
@@ -252,7 +272,7 @@ def tube_body(optic, m):
             k = (j + 1) % stride
             faces.append((stride * i + j, stride * i + k,
                           stride * (i + 1) + k, stride * (i + 1) + j))
-            v0, v1 = (start[0] + 2.36) / 5.75, (end[0] + 2.36) / 5.75
+            v0, v1 = ((section[0] + 2.36) / 5.75 + .14 for section in (start, end))
             u0, u1 = perimeter_u[j], perimeter_u[k] + int(k == 0)
             uvs.append(((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
     mesh("Four plank wooden tube with chamfered ends", vertices, faces, uvs, m.tube, optic)
@@ -322,23 +342,32 @@ def declination_arc(parent, m):
                                 (radius - .036, .005))]
     graduation_radius = radius - .007
     index_tip = center + Vector((0, -graduation_radius, -.00662))
+    scale = node("Declination scale", parent, center)
+    base = Vector((0, 0, 0))
+    bound = turned("Bound brass declination sector", scale, base, edge, m.brass, BACK,
+                   segments=48, phase=phase, sweep=sweep)
+    silver = turned("Silvered declination limb", scale, base, limb, m.silver, BACK,
+                    segments=48, phase=phase, sweep=sweep)
+    for loop in silver.data.loops:
+        vertex = silver.data.vertices[loop.vertex_index].co
+        silver.data.uv_layers.active.data[loop.index].uv = (
+            (atan2(vertex.y, vertex.x) - phase) / sweep,
+            (vertex.xy.length - (radius - .036)) / .033 * .98 + .01)
+    labels = {i: f"{i - 45:+d}" if i != 45 else "0" for i in range(5, 86, 10)}
+    divisions(scale, "Declination divisions", .00657 * BACK, BACK,
+              graduation_radius, 91, labels, m.cut, .011, .00078, .0105,
+              phase=3 * pi / 4, step=radians(1), flip_text=True)
+    combine(scale, "Bound silvered declination limb", [bound, silver])
+    pointer = mesh("Declination index", [(0, 0, 0), (.004, -.018, 0), (-.004, -.018, 0)],
+                   [(0, 1, 2)], [((.5, 0), (0, 1), (1, 1))], m.steel, parent)
+    pointer.location = index_tip
     return [
         beam("Declination rod alongside the tube", parent, (.160, .055, -1.04),
              (.188, .086, -2.370), .014, .018, m.brass),
         beam("Bar carrying the divided declination arc", parent, (.187, .085, -2.365),
-             center + Vector((0, .128, .006)), .022, .011, m.brass),
-        turned("Bound brass declination sector", parent, center, edge, m.brass, BACK,
-               segments=48, phase=phase, sweep=sweep),
-        turned("Silvered declination limb", parent, center, limb, m.silver, BACK,
-               segments=48, phase=phase, sweep=sweep),
-        divisions(parent, "Dark filled declination divisions", center + .00657 * BACK, BACK,
-                  graduation_radius, 42, {i: str(i * 2) for i in range(0, 42, 10)},
-                  m.cut, .011, .00078, .0105, phase=3 * pi / 4, sweep=sweep),
+             center + Vector((0, .144, .008)), .022, .011, m.brass),
         beam("Index bridge fixed to the breech", parent, (.073, -.116, -2.356),
              index_tip + Vector((.008, -.023, .006)), .012, .014, m.brass),
-        mesh("Fixed declination index", [index_tip + Vector(p) for p in
-             ((.004, -.018, 0), (-.004, -.018, 0), (0, 0, 0))],
-             [(0, 1, 2)], [((0, 1), (1, 1), (.5, 0))], m.steel, parent),
     ]
 
 
@@ -434,6 +463,7 @@ def point_at_hyades(polar, dec, optic):
     polar.rotation_mode = "QUATERNION"
     polar.rotation_quaternion = tilt @ Quaternion(Z, atan2(polar_space.x, -polar_space.y))
     dec.rotation_euler.x = -asin(polar_space.z)
+    bpy.data.objects["Declination scale"].rotation_euler.z = dec.rotation_euler.x
     bpy.context.view_layer.update()
     pointing = optic.matrix_world.to_3x3() @ Z
     assert (pointing - target).length < 1e-5, "Hyades pose differs from the target vector"
@@ -444,9 +474,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--previews", type=Path)
+    parser.add_argument("--hyades-eye-check", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
-    if args.output is None and args.previews is None:
-        parser.error("provide --output or --previews")
+    if args.output is None and args.previews is None and args.hyades_eye_check is None:
+        parser.error("provide --output, --previews or --hyades-eye-check")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     with TemporaryDirectory(prefix="northumberland-") as scratch:
         polar, dec, optic = make_instrument(Finishes(Path(scratch)))
@@ -454,11 +485,13 @@ def main():
             bpy.ops.export_scene.gltf(filepath=str(args.output), export_format="GLB",
                                       export_cameras=False, export_lights=False,
                                       export_animations=False, export_tangents=True)
-        if args.previews is not None:
+        if args.previews is not None or args.hyades_eye_check is not None:
             from preview import render_previews
             bpy.context.view_layer.update()
-            render_previews(args.previews, optic, polar.matrix_world @ HOUR_CENTER,
-                            lambda: point_at_hyades(polar, dec, optic))
+            render_previews(args.hyades_eye_check or args.previews, optic,
+                            polar.matrix_world @ HOUR_CENTER,
+                            lambda: point_at_hyades(polar, dec, optic),
+                            only_hyades_eye=args.hyades_eye_check is not None)
 
 
 if __name__ == "__main__":

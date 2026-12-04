@@ -154,7 +154,7 @@ def combine(parent, name, objects):
 
 
 def divisions(parent, name, at, direction, radius, count, labels, material, breadth, width,
-              text_height, phase=pi / 2, sweep=tau):
+              text_height, phase=pi / 2, step=None, flip_text=False, font=SERIF):
     rotation = Vector(direction).to_track_quat("Z", "Y")
     points, faces, uvs = [], [], []
 
@@ -168,14 +168,14 @@ def divisions(parent, name, at, direction, radius, count, labels, material, brea
         uvs.append([((p.x / radius + 1) / 2, (p.y / radius + 1) / 2) for p in corners])
 
     letters = bpy.data.curves.new("Scale numerals", "FONT")
-    letters.font = bpy.data.fonts.load(str(SERIF), check_existing=True)
+    letters.font = bpy.data.fonts.load(str(font), check_existing=True)
     letters.align_x = "CENTER"
     letters.resolution_u = 4
     engraving = bpy.data.objects.new("Engraving outline", letters)
     bpy.context.collection.objects.link(engraving)
 
     for i in range(count):
-        a = phase - sweep * i / count
+        a = phase - i * (tau / count if step is None else step)
         radial = Vector((cos(a), sin(a)))
         label = labels.get(i)
         length = breadth if label is not None else breadth * (0.72 if i % 5 == 0 else 0.45)
@@ -183,7 +183,7 @@ def divisions(parent, name, at, direction, radius, count, labels, material, brea
         if label is None:
             continue
         center = radial * (radius - breadth - text_height * 0.83)
-        up = radial if sin(a) >= 0 else -radial
+        up = radial if (sin(a) >= 0) != flip_text else -radial
         across = Vector((up.y, -up.x))
         letters.body = label
         bpy.context.view_layer.update()
