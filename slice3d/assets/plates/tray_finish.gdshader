@@ -6,10 +6,13 @@ uniform vec2 roughness_range = vec2(0.30, 0.45);
 uniform vec3 striation = vec3(590.0, 1550.0, 680.0);
 uniform float glow = 0.0;
 uniform float interaction_glint = 0.0;
+uniform float glass_edge_light_x = -100.0;
 varying vec3 local_position;
+varying float world_x;
 
 void vertex() {
 	local_position = VERTEX;
+	world_x = (MODEL_MATRIX * vec4(VERTEX, 1.0)).x;
 }
 
 void fragment() {
@@ -20,6 +23,8 @@ void fragment() {
 	METALLIC = metalness;
 	ROUGHNESS = mix(roughness_range.y, roughness_range.x, wear);
 	float bevel = 0.36 + 0.64 * (1.0 - abs(dot(NORMAL, VIEW)));
+	float edge_glint = 1.0 - smoothstep(0.0015, 0.012, abs(world_x - glass_edge_light_x));
 	ROUGHNESS *= 1.0 - 0.22 * interaction_glint;
-	EMISSION = finish.rgb * glow + bevel * interaction_glint * vec3(0.31, 0.15, 0.045);
+	EMISSION = finish.rgb * glow + bevel * interaction_glint * vec3(0.31, 0.15, 0.045)
+		+ edge_glint * vec3(0.030, 0.037, 0.035);
 }

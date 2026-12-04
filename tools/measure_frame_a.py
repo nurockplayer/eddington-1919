@@ -5,10 +5,12 @@ import argparse
 import colorsys
 import json
 import math
+from functools import reduce
+from itertools import accumulate
 from pathlib import Path
 from statistics import fmean, median
 
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 
 def polygon_mask(size, points):
@@ -67,13 +69,107 @@ def plate_glow_width(gray, edge):
                default=0)
 
 
+def rectify(image, corners, size=(160, 160)):
+    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = corners
+    u, v = (x1 - x2, y1 - y2), (x3 - x2, y3 - y2)
+    dx, dy = x0 - x1 + x2 - x3, y0 - y1 + y2 - y3
+    det = u[0] * v[1] - u[1] * v[0]
+    g, h = (dx * v[1] - dy * v[0]) / det, (u[0] * dy - u[1] * dx) / det
+    w, z = size
+    return image.transform(size, Image.Transform.PERSPECTIVE, (
+        (x1 - x0 + g * x1) / w, (x3 - x0 + h * x3) / z, x0,
+        (y1 - y0 + g * y1) / w, (y3 - y0 + h * y3) / z, y0, g / w, h / z,
+    ), Image.Resampling.BILINEAR)
+
+
+def plate_finish(rgb, gray, regions):
+    corners = regions["plate_top"]
+    plate = rectify(gray, corners)
+    color = rectify(rgb, corners)
+    pixels = plate.load()
+    center, disc = 79.5, 160 * 34 / 360
+
+    def annulus(start, end):
+        return [(x, y) for y in range(38, 122) for x in range(38, 122)
+                if start <= math.hypot(x - center, y - center) / disc < end]
+
+    limb = annulus(1.06, 1.16)
+    corona = median(pixels[xy] for xy in limb)
+    chroma = median(max(color.getpixel(xy)) - min(color.getpixel(xy)) for xy in limb)
+    center_field = median(pixels[xy] for xy in annulus(2.6, 2.75))
+    fade = next((step / 20 - 1 for step in range(24, 55)
+                 if median(pixels[xy] for xy in annulus(step / 20, (step + 1) / 20))
+                 >= center_field - 4), 1.75)
+    left = median(plate.crop((8, 22, 15, 138)).getdata())
+    right = median(plate.crop((145, 22, 152, 138)).getdata())
+    far = median(plate.crop((22, 9, 138, 16)).getdata())
+    near = median(plate.crop((22, 144, 138, 151)).getdata())
+    gradient = math.hypot(right - left, near - far)
+    residual = [pixels[x, y] - (left + (right - left) * (x - 11) / 138
+                               + (near - far) * (y - center) / 135)
+                for y in range(7, 153) for x in range(5, 155)
+                if math.hypot(x - center, y - center) > 2.55 * disc]
+    reflection_area = sum(value >= 3 for value in residual) / (160 * 160)
+    reflection_peak = max(residual)
+
+    rebate_profile = [median(pixels[x, y] for x in range(36, 124)) for y in range(140, 159)]
+    rebate_delta = median(rebate_profile[-3:]) - near
+    rebate_samples = sum(value >= near + 8 for value in rebate_profile)
+    a, b, c, d = corners
+    dx, dy = c[0] - d[0], c[1] - d[1]
+    height = abs(dx * (d[1] - a[1]) - dy * (d[0] - a[0])) / math.hypot(dx, dy)
+    rebate_width = rebate_samples * height / 160
+
+    edge_corners = regions["plate_near_edge"]
+    edge = rectify(gray, edge_corners, (160, 8))
+    edge_rgb = rectify(rgb, edge_corners, (160, 8))
+    edge_level = median(edge.crop((0, 3, 160, 5)).getdata())
+    channels = tuple(median(channel.crop((0, 3, 160, 5)).getdata()) for channel in edge_rgb.split())
+    edge_width = fmean(math.dist(edge_corners[i], edge_corners[3-i]) for i in range(2))
+    glint = max(edge.crop((0, 3, 160, 5)).getdata()) - edge_level
+    return (corona, chroma, fade, gradient, reflection_area, reflection_peak,
+            rebate_width, rebate_delta, edge_level, edge_width, glint, channels)
+
+
+def enamel_highlight(rgb, gray, mask):
+    mask = mask.filter(ImageFilter.MinFilter(5))
+    box = mask.getbbox()
+    mask = mask.crop(box)
+    green = Image.new("L", mask.size)
+    green.putdata([255 if selected and g >= r * 1.15 and g >= b * 1.08 else 0
+                   for (r, g, b), selected in zip(rgb.crop(box).getdata(), mask.getdata())])
+    shade = gray.crop(box)
+    histogram = shade.histogram(mask=green)
+    total = sum(histogram)
+    cdf = list(accumulate(histogram))
+    base, highlight = (next(i for i, count in enumerate(cdf) if count >= total * p)
+                       for p in (0.40, 0.95))
+    ripple = ImageStat.Stat(ImageChops.difference(shade, shade.filter(ImageFilter.GaussianBlur(3))),
+                            green.filter(ImageFilter.MinFilter(9))).mean[0]
+    return highlight - base, ripple
+
+
+def brass_levels(rgb, mask):
+    box = mask.getbbox()
+    levels = sorted(0.2126 * r + 0.7152 * g + 0.0722 * b
+                    for (r, g, b), selected in zip(rgb.crop(box).getdata(), mask.crop(box).getdata())
+                    if selected and r >= 24 and r >= 1.25 * b and g >= 1.15 * b)
+    return (median(levels), levels[int(0.9 * len(levels))]) if levels else (0, 0)
+
+
+def isolated_lights(gray):
+    neighbors = reduce(ImageChops.lighter, (ImageChops.offset(gray, x, y)
+                       for y in (-1, 0, 1) for x in (-1, 0, 1) if x or y))
+    alone = ImageChops.multiply(neighbors.point([255] * 8 + [0] * 248),
+                                gray.point([0] * 32 + [255] * 224))
+    return alone.crop((1, 1, gray.width - 1, gray.height - 1)).histogram()[255]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
     parser.add_argument("regions", type=Path, nargs="?",
                         help="defaults to bench-wide.regions.json beside the image")
-    parser.add_argument("--seen", nargs="*", choices=["lamp", "corona", "tray"], default=[],
-                        help="qualitative checks that passed on visual inspection of this frame")
     args = parser.parse_args()
     with Image.open(args.image) as source:
         rgb = source.convert("RGB")
@@ -104,6 +200,17 @@ def main():
     opal = luma["opal_margin"]
     field = ImageStat.Stat(gray, masks["plate_field"]).median[0]
     moon = luma["moon"] - field
+    corona, chroma, fade, field_gradient, reflection_area, reflection_peak, rebate_width, rebate_delta, \
+        edge_level, edge_width, glint, edge_rgb = plate_finish(rgb, gray, data["regions"])
+    highlight, ripple = enamel_highlight(rgb, gray, masks["lamp_enamel"])
+    arm_shadow, arm_highlight = brass_levels(rgb, masks["lamp_arm"])
+    bright_dust = isolated_lights(gray)
+    tray = means["tray_bed"]
+    bed = rectify(gray, data["regions"]["tray_bed"])
+    tray_near, tray_far = (ImageStat.Stat(bed.crop(box)).median[0]
+                          for box in ((0, 0, 27, 54), (133, 106, 160, 160)))
+    tray_gradient = tray_near - tray_far
+    tray_reflection = ImageStat.Stat(bed.crop((27, 12, 94, 96))).extrema[0][1] - tray_near
     glow = plate_glow_width(gray, data["opal_back_edge"])
     left_page, right_page = luma["left_page"], luma["right_page"]
     interactables = {label: luma[region] for label, region in (
@@ -130,17 +237,34 @@ def main():
         return ", ".join(f"{value:.1f}" for value in values)
 
     rows = [
-        ("Lamp", "lamp" in args.seen, "Bowl, rolled rim, bulb, enamel, arm and foot"),
+        ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
+         f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
+         f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
+         f"foot RGB {channels(means['lamp_foot'])}"),
         ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
         ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
          f"luma {field:.1f}, RGB {channels(plate)}"),
         ("Moon disc", 10 <= moon <= 20, f"{moon:+.1f} luma above the field"),
-        ("Corona", "corona" in args.seen, "Soft dark halo with streamers"),
+        ("Corona", 40 <= corona <= 80 and chroma <= 5 and 1 <= fade <= 1.5,
+         f"limb {corona:.1f}, chroma {chroma:.1f}, fade {fade:.2f} disc radii"),
+        ("Plate field variation", 195 <= field <= 210 and 10 <= field_gradient <= 20,
+         f"median {field:.1f}, gradient {field_gradient:.1f} levels"),
+        ("Plate rebate", 4 <= rebate_width <= 8 and 10 <= rebate_delta <= 20,
+         f"{rebate_width:.1f} px, +{rebate_delta:.1f} luma"),
+        ("Glass edge", 2 <= edge_width <= 3 and edge_level <= 100 and edge_rgb[1] > edge_rgb[0] and glint >= 10,
+         f"{edge_width:.1f} px, RGB {channels(edge_rgb)}, glint +{glint:.1f}"),
+        ("Plate reflection", 0.05 <= reflection_area <= 0.15 and 3 <= reflection_peak <= 15,
+         f"{reflection_area:.1%} of plate, peak +{reflection_peak:.1f}"),
         ("Plate glow", glow <= 6, f"{glow} px past the back edge"),
         ("Ledger pages", all(150 <= value <= 190 for value in (left_page, right_page))
          and 150 <= max(page) <= 190 and page[0] > page[2],
          f"left luma {left_page:.1f}, right luma {right_page:.1f}, spread RGB {channels(page)}"),
-        ("Empty tray", "tray" in args.seen, f"Milky, unpatterned bed in the pool, luma {luma['tray_bed']:.1f}"),
+        ("Empty tray", all(low <= value <= high for value, low, high in zip(tray, (150, 130, 100), (180, 155, 125)))
+         and tray_gradient >= 25 and tray_reflection >= 3 and luma["tray_bed"] < luma["ledger_page"],
+         f"bed RGB {channels(tray)}, gradient {tray_gradient:+.1f}, reflection +{tray_reflection:.1f}, "
+         f"luma {luma['tray_bed']:.1f} / ledger {luma['ledger_page']:.1f}"),
+        ("Dust", data["dust"] == 0 and bright_dust == 0,
+         f"{bright_dust} isolated bright pixels, {data['dust']} dust emitters"),
         ("Oak falloff", hue_delta <= 6 and luma["falloff_wood"] < level,
          f"lit hue {lit_hue:.1f}°, dim hue {dim_hue:.1f}°, dim RGB {channels(means['falloff_wood'])}"),
         ("Interactables above black", all(value >= 8 for value in interactables.values()),
@@ -153,6 +277,9 @@ def main():
          and black_band <= 0.20 and shade_in_frame and data["lamp_left_rear"],
          f"machine {machine_width:.1%} wide, centre {centre:+.1%}, pitch {pitch:.1f}°, "
          f"black band {black_band:.1%}, shade in frame {shade_in_frame}, left rear {data['lamp_left_rear']}"),
+        ("Plate at rest", data["plate_at_rest"] and data["stage_empty"]
+         and data["plate_box"][2] < width / 2 and data["plate_box"][3] > height / 2,
+         f"in box {data['plate_at_rest']}, stage empty {data['stage_empty']}"),
     ]
     print("| Check | Result | Measured |\n| --- | --- | --- |")
     for label, passed, measured in rows:

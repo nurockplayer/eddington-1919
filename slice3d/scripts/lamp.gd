@@ -40,17 +40,14 @@ func _ready() -> void:
 	bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	liner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_braided_flex("Gooseneck", [
+	_curved_tube("Gooseneck", brass, [
 		Vector3(0, 0.231, 0), Vector3(-0.024, 0.36, -0.01),
 		Vector3(0.01, 0.447, 0.04), $Shade.transform * Vector3(0, 0.035, 0),
 	])
-	_braided_flex("Lead", [
+	_curved_tube("Lead", flex, [
 		Vector3(-0.077, 0.014, -0.025), Vector3(-0.133, 0.005, -0.08),
 		Vector3(-0.108, 0.004, -0.187), Vector3(-0.259, 0.004, -0.25),
 	])
-	var motes: MultiMesh = $Shade/Key/Dust.multimesh
-	for index in range(motes.instance_count):
-		motes.set_instance_transform(index, Transform3D.IDENTITY)
 
 
 func _turn(parent: Node3D, part: String, finish: Material, profile: Array[Vector2]) -> MeshInstance3D:
@@ -71,7 +68,7 @@ func _turn(parent: Node3D, part: String, finish: Material, profile: Array[Vector
 	return _mesh(parent, part, finish, surface)
 
 
-func _braided_flex(part: String, control: Array[Vector3]) -> void:
+func _curved_tube(part: String, finish: Material, control: Array[Vector3]) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings: Array[PackedVector3Array] = []
@@ -95,7 +92,7 @@ func _braided_flex(part: String, control: Array[Vector3]) -> void:
 				Vector2(side / 12.0, row / 24.0), Vector2((side + 1) / 12.0, row / 24.0),
 				Vector2((side + 1) / 12.0, (row + 1) / 24.0), Vector2(side / 12.0, (row + 1) / 24.0),
 			]))
-	_mesh(self, part, flex, surface).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh(self, part, finish, surface).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _mesh(parent: Node3D, part: String, finish: Material, surface: SurfaceTool) -> MeshInstance3D:

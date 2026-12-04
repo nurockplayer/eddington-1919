@@ -5,9 +5,16 @@
 [ext_resource type="Shader" path="res://slice3d/assets/plates/tray_finish.gdshader" id="3"]
 
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/glass.wav" id="4"]
+[ext_resource type="Shader" path="res://slice3d/assets/plates/opal_glass.gdshader" id="5"]
 
-[sub_resource type="ShaderMaterial" id="JapannedIron"]
-shader = ExtResource("3")
+[sub_resource type="StandardMaterial3D" id="JapannedIron"]
+albedo_color = Color(0.11, 0.11, 0.106, 1)
+metallic = 0.48
+roughness = 0.36
+
+[sub_resource type="BoxMesh" id="Rim"]
+material = SubResource("JapannedIron")
+size = Vector3(0.0055, 0.009, 0.190)
 
 [sub_resource type="ShaderMaterial" id="Brass"]
 resource_local_to_scene = true
@@ -16,12 +23,8 @@ shader_parameter/finish = Color(0.745, 0.588, 0.333, 1)
 shader_parameter/metalness = 1.0
 shader_parameter/roughness_range = Vector2(0.30, 0.55)
 
-[sub_resource type="StandardMaterial3D" id="Opal"]
-albedo_color = Color(0.52, 0.54, 0.52, 1)
-roughness = 0.78
-emission_enabled = true
-emission = Color(0.66, 0.72, 0.65, 1)
-emission_energy_multiplier = 0.105
+[sub_resource type="ShaderMaterial" id="Opal"]
+shader = ExtResource("5")
 
 [sub_resource type="BoxShape3D" id="Tray"]
 size = Vector3(0.184, 0.016, 0.184)
@@ -34,6 +37,24 @@ material_override = SubResource("JapannedIron")
 script = ExtResource("2")
 size = Vector3(0.189, 0.018, 0.189)
 bevel = 0.0016
+
+[node name="NearRim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.020, 0.092)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Rim")
+
+[node name="FarRim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.020, -0.092)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Rim")
+
+[node name="LeftRim" type="MeshInstance3D" parent="."]
+position = Vector3(-0.092, 0.020, 0)
+mesh = SubResource("Rim")
+
+[node name="RightRim" type="MeshInstance3D" parent="."]
+position = Vector3(0.092, 0.020, 0)
+mesh = SubResource("Rim")
 
 [node name="Bed" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.018, 0)

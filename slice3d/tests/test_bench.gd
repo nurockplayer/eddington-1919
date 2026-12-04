@@ -24,9 +24,15 @@ func _run() -> void:
 	for light: Light3D in bench.find_children("*", "Light3D", true, false):
 		if light.shadow_enabled:
 			shadowed.append(light)
-	_check(shadowed.size() == 1 and shadowed[0] is SpotLight3D, "One shadowed spotlight")
-	if shadowed.size() == 1:
-		_check(shadowed[0].light_temperature >= 2400.0 and shadowed[0].light_temperature <= 2700.0,
+	var lamp_key := bench.get_node("Lamp/Shade/Key") as SpotLight3D
+	var comparator_key := bench.get_node("ComparatorKey") as SpotLight3D
+	_check(shadowed.size() == 2 and shadowed.has(lamp_key) and shadowed.has(comparator_key),
+		"Only the lamp and comparator spotlights cast shadows")
+	var visible_shadowed := shadowed.filter(func(light: Light3D) -> bool: return light.is_visible_in_tree())
+	_check(visible_shadowed.size() == 1 and visible_shadowed[0] == lamp_key,
+		"Only the lamp casts shadows at rest")
+	if visible_shadowed.size() == 1:
+		_check(visible_shadowed[0].light_temperature >= 2400.0 and visible_shadowed[0].light_temperature <= 2700.0,
 			"Key temperature is 2400–2700 K")
 
 	var environment: Environment = bench.get_node("WorldEnvironment").environment
@@ -49,7 +55,10 @@ func _run() -> void:
 			"%s has the intended DOF during the move" % pose_name)
 		move.custom_step(0.31)
 		_check(camera.global_transform.is_equal_approx(marker.global_transform), "%s reachable" % pose_name)
-		_check(camera.fov >= 35.0 and camera.fov <= 45.0, "%s FOV is 35–45°" % pose_name)
+		if pose_name == &"Eyepiece":
+			_check(is_equal_approx(camera.fov, 106.0), "Eyepiece FOV is 106°")
+		else:
+			_check(camera.fov >= 35.0 and camera.fov <= 45.0, "%s FOV is 35–45°" % pose_name)
 		_check(not _has_dof(camera), "%s sharp at rest" % pose_name)
 
 	for marker_path in ["OpalTray", "ComparatorBase", "ComparatorBase/ShaftAxis", "LedgerSpread"]:

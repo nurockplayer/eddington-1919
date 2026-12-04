@@ -105,5 +105,5 @@ func draw_corona(pixels: PackedByteArray) -> void:
 			var streamer := 0.55 * cos(2.0 * a + 0.55) + 0.25 * cos(5.0 * a - 0.9) + 0.20 * cos(11.0 * a)
 			var falloff := 1.95 - 1.35 * streamer
 			var taper := 1.0 - smoothstep(1.65 + 0.28 * streamer, 2.45 + 0.05 * streamer, r)
-			var corona := FIELD - (60.0 + 24.0 * streamer) * exp(-maxf(r - 1.0, 0.0) * falloff) * taper
-			pixels[y * SIZE + x] = roundi(lerpf(DISC, corona, smoothstep(0.994, 1.11, r)))
+			var corona := FIELD - (77.0 + 9.0 * streamer) * exp(-maxf(r - 1.0, 0.0) * falloff) * taper
+			pixels[y * SIZE + x] = roundi(lerpf(DISC, corona, smoothstep(0.994, 1.035, r)))
