@@ -26,8 +26,8 @@ void fragment() {
 	if (end_grain) {
 		rings = length(p.xy + vec2(0.014, 0.008)) * 490.0;
 	}
-	float grain = 0.18 * fibre(rings) + 0.065 * fibre(1.87 * rings + 0.39);
-	float worn = (1.0 - smoothstep(0.0005, 0.0018, distance_to_edge)) * (end_grain ? 0.0 : 0.48);
+	float grain = 0.16 * fibre(rings) + 0.065 * fibre(1.87 * rings + 0.39);
+	float worn = (1.0 - smoothstep(0.0006, 0.0020, distance_to_edge)) * (end_grain ? 0.0 : 0.35);
 	ALBEDO = finish.rgb * (1.0 + grain + worn);
 	ROUGHNESS = (end_grain ? 0.72 : 0.61) - 0.16 * worn;
 }

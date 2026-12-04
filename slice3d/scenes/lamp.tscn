@@ -44,7 +44,7 @@ radial_segments = 32
 [sub_resource type="SphereMesh" id="Bulb"]
 material = SubResource("Filament")
 radius = 0.012
-height = 0.034
+height = 0.058
 radial_segments = 24
 rings = 12
 
@@ -61,7 +61,7 @@ position = Vector3(0.083, 0.375, 0.035)
 rotation_degrees = Vector3(-29, 0, 43)
 
 [node name="Bulb" type="MeshInstance3D" parent="Shade"]
-position = Vector3(0, -0.050, 0)
+position = Vector3(0, -0.065, 0)
 cast_shadow = 0
 mesh = SubResource("Bulb")
 

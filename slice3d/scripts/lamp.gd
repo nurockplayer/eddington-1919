@@ -17,7 +17,9 @@ func _ready() -> void:
 	var satin := brass.duplicate() as ShaderMaterial
 	satin.set_shader_parameter("finish", Color(0.58, 0.47, 0.28))
 	satin.set_shader_parameter("roughness_range", Vector2(0.61, 0.73))
-	$Shade/BulbHolder.material_override = satin
+	var socket := satin.duplicate() as ShaderMaterial
+	socket.set_shader_parameter("finish", Color(0.49, 0.40, 0.24))
+	$Shade/BulbHolder.material_override = socket
 	_turn(self, "TurnedStem", satin, [
 		Vector2(0.022, 0.036), Vector2(0.024, 0.042), Vector2(0.024, 0.047),
 		Vector2(0.018, 0.054), Vector2(0.016, 0.064), Vector2(0.014, 0.215),

@@ -466,8 +466,8 @@ def ledger_row(rgb, regions, pose, reference):
 
 def box_rows(gray, regions):
     detail = ImageChops.subtract(gray, gray.filter(ImageFilter.GaussianBlur(4)), offset=128)
-    front, side, lid, joint = (inset_polygon(gray.size, regions[f"box_{name}"], 1)
-                               for name in ("front", "side", "lid", "joint"))
+    front, side, lid, joint = (inset_polygon(gray.size, regions[f"box_{name}"], inset)
+                               for name, inset in (("front", 5), ("side", 2), ("lid", 5), ("joint", 1)))
     spreads = [percentile(detail, mask, 0.95) - percentile(detail, mask, 0.05)
                for mask in (front, side, lid)]
     front_level, joint_level = (ImageStat.Stat(gray, mask).median[0] for mask in (front, joint))

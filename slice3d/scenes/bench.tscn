@@ -145,7 +145,7 @@ scale = Vector3(0.72, 0.72, 0.72)
 position = Vector3(0.21, 0.23, -0.10)
 light_specular = 0.0
 omni_range = 0.40
-omni_attenuation = 1.5
+omni_attenuation = 0.98
 
 [node name="ComparatorKey" type="SpotLight3D" parent="."]
 transform = Transform3D(0.792624, 0.6097108, 0, 0.0818625, -0.1064212, -0.9909455, -0.6041902, 0.7854472, -0.1342645, -0.4140196, 0.3855280, -0.0511742)
