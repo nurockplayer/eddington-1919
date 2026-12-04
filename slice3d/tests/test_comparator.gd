@@ -31,7 +31,7 @@ func _run() -> void:
 	var base := bench.get_node("Attachments/ComparatorBase")
 	var machine := base.get_node("Comparator") as Instrument
 	var eclipse := bench.get_node("Principe") as GlassPlate
-	var oxford := machine.get_node("Carriage/Oxford") as GlassPlate
+	var oxford := machine.get_node("Carriage/OxfordSlot/Oxford") as GlassPlate
 	var rig := bench.get_node("Rig")
 	var camera := rig.get_node("Camera3D") as Camera3D
 	var optics := camera.get_node("OpticalComparison")
