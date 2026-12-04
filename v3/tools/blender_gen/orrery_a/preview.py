@@ -7,9 +7,12 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from generate import A, E, ZERO
+
 
 VIEWS = {
-    "wide": ((0.32, -0.68, 0.52), (0.013, 0, 0.100), 35),
+    "wide": ((0.13, -0.70, 0.64), (0.0, -0.020, 0.088), 39),
     "scale": ((0.11, -0.52, 0.53), (0.008, -0.144, 0.137), 53),
     "crank": ((0.43, -0.52, 0.267), (0.105, -0.043, 0.109), 63),
 }
@@ -27,9 +30,8 @@ def turn_crank():
         objects[name].rotation_euler.z += ratio * angle
     arm = objects["mercury_arm"]
     arm.rotation_euler.z += angle * (1 - 1 / 12)
-    anomaly = arm.rotation_euler.z + math.pi / 2
-    a, e = 0.156, 0.2056
-    objects["mercury_slide"].location.x = a * (1 - e * e) / (1 + e * math.cos(anomaly))
+    anomaly = arm.rotation_euler.z - ZERO
+    objects["mercury_slide"].location.x = A * (1 - E * E) / (1 + E * math.cos(anomaly))
 
 
 def main():

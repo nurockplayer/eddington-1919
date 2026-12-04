@@ -14,8 +14,8 @@ from finishes import finish
 
 TAU = math.tau
 ZERO = -math.pi / 2
-A = 0.156
-E = 0.2056
+A = 0.131
+E = 0.40
 B = A * math.sqrt(1 - E * E)
 AXLE = (0.1944, -0.0648)
 START = math.radians(-63)
@@ -79,6 +79,10 @@ def turned(name, profile, material, parent=None, at=(0, 0, 0), *,
     uv = obj.data.uv_layers.new().data
     if dial_face:
         obj.data.materials.append(dial_face)
+    distances = [0.0]
+    if material == turned_brass:
+        for i in range(strips):
+            distances.append(distances[-1] + math.dist(profile[i], profile[(i + 1) % count]))
     radius = max(math.hypot(x, y) for x, y, _ in coords)
     for face in obj.data.polygons:
         j, i = divmod(face.index, sides)
@@ -88,6 +92,9 @@ def turned(name, profile, material, parent=None, at=(0, 0, 0), *,
             face.material_index = 1
             for k, index in enumerate(face.loop_indices):
                 uv[index].uv = ((i + (k in (1, 2))) / sides, int(k >= 2))
+        elif j < strips and material == turned_brass:
+            for k, index in enumerate(face.loop_indices):
+                uv[index].uv = ((i + (k in (1, 2))) / sides, distances[j + int(k >= 2)] / distances[-1])
         elif j < strips and face.use_smooth:
             for k, index in enumerate(face.loop_indices):
                 uv[index].uv = ((i + (k in (1, 2))) / sides, (j + int(k >= 2)) / strips)
@@ -194,17 +201,17 @@ def gearwheel(name, teeth, module, z, parent, phase):
     rim += [(radius, -angle) for radius, angle in flank]
     rim += list(reversed(flank))
     rim += [(root, flank[0][1] + 0.1 * half_pitch)]
-    if teeth < 20:
+    if teeth < 36:
         outline = [polar(r, phase + TAU * i / teeth + theta, 0)[:2]
                    for i in range(teeth) for r, theta in rim]
-        prism(name, outline, z - 0.004, z + 0.004, brass, parent)
+        prism(name, outline, z - 0.002, z + 0.002, brass, parent, edge=0.00023)
     else:
         # Open wheel with a toothed rim, a fitted hub and six milled spokes.
         inner = root - 0.0068
         angles = [phase + TAU * i / teeth + theta for i in range(teeth) for _, theta in rim]
         radii = [r for _ in range(teeth) for r, _ in rim]
-        layers = [(inner, z - 0.004), (None, z - 0.004),
-                  (None, z + 0.004), (inner, z + 0.004)]
+        layers = [(inner, z - 0.002), (None, z - 0.002),
+                  (None, z + 0.002), (inner, z + 0.002)]
         vertices = [polar(r if radius is None else radius, theta, level)
                     for radius, level in layers for r, theta in zip(radii, angles)]
         n = len(angles)
@@ -221,11 +228,11 @@ def gearwheel(name, teeth, module, z, parent, phase):
                     uv[index].uv = (0.5 + x / (2 * tip), 0.5 + y / (2 * tip))
                 else:
                     uv[index].uv = ((i + (k in (1, 2))) / n, int(k >= 2))
-        bevel(obj, 0.00055, 0.32)
+        bevel(obj, 0.00023, 0.32)
         for i in range(6):
             spoke(name + " spoke", 0.009, inner + 0.002, phase + i * TAU / 6,
-                  z, 0.009, 0.007, brass, parent)
-    cylinder(name + " hub", min(0.015, root * 0.70), z - 0.006, z + 0.006, bright, parent)
+                  z, 0.007, 0.0035, brass, parent)
+    cylinder(name + " hub", min(0.015, root * 0.70), z - 0.0045, z + 0.0045, bright, parent)
 
 
 def grip(parent):
@@ -260,8 +267,8 @@ def build(dial, plaque):
     turned("Walnut plinth", [(0.246, 0.009), (0.255, 0.011), (0.259, 0.015),
            (0.259, 0.022), (0.267, 0.025), (0.270, 0.028), (0.270, 0.033),
            (0.264, 0.041), (0.259, 0.045)], wood, sides=192)
-    ring("Drawn brass plinth bead", 0.260, 0.269, 0.029, 0.034, 0.001, brass, sides=192)
-    ring("Brass bearing bed", 0.219, 0.256, 0.043, 0.047, 0.001, brass, sides=192)
+    ring("Drawn brass plinth bead", 0.260, 0.269, 0.029, 0.034, 0.001, turned_brass, sides=192)
+    ring("Brass bearing bed", 0.219, 0.256, 0.043, 0.047, 0.001, turned_brass, sides=192)
     plate = block("Mercury identification plate", (0, -0.264, 0.028), (0.122, 0.013, 0.031),
                   brass, edge=0.002)
     plate.data.materials.append(plaque)
@@ -274,15 +281,15 @@ def build(dial, plaque):
 
     for angle in map(math.radians, (-134, -62, 44, 138)):
         x, y, _ = polar(0.243, angle, 0)
-        cylinder("Turned foot", 0.020, 0, 0.012, brass, at=(x, y))
+        cylinder("Turned foot", 0.020, 0, 0.012, turned_brass, at=(x, y))
         cylinder("Pillar bottom flange", 0.016, 0.045, 0.057, bright, at=(x, y))
         turned("Shouldered ring pillar", [(0.010, 0.056), (0.010, 0.060), (0.007, 0.064),
-               (0.007, 0.122), (0.010, 0.127), (0.010, 0.138)], brass, at=(x, y, 0), sides=40)
-        screw("Dial mounting screw", (x, y), 0.136, 0.0051, angle=angle)
+               (0.007, 0.122), (0.010, 0.127), (0.010, 0.138)], turned_brass, at=(x, y, 0), sides=40)
+        screw("Dial mounting screw", polar(0.249, angle, 0)[:2], 0.136, 0.0033, angle=angle)
 
     ring("Silvered degree dial", 0.210, 0.255, 0.133, 0.140, 0.0013, silver,
          sides=360, start=ZERO - math.pi, dial_face=dial)
-    ring("Dial brass underplate", 0.212, 0.252, 0.126, 0.1335, 0.0015, brass, sides=180)
+    ring("Dial brass underplate", 0.212, 0.252, 0.126, 0.1335, 0.0015, turned_brass, sides=180)
     prism("Fixed Newton index", [(-0.004, -0.218), (0.004, -0.218), (0, -0.201)],
           0.135, 0.141, silver, None)
 
@@ -297,15 +304,15 @@ def build(dial, plaque):
     fast = pivot("gear_orbit", (0, 0, 0))
     carrier = pivot("perihelion_ring", (0, 0, 0))
     mesh_angle = math.atan2(AXLE[1], AXLE[0] - 0.108)
-    for node, phase in ((crank, 2 * mesh_angle), (intermediate, math.pi / 36), (fast, 0)):
-        gearwheel("Equal-speed wheel", 36, 0.003, 0.085, node, phase)
-    gearwheel("Crank reduction pinion", 12, 0.0045, 0.106, crank, mesh_angle + math.pi / 12)
-    gearwheel("First reduction wheel", 36, 0.0045, 0.106, intermediate, mesh_angle)
-    gearwheel("Compound pinion", 12, 0.0036, 0.063, intermediate, math.pi / 12)
-    gearwheel("Perihelion output wheel", 48, 0.0036, 0.063, carrier, 0)
-    ring("Reduced output sleeve", 0.0053, 0.0087, 0.067, 0.153, 0.0008, brass, carrier)
+    for node, phase in ((crank, 2 * mesh_angle), (intermediate, math.pi / 72), (fast, 0)):
+        gearwheel("Equal-speed wheel", 72, 0.0015, 0.085, node, phase)
+    gearwheel("Crank reduction pinion", 24, 0.00225, 0.106, crank, mesh_angle + math.pi / 24)
+    gearwheel("First reduction wheel", 72, 0.00225, 0.106, intermediate, mesh_angle)
+    gearwheel("Compound pinion", 24, 0.0018, 0.063, intermediate, math.pi / 24)
+    gearwheel("Perihelion output wheel", 96, 0.0018, 0.063, carrier, 0)
+    ring("Reduced output sleeve", 0.0053, 0.0087, 0.067, 0.153, 0.0008, turned_brass, carrier)
     ring("Orbit drive sleeve", 0.009, 0.011, 0.085, 0.151, 0.0005, bright, fast)
-    cylinder("Crank arbor", 0.008, 0.088, 0.200, brass, crank)
+    cylinder("Crank arbor", 0.008, 0.088, 0.200, turned_brass, crank)
     # Set the handle's rest position without changing its pinions' mesh phase.
     handle = pivot("Crank handle", parent=crank)
     handle.rotation_euler.z = 0.17
@@ -318,12 +325,12 @@ def build(dial, plaque):
     for edge in (-1, 1):
         ring("Slotted ellipse guide", edge * 0.003 - 0.0011, edge * 0.003 + 0.0011,
              0.154, 0.160, 0.0005, bright, carrier, sides=200, curve=orbit)
-    spoke("Near apsidal rule", 0.013, 0.194, ZERO, 0.150, 0.0055, 0.004, brass, carrier)
     spoke("Far apsidal rule", 0.013, A * (1 + E), ZERO + math.pi, 0.150, 0.0045, 0.004, brass, carrier)
     for at in (orbit(0, 0, 0), orbit(0, math.pi, 0)):
         block("Guide yoke", (at[0], at[1], 0.153), (0.009, 0.010, 0.008), brass, carrier)
-    prism("Turning perihelion needle", [(-0.006, -0.178), (0, -0.217), (0.006, -0.178)],
-          0.148, 0.153, bright, carrier)
+    prism("Blued-steel perihelion hand",
+          [(-0.0024, -0.022), (-0.0020, -0.175), (0, -0.220), (0.0020, -0.175), (0.0024, -0.022)],
+          0.148, 0.152, blue, carrier, edge=0.0003)
 
     arm = pivot("mercury_arm", (0, 0, 0.142), carrier)
     for y in (-0.0035, 0.0035):
@@ -332,7 +339,7 @@ def build(dial, plaque):
     slide = pivot("mercury_slide", parent=arm)
     block("Mercury follower shoe", (0, 0, 0.001), (0.018, 0.012, 0.006), brass, slide)
     cylinder("Guide follower pin", 0.0015, 0.004, 0.035, blue, slide, sides=24)
-    pin("Mercury", 0.009, (0, 0, 0.036), silver, slide)
+    pin("Mercury", 0.0135, (0, 0, 0.036), silver, slide)
     arm.rotation_euler.z = ZERO + START
     slide.location.x = A * (1 - E * E) / (1 + E * math.cos(START))
 
@@ -345,14 +352,15 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "METRIC"
 
-    global brass, bright, silver, blue, wood
+    global brass, turned_brass, bright, silver, blue, wood
     with tempfile.TemporaryDirectory(prefix="orrery-a-") as textures:
-        brass = finish("Turned lacquered brass", (0.66, 0.42, 0.150), 1, 0.30, textures, "brass")
+        brass = finish("Polished wheel brass", (0.66, 0.42, 0.150), 1, 0.24, textures, "brass")
+        turned_brass = finish("Lathe-turned brass", (0.66, 0.42, 0.150), 1, 0.29, textures, "turned")
         bright = finish("Polished brass and gilt", (0.82, 0.49, 0.19), 1, 0.235, textures)
         silver = finish("Polished silver plate", (0.72, 0.70, 0.67), 1, 0.24, textures)
         blue = finish("Heat-blued steel", (0.065, 0.128, 0.251), 0.94, 0.30, textures)
-        wood = finish("Oiled walnut", (0.088, 0.031, 0.013), 0, 0.38, textures, "wood", (768, 768))
-        dial = finish("Burin-cut silver dial", (0.71, 0.69, 0.65), 0.94, 0.32, textures, "dial", (2048, 512))
+        wood = finish("Polished dark hardwood", (0.088, 0.031, 0.013), 0, 0.32, textures, "wood")
+        dial = finish("Burin-cut silver dial", (0.71, 0.69, 0.65), 0.94, 0.32, textures, "dial", (4096, 256))
         plaque = finish("Burin-cut brass plate", (0.67, 0.38, 0.135), 0.93, 0.33, textures, "plaque", (768, 192))
         build(dial, plaque)
         for obj in bpy.context.scene.objects:
