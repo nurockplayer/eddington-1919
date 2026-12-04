@@ -320,7 +320,8 @@ def declination_arc(parent, m):
     limb = [(r, z) for r, z in ((radius - .036, .005), (radius - .003, .005),
                                 (radius - .003, .0065), (radius - .036, .0065),
                                 (radius - .036, .005))]
-    index = center + Vector((0, radius - .006, -.011))
+    graduation_radius = radius - .007
+    index_tip = center + Vector((0, -graduation_radius, -.00662))
     return [
         beam("Declination rod alongside the tube", parent, (.160, .055, -1.04),
              (.188, .086, -2.370), .014, .018, m.brass),
@@ -331,12 +332,12 @@ def declination_arc(parent, m):
         turned("Silvered declination limb", parent, center, limb, m.silver, BACK,
                segments=48, phase=phase, sweep=sweep),
         divisions(parent, "Dark filled declination divisions", center + .00657 * BACK, BACK,
-                  radius - .007, 42, {i: str(i * 2) for i in range(0, 42, 10)},
+                  graduation_radius, 42, {i: str(i * 2) for i in range(0, 42, 10)},
                   m.cut, .011, .00078, .0105, phase=3 * pi / 4, sweep=sweep),
-        beam("Index bridge fixed to the breech", parent, (.073, .116, -2.356),
-             index + Vector((.008, .014, .006)), .012, .014, m.brass),
-        mesh("Fixed declination index", [index + Vector(p) for p in
-             ((-.004, .009, 0), (.004, .009, 0), (0, -.009, 0))],
+        beam("Index bridge fixed to the breech", parent, (.073, -.116, -2.356),
+             index_tip + Vector((.008, -.023, .006)), .012, .014, m.brass),
+        mesh("Fixed declination index", [index_tip + Vector(p) for p in
+             ((.004, -.018, 0), (-.004, -.018, 0), (0, 0, 0))],
              [(0, 1, 2)], [((0, 1), (1, 1), (.5, 0))], m.steel, parent),
     ]
 
