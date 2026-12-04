@@ -198,7 +198,30 @@ def cool_pixels(image, mask):
                for (red, green, blue), selected in zip(image.getdata(), mask.getdata()))
 
 
-def opening_stage_rows(a, opening):
+def lamp_rows(gray, lamp, pose):
+    aperture = polygon_mask(gray.size, lamp["opening"]).filter(ImageFilter.MinFilter(5))
+    holder = polygon_mask(gray.size, lamp["holder"])
+    bulb = Image.new("L", gray.size)
+    ImageDraw.Draw(bulb).ellipse(tuple(lamp["bulb"]), fill=255)
+    liner = ImageChops.subtract(aperture, ImageChops.lighter(holder, bulb.filter(ImageFilter.MaxFilter(7))))
+    left, top, right, bottom = lamp["bulb"]
+    x, y = (left + right) / 2, (top + bottom) / 2
+    d = lamp["diameter"]
+    halo = Image.new("L", gray.size)
+    ImageDraw.Draw(halo).ellipse((x - d, y - d, x + d, y + d), fill=255)
+    near = ImageStat.Stat(gray, ImageChops.multiply(liner, halo)).extrema[0][1]
+    far = ImageStat.Stat(gray, ImageChops.subtract(liner, halo)).extrema[0][1]
+    rim_band = ImageChops.subtract(liner, aperture.filter(ImageFilter.MinFilter(25)))
+    rim = ImageStat.Stat(gray, rim_band).median[0]
+    core = ImageStat.Stat(gray, bulb.filter(ImageFilter.MinFilter(5))).extrema[0][1]
+    return [
+        (f"{pose} · Liner falloff", 215 <= near <= 240 and 120 <= rim <= 160 and far <= 245,
+         f"near peak {near}, rim median {rim}, peak beyond one diameter {far}"),
+        (f"{pose} · Bulb", core >= 250, f"core {core}; inspect the halo and the seated holder"),
+    ]
+
+
+def opening_stage_rows(a, opening, diffuse):
     regions = opening["regions"]
     stage = rectify(a, regions["stage"])
     stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -218,6 +241,16 @@ def opening_stage_rows(a, opening):
         a, a.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["plate_top"])
     cool_a = cool_pixels(a, Image.new("L", a.size, 255))
     wall, angle = opening["box_wall_cm"], opening["lid_degrees"]
+    thickness = opening["lid_thickness_cm"]
+    lid = opening["lid_outline"]
+    # The projected lid panel in attempt-jpzo7mob occupied 121,399 px² in A.
+    area = abs(sum(x * v - y * u for (x, y), (u, v) in zip(lid, lid[1:] + lid[:1]))) / 2
+    gray = a.convert("L", (0.2126, 0.7152, 0.0722, 0))
+    stage_probe = rectify(diffuse.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["stage"])
+    sheen = ImageChops.subtract(stage_gray, stage_probe).crop((3, 3, 157, 157))
+    sheen_area = sum(sheen.histogram()[10:]) / (sheen.width * sheen.height)
+    sheen_peak = sheen.getextrema()[1]
+    edge, _, _, edge_rgb = glass_edge(a, gray, regions["stage_edge"])
 
     def projected_size(box):
         return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
@@ -232,8 +265,14 @@ def opening_stage_rows(a, opening):
          and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],
          f"luma {field:.0f}, RGB {tuple(warm_rgb)}, ledger gap {page - field:.0f}, corona {corona:.0f}; "
          f"reflection {reflection:.1%}, peak +{peak:.0f}"),
-        ("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
-         f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A"),
+        ("A · Box", 2 <= wall <= 3 and angle == 180 and 1.5 <= thickness <= 2.5 and area <= 0.40 * 121399,
+         f"{wall:.1f} cm side walls, {angle:.0f}° lid, {thickness:.1f} cm thick, "
+         f"{area / 121399:.1%} of reference area"),
+        ("A/B · Lid and labels", None,
+         "inspect joints, hinges, the lamp foot in A and both labels in A and B"),
+        ("A · Stage reflection and glass edge", 0.20 <= sheen_area <= 0.35 and 10 <= sheen_peak <= 20
+         and edge <= 100 and edge_rgb[1] > edge_rgb[0] > edge_rgb[2],
+         f"reflection {sheen_area:.1%}, peak +{sheen_peak}; edge RGB {channels(edge_rgb)}"),
         ("A · Oxford carrier", None, f"edge {projected_size(opening['oxford_edge'])}, "
          f"label {projected_size(opening['oxford_label'])}; inspect the slot and engraving in A"),
     ]
@@ -272,6 +311,10 @@ def seated_stage_rows(b, seated):
     practical = polygon_mask(b.size, seated["shade"])
     other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
                                 ImageChops.subtract(outside, practical)).extrema[0][1]
+    lining = polygon_mask(b.size, seated["box_lining"])
+    empty = ImageStat.Stat(gray_b, lining.filter(ImageFilter.MinFilter(3))).median[0]
+    letters = seated["oxford_letters"]
+    letter_height = letters[3] - letters[1]
     return [
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
@@ -280,7 +323,11 @@ def seated_stage_rows(b, seated):
         ("B · Light hierarchy", cool_b == 0 and margin > other_peak and margin > liner_peak,
          f"{cool_b} cool highlight pixels outside the light box, other surfaces peak {other_peak:.0f}"),
         ("B · Liner", liner_peak <= 200, f"peak {liner_peak} beyond one bulb diameter ({diameter:.0f} px)"),
-    ] + lit_plate_rows(b, gray_b, seated, objective, max(other_peak, liner_peak))
+        ("B · Empty box", empty <= 150 and lit - empty >= 50, f"luma {empty}, {lit - empty:.0f} below field"),
+        ("B · Oxford engraving", 14 <= letter_height <= 18,
+         f"{letter_height:.1f} px; inspect the filled serif capitals"),
+    ] + lamp_rows(gray_b, seated["lamp_inside"], "B") + lit_plate_rows(
+        b, gray_b, seated, objective, max(other_peak, liner_peak))
 
 
 def channels(values):
@@ -299,7 +346,7 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     field_stat = ImageStat.Stat(gray, field_mask)
     field = field_stat.median[0]
     plate = ImageStat.Stat(rgb, field_mask).mean
-    thickness = 0.00145
+    thickness = seated["plate_thickness"]
     opal = ImageStat.Stat(gray, region(-0.060, 0.0807, 0.060, 0.0863, -thickness)).mean[0]
     moon = ImageStat.Stat(gray, region(-0.008, -0.008, 0.008, 0.008)).mean[0] - field
     corona, chroma, fade, field_gradient, reflection_area, reflection_peak, rebate_width, rebate_delta = \
@@ -331,7 +378,7 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     ]
 
 
-def opening_rows(rgb, data):
+def opening_rows(rgb, data, diffuse):
     width, height = rgb.size
     # Display-referred Rec. 709 luma in the same 0–255 units as the capture.
     gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -369,7 +416,7 @@ def opening_rows(rgb, data):
     black_band = (max(0, round(sy0)) + first_lit) / height
     pitch = data["pitch"]
 
-    return opening_stage_rows(rgb, data) + [
+    return opening_stage_rows(rgb, data, diffuse) + lamp_rows(gray, data["lamp_inside"], "A") + [
         ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
          f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
          f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
@@ -423,7 +470,8 @@ def main():
 
     rows = []
     if args.image:
-        rows.extend(opening_rows(*load_frame(args.image, args.regions, "A")))
+        with Image.open(args.image.with_name("bench-stage-diffuse.png")) as diffuse:
+            rows.extend(opening_rows(*load_frame(args.image, args.regions, "A"), diffuse.convert("RGB")))
     if args.drum:
         rows.extend(seated_stage_rows(*load_frame(args.drum, None, "B")))
     return print_rows(rows)

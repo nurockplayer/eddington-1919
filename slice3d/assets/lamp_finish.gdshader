@@ -5,6 +5,7 @@ uniform float metalness;
 uniform vec2 roughness_range = vec2(0.30, 0.55);
 uniform bool braid = false;
 uniform bool liner = false;
+uniform bool bulb = false;
 varying vec3 part_position;
 
 void vertex() {
@@ -12,11 +13,18 @@ void vertex() {
 }
 
 void fragment() {
-	if (liner) {
-		float from_bulb = distance(part_position, vec3(0.0, -0.078, 0.0));
-		ALBEDO = finish.rgb * 0.045;
+	if (bulb) {
+		float core = pow(max(dot(NORMAL, VIEW), 0.0), 2.2);
+		ALBEDO = vec3(0.0);
 		SPECULAR = 0.0;
-		EMISSION = finish.rgb * mix(0.12, 1.25, 1.0 - smoothstep(0.018, 0.065, from_bulb));
+		EMISSION = vec3(1.0, 0.80, 0.52) * mix(2.8, 16.0, core);
+	} else if (liner) {
+		float radius = length(part_position.xz);
+		float wash = 1.0 - smoothstep(0.010, 0.102, radius);
+		float halo = exp(-pow(radius / 0.034, 2.0));
+		ALBEDO = finish.rgb * 0.020;
+		SPECULAR = 0.0;
+		EMISSION = finish.rgb * (0.22 + 0.55 * wash * wash + 2.55 * halo);
 		ROUGHNESS = 0.74;
 	} else {
 		float wear = 0.5;

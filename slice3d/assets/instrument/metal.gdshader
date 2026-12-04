@@ -138,8 +138,8 @@ void fragment() {
 		float end_face = smoothstep(0.78, 0.96, abs(part_normal.x));
 		float lip = max(0.0, 1.0 - texture(engraving, UV - vec2(0.00085, -0.003)).r - fill);
 		reflected = metal * vec3(0.75, 0.78, 0.84)
-			* (0.46 + 0.44 * max(world_normal.y, 0.0) + 4.30 * stripe * grain_relief);
-		reflected += (0.39 * shoulder + 0.36 * lip) * (0.38 + 0.62 * max(world_normal.y, 0.0));
+			* (0.35 + 0.30 * max(world_normal.y, 0.0) + 0.65 * stripe * grain_relief);
+		reflected += (0.17 * shoulder + 0.17 * lip) * (0.38 + 0.62 * max(world_normal.y, 0.0));
 		reflected *= 1.0 - 0.87 * end_face;
 		if (brass_bounce) {
 			reflected *= mix(vec3(1.0), vec3(1.14, 1.035, 0.83), smoothstep(0.90, 0.985, UV.y));

@@ -4,6 +4,7 @@ extends MeshInstance3D
 
 @export var size := Vector3(0.160, 0.002, 0.160)
 @export var bevel := 0.00022
+@export var corner_cut := 0.0
 @export var top_material: Material
 @export var bottom_material: Material
 @export var edge_material: Material
@@ -44,7 +45,7 @@ func _ready() -> void:
 func _ring(height: float, inset: float) -> PackedVector3Array:
 	var x := size.x * 0.5 - inset
 	var z := size.z * 0.5 - inset
-	var cut := bevel - inset * 0.5
+	var cut := maxf(bevel, corner_cut) - inset * 0.5
 	return PackedVector3Array([
 		Vector3(-x + cut, height, -z), Vector3(x - cut, height, -z),
 		Vector3(x, height, -z + cut), Vector3(x, height, z - cut),

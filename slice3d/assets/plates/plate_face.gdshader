@@ -24,8 +24,13 @@ void fragment() {
 	ROUGHNESS = roughness_range.y;
 	float transmission = pow(density, density > 1.0 ? 2.4 : 4.15);
 	if (backlight > 0.0) {
-		float field = backlight * (8.8 + 1.45 * UV.x + 0.35 * UV.y);
-		EMISSION = vec3(0.92, 0.99, 1.08) * (transmission * field + rebate * 0.35);
+		float field = backlight * (7.2 + 4.3 * UV.x + 0.70 * UV.y);
+		float lit_rebate = 1.0 - smoothstep(0.90, 1.10,
+			min(distance_to_edge.x, distance_to_edge.y * 0.54));
+		vec2 shade_image = (UV - vec2(0.22, 0.25)) / vec2(0.18, 0.24);
+		float soft_reflection = 0.31 * (1.0 - smoothstep(0.05, 1.0, length(shade_image)));
+		EMISSION = vec3(0.92, 0.99, 1.08) * (transmission * field + lit_rebate * 0.35)
+			+ vec3(1.0, 0.89, 0.73) * soft_reflection;
 	} else {
 		float bounced = 0.25 * pow(0.28 / max(length(to_lamp), 0.16), 1.35);
 		EMISSION = vec3(1.0, 0.77, 0.51) * (transmission * bounced + rebate * 0.085 + reflection);

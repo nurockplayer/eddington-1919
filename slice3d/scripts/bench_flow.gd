@@ -71,7 +71,9 @@ func _ready() -> void:
 		$Lamp/Shade/Key.visible = not at_eyepiece
 		# The seated plate leads the close-up without clipping the screw or the shade lip.
 		$Lamp/Shade/Key.light_specular = 0.0 if next == &"Drum" else _lamp_specular
+		$Lamp/Shade/Key.light_energy = lamp_energy * (0.56 if next == &"Drum" else 1.0)
 		$Bounce.visible = not at_eyepiece
+		$Bounce.light_energy = bounce_energy * (0.56 if next == &"Drum" else 1.0)
 		$ComparatorKey.visible = at_eyepiece
 		$ComparatorBounce.visible = at_eyepiece
 		_moving = true
@@ -180,6 +182,7 @@ func _seat_plate() -> void:
 	motion.tween_property(_plate, "position", Vector3.ZERO, 0.16)
 	await motion.finished
 	_plate.set_backlit(true)
+	_finishes[_plate_pick].set_shader_parameter("glass_edge_light_x", _plate.global_position.x - 0.047)
 	_opal.set_shader_parameter("lit", true)
 	_stage.get_node("SeatFoley").play()
 	_seated = true

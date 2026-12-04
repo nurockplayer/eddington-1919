@@ -5,6 +5,7 @@ const Part := preload("res://slice3d/assets/instrument/mesh.gd")
 const Metal := preload("res://slice3d/assets/instrument/metal.gdshader")
 const Engraving := preload("res://slice3d/assets/instrument/engraving.gd")
 const Hand := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
+const Serif := preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf")
 const OpalGlass := preload("res://slice3d/assets/plates/opal_glass.gdshader")
 const GlassEdge := preload("res://slice3d/assets/plates/tray_finish.gdshader")
 
@@ -163,11 +164,12 @@ static func _oxford_slot(slot: Node3D, iron: ShaderMaterial, brass: ShaderMateri
 	glass.set_shader_parameter("glow", 0.75)
 	Part.cast(slot, "GlassEdge", Vector3(-0.065, 0.0885, 0.090),
 			Vector3(0.095, 0.002, 0.004), 0.0005, glass)
-	Part.cast(slot, "Label", Vector3(0.017, 0.089, 0.090),
-			Vector3(0.039, 0.011, 0.003), 0.0008, brass)
+	Part.cast(slot, "Label", Vector3(0.018, 0.090, 0.105),
+			Vector3(0.032, 0.008, 0.003), 0.0006, brass)
 	var text := TextMesh.new()
+	text.font = Serif
 	text.font_size = 96
-	text.pixel_size = 0.000066
+	text.pixel_size = 0.000035
 	text.depth = 0.00004
 	text.text = "OXFORD"
 	var engraving := MeshInstance3D.new()
@@ -175,7 +177,7 @@ static func _oxford_slot(slot: Node3D, iron: ShaderMaterial, brass: ShaderMateri
 	engraving.mesh = text
 	engraving.material_override = brass.duplicate()
 	engraving.material_override.set_shader_parameter("black_fill", 1.0)
-	engraving.position = Vector3(0.017, 0.089, 0.09153)
+	engraving.position = Vector3(0.018, 0.090, 0.10653)
 	slot.add_child(engraving)
 
 

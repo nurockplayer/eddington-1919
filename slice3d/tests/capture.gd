@@ -93,7 +93,7 @@ func _run() -> void:
 	_bench.free()
 	print("CAPTURE draw expected")
 	_spawn()
-	if not await _save_still("bench-wide.png", "A · Bench wide at rest") or not _save_frame_a_regions():
+	if not await _save_opening("A · Bench wide at rest"):
 		return
 	print("CAPTURE first frame saved")
 	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Drum, glass seated") \
@@ -136,7 +136,7 @@ func _run() -> void:
 func _capture_stage() -> void:
 	_spawn()
 	print("CAPTURE draw expected")
-	if not await _save_still("bench-wide.png", "A · Boxed Príncipe, dark stage") or not _save_frame_a_regions():
+	if not await _save_opening("A · Boxed Príncipe, dark stage"):
 		return
 	print("CAPTURE first frame saved")
 	if not await _seat_plate() or not await _save_still("drum-plate.png", "B · Príncipe seated, light box on") \
@@ -369,6 +369,17 @@ func _save_still(file: String, pose: String) -> bool:
 	return true
 
 
+func _save_opening(description: String) -> bool:
+	if not await _save_still("bench-wide.png", description) or not _save_frame_a_regions():
+		return false
+	var opal := _machine.get_node("Carriage/Stage/OpalSheet").material_override as ShaderMaterial
+	var energy: float = opal.get_shader_parameter("reflection_energy")
+	opal.set_shader_parameter("reflection_energy", 0.0)
+	var saved := await _save_still("bench-stage-diffuse.png", "A · Technical probe, stage without lamp reflection")
+	opal.set_shader_parameter("reflection_energy", energy)
+	return saved
+
+
 func _save_frame_a_regions() -> bool:
 	var camera := _rig.get_node("Camera3D") as Camera3D
 	var top := _bench.get_node("BenchTop") as MeshInstance3D
@@ -395,6 +406,7 @@ func _save_frame_a_regions() -> bool:
 	var box := _bench.get_node("PlateBox")
 	var stage := opal.get_parent()
 	var slot := _machine.get_node("Carriage/OxfordSlot") as Node3D
+	var lid := box.get_node("Lid") as Node3D
 	var regions := {
 		"bench_top": _surface(camera, top, Vector2(slab.position.x, slab.position.z),
 			Vector2(slab.end.x, slab.end.z), top.get_aabb().end.y),
@@ -415,6 +427,10 @@ func _save_frame_a_regions() -> bool:
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
 		"falloff_wood": _surface(camera, _bench, Vector2(0.047, 0.184), Vector2(0.056, 0.192), 0.0),
 		"stage": _surface(camera, opal, Vector2(-0.078, -0.078), Vector2(0.078, 0.078), opal_bounds.end.y),
+		"stage_edge": [_project(camera, opal, Vector3(-0.070, 0.00015, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(0.070, 0.00015, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(0.070, 0.00055, opal_bounds.end.z)),
+			_project(camera, opal, Vector3(-0.070, 0.00055, opal_bounds.end.z))],
 		"lamp_enamel": _mesh_outline(camera, bell),
 		"lamp_stem": _mesh_outline(camera, lamp.get_node("TurnedStem")),
 		"lamp_foot": _mesh_outline(camera, lamp.get_node("Foot")),
@@ -447,7 +463,11 @@ func _save_frame_a_regions() -> bool:
 		"shade": shade,
 		"plate_box": _mesh_box(camera, box),
 		"box_wall_cm": 100.0 * box.get_node("LeftWall").mesh.size.y,
-		"lid_degrees": 90.0 - box.get_node("Lid").rotation_degrees.x,
+		"lid_degrees": 90.0 - lid.rotation_degrees.x,
+		"lid_thickness_cm": 100.0 * (lid.get_node("FoldedLeaf").position.z
+			+ lid.get_node("Panel").mesh.size.z),
+		"lid_outline": _mesh_outline(camera, lid),
+		"lamp_inside": _lamp_inside(camera, lamp.get_node("Shade")),
 		"oxford_edge": _mesh_box(camera, slot.get_node("GlassEdge")),
 		"oxford_label": _mesh_box(camera, slot.get_node("Label")),
 		"plate_at_rest": _glass.global_position.is_equal_approx(box.get_node("Rest").global_position),
@@ -464,12 +484,15 @@ func _save_stage_regions() -> bool:
 	var opal := _machine.get_node("Carriage/Stage/OpalSheet") as MeshInstance3D
 	var shade := _bench.get_node("Lamp/Shade") as Node3D
 	var bulb := shade.get_node("Bulb") as MeshInstance3D
+	var lining := _bench.get_node("PlateBox/Lining") as MeshInstance3D
+	var box := lining.get_aabb()
 	var bounds := plate.get_aabb()
 	var rim := opal.get_aabb()
 	return _write("drum-plate.regions.json", JSON.stringify({
 		"size": [SIZE.x, SIZE.y],
 		"plate_top": _surface(camera, plate, Vector2(bounds.position.x, bounds.position.z),
 			Vector2(bounds.end.x, bounds.end.z), bounds.end.y),
+		"plate_thickness": bounds.size.y,
 		"light_box": _mesh_outline(camera, opal),
 		"opal_margin": _surface(camera, opal, Vector2(-0.056, 0.081),
 			Vector2(0.056, rim.end.z - 0.0004), rim.end.y),
@@ -481,7 +504,22 @@ func _save_stage_regions() -> bool:
 		"bulb": _project(camera, bulb, Vector3.ZERO),
 		"bulb_diameter": camera.unproject_position(bulb.to_global(Vector3.LEFT * 0.012)).distance_to(
 			camera.unproject_position(bulb.to_global(Vector3.RIGHT * 0.012))),
+		"lamp_inside": _lamp_inside(camera, shade),
+		"box_lining": _surface(camera, lining, Vector2(box.position.x, box.position.z) + Vector2(0.006, 0.006),
+			Vector2(box.end.x, box.end.z) - Vector2(0.006, 0.006), box.end.y),
+		"oxford_letters": _mesh_box(camera, _machine.get_node("Carriage/OxfordSlot/Engraving")),
 	}, "\t"))
+
+
+func _lamp_inside(camera: Camera3D, shade: Node3D) -> Dictionary:
+	var bulb := shade.get_node("Bulb") as MeshInstance3D
+	var bounds := _mesh_box(camera, bulb)
+	return {
+		"opening": _mesh_outline(camera, shade.get_node("RolledRim")),
+		"holder": _mesh_outline(camera, shade.get_node("BulbHolder")),
+		"bulb": bounds,
+		"diameter": bounds[2] - bounds[0],
+	}
 
 
 func _mesh_triangles(camera: Camera3D, part: MeshInstance3D) -> Array:
