@@ -1,12 +1,14 @@
 """Small metrical mesh primitives for the mount and optical assembly."""
 
 from math import atan2, cos, pi, sin, tau
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 
 Z = Vector((0, 0, 1))
+SERIF = Path(__file__).resolve().parents[4] / "slice3d/assets/ledger/IMFeENrm28P.ttf"
 
 
 def node(name, parent=None, location=(0, 0, 0), rotation=(0, 0, 0)):
@@ -61,18 +63,20 @@ def beam(name, parent, start, end, width, depth, material, bevel=0.002, scale=0.
                  material, bevel, scale, end - start)
 
 
-def turned(name, parent, at, profile, material, direction=Z, segments=64, scale=0.35, phase=0):
+def turned(name, parent, at, profile, material, direction=Z, segments=64, scale=0.35, phase=0,
+           sweep=tau):
     """Revolve a (radius, axial offset) section, starting at its lower face."""
-    angles = [tau * j / segments + phase for j in range(segments)]
+    stride = segments if sweep == tau else segments + 1
+    angles = [sweep * j / segments + phase for j in range(stride)]
     points = [(r * cos(a), r * sin(a), z) for r, z in profile for a in angles]
     faces, uvs, smooth = [], [], []
     circumference = tau * max(r for r, _ in profile)
     offset = len(bpy.data.objects) * 0.137
     for i, ((r0, z0), (r1, z1)) in enumerate(zip(profile, profile[1:])):
         for j in range(segments):
-            k = (j + 1) % segments
-            face = (i * segments + j, i * segments + k,
-                    (i + 1) * segments + k, (i + 1) * segments + j)
+            k = (j + 1) % stride
+            face = (i * stride + j, i * stride + k,
+                    (i + 1) * stride + k, (i + 1) * stride + j)
             a, b = j / segments * circumference, (j + 1) / segments * circumference
             uv = [(a, z0), (b, z0), (b, z1), (a, z1)]
             if z0 == z1:
@@ -84,6 +88,13 @@ def turned(name, parent, at, profile, material, direction=Z, segments=64, scale=
             faces.append(face)
             uvs.append([(u / scale + offset, v / scale + offset) for u, v in uv])
             smooth.append(segments > 12 and z0 != z1)
+    if sweep < tau:
+        for end in (0, segments):
+            face = tuple(i * stride + end for i in range(len(profile) - 1))
+            faces.append(face if end == 0 else face[::-1])
+            end_uv = [(r / scale + offset, z / scale + offset) for r, z in profile[:-1]]
+            uvs.append(end_uv if end == 0 else end_uv[::-1])
+            smooth.append(False)
     obj = mesh(name, points, faces, uvs, material, parent, smooth)
     # Keep the drawing plane aligned with the instrument when turning around +Z.
     obj.location = at
@@ -113,6 +124,21 @@ def bolt(parent, at, direction, radius, material):
     return collar("Bolt head", parent, at, radius, 0, radius, material, direction, segments=6)
 
 
+def slotted_screw(parent, at, direction, radius, material):
+    direction, at = Vector(direction), Vector(at)
+    head = collar("Round slotted screw", parent, at, radius, 0, radius * .55,
+                  material, direction, segments=24)
+    slot = block("Screw slot cutter", parent, at + direction * radius * .29,
+                 (radius * 2.1, radius * .27, radius * .38), material, 0, direction=direction)
+    bpy.context.view_layer.objects.active = head
+    cut = head.modifiers.new("Cut screwdriver slot", "BOOLEAN")
+    cut.object = slot
+    bpy.ops.object.modifier_apply(modifier=cut.name)
+    bpy.data.objects.remove(slot, do_unlink=True)
+    head.modifiers.new("Triangulate cut face for export", "TRIANGULATE")
+    return head
+
+
 def combine(parent, name, objects):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -127,33 +153,8 @@ def combine(parent, name, objects):
     return combined
 
 
-# Single-stroke numerals and signs drawn for this instrument.
-DIGITS = {
-    "0": (((.5, 0), (.15, .12), (.05, .5), (.15, .88), (.5, 1),
-           (.85, .88), (.95, .5), (.85, .12), (.5, 0)),),
-    "1": (((.18, .76), (.5, 1), (.5, 0)), ((.15, 0), (.85, 0))),
-    "2": (((.08, .74), (.22, .94), (.55, 1), (.83, .89), (.88, .67),
-           (.66, .44), (.09, .02), (.93, .02)),),
-    "3": (((.08, .89), (.35, 1), (.67, .98), (.87, .82), (.8, .63), (.48, .51),
-           (.82, .42), (.93, .23), (.8, .06), (.48, 0), (.13, .09)),),
-    "4": (((.69, 0), (.69, 1), (.06, .33), (.95, .33)),),
-    "5": (((.91, .98), (.2, .98), (.13, .51), (.52, .59), (.81, .49),
-           (.92, .26), (.79, .07), (.47, 0), (.1, .13)),),
-    "6": (((.85, .92), (.58, 1), (.29, .9), (.1, .56), (.1, .24), (.25, .04),
-           (.56, 0), (.82, .1), (.92, .31), (.79, .5), (.52, .55), (.13, .44)),),
-    "7": (((.05, .98), (.92, .98), (.37, 0)),),
-    "8": (((.5, .48), (.2, .58), (.09, .78), (.22, .94), (.5, 1), (.79, .94),
-           (.91, .78), (.8, .58), (.5, .48), (.17, .39), (.07, .18), (.25, .03),
-           (.5, 0), (.75, .03), (.93, .18), (.83, .39), (.5, .48)),),
-    "9": (((.14, .08), (.42, 0), (.71, .1), (.9, .44), (.9, .76), (.75, .96),
-           (.44, 1), (.18, .9), (.08, .69), (.21, .5), (.48, .45), (.87, .56)),),
-    "+": (((.1, .5), (.9, .5)), ((.5, .26), (.5, .74))),
-    "−": (((.1, .5), (.9, .5)),),
-}
-
-
 def divisions(parent, name, at, direction, radius, count, labels, material, breadth, width,
-              text_height, phase=pi / 2):
+              text_height, phase=pi / 2, sweep=tau):
     rotation = Vector(direction).to_track_quat("Z", "Y")
     points, faces, uvs = [], [], []
 
@@ -166,8 +167,15 @@ def divisions(parent, name, at, direction, radius, count, labels, material, brea
         points.extend(Vector(at) + rotation @ Vector((*p, 0)) for p in corners)
         uvs.append([((p.x / radius + 1) / 2, (p.y / radius + 1) / 2) for p in corners])
 
+    letters = bpy.data.curves.new("Scale numerals", "FONT")
+    letters.font = bpy.data.fonts.load(str(SERIF), check_existing=True)
+    letters.align_x = "CENTER"
+    letters.resolution_u = 4
+    engraving = bpy.data.objects.new("Engraving outline", letters)
+    bpy.context.collection.objects.link(engraving)
+
     for i in range(count):
-        a = phase - tau * i / count
+        a = phase - sweep * i / count
         radial = Vector((cos(a), sin(a)))
         label = labels.get(i)
         length = breadth if label is not None else breadth * (0.72 if i % 5 == 0 else 0.45)
@@ -177,22 +185,34 @@ def divisions(parent, name, at, direction, radius, count, labels, material, brea
         center = radial * (radius - breadth - text_height * 0.83)
         up = radial if sin(a) >= 0 else -radial
         across = Vector((up.y, -up.x))
-        for j, digit in enumerate(label):
-            for path in DIGITS[digit]:
-                line = [center + across * (x + 1.25 * (j - (len(label) - 1) / 2) - .5)
-                        * text_height * .54 + up * (y - .5) * text_height for x, y in path]
-                for p, q in zip(line, line[1:]):
-                    stroke(p, q, width * .91)
+        letters.body = label
+        bpy.context.view_layer.update()
+        layout = bpy.data.meshes.new_from_object(engraving.evaluated_get(
+            bpy.context.evaluated_depsgraph_get()))
+        ys = [v.co.y for v in layout.vertices]
+        midpoint = (max(ys) + min(ys)) / 2
+        scale = text_height / (max(ys) - min(ys))
+        glyph = [center + scale * (across * v.co.x + up * (v.co.y - midpoint))
+                 for v in layout.vertices]
+        start = len(points)
+        points.extend(Vector(at) + rotation @ Vector((*p, 0)) for p in glyph)
+        for face in layout.polygons:
+            faces.append(tuple(start + i for i in face.vertices))
+            uvs.append([((glyph[i].x / radius + 1) / 2, (glyph[i].y / radius + 1) / 2)
+                        for i in face.vertices])
+        bpy.data.meshes.remove(layout)
+    bpy.data.objects.remove(engraving, do_unlink=True)
+    bpy.data.curves.remove(letters)
     return mesh(name, points, faces, uvs, material, parent)
 
 
-def knurl(parent, name, at, radius, depth, material, direction=Z, teeth=72):
+def knurl(parent, name, at, radius, depth, material, direction=Z, teeth=72, *, groove=.001, root_material=None):
     # Fine straight milling on the edge of a period handwheel.
     rotation = Vector(direction).to_track_quat("Z", "Y")
     points, faces, uvs = [], [], []
     for i in range(teeth * 3):
         a = tau * i / (teeth * 3)
-        r = radius - (0.001 if i % 3 == 0 else 0)
+        r = radius - (groove if i % 3 == 0 else 0)
         x, y = r * cos(a), r * sin(a)
         points.extend(Vector(at) + rotation @ Vector((x, y, z)) for z in (-depth / 2, depth / 2))
     for i in range(teeth * 3):
@@ -200,4 +220,9 @@ def knurl(parent, name, at, radius, depth, material, direction=Z, teeth=72):
         faces.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
         a, b = i / (teeth * 3), (i + 1) / (teeth * 3)
         uvs.append(((a, 0), (b, 0), (b, 1), (a, 1)))
-    return mesh(name, points, faces, uvs, material, parent)
+    wheel = mesh(name, points, faces, uvs, material, parent)
+    if root_material is not None:
+        wheel.data.materials.append(root_material)
+        for face in wheel.data.polygons:
+            face.material_index = int(face.index % 3 != 1)
+    return wheel
