@@ -27,7 +27,7 @@ script = ExtResource("2")
 position = Vector3(0.55, 1.23, -1.07)
 
 [node name="Wide" type="Camera3D" parent="Stage"]
-position = Vector3(-0.24, 1.60, 0.90)
+position = Vector3(-0.04, 1.60, 0.90)
 rotation = Vector3(0.296706, 0.10472, 0)
 current = true
 fov = 60.0
