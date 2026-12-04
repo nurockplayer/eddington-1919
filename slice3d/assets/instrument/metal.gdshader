@@ -6,6 +6,8 @@ uniform vec4 recess_tint : source_color;
 uniform vec4 worn_tint : source_color;
 uniform float metallic_level;
 uniform vec2 roughness_range;
+uniform float roughness_strength;
+uniform bool roughness_grip;
 uniform float bench_reflection;
 uniform bool smooth_finish;
 uniform bool machined_brass;
@@ -29,6 +31,7 @@ uniform float black_fill;
 uniform float detent_glint = 0.0;
 uniform float interaction_glint = 0.0;
 uniform sampler2D wear_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_scan : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D peel_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D engraving : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D knurl_map : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -130,6 +133,21 @@ void fragment() {
 	float normal_variance = min(0.34 * (dot(dx, dx) + dot(dy, dy))
 		+ 1.6 * (dot(bump_x, bump_x) + dot(bump_y, bump_y)), 0.23);
 	float roughness = mix(mix(roughness_range.y, roughness_range.x, polish), 0.72, fill);
+	float scan_roughness = 0.0;
+	if (roughness_strength > 0.0) {
+		vec2 scan_uv = vec2(dot(part_position, vec3(2.24, 0.0, 0.78)),
+			dot(part_position, vec3(-0.54, 1.9, 2.1))) + vec2(0.50, 0.33);
+		if (metallic_level > 0.5) {
+			scan_uv = vec2(dot(part_position, vec3(3.4, 0.0, 1.65)),
+				dot(part_position, vec3(0.0, 3.0, -1.2))) + vec2(0.46, 0.51);
+		}
+		if (roughness_grip) {
+			scan_uv = UV * vec2(0.84, 0.76) + vec2(0.08, 0.12);
+		}
+		float scan = texture(roughness_scan, scan_uv).r;
+		scan_roughness = 0.16 * roughness_strength * smoothstep(0.025, 0.32, scan);
+		roughness = min(1.0, roughness + (1.0 - fill) * scan_roughness);
+	}
 	roughness *= 1.0 - 0.22 * interaction_glint;
 	ROUGHNESS = sqrt(sqrt(pow(roughness, 4.0) + normal_variance + lobe_variance));
 	NORMAL_MAP = micro;
@@ -152,11 +170,14 @@ void fragment() {
 		vec3 fill_direction = world_view + 0.10 * half_vector;
 		brass_axis = fill_direction - turn_axis * dot(fill_direction, turn_axis);
 	}
-	float brass_band = pow(max(dot(world_normal, normalize(brass_axis)), 0.0), 16.0);
+	// Broaden the hand-shaped reflection lobes as the scan roughens the finish.
+	float spread = 1.0 + 6.0 * scan_roughness;
+	float brass_spread = roughness_grip ? spread : 1.0;
+	float brass_band = pow(max(dot(world_normal, normalize(brass_axis)), 0.0), 16.0 / brass_spread) / brass_spread;
 	reflected += brass_highlight * brass_band * vec3(0.68, 0.44, 0.21) * (0.54 + polish * 0.46);
 	float iron_band = pow(max(dot(world_normal, normalize(vec3(-0.22, 0.48, 0.85))), 0.0), 18.0);
 	if (rolled_edge) {
-		iron_band = pow(1.0 - abs(world_normal.y - 0.48) * 0.66, 8.0);
+		iron_band = pow(1.0 - abs(world_normal.y - 0.48) * 0.66, 8.0 / spread) / spread;
 	}
 	reflected += iron_highlight * iron_band * mix(0.14, 0.25, grain) * vec3(1.0, 0.95, 0.87);
 	if (silver_reflection) {

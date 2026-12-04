@@ -3,6 +3,8 @@ extends RefCounted
 
 const Part := preload("res://slice3d/assets/instrument/mesh.gd")
 const Metal := preload("res://slice3d/assets/instrument/metal.gdshader")
+const RoughnessScan := preload("res://slice3d/assets/instrument/Smear004_Roughness.jpg")
+const ROUGHNESS_STRENGTHS := {"low": 0.20, "mid": 0.75, "high": 1.40}
 const Engraving := preload("res://slice3d/assets/instrument/engraving.gd")
 const Hand := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
 const Serif := preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf")
@@ -25,6 +27,11 @@ static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshIns
 	var brass := _finish(&"LacqueredBrass", grain, peel, Color8(190, 150, 85), 1.0, Vector2(0.30, 0.55))
 	var silver := _finish(&"SilveredScale", grain, peel, Color8(208, 206, 196), 0.92, Vector2(0.50, 0.65))
 	var steel := _finish(&"BrightSteel", grain, peel, Color8(150, 152, 155), 1.0, Vector2(0.25, 0.40))
+	var preset := OS.get_environment("EDD_INSTRUMENT_ROUGHNESS")
+	var strength: float = ROUGHNESS_STRENGTHS["mid" if preset.is_empty() else preset]
+	for finish in [iron, brass]:
+		finish.set_shader_parameter("roughness_scan", RoughnessScan)
+		finish.set_shader_parameter("roughness_strength", strength)
 	iron.set_shader_parameter("bench_reflection", 2.15)
 	brass.set_shader_parameter("bench_reflection", 0.62)
 	brass.set_shader_parameter("brass_highlight", 1.0)
@@ -219,6 +226,7 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 			_scale_ring(0.0255), hand_side, 96)
 	var grip := knurl.duplicate() as ShaderMaterial
 	grip.set_shader_parameter("roughness_range", Vector2(0.45, 0.55))
+	grip.set_shader_parameter("roughness_grip", true)
 	var diamond := Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), [
 		Vector2(0, 0), Vector2(0, 0.0315), Vector2(0.00012, 0.03322), Vector2(0.00045, 0.034),
 		Vector2(0.02605, 0.034), Vector2(0.0265, 0.03355), Vector2(0.0265, 0)], grip, 128, 0.0, 0.75)
