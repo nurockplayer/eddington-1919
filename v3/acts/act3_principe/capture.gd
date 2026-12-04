@@ -81,6 +81,7 @@ func _run() -> void:
 	var cloud_crops: Array[Image] = []
 	var glance_ends: Array[Image] = []
 	var aureoles: Array[Vector2] = []
+	var ray_contrast := PackedFloat32Array()
 	for view in ["wide", "glance"]:
 		(wide if view == "wide" else glance).make_current()
 		for cloud in range(3):
@@ -90,6 +91,13 @@ func _run() -> void:
 			if view == "wide":
 				cloud_crops.append(_sun_crop(picture))
 			else:
+				var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+				var east: Vector3 = act.sky_material.get_shader_parameter("celestial_east")
+				var radius: float = act.sky_material.get_shader_parameter("sun_radius")
+				var sun_point := glance.global_position + sun * 100.0
+				var centre := glance.unproject_position(sun_point)
+				var disc_radius := centre.distance_to(glance.unproject_position(sun_point + east * radius * 100.0))
+				ray_contrast.append(_ray_contrast(picture, centre, disc_radius))
 				if cloud != 0:
 					aureoles.append(_aureole(glance, picture))
 				if cloud != 1:
@@ -97,21 +105,13 @@ func _run() -> void:
 	wide.make_current()
 	act.cloud_state = 1
 	var repeat := _sun_crop(await _picture(mid))
-	if repeat.get_data() != cloud_crops[1].get_data():
-		printerr("Cloud seek changed the pixels around the Sun at the same clock time")
+	if not _check_cloud_seek("Mid-totality", cloud_crops, repeat) or not _check_rays(ray_contrast):
 		quit(1)
 		return
-	if cloud_crops[0].get_data() == cloud_crops[1].get_data() \
-			or cloud_crops[1].get_data() == cloud_crops[2].get_data():
-		printerr("Cloud variants rendered identical pixels around the Sun")
-		quit(1)
-		return
-	receipt.append("")
-	receipt.append("A repeat seek to the thin state after the thick state matched the 96 × 96 px Sun crop byte for byte.")
-	print("CAPTURE cloud seek: repeated Sun crop is identical; adjacent coverage cases differ")
 
 	_save_still(storm, "storm-daylight-wide", "Storm daylight wide, C2 −150 s")
-	await _still("totality-late-wide", "Last third of totality, thinning cloud", act.c3 * 0.91)
+	var late: float = act.c3 * 0.91
+	await _still("totality-late-wide", "Last third of totality, thinning cloud", late)
 	var ninth_wide := await _picture(9.0)
 
 	var difference := _variant_difference(glance_ends[0], glance_ends[1])
@@ -162,6 +162,18 @@ func _run() -> void:
 				quit(1)
 				return
 			receipt.append(width)
+
+	wide.make_current()
+	cloud_crops.clear()
+	for cloud in range(3):
+		act.cloud_state = cloud
+		cloud_crops.append(_sun_crop(await _picture(late)))
+	await _picture(mid)
+	act.cloud_state = 1
+	repeat = _sun_crop(await _picture(late))
+	if not _check_cloud_seek("Late totality", cloud_crops, repeat):
+		quit(1)
+		return
 
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
@@ -317,6 +329,55 @@ func _aureole(camera: Camera3D, frame: Image) -> Vector2:
 	return Vector2(peak, sqrt(area / PI))
 
 
+func _ray_contrast(frame: Image, centre: Vector2, disc_radius: float) -> float:
+	# Average along each ray before comparing it to its neighbours 10° away.
+	# This keeps the streaks and suppresses the broad aureole and cloud gradient.
+	var sectors := PackedFloat32Array()
+	for angle in range(72):
+		var direction := Vector2.from_angle(TAU * angle / 72.0)
+		var streak := 0.0
+		for step in range(20):
+			var radius := disc_radius * lerpf(1.8, 3.8, step / 19.0)
+			var pixel := Vector2i(centre + direction * radius)
+			streak += frame.get_pixelv(pixel).get_luminance()
+		sectors.append(streak * 255.0 / 20.0)
+	var power := 0.0
+	for angle in range(72):
+		var contrast := sectors[angle] - (sectors[(angle + 70) % 72] + sectors[(angle + 2) % 72]) * 0.5
+		power += contrast * contrast
+	return sqrt(power / 72.0)
+
+
+func _check_rays(contrast: PackedFloat32Array) -> bool:
+	var summary := "Glance ray contrast (8-bit luma RMS): thinnest %.3f, thin %.3f, thick %.3f." % [
+		contrast[0], contrast[1], contrast[2]]
+	print("CAPTURE ", summary)
+	if contrast[0] <= contrast[1] or contrast[1] < 1.0 or contrast[2] > 0.75:
+		printerr("Expected increasingly readable rays from thick to thin to thinnest")
+		return false
+	receipt.append(summary)
+	return true
+
+
+func _check_cloud_seek(label: String, crops: Array[Image], repeat: Image) -> bool:
+	var samples := [crops[0].get_data(), crops[1].get_data(), crops[2].get_data(), repeat.get_data()]
+	var differences := PackedInt32Array()
+	for pair in [[0, 1], [1, 2], [0, 2], [1, 3]]:
+		var changed := 0
+		for i in range(samples[0].size()):
+			changed += int(samples[pair[0]][i] != samples[pair[1]][i])
+		differences.append(changed)
+	var summary := ("%s 96 × 96 px Sun crop differing bytes: thinnest/thin %d, thin/thick %d, "
+		+ "thinnest/thick %d, thin/repeat %d.") % [label, differences[0], differences[1], differences[2], differences[3]]
+	print("CAPTURE ", summary)
+	if differences[0] == 0 or differences[1] == 0 or differences[2] == 0 or differences[3] != 0:
+		printerr("Expected three distinct presets and a byte-identical thin repeat seek at %s" % label)
+		return false
+	receipt.append("")
+	receipt.append(summary)
+	return true
+
+
 func _check_totality_pixels(band: PackedInt32Array, mid: Vector2, ninth: Vector2,
 		aureoles: Array[Vector2]) -> bool:
 	var lit_width := band[band.size() - 1]
@@ -337,8 +398,8 @@ func _check_totality_pixels(band: PackedInt32Array, mid: Vector2, ninth: Vector2
 		if luma.x < 12.0 or luma.y < 35.0 or luma.y > 50.0:
 			printerr("Totality wide cloud luma is outside the twilight limits")
 			return false
-	if thick.x >= thin.x or thick.y < 2.0 * thin.y:
-		printerr("Thick aureole must have a lower peak and at least twice the thin radius")
+	if thin.y <= 0.0 or thick.y <= 0.0 or thick.x >= thin.x or thick.y < 2.0 * thin.y:
+		printerr("Both aureoles must have positive radii, and thick must have a lower peak and at least twice the thin radius")
 		return false
 	receipt.append("")
 	receipt.append(summary)
