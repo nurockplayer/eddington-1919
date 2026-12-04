@@ -9,7 +9,7 @@ const OXFORD_TEXTURE := preload("res://slice3d/assets/plates/oxford.png")
 
 @export var plate_kind: PlateKind = PlateKind.PRINCIPE
 
-var backlight_energy := 0.92
+var backlight_energy := 0.10
 
 @onready var glass_face: ShaderMaterial = $Glass.top_material
 @onready var emulsion_face: ShaderMaterial = $Glass.bottom_material

@@ -18,8 +18,7 @@ void fragment() {
 		EMISSION = finish.rgb * mix(0.12, 1.65, 1.0 - smoothstep(0.42, 1.0, from_bulb));
 		ROUGHNESS = 0.74;
 	} else {
-		float wear = 0.5 + 0.3 * sin(dot(part_position, vec3(93.0, 151.0, 173.0)))
-			* sin(dot(part_position, vec3(-271.0, 71.0, 329.0)));
+		float wear = 0.5;
 		if (braid) {
 			float warp = sin(TAU * (4.0 * UV.x + 66.0 * UV.y));
 			float weft = sin(TAU * (4.0 * UV.x - 66.0 * UV.y));

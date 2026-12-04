@@ -17,11 +17,6 @@ const WIDE_ASPECT := 16.0 / 9.0
 @export var bounce_tint := Color(1.0, 0.85, 0.69)
 @export var oak_tint := Vector3(1.00, 1.10, 1.10)
 @export var oak_bounce := Vector3(0.0063, 0.0055, 0.0040)
-@export var plate_energy := 1.40
-@export var plate_tint := Color(0.91, 0.97, 1.0)
-@export var plate_contrast := 6.5
-@export var plate_spill_energy := 0.12
-
 @onready var _rig := $Rig
 @onready var _camera: Camera3D = $Rig/Camera3D
 @onready var _optics := $Rig/Camera3D/OpticalComparison
@@ -107,13 +102,9 @@ func _apply_bench_art() -> void:
 	$BenchTop.material_override.set_shader_parameter("oak_tint", oak_tint)
 	$BenchTop.material_override.set_shader_parameter("oak_bounce", oak_bounce)
 
-	var window := $Attachments/ComparatorBase/Comparator/Carriage/OpalWindow
-	window.get_node("PlateSpill").light_energy = plate_spill_energy
-	window.get_node("PlateSpill").light_color = plate_tint
-	_plate.backlight_energy = plate_energy
-	_plate.glass_face.set_shader_parameter("backlight_tint", plate_tint)
-	_plate.glass_face.set_shader_parameter("negative_contrast", plate_contrast)
-	_plate.set_backlit(true)
+	var shade := $Lamp/Shade as Node3D
+	_plate.glass_face.set_shader_parameter("lamp_position",
+		shade.to_global(Vector3(-0.083, -0.070, 0.0)))
 
 
 func _fit_bench_fov() -> void:

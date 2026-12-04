@@ -345,11 +345,20 @@ func _save_frame_a_regions() -> bool:
 	var diameter := grip.get_aabb().size.y
 	var shade := _mesh_box(camera, bell)
 	var tray := _bench.get_node("Attachments/OpalTray/Tray")
+	var box := _bench.get_node("PlateBox")
+	var tray_bed := tray.get_node("Bed") as MeshInstance3D
+	var carriage := opal.get_parent()
 	var regions := {
 		"bench_top": _surface(camera, top, Vector2(slab.position.x, slab.position.z),
 			Vector2(slab.end.x, slab.end.z), top.get_aabb().end.y),
 		"plate_field": _surface(camera, plate, Vector2(field.position.x, field.position.z) + Vector2(0.001, 0.001),
 			Vector2(field.end.x, field.end.z) - Vector2(0.001, 0.001), field.end.y),
+		"plate_top": _surface(camera, plate, Vector2(field.position.x, field.position.z),
+			Vector2(field.end.x, field.end.z), field.end.y),
+		"plate_near_edge": [_project(camera, plate, Vector3(-0.071, 0, field.end.z)),
+			_project(camera, plate, Vector3(0.071, 0, field.end.z)),
+			_project(camera, plate, Vector3(0.071, field.end.y, field.end.z)),
+			_project(camera, plate, Vector3(-0.071, field.end.y, field.end.z))],
 		"opal_margin": _surface(camera, opal, Vector2(-0.060, field.end.z + 0.0007),
 			Vector2(0.060, opal_bounds.end.z - 0.0007), opal_bounds.end.y),
 		"moon": _surface(camera, plate, Vector2(-0.008, -0.008), Vector2(0.008, 0.008), field.end.y),
@@ -357,13 +366,17 @@ func _save_frame_a_regions() -> bool:
 		"left_page": _surface(camera, _ledger, Vector2(-0.090, -0.082), Vector2(-0.020, 0.082), 0.022),
 		"right_page": _surface(camera, _ledger, Vector2(0.020, -0.082), Vector2(0.144, 0.082), 0.022),
 		"lit_wood": _surface(camera, _bench, Vector2(-0.161, 0.151), Vector2(-0.105, 0.185), 0.0),
-		"falloff_wood": [[1292, 831], [1308, 831], [1308, 847], [1292, 847]],
-		"tray_bed": _surface(camera, tray, Vector2(-0.081, -0.080), Vector2(0.081, 0.082), 0.022),
+		"falloff_wood": _surface(camera, _bench, Vector2(0.145, 0.201), Vector2(0.155, 0.210), 0.0),
+		"tray_bed": _surface(camera, tray_bed, Vector2(-0.079, -0.079), Vector2(0.079, 0.079), tray_bed.get_aabb().end.y),
+		"lamp_enamel": _mesh_outline(camera, bell),
+		"lamp_stem": _mesh_outline(camera, lamp.get_node("TurnedStem")),
+		"lamp_foot": _mesh_outline(camera, lamp.get_node("Foot")),
+		"lamp_arm": _mesh_outline(camera, lamp.get_node("Gooseneck")),
 		"drum": _mesh_outline(camera, _machine.get_node("Drum")),
 		"lever": _mesh_outline(camera, _machine.get_node("BlinkLever")),
 	}
 	var pool_edge: Array = []
-	for point: Vector3 in [Vector3(-0.133, 0, 0.168), Vector3(0.376, 0, 0.182)]:
+	for point: Vector3 in [Vector3(-0.133, 0, 0.200), Vector3(0.376, 0, 0.210)]:
 		var xy := camera.unproject_position(_bench.to_global(point))
 		pool_edge.append([xy.x, xy.y])
 	return _write("bench-wide.regions.json", JSON.stringify({
@@ -372,7 +385,8 @@ func _save_frame_a_regions() -> bool:
 		"lamp_pool_edge": pool_edge,
 		"opal_back_edge": _surface(camera, opal, Vector2(-0.040, opal_bounds.position.z),
 			Vector2(0.040, opal_bounds.position.z), opal_bounds.end.y).slice(0, 2),
-		"bench_occluders": [machine, _mesh_box(camera, lamp), _mesh_box(camera, tray), _mesh_box(camera, _ledger)],
+		"bench_occluders": [machine, _mesh_box(camera, lamp), _mesh_box(camera, tray),
+			_mesh_box(camera, _ledger), _mesh_box(camera, box)],
 		"other_regions": {
 			"lamp shade": shade,
 			"lamp foot": _mesh_box(camera, lamp.get_node("Foot")),
@@ -385,16 +399,24 @@ func _save_frame_a_regions() -> bool:
 			vertices[end].distance_to(vertices[end + half_ring]) / diameter,
 		],
 		"shade": shade,
+		"plate_box": _mesh_box(camera, box),
+		"plate_at_rest": _glass.global_position.is_equal_approx(box.get_node("Rest").global_position),
+		"stage_empty": not carriage.is_ancestor_of(_glass) and not carriage.get_node("Oxford").is_visible_in_tree(),
+		"dust": lamp.find_children("*Dust*", "MultiMeshInstance3D").size(),
 		"lamp_left_rear": lamp.position.x < _machine.global_position.x and lamp.position.z < _machine.global_position.z,
 		"pitch": -camera.global_rotation_degrees.x,
 	}, "\t"))
 
 
+func _project(camera: Camera3D, anchor: Node3D, point: Vector3) -> Array:
+	var xy := camera.unproject_position(anchor.to_global(point))
+	return [xy.x, xy.y]
+
+
 func _surface(camera: Camera3D, anchor: Node3D, low: Vector2, high: Vector2, y: float) -> Array:
 	var polygon: Array = []
 	for corner: Vector2 in [low, Vector2(high.x, low.y), high, Vector2(low.x, high.y)]:
-		var xy := camera.unproject_position(anchor.to_global(Vector3(corner.x, y, corner.y)))
-		polygon.append([xy.x, xy.y])
+		polygon.append(_project(camera, anchor, Vector3(corner.x, y, corner.y)))
 	return polygon
 
 

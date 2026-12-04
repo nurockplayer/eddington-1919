@@ -73,6 +73,12 @@ func _case_cold_start() -> void:
 			_check(child is Node2D, "case 1: caption layer holds only Node2D text draw (%s)" % child)
 	if w.ok:
 		_check(_pose(w) == "Bench", "case 1: cold start is at the Bench pose (got '%s')" % _pose(w))
+		var box := w.bench.get_node_or_null("PlateBox/Rest") as Marker3D
+		_check(box != null and w.plate.global_position.is_equal_approx(box.global_position),
+			"case 1: Príncipe starts inside the open plate box")
+		var carriage: Node3D = w.oxford.get_parent()
+		_check(not w.oxford.is_visible_in_tree() and not carriage.is_ancestor_of(w.plate),
+			"case 1: neither plate occupies the comparator stage at rest")
 		_check(_entry(w).is_empty() and w.measured.is_empty(), "case 1: zero ledger entries at start")
 		var focus := w.camera.attributes as CameraAttributesPractical
 		_check(focus != null and not focus.dof_blur_near_enabled and not focus.dof_blur_far_enabled,
