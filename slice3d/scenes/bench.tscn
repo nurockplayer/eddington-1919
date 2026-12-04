@@ -17,6 +17,7 @@
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/drum.wav" id="15"]
 [ext_resource type="AudioStream" path="res://slice3d/assets/foley/detent.wav" id="16"]
 [ext_resource type="Shader" path="res://slice3d/assets/plates/opal_glass.gdshader" id="17"]
+[ext_resource type="Shader" path="res://slice3d/assets/plates/focus_surround.gdshader" id="18"]
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -79,6 +80,14 @@ size = Vector3(0.008, 0.014, 0.183)
 material = SubResource("BoxWood")
 size = Vector3(0.183, 0.151, 0.009)
 
+[sub_resource type="ShaderMaterial" id="FocusSurround"]
+resource_local_to_scene = true
+render_priority = 20
+shader = ExtResource("18")
+
+[sub_resource type="QuadMesh" id="SurroundQuad"]
+size = Vector2(2, 2)
+
 [node name="Bench" type="Node3D"]
 script = ExtResource("8")
 
@@ -112,6 +121,31 @@ spot_range = 0.70
 spot_angle = 42.0
 spot_angle_attenuation = 1.25
 
+[node name="ComparatorKey" type="SpotLight3D" parent="."]
+transform = Transform3D(0.792624, 0.6097108, 0, 0.0818625, -0.1064212, -0.9909455, -0.6041902, 0.7854472, -0.1342645, -0.4140196, 0.3855280, -0.0511742)
+visible = false
+light_color = Color(1, 0.624, 0.275, 1)
+light_temperature = 2500.0
+light_energy = 3.0
+light_size = 0.024
+light_specular = 0.65
+shadow_enabled = true
+shadow_bias = 0.024
+shadow_normal_bias = 0.15
+spot_range = 1.48
+spot_attenuation = 1.15
+spot_angle = 58.0
+spot_angle_attenuation = 0.78
+
+[node name="ComparatorBounce" type="OmniLight3D" parent="."]
+position = Vector3(-0.065, 0.27, 0.25)
+visible = false
+light_color = Color(1, 0.71, 0.45, 1)
+light_energy = 0.13
+light_specular = 0.0
+omni_range = 1.05
+omni_attenuation = 1.5
+
 [node name="Attachments" type="Node3D" parent="."]
 
 [node name="OpalTray" type="Marker3D" parent="Attachments"]
@@ -143,7 +177,7 @@ unit_size = 0.4
 max_polyphony = 2
 
 [node name="LeverClick" type="AudioStreamPlayer3D" parent="Attachments/ComparatorBase"]
-position = Vector3(-0.126, 0.11, 0.11)
+position = Vector3(-0.146, 0.11, 0.077)
 stream = ExtResource("16")
 unit_size = 0.4
 
@@ -195,18 +229,25 @@ far = 6.0
 
 [node name="OpticalComparison" parent="Rig/Camera3D" instance=ExtResource("12")]
 
+[node name="FocusSurround" type="MeshInstance3D" parent="Rig/Camera3D"]
+visible = false
+position = Vector3(0, 0, -0.1)
+cast_shadow = 0
+material_override = SubResource("FocusSurround")
+mesh = SubResource("SurroundQuad")
+
 [node name="Poses" type="Node3D" parent="Rig"]
 
 [node name="Bench" type="Marker3D" parent="Rig/Poses"]
 
 [node name="Drum" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.93790365, -0.12791052, 0.32245254, 0, 0.92953699, 0.36872888, -0.34689587, -0.34583216, 0.87181614, 0.22, 0.24, 0.404)
-metadata/fov = 41.0
+transform = Transform3D(0.93790365, -0.10221688, 0.33149427, 0, 0.95560167, 0.29466158, -0.34689587, -0.27636417, 0.89626230, 0.22, 0.24, 0.38)
+metadata/fov = 45.0
 
 [node name="Eyepiece" type="Marker3D" parent="Rig/Poses"]
-transform = Transform3D(0.9943592, -0.0456869, 0.0957209, 0, 0.9024741, 0.4307441, -0.106065, -0.4283143, 0.8973835, 0.005, 0.33, 0.42)
-metadata/fov = 41.0
-metadata/focus_distance = 0.41
+transform = Transform3D(1, 0, 0, 0, 0.0174524, 0.9998477, 0, -0.9998477, 0.0174524, 0.049, 0.2825529, -0.0814194)
+metadata/fov = 106.0
+metadata/focus_distance = 0.01830
 
 [node name="Ledger" type="Marker3D" parent="Rig/Poses"]
 transform = Transform3D(0.9977097, -0.0511693, 0.0442386, 0, 0.654017, 0.7564798, -0.0676413, -0.7547473, 0.6525191, 0.283, 0.36, 0.167)

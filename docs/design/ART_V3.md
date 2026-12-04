@@ -385,3 +385,33 @@ Images: `art_v3/v10-bench-wide.jpg`, `art_v3/v10-drum-plate.jpg`, `art_v3/v10-dr
 The parts spec is corrected with this entry (`art_v3/machine-parts-v1.md`, and the same file on KIOXIA): the silver's cues are listed with their sizes, and the numerals are 24–30 px tall with strokes of 2–2.5 px in frame B.
 
 Lesson: the parts spec said the silver "must not read as chalk or paper", and my v06 check reduced that to two tone numbers (neutral, and 40 levels above the brass). The lane met both numbers and the band reads as paper. It is the fault of v09, found in my own earlier check: a check for a material has to list the cues, with where each one shows and how large it is.
+
+## v11 — 2026-12-04 10:55 JST — frame A after T8's third round: the materials are accepted as an improvement; the staging is not, and pose B goes back (draft PR #919, head 7ab5e2d9)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/919/7ab5e2d93524237d5783e84ed414fbff1a88f89c/attempt-7b1wkz24/{bench-wide,drum-plate,eyepiece-star-a}.png`. The captured head is the PR's head. My crop sheet: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/919/7ab5e2d93524237d5783e84ed414fbff1a88f89c/edd-art/A-box-tray-stage-lamp.jpg`. This branch starts from main before T9 merged, so its eyepiece frame is the old floating disc. I do not judge frame C here.
+
+1. **Technical regression:** one. Pose B was changed inside this lane (the camera moved back and down, and the field of view went from 39° to 41°). A golden pose changes only by a decision of the art director and the lead. It goes back to main's values before the merge.
+2. **The change: the materials are accepted as an improvement.** With pose B restored, the PR may merge as one. The three missed rows do not block it: the glass edge is warm because the lamp is warm, and I accept (81, 71, 61); the other two fall away with the staging changes below.
+3. **Scene readiness:** not accepted. The bench is now a set of flat panels.
+
+Done in this round:
+- The lamp's finish. The enamel is smooth with one highlight, and the stem and the arm are brass, (111, 91, 42) and (104, 88, 47). The lamp is finished.
+- The plate's image. The corona is neutral and dense, (51, 51, 51) at the limb, with streamers; the Moon's disc is clear; the stars and the clear border show. This is an eclipse negative.
+- The plate now rests in a box at the lower left, away from the measuring position, as v09 asked.
+
+What is wrong is the staging. Frame A has six flat rectangles lying round the machine: the grey stage, the white plate in its box, the box's lid, the tray, and the ledger's two pages. Three of them are evenly lit panels with nothing on them. The same fault has come back in each round under a new name (a slab with a zigzag, a tablet, a screen). The cause is the layout: the plate's destination is a tray that stands apart from the instrument, and the microscope looks down at a blank panel. What the microscope looks at has to lie under the microscope.
+
+What to change, in order. Item 1 changes the flow and is edd-lead's decision; I recommend it.
+
+1. **One place for the plate: on the machine's stage, under the objective.** The separate tray leaves the bench. The Oxford plate has to be somewhere, and I recommend that it is already inside the instrument: a second plate carrier below the stage, seen as a glass edge in a slot with a small engraved brass label. The lever then changes which plate the eyepiece sees, as it does now.
+2. **The light box is dark until the plate is seated.** At rest the empty stage is unlit opal glass under the lamp: warm and milky, (150–180, 130–155, 100–125), with a change of at least 25 levels across it and a soft reflection of the lamp. It is a uniform cool grey now, (155, 157, 158), and reads as a screen. When the plate seats, the light comes on beneath it: the field at 195–210, cool, with the opal margin at 235–250.
+3. **The plate in its box does not glow.** It is (202, 202, 202) in an unlit box and reads as a print or a tablet. In the box it is lit by the lamp alone: glass over a pale paper lining, the field at 110–150 and warm, at least 30 levels below the ledger's pages, the corona still the darkest mark at 40 or less, and one reflection of the lamp on the glass.
+4. **The box has to read as a box.** Its lid lies behind it as a flat tan board, (167, 121, 82), and the box shows no walls. Wanted: walls 2–3 cm high, visible on two sides or more, with jointed corners; the lid hinged and standing open at 100–110°, showing its thickness and a paper label inside.
+5. **Pose B** returns to main's camera. With the plate on the stage it then shows what it was defined to show: the drum whole, the objective, and the lit plate with 60% or more of its area in frame.
+6. Small: in frame B the lamp's liner is the largest pale shape, with a peak of 253. Beyond one bulb diameter from the bulb it stays at 200 or below.
+
+This amends the art bar of v01. "The plate on the light box is the brightest thing and the only cool light" holds from the moment the plate is seated, and is judged on frame B. Frame A is the opening: the plate is in its box, the light box is dark, and the frame is warm throughout. The light coming on under the plate is the first event of the slice.
+
+Images: `art_v3/v11-bench-wide.jpg`, `art_v3/v11-drum-plate.jpg`, `art_v3/v11-box-tray-stage-lamp.jpg` (top: the plate in its box and the tray; bottom: the empty stage and the lamp).
+
+Lesson: for three rounds I corrected each panel's surface and left the layout alone, and each round returned the same fault. In v09 I raised the plate's resting place as a question and did not say where the plate should go. When the same fault returns under a new name, the cause is in the staging, and the staging is the art director's to state.

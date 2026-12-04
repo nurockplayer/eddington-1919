@@ -13,6 +13,7 @@ import windowed_capture as capture
 
 
 ARTIFACTS = ("bench-wide.png", "drum-plate.png", "eyepiece-star-a.png", "perf.json")
+FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-off-2px.png")
 
 
 class RealtimeCaptureTest(unittest.TestCase):
@@ -33,7 +34,7 @@ class RealtimeCaptureTest(unittest.TestCase):
                     attempt = Path(env["EDD_CAPTURE_DIR"])
                     self.assertEqual(attempt.parent, output.resolve())
                     self.assertEqual(Path(env["EDD_SETTINGS_PATH"]), attempt / "settings.cfg")
-                    for name in ARTIFACTS:
+                    for name in ARTIFACTS + FOCUS_STILLS:
                         (attempt / name).write_bytes(b"" if name == empty else b"artifact")
 
             stderr = io.StringIO()
@@ -58,6 +59,12 @@ class RealtimeCaptureTest(unittest.TestCase):
         status, _, log = self.invoke(["--realtime-1080p"], empty="perf.json")
         self.assertEqual(status, 1)
         self.assertIn("expected 1 nonempty outputs matching perf.json, found 0", log)
+
+    def test_slice_requires_both_focus_pull_stills(self):
+        for name in FOCUS_STILLS:
+            status, _, log = self.invoke(["--realtime-1080p"], empty=name)
+            self.assertEqual(status, 1)
+            self.assertIn(f"expected 1 nonempty outputs matching {name}, found 0", log)
 
     def test_legacy_arguments_keep_the_fixed_rate_window(self):
         status, phases, _ = self.invoke([], ["res://legacy.gd", "--", "legacy-arg"])

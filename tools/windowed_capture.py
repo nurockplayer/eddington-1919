@@ -17,6 +17,7 @@ import time
 
 GODOT = "/Applications/Godot.app/Contents/MacOS/Godot"
 SLICE_SCRIPT = "res://slice3d/tests/capture.gd"
+SLICE_FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-off-2px.png")
 STAGES = ("staging", "draw expected", "first frame saved", "done")
 ENGINE_ERRORS = ("SCRIPT ERROR:", "SHADER ERROR:", "STYLE ERROR:", "ERROR:")
 SHUTDOWN_LEAK_DIAGNOSTIC = re.compile(
@@ -138,6 +139,8 @@ def main():
         if not count.isdecimal() or int(count) < 1 or not pattern or Path(pattern).is_absolute() or ".." in Path(pattern).parts:
             parser.error(f"expected COUNT:GLOB relative to the attempt directory, got {spec!r}")
         expected.append((int(count), pattern))
+    if args.realtime_1080p and args.script == SLICE_SCRIPT:
+        expected.extend((1, name) for name in SLICE_FOCUS_STILLS if (1, name) not in expected)
 
     received_signal = 0
 

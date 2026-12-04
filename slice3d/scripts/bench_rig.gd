@@ -7,6 +7,7 @@ const DOLLY_SECONDS := 0.6
 
 @onready var _camera := $Camera3D as Camera3D
 @onready var _focus := _camera.attributes as CameraAttributesPractical
+@onready var _surround := $Camera3D/FocusSurround as MeshInstance3D
 
 var _dolly: Tween
 var _settled := false
@@ -21,6 +22,9 @@ func move_to(pose_name: StringName) -> Tween:
 	_settled = false
 	_dolly = create_tween()
 	var distance: float = pose.get_meta("focus_distance", 0.0)
+	_surround.visible = pose_name == &"Eyepiece"
+	if _surround.visible:
+		_fade_surround(0.0)
 	_dolly.tween_method(_dolly_frame.bind(_camera.transform, _camera.fov, pose, distance),
 		0.0, 1.0, DOLLY_SECONDS)
 	pose_requested.emit(pose_name)
@@ -33,6 +37,8 @@ func _dolly_frame(progress: float, start: Transform3D, start_fov: float, pose: M
 		return
 	var eased: float = Tween.interpolate_value(0.0, 1.0, progress, 1.0,
 		Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
+	if _surround.visible:
+		_fade_surround(eased)
 	var target_fov: float = pose.get_meta("fov")
 	var frame := start.interpolate_with(pose.transform, eased)
 	# A frame that has reached the pose must accept that pose's controls.
@@ -40,6 +46,8 @@ func _dolly_frame(progress: float, start: Transform3D, start_fov: float, pose: M
 		_settled = true
 		_camera.transform = pose.transform
 		_camera.fov = target_fov
+		if _surround.visible:
+			_fade_surround(1.0)
 		_clear_focus()
 		pose_reached.emit(pose.name)
 		return
@@ -48,6 +56,10 @@ func _dolly_frame(progress: float, start: Transform3D, start_fov: float, pose: M
 	_camera.fov = lerpf(start_fov, target_fov, eased)
 	if distance > 0.0:
 		_pull_focus(progress, distance)
+
+
+func _fade_surround(progress: float) -> void:
+	(_surround.material_override as ShaderMaterial).set_shader_parameter("pull", progress)
 
 
 func _pull_focus(progress: float, distance: float) -> void:
