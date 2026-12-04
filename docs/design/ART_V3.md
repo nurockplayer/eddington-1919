@@ -525,3 +525,41 @@ Lessons:
 - v11's lamp item gave a ceiling and no floor, and the liner went from blown white to flat brown. My own working note says a range has both ends; I did not apply it. A light source also needs its gradient stated, since one flat tone inside the range still reads as unlit.
 - v11's lid item gave an angle without looking at what a lid at that angle does from the camera: it faces the lens and becomes the largest flat surface in the frame. When I place an object, I state what it may cover and how much of the frame it may take.
 - A golden pose changed in a PR that I judged on other frames. For every visual PR I now compare every pose marker with main, whichever frames I am asked to judge.
+
+## v15 — 2026-12-04 13:24 JST — the eyepiece with the eye cup as its ring: accepted as an improvement; frame C is not accepted (draft PR #930, head 75248066)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/930/752480661dd9ac54ded9fb46d996018cbf1e4aec/attempt-9tgcwqv6/{eyepiece-first-view,eyepiece-star-a,eyepiece-after-blink,eyepiece-before-pull}.png`. The captured head is the PR's head. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/930/752480661dd9ac54ded9fb46d996018cbf1e4aec/edd-art/{lever-main-vs-930-1x.png,eyecup-vs-ring-1x.png,blob-3x.png}`. The branch has #924 and not #926: the tray and the stage in the frame before the pull are older states and are not judged here.
+
+Between v13 and this entry I also looked at #924's rebased stills (c06f37c6, in `…/v3-slice/c06f37c613221a0559aacdf4b579fe1ba3863176/attempt-b6nauq81/`). They showed no regression, and #924 merged as 312d2023. In them the lit rectangle of v13 was gone, and the pulled lever was nearly invisible, (14, 8, 3) with a peak of 70.
+
+1. **Technical regression:** none. The pose markers are the same as on main, and the star sits on the same rows as before (554, 540, 514).
+2. **The change: accepted as an improvement.** It may merge. The ring now matches the eye cup, the lever can be seen in both positions, and the caption names the target.
+3. **Scene readiness:** frame C is not accepted.
+
+What is done from v13:
+- **The ring.** A black cup lies next to the field, (36, 33, 30) falling to (27, 25, 23) at the field stop, with a soft highlight on the upper left that peaks at 177. Outside it lies a brass edge, (170, 119, 57) on the lamp's side and (130, 88, 38) elsewhere, with an outer edge that fades over about 15 px. Beside the frame before the pull it reads as the same eye cup, seen from the eye. I accept the ring. edd-lead notes that the brass is lit as a gradient and not as an arc; on a rim this far out of focus that is right, and I ask for no more.
+- **The lever's head** is round (1.07 : 1 by the lane's measure), and the lever has the same tones before and after the pull.
+- **The caption** now says where the star goes: 「把星A移到兩條細線的正中間。」
+
+What to change, in order:
+
+1. **The surround is a void** (my fault, see the lessons). Its peak is 0. On main it was the bench and the machine, dark and out of focus, which v08 listed as something that works and stays. v13 said "nothing above 40" and gave no floor. With nothing behind it the lever hangs in black space; edd-lead called it a match stuck in the void, and that is how it reads. Wanted: the scene behind the ring as it was on main, dark and smoothly blurred, with the bench and the machine's shape between 10 and 40 in the lower left quarter of the frame, where the lever is. Nothing in the surround above 40 except the lever, and no straight lit edge.
+2. **The lever is a tan stick** (also my fault). It met v13's numbers: head highlight 147 by the lane's measure, arm 88. Its colour is (107, 83, 60) on the arm and (142, 120, 94) on the head, with red only 47 above blue; the brass of the ring a few pixels away is (170, 119, 57), with red 113 above blue. The arm is one flat tone across its width. Its edges change over 3 px while the ring's outer edge takes 15. And it starts at the ring's rim, as if it were stuck into the eye cup. Wanted, in both positions:
+   - the brass of the ring's edge: on its lit side within 15 levels per channel of (170, 119, 57);
+   - an arm with a light upper face and a darker lower edge, at least 30 levels apart;
+   - a head with one small highlight of 200–235 on the lamp's side, no wider than a quarter of the ball, and a shadow side of 40–70;
+   - edges that change over 6–10 px;
+   - a foot that comes out of the machine's dark shape behind the ring. The ring is in front of it.
+
+   The lever stays a projection, as in this PR. The eyepiece pose has a field of view of 106° (on main since #905), and at that angle any real ball outside the ring is stretched to 1.5 : 1 or more, which is where the spoon of v13 came from.
+3. **The caption no longer says what to turn.** Before this PR it began 「轉動滾輪，」 and the English began "Turn the drum". Now no language names the drum, and the drum is not in this view. Wanted: both halves, for example 「轉動滾輪，把星A移到兩條細線的正中間。」. The words are edd-lead's.
+4. **The black lump after the blink is a star.** At about (650, 760) in the after-blink still a dark round shape sits half behind the field stop. It is field star 7 of the fixture, 21.9 plate pixels from Star A, at the edge of a field of radius 21; the blink moves it into view. It is not a ghost and nothing clips. It reads as a fault because it is as large and as black as Star A and merges with the stop. It was in the stills of v13 as well and I did not report it. Wanted: in the eyepiece, the other stars are smaller and lighter than Star A, no more than 60% of its diameter with a core of 50–90. Then a neighbour at the edge reads as a star, and Star A is the one the eye goes to.
+
+Next gate for C: these four stills again, each judged alone, inside the scene capture with frames A and B.
+
+Images: `art_v3/v15-eyepiece-first-view.jpg`, `art_v3/v15-eyecup-vs-ring.jpg` (left: the eye cup in the frame before the pull; right: the ring in frame C; both at native size), `art_v3/v15-lever.jpg` (the lower left at native size: main at c06f37c6, this PR before the pull, this PR after it), `art_v3/v15-edge-star-3x.jpg` (the star at the field's edge after the blink, 3× point zoom).
+
+Lessons:
+- This is the third list today with a range that has one end: the plate at "215 or more" in v02, the lamp's liner "under 200" in v11, the surround with "nothing above 40" in v13. Each time the lane went to the open end. Before a list goes out I now read every "or more", "no more than", "under" and "nothing above" in it and add the other end, or say that the open end is acceptable.
+- v13 asked for the lever's shape and tones without saying what it is made of or where it comes from, and without my having read the camera of the view. At 106° a real ball could not meet 1.2 : 1, so the lane had to draw one, and a drawn part with only tones specified comes back as a flat stick. Before I specify a part in a view, I read that view's camera.
+- I looked at the after-blink still twice (v13 and the rebased frames) and did not report the dark shape at the field's edge. A thing I cannot name in a frame gets named or asked about in the same verdict.
