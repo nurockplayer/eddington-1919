@@ -10,6 +10,7 @@ uniform float chipped_edges;
 uniform float bench_reflection;
 uniform float brass_highlight;
 uniform float iron_highlight;
+uniform bool rolled_edge;
 uniform bool silver_reflection;
 uniform bool optical_glass;
 uniform bool knurled;
@@ -45,10 +46,11 @@ void fragment() {
 	if (knurled) {
 		// Each repeat is 2.2 mm across and contains two 1.1 mm diamond rows.
 		vec4 knurl = texture(knurl_map, UV2 * (0.12 / 0.0022));
-		micro = knurl.rgb;
-		relief = 0.84;
-		metal *= mix(0.48, 1.22, knurl.a);
-		polish = mix(polish, 1.0, knurl.a * 0.50);
+		float grip_face = 1.0 - smoothstep(0.23, 0.82, abs(part_normal.x));
+		micro = mix(micro, knurl.rgb, grip_face);
+		relief = mix(relief, 0.84, grip_face);
+		metal *= mix(1.0, mix(0.48, 1.22, knurl.a), grip_face);
+		polish = mix(polish, 1.0, knurl.a * grip_face * 0.50);
 	}
 	if (slotted && part_normal.x > 0.95 && part_position.x > 0.0011) {
 		float edge = max(fwidth(part_position.z), 0.00002);
@@ -72,7 +74,10 @@ void fragment() {
 	vec3 shading_normal = normalize(NORMAL);
 	vec3 dx = dFdx(shading_normal);
 	vec3 dy = dFdy(shading_normal);
-	float normal_variance = min(0.26 * (dot(dx, dx) + dot(dy, dy)), 0.22);
+	vec2 bump_x = dFdx(micro.xy) * relief;
+	vec2 bump_y = dFdy(micro.xy) * relief;
+	float normal_variance = min(0.34 * (dot(dx, dx) + dot(dy, dy))
+		+ 1.6 * (dot(bump_x, bump_x) + dot(bump_y, bump_y)), 0.23);
 	float roughness = mix(mix(roughness_range.y, roughness_range.x, polish), 0.72, fill);
 	roughness *= 1.0 - 0.22 * interaction_glint;
 	ROUGHNESS = sqrt(sqrt(pow(roughness, 4.0) + normal_variance));
@@ -86,11 +91,17 @@ void fragment() {
 	vec3 reflection_tint = mix(metal * vec3(1.0, 0.83, 0.64), base_tint.rgb, 0.90 * chipped_edges);
 	vec3 reflected = reflection_tint * bench_reflection * (0.14 + 0.57 * facing);
 	// The turning direction keeps the reflected strip broad on oblique cylinders.
-	vec3 brass_axis = half_vector - turn_axis * dot(half_vector, turn_axis) * (COLOR.b * 0.85);
+	float end_on = smoothstep(0.64, 0.91, abs(dot(turn_axis, world_view)))
+		* COLOR.b * (1.0 - smoothstep(0.35, 0.75, abs(part_normal.x)));
+	vec3 band_direction = normalize(mix(half_vector, world_view, 0.69 * end_on));
+	vec3 brass_axis = band_direction - turn_axis * dot(band_direction, turn_axis) * (COLOR.b * 0.85);
 	float brass_band = pow(max(dot(world_normal, normalize(brass_axis)), 0.0), 16.0);
 	reflected += brass_highlight * brass_band * vec3(0.68, 0.44, 0.21) * (0.54 + polish * 0.46);
 	float iron_band = pow(max(dot(world_normal, normalize(vec3(-0.22, 0.48, 0.85))), 0.0), 18.0);
-	reflected += iron_highlight * iron_band * mix(0.12, 0.22, grain) * vec3(1.0, 0.95, 0.87);
+	if (rolled_edge) {
+		iron_band = pow(1.0 - abs(world_normal.y - 0.48) * 0.66, 8.0);
+	}
+	reflected += iron_highlight * iron_band * mix(0.14, 0.25, grain) * vec3(1.0, 0.95, 0.87);
 	if (silver_reflection) {
 		reflected = metal * vec3(0.75, 0.78, 0.84) * mix(0.89, 1.0, facing);
 	}

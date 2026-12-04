@@ -36,6 +36,7 @@ static func build(instrument: Node3D, divisions: int, max_turns: int) -> MeshIns
 	var knurl := brass.duplicate() as ShaderMaterial
 	knurl.set_shader_parameter("knurl_map", _knurl_map())
 	knurl.set_shader_parameter("knurled", true)
+	knurl.set_shader_parameter("roughness_range", Vector2(0.43, 0.55))
 
 	var bed := instrument.get_node("Bed") as Node3D
 	_bed(bed, iron, brass, steel, slots)
@@ -53,6 +54,8 @@ static func _bed(bed: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 		steel: ShaderMaterial, slots: ShaderMaterial) -> void:
 	var glazed := iron.duplicate() as ShaderMaterial
 	glazed.set_shader_parameter("iron_highlight", 1.0)
+	var deck_glaze := glazed.duplicate() as ShaderMaterial
+	deck_glaze.set_shader_parameter("rolled_edge", true)
 	# All three names share one casting profile. The joints share vertices and normals.
 	Part.cast_profile(bed, "Plinth", [
 		Vector4(0.009, 0, 0, -90), Vector4(0.009, 0.158, 0.118, -90),
@@ -65,7 +68,7 @@ static func _bed(bed: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 	Part.cast_profile(bed, "Deck", [
 		Vector4(0.043, 0.153, 0.113, -20), Vector4(0.046, 0.1555, 0.1155, -32),
 		Vector4(0.049, 0.157, 0.117, -8), Vector4(0.051, 0.157, 0.117, 25),
-		Vector4(0.052, 0.156, 0.116, 90)], glazed)
+		Vector4(0.052, 0.156, 0.116, 90)], deck_glaze)
 	Part.cast_profile(bed, "DeckLip", [
 		Vector4(0.052, 0.156, 0.116, 90), Vector4(0.052, 0.154, 0.114, 90)], steel)
 	Part.cast_profile(bed, "DeckTop", [
@@ -156,6 +159,8 @@ static func _drum(drum: Node3D, brass: ShaderMaterial, knurl: ShaderMaterial,
 	Part.turned(drum, "DiamondGrip", Vector3(0.038, 0, 0), _ring(0.0265, 0.034), knurl.duplicate(), 128, 0.0, 0.75)
 	var cap_finish := brass.duplicate() as ShaderMaterial
 	cap_finish.set_shader_parameter("turning_marks", true)
+	cap_finish.set_shader_parameter("bench_reflection", 0.80)
+	cap_finish.set_shader_parameter("brass_highlight", 0.70)
 	Part.turned(drum, "EndCap", Vector3(0.0645, 0, 0), [
 		Vector2(0, 0), Vector2(0, 0.0328), Vector2(0.0005, 0.0333), Vector2(0.002, 0.0328),
 		Vector2(0.0044, 0.0295), Vector2(0.006, 0.024), Vector2(0.0071, 0.017),
@@ -204,9 +209,16 @@ static func _optics(eye: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 		Vector2(0.071, 0.016), Vector2(0.082, 0.016), Vector2(0.083, 0)], brass, 80)
 	objective.rotation.z = PI / 2.0
 	Part.turned(objective, "NoseRing", Vector3.ZERO, _ring(0.004, 0.0104), steel)
-	Part.turned(objective, "ObjectiveCollar", Vector3(0.020, 0, 0), _ring(0.008, 0.0162), knurl)
+	var objective_knurl := knurl.duplicate() as ShaderMaterial
+	objective_knurl.set_shader_parameter("roughness_range", Vector2(0.51, 0.55))
+	objective_knurl.set_shader_parameter("brass_highlight", 0.74)
+	Part.turned(objective, "ObjectiveCollar", Vector3(0.020, 0, 0),
+			_ring(0.008, 0.0162), objective_knurl)
+	var elbow := brass.duplicate() as ShaderMaterial
+	elbow.set_shader_parameter("roughness_range", Vector2(0.48, 0.55))
+	elbow.set_shader_parameter("brass_highlight", 0.78)
 	Part.cast(eye, "Elbow", Vector3(0.004, -0.015, 0.007),
-			Vector3(0.028, 0.024, 0.028), 0.004, brass)
+			Vector3(0.028, 0.024, 0.028), 0.004, elbow)
 	for x in [-0.005, 0.012]:
 		_slot(eye, Vector3(x, -0.017, 0.021), Vector3.BACK, slots, 0.0028)
 	Part.turned(eye, "Tube", Vector3.ZERO, [

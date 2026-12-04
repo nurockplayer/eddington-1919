@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the 1920×1080 A/B machine crops from a v3 capture attempt."""
+"""Measure a v3 capture using the checked regions and observations in machine-review.json."""
 
 import argparse
 import json
@@ -10,11 +10,11 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageStat
 
 # Native frame A coordinates, inside the plinth face and the three brass parts.
-BED_FACE = (805, 602, 862, 611)
+BED_FACE = (801, 755, 885, 764)
 BRASS_REGIONS = {
-    "microscope": (964, 302, 1056, 426),
-    "carriage": (839, 521, 984, 577),
-    "drum": (1071, 517, 1123, 597),
+    "microscope": (1030, 299, 1100, 430),
+    "carriage": (733, 625, 956, 694),
+    "drum": (1225, 665, 1274, 780),
 }
 DRUM_CAMERA = (0.22, 0.24, 0.38)
 CAMERA_RIGHT = (0.93790365, 0, -0.34689587)
@@ -120,7 +120,7 @@ def finish_rows(a, b, review, arm_widths):
     start_angle = 55 - 8 * 360 / 50
     majors = [line_width(b_luma, 0.101, start_angle + ((-n) % 50) * 7.2, 0.03195)
               for n in (0, 45, 40, 35)]
-    minors = [line_width(b_luma, 0.101, start_angle + ((-n) % 50) * 7.2, 0.03195)
+    minors = [line_width(b_luma, 0.098, start_angle + ((-n) % 50) * 7.2, 0.03195)
               for n in (49, 44, 42, 39, 36)]
     fixed = line_width(b_luma, 0.092, 55, 0.03455)
     heights = [bottom - top + 1 for top, bottom in drum["numeral_bounds_y"]]

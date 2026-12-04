@@ -112,7 +112,7 @@ static func swan(parent: Node3D, finish: Material) -> void:
 	const FOOT := Vector3(0.100, 0.062, -0.080)
 	const LOWER := Vector3(0.157, 0.135, -0.088)
 	const UPPER := Vector3(0.102, 0.185, -0.064)
-	const HEAD := Vector3(0.081, 0.193, -0.053)
+	const HEAD := Vector3(0.074, 0.193, -0.051)
 	for row in ROWS + 1:
 		var t := float(row) / ROWS
 		var centre := FOOT.bezier_interpolate(LOWER, UPPER, HEAD, t)
@@ -123,14 +123,17 @@ static func swan(parent: Node3D, finish: Material) -> void:
 		var thickness := width * 0.63
 		for column in SEGMENTS + 1:
 			var u := float(column) / SEGMENTS
-			var roundness := Vector2.from_angle(TAU * u)
-			# The raised rib follows the outside (+side) of the bend.
-			var rib := 0.15 * pow(maxf(roundness.x, 0.0), 24.0)
-			var tangent := side * roundness.y * width * (1.0 + 25.0 * rib) / 1.075 \
-					- depth * roundness.x * thickness
-			var normal := tangent.cross(axis).normalized()
-			var point := centre + side * (roundness.x * width * (1.0 + rib) / 1.075 - width * 0.075 / 1.075) \
-					+ depth * (roundness.y * thickness)
+			var angle := TAU * u
+			var roundness := Vector2.from_angle(angle)
+			# Raise the front shoulder of the outside curve to leave a cast rib.
+			var rib_axis := angle - 0.46
+			var falloff := maxf(cos(rib_axis), 0.0)
+			var rib := 0.95 * thickness * roundness.y * roundness.y * pow(falloff, 28.0)
+			var rib_slope := 0.95 * thickness * pow(falloff, 27.0) * roundness.y * (
+					2.0 * roundness.x * falloff - 28.0 * roundness.y * sin(rib_axis))
+			var tangent := -side * (roundness.y * width) + depth * (roundness.x * thickness + rib_slope)
+			var normal := axis.cross(tangent).normalized()
+			var point := centre + side * (roundness.x * width) + depth * (roundness.y * thickness + rib)
 			var uv := Vector2(u * 0.12, t * 0.16)
 			_vertex(surface, point, normal, uv, uv, Color(0, 0.26, 0))
 	_index(surface, ROWS + 1, SEGMENTS)
