@@ -202,18 +202,21 @@ def ocular_rows(image, center, radius):
         for edge in (0, -1) for right, bottom, left, top in [chords]
     ]
     offsets = [math.dist(inner, center), math.dist(outer, center), math.dist(inner, outer)]
-    arcs = [band(outer, i * math.tau / 72) for i in range(72)]
-    arcs = [points for points in arcs if points]
-    lit = [any(150 <= red <= 190 and 110 <= green <= 140 and 50 <= blue <= 75
-               for _, (red, green, blue) in points) for points in arcs]
-    peak = max((rgb for points in arcs for _, rgb in points), key=lambda rgb: sum(rgb))
-    runs = sum(lit[i] and not lit[i - 1] for i in range(len(lit)))
-    edges = [points[-1][0] for points in arcs]
+    # The lever now meets the ring. Skip its radial spoke when measuring the rim.
+    lever_spoke = round(math.atan2(803 - outer[1], 570 - outer[0]) * 72 / math.tau) % 72
+    arcs = {i: band(outer, i * math.tau / 72) for i in range(72) if i != lever_spoke}
+    arcs = {i: points for i, points in arcs.items() if points}
+    lit = {i: any(150 <= red <= 190 and 110 <= green <= 140 and 50 <= blue <= 75
+                  for _, (red, green, blue) in points) for i, points in arcs.items()}
+    peak = max((rgb for points in arcs.values() for _, rgb in points), key=lambda rgb: sum(rgb))
+    lights = list(lit.values())
+    runs = sum(on and not lights[i - 1] for i, on in enumerate(lights))
+    edges = [points[-1][0] for points in arcs.values()]
     spread = max(edges) - min(edges)
     return [
         ("Concentricity", max(offsets) <= 0.03 * radius,
          f"field / cup / rim maximum centre offset {max(offsets):.1f} px ({max(offsets) / radius:.1%})"),
-        ("Brass highlight", len(arcs) == 72 and runs == 1 and lit[36]
+        ("Brass highlight", len(arcs) == 71 and runs == 1 and lit[36]
          and all(lo <= value <= hi for value, (lo, hi) in zip(peak, ((150, 190), (110, 140), (50, 75))))
          and spread <= 8,
          f"peak RGB {peak}, {runs} highlight arc(s), rim edge spread {spread} px"),
@@ -300,10 +303,10 @@ def lever_and_surround(image, center, thrown):
     arm = ImageStat.Stat(gray.crop((mid_x - 4, mid_y - 4, mid_x + 5, mid_y + 5))).mean[0]
     outside = ImageChops.invert(circle_mask(center, 467))
     lever = ImageDraw.Draw(outside)
-    lever.line((x, y, *base), fill=0, width=34)
+    dx, dy = base[0] - x, base[1] - y
+    extension = 32 / math.hypot(dx, dy)
+    lever.line((x, y, base[0] + dx * extension, base[1] + dy * extension), fill=0, width=34)
     lever.ellipse((x - 31, y - 31, x + 31, y + 31), fill=0)
-    bx, by = base
-    lever.ellipse((bx - 14, by - 14, bx + 14, by + 14), fill=0)
     # The Oxford instruction extends farther than the legacy caption sample.
     outside.paste(0, (0, CAPTION_BANDS[1][1], SIZE[0], CAPTION_BANDS[1][3]))
     peak = ImageChops.multiply(gray, outside).getextrema()[1]
