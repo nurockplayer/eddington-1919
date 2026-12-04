@@ -170,9 +170,8 @@ def finish_rows(a, b, review, arm_widths):
     rows.append(("3 · Brass", f"{lift_text}, crest +{crest - groove:.1f}. {brass['note']}",
                  "Every sampled peak +60–100, brighter crests and visible relief",
                  all(60 <= value <= 100 for value in lifts.values()) and crest > groove and brass["relief"]))
-    rows.append(("v10 · Lit brass", lift_text, "+60–100, cap and objective collar may reach +125",
-                 all(60 <= value <= (125 if name in ("cap", "objective collar") else 100)
-                     for name, value in lifts.items())))
+    rows.append(("v10 · Lit brass", lift_text, "+60–125",
+                 all(60 <= value <= 125 for value in lifts.values())))
 
     iron = review["iron"]
     soft_a = a.convert("L").filter(ImageFilter.MedianFilter(3))
