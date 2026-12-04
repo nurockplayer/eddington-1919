@@ -25,11 +25,11 @@ func _run() -> void:
 			_check(ray == 0.0, "Ray before the final 120 seconds at %d" % second)
 		else:
 			lit = lit or ray > 0.0
-	_check(lit, "Thin Sun produces visible rays")
+	_check(lit, "Thin Sun supplies direct light")
 	act.seek(-1.0)
 	var ambient_before: float = act.environment.ambient_light_energy
 	var zenith_before: Color = act.sky_colour(Vector3.UP)
-	_check(_rays() > 0.0, "Ingress diamond ring produces rays")
+	_check(_rays() > 0.0, "Ingress diamond ring supplies direct light")
 	act.seek(0.0)
 	_check(_rays() == 0.0, "All rays go out at C2")
 	act.seek(1.0)
@@ -47,11 +47,12 @@ func _run() -> void:
 		act.seek(second)
 		_check(_rays() == 0.0, "Ray during totality at C2+%d s" % second)
 	act.seek(act.c3)
-	_check(_rays() > 0.0, "Egress diamond ring produces rays")
+	_check(_rays() > 0.0, "Egress diamond ring supplies direct light")
 	act.seek(act.c3 + 3.0)
 	_check(_rays() == 0.0, "Rays end after the egress diamond ring")
 
 	_check_reference()
+	_check_volumetric_clouds()
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -115,9 +116,43 @@ func _check_reference() -> void:
 		_check(after.y > 0.0, "Clear patch only after C3")
 
 
+func _check_volumetric_clouds() -> void:
+	var world := act.get_node("WorldEnvironment") as WorldEnvironment
+	_check(world.compositor != null, "Act 3 mounts the volumetric cloud compositor")
+	var sky := act.sky_material.shader.code as String
+	_check(not sky.contains("solar_shafts") and not sky.contains("cloud_noise"),
+		"Sky shader draws neither painted shafts nor procedural cloud cover")
+	if world.compositor == null:
+		return
+	var clouds: CompositorEffect = world.compositor.compositor_effects[0]
+	_check(clouds.get_script().resource_path == "res://addons/SunshineClouds2/SunshineClouds.gd",
+		"Act 3 renders the pinned SunshineClouds2 effect")
+	_check(clouds.get("accumulation_decay") == 0.0, "Clouds do not reuse temporal history")
+	var t: float = act.c3 * 0.85
+	var density := PackedFloat32Array()
+	for state in range(3):
+		act.cloud_state = state
+		act.seek(t)
+		density.append(clouds.get("clouds_density"))
+	_check(density[0] < density[1] and density[1] < density[2],
+		"Thinnest, thin and thick have distinct optical densities")
+	var position: Vector3 = clouds.get("large_scale_clouds_position")
+	act.seek(t - 10.0)
+	_check(position != clouds.get("large_scale_clouds_position"), "Deck moves with the act clock")
+	act.seek(t)
+	_check(position == clouds.get("large_scale_clouds_position"), "Deck returns to the exact seek position")
+	act.seek(act.c3)
+	_check(clouds.get("point_effector_data")[1].x == 0.0,
+		"Moving clear patch does not cut the deck at third contact")
+	act.seek(act.c3 + 10.0)
+	var first: Vector4 = clouds.get("point_effector_data")[0]
+	act.seek(act.c3 + 20.0)
+	var next: Vector4 = clouds.get("point_effector_data")[0]
+	_check(first != next and first.y == next.y, "Clearing advects at a fixed world altitude after C3")
+
+
 func _rays() -> float:
-	var value: Variant = act.sky_material.get_shader_parameter("ray_intensity")
-	return 0.0 if value == null else float(value)
+	return (act.get_node("Sun") as DirectionalLight3D).light_energy
 
 
 func _check(condition: bool, message: String) -> void:

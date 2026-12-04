@@ -29,6 +29,10 @@ func _run() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	if not act.cloud_deck.effect.enabled:
+		await act.cloud_deck.textures_ready
+	# The effect allocates its buffers on the first render callback.
+	await _picture(-150.0)
 
 	receipt.append("# Príncipe sky gates")
 	receipt.append("")
@@ -40,19 +44,36 @@ func _run() -> void:
 	receipt.append("| --- | --- | --- | --- | --- | --- | --- |")
 
 	print("CAPTURE draw expected")
-	await _still("storm-daylight-wide", "Storm daylight, broken", -150.0)
+	await _still("storm-daylight-wide", "Storm daylight, thin", -150.0)
 	print("CAPTURE first frame saved")
-	await _still("totality-wide", "Mid-totality, broken", act.c3 * 0.5)
+	await _still("totality-wide", "Mid-totality, thin", act.c3 * 0.5)
 	act.get_node("Stage/Contact").make_current()
 	# Twenty one-second samples across the half-open 20-second interval.
 	for second in range(-10, 10):
 		var name := "c2-%s-%02d" % ["minus" if second < 0 else "plus", absi(second)]
-		await _still(name, "C2 %+d s, broken" % second, float(second))
+		await _still(name, "C2 %+d s, thin" % second, float(second))
 	act.get_node("Stage/Wide").make_current()
+	var late: float = act.c3 * 0.85
+	var cloud_crops: Array[Image] = []
 	for cloud in range(3):
-		var label: String = ["thin", "broken", "thick"][cloud]
+		var label: String = ["thinnest", "thin", "thick"][cloud]
 		act.cloud_state = cloud
-		await _still("totality-cloud-" + label, "Late totality, " + label, act.c3 * 0.85)
+		var picture := await _still("totality-cloud-" + label, "Late totality, " + label, late)
+		cloud_crops.append(_sun_crop(picture))
+	act.cloud_state = 1
+	var repeat := _sun_crop(await _picture(late))
+	if repeat.get_data() != cloud_crops[1].get_data():
+		printerr("Cloud seek changed the pixels around the Sun at the same clock time")
+		quit(1)
+		return
+	if cloud_crops[0].get_data() == cloud_crops[1].get_data() \
+			or cloud_crops[1].get_data() == cloud_crops[2].get_data():
+		printerr("Cloud variants rendered identical pixels around the Sun")
+		quit(1)
+		return
+	receipt.append("")
+	receipt.append("A repeat seek to the thin state after the thick state matched the 96 × 96 px Sun crop byte for byte.")
+	print("CAPTURE cloud seek: repeated Sun crop is identical; adjacent coverage cases differ")
 
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
@@ -68,22 +89,34 @@ func _run() -> void:
 	quit()
 
 
-func _still(name: String, state: String, seconds: float) -> void:
+func _picture(seconds: float) -> Image:
 	act.seek(seconds)
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var picture := viewport.get_texture().get_image()
+	return viewport.get_texture().get_image()
+
+
+func _sun_crop(picture: Image) -> Image:
+	var camera := viewport.get_camera_3d()
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var centre := Vector2i(camera.unproject_position(camera.global_position + sun * 100.0))
+	return picture.get_region(Rect2i(centre - Vector2i(48, 48), Vector2i(96, 96)))
+
+
+func _still(name: String, state: String, seconds: float) -> Image:
+	var picture := await _picture(seconds)
 	var path := output.path_join(name + ".png")
 	var status := picture.save_png(path)
 	if status != OK:
 		printerr("Could not save %s: %s" % [path, error_string(status)])
 		quit(1)
-		return
+		return picture
 	receipt.append("| [%s.png](<%s>) | %s | %s | %s | %s | %s | %s JST |" % [
 		name, path, state, settings.get_value("ui", "language"),
 		settings.get_value("ui", "text_scale"), settings.get_value("ui", "reduced_motion"),
 		picture.get_size(), Time.get_datetime_string_from_system(false, true),
 	])
+	return picture
 
 
 func _write_receipt(path: String) -> Error:

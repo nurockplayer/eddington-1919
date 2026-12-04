@@ -1,0 +1,102 @@
+extends RefCounted
+
+signal textures_ready
+
+const EFFECT := preload("res://addons/SunshineClouds2/SunshineClouds.gd")
+const HEIGHT := preload("res://v3/acts/act3_principe/cloud_height.tres")
+const WEATHER := preload("res://addons/SunshineClouds2/NoiseTextures/ExtraLargeScaleNoise.tres")
+const LARGE := preload("res://addons/SunshineClouds2/NoiseTextures/LargeScaleNoise.tres")
+const MEDIUM := preload("res://addons/SunshineClouds2/NoiseTextures/MediumScaleNoise.tres")
+const SMALL := preload("res://addons/SunshineClouds2/NoiseTextures/SmallScaleNoise.tres")
+
+const WIND := Vector3(0.48, 0.0, -0.877)
+const LOWER_CENTRE := Vector3(-1330.0, 1510.0, -730.0)
+const UPPER_CENTRE := Vector3(-3440.0, 3840.0, -1910.0)
+
+var effect := EFFECT.new()
+var _has_render_device := RenderingServer.get_rendering_device() != null
+
+
+func install(world: WorldEnvironment) -> void:
+	effect.enabled = false
+	effect.accumulation_decay = 0.0
+	effect.atmospheric_density = 0.0
+	effect.cloud_floor = 650.0
+	effect.cloud_ceiling = 5150.0
+	effect.clouds_coverage = 0.86
+	effect.minimum_cloud_shape = 0.14
+	effect.clouds_sharpness = 0.5
+	effect.clouds_detail_power = 0.70
+	effect.clouds_powder = 0.5
+	effect.clouds_anisotropy = 0.28
+	effect.lighting_density = 0.82
+	effect.lighting_sharpness = 0.50
+	effect.large_noise_scale = 11000.0
+	effect.medium_noise_scale = 4300.0
+	effect.small_noise_scale = 1700.0
+	effect.extra_large_noise_scale = 34000.0
+	effect.curl_noise_strength = 380.0
+	effect.wind_direction = WIND
+	effect.wind_swept_range = 0.5
+	effect.resolution_scale = 2
+	effect.max_step_count = 120.0
+	effect.max_lighting_steps = 10.0
+	effect.min_step_distance = 75.0
+	effect.max_step_distance = 220.0
+	effect.lighting_travel_distance = 1600.0
+	effect.blur_power = 0.7
+	effect.ambient_occlusion_color = Color(0.26, 0.31, 0.42, 0.75)
+	effect.height_gradient = HEIGHT
+	effect.extra_large_noise_patterns = WEATHER
+	effect.large_scale_noise = LARGE
+	effect.medium_scale_noise = MEDIUM
+	effect.small_scale_noise = SMALL
+	var compositor := Compositor.new()
+	compositor.compositor_effects = [effect]
+	world.compositor = compositor
+
+	if not _has_render_device:
+		return
+	if WEATHER.get_image() == null:
+		await WEATHER.changed
+	for volume in [LARGE, MEDIUM, SMALL]:
+		if volume.get_data().is_empty():
+			await volume.changed
+	effect.enabled = true
+	textures_ready.emit()
+
+
+func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float) -> void:
+	var update := _apply_weather.bind(clock, c3, weather, sun, daylight)
+	if _has_render_device:
+		RenderingServer.call_on_render_thread(update)
+	else:
+		update.call()
+
+
+func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float) -> void:
+	effect.clouds_density = lerpf(0.035, 0.205, clampf(inverse_lerp(0.65, 0.82, weather.x), 0.0, 1.0))
+	effect.current_time = 0.25 # Keep ray jitter fixed while the volume moves through it.
+	effect.extra_large_scale_clouds_position = Vector3(1040, 0, -2310) + WIND * clock * 12.0
+	effect.large_scale_clouds_position = Vector3(3650, 810, 1300) + WIND * clock * 17.0
+	effect.medium_scale_clouds_position = Vector3(-785, 270, 1400) + WIND * clock * 23.0
+	effect.detail_clouds_position = WIND * clock * 28.0
+	effect.wind_swept_strength = (clock + 150.0) * 11.0
+	effect.cloud_ambient_tint = Color(0.13, 0.15, 0.19) if daylight > 0.0 else Color(0.047, 0.057, 0.075)
+	effect.directional_lights_data = [
+		Vector4(sun.x, sun.y, sun.z, 10),
+		Vector4(0.86, 0.91, 1.0, 0.13 + 0.38 * daylight),
+	]
+
+	# Two gaps in the weather volume drift across the site on the same wind.
+	# Their positions never inherit the current Sun vector.
+	var crossing := WIND * (clock - c3 - 17.0) * 43.0
+	var lower := LOWER_CENTRE + crossing + WIND * effect.wind_swept_strength * 0.39
+	var upper := UPPER_CENTRE + crossing
+	effect.point_effector_data = [
+		Vector4(lower.x, lower.y, lower.z, 810),
+		Vector4(-1.6 * weather.y, 0, 0, 0),
+		Vector4(upper.x, upper.y, upper.z, 1050),
+		Vector4(-1.6 * weather.y, 0, 0, 0),
+	]
+	effect.lights_updated = true

@@ -1,6 +1,7 @@
 extends Node3D
 
 const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
+const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
 const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
 const START := -150.0
 const C2 := 0.0
@@ -8,11 +9,12 @@ const STAGE_AZIMUTH := 319.0
 const TUBE_AZIMUTH := 68.0
 
 @export var playing := true
-@export_enum("Thin", "Broken", "Thick") var cloud_state := 1
+@export_enum("Thinnest", "Thin", "Thick") var cloud_state := 1
 
 var c3: float
 var sky_material := ShaderMaterial.new()
 var environment := Environment.new()
+var cloud_deck := CLOUD_DECK.new()
 
 var _data: Dictionary
 var _c2_gmt: float
@@ -59,6 +61,7 @@ func _ready() -> void:
 	environment.glow_hdr_threshold = 1.05
 	environment.glow_intensity = 0.38
 	$WorldEnvironment.environment = environment
+	cloud_deck.install($WorldEnvironment)
 	seek(START)
 
 
@@ -97,11 +100,8 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("sky_zenith", zenith)
 	sky_material.set_shader_parameter("sky_horizon", horizon)
 	sky_material.set_shader_parameter("daylight", daylight)
-	sky_material.set_shader_parameter("clock_s", _clock)
 	var weather := cloud_conditions()
-	sky_material.set_shader_parameter("cloud_conditions", weather)
 	sky_material.set_shader_parameter("totality", totality)
-	sky_material.set_shader_parameter("ray_intensity", ray)
 	sky_material.set_shader_parameter("diamond", diamond)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
@@ -116,6 +116,7 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = 0.032 if totality else 0.0
+	cloud_deck.seek(_clock, c3, weather, sun, daylight)
 
 
 func cloud_conditions() -> Vector2:
