@@ -19,6 +19,7 @@
 [ext_resource type="FontFile" path="res://slice3d/assets/ledger/PinyonScript-Regular.ttf" id="19"]
 [ext_resource type="Script" path="res://slice3d/scripts/bevelled_slab.gd" id="20"]
 [ext_resource type="Shader" path="res://slice3d/assets/wood/box_wood.gdshader" id="21"]
+[ext_resource type="Shader" path="res://slice3d/assets/wood/bench_wall.gdshader" id="22"]
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -57,6 +58,13 @@ shader_parameter/wood_color = ExtResource("5")
 shader_parameter/wood_normal = ExtResource("6")
 shader_parameter/wood_roughness = ExtResource("7")
 
+[sub_resource type="ShaderMaterial" id="WallFinish"]
+shader = ExtResource("22")
+
+[sub_resource type="QuadMesh" id="WallBacking"]
+material = SubResource("WallFinish")
+size = Vector2(2, 0.42)
+
 [sub_resource type="ShaderMaterial" id="BoxWood"]
 shader = ExtResource("21")
 
@@ -71,6 +79,19 @@ roughness = 0.9
 emission_enabled = true
 emission = Color(0.28, 0.20, 0.11, 1)
 emission_energy_multiplier = 0.32
+
+[sub_resource type="StandardMaterial3D" id="EnvelopePaper"]
+albedo_color = Color(0.525, 0.493, 0.411, 1)
+metallic_specular = 0.04
+roughness = 0.97
+emission_enabled = true
+emission = Color(0.41, 0.35, 0.27, 1)
+emission_energy_multiplier = 0.14
+
+[sub_resource type="StandardMaterial3D" id="EnvelopeFold"]
+albedo_color = Color(0.53, 0.50, 0.41, 1)
+metallic_specular = 0.04
+roughness = 0.97
 
 [sub_resource type="StandardMaterial3D" id="BoxLining"]
 albedo_color = Color(0.26, 0.21, 0.14, 1)
@@ -130,6 +151,12 @@ script = ExtResource("8")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Night")
+
+[node name="WallBacking" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.11, -0.258)
+layers = 16
+cast_shadow = 0
+mesh = SubResource("WallBacking")
 
 [node name="BenchTop" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, -0.016)
@@ -329,6 +356,40 @@ font_size = 33
 
 [node name="Rest" type="Marker3D" parent="PlateBox"]
 position = Vector3(0, 0.019, 0)
+
+[node name="PlateEnvelope" type="Node3D" parent="."]
+position = Vector3(-0.111, 0.0007, 0.118)
+rotation_degrees = Vector3(0, -2, 0)
+
+[node name="Paper" type="MeshInstance3D" parent="PlateEnvelope"]
+cast_shadow = 0
+script = ExtResource("20")
+size = Vector3(0.127, 0.0012, 0.102)
+corner_cut = 0.0015
+top_material = SubResource("EnvelopePaper")
+bottom_material = SubResource("EnvelopePaper")
+edge_material = SubResource("EnvelopeFold")
+
+[node name="Fold" type="MeshInstance3D" parent="PlateEnvelope"]
+position = Vector3(0, 0.0012, -0.037)
+cast_shadow = 0
+script = ExtResource("20")
+size = Vector3(0.123, 0.0005, 0.024)
+bevel = 0.00016
+corner_cut = 0.0028
+top_material = SubResource("EnvelopePaper")
+bottom_material = SubResource("EnvelopePaper")
+edge_material = SubResource("EnvelopeFold")
+
+[node name="Lettering" type="Label3D" parent="PlateEnvelope"]
+position = Vector3(0.017, 0.0015, 0.008)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00026
+modulate = Color(0.23, 0.13, 0.072, 1)
+outline_size = 0
+text = "Check plates"
+font = ExtResource("19")
+font_size = 35
 
 [node name="Principe" parent="." instance=ExtResource("9")]
 position = Vector3(-0.240, 0.019, 0.121)

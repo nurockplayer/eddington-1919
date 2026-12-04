@@ -37,10 +37,14 @@ void fragment() {
 		float fibres = texture(fibre, UV).r;
 		float laid = grain(book_position.z * 1750.0);
 		float chain = pow(0.5 + 0.5 * grain(book_position.x * 52.0), 12.0);
-		float fold = exp(-abs(book_position.x) * 125.0);
-		float margin = smoothstep(0.40, 0.5, max(abs(UV.x - 0.5), abs(UV.y - 0.5)));
+		float gutter = 1.0 - smoothstep(0.001, 0.027, abs(book_position.x));
+		float side = smoothstep(0.147, 0.172, abs(book_position.x));
+		float ends = smoothstep(0.080, 0.120, abs(book_position.z));
+		float falloff = max(gutter, max(side, ends));
+		float mottle = sin(dot(book_position.xz, vec2(75.0, 94.0)))
+			* sin(dot(book_position.xz, vec2(43.0, -51.0)));
 		vec3 paper = vec3(0.69, 0.71, 0.58) * (0.63 + 0.38 * fibres
-			+ 0.024 * laid - 0.035 * chain - 0.22 * fold - 0.075 * margin);
+			+ 0.024 * laid - 0.035 * chain - 0.22 * falloff + 0.045 * mottle);
 		paper *= mix(0.60, 1.0, smoothstep(-0.010, 0.010, book_position.x));
 
 		// Supersample the live canvas across the projected pixel footprint.
@@ -51,10 +55,13 @@ void fragment() {
 		// A left-to-right wipe within each of the three successive writing lines.
 		float line = clamp(floor((UV.y * 1080.0 - 296.0) / 90.0), 0.0, 2.0);
 		float stroke = (line + clamp((UV.x - 0.55) / 0.42, 0.02, 0.97)) / 3.0;
-		float ink = mark.g * smoothstep(stroke - 0.006, stroke + 0.006, ink_reveal);
+		float written = smoothstep(stroke - 0.006, stroke + 0.006, ink_reveal);
+		float live_page = step(0.5, UV.x);
+		float ink = mark.g * mix(1.0, written, live_page);
 		paper = mix(paper, vec3(0.34, 0.22, 0.17), mark.b * 0.38);
 		paper = mix(paper, vec3(0.075, 0.044, 0.028), mark.r);
-		ALBEDO = mix(paper, vec3(0.020, 0.031, 0.052), ink);
+		vec3 ink_tone = mix(vec3(0.014, 0.031, 0.100), vec3(0.020, 0.031, 0.052), live_page);
+		ALBEDO = mix(paper, ink_tone, ink);
 		SPECULAR = mix(0.25, 0.55, ink);
 		ROUGHNESS = mix(0.68 + 0.25 * texture(paper_roughness, UV).r + 0.02 * laid, ink_roughness, ink);
 	}

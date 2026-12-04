@@ -39,7 +39,9 @@ func _ready() -> void:
 		Vector2(0.083, -0.043), Vector2(0.098, -0.066), Vector2(0.106, -0.097),
 	])
 	opal.set_shader_parameter("bulb_position", $Shade/Bulb.position)
-	var rim := _turn($Shade, "RolledRim", enamel, [
+	var rim_finish := enamel.duplicate() as ShaderMaterial
+	rim_finish.set_shader_parameter("chipped_rim", true)
+	var rim := _turn($Shade, "RolledRim", rim_finish, [
 		Vector2(0.106, -0.097), Vector2(0.106, -0.102), Vector2(0.110, -0.105),
 		Vector2(0.114, -0.103), Vector2(0.115, -0.099), Vector2(0.112, -0.095),
 	])
