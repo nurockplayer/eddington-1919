@@ -47,8 +47,11 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> Trans
 	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animation.seek(0.0, true)
 	_check(_blocked(roof, camera.position, direction), "closed shutters hide Aldebaran")
+	var lower := roof.get_node("LowerShutter") as Node3D
+	var panel := lower.get_node("ZincPanel") as MeshInstance3D
+	var lower_ray := (panel.to_global(panel.get_aabb().get_center()) - camera.position).normalized()
 	animation.advance(1.0)
-	_check(_blocked(roof, camera.position, roof.global_basis * Vector3(0, 0.51, 1).normalized())
+	_check(_blocked(roof, camera.position, lower_ray) and lower.basis.is_equal_approx(Basis.IDENTITY)
 		and not is_zero_approx(roof.get_node("UpperShutter").rotation.x),
 		"upper shutter opens first while the lower shutter remains closed")
 	animation.advance(animation.current_animation_length - 1.0)

@@ -9,8 +9,8 @@ const BELT_Y := 6.60
 const BELT_RADIUS := 2.92
 const CROWN := Vector3(0.0, 7.70, -0.30)
 const OPEN_SECONDS := 4
-const DESK_EYE := Vector3(-2.60, 1.34, -0.55)
-const DESK_AZIMUTH := 135.0
+const DESK_EYE := Vector3(2.0, 1.36, -0.40)
+const DESK_AZIMUTH := 232.0
 const LAMP_ENERGY := 3.1
 
 @export var moonlit := false
@@ -39,7 +39,7 @@ var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
 func _ready() -> void:
 	timber.shader = preload("timber.gdshader")
 	# Rotate the roof for each sky as seen from the same off-centre observer.
-	var dome_azimuth := 244.0 if moonlit else 225.0
+	var dome_azimuth := 162.0 if moonlit else 136.0
 	var sky := WorldEnvironment.new()
 	environment = NightSky.environment(moonlit)
 	sky.environment = environment
@@ -249,7 +249,7 @@ func _build_cameras() -> void:
 	add_child(cameras)
 	var eye := DESK_EYE
 	var slot := get_node("Desk/OrrerySlot") as Node3D
-	_camera(cameras, "Desk", eye, eye + NightSky.direction(Vector2(29, DESK_AZIMUTH)), 94)
+	_camera(cameras, "Desk", eye, eye + NightSky.direction(Vector2(29, DESK_AZIMUTH)), 102)
 	_camera(cameras, "ArmLength", slot.to_global(Vector3(0.04, 0.29, -0.37)),
 		slot.global_position, 52)
 	var hyades := Vector2(53.6, 197.1) if moonlit else Vector2(54.5, 174.4)
