@@ -197,6 +197,7 @@ def previews(directory, parts):
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = 24
+    scene.cycles.time_limit = 300
     scene.cycles.adaptive_threshold = 0.04
     scene.cycles.use_denoising = True
     scene.cycles.seed = 1919
