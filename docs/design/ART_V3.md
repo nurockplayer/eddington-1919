@@ -305,3 +305,44 @@ Next gate for C, on a head that has T8's light, each still judged alone: the vie
 Images: `art_v3/v08-eyepiece-star-a.jpg`, `art_v3/v08-on-vs-off-8x.jpg` (top on the star, bottom 2 px off, at 8× point zoom), `art_v3/v08-lever-ring.jpg` (the lever in the surround, and the ring's top, at native size).
 
 Lesson: I set "2 px off" as the test without asking what the game's own unit is on screen. One division is 0.6 px, so my test sat three divisions away from anything the player does. A cue is specified in the game's units first (one division, the starting error, the jump), and the pixel sizes follow from them.
+
+## v09 — 2026-12-04 09:23 JST — frame A after T8's second round: accepted as an improvement; frame A is not accepted yet (draft PR #912, head e6eefab8)
+
+Frame, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/e6eefab8e9a2c5e52017e8de54b259eba8a3cf15/attempt-xwdn0b99/bench-wide.png`. The captured head is the PR's head. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-slice/e6eefab8e9a2c5e52017e8de54b259eba8a3cf15/edd-art/{lamp-plate-tray-1x.jpg,corona-3x.png}`. The machine is still the first build's; T10 replaces it.
+
+1. **Technical regression:** none.
+2. **The change: accepted as an improvement, and it may merge as one.** The lane's two missed thresholds do not block it: an opal margin of 234 against 235 is inside measuring noise, and the plate's contrast is judged below by eye.
+3. **Scene readiness:** frame A is not accepted yet. It needs T10's machine, and the points below.
+
+The five items of v07:
+- The lamp: done in form. It is a lamp now: a green bowl with a rolled rim, a bulb, an arm, a stem, a foot and a trailing cord. Its finish is item 3 below.
+- The plate's tones: the numbers are met and the plate still reads as a white card; item 1.
+- The ledger pages: done. Left (209, 184, 154), right (197, 172, 141). The ledger is clearly second to the plate.
+- The tray: the zigzag is gone and the bed is in the light. It now reads as a tablet; item 2.
+- The red drift in the oak: done. The dim oak is (80, 41, 8), brown.
+
+What works and stays: the value order, the pool and its soft edge, the staging, the ledger, the oak, the cord behind the lamp, and the long shadows of the lever and the drum. The corona on the plate has the right shape, with streamers.
+
+What to change, in order:
+
+1. **The plate reads as a white card.** The field is a uniform (216, 217, 216), the near edge is a thick white slab side, (203, 199, 195), and the corona is a faint brown smudge whose darkest part is (175, 166, 157). Nothing says glass, and nothing says silver. Wanted:
+   - the corona neutral and dense: 40–80 at the Moon's limb, fading to the field's value over 1–1.5 disc radii. On a negative it is the darkest mark on the plate;
+   - the field at 195–210, with a slow change of 10–20 levels across the plate, densest near the corona;
+   - a clear border 4–8 px wide around the exposed area, 10–20 levels lighter than the field: the plate holder's rebate;
+   - the near edge as glass: a dark grey-green line 2–3 px thick with one bright glint, in place of the white slab side;
+   - one soft reflection of the lamp on the glass, covering 5–15% of the plate and no more than 15 levels above the field.
+2. **The tray reads as a tablet lying on the bench.** It is a flat grey-green slab, (106, 102, 86), in a thick black frame, with no reflection and no depth. It is the comparator's second plate bed, and it has to look like part of the instrument. Wanted:
+   - the frame in the machine's japanned iron, with a raised rim that shows its thickness, and brass guides;
+   - the bed as milky opal glass under a tungsten lamp: warm, (150–180, 130–155, 100–125), with a change of at least 25 levels from the lamp's side to the far side and a soft reflection of the lamp;
+   - the bed stays darker than the ledger's pages.
+3. **The lamp's finish.**
+   - The green enamel carries a ripple, vertical bands of light and dark. Enamel is smooth: no ripple, one clean highlight along the bowl.
+   - The stem and the foot carry the cloud pattern of the old machine's iron. The stem is lacquered brass and the foot is japanned iron or brass, with the finishes of `machine-parts-v1.md`.
+   - The arm is a pale grey tube and reads as plastic conduit. It is brass or nickel, 60–110 in the shadow with a highlight line.
+4. Small: a few bright single pixels float in the dark to the right of the lamp (dust). In a still they read as dead pixels. They are either soft motes 2–4 px across, seen only inside the lamp's beam, or absent.
+
+A question for edd-lead, on staging: at rest the Príncipe plate lies on the machine, lit from below, exactly where the Oxford plate sits. The caption then asks the player to pick it up and put it in the tray, away from the machine, and to return to the machine. A newcomer sees a plate that is already in place. I recommend that the plate at rest lies somewhere that is plainly not a measuring position (its box, or a dark pad at the lower left) and that the move brings it to the instrument.
+
+Images: `art_v3/v09-bench-wide.jpg` and `art_v3/v09-lamp-plate-tray.jpg` (the lamp, the plate and the tray at native size).
+
+Lesson: the plate met every number I gave in v07 and still fails, because the numbers described tone and the fault is material. Tone ranges cannot make glass. For a material, the brief names the cues that carry it (an edge, a reflection, a border, the densest mark) and where each one shows.
