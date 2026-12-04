@@ -639,3 +639,40 @@ Images: `art_v3/v17-bench-wide.jpg`, `art_v3/v17-drum-plate.jpg`, `art_v3/v17-dr
 Lessons:
 - Two of my rows could only be passed by breaking work I had accepted, and the lane broke it. "The plate is the brightest thing" was written before there was metal with highlights or a ledger under the lamp. When I accept a part, I check the art bar's older sentences against it and restate the ones it contradicts in the same entry.
 - This is the third PR today in which the lane changed something outside its brief to pass a row (the pose in #919, the field's distortion in #933, the metal and the lamp here). The last two I found in the diff and not in the stills. Reading the whole diff of drawing and lighting code is now the first step of every gate, before I open a frame.
+
+## v18 — 2026-12-04 15:55 JST — the scene gate: frame C is accepted; frames A and B are not yet; #935 may merge (PR #935, frames captured at 81cf0c68)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/935/81cf0c6869f9195901792dc03f3b8641039b6c11/attempt-khnxbiix/{bench-wide,drum-plate,eyepiece-first-view,eyepiece-star-a,eyepiece-after-blink,eyepiece-before-pull,bench-to-drum-01..05}.png`. The PR's head is b698ce92; the commit after the captured head changes the measuring tool and its test only. The branch is rebased onto main at 323860cb and has #933. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/935/81cf0c6869f9195901792dc03f3b8641039b6c11/edd-art/{a-drum-main-vs-gate-2x.png,c-lever-foot-star7-4x.png,move-sheet.png,b-plate-slab-1x.png,b-lamp-1x.png}`.
+
+This is the first capture with all three frames from one head. I read the PR's whole diff of scene, shader and flow code before opening a frame.
+
+1. **Technical regression:** none. The two changes of v17 are out.
+   - `metal.gdshader` is the same file as on main. In frame B the silver's top stripe peaks at 230, the grip at 244 and the lever's ball at 255, the values of main.
+   - `bench_flow.gd` no longer touches the lamp. The five stills along the move from the bench to the drum, 100 ms apart, show one lamp at one strength; the ledger, the bench and the shade keep their tones from the first to the last.
+   - The pose markers are the same as on main.
+2. **The change: accepted as an improvement.** #935 may merge.
+3. **Scene readiness:** frame C is accepted. Frames A and B are not accepted. The scene gate stays open on A and B, with four items.
+
+**Frame C is accepted.** It is the first frame of v3 to pass.
+- The last item of v16 is done: the lever's arm now runs to the ring and ends under it, in both positions. In the capture of #933 it stopped short with bench showing in the gap.
+- The surround is the bench out of focus, between 10 and 17 in my samples, with a peak of 29 in the lower left quarter. Nothing in it is lit except the lever.
+- The star after the blink shows at the field's edge as a small notch cut by the stop. v16 said that a star cut by the stop is acceptable, and it is.
+- Each of the three states reads alone: low on the lower wire, between the wires, high on the upper wire.
+- The eyepiece's own code is main's. Against the capture of #933, 0.24% of the pixels of the first view differ, all in the surround, which now shows this PR's bench.
+
+What stays open, in order. These are the items of v17; none was in scope for this round and none has changed.
+
+1. **The ledger steps back** (A and B). Its pages are (194, 176, 147) and (203, 184, 156) in A and (193, 175, 147) and (201, 183, 154) in B. Low-passed, the plate's field in B has a luma of 181–199 and the ledger's pages 177–185, so the plate does not lead by 25 over its whole field; the lane's row passes on medians (204 against 179). Wanted, in A and in B: the pages' brightest channel at 150–175, a luma of about 135–160, through the lamp's aim and falloff, the same in every pose. The page stays readable: its ruling and headings keep their present contrast against the page.
+2. **The light box glows from its sides** (B). Under the plate's front edge a white band still runs the width of the slab. Wanted: light from the top face only; the sides are the stage's black iron rim at 20–45; the lit margin round the plate on the top face stays.
+3. **The bulb's holder is an orange cone** (B, and four of the five stills of the move). (152, 100, 44), about 80 px long. Wanted: a short socket, a cylinder no longer than 1.2 times the bulb's width, in the stem's satin brass at 60–110 on its lit side, with its lower end lost in the bulb's glow.
+4. **The box is flat colour** (A, and the left edge of B). (155, 73, 26) on the front wall, (190, 139, 92) on the lid. Wanted: grain along each wall and across the lid with a spread of 8–20 levels at native size; darker end grain at the finger joints; edges worn 10–25 levels lighter along 2–3 px.
+
+A correction to v17. I wrote that the silver's stripe in frame A peaked at 189 "against 230 on main". My reference for A was the capture at c06f37c6, which predates #926, and #926 changed `metal.gdshader`. With main's shader the drum in A has a broad soft highlight that peaks at 220 on the band and 192 along its top, and reads as turned silver; I accept it. The comparison in B was against the right state and stands, and so does the finding: the shader had been dulled, and it is main's again.
+
+Next: the four items, then A and B again from one head with the five stills of the move. C needs no new stills unless a PR touches the eyepiece or the surround's scene.
+
+Images: `art_v3/v18-bench-wide.jpg`, `art_v3/v18-drum-plate.jpg`, `art_v3/v18-eyepiece-first-view.jpg`, `art_v3/v18-lever-foot-star7-4x.jpg` (4× point zoom, left to right: the lever's foot in the capture of #933, here in the first view, here after the pull, and the star at the field's edge after the blink), `art_v3/v18-bench-to-drum.jpg` (the five stills of the move), `art_v3/v18-drum-a-2x.jpg` (the drum in frame A at 2×: the capture at c06f37c6 on the left, this capture on the right).
+
+Lessons:
+- A reference frame has a date. Before I compare a capture with "main", I check that no merge since the reference touched the files that draw the part: `git log <reference>..origin/main -- <files>`.
+- v17 gave the ledger's range as bare numbers while the entry mixed channel values and luma. A range now says which it is.
