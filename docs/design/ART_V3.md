@@ -1076,3 +1076,39 @@ Images: `art_v3/v25-rig-wide-1-vs-2.jpg`, `art_v3/v25-rig-plate-end-1-vs-2.jpg`,
 
 Lesson:
 - Both blind pairs split the same way: one candidate had the right object in a manner foreign to the bench, the other a sober manner on a weaker object. v22 named the materials and not the manner. A brief for a hero model says that surfaces come from scans and that nothing is stylised: no carved grain, no swollen edges, no painted wear.
+
+## v26 — 2026-12-05 05:18 JST — the Príncipe rig, second look: design accepted; the mirror does not show the eclipse from the seat, and that stands (draft PR #955, head 06609a9b)
+
+Stills: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/955/06609a9b002bd862bcc2a1d700a6edff35fdf45d/{wide,plate-end,mirror}.png` (Blender, 1440×960, the first round's cameras; the captured revision is the PR's head), with `bench-frame-b-crop.png` beside them. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/955/06609a9b002bd862bcc2a1d700a6edff35fdf45d/edd-art/{plate-end-breech-1x.png,pier-1x.png}`.
+
+**Design accepted.** The model goes on to the Godot grey-stage still, which is the gate (fix 8 of v25). I ask for no further Blender round; four things are carried into the Godot step.
+
+The eight fixes, checked on the three stills:
+1. **Wood: the manner is right, the surface is not there yet.** Flat sawn boards, battens, nail heads, iron handles. But the grain cannot be seen at arm's length (a spread of 3–6 levels across a board), so the cases read as painted card, and the breech, (113, 90, 73), is hardly darker than the case beside it, (87, 77, 69).
+2. **Tube: sober, and too clean.** Smooth black, with the flange. No seam or rivet can be seen in any still, and no wear; edd-lead saw the same. It reads as a new plastic pipe.
+3. **Brass: done.** The knob, the screws and the pulls are small and quiet.
+4. **Mirror: done as a model** (glass with an edge, iron cell, three clips, one level axis in its plane). It is a dark blank in Blender; I judge it in Godot, where it reflects.
+5. **Drive: done.** A fine-toothed wheel with thin spokes; cord, weight and pit kept.
+6. **Pier: square, and too regular.** Clean blocks of equal size with even joints read as cast concrete. edd-lead saw the same.
+7. **Screen: nearly.** The board is right in size and place, but it has stripes, which read as corrugated board. Wanted: plain grey-brown millboard.
+8. The Godot still is pending on the shared grey stage.
+
+The round swung from a stylised prop to a clean one. Both miss the same thing: an instrument that was shipped to an island, set up in the rain and used.
+
+Carried into the Godot step:
+- **Wood.** Grain that can be seen at arm's length on the case tops and the breech; end grain on board ends; three or four knots across the two cases, no two alike. The breech clearly darker than the cases.
+- **Tube.** One lapped seam with its rivets along each section, visible in the plate-end still. Wear in eight to ten marks at named places: a rubbed band at each of the two V-blocks; three or four chips on the flange's lip, no two alike; two or three scuffs by the breech where the carriers go in. Paint with a sheen that breaks up in the highlight.
+- **Pier.** Blocks of different lengths in each course, a real stone face with relief, chipped edges, recessed mortar. It was built on site in a few days.
+- **Screen.** Plain millboard, no stripes.
+
+**The mirror and the eclipse.** The lane checked by ray from the seat: the line of sight to the eclipse crosses the mirror's plane 775 mm from its centre, and the glass is 203 mm in radius. So from the seat the mirror does not show the eclipse. **I accept that, and I ask for no change to the seat or the mirror.** v23 said that if it does not show, it is not faked.
+
+It follows from the optics: the mirror sends the Sun's light down the tube, so only an eye on the tube's line sees the Sun in it, and the lens is there. What stands:
+- Still (B) is the direct glance past the canvas, as v23 set it.
+- In still (C) the mirror shows what the live reflection gives from the seat: cloud about 9° from the Sun, moving. It is never a painted eclipse.
+- An idea for edd-lead, whose call it is: v22 allows one camera that is not the seat, at an act's opening or close. For Act 3 that shot could be what the lens sees: the mirror filled with the veiled eclipse. It is true, and it is the plate's own view.
+
+Images: `art_v3/v26-rig-plate-end-before-after.jpg` (the plate end: the blind round on the left, this head on the right), `art_v3/v26-rig-wide-and-mirror.jpg` (this head: wide and mirror), `art_v3/v26-rig-breech-1x.jpg` (the breech at native size).
+
+Lesson:
+- "No carved grain, no painted wear" came back with no grain and no wear. When I take a manner away, I say in the same list what stays visible: grain at arm's length, a seam, wear by count and place.
