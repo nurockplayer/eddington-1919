@@ -95,6 +95,7 @@ var current_time : float = 0.0
 var minimum_cloud_shape : float = 0.0
 var storm_weight : float = 1.0
 var horizon_light := Vector3.ZERO
+var contact_bead := Vector4.ZERO
 
 @export_subgroup("Lights")
 @export var directional_lights_data : Array[Vector4] = []
@@ -138,7 +139,7 @@ var light_data_buffer : RID = RID()
 # structs (current + previous frame), each 272 bytes std140 (4 mat4 + z_far/z_near
 # + 2-float pad). See CloudsInc.comp::CameraData.
 const CAMERA_UBO_BYTES : int = 544
-const WEATHER_UBO_BYTES : int = 288
+const WEATHER_UBO_BYTES : int = 304
 var camera_override_buffer : RID = RID()
 var _prev_cam_transform : Transform3D = Transform3D.IDENTITY
 var _prev_view_proj : Projection = Projection.IDENTITY
@@ -1061,6 +1062,11 @@ func update_matrices(camera_tr, view_proj, new_size: Vector2i):
 	general_data.encode_float(idx, horizon_light.x); idx += 4
 	general_data.encode_float(idx, horizon_light.y); idx += 4
 	general_data.encode_float(idx, horizon_light.z); idx += 4
+	idx += 4
+	general_data.encode_float(idx, contact_bead.x); idx += 4
+	general_data.encode_float(idx, contact_bead.y); idx += 4
+	general_data.encode_float(idx, contact_bead.z); idx += 4
+	general_data.encode_float(idx, contact_bead.w); idx += 4
 	#
 	#general_data.encode_float(idx, last_size.x); idx += 4
 	#general_data.encode_float(idx, last_size.y); idx += 4

@@ -17,7 +17,7 @@ void vertex() {
 
 void fragment() {
 	vec3 sight = normalize(world_position - CAMERA_POSITION_WORLD);
-	float grazing = exp(sight.y * 32.0);
+	float grazing = exp(sight.y * (totality ? 56.0 : 32.0));
 	float west = 0.48 + 0.52 * pow(max(0.0, dot(normalize(sight.xz), normalize(sun_direction.xz))), 4.0);
 	vec2 p = world_position.xz;
 	float phase = dot(p, vec2(0.079, 0.124)) + 0.55 * clock;

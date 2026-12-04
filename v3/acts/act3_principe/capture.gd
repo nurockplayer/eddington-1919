@@ -178,6 +178,7 @@ func _contact_glint_delta(seconds: float) -> Vector2:
 	var contact := _sun_crop(await _picture(seconds))
 	# Leave the clock, cloud veil and direct scene lighting at the same state.
 	act.sky_material.set_shader_parameter("diamond", 0.0)
+	RenderingServer.call_on_render_thread(func() -> void: act.cloud_deck.effect.contact_bead = Vector4.ZERO)
 	var muted := _sun_crop(await _draw_picture())
 	var peak := 0.0
 	var gains := PackedFloat32Array()

@@ -873,6 +873,11 @@ void main() {
 			+ genericData.data.horizon_light.rgb * horizonFalloff
 				* (0.065 * undersideLight / max(density, 0.001));
 	}
+	vec4 bead = genericData.data.contact_bead;
+	if (bead.w > 0.0) {
+		float spread = length(raydirection - bead.xyz) / 0.00245;
+		lightColor.rgb += vec3(0.22, 0.18, 0.13) * bead.w * exp(-spread * spread);
+	}
 	// lightColor.rgb = ambientLight + clamp(lightColor.rgb / lightingSamples, vec3(0.0), vec3(1.0));
 	lightColor.a = density;
 

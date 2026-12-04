@@ -66,22 +66,23 @@ func install(world: WorldEnvironment) -> void:
 	textures_ready.emit()
 
 
-func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3) -> void:
-	var update := _apply_weather.bind(clock, c3, weather, sun, daylight, horizon)
+func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3, bead: Vector4) -> void:
+	var update := _apply_weather.bind(clock, c3, weather, sun, daylight, horizon, bead)
 	if _has_render_device:
 		RenderingServer.call_on_render_thread(update)
 	else:
 		update.call()
 
 
-func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3) -> void:
+func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3, bead: Vector4) -> void:
 	var storm := 1.0 - smoothstep(-150.0, -10.0, clock)
-	var veil_density := lerpf(0.013, 0.42, pow(clampf(inverse_lerp(0.65, 1.10, weather.x), 0.0, 1.0), 2.7))
+	var veil_density := lerpf(0.013, 0.42, pow(clampf(inverse_lerp(0.65, 1.10, weather.x), 0.0, 1.0), 3.9))
 	effect.cloud_floor = lerpf(390.0, 650.0, storm)
 	effect.clouds_density = lerpf(veil_density, 0.205, storm)
 	effect.clouds_coverage = lerpf(0.75, 0.86, storm)
 	effect.storm_weight = storm
 	effect.horizon_light = horizon
+	effect.contact_bead = bead
 	effect.extra_large_scale_clouds_position = Vector3(1040, 0, -2310) + WIND * clock * 12.0
 	effect.large_scale_clouds_position = Vector3(3650, 810, 1300) + WIND * clock * 17.0
 	effect.medium_scale_clouds_position = Vector3(-785, 270, 1400) + WIND * clock * 23.0

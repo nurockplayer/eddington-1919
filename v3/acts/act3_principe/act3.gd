@@ -128,7 +128,10 @@ func seek(seconds: float) -> void:
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = 0.018 if totality else 0.0
 	$Stage.set_sea_light(zenith, horizon, sun, _clock, totality)
-	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon if totality else Vector3.ZERO)
+	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
+	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
+	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon if totality else Vector3.ZERO,
+		Vector4(bead.x, bead.y, bead.z, diamond))
 
 
 func cloud_conditions() -> Vector2:
