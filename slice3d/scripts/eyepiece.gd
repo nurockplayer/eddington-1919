@@ -26,6 +26,7 @@ var _reference_measured := false
 @onready var _reticle := $Reticle as MeshInstance3D
 @onready var _field := _reticle.material_override as ShaderMaterial
 @onready var _camera := get_parent() as Camera3D
+@onready var _surround := _camera.get_node("FocusSurround").material_override as ShaderMaterial
 
 
 func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: GlassPlate) -> void:
@@ -54,6 +55,7 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 
 	_instrument = instrument
 	_eye_pick = instrument.get_node("Eyepiece/Pick")
+	_project_eye_cup(instrument.get_node("Eyepiece/EyeCup"))
 	_instrument.set_blink_armed(false)
 	_instrument.turn_drum(_eclipse_center - STARTING_ERROR_STEPS)
 	_update_sample()
@@ -95,6 +97,39 @@ func _fit_field() -> void:
 	var scale_xy := 2.0 * (edge.x - middle.x) / mesh.size.x
 	_reticle.position = Vector3(middle.x, middle.y, -depth)
 	_reticle.scale = Vector3(scale_xy, scale_xy, 1.0)
+	if visible:
+		_project_lever()
+
+
+func _project_eye_cup(cup: MeshInstance3D) -> void:
+	var surface := cup.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV]
+	var eye := cup.get_aabb().end.x + 0.022
+	var profile := PackedFloat32Array()
+	for i in vertices.size():
+		if uv[i].x == 0.0:
+			var point := vertices[i]
+			profile.append(Vector2(point.y, point.z).length() / (eye - point.x))
+	# Project the exposed bevel and lip coaxially around the magnified field.
+	var scale := 0.393 / profile[3]
+	_surround.set_shader_parameter("cup_bevel", Vector2(profile[5], profile[4]) * scale)
+	_surround.set_shader_parameter("cup_radius", profile[3] * scale)
+
+
+func _project_lever() -> void:
+	var head := _instrument.get_node("BlinkLever/ThumbRest") as MeshInstance3D
+	var arm := _instrument.get_node("BlinkLever/Arm") as MeshInstance3D
+	var frame := get_viewport().get_visible_rect().size
+	var center := frame * 0.5
+	var head_px := _camera.unproject_position(head.global_position)
+	var radius := head.get_aabb().size.z * 0.5
+	var rim_px := _camera.unproject_position(head.global_position + _camera.global_basis.y * radius)
+	var base := arm.get_aabb().get_center()
+	base.y = arm.get_aabb().position.y
+	_surround.set_shader_parameter("lever_head", (head_px - center) / frame.y)
+	_surround.set_shader_parameter("lever_radius", head_px.distance_to(rim_px) / frame.y)
+	_surround.set_shader_parameter("lever_base", (_camera.unproject_position(arm.to_global(base)) - center) / frame.y)
 
 
 func _update_sample() -> void:
@@ -122,6 +157,7 @@ func _on_thrown(_blinked: bool) -> void:
 	_instrument.set_blink_armed(false)
 	_field.set_shader_parameter("negative", _oxford)
 	_field.set_shader_parameter("star_centers", _oxford_centroids)
+	_project_lever()
 	# The plate kicks one division for the first Oxford frame. The reticle stays fixed.
 	_field.set_shader_parameter("settle_uv", -_step_uv)
 	RenderingServer.frame_post_draw.connect(_settle, CONNECT_ONE_SHOT)
