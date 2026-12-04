@@ -280,7 +280,7 @@ static func _optics(eye: Node3D, iron: ShaderMaterial, brass: ShaderMaterial,
 	Part.turned(objective, "NoseRing", Vector3.ZERO, _ring(0.004, 0.0104), steel)
 	var objective_knurl := knurl.duplicate() as ShaderMaterial
 	objective_knurl.set_shader_parameter("roughness_range", Vector2(0.51, 0.55))
-	objective_knurl.set_shader_parameter("brass_highlight", 0.74)
+	objective_knurl.set_shader_parameter("brass_highlight", 0.72)
 	objective_knurl.set_shader_parameter("lobe_variance", 0.20)
 	var collar := Part.turned(objective, "ObjectiveCollar", Vector3(0.020, 0, 0),
 			_ring(0.008, 0.0162), objective_knurl)

@@ -63,11 +63,13 @@ float screw_tarnish(vec4 screw) {
 }
 
 float chip_run(float along) {
-	float cell = floor(along * 89.0);
+	float position = along * 68.0 + 0.33 * sin(along * 107.0) + 0.12 * sin(along * 391.0);
+	float cell = floor(position);
 	float offset = fract(sin(cell * 62.17 + 2.3) * 43758.55);
-	float width = mix(0.17, 0.37, fract(sin(cell * 19.79 + 4.1) * 21633.71));
-	float from_chip = abs(fract(along * 89.0) - mix(0.19, 0.81, offset));
-	return 1.0 - smoothstep(width * 0.43, width * 0.50, from_chip);
+	float size = fract(sin(cell * 19.79 + 4.1) * 21633.71);
+	float width = mix(0.13, 0.55, size);
+	float from_chip = abs(fract(position) - mix(0.04, 0.96, offset));
+	return step(0.16, size) * (1.0 - smoothstep(width * 0.43, width * 0.50, from_chip));
 }
 
 void fragment() {
@@ -219,8 +221,8 @@ void fragment() {
 		float luma = dot(reflected, vec3(0.213, 0.715, 0.072));
 		float open = (1.0 - recess) * (1.0 - smoothstep(0.18, 0.48, luma));
 		vec3 polish_tint = vec3(1.0, 0.79, 0.50);
-		vec3 patina = mix(reflected, vec3(luma), 0.40) * 0.36;
-		reflected = mix(reflected, patina, recess * (0.88 + 0.12 * tone));
+		vec3 patina = mix(reflected, vec3(luma), 0.34) * (machined_brass ? 0.12 : 0.28);
+		reflected = mix(reflected, patina, recess * (0.95 + 0.05 * tone));
 		reflected = max(vec3(0.0), reflected * (1.0 + open * 0.16 * tone)
 			+ polish_tint * open * (0.080 * rubbed + 0.011 * rubbed_knurl + 0.006 * tone));
 		ALBEDO *= (1.0 - 0.60 * recess) * (1.0 + 0.16 * open * rubbed);
@@ -230,7 +232,7 @@ void fragment() {
 		float edge = 0.0;
 		float along = part_position.x + 1.13 * part_position.z;
 		if (bevel_size > 0.0) {
-			edge = box_rim;
+			edge = box_rim * step(0.0, part_position.y);
 			along += 0.37 * part_position.y;
 		} else if (iron_rib) {
 			// Follow the crest of the raised rib along the swan casting.
