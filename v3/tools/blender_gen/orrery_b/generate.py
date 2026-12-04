@@ -185,6 +185,7 @@ def previews(directory, parts):
     shader.inputs["Base Color"].default_value = (0.13, 0.13, 0.13, 1)
     shader.inputs["Roughness"].default_value = 0.83
     bpy.context.object.data.materials.append(stage)
+    scene.world = bpy.data.worlds.new("Dark bench surround")
     scene.world.use_nodes = True
     scene.world.node_tree.nodes.get("Background").inputs["Color"].default_value = (0.09, 0.11, 0.17, 1)
     scene.world.node_tree.nodes.get("Background").inputs["Strength"].default_value = 0.16
