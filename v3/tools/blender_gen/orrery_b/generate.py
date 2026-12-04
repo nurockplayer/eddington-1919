@@ -210,9 +210,9 @@ def previews(directory, parts):
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.view_settings.exposure = 0.35
-    scale = ((0.095, -0.515, 0.620), (0.00, -0.020, 0.206), 45)
+    scale = ((0.075, -0.575, 0.630), (0.00, -0.100, 0.198), 42)
     shots = [
-        ("wide", (0.49, -0.72, 0.485), (0.018, 0, 0.125), 45, 0),
+        ("wide", (0.49, -0.77, 0.49), (0.024, -0.030, 0.102), 39, 0),
         ("scale", *scale, 0),
         ("crank-detail", (0.48, -0.40, 0.224), (0.132, -0.034, 0.101), 77, 0),
         ("crank-turned", *scale, 1.25),
