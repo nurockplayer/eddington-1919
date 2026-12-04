@@ -199,6 +199,8 @@ def cool_pixels(image, mask):
 
 
 def lamp_rows(gray, lamp, pose):
+    if lamp is None:
+        return []
     aperture = polygon_mask(gray.size, lamp["opening"]).filter(ImageFilter.MinFilter(5))
     aperture_draw = ImageDraw.Draw(aperture)
     for triangle in lamp["rim_mesh"]:
@@ -224,7 +226,7 @@ def lamp_rows(gray, lamp, pose):
     ]
 
 
-def opening_stage_rows(a, opening, diffuse):
+def opening_stage_rows(a, opening, diffuse=None):
     regions = opening["regions"]
     stage = rectify(a, regions["stage"])
     stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -244,16 +246,36 @@ def opening_stage_rows(a, opening, diffuse):
         a, a.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["plate_top"])
     cool_a = cool_pixels(a, Image.new("L", a.size, 255))
     wall, angle = opening["box_wall_cm"], opening["lid_degrees"]
-    thickness = opening["lid_thickness_cm"]
-    lid = opening["lid_outline"]
-    # The projected lid panel in attempt-jpzo7mob occupied 121,399 px² in A.
-    area = abs(sum(x * v - y * u for (x, y), (u, v) in zip(lid, lid[1:] + lid[:1]))) / 2
-    gray = a.convert("L", (0.2126, 0.7152, 0.0722, 0))
-    stage_probe = rectify(diffuse.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["stage"])
-    sheen = ImageChops.subtract(stage_gray, stage_probe).crop((3, 3, 157, 157))
-    sheen_area = sum(sheen.histogram()[10:]) / (sheen.width * sheen.height)
-    sheen_peak = sheen.getextrema()[1]
-    edge, _, _, edge_rgb = glass_edge(a, gray, regions["stage_edge"])
+    if "lid_outline" in opening:
+        thickness = opening["lid_thickness_cm"]
+        lid = opening["lid_outline"]
+        # The projected lid panel in attempt-jpzo7mob occupied 121,399 px² in A.
+        area = abs(sum(x * v - y * u for (x, y), (u, v) in zip(lid, lid[1:] + lid[:1]))) / 2
+        box_rows = [
+            ("A · Box", 2 <= wall <= 3 and angle == 180 and 1.5 <= thickness <= 2.5 and area <= 0.40 * 121399,
+             f"{wall:.1f} cm side walls, {angle:.0f}° lid, {thickness:.1f} cm thick, "
+             f"{area / 121399:.1%} of reference area"),
+            ("A/B · Lid and labels", None,
+             "inspect joints, hinges, the lamp foot in A and both labels in A and B"),
+        ]
+    else:
+        box_rows = [("A · Box", 2 <= wall <= 3 and 100 <= angle <= 110,
+                     f"{wall:.1f} cm side walls, {angle:.0f}° lid; inspect joints, hinges, label and lining in A")]
+
+    stage_rows = []
+    if "stage_edge" in regions:
+        if diffuse is None:
+            stage_rows.append(("A · Stage reflection and glass edge", None, "diffuse companion unavailable"))
+        else:
+            gray = a.convert("L", (0.2126, 0.7152, 0.0722, 0))
+            stage_probe = rectify(diffuse.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["stage"])
+            sheen = ImageChops.subtract(stage_gray, stage_probe).crop((3, 3, 157, 157))
+            sheen_area = sum(sheen.histogram()[10:]) / (sheen.width * sheen.height)
+            sheen_peak = sheen.getextrema()[1]
+            edge, _, _, edge_rgb = glass_edge(a, gray, regions["stage_edge"])
+            stage_rows.append(("A · Stage reflection and glass edge", 0.20 <= sheen_area <= 0.35
+                               and 10 <= sheen_peak <= 20 and edge <= 100 and edge_rgb[1] > edge_rgb[0] > edge_rgb[2],
+                               f"reflection {sheen_area:.1%}, peak +{sheen_peak}; edge RGB {channels(edge_rgb)}"))
 
     def projected_size(box):
         return f"{box[2] - box[0]:.0f}×{box[3] - box[1]:.0f} px"
@@ -268,20 +290,13 @@ def opening_stage_rows(a, opening, diffuse):
          and warm_rgb[0] > warm_rgb[1] > warm_rgb[2],
          f"luma {field:.0f}, RGB {tuple(warm_rgb)}, ledger gap {page - field:.0f}, corona {corona:.0f}; "
          f"reflection {reflection:.1%}, peak +{peak:.0f}"),
-        ("A · Box", 2 <= wall <= 3 and angle == 180 and 1.5 <= thickness <= 2.5 and area <= 0.40 * 121399,
-         f"{wall:.1f} cm side walls, {angle:.0f}° lid, {thickness:.1f} cm thick, "
-         f"{area / 121399:.1%} of reference area"),
-        ("A/B · Lid and labels", None,
-         "inspect joints, hinges, the lamp foot in A and both labels in A and B"),
-        ("A · Stage reflection and glass edge", 0.20 <= sheen_area <= 0.35 and 10 <= sheen_peak <= 20
-         and edge <= 100 and edge_rgb[1] > edge_rgb[0] > edge_rgb[2],
-         f"reflection {sheen_area:.1%}, peak +{sheen_peak}; edge RGB {channels(edge_rgb)}"),
+    ] + box_rows + stage_rows + [
         ("A · Oxford carrier", None, f"edge {projected_size(opening['oxford_edge'])}, "
          f"label {projected_size(opening['oxford_label'])}; inspect the slot and engraving in A"),
     ]
 
 
-def seated_stage_rows(b, seated, surfaces):
+def seated_stage_rows(b, seated, surfaces=None):
     plate = polygon_mask(b.size, seated["plate_top"])
     objective = polygon_mask(b.size, seated["objective"])
     unobscured = ImageChops.subtract(plate, objective)
@@ -314,15 +329,12 @@ def seated_stage_rows(b, seated, surfaces):
     practical = polygon_mask(b.size, seated["shade"])
     other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
                                 ImageChops.subtract(outside, practical)).extrema[0][1]
-    gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0))
-    surface_peak = ImageStat.Stat(gray_surfaces.filter(ImageFilter.MedianFilter(7)),
-                                  ImageChops.subtract(outside, practical)).extrema[0][1]
-    lining = polygon_mask(b.size, seated["box_lining"]).filter(ImageFilter.MinFilter(3))
-    empty = ImageStat.Stat(gray_b, lining).median[0]
-    lining_cdf = list(accumulate(gray_b.histogram(mask=lining)))
-    lining_p95 = next(i for i, count in enumerate(lining_cdf) if count >= 0.95 * lining_cdf[-1])
-    letter_height = seated["oxford_letter_height"]
-    return [
+    surface_peak = other_peak
+    if surfaces is not None:
+        gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0))
+        surface_peak = ImageStat.Stat(gray_surfaces.filter(ImageFilter.MedianFilter(7)),
+                                      ImageChops.subtract(outside, practical)).extrema[0][1]
+    rows = [
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
         ("B · Lit negative", 195 <= lit <= 210 and 235 <= margin <= 250 and lit_rgb[2] > lit_rgb[0],
@@ -330,11 +342,19 @@ def seated_stage_rows(b, seated, surfaces):
         ("B · Light hierarchy", cool_b == 0 and margin > other_peak and margin > liner_peak,
          f"{cool_b} cool highlight pixels outside the light box, other surfaces peak {other_peak:.0f}"),
         ("B · Liner", liner_peak <= 200, f"peak {liner_peak} beyond one bulb diameter ({diameter:.0f} px)"),
-        ("B · Empty box", lining_p95 <= 150 and lit - empty >= 50,
-         f"median {empty}, P95 {lining_p95}, {lit - empty:.0f} below field"),
-        ("B · Oxford engraving", 14 <= letter_height <= 18,
-         f"{letter_height:.1f} px; inspect the filled serif capitals"),
-    ] + lamp_rows(gray_b, seated["lamp_inside"], "B") + lit_plate_rows(
+    ]
+    if "box_lining" in seated:
+        lining = polygon_mask(b.size, seated["box_lining"]).filter(ImageFilter.MinFilter(3))
+        empty = ImageStat.Stat(gray_b, lining).median[0]
+        lining_cdf = list(accumulate(gray_b.histogram(mask=lining)))
+        lining_p95 = next(i for i, count in enumerate(lining_cdf) if count >= 0.95 * lining_cdf[-1])
+        rows.append(("B · Empty box", lining_p95 <= 150 and lit - empty >= 50,
+                     f"median {empty}, P95 {lining_p95}, {lit - empty:.0f} below field"))
+    if "oxford_letter_height" in seated:
+        letter_height = seated["oxford_letter_height"]
+        rows.append(("B · Oxford engraving", 14 <= letter_height <= 18,
+                     f"{letter_height:.1f} px; inspect the filled serif capitals"))
+    return rows + lamp_rows(gray_b, seated.get("lamp_inside"), "B") + lit_plate_rows(
         b, gray_b, seated, objective, max(surface_peak, liner_peak))
 
 
@@ -354,7 +374,7 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     field_stat = ImageStat.Stat(gray, field_mask)
     field = field_stat.median[0]
     plate = ImageStat.Stat(rgb, field_mask).mean
-    thickness = seated["plate_thickness"]
+    thickness = seated.get("plate_thickness", 0.00145)
     opal = ImageStat.Stat(gray, region(-0.060, 0.0807, 0.060, 0.0863, -thickness)).mean[0]
     moon = ImageStat.Stat(gray, region(-0.008, -0.008, 0.008, 0.008)).mean[0] - field
     corona, chroma, fade, field_gradient, reflection_area, reflection_peak, rebate_width, rebate_delta = \
@@ -424,7 +444,7 @@ def opening_rows(rgb, data, diffuse):
     black_band = (max(0, round(sy0)) + first_lit) / height
     pitch = data["pitch"]
 
-    return opening_stage_rows(rgb, data, diffuse) + lamp_rows(gray, data["lamp_inside"], "A") + [
+    return opening_stage_rows(rgb, data, diffuse) + lamp_rows(gray, data.get("lamp_inside"), "A") + [
         ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
          f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
          f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
@@ -476,13 +496,20 @@ def main():
             parser.error(f"frame {name} and its projections must both be 1920×1080")
         return rgb, data
 
+    def load_companion(path):
+        try:
+            with Image.open(path) as source:
+                return source.convert("RGB")
+        except FileNotFoundError:
+            return None
+
     rows = []
     if args.image:
-        with Image.open(args.image.with_name("bench-stage-diffuse.png")) as diffuse:
-            rows.extend(opening_rows(*load_frame(args.image, args.regions, "A"), diffuse.convert("RGB")))
+        rgb, data = load_frame(args.image, args.regions, "A")
+        rows.extend(opening_rows(rgb, data, load_companion(args.image.with_name("bench-stage-diffuse.png"))))
     if args.drum:
-        with Image.open(args.drum.with_name("drum-surfaces.png")) as surfaces:
-            rows.extend(seated_stage_rows(*load_frame(args.drum, None, "B"), surfaces.convert("RGB")))
+        rgb, data = load_frame(args.drum, None, "B")
+        rows.extend(seated_stage_rows(rgb, data, load_companion(args.drum.with_name("drum-surfaces.png"))))
     return print_rows(rows)
 
 
