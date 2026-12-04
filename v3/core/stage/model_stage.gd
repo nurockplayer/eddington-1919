@@ -59,8 +59,11 @@ func load_model(path: String) -> Error:
 			embedded.free()
 
 	center = bounds.get_center()
-	var light_distance := maxf(0.38, bounds.size.length() * 0.775)
+	var diagonal := bounds.size.length()
+	var light_distance := maxf(0.38, diagonal * 0.775)
 	_key.position = center + Vector3(-0.60, 0.74, 0.36).normalized() * light_distance
+	# Cover the model's bounding sphere with room for attenuation at its edge.
+	_key.spot_range = maxf(5.0, light_distance + diagonal * 0.55)
 	_key.look_at(to_global(center * 0.7))
 	pose(Shot.WIDE)
 	return OK
