@@ -181,16 +181,41 @@ def texture(gray, center, radius, stars):
 def ocular_rows(image, center, radius):
     pixels = image.load()
 
+    def warm(rgb):
+        red, _, blue = rgb
+        return red >= 42 and red - blue >= 20
+
+    def sample(origin, angle, r):
+        return (round(origin[0] + r * math.cos(angle)), round(origin[1] + r * math.sin(angle)))
+
     def band(origin, angle):
-        samples = []
-        for r in range(round(0.95 * radius), round(1.40 * radius)):
-            rgb = pixels[round(origin[0] + r * math.cos(angle)),
-                         round(origin[1] + r * math.sin(angle))]
-            samples.append((r, rgb))
-        runs = (list(run) for warm, run in groupby(
-            samples, key=lambda sample: sample[1][0] >= 42 and sample[1][0] - sample[1][2] >= 20)
-                if warm)
+        samples = ((r, pixels[sample(origin, angle, r)])
+                   for r in range(round(0.95 * radius), round(1.40 * radius)))
+        runs = (list(run) for is_warm, run in groupby(samples, key=lambda pair: warm(pair[1])) if is_warm)
         return max(runs, key=len, default=[])
+
+    def lever_overlap(point):
+        # Match the projected aligned arm and collar in focus_surround.gdshader.
+        x, y = point
+        if math.dist(point, (960, 540)) <= (0.393 + 0.023) * SIZE[1]:
+            return False  # The collar is opaque here.
+        dx, dy = 302, -132
+        length = math.hypot(dx, dy)
+        along = ((x - 268) * dx + (y - 935) * dy) / (length * length)
+        along = min(max(along, 0), 1 + 32 / length)
+        width = 31 * (0.44 - 0.12 * min(along, 1)) + 5
+        return math.dist(point, (268 + along * dx, 935 + along * dy)) <= width
+
+    def rim_edge(angle, start):
+        last_warm = start
+        for r in range(start + 1, round(1.40 * radius)):
+            point = sample(outer, angle, r)
+            if lever_overlap(point):
+                continue
+            if not warm(pixels[point]):
+                return last_warm, r == last_warm + 1
+            last_warm = r
+        return last_warm, False
 
     x, y = center
     chords = [band(center, i * math.pi / 2) for i in range(4)]
@@ -210,15 +235,18 @@ def ocular_rows(image, center, radius):
     lights = list(lit.values())
     runs = sum(on and not lights[i - 1] for i, on in enumerate(lights))
     inner_edges = [points[0][0] for points in arcs.values()]
-    outer_edges = []
-    for points in arcs.values():
-        # Measure the collar's falloff before the warm lever can prolong the band.
-        threshold = 0.8 * max(rgb[0] for _, rgb in points[:15])
-        plateau = next(r for r, rgb in points if rgb[0] >= threshold)
-        outer_edges.append(next((r - 1 for r, rgb in points if r > plateau and rgb[0] < threshold),
-                                points[-1][0]))
+    outer_edges = [rim_edge(i * math.tau / 72, points[0][0]) for i, points in arcs.items()]
+    # Sample the exposed rim within the spoke where the arm hides the boundary.
+    for i, (_, visible) in zip(arcs, outer_edges.copy()):
+        if not visible:
+            for offset in (-2, -1, 1, 2):
+                angle = math.radians(5 * i + offset)
+                points = band(outer, angle)
+                if points:
+                    outer_edges.append(rim_edge(angle, points[0][0]))
     inner_spread = max(inner_edges) - min(inner_edges)
-    outer_spread = max(outer_edges) - min(outer_edges)
+    # A masked interval gives a lower bound on the edge, not a measured minimum.
+    outer_spread = max(edge for edge, _ in outer_edges) - min(edge for edge, visible in outer_edges if visible)
     return [
         ("Concentricity", max(offsets) <= 0.03 * radius,
          f"field / cup / rim maximum centre offset {max(offsets):.1f} px ({max(offsets) / radius:.1%})"),
