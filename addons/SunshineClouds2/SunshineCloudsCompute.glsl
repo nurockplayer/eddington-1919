@@ -528,6 +528,7 @@ void main() {
 	bool override = false;
 	bool densityBreak = false;
 	bool depthBreak = false;
+	bool leftCloudSlab = false;
 
 	float maxTheoreticalStep = float(stepCount) * maxstep;
 	float highestDensity = 0.0;
@@ -817,11 +818,7 @@ void main() {
 		}
 		else{
 			if (min(curPos.y - cloudceiling, raydirection.y) > 0.0 || max(curPos.y - cloudfloor, raydirection.y) < 0.0){
-				
-				traveledDistance = min(maxTheoreticalStep, linear_depth);
-				curPos = rayOrigin + raydirection * traveledDistance;
-				
-				//debugCollisions = true;
+				leftCloudSlab = true;
 				break;
 			}
 			
@@ -835,7 +832,11 @@ void main() {
 		
 	}
 
-	density *= clamp(smoothstep(maxstep * stepCount, minstep * stepCount, traveledDistance), 0.0, 1.0);
+	density *= 1.0 - smoothstep(minstep * stepCount, maxTheoreticalStep, traveledDistance);
+	if (leftCloudSlab) {
+		// Integrate the atmosphere beyond the layer without fading out the cloud just sampled.
+		traveledDistance = min(maxTheoreticalStep, linear_depth);
+	}
 
 	ambient = clamp(ambient / lightingSamples, 0.0, 1.0);
 	paintedColor = clamp(paintedColor / lightingSamples, 0.0, 1.0);
