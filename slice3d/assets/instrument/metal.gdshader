@@ -59,7 +59,7 @@ float rim_wear(float offset) {
 
 float screw_tarnish(vec4 screw) {
 	float gap = wear_pixels(length(part_position - screw.xyz) - screw.w);
-	return step(0.0001, screw.w) * smoothstep(-0.8, 0.7, gap) * (1.0 - smoothstep(3.2, 5.6, gap));
+	return step(0.0001, screw.w) * smoothstep(-0.8, 0.45, gap) * (1.0 - smoothstep(4.0, 5.6, gap));
 }
 
 float chip_run(float along) {
@@ -67,7 +67,7 @@ float chip_run(float along) {
 	float cell = floor(position);
 	float offset = fract(sin(cell * 62.17 + 2.3) * 43758.55);
 	float size = fract(sin(cell * 19.79 + 4.1) * 21633.71);
-	float width = mix(0.13, 0.55, size);
+	float width = mix(0.105, 0.43, size);
 	float from_chip = abs(fract(position) - mix(0.04, 0.96, offset));
 	return step(0.16, size) * (1.0 - smoothstep(width * 0.43, width * 0.50, from_chip));
 }
@@ -221,12 +221,14 @@ void fragment() {
 		float luma = dot(reflected, vec3(0.213, 0.715, 0.072));
 		float open = (1.0 - recess) * (1.0 - smoothstep(0.18, 0.48, luma));
 		vec3 polish_tint = vec3(1.0, 0.79, 0.50);
-		vec3 patina = mix(reflected, vec3(luma), 0.34) * (machined_brass ? 0.12 : 0.28);
-		reflected = mix(reflected, patina, recess * (0.95 + 0.05 * tone));
+		vec3 patina = mix(reflected, vec3(luma), 0.34) * (machined_brass ? 0.04 : 0.28);
+		reflected = mix(reflected, patina, recess * (machined_brass ? 1.0 : 0.95 + 0.05 * tone));
 		reflected = max(vec3(0.0), reflected * (1.0 + open * 0.16 * tone)
 			+ polish_tint * open * (0.080 * rubbed + 0.011 * rubbed_knurl + 0.006 * tone));
 		ALBEDO *= (1.0 - 0.60 * recess) * (1.0 + 0.16 * open * rubbed);
-		ROUGHNESS = mix(ROUGHNESS, 0.65, recess * 0.50);
+		if (!machined_brass) {
+			ROUGHNESS = mix(ROUGHNESS, 0.65, recess * 0.50);
+		}
 	}
 	if (chipped_iron) {
 		float edge = 0.0;
