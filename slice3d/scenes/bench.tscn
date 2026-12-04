@@ -81,9 +81,12 @@ emission = Color(0.28, 0.20, 0.11, 1)
 emission_energy_multiplier = 0.32
 
 [sub_resource type="StandardMaterial3D" id="EnvelopePaper"]
-albedo_color = Color(0.56, 0.53, 0.44, 1)
+albedo_color = Color(0.525, 0.493, 0.411, 1)
 metallic_specular = 0.04
 roughness = 0.97
+emission_enabled = true
+emission = Color(0.41, 0.35, 0.27, 1)
+emission_energy_multiplier = 0.14
 
 [sub_resource type="StandardMaterial3D" id="EnvelopeFold"]
 albedo_color = Color(0.53, 0.50, 0.41, 1)
@@ -355,23 +358,23 @@ font_size = 33
 position = Vector3(0, 0.019, 0)
 
 [node name="PlateEnvelope" type="Node3D" parent="."]
-position = Vector3(-0.111, 0.0007, 0.12)
-rotation_degrees = Vector3(0, -6, 0)
+position = Vector3(-0.111, 0.0007, 0.118)
+rotation_degrees = Vector3(0, -2, 0)
 
 [node name="Paper" type="MeshInstance3D" parent="PlateEnvelope"]
 cast_shadow = 0
 script = ExtResource("20")
-size = Vector3(0.121, 0.0012, 0.083)
+size = Vector3(0.127, 0.0012, 0.102)
 corner_cut = 0.0015
 top_material = SubResource("EnvelopePaper")
 bottom_material = SubResource("EnvelopePaper")
 edge_material = SubResource("EnvelopeFold")
 
 [node name="Fold" type="MeshInstance3D" parent="PlateEnvelope"]
-position = Vector3(0, 0.0012, -0.029)
+position = Vector3(0, 0.0012, -0.037)
 cast_shadow = 0
 script = ExtResource("20")
-size = Vector3(0.117, 0.0005, 0.022)
+size = Vector3(0.123, 0.0005, 0.024)
 bevel = 0.00016
 corner_cut = 0.0028
 top_material = SubResource("EnvelopePaper")
