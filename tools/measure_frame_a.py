@@ -19,6 +19,11 @@ def polygon_mask(size, points):
     return mask
 
 
+def below_eight(gray, mask=None):
+    histogram = gray.histogram(mask=mask)
+    return sum(histogram[:8]) / sum(histogram)
+
+
 def percentile(image, mask, fraction):
     counts = list(accumulate(image.histogram(mask=mask)))
     return next(level for level, count in enumerate(counts) if count >= fraction * counts[-1])
@@ -562,6 +567,7 @@ def opening_rows(rgb, data, diffuse_path):
         "plate_field", "ledger_page", "lit_wood", "falloff_wood", "lamp_enamel", "lamp_arm",
         "lamp_stem", "lamp_foot", "left_page", "right_page", "drum", "lever",
     )}
+    frame_dark = below_eight(gray)
     means = {name: ImageStat.Stat(rgb, mask).mean for name, mask in masks.items()}
     luma = {name: ImageStat.Stat(gray, mask).mean[0] for name, mask in masks.items()}
     page, wood = (means[name] for name in ("ledger_page", "lit_wood"))
@@ -605,6 +611,7 @@ def opening_rows(rgb, data, diffuse_path):
          f"lit hue {lit_hue:.1f}°, dim hue {dim_hue:.1f}°, dim RGB {channels(means['falloff_wood'])}"),
         ("Interactables above black", all(value >= 8 for value in interactables.values()),
          ", ".join(f"{name} {value:.1f}" for name, value in interactables.items())),
+        ("Frame darkness", 0.35 <= frame_dark <= 0.55, f"{frame_dark:.1%} of frame under 8"),
         ("Lamp pool edge", falloff >= 150, f"{falloff:.1f} px from 90% to 10% of luma {level:.1f}"),
         ("Staging", 0.40 <= machine_width <= 0.55 and abs(centre) <= 0.10 and 25 <= pitch <= 35
          and black_band <= 0.20 and shade_in_frame and data["lamp_left_rear"],
