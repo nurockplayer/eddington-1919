@@ -18,8 +18,7 @@ void fragment() {
 	if (r > 1.0) {
 		discard;
 	}
-	// Slight off-axis distortion brings the edge stars into the glass before the stop feathers them.
-	vec2 plate_uv = sample_center_uv + field * (1.0 + 0.08 * smoothstep(0.65, 0.92, r)) * field_radius_uv + settle_uv;
+	vec2 plate_uv = sample_center_uv + field * field_radius_uv + settle_uv;
 	float density = texture(negative, plate_uv).r;
 	float star_glass = 1.0;
 	// The optic enlarges the negative's calibrated star images with a soft point-spread profile.

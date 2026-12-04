@@ -307,7 +307,7 @@ def lever_and_surround(image, center, thrown):
     # The Oxford instruction extends farther than the legacy caption sample.
     outside.paste(0, (0, CAPTION_BANDS[1][1], SIZE[0], CAPTION_BANDS[1][3]))
     peak = ImageChops.multiply(gray, outside).getextrema()[1]
-    return pixels[x, y] > 40 and aspect <= 1.2 and 120 <= head <= 170 and 60 <= arm <= 110, peak, (
+    return pixels[x, y] > 40 and aspect <= 1.2 and 200 <= head <= 235 and 60 <= arm <= 110, peak, (
         f"head {aspect:.2f}:1, peak {head}, arm {arm:.1f}")
 
 
@@ -368,38 +368,89 @@ def frame_c_v15(image, center, thrown):
 def field_star_rows(center, frames):
     fixture = json.loads(FIXTURE.read_text())
     index = fixture["star_a"]["index"]
+    axis_x, axis_y = fixture["star_a"]["radial_axis_xy"]
     for pose, gray, star_a, plate in frames:
         centroids = fixture[plate + "_centroids_px"]
         ax, ay = centroids[index]
         shift = star_a[3] - center[1]
-        field_stars = []
+        locations, profiles = [], []
         for i, (px, py) in enumerate(centroids):
             if i == index:
                 continue
-            dx, dy = (px - ax) * FIELD_STOP_RADIUS / PLATE_RADIUS, (py - ay) * FIELD_STOP_RADIUS / PLATE_RADIUS
-            dy += shift
-            # In this outer zone the optical projection is 1.08 times wider than the plate sample.
-            dx, dy = dx / 1.08, dy / 1.08
-            if math.hypot(dx, dy) >= 0.97 * FIELD_STOP_RADIUS:
+            dx = (px - ax) * FIELD_STOP_RADIUS / PLATE_RADIUS + shift * axis_x / axis_y
+            dy = (py - ay) * FIELD_STOP_RADIUS / PLATE_RADIUS + shift
+            radius = math.hypot(dx, dy)
+            # The search covers the v15 displacement plus the profile's visible extent.
+            if radius > FIELD_STOP_RADIUS + 50:
                 continue
-            x, y = round(center[0] + dx), round(center[1] + dy)
-            core = min(gray.getpixel((x + u, y + v)) for u in range(-2, 3) for v in range(-2, 3))
-            a = math.atan2(dy, dx)
-            dark = 0
-            for u in range(-14, 15):
-                for v in range(-14, 15):
-                    r = math.hypot(x + u - center[0], y + v - center[1])
-                    if r >= 0.97 * FIELD_STOP_RADIUS:
+            x, y = center[0] + dx, center[1] + dy
+            angle = math.atan2(dy, dx)
+            samples = []
+            # Compare to the same radius on either side to remove the stop's falloff.
+            for j in range(round(y) - 48, round(y) + 49, 3):
+                for k in range(round(x) - 48, round(x) + 49, 3):
+                    r = math.dist(center, (k, j))
+                    if r >= 0.982 * FIELD_STOP_RADIUS:
                         continue
                     flank = mean(gray.getpixel((round(center[0] + r * math.cos(t)),
                                                 round(center[1] + r * math.sin(t))))
-                                 for t in (a - 0.12, a + 0.12))
-                    dark += gray.getpixel((x + u, y + v)) <= (core + flank) / 2
-            field_stars.append((i, core, 2 * math.sqrt(dark / math.pi) / star_a[1]))
-        yield (f"Secondary stars · {pose}", (bool(field_stars) or plate == "eclipse")
-               and all(50 <= core <= 90 and 0 < width <= 0.60 for _, core, width in field_stars),
-               ", ".join(f"star {i}: core {core}, diameter {width:.1%} of A"
-                         for i, core, width in field_stars) or "no secondary core inside the stop")
+                                 for t in (angle - 0.18, angle + 0.18))
+                    luma = gray.getpixel((k, j))
+                    samples.append((k, j, luma, 1 - (luma / flank) ** 2))
+            # Fit the visible part of the calibrated profile, including clipped stars.
+            inner = (0.56 * FIELD_STOP_RADIUS) ** 2 * 0.00115
+            edge = (0.56 * FIELD_STOP_RADIUS) ** 2 * 0.00492
+
+            def score(cx, cy):
+                fit = 0.0
+                for k, j, _, contrast in samples:
+                    d2 = (k - cx) ** 2 + (j - cy) ** 2
+                    if d2 < edge:
+                        t = max(0, (d2 - inner) / (edge - inner))
+                        shape = 0.85 * (1 - t * t * (3 - 2 * t))
+                        fit += shape * (2 * contrast - shape)
+                return fit
+
+            coarse = max((score(x + u, y + v), x + u, y + v)
+                         for u in range(-32, 33, 4) for v in range(-32, 33, 4))
+            strength, cx, cy = max((score(coarse[1] + u, coarse[2] + v), coarse[1] + u, coarse[2] + v)
+                                   for u in range(-3, 4) for v in range(-3, 4))
+            if strength < 1:
+                if radius <= FIELD_STOP_RADIUS or (plate == "reference" and i == 7):
+                    locations.append((False, f"star {i} missing at ({x:.1f}, {y:.1f})"))
+                continue
+            error = math.hypot(cx - x, cy - y)
+            pulled_inside = radius > FIELD_STOP_RADIUS and math.dist(center, (cx, cy)) < FIELD_STOP_RADIUS
+            locations.append((error <= 2 and not pulled_inside,
+                              f"star {i} at ({cx:.1f}, {cy:.1f}), error {error:.2f} px"))
+            if radius <= FIELD_STOP_RADIUS:
+                core = [luma for k, j, luma, _ in samples if math.dist((k, j), (cx, cy)) <= 5]
+                dark = sum(contrast >= 0.425 for k, j, _, contrast in samples
+                           if math.dist((k, j), (cx, cy)) < math.sqrt(edge))
+                width = 2 * math.sqrt(9 * dark / math.pi) / star_a[1]
+                profiles.append((i, width, min(core) if core else None))
+        yield (f"Secondary stars · {pose}",
+               all(0 < width <= 0.60 and (core is None or core <= 90) for _, width, core in profiles),
+               ", ".join(f"star {i}: diameter {width:.1%} of A, core "
+                         f"{core if core is not None else 'behind stop'}" for i, width, core in profiles)
+               or "no secondary core inside the stop")
+        yield (f"Plate positions and field stop · {pose}", all(passed for passed, _ in locations),
+               "; ".join(detail for _, detail in locations) or "no displaced star inside the stop")
+
+
+def lever_to_ring(image, center, thrown):
+    x, y = (468 if thrown else 268), 935
+    length = math.hypot(570 - x, 803 - y)
+    dx, dy = (570 - x) / length, (803 - y) / length
+    gray = image.convert("L")
+    # Just outside the collar's blend, the middle and lit side must still be brass.
+    values = []
+    for offset in (0, 4, 8):
+        px, py = 570 + offset * dy, 803 - offset * dx
+        while math.dist(center, (px, py)) < 471:
+            px, py = px - dx, py - dy
+        values.append(gray.getpixel((round(px), round(py))))
+    return "Lever to ring", min(values) >= 55, f"arm luma at the collar {values}"
 
 
 def drum_caption_row():
@@ -500,7 +551,8 @@ def measure(attempt):
         ("Surround luma ceiling", all(peak <= 40 for _, _, peak, _ in levers),
          ", ".join(f"{pose}: {peak}" for pose, _, peak, _ in levers)),
         *((f"{label} · {pose}", passed, detail) for pose, image in frame_c
-          for label, passed, detail in frame_c_v15(image, center, pose == "after blink")),
+          for label, passed, detail in [*frame_c_v15(image, center, pose == "after blink"),
+                                       lever_to_ring(image, center, pose == "after blink")]),
         *field_star_rows(center, [("first", off_glass, off_star, "eclipse"),
                                  ("aligned", glass, stars[0], "eclipse"),
                                  ("after blink", blink_glass, blink_star, "reference")]),

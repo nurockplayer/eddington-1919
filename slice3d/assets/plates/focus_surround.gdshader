@@ -29,9 +29,10 @@ vec3 blurred_bench(vec2 uv, vec2 stride, float lod) {
 
 vec3 light_lever(vec3 surround, vec2 radial, float pixel) {
 	vec2 axis = lever_base - lever_head;
-	float along = clamp(dot(radial - lever_head, axis) / dot(axis, axis), 0.0, 1.0);
+	// Continue the arm behind the collar, which is composited over it below.
+	float along = clamp(dot(radial - lever_head, axis) / dot(axis, axis), 0.0, 1.0 + 32.0 * pixel / length(axis));
 	vec2 crosswise = radial - (lever_head + axis * along);
-	float width = lever_radius * mix(0.44, 0.32, along);
+	float width = lever_radius * mix(0.44, 0.32, min(along, 1.0));
 	float feather = 6.0 * pixel;
 	float arm_feather = 5.0 * pixel;
 	float arm = 1.0 - smoothstep(width - arm_feather, width + arm_feather, length(crosswise));
@@ -39,7 +40,7 @@ vec3 light_lever(vec3 surround, vec2 radial, float pixel) {
 	float face = smoothstep(-0.45, 0.55, dot(crosswise, up) / width);
 	vec3 brass = vec3(0.48, 0.19, 0.038);
 	vec3 arm_color = mix(vec3(0.081, 0.035, 0.011), brass, face);
-	surround = mix(surround, arm_color, arm * (1.0 - smoothstep(0.93, 1.0, along)));
+	surround = mix(surround, arm_color, arm);
 
 	float ball_radius = lever_radius - 1.75 * pixel;
 	vec2 ball = (radial - lever_head) / ball_radius;
