@@ -1,6 +1,7 @@
 extends Control
 
 const P := preload("res://scripts/v2/theme_palette.gd")
+const SettingsTheme := preload("res://scripts/v2/settings_theme.gd")
 const Actions := preload("res://scripts/v2/input_actions.gd")
 const EclipseSim := preload("res://scripts/eclipse_sim.gd")
 const Checkpoint := preload("res://scripts/checkpoint.gd")
@@ -350,6 +351,7 @@ func _build_pause() -> void:
 
 func _build_settings() -> void:
 	var menu := _journal(_settings.get_node("Center"), "v2.menu.settings")
+	_settings.theme = SettingsTheme.make()
 	var frame: PanelContainer = menu.get_parent()
 	frame.custom_minimum_size.x = 460
 	for bus: String in GameSettings.VOLUME_KEYS:
@@ -358,28 +360,25 @@ func _build_settings() -> void:
 		slider.step = 0.01
 		slider.value = GameSettings.volumes[bus]
 		slider.size_flags_horizontal = SIZE_EXPAND_FILL
+		SettingsTheme.wire_slider(slider)
 		slider.value_changed.connect(_set_volume.bind(bus))
 		_settings_row(menu, VOLUME_CAPTIONS[bus], slider)
 
 	_display_mode_option = OptionButton.new()
 	_display_mode_option.add_item(L.t("v2.settings.windowed"))
 	_display_mode_option.add_item(L.t("v2.settings.fullscreen"))
-	P.style_button(_display_mode_option, "compact", 18)
-	_display_mode_option.get_popup().add_theme_font_override("font", P.sans_font())
 	_display_mode_option.item_selected.connect(_set_display_mode)
 	_settings_row(menu, "v2.settings.display_mode", _display_mode_option)
 
 	_resolution_option = OptionButton.new()
 	for resolution: Vector2i in GameSettings.RESOLUTIONS:
 		_resolution_option.add_item(GameSettings.resolution_label(resolution))
-	P.style_button(_resolution_option, "compact", 18)
 	_resolution_option.item_selected.connect(_set_resolution)
 	_settings_row(menu, "v2.settings.resolution", _resolution_option)
 
 	_language_option = OptionButton.new()
 	for locale: String in L.LOCALES:
 		_language_option.add_item(L.NAMES[locale])
-	P.style_button(_language_option, "compact", 18)
 	var language_font := Fonts.for_locale("zh_TW")
 	_language_option.add_theme_font_override("font", language_font)
 	_language_option.get_popup().add_theme_font_override("font", language_font)
@@ -394,7 +393,6 @@ func _build_settings() -> void:
 	for scale_factor: float in GameSettings.TEXT_SCALES:
 		scales.add_item("%.2fx" % scale_factor if scale_factor < 1.0 else "%.1fx" % scale_factor)
 	scales.select(GameSettings.TEXT_SCALES.find(GameSettings.text_scale))
-	P.style_button(scales, "compact", 18)
 	scales.item_selected.connect(_set_text_scale)
 	_settings_row(menu, "v2.settings.text_size", scales)
 
@@ -418,8 +416,6 @@ func _add_checkbox(menu: VBoxContainer, caption: String, value: bool, action: Ca
 	checkbox.text = caption
 	checkbox.button_pressed = value
 	P.bind_caption(checkbox, P.serif_font)
-	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		checkbox.add_theme_color_override(state, P.INK)
 	GameSettings.track_font(checkbox, 19)
 	checkbox.toggled.connect(action)
 	menu.add_child(checkbox)
@@ -460,12 +456,12 @@ func _set_language(index: int) -> void:
 	P.refresh_captions(_notes)
 	_display_mode_option.set_item_text(0, L.t("v2.settings.windowed"))
 	_display_mode_option.set_item_text(1, L.t("v2.settings.fullscreen"))
-	_display_mode_option.add_theme_font_override("font", P.sans_font())
-	_display_mode_option.get_popup().add_theme_font_override("font", P.sans_font())
+	SettingsTheme.update_text(_settings.theme)
 
 
 func _set_text_scale(index: int) -> void:
 	GameSettings.text_scale = GameSettings.TEXT_SCALES[index]
+	SettingsTheme.update_text(_settings.theme)
 	GameSettings.refresh_fonts(get_tree())
 	GameSettings.save_settings()
 
