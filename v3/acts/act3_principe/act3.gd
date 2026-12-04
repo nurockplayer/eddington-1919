@@ -16,8 +16,6 @@ var c3: float
 var sky_material := ShaderMaterial.new()
 var environment := Environment.new()
 var cloud_deck := CLOUD_DECK.new()
-var aureole_degrees := 3.0
-var band_strength := 1.0
 
 var _data: Dictionary
 var _c2_gmt: float
@@ -100,7 +98,7 @@ func seek(seconds: float) -> void:
 	ray += 0.38 * diamond
 
 	var zenith := Vector3(0.007, 0.009, 0.019) if totality else Vector3(0.29, 0.36, 0.43) * daylight
-	var horizon := Vector3(0.34, 0.135, 0.024) if totality else Vector3(0.55, 0.59, 0.61) * daylight
+	var horizon := Vector3(0.34, 0.135, 0.024) * 0.62 if totality else Vector3(0.55, 0.59, 0.61) * daylight
 	var alt_az := _sun_alt_az(gmt)
 	var alt := deg_to_rad(alt_az.x)
 	var az := deg_to_rad(alt_az.y)
@@ -113,15 +111,12 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("sky_horizon", horizon)
 	sky_material.set_shader_parameter("daylight", daylight)
 	var weather := cloud_conditions()
-	sky_material.set_shader_parameter("veil", weather.x)
 	sky_material.set_shader_parameter("totality", totality)
 	sky_material.set_shader_parameter("diamond", diamond)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
-	sky_material.set_shader_parameter("aureole_width", sin(deg_to_rad(aureole_degrees)))
-	sky_material.set_shader_parameter("horizon_strength", band_strength)
 
 	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(clampf(_clock / 9.0, 0.0, 1.0), 0.75)) if totality else exposure
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
@@ -132,8 +127,8 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = 0.018 if totality else 0.0
-	$Stage.set_sea_light(zenith, horizon * (band_strength if totality else 1.0), sun, _clock)
-	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon * band_strength if totality else Vector3.ZERO)
+	$Stage.set_sea_light(zenith, horizon, sun, _clock, totality)
+	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon if totality else Vector3.ZERO)
 
 
 func cloud_conditions() -> Vector2:

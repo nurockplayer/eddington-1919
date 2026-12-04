@@ -1,15 +1,13 @@
 shader_type sky;
 
 #include "res://v3/acts/act3_principe/sky3d_atmosphere.gdshaderinc"
+#include "res://v3/acts/act3_principe/horizon_haze.gdshaderinc"
 
 uniform vec3 sky_zenith;
 uniform vec3 sky_horizon;
 uniform float daylight;
 uniform bool totality;
 uniform float diamond;
-uniform float aureole_width = 0.05234; // sine of 3 degrees
-uniform float horizon_strength = 1.0;
-uniform float veil;
 uniform vec3 sun_direction;
 uniform vec3 celestial_east;
 uniform vec3 celestial_north;
@@ -53,14 +51,11 @@ vec3 corona(vec2 point, float r) {
 void sky() {
 	vec3 dir = EYEDIR;
 	float altitude = abs(dir.y);
-	float horizon = exp(-altitude * 24.0);
-	vec3 sky_light = mix(sky_zenith, sky_horizon * (totality ? horizon_strength : 1.0), horizon);
+	float horizon = totality ? horizon_break(dir) : exp(-altitude * 24.0);
+	vec3 sky_light = mix(sky_zenith, sky_horizon, horizon);
 	float solar_distance = distance(dir, sun_direction);
 	if (!totality) {
 		sky_light = mix(sky_light, daylight * sky3d_daylight(dir, sun_direction), 0.32);
-	} else {
-		float spread = solar_distance / aureole_width;
-		sky_light += vec3(0.064, 0.077, 0.090) * veil * exp(-spread * spread);
 	}
 	COLOR = sky_light;
 
@@ -85,9 +80,8 @@ void sky() {
 				COLOR += vec3(0.96, 0.91, 0.80) * cut * (diamond > 0.0 ? 0.0 : 1.0);
 				if (diamond > 0.0) {
 					float bead = length(point + normalize(moon_offset));
-					float falloff = (1.0 - smoothstep(1.6, 2.5, r))
-						* exp(-bead * bead / max(0.009, aa * aa * 1.8));
-					COLOR += vec3(1.0, 0.93, 0.79) * 8.2 * diamond * falloff;
+					float falloff = exp(-bead * bead / 0.24);
+					COLOR += vec3(1.0, 0.93, 0.79) * 2.5 * diamond * falloff;
 				}
 			}
 		}

@@ -187,7 +187,10 @@ float sampleScene(
 	}
 
 	float largeShape = texture(large_noise, (worldPosition - largeNoisePos) / largenoisescale).r * extraLargeShape;
-	float sheetVariation = mix(0.28, 0.58, largeShape);
+	vec3 sheetPosition = (worldPosition - mediumNoisePos) / vec3(2400.0, 1800.0, 410.0);
+	float streak = texture(noise_medium, sheetPosition).r;
+	float patch = texture(large_noise, (worldPosition - largeNoisePos) / 1500.0).r;
+	float sheetVariation = mix(0.23, 1.0, smoothstep(0.22, 0.76, mix(patch, streak, 0.65)));
 	largeShape = smoothstep(coverage , coverage - 0.1, 1.0 - (largeShape * gradientSample.r)) + max(effectorAdditive, 0.0);
 	vec4 mediumShapes = texture(noise_medium, (worldPosition - mediumNoisePos) / mediumnoisescale).rgba;
 	float mediumshape = 1.0 - mediumShapes.b;
@@ -202,7 +205,8 @@ float sampleScene(
 	float lower = (1.0 - smoothstep(0.43, 0.61, layerHeight)) * edgeFade;
 	float sheet = smoothstep(0.60, 0.71, layerHeight) * (1.0 - smoothstep(0.74, 0.85, layerHeight));
 	// Keep the broken lower deck independent of the upper sheet's optical preset.
-	float lowerShape = lower * max(shape + clearing, 0.0) * 0.15 / genericData.data.cloud_density;
+	float brokenDeck = smoothstep(0.29, 0.54, mix(mediumshape, largeShape, 0.10));
+	float lowerShape = lower * max(brokenDeck + clearing, 0.0) * 0.086 / genericData.data.cloud_density;
 	float upperShape = sheet * max(sheetVariation + clearing, 0.0);
 	return mix(lowerShape + upperShape, stormShape, genericData.data.storm_weight);
 }
@@ -470,11 +474,6 @@ void main() {
 	// float ign_noise = fract(52.9829189 * fract(dot(ign_noise_uv, vec3(0.006711056, 0.00583715, 1.61803398875))));
 	// float ditherValue = ign_noise;
 
-	float ditherScale = 40.037;
-	vec3 ditherUV = vec3(depthUV.x * ditherScale , depthUV.y * ditherScale , genericData.data.time);
-	float smallNoise = texture(dither_small, ditherUV).r;
-
-	float ditherValue = smallNoise;
 
 	//ATMOSPHERICS
 	vec3 ambientfogdistancecolor = genericData.data.ambientfogdistancecolor.rgb;
@@ -546,7 +545,7 @@ void main() {
 	
 
 	// Sample the thin sheet coherently across neighboring pixels.
-	float newStep = maxstep * mix(0.5, ditherValue, genericData.data.storm_weight * 0.12);
+	float newStep = maxstep * 0.5;
 	float traveledDistance = newStep;
 
 	vec4 currentColorAccumilation = vec4(0.0);
@@ -675,6 +674,8 @@ void main() {
 	float undersideLight = 0.0;
 	float depthFade = 1.0;
 	float newdensity = 0.0;
+	float sheetDepth = 0.0;
+	bool totality = genericData.data.horizon_light.r > 0.0;
 	vec3 curPos = vec3(0.0);
 	
 	float curLod = 1.0;
@@ -712,7 +713,9 @@ void main() {
 			// newdensity = sampleSceneCoarse(largeNoisePos, curPos, cloudceiling, cloudfloor, maskSample.a, largenoiseScale, coverage, curLod);
 			newdensity = pow(sampleScene(largeNoisePos, mediumNoisePos, smallNoisePos, curPos, cloudceiling, cloudfloor, maskSample.a, largenoiseScale, mediumnoiseScale, smallnoiseScale, coverage, smallNoiseMultiplier, curlPower, curLod, false) * densityMultiplier, sharpness) * depthFade;
 			// Fade each distant sample into the air before the march runs out.
-			newdensity *= 1.0 - smoothstep(5200.0, 14500.0, traveledDistance);
+			newdensity *= totality
+				? 1.0 - smoothstep(7000.0, 21500.0, traveledDistance)
+				: 1.0 - smoothstep(5200.0, 14500.0, traveledDistance);
 			// if (newdensity > 0.0) {
 			// 	newdensity = pow(sampleScene(largeNoisePos, mediumNoisePos, smallNoisePos, curPos, cloudceiling, cloudfloor, maskSample.a, largenoiseScale, mediumnoiseScale, smallnoiseScale, coverage, smallNoiseMultiplier, curlPower, curLod, false) * densityMultiplier, sharpness) * depthFade;
 			// }
@@ -821,6 +824,9 @@ void main() {
 				newdensity = mix(newdensity, 0.0, traveledDistance / maxstep);
 			}
 
+			if (totality && curPos.y > mix(cloudfloor, cloudceiling, 0.60)) {
+				sheetDepth += min(newdensity, 1.0 - density);
+			}
 			density += newdensity;
 			if (density >= 1.0){
 				densityBreak = true;
@@ -855,7 +861,18 @@ void main() {
 	ambientLight = mix(ambientLight, ambientLight * aobase.rgb, ambient * aobase.a) * paintedColor;
 	lightColor.rgb += ambientLight;
 	float horizonFalloff = 1.0 - smoothstep(0.02, 0.27, abs(raydirection.y));
-	lightColor.rgb += genericData.data.horizon_light.rgb * horizonFalloff * (0.32 * undersideLight / max(density, 0.001));
+	if (totality) {
+		float sheetShare = sheetDepth / max(min(density, 1.0), 0.001);
+		// The same streaks that extinguish the rays scatter the corona into the veil.
+		float spread = length(raydirection - directionalLights[0].direction.xyz) / 0.05234;
+		vec3 scatteredCorona = vec3(0.13, 0.16, 0.19) * exp(-spread * spread);
+		vec3 lowerLight = vec3(0.0021, 0.0032, 0.0061);
+		vec3 sheetLight = vec3(0.0025, 0.0040, 0.009) + scatteredCorona;
+		lightColor.rgb = mix(lowerLight, sheetLight, sheetShare)
+			+ min(lightColor.rgb, vec3(0.0015))
+			+ genericData.data.horizon_light.rgb * horizonFalloff
+				* (0.065 * undersideLight / max(density, 0.001));
+	}
 	// lightColor.rgb = ambientLight + clamp(lightColor.rgb / lightingSamples, vec3(0.0), vec3(1.0));
 	lightColor.a = density;
 

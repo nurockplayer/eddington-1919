@@ -76,7 +76,8 @@ func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: flo
 
 func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3) -> void:
 	var storm := 1.0 - smoothstep(-150.0, -10.0, clock)
-	var veil_density := lerpf(0.018, 0.185, smoothstep(0.66, 1.10, weather.x))
+	var veil_density := lerpf(0.013, 0.42, pow(clampf(inverse_lerp(0.65, 1.10, weather.x), 0.0, 1.0), 2.7))
+	effect.cloud_floor = lerpf(390.0, 650.0, storm)
 	effect.clouds_density = lerpf(veil_density, 0.205, storm)
 	effect.clouds_coverage = lerpf(0.75, 0.86, storm)
 	effect.storm_weight = storm

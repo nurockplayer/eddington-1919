@@ -1,10 +1,13 @@
 shader_type spatial;
 render_mode unshaded;
 
+#include "res://v3/acts/act3_principe/horizon_haze.gdshaderinc"
+
 uniform vec3 sky_fill;
 uniform vec3 horizon_fill;
 uniform vec3 sun_direction;
 uniform float clock;
+uniform bool totality;
 
 varying vec3 world_position;
 
@@ -22,5 +25,10 @@ void fragment() {
 	float swell_detail = 1.0 - smoothstep(0.5, 2.8, fwidth(phase));
 	vec3 water = sky_fill * (vec3(0.29, 0.41, 0.52) + 0.09 * swell * swell_detail);
 	vec3 reflection = horizon_fill * west * (0.40 + 0.09 * swell * swell_detail);
-	ALBEDO = mix(water, reflection, grazing);
+	vec3 sea = mix(water, reflection, grazing);
+	if (totality) {
+		vec3 haze = mix(sky_fill, horizon_fill, horizon_break(sight));
+		sea = mix(sea, haze, 1.0 - smoothstep(0.007, 0.017, -sight.y));
+	}
+	ALBEDO = sea;
 }
