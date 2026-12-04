@@ -676,3 +676,54 @@ Images: `art_v3/v18-bench-wide.jpg`, `art_v3/v18-drum-plate.jpg`, `art_v3/v18-ey
 Lessons:
 - A reference frame has a date. Before I compare a capture with "main", I check that no merge since the reference touched the files that draw the part: `git log <reference>..origin/main -- <files>`.
 - v17 gave the ledger's range as bare numbers while the entry mixed channel values and luma. A range now says which it is.
+
+## v19 — 2026-12-04 17:15 JST — the four items of v18 are done and #938 may merge; beside the target frames, A and B still read as a prototype and are not accepted (draft PR #938, frames captured at 37a05e70)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/938/37a05e701c57935e0f41ce08faebd6c8f3659295/attempt-plmnohm2/{bench-wide,drum-plate,bench-to-drum-01..05,eyepiece-first-view,eyepiece-star-a,eyepiece-after-blink}.png`. The PR's head is a021d214; the commit after the captured head changes the measuring tool and its test only. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/938/37a05e701c57935e0f41ce08faebd6c8f3659295/edd-art/{a-box-1x.png,a-box-corner-4x.png,a-lamp-1x.png,b-lamp-1x.png,b-plate-slab-1x.png,b-left-1x.png,move-sheet.png,target-vs-938.png}`.
+
+1. **Technical regression:** none.
+   - The pose markers are the same as on main. The lamp's new aim is set once when the bench loads, and the five stills of the move show one lamp at one strength.
+   - The metals are untouched: in B the silver's stripe peaks at 230, the grip at 232 and the lever's ball at 255.
+   - Frame C is the same picture as at the gate: against the capture of v18, no pixel of the three eyepiece stills differs. C stays accepted.
+2. **The change: accepted as an improvement.** #938 may merge. The four items of v18 are done:
+   - **The ledger stepped back.** Its pages are (154, 133, 101) and (166, 143, 107) in A and (163, 141, 105) and (153, 132, 100) in B in my samples; the lane's own regions give a brightest channel of 169–174. The ruling and the headings kept their contrast. Low-passed, the plate's field in B now leads the pages by 55 (199 against 144).
+   - **The light box** shows black iron on its sides, 29 and 33 by the lane's measure, and the lit margin on its top face stays.
+   - **The bulb** sits in a short satin-brass socket, 1.1 times the bulb's width.
+   - **The box** has grain along its walls and across the lid, darker end grain at the finger joints and lighter worn edges. It reads as a wooden box.
+3. **Scene readiness:** frames A and B are not accepted. Frame C stays accepted.
+
+The lane's four failed rows:
+- OXFORD at 21.7 px was accepted in v17.
+- The box's edge wear is 1 px wide where I asked for 2–3. At native size it reads as a worn edge; accepted as it is.
+- "The dark stage is below the ledger" and "the boxed plate is 30 below the ledger" are rows of mine from v11. They compared two things with the ledger so that neither would glow, and v17 then moved the ledger. They are withdrawn. In their place: in frame A the unlit stage has a luma of 130–150 and the boxed plate's field 95–125, both warm, and both at least 45 below the lit field of frame B. They are 139 and 98 in my samples.
+
+**Why A and B do not pass.** With this round my lists for A and B are empty, and the frames are still not at the gate of v01: "A could sit beside a still from The Room without reading as a prototype." I put A and B beside the two target frames of v01 at the same size (`art_v3/v19-target-vs-game.jpg`). Beside them the game's frames read as a clean model on a table. Three things make the difference, in this order:
+
+1. **Nothing has been used.** Every surface is new. The brass faces are one tone from edge to edge, the iron has no chipped edge, the enamel shade is perfect, the ledger's pages are an even cream (a spread of 8–11 levels over 60 px). v01 asked for brass that is "brighter where hands touch, darker tarnish in the recesses", for "chipped edges showing grey iron", and for no surface with uniform roughness. My lists since then removed faults and never returned to this.
+2. **The bench is an island in a void.** In A the upper part of the frame is 0 (mean 0.3, peak 1 in the upper right), and the bench's rear edge is a horizon against black. The shade and the eyepiece are cut out of nothing. v01 allows "at most a hint of wall behind"; there is none.
+3. **Nobody works here.** The ledger's pages hold headings and no entries, and nothing else made of paper lies in the lamp's pool. v01 put the engraving hand onto paper objects on the bench.
+
+What to change, in order. The first two are required for the gate; the third needs edd-lead's decision on scope and words.
+
+1. **Wear, on five materials.** Wear goes where hands, tools and time go: edges, recesses, screw heads, rims. It is not a noise layer over a face; an even speckle or a visible repeat fails.
+   - **Brass** (carriage, lever, tube, grip, clips, the lamp's stem): the 3–6 px next to inner corners and round screw heads are 25–45 levels darker and less saturated than the open face; outer edges and the crests of the knurl are 20–40 levels lighter along 1–2 px; an open face varies by 8–18 levels across 100 px, with no feature finer than 3 px.
+   - **Black iron** (base, bed, arm): outer edges and corners chipped to bare grey, 70–110, in broken runs 1–2 px wide over 15–35% of each edge's length in B. Nothing on the faces. This is the wear v10 defined when it removed the flecks.
+   - **The enamel shade:** 2–4 chips on the rolled rim showing dark iron at 15–40, each 4–10 px long in A. None on the dome.
+   - **The ledger:** the page falls 10–20 levels toward the gutter and toward its outer edges over 30–60 px, and carries a paper tone variation of 4–8 levels. The ruling and headings keep their contrast.
+   - **The oak:** one ring stain, 120–180 px across in A and 6–12 levels darker than the wood round it, on the bench to the front right of the machine, where nothing stands. v01 asked for it.
+
+   The accepted values hold: the silver's stripe, the brass highlights, the plate's lead of 25 over every other broad surface, the ledger's pages at a brightest channel of 150–175.
+2. **A hint of wall.** Behind the bench, a dark wall that the lamp barely reaches: luma 5–18 at its brightest, behind and beside the lamp, falling to 0–4 at the frame's top and right edge. One horizontal line of panelling or a shelf's edge crosses it, so that it reads as a wall. Nothing on the wall, no modelled room, nothing above 22. The bench's rear edge then lies against a surface. With it, 25–45% of frame A stays under 8 (43.9% now; this replaces the 35–55% of v02).
+3. **Paper on the bench** (edd-lead's decision). My recommendation: the ledger's left page carries five to eight earlier entries in the hand of its headings, in blue-black ink at 30–60 on the page; and one plate envelope with a written label lies by the box. The entries' words and numbers are edd-lead's, from the history. If the slice writes the player's measure onto the right page, that page stays as it is.
+
+Two more requests to edd-lead:
+- The machine's surfaces belong to the machine lane, which v12 closed "as a part" and left to be judged in the scene frames. Item 1 reopens them there. Who takes which material is edd-lead's call.
+- A blind first-time viewer gets frame A alone, in its own session, with the question: "Is this from a finished game or from a prototype? What makes you say so?" Its answer is evidence for the next gate.
+
+Next gate: A and B from one head with the five stills of the move, judged beside the target frames at the same size.
+
+Images: `art_v3/v19-target-vs-game.jpg` (left: the target frames A and B of v01; right: frames A and B here), `art_v3/v19-bench-wide.jpg`, `art_v3/v19-drum-plate.jpg`, `art_v3/v19-box.jpg` (the box in A at native size), `art_v3/v19-lamp-socket.jpg` (the bulb and its socket in B at native size), `art_v3/v19-plate-rim.jpg` (the plate on the stage with its iron rim in B at native size).
+
+Lessons:
+- For sixteen entries I wrote "scene readiness: not accepted" and listed faults. A list of faults ends at "no faults", and that is a different place from the gate. I did not put a frame beside the target frames after v02. From this entry on, every scene verdict starts with the frame beside its target at the same size, and that image goes into the log.
+- The first list after a bar is set must cover what the bar asks for, not only what is wrong in the frame. v01's wear, wall and paper objects were in the bar from the first hour and in none of my lists.
