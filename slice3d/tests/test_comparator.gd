@@ -5,6 +5,7 @@ const Machine := preload("res://slice3d/scenes/comparator.tscn")
 const Instrument := preload("res://slice3d/scripts/instrument.gd")
 const GlassPlate := preload("res://slice3d/scripts/glass_plate.gd")
 const OPTICS := "res://slice3d/scenes/eyepiece.tscn"
+const STAR_NEIGHBORHOOD_PX := 50.0
 
 var _checks := 0
 var _failures := 0
@@ -113,16 +114,16 @@ func _run() -> void:
 	_check(image.load_png_from_buffer(FileAccess.get_file_as_bytes(negative.resource_path)) == OK,
 		"The bound Príncipe texture has readable source pixels")
 	var plate_size := Vector2(image.get_size())
-	var field_radius_uv: float = material.get_shader_parameter("field_radius_uv")
+	var star_neighborhood_uv := STAR_NEIGHBORHOOD_PX / float(cal.plate_span_px)
 	var glass := image.get_pixelv(Vector2i((centered + Vector2(0.015, 0.0)) * plate_size))
 	var visible_stars := 0
 	for centroid in data.eclipse_centroids_px:
 		var star_uv := Vector2(centroid[0], centroid[1]) / float(cal.plate_span_px)
-		if centered.distance_to(star_uv) <= field_radius_uv:
+		if centered.distance_to(star_uv) < 0.87 * star_neighborhood_uv:
 			var density := image.get_pixelv(Vector2i(star_uv * plate_size))
 			if density.get_luminance() < glass.get_luminance() * 0.6:
 				visible_stars += 1
-	_check(visible_stars >= 1, "The 21 px Príncipe field samples Star A from the plate")
+	_check(visible_stars >= 3, "The Príncipe plate supplies Star A and neighboring dark dots")
 	_turn_to(machine, eclipse_steps + 1)
 	_turn_to(machine, eclipse_steps)
 	_check(eclipse_readings == [eclipse_steps], "Revisiting the eclipse centre does not emit again")
