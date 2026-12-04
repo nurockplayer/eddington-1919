@@ -13,7 +13,7 @@ import windowed_capture as capture
 
 
 ARTIFACTS = ("bench-wide.png", "drum-plate.png", "eyepiece-star-a.png", "perf.json")
-FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-off-2px.png")
+FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-first-view.png", "eyepiece-after-blink.png")
 
 
 class RealtimeCaptureTest(unittest.TestCase):
@@ -60,7 +60,7 @@ class RealtimeCaptureTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("expected 1 nonempty outputs matching perf.json, found 0", log)
 
-    def test_slice_requires_both_focus_pull_stills(self):
+    def test_slice_requires_all_focus_pull_stills(self):
         for name in FOCUS_STILLS:
             status, _, log = self.invoke(["--realtime-1080p"], empty=name)
             self.assertEqual(status, 1)

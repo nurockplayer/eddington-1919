@@ -96,16 +96,18 @@ func _run() -> void:
 		return
 	if not await _save_still("eyepiece-before-pull.png", "Drum · eye cup immediately before the focus pull"):
 		return
-	if not await _look_through_eyepiece() or not await _centre_star() or not await _save_still(
+	if not await _look_through_eyepiece() or not await _save_still(
+			"eyepiece-first-view.png", "C · First eyepiece view, eight divisions off on Príncipe"):
+		return
+	if not await _centre_star() or not await _save_still(
 			"eyepiece-star-a.png", "C · Eyepiece, Star A centred on the Príncipe plate before the blink"):
 		return
-	var reticle := _rig.get_node("Camera3D/OpticalComparison/Reticle") as MeshInstance3D
-	var field := reticle.material_override as ShaderMaterial
-	var sample_center: Vector2 = field.get_shader_parameter("sample_center_uv")
-	var uv_per_pixel: float = field.get_shader_parameter("field_radius_uv") / (
-		field.get_shader_parameter("field_radius") * SIZE.y)
-	field.set_shader_parameter("sample_center_uv", sample_center - Vector2(0, 2.0 * uv_per_pixel))
-	if not await _save_still("eyepiece-off-2px.png", "C · Eyepiece, Star A two screen pixels below the reticle centre"):
+	_use_prop()
+	if not _require(_machine.blink_state, "the aligned lever must blink to Oxford for the still"):
+		return
+	# The first draw has the one-division plate kick. The readback waits for the next draw.
+	await RenderingServer.frame_post_draw
+	if not await _save_still("eyepiece-after-blink.png", "C · First settled frame after the blink to Oxford"):
 		return
 	var perf := _performance_summary()
 	if not _write("perf.json", JSON.stringify(perf, "\t")) or not _write("index.md", "\n".join(_receipt)):

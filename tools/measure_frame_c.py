@@ -11,6 +11,8 @@ from statistics import mean, pstdev
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 SIZE = (1920, 1080)
+FIELD_STOP_RADIUS = 0.35 * SIZE[1]
+PLATE_RADIUS = 21
 CAPTION_BANDS = ((680, 986, 1240, 1022), (680, 1027, 1240, 1074))
 FIXTURE = Path(__file__).resolve().parents[1] / "slice3d/assets/plates/principe_oxford.json"
 
@@ -45,11 +47,11 @@ def aperture(image):
             raise ValueError("the optical field has no visible boundary")
         return end(-1), end(1)
 
-    left, right = extent(lambda x: pale(x, my + 24), mx, SIZE[0])
-    top, bottom = extent(lambda y: pale(mx + 24, y), my + 24, SIZE[1])
+    left, right = extent(lambda x: pale(x, my + 32), mx, SIZE[0])
+    top, bottom = extent(lambda y: pale(mx + 32, y), my + 32, SIZE[1])
     center = ((left + right) * 0.5, (top + bottom) * 0.5)
-    rx = math.hypot((right - left) * 0.5, my + 24 - center[1])
-    ry = math.hypot((bottom - top) * 0.5, mx + 24 - center[0])
+    rx = math.hypot((right - left) * 0.5, my + 32 - center[1])
+    ry = math.hypot((bottom - top) * 0.5, mx + 32 - center[0])
     radius = (rx + ry) * 0.5
     # Find the external lip by its drop in mean luminance around the circumference.
     gray = image.convert("L").load()
@@ -84,29 +86,37 @@ def glass_and_wire(image, center, radius):
     gray = image.convert("L")
     x, y = map(round, center)
     half = round(radius * 0.70)
-    flanks = ((x - half, x - 32), (x + 32, x + half))
+    flanks = ((x - half, x - 36), (x + 36, x + half))
     rows = {
         j: [gray.crop((left, j, right, j + 1)) for left, right in flanks]
-        for j in range(y - 15, y + 16)
+        for j in range(y - 29, y + 30)
     }
     profiles = {j: tuple(ImageStat.Stat(strip).mean[0] for strip in strips)
                 for j, strips in rows.items()}
-    wires = [j for j, pair in profiles.items()
-             if all(value < mean(side) - 30 for value, side in zip(pair, zip(*profiles.values())))]
+    baselines = [mean(side) for side in zip(*profiles.values())]
+    wire_rows = [j for j, pair in profiles.items()
+                 if all(value < baseline - 30 for value, baseline in zip(pair, baselines))]
+    wires = [tuple(j for _, j in run) for _, run in groupby(
+        enumerate(wire_rows), key=lambda row: row[1] - row[0])]
     # Recover the underlying glass for the existing star and texture measurements.
     clean = gray.copy()
-    for j in wires:
-        clean.paste(Image.blend(gray.crop((0, j - 1, SIZE[0], j)),
-                                gray.crop((0, j + 1, SIZE[0], j + 2)), 0.5), (0, j))
-    peak = max((strip.getextrema()[1] for j in wires for strip in rows[j]), default=255)
-    return clean, wires, peak
+    for wire in wires:
+        top, bottom = wire[0] - 1, wire[-1] + 1
+        above = gray.crop((0, top, SIZE[0], top + 1))
+        below = gray.crop((0, bottom, SIZE[0], bottom + 1))
+        for j in wire:
+            clean.paste(Image.blend(above, below, (j - top) / (bottom - top)), (0, j))
+    tones = [strip.getextrema() for j in wire_rows for strip in rows[j]]
+    return clean, wires, min((lo for lo, _ in tones), default=0), max((hi for _, hi in tones), default=255)
 
 
 def spot(gray, x, y):
-    left, top = round(x) - 12, round(y) - 12
-    stamp = gray.crop((left, top, left + 25, top + 25))
-    points = [(i % 25, i // 25, value) for i, value in enumerate(stamp.tobytes())]
-    field = mean(value for i, j, value in points if max(abs(i - 12), abs(j - 12)) == 12)
+    half = 31
+    size = 2 * half + 1
+    left, top = round(x) - half, round(y) - half
+    stamp = gray.crop((left, top, left + size, top + size))
+    points = [(i % size, i // size, value) for i, value in enumerate(stamp.tobytes())]
+    field = mean(value for i, j, value in points if max(abs(i - half), abs(j - half)) == half)
     core = min(value for _, _, value in points)
     depth = field - core
     diameter = [2 * math.sqrt(sum(value <= field - fraction * depth for _, _, value in points)
@@ -116,12 +126,13 @@ def spot(gray, x, y):
     return core, diameter[1], (diameter[0] - diameter[2]) * 0.5, centroid
 
 
-def star_points(center, radius):
+def star_points(center):
     data = json.loads(FIXTURE.read_text())
     points = data["eclipse_centroids_px"]
     x, y = points[data["star_a"]["index"]]
-    return [(center[0] + (px - x) * radius / 60, center[1] + (py - y) * radius / 60)
-            for px, py in points if math.hypot(px - x, py - y) < 0.88 * 60]
+    return [(center[0] + (px - x) * FIELD_STOP_RADIUS / PLATE_RADIUS,
+             center[1] + (py - y) * FIELD_STOP_RADIUS / PLATE_RADIUS)
+            for px, py in points if math.hypot(px - x, py - y) < 0.88 * PLATE_RADIUS]
 
 
 def texture(gray, center, radius, stars):
@@ -142,10 +153,9 @@ def texture(gray, center, radius, stars):
                    for j in range(sy - 16, sy + 16) for i in range(sx - 16, sx + 16))
     residual = ImageChops.subtract(gray.filter(ImageFilter.GaussianBlur(6)), gray)
     dark = residual.point(lambda v: 255 if v >= 12 else 0)
-    speck_area = ImageChops.subtract(circle_mask(center, radius * 0.87),
-                                    circle_mask(center, 12))
+    speck_area = circle_mask(center, radius * 0.87)
     for star in stars:
-        speck_area = ImageChops.subtract(speck_area, circle_mask(star, 22))
+        speck_area = ImageChops.subtract(speck_area, circle_mask(star, 32))
     specks = ImageChops.multiply(dark, speck_area)
     bounds = speck_area.getbbox()
     left, top, right, _ = bounds
@@ -227,10 +237,23 @@ def lever_visibility(image):
             f"thumb-rest luma {tip:.1f}, adjacent surround {background:.1f}")
 
 
+def field_seam(image, center):
+    x, y = center
+    pixels = image.load()
+    orange = 0
+    for i in range(round(x) - 150, round(x) + 151):
+        edge = y - math.sqrt(FIELD_STOP_RADIUS ** 2 - (i - x) ** 2)
+        for j in range(round(edge) - 2, round(edge) + 3):
+            red, green, blue = pixels[i, j]
+            orange += red >= 45 and red - green >= 15 and red - blue >= 25
+    return "Top field stop", orange == 0, f"{orange} orange pixels along the top seam"
+
+
 def measure(attempt):
     aligned = load(attempt / "eyepiece-star-a.png")
     before = load(attempt / "eyepiece-before-pull.png")
-    off = load(attempt / "eyepiece-off-2px.png")
+    off = load(attempt / "eyepiece-first-view.png")
+    blink = load(attempt / "eyepiece-after-blink.png")
     center, radius, outer, roundness = aperture(aligned)
     diameter = 2 * radius / SIZE[1]
     outside = ImageChops.invert(circle_mask(center, outer))
@@ -243,16 +266,23 @@ def measure(attempt):
     light, detail = surround_stats(aligned, outside)
     old_light, old_detail = surround_stats(before, outside)
     light, detail = light / old_light, detail / old_detail
-    glass, wires, wire_peak = glass_and_wire(aligned, center, radius)
-    off_glass, off_wires, off_wire_peak = glass_and_wire(off, center, radius)
-    positions = star_points(center, radius)
+    glass, wires, low, high = glass_and_wire(aligned, center, radius)
+    off_glass, off_wires, off_low, off_high = glass_and_wire(off, center, radius)
+    blink_glass, blink_wires, blink_low, blink_high = glass_and_wire(blink, center, radius)
+    positions = star_points(center)
     stars = [spot(glass, *point) for point in positions]
-    off_star = spot(off_glass, *positions[0])
-    wire = mean(wires) if wires else center[1]
-    off_wire = mean(off_wires) if off_wires else center[1]
-    on_offset, off_offset = stars[0][3] - wire, off_star[3] - off_wire
-    spacing = wires[-1] - wires[0] if wires else 0
-    peak = max(wire_peak, off_wire_peak)
+    x, y = positions[0]
+    off_star = spot(off_glass, x, y + 14)
+    blink_star = spot(blink_glass, x, y - 26)
+    wire = mean(mean(band) for band in wires) if wires else center[1]
+    on_offset = stars[0][3] - wire
+    start_error = off_star[3] - stars[0][3]
+    division = start_error / 8
+    jump = stars[0][3] - blink_star[3]
+    gap = wires[1][0] - wires[0][-1] - 1 if len(wires) == 2 else 0
+    clearance = (gap - stars[0][1]) * 0.5
+    clearances = (clearance + on_offset, clearance - on_offset)
+    darkest, brightest = min(low, off_low, blink_low), max(high, off_high, blink_high)
     caption = aligned.convert("L").crop(CAPTION_BANDS[1]).getextrema()[1]
     field, slow, grain, specks, falloff = texture(glass, center, radius, positions)
     concentricity, brass = ocular_rows(aligned, center, radius)
@@ -261,26 +291,28 @@ def measure(attempt):
          f"diameter {diameter:.1%}, R−B {red - blue:.1f}, radius mismatch {roundness:.1f} px"),
         ("Surround", light <= 0.35 and detail <= 0.30,
          f"luma {light:.1%}, Laplacian variance {detail:.1%} of before pull"),
-        ("Star profiles", all(core <= 60 and 10 <= width <= 16 and edge >= 3
-                              for core, width, edge, _ in stars),
+        ("Star profiles", all(core <= 26 and 30 <= width <= 40 and 6 <= edge <= 9
+                              for core, width, edge, _ in [*stars, off_star, blink_star]),
          "core / diameter / edge (px): " + ", ".join(
-             f"{core} / {width:.2f} / {edge:.2f}" for core, width, edge, _ in stars)),
-        ("Alignment", abs(on_offset) <= 1 and 1.5 <= abs(off_offset) <= 2.5
-         and off_wires == wires and off_star[0] <= 60 and off_star[1] >= 10,
-         f"on {on_offset:+.2f} px, off {off_offset:+.2f} px, off core {off_star[0]}"),
+             f"{core} / {width:.2f} / {edge:.2f}" for core, width, edge, _ in [*stars, off_star, blink_star])),
+        ("Alignment", abs(on_offset) <= 1 and 1.5 <= division <= 2 and 12 <= start_error <= 16 and 22 <= jump <= 30,
+         f"on {on_offset:+.2f} px, one division {division:.2f} px, first-view error {start_error:.2f} px, "
+         f"blink jump {jump:.2f} px"),
         ("Texture", 185 <= field <= 205 and 3 <= slow <= 5 and grain >= 1
          and 1 <= specks <= 2 and 0.10 <= falloff <= 0.15,
          f"mean {field:.1f}, low-pass range {slow}, grain RMS {grain:.2f}, "
          f"specks {specks}, falloff {falloff:.1%}"),
         concentricity,
         ("Caption", caption >= 200, f"peak luma {caption}"),
-        ("Paired reticle", len(wires) == 2 and off_wires == wires and 16 <= spacing <= 18
-         and peak <= 80 and abs(on_offset) <= 0.5 and 1.5 <= abs(off_offset) <= 2.5,
-         f"{len(wires)} wire rows, spacing {spacing} px, peak gray {peak}, "
-         f"gap difference on {abs(2 * on_offset):.2f} px, off {abs(2 * off_offset):.2f} px"),
+        ("Paired reticle", len(wires) == 2 and off_wires == blink_wires == wires
+         and all(1 <= len(band) <= 2 for band in wires) and 60 <= darkest <= brightest <= 80
+         and all(4 <= side <= 6 for side in clearances) and abs(on_offset) <= 0.5,
+         f"wire widths {[len(band) for band in wires]} px, gap {gap} px, gray {darkest}–{brightest}, "
+         f"clearance {clearances[0]:.2f} / {clearances[1]:.2f} px"),
         brass,
         before_cup(before),
         lever_visibility(aligned),
+        field_seam(aligned, center),
     ]
 
 
