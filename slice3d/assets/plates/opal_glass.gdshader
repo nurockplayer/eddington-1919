@@ -32,7 +32,7 @@ void fragment() {
 		SPECULAR = 0.0;
 		ROUGHNESS = 0.40;
 		EMISSION = mix(vec3(1.0, 0.70, 0.33) * (diffuse + reflection + 0.08 * interaction_glint),
-			vec3(0.029, 0.044, 0.035) * (1.0 + 0.65 * glint), edge);
+			vec3(0.030, 0.044, 0.026) * (1.0 + 0.65 * glint), edge);
 	} else {
 		ALBEDO = glass_tint.rgb;
 		ROUGHNESS = 0.36;

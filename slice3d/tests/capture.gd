@@ -488,6 +488,10 @@ func _save_stage_regions() -> bool:
 	var box := lining.get_aabb()
 	var bounds := plate.get_aabb()
 	var rim := opal.get_aabb()
+	var engraving := _machine.get_node("Carriage/OxfordSlot/Engraving") as MeshInstance3D
+	var letters := engraving.get_aabb()
+	var cap_height := camera.unproject_position(engraving.to_global(Vector3.UP * letters.end.y)).distance_to(
+		camera.unproject_position(engraving.to_global(Vector3.UP * letters.position.y)))
 	return _write("drum-plate.regions.json", JSON.stringify({
 		"size": [SIZE.x, SIZE.y],
 		"plate_top": _surface(camera, plate, Vector2(bounds.position.x, bounds.position.z),
@@ -507,7 +511,7 @@ func _save_stage_regions() -> bool:
 		"lamp_inside": _lamp_inside(camera, shade),
 		"box_lining": _surface(camera, lining, Vector2(box.position.x, box.position.z) + Vector2(0.006, 0.006),
 			Vector2(box.end.x, box.end.z) - Vector2(0.006, 0.006), box.end.y),
-		"oxford_letters": _mesh_box(camera, _machine.get_node("Carriage/OxfordSlot/Engraving")),
+		"oxford_letter_height": cap_height,
 	}, "\t"))
 
 

@@ -165,11 +165,11 @@ static func _oxford_slot(slot: Node3D, iron: ShaderMaterial, brass: ShaderMateri
 	Part.cast(slot, "GlassEdge", Vector3(-0.065, 0.0885, 0.090),
 			Vector3(0.095, 0.002, 0.004), 0.0005, glass)
 	Part.cast(slot, "Label", Vector3(0.018, 0.090, 0.105),
-			Vector3(0.032, 0.008, 0.003), 0.0006, brass)
+			Vector3(0.037, 0.009, 0.003), 0.0006, brass)
 	var text := TextMesh.new()
 	text.font = Serif
 	text.font_size = 96
-	text.pixel_size = 0.000035
+	text.pixel_size = 0.000067
 	text.depth = 0.00004
 	text.text = "OXFORD"
 	var engraving := MeshInstance3D.new()

@@ -99,7 +99,7 @@ def drum_plate_projection(size, corners):
                   (zx * xy - zy * xx) / scale)
 
     def project(x, z, y=0):
-        # The saved corners lie on top of the 1.45 mm slab. The opal touches its underside.
+        # The saved corners lie on top of the slab. The opal touches its underside.
         x, z = x + 0.080, z + 0.080
         depth = g * x + h * z + uz * y + 1
         return ((a * x + b * z + c + (focal * ux + cx * uz) * y) / depth,
@@ -311,10 +311,11 @@ def seated_stage_rows(b, seated):
     practical = polygon_mask(b.size, seated["shade"])
     other_peak = ImageStat.Stat(gray_b.filter(ImageFilter.MedianFilter(7)),
                                 ImageChops.subtract(outside, practical)).extrema[0][1]
-    lining = polygon_mask(b.size, seated["box_lining"])
-    empty = ImageStat.Stat(gray_b, lining.filter(ImageFilter.MinFilter(3))).median[0]
-    letters = seated["oxford_letters"]
-    letter_height = letters[3] - letters[1]
+    lining = polygon_mask(b.size, seated["box_lining"]).filter(ImageFilter.MinFilter(3))
+    empty = ImageStat.Stat(gray_b, lining).median[0]
+    lining_cdf = list(accumulate(gray_b.histogram(mask=lining)))
+    lining_p95 = next(i for i, count in enumerate(lining_cdf) if count >= 0.95 * lining_cdf[-1])
+    letter_height = seated["oxford_letter_height"]
     return [
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
@@ -323,7 +324,8 @@ def seated_stage_rows(b, seated):
         ("B · Light hierarchy", cool_b == 0 and margin > other_peak and margin > liner_peak,
          f"{cool_b} cool highlight pixels outside the light box, other surfaces peak {other_peak:.0f}"),
         ("B · Liner", liner_peak <= 200, f"peak {liner_peak} beyond one bulb diameter ({diameter:.0f} px)"),
-        ("B · Empty box", empty <= 150 and lit - empty >= 50, f"luma {empty}, {lit - empty:.0f} below field"),
+        ("B · Empty box", lining_p95 <= 150 and lit - empty >= 50,
+         f"median {empty}, P95 {lining_p95}, {lit - empty:.0f} below field"),
         ("B · Oxford engraving", 14 <= letter_height <= 18,
          f"{letter_height:.1f} px; inspect the filled serif capitals"),
     ] + lamp_rows(gray_b, seated["lamp_inside"], "B") + lit_plate_rows(

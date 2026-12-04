@@ -37,7 +37,7 @@ script = ExtResource("1")
 
 [node name="Glass" type="MeshInstance3D" parent="."]
 script = ExtResource("2")
-size = Vector3(0.160, 0.00090, 0.160)
+size = Vector3(0.160, 0.00102, 0.160)
 top_material = SubResource("Glass")
 bottom_material = SubResource("Emulsion")
 edge_material = SubResource("GroundGlass")
