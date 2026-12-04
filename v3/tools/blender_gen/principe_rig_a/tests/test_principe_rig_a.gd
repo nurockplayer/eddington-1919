@@ -9,6 +9,10 @@ var failures := 0
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var scene := load(MODEL) as PackedScene
 	if scene == null:
 		push_error("Could not load the Príncipe rig: " + MODEL)
