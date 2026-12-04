@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+import re
 from itertools import groupby
 from pathlib import Path
 from statistics import mean, pstdev
@@ -310,6 +311,113 @@ def lever_and_surround(image, center, thrown):
         f"head {aspect:.2f}:1, peak {head}, arm {arm:.1f}")
 
 
+def frame_c_v15(image, center, thrown):
+    gray = image.convert("L")
+    x, y = (468 if thrown else 268), 935
+    bx, by = 570, 803
+    arm_length = math.hypot(bx - x, by - y)
+    nx, ny = (by - y) / arm_length, (x - bx) / arm_length
+    mx, my = (x + bx) / 2, (y + by) / 2
+    upper = image.getpixel((round(mx + 7 * nx), round(my + 7 * ny)))
+    upper_luma = gray.getpixel((round(mx + 7 * nx), round(my + 7 * ny)))
+    lower_luma = gray.getpixel((round(mx - 7 * nx), round(my - 7 * ny)))
+    ball = gray.crop((x - 33, y - 33, x + 34, y + 34))
+    ball_mask = Image.new("L", ball.size)
+    ImageDraw.Draw(ball_mask).ellipse((5, 5, 61, 61), fill=255)
+    highlight = ImageChops.multiply(ball, ball_mask).point(lambda v: 255 if v >= 200 else 0)
+    box = highlight.getbbox()
+    glint = max(box[2] - box[0], box[3] - box[1]) if box else 0
+    peak = ImageChops.multiply(ball, ball_mask).getextrema()[1]
+    shadow = gray.getpixel((x + 4, y + 15))
+    # The leftward chord avoids both the arm and the specular highlight.
+    profile = [gray.getpixel((x - i, y)) for i in range(20, 37)]
+    high, low = profile[0], profile[-1]
+    edge = sum(low + 0.1 * (high - low) < v < low + 0.9 * (high - low) for v in profile)
+    outside = ImageChops.invert(circle_mask(center, 475))
+    mask = ImageDraw.Draw(outside)
+    mask.line((x, y, bx, by), fill=0, width=42)
+    mask.ellipse((x - 35, y - 35, x + 35, y + 35), fill=0)
+    outside.paste(0, (0, 1027, SIZE[0], SIZE[1]))
+    quarter = (0, SIZE[1] // 2, SIZE[0] // 2, 1027)
+    surround = ImageChops.multiply(gray, outside).crop(quarter)
+    hist = surround.histogram()
+    shape = sum(hist[10:41])
+    w, h = surround.size
+    wide, tall = (0, 0, w - 1, h), (0, 0, w, h - 1)
+    gx = ImageChops.difference(surround.crop(wide), surround.crop((1, 0, w, h)))
+    gy = ImageChops.difference(surround.crop(tall), surround.crop((0, 1, w, h)))
+    # Outline the mask separately, so its cuts cannot count as scene edges.
+    interior = outside.crop(quarter).filter(ImageFilter.MinFilter(3))
+    along_edge = (ImageChops.multiply(gx, interior.crop(wide)).transpose(Image.Transpose.TRANSPOSE),
+                  ImageChops.multiply(gy, interior.crop(tall)))
+    straight = max((len(list(run)) for im in along_edge for j in range(im.height) for bright, run in groupby(
+        im.crop((0, j, im.width, j + 1)).tobytes(), key=lambda v: v >= 3) if bright), default=0)
+    foot = gray.getpixel((round(bx + 17 * nx), round(by + 17 * ny)))
+    return [
+        ("Bench and machine surround", shape >= 10_000 and not any(hist[41:]) and straight < 64,
+         f"{shape:,} px at luma 10–40, peak {surround.getextrema()[1]}, longest lit edge {straight} px"),
+        ("Lever brass and arm", all(abs(a - b) <= 15 for a, b in zip(upper, (170, 119, 57)))
+         and upper_luma - lower_luma >= 30,
+         f"lit RGB {upper}, faces {upper_luma}/{lower_luma} luma"),
+        ("Lever ball and foot", 200 <= peak <= 235 and 0 < glint <= 14 and 40 <= shadow <= 70
+         and 6 <= edge <= 10 and 10 <= foot <= 40,
+         f"peak {peak}, highlight {glint} px, shadow {shadow}, edge {edge} px, foot surround {foot}"),
+    ]
+
+
+def field_star_rows(center, frames):
+    fixture = json.loads(FIXTURE.read_text())
+    index = fixture["star_a"]["index"]
+    for pose, gray, star_a, plate in frames:
+        centroids = fixture[plate + "_centroids_px"]
+        ax, ay = centroids[index]
+        shift = star_a[3] - center[1]
+        field_stars = []
+        for i, (px, py) in enumerate(centroids):
+            if i == index:
+                continue
+            dx, dy = (px - ax) * FIELD_STOP_RADIUS / PLATE_RADIUS, (py - ay) * FIELD_STOP_RADIUS / PLATE_RADIUS
+            dy += shift
+            # In this outer zone the optical projection is 1.08 times wider than the plate sample.
+            dx, dy = dx / 1.08, dy / 1.08
+            if math.hypot(dx, dy) >= 0.97 * FIELD_STOP_RADIUS:
+                continue
+            x, y = round(center[0] + dx), round(center[1] + dy)
+            core = min(gray.getpixel((x + u, y + v)) for u in range(-2, 3) for v in range(-2, 3))
+            a = math.atan2(dy, dx)
+            dark = 0
+            for u in range(-14, 15):
+                for v in range(-14, 15):
+                    r = math.hypot(x + u - center[0], y + v - center[1])
+                    if r >= 0.97 * FIELD_STOP_RADIUS:
+                        continue
+                    flank = mean(gray.getpixel((round(center[0] + r * math.cos(t)),
+                                                round(center[1] + r * math.sin(t))))
+                                 for t in (a - 0.12, a + 0.12))
+                    dark += gray.getpixel((x + u, y + v)) <= (core + flank) / 2
+            field_stars.append((i, core, 2 * math.sqrt(dark / math.pi) / star_a[1]))
+        yield (f"Secondary stars · {pose}", (bool(field_stars) or plate == "eclipse")
+               and all(50 <= core <= 90 and 0 < width <= 0.60 for _, core, width in field_stars),
+               ", ".join(f"star {i}: core {core}, diameter {width:.1%} of A"
+                         for i, core, width in field_stars) or "no secondary core inside the stop")
+
+
+def drum_caption_row():
+    path = FIXTURE.parents[2] / "scripts/caption.gd"
+    hints = path.read_text().split("const SERIFS", 1)[0]
+    control = {"en": "Turn the drum", "ja": "ドラムを回して", "zh": "轉動滾輪，", "ko": "드럼을 돌려"}
+    midpoint = {"en": "halfway between the two fine lines.", "ja": "2本の細い線の真ん中に合わせる。",
+                "zh": "移到兩條細線的正中間。", "ko": "두 가는 선의 정중앙으로 옮기세요."}
+    passed = []
+    for locale, prefix in control.items():
+        captions = re.findall(r'"([^"]+)"', hints.split(f'"{locale}": [', 1)[1].split("]", 1)[0])
+        if locale == "zh" and captions[4] != "轉動滾輪，把星A移到兩條細線的正中間。":
+            continue
+        if all(text.startswith(prefix) and text.endswith(midpoint[locale]) for text in (captions[4], captions[6])):
+            passed.append(locale)
+    return "Drum captions", len(passed) == 4, ", ".join(passed) or "drum instruction missing"
+
+
 def measure(attempt):
     aligned = load(attempt / "eyepiece-star-a.png")
     before = load(attempt / "eyepiece-before-pull.png")
@@ -391,6 +499,12 @@ def measure(attempt):
          "; ".join(f"{pose}: {detail}" for pose, _, _, detail in levers)),
         ("Surround luma ceiling", all(peak <= 40 for _, _, peak, _ in levers),
          ", ".join(f"{pose}: {peak}" for pose, _, peak, _ in levers)),
+        *((f"{label} · {pose}", passed, detail) for pose, image in frame_c
+          for label, passed, detail in frame_c_v15(image, center, pose == "after blink")),
+        *field_star_rows(center, [("first", off_glass, off_star, "eclipse"),
+                                 ("aligned", glass, stars[0], "eclipse"),
+                                 ("after blink", blink_glass, blink_star, "reference")]),
+        drum_caption_row(),
     ]
 
 

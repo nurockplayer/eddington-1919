@@ -8,6 +8,7 @@ uniform vec2 sample_center_uv;
 uniform float field_radius_uv;
 uniform vec2 settle_uv;
 uniform vec2 star_centers[12];
+uniform int star_a;
 
 void fragment() {
 	vec2 center_px = floor(field_center * VIEWPORT_SIZE) + vec2(0.5);
@@ -17,14 +18,19 @@ void fragment() {
 	if (r > 1.0) {
 		discard;
 	}
-	vec2 plate_uv = sample_center_uv + field * field_radius_uv + settle_uv;
+	// Slight off-axis distortion brings the edge stars into the glass before the stop feathers them.
+	vec2 plate_uv = sample_center_uv + field * (1.0 + 0.08 * smoothstep(0.65, 0.92, r)) * field_radius_uv + settle_uv;
 	float density = texture(negative, plate_uv).r;
 	float star_glass = 1.0;
 	// The optic enlarges the negative's calibrated star images with a soft point-spread profile.
 	for (int i = 0; i < 12; i++) {
 		vec2 star = (plate_uv - star_centers[i]) / field_radius_uv;
+		if (i != star_a) {
+			star /= 0.56;
+		}
 		float profile = smoothstep(0.00115, 0.00492, dot(star, star));
-		star_glass = min(star_glass, mix(0.012 + 0.001 * float(i), 1.0, profile));
+		float core = i == star_a ? 0.012 + 0.001 * float(i) : 0.145;
+		star_glass = min(star_glass, mix(core, 1.0, profile));
 	}
 	float grain = fract(52.9829189 * fract(dot(floor(SCREEN_UV * VIEWPORT_SIZE),
 		vec2(0.06711056, 0.00583715)))) - 0.5;
