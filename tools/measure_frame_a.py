@@ -226,7 +226,7 @@ def lamp_rows(gray, lamp, pose):
     ]
 
 
-def opening_stage_rows(a, opening, diffuse=None):
+def opening_stage_rows(a, opening, diffuse_path=None):
     regions = opening["regions"]
     stage = rectify(a, regions["stage"])
     stage_gray = stage.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -264,8 +264,10 @@ def opening_stage_rows(a, opening, diffuse=None):
 
     stage_rows = []
     if "stage_edge" in regions:
-        if diffuse is None:
-            stage_rows.append(("A · Stage reflection and glass edge", None, "diffuse companion unavailable"))
+        try:
+            diffuse = load_companion(diffuse_path)
+        except FileNotFoundError:
+            stage_rows.append(("A · Stage reflection and glass edge", False, f"missing {diffuse_path.name}"))
         else:
             gray = a.convert("L", (0.2126, 0.7152, 0.0722, 0))
             stage_probe = rectify(diffuse.convert("L", (0.2126, 0.7152, 0.0722, 0)), regions["stage"])
@@ -306,7 +308,7 @@ def broad_surface_values(gray, regions):
     return values
 
 
-def seated_stage_rows(b, seated, surfaces=None):
+def seated_stage_rows(b, seated, surfaces_path=None):
     plate = polygon_mask(b.size, seated["plate_top"])
     objective = polygon_mask(b.size, seated["objective"])
     unobscured = ImageChops.subtract(plate, objective)
@@ -335,24 +337,21 @@ def seated_stage_rows(b, seated, surfaces=None):
     # Exclude antialiased rim pixels just outside the projected mesh.
     liner = ImageChops.subtract(liner, rim.filter(ImageFilter.MaxFilter(3)))
     liner_peak = ImageStat.Stat(gray_b, liner).extrema[0][1]
-    light_box = polygon_mask(b.size, seated["light_box"])
-    excluded = ImageChops.lighter(plate, light_box).filter(ImageFilter.MaxFilter(13))
-    rival = None
+    hierarchy = ("B · Light hierarchy", False, "broad_surfaces unavailable")
     if "broad_surfaces" in seated:
-        broad_surfaces = seated["broad_surfaces"]
-        gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0)) if surfaces is not None else gray_b
-        rival = max(broad_surface_values(gray_surfaces, broad_surfaces).items(), key=lambda item: item[1])
-        drum_metal = polygon_mask(b.size, broad_surfaces["comparator drum"])
+        light_box = polygon_mask(b.size, seated["light_box"])
+        excluded = ImageChops.lighter(plate, light_box).filter(ImageFilter.MaxFilter(13))
+        drum_metal = polygon_mask(b.size, seated["broad_surfaces"]["comparator drum"])
         excluded = ImageChops.lighter(excluded, drum_metal)
-    cool_outside = cool_pixels(b, ImageChops.invert(excluded))
-    rendered = f"{cool_outside} cool highlight pixels outside the plate light box and drum metal"
-    hierarchy = ("B · Light hierarchy", False if cool_outside else None,
-                 f"{rendered}, light source colors unavailable")
-    if "light_sources" in seated:
-        cool_sources = [name for name, (r, g, blue) in seated["light_sources"].items()
-                        if blue > r + 5 / 255 and blue >= g]
-        hierarchy = ("B · Light hierarchy", lit_rgb[2] > lit_rgb[0] and cool_outside == 0 and not cool_sources,
-                     f"{rendered}, other cool sources: {', '.join(cool_sources) if cool_sources else 'none'}")
+        cool_outside = cool_pixels(b, ImageChops.invert(excluded))
+        rendered = f"{cool_outside} cool highlight pixels outside the plate light box and drum metal"
+        hierarchy = ("B · Light hierarchy", False if cool_outside else None,
+                     f"{rendered}, light source colors unavailable")
+        if "light_sources" in seated:
+            cool_sources = [name for name, (r, g, blue) in seated["light_sources"].items()
+                            if blue > r + 5 / 255 and blue >= g]
+            hierarchy = ("B · Light hierarchy", lit_rgb[2] > lit_rgb[0] and cool_outside == 0 and not cool_sources,
+                         f"{rendered}, other cool sources: {', '.join(cool_sources) if cool_sources else 'none'}")
     rows = [
         ("B · Framing", drum_whole and objective_visible and visible >= 0.60,
          f"whole drum {drum_whole}, objective in frame {objective_visible}, plate {visible:.1%} visible"),
@@ -373,14 +372,14 @@ def seated_stage_rows(b, seated, surfaces=None):
         rows.append(("B · Oxford engraving", 14 <= letter_height <= 18,
                      f"{letter_height:.1f} px; inspect the filled serif capitals"))
     return rows + lamp_rows(gray_b, seated.get("lamp_inside"), "B") + lit_plate_rows(
-        b, gray_b, seated, objective, rival)
+        b, gray_b, seated, objective, surfaces_path)
 
 
 def channels(values):
     return ", ".join(f"{value:.1f}" for value in values)
 
 
-def lit_plate_rows(rgb, gray, seated, objective, rival):
+def lit_plate_rows(rgb, gray, seated, objective, surfaces_path):
     corners = seated["plate_top"]
     project = drum_plate_projection(rgb.size, corners)
 
@@ -404,13 +403,20 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     contrast = field_stat.stddev[0]
     value_order = ("Plate value order and contrast", None if contrast >= 12 else False,
                    f"RGB {channels(plate)}, luma SD {contrast:.1f}, broad-surface projections unavailable")
-    if rival is not None:
-        name, rival_luma = rival
-        coverage = field_mask.histogram()[255] / (gray.width * gray.height)
-        gap = field - rival_luma
-        value_order = ("Plate value order and contrast", contrast >= 12 and coverage > 0.01 and gap >= 25,
-                       f"luma SD {contrast:.1f}, plate {coverage:.1%} of frame at {field:.0f}, "
-                       f"{name} at {rival_luma:.0f}, gap {gap:+.1f} (≥25)")
+    if "broad_surfaces" in seated:
+        try:
+            surfaces = load_companion(surfaces_path)
+        except FileNotFoundError:
+            value_order = ("Plate value order and contrast", False, f"missing {surfaces_path.name}")
+        else:
+            gray_surfaces = surfaces.convert("L", (0.2126, 0.7152, 0.0722, 0))
+            values = broad_surface_values(gray_surfaces, seated["broad_surfaces"])
+            name, rival_luma = max(values.items(), key=lambda item: item[1])
+            coverage = field_mask.histogram()[255] / (gray.width * gray.height)
+            gap = field - rival_luma
+            value_order = ("Plate value order and contrast", contrast >= 12 and coverage > 0.01 and gap >= 25,
+                           f"luma SD {contrast:.1f}, plate {coverage:.1%} of frame at {field:.0f}, "
+                           f"{name} at {rival_luma:.0f}, gap {gap:+.1f} (≥25)")
     return [
         ("Opal margin", 235 <= opal <= 250, f"luma {opal:.1f}"),
         ("Plate field", 190 <= field <= 220 and plate[2] >= plate[0] - 10 and field < opal,
@@ -431,7 +437,7 @@ def lit_plate_rows(rgb, gray, seated, objective, rival):
     ]
 
 
-def opening_rows(rgb, data, diffuse):
+def opening_rows(rgb, data, diffuse_path):
     width, height = rgb.size
     # Display-referred Rec. 709 luma in the same 0–255 units as the capture.
     gray = rgb.convert("L", (0.2126, 0.7152, 0.0722, 0))
@@ -469,7 +475,7 @@ def opening_rows(rgb, data, diffuse):
     black_band = (max(0, round(sy0)) + first_lit) / height
     pitch = data["pitch"]
 
-    return opening_stage_rows(rgb, data, diffuse) + lamp_rows(gray, data.get("lamp_inside"), "A") + [
+    return opening_stage_rows(rgb, data, diffuse_path) + lamp_rows(gray, data.get("lamp_inside"), "A") + [
         ("Lamp", highlight >= 10 and ripple <= 3 and 60 <= arm_shadow <= 110 and arm_highlight >= arm_shadow + 10,
          f"enamel highlight +{highlight}, ripple {ripple:.1f} levels, "
          f"arm luma {arm_shadow:.1f} / {arm_highlight:.1f}, stem RGB {channels(means['lamp_stem'])}, "
@@ -503,6 +509,11 @@ def print_rows(rows):
     return 0 if all(passed is not False for _, passed, _ in rows) else 1
 
 
+def load_companion(path):
+    with Image.open(path) as source:
+        return source.convert("RGB")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, nargs="?", help="measure the opening frame")
@@ -521,20 +532,13 @@ def main():
             parser.error(f"frame {name} and its projections must both be 1920×1080")
         return rgb, data
 
-    def load_companion(path):
-        try:
-            with Image.open(path) as source:
-                return source.convert("RGB")
-        except FileNotFoundError:
-            return None
-
     rows = []
     if args.image:
         rgb, data = load_frame(args.image, args.regions, "A")
-        rows.extend(opening_rows(rgb, data, load_companion(args.image.with_name("bench-stage-diffuse.png"))))
+        rows.extend(opening_rows(rgb, data, args.image.with_name("bench-stage-diffuse.png")))
     if args.drum:
         rgb, data = load_frame(args.drum, None, "B")
-        rows.extend(seated_stage_rows(rgb, data, load_companion(args.drum.with_name("drum-surfaces.png"))))
+        rows.extend(seated_stage_rows(rgb, data, args.drum.with_name("drum-surfaces.png")))
     return print_rows(rows)
 
 

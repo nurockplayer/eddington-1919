@@ -249,7 +249,6 @@ static func _lever(lever: Node3D, brass: ShaderMaterial, iron: ShaderMaterial, s
 		sphere.append(Vector2(-cos(angle), sin(angle)) * 0.0102)
 	var polished := brass.duplicate() as ShaderMaterial
 	polished.set_shader_parameter("bench_reflection", 0.82)
-	polished.set_shader_parameter("brass_highlight", 0.80)
 	var tip := Part.turned(lever, "ThumbRest", Vector3(0, 0.081, 0.014),
 			sphere, polished, 64, 0.0, 0.98)
 	tip.rotation.z = PI / 2.0

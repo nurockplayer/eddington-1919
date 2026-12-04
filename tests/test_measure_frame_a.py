@@ -126,6 +126,13 @@ class FrameAMeasurementTest(unittest.TestCase):
                 self.assertIn("| A · Oxford carrier | VISUAL |", output.getvalue())
                 self.assertNotIn("Empty tray", output.getvalue())
 
+                regions["stage_edge"] = regions["stage"]
+                sidecar.write_text(json.dumps(data))
+                self.assertEqual(measure_frame_a.main(), 1)
+                self.assertIn("| A · Stage reflection and glass edge | FAIL | missing bench-stage-diffuse.png |",
+                              output.getvalue())
+                del regions["stage_edge"]
+
                 del data["regions"]["stage"]
                 sidecar.write_text(json.dumps(data))
                 with self.assertRaisesRegex(KeyError, "stage"):
@@ -176,6 +183,13 @@ class FrameAMeasurementTest(unittest.TestCase):
                     "Plate rebate", "Glass edge", "Plate reflection", "Plate glow",
                     "Plate value order and contrast",
                 ])
+                self.assertIn("| B · Light hierarchy | FAIL | broad_surfaces unavailable |", output.getvalue())
+
+                data["broad_surfaces"] = {"comparator drum": [[0, 0], [300, 0], [300, 200], [0, 200]]}
+                sidecar.write_text(json.dumps(data))
+                self.assertEqual(measure_frame_a.main(), 1)
+                self.assertIn("| Plate value order and contrast | FAIL | missing drum-surfaces.png |",
+                              output.getvalue())
 
                 del data["opal_margin"]
                 sidecar.write_text(json.dumps(data))
