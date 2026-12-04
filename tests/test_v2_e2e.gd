@@ -445,8 +445,9 @@ func _play_measurable_route() -> bool:
 	var viewer: Control = darkroom._viewer
 	var viewer_size := viewer.size
 	viewer.size = viewer.custom_minimum_size
-	if not _check(darkroom._plate_square().size.x == 360.0,
-			"Plate uses the full 360 px viewer before the displacement loupe"):
+	var glass_side: float = viewer.size.y - 2.0 * darkroom.HOLDER_CLEARANCE
+	if not _check(darkroom._plate_square().size.x == glass_side,
+			"Plate fits the framed viewer before the displacement loupe"):
 		return false
 	_joy(JOY_BUTTON_X)
 	if not _check(darkroom._blink.button_pressed, "X shows the usable Oxford reference"):
@@ -455,12 +456,12 @@ func _play_measurable_route() -> bool:
 	if not _check(not darkroom._blink.button_pressed and darkroom._loupe_plate == 0
 			and darkroom._loupe_progress == 0.0, "X reveals the inset on the usable return"):
 		return false
-	if not _check(darkroom._loupe.visible and darkroom._plate_square().size.x == 360.0,
-			"Plate stays 360 px with the displacement loupe visible"):
+	if not _check(darkroom._loupe.visible and darkroom._plate_square().size.x == glass_side,
+			"Plate keeps its size with the displacement loupe visible"):
 		return false
 	darkroom._select_plate(1)
-	if not _check(not darkroom._loupe.visible and darkroom._plate_square().size.x == 360.0,
-			"Another plate uses the full 360 px viewer with the displacement loupe hidden"):
+	if not _check(not darkroom._loupe.visible and darkroom._plate_square().size.x == glass_side,
+			"Another plate keeps the viewer size with the displacement loupe hidden"):
 		return false
 	darkroom._select_plate(0)
 	viewer.size = viewer_size
@@ -529,6 +530,20 @@ func _play_loupe_fixture(low: bool) -> bool:
 			_key(KEY_B)
 			done = _check(darkroom._loupe == inset and darkroom._loupe_progress == 1.0
 				and not _dialogue.active, "Repeated B comparisons keep the first inset")
+		if done:
+			darkroom._dial.value = sim.plates[0].value
+			done = await _press(_stages, L.t("v2.darkroom.viewer.record"))
+			var legend := darkroom.find_child("LoupeLegend", true, false) as Label
+			var note := darkroom.find_child("ReadingNote", true, false) as Label
+			var expected := L.t("v2.darkroom.reading.uncertain" if low else "v2.darkroom.reading.einstein")
+			done = _check(legend != null and legend.is_visible_in_tree()
+				and legend.text == L.t("v2.darkroom.viewer.legend") % sim.plates[0].number,
+				"The inset names the Oxford and eclipse positions") and done
+			var references: Array = darkroom._chart_captions([]).references
+			done = _check(references[1] == L.t("v2.darkroom.chart.newton")
+				and references[2] == L.t("v2.darkroom.chart.einstein"), "The chart names both predictions") and done
+			done = _check(note != null and note.is_visible_in_tree() and note.text.ends_with(expected),
+				"Recorded reading has the matching interpretation: " + expected) and done
 	GameSettings.reduced_motion = false
 	return done
 
@@ -861,13 +876,20 @@ func _locale_captions(state: String, catalog: Translation) -> Array[String]:
 			expected.append(catalog.get_message(_dialogue._current.t))
 		"Darkroom measurement":
 			keys = ["darkroom.measure.title", "darkroom.measure.keys", "darkroom.plates.title",
+				"darkroom.measure.purpose", "darkroom.measure.steps",
 				"darkroom.plates.notes", "darkroom.viewer.blink", "darkroom.viewer.displacement",
-				"darkroom.viewer.zoom", "darkroom.viewer.record", "darkroom.chart.title", "darkroom.chart.lock"]
+				"darkroom.viewer.showing_eclipse", "darkroom.viewer.zoom", "darkroom.viewer.record",
+				"darkroom.chart.title", "darkroom.chart.lock"]
 			for plate: Dictionary in act._sim.plates:
 				expected.append(message.call("darkroom.plates.exposure") % [plate.number, plate.duration])
 				expected.append(message.call("darkroom.plates.measured" if plate.read else "darkroom.plates.unmeasured"))
 				keys.append("darkroom.plates.include")
 			expected.append_array(["0″", "0.87″", "1.75″", "2.6″"])
+			expected.append(message.call("darkroom.viewer.legend") % act._sim.plates[act._loupe_plate].number)
+			var selected: Dictionary = act._sim.plates[act._selected]
+			var measurement: Dictionary = act._sim.measurement(selected)
+			expected.append(message.call("darkroom.reading.note") % [selected.number, measurement.value,
+				measurement.sigma, message.call("darkroom.reading.outside")])
 			expected.append(message.call("darkroom.viewer.dial") % act._dial.value)
 			var total: Dictionary = act._sim.combined()
 			expected.append(message.call("darkroom.chart.summary") % [message.call("darkroom.chart.combined"),
