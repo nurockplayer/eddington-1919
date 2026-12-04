@@ -46,9 +46,10 @@ func _test() -> void:
 			and total.viewport_gpu_peak_ms == 3.0, "summarize real GPU timings without treating zero as measured"):
 		return
 	_frames.clear()
+	var sampled_fps := 59
 	var last_us := 0
-	for frame in range(SECONDS * 60 + 1):
-		var elapsed_us := floori(frame * US_PER_SECOND / 60.0)
+	for frame in range(SECONDS * sampled_fps + 1):
+		var elapsed_us := floori(frame * US_PER_SECOND / float(sampled_fps))
 		_frames.append([elapsed_us, "Bench", elapsed_us - last_us, 0.0, 2.5])
 		last_us = elapsed_us
 	perf = _performance_summary()
@@ -58,13 +59,13 @@ func _test() -> void:
 	no_cpu.total.frame_setup_cpu_p95_ms = null
 	no_cpu.total.frame_setup_cpu_peak_ms = null
 	var no_cpu_status := _capture_exit_status(no_cpu)
-	_frames.pop_back()
+	_frames.resize((SECONDS - 1) * sampled_fps)
 	var short_status := _capture_exit_status(_performance_summary())
 	var checks := [
 		_require(empty_status != 0, "empty capture evidence must fail"),
-		_require(short_status != 0, "one missing cadence sample must fail"),
+		_require(short_status != 0, "an unsampled second must fail"),
 		_require(no_cpu_status != 0, "missing CPU frame-setup evidence must fail"),
-		_require(complete_status == 0, "complete cadence and CPU evidence must pass on Metal without GPU timings"),
+		_require(complete_status == 0, "complete 59 FPS evidence must pass on Metal without GPU timings"),
 	]
 	if checks.has(false):
 		return
