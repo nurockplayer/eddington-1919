@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, fog_disabled;
 
 uniform sampler2D negative : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 field_center = vec2(0.5, 0.5);

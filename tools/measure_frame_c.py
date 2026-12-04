@@ -250,6 +250,66 @@ def field_seam(image, center):
     return "Top field stop", orange == 0, f"{orange} orange pixels along the top seam"
 
 
+def cup_finish(image, center):
+    gray = image.convert("L").load()
+    angles = [i * math.tau / 360 for i in range(360)]
+    x, y = center
+
+    def sample(radius, angle):
+        return gray[round(x + radius * math.cos(angle)), round(y + radius * math.sin(angle))]
+
+    wall = max(sample(r, a) for r in range(384, 407) for a in angles)
+    highlight = [max(sample(r, a) for r in range(411, 424)) >= 48 for a in angles]
+    fraction = mean(highlight)
+    arcs = sum(lit and not highlight[i - 1] for i, lit in enumerate(highlight))
+    # The caption is outside these chords. Compare the 90–10% widths of both edges.
+    profile = [mean(sample(r, a) for a in angles) for r in range(468)]
+
+    def edge_width(start, end):
+        high, low = profile[start], profile[end]
+        return sum(low + 0.1 * (high - low) < value < low + 0.9 * (high - low)
+                   for value in profile[start:end])
+
+    field_edge = edge_width(361, 380)
+    cup_edge = edge_width(449, 467)
+    return (wall <= 40 and 0.15 <= fraction <= 0.25 and arcs == 1 and highlight[203]
+            and cup_edge > field_edge,
+            f"wall {wall}, lamp arc {fraction:.1%} ({arcs} arc), edge widths {cup_edge}/{field_edge} px")
+
+
+def lever_and_surround(image, center, thrown):
+    gray = image.convert("L")
+    pixels = gray.load()
+    # Native-size projections of the model's head and arm at the two detents.
+    x, y = (468 if thrown else 268), 935
+    base = (570, 803)
+
+    def half_diameter(angle):
+        for r in range(1, 52):
+            if pixels[round(x + r * math.cos(angle)), round(y + r * math.sin(angle))] <= 40:
+                return r
+        return 52
+
+    diameters = [2 * min(half_diameter(a), half_diameter(a + math.pi))
+                 for a in (i * math.pi / 8 for i in range(8))]
+    aspect = max(diameters) / min(diameters)
+    head = max(pixels[i, j] for i in range(x - 25, x + 26) for j in range(y - 25, y + 26)
+               if math.hypot(i - x, j - y) <= 25)
+    mid_x, mid_y = (x + base[0]) // 2, (y + base[1]) // 2
+    arm = ImageStat.Stat(gray.crop((mid_x - 4, mid_y - 4, mid_x + 5, mid_y + 5))).mean[0]
+    outside = ImageChops.invert(circle_mask(center, 467))
+    lever = ImageDraw.Draw(outside)
+    lever.line((x, y, *base), fill=0, width=34)
+    lever.ellipse((x - 31, y - 31, x + 31, y + 31), fill=0)
+    bx, by = base
+    lever.ellipse((bx - 14, by - 14, bx + 14, by + 14), fill=0)
+    # The Oxford instruction extends farther than the legacy caption sample.
+    outside.paste(0, (0, CAPTION_BANDS[1][1], SIZE[0], CAPTION_BANDS[1][3]))
+    peak = ImageChops.multiply(gray, outside).getextrema()[1]
+    return pixels[x, y] > 40 and aspect <= 1.2 and 120 <= head <= 170 and 60 <= arm <= 110, peak, (
+        f"head {aspect:.2f}:1, peak {head}, arm {arm:.1f}")
+
+
 def measure(attempt):
     aligned = load(attempt / "eyepiece-star-a.png")
     before = load(attempt / "eyepiece-before-pull.png")
@@ -291,6 +351,9 @@ def measure(attempt):
     caption = aligned.convert("L").crop(CAPTION_BANDS[1]).getextrema()[1]
     field, slow, grain, specks, falloff = texture(glass, center, radius, positions)
     concentricity, brass = ocular_rows(aligned, center, radius)
+    frame_c = [("first", off), ("aligned", aligned), ("after blink", blink)]
+    cups = [(pose, *cup_finish(image, center)) for pose, image in frame_c]
+    levers = [(pose, *lever_and_surround(image, center, pose == "after blink")) for pose, image in frame_c]
     return [
         ("Field / brass", 0.60 <= diameter <= 0.75 and red > blue + 25 and roundness <= 3,
          f"diameter {diameter:.1%}, R−B {red - blue:.1f}, radius mismatch {roundness:.1f} px"),
@@ -322,6 +385,12 @@ def measure(attempt):
         before_cup(before),
         lever_visibility(aligned),
         field_seam(aligned, center),
+        ("Black eye cup", all(passed for _, passed, _ in cups),
+         "; ".join(f"{pose}: {detail}" for pose, _, detail in cups)),
+        ("Lever in both detents", all(passed for _, passed, _, _ in levers),
+         "; ".join(f"{pose}: {detail}" for pose, _, _, detail in levers)),
+        ("Surround luma ceiling", all(peak <= 40 for _, _, peak, _ in levers),
+         ", ".join(f"{pose}: {peak}" for pose, _, peak, _ in levers)),
     ]
 
 
