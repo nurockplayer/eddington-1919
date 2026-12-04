@@ -21,7 +21,7 @@ INCH = .0254
 TILT = radians(2)
 PLATE_HEIGHT = 1.20
 FOCAL = 3.43
-MIRROR_DISTANCE = 4.27
+MIRROR_DISTANCE = 4.64
 WOOD = "Rain-darkened packing timber"
 
 
@@ -287,7 +287,8 @@ def pier_and_drive(root, m, rng):
         tab = block("Silvered glass retaining clip", clip, (.026, .016, .009), m["brass"], mount, .002)
         tab.rotation_euler.z = angle
         bolt("Retaining clip screw", (clip[0], clip[1], .014), .0045, m["iron"], mount)
-    rod("Polar axle", (0, 0, -.238), (0, 0, .238), .017, m["iron"], cell)
+    for side in (-1, 1):
+        rod("Polar trunnion", (0, 0, side * .208), (0, 0, side * .246), .017, m["iron"], cell)
 
     block("Clock shelf off the pier", (.100, -.341, .722), (.196, .285, .035), m["iron"], assembly, .005)
     rod("Clock shelf stay", (.100, -.240, .668), (.100, -.465, .715), .014, m["iron"], assembly)

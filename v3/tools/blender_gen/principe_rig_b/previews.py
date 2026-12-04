@@ -44,8 +44,8 @@ def render(scene, directory, pit):
 
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 24
-    scene.cycles.adaptive_threshold = .035
+    scene.cycles.samples = 16
+    scene.cycles.adaptive_threshold = .043
     scene.cycles.use_denoising = True
     scene.cycles.seed = 1919
     scene.render.threads_mode, scene.render.threads = "FIXED", 4
@@ -58,9 +58,9 @@ def render(scene, directory, pit):
     scene.camera = camera
 
     shots = [
-        ("01-wide", (.08, 5.12, 2.68), (2.08, -.02, .64), 36, (1440, 900)),
-        ("02-plate-end", (-.54, -.34, 1.40), (.72, .015, 1.13), 27, (1440, 1000)),
-        ("03-mirror", (2.90, .79, 1.80), (4.26, -.11, .62), 37, (1200, 1050)),
+        ("01-wide", (.10, 5.40, 2.74), (2.23, -.02, .64), 36, (1440, 900)),
+        ("02-plate-end", (-.49, .64, 1.59), (.64, .04, 1.17), 24, (1440, 1000)),
+        ("03-mirror", (3.27, .79, 1.80), (4.63, -.11, .62), 37, (1200, 1050)),
     ]
     for name, position, target, focal_mm, size in shots:
         camera.location = position
