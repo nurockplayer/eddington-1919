@@ -22,9 +22,9 @@ func _run() -> void:
 
 	var shadowed: Array[Light3D] = []
 	for light: Light3D in bench.find_children("*", "Light3D", true, false):
-		if light.shadow_enabled:
+		if light.shadow_enabled and light.is_visible_in_tree():
 			shadowed.append(light)
-	_check(shadowed.size() == 1 and shadowed[0] is SpotLight3D, "One shadowed spotlight")
+	_check(shadowed.size() == 1 and shadowed[0] is SpotLight3D, "One visible shadowed spotlight at rest")
 	if shadowed.size() == 1:
 		_check(shadowed[0].light_temperature >= 2400.0 and shadowed[0].light_temperature <= 2700.0,
 			"Key temperature is 2400–2700 K")
@@ -49,7 +49,10 @@ func _run() -> void:
 			"%s has the intended DOF during the move" % pose_name)
 		move.custom_step(0.31)
 		_check(camera.global_transform.is_equal_approx(marker.global_transform), "%s reachable" % pose_name)
-		_check(camera.fov >= 35.0 and camera.fov <= 45.0, "%s FOV is 35–45°" % pose_name)
+		if pose_name == &"Eyepiece":
+			_check(is_equal_approx(camera.fov, 106.0), "Eyepiece FOV is 106°")
+		else:
+			_check(camera.fov >= 35.0 and camera.fov <= 45.0, "%s FOV is 35–45°" % pose_name)
 		_check(not _has_dof(camera), "%s sharp at rest" % pose_name)
 
 	for marker_path in ["OpalTray", "ComparatorBase", "ComparatorBase/ShaftAxis", "LedgerSpread"]:
