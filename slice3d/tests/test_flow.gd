@@ -136,13 +136,13 @@ func _journey_mouse() -> String:
 	var field := reticle.material_override as ShaderMaterial
 	_check(field.get_shader_parameter("negative") == w.plate.get_density_texture(),
 		"E3: the eyepiece starts on the Príncipe plate")
-	_expect_caption(w, "Move Star A halfway between the two fine lines.")
+	_expect_caption(w, "Turn the drum to move Star A halfway between the two fine lines.")
 	await _mouse_turn(w, _eclipse_steps, "wheel", "case 3 mouse wheel")
 	_check(w.machine.blink_armed, "case 3 mouse: wheel-centring Star A arms the lever")
 	_expect_caption(w, "Throw the lever to switch plates.")
 	_check(await _mouse_lever(w), "case 3 mouse: drag or click on the lever blinks to Oxford")
 	_check(_shows_oxford(w), "case 3 mouse: the eyepiece shows the Oxford plate after the blink")
-	_expect_caption(w, "Move Star A on the Oxford plate halfway between the two fine lines.")
+	_expect_caption(w, "Turn the drum to move Star A on the Oxford plate halfway between the two fine lines.")
 	await _mouse_turn(w, 0, "drag", "case 3 mouse drag")
 	var ink := await _finish_journey(w, "case 3 mouse")
 	_check(ink.contains("1.75″") and w.measured.size() == 1
