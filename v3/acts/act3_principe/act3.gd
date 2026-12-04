@@ -1,0 +1,149 @@
+extends Node3D
+
+const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
+const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
+const START := -150.0
+const C2 := 0.0
+
+@export var playing := true
+@export_enum("Thin", "Broken", "Thick") var cloud_state := 1
+
+var c3: float
+var sky_material := ShaderMaterial.new()
+var environment := Environment.new()
+
+var _data: Dictionary
+var _c2_gmt: float
+var _clock := START
+var _latitude: float
+var _moon_at_c2: Vector2
+var _moon_at_c3: Vector2
+
+@onready var _sun: DirectionalLight3D = $Sun
+
+
+func _ready() -> void:
+	_data = DATA.data
+	var contacts: Dictionary = _data["contact_gmt_seconds"]
+	_c2_gmt = contacts["c2"]
+	c3 = float(contacts["c3"]) - _c2_gmt
+	_latitude = deg_to_rad(_data["latitude_deg"])
+	$Stage.rotation.y = -deg_to_rad(_sun_alt_az(_c2_gmt + c3 * 0.5).y - 13.0)
+
+	sky_material.shader = SKY_SHADER
+	sky_material.set_shader_parameter("sun_radius", sin(deg_to_rad(_data["sun_semidiameter_deg"])))
+	var moon_radius: float = _data["moon_to_sun_radius"]
+	sky_material.set_shader_parameter("moon_radius", moon_radius)
+	var contact_angles: Array = _data["moon_centre_pa_deg_at_contacts"]
+	_moon_at_c2 = _position_angle(contact_angles[0]) * (moon_radius - 1.0)
+	_moon_at_c3 = _position_angle(contact_angles[1]) * (moon_radius - 1.0)
+	var corona: Dictionary = _data["corona_pa_deg"]
+	sky_material.set_shader_parameter("coronal_axes", Vector4(
+		deg_to_rad(corona["east_wing"]), deg_to_rad(corona["west_wing"]),
+		deg_to_rad(corona["north_plumes"]), deg_to_rad(corona["south_streamer"])))
+	sky_material.set_shader_parameter("prominence_pa", deg_to_rad(corona["prominence"]))
+
+	var sky := Sky.new()
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.background_mode = Environment.BG_SKY
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_sky_contribution = 0.0
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.glow_enabled = true
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	environment.glow_hdr_threshold = 1.05
+	environment.glow_intensity = 0.38
+	$WorldEnvironment.environment = environment
+	seek(START)
+
+
+func _process(delta: float) -> void:
+	if playing and _clock < c3 + 30.0:
+		seek(_clock + delta)
+
+
+func seek(seconds: float) -> void:
+	_clock = clampf(seconds, START, c3 + 30.0)
+	var gmt := _c2_gmt + _clock
+	var totality := _clock >= C2 and _clock < c3
+	var diamond := 0.0
+	var ray := 0.0
+	var daylight := 0.0
+	if _clock < C2:
+		daylight = 1.0 - 0.62 * smoothstep(START, C2, _clock)
+		diamond = 1.0 - smoothstep(0.0, 2.0, -_clock)
+		ray = smoothstep(-120.0, -88.0, _clock) * (0.20 + 0.25 * smoothstep(-88.0, C2, _clock))
+	elif _clock >= c3:
+		daylight = lerpf(0.38, 0.68, smoothstep(c3, c3 + 30.0, _clock))
+		diamond = 1.0 - smoothstep(c3, c3 + 2.0, _clock)
+	ray += 0.38 * diamond
+
+	var zenith := Vector3(0.006, 0.009, 0.023) if totality else Vector3(0.29, 0.36, 0.43) * daylight
+	var horizon := Vector3(0.135, 0.045, 0.010) if totality else Vector3(0.55, 0.59, 0.61) * daylight
+	var alt_az := _sun_alt_az(gmt)
+	var alt := deg_to_rad(alt_az.x)
+	var az := deg_to_rad(alt_az.y)
+	var sun := Vector3(cos(alt) * sin(az), sin(alt), -cos(alt) * cos(az))
+	var pole := Vector3(0.0, sin(_latitude), -cos(_latitude))
+	var north := (pole - sun * pole.dot(sun)).normalized()
+	var east := north.cross(sun)
+	var moon_offset := _moon_at_c2.lerp(_moon_at_c3, _clock / c3)
+
+	sky_material.set_shader_parameter("sky_zenith", zenith)
+	sky_material.set_shader_parameter("sky_horizon", horizon)
+	sky_material.set_shader_parameter("daylight", daylight)
+	sky_material.set_shader_parameter("clock_s", _clock)
+	sky_material.set_shader_parameter("cloud_state", float(cloud_state))
+	sky_material.set_shader_parameter("totality", totality)
+	sky_material.set_shader_parameter("ray_intensity", ray)
+	sky_material.set_shader_parameter("diamond", diamond)
+	sky_material.set_shader_parameter("sun_direction", sun)
+	sky_material.set_shader_parameter("celestial_east", east)
+	sky_material.set_shader_parameter("celestial_north", north)
+	sky_material.set_shader_parameter("moon_offset", moon_offset)
+	sky_material.set_shader_parameter("stars", _star_field(gmt))
+
+	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
+	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
+	_sun.look_at(-sun, Vector3.UP)
+	_sun.light_energy = 0.52 * ray
+
+
+func sky_colour(direction: Vector3) -> Color:
+	# The unoccluded air gradient used by the sky shader, in linear RGB.
+	var zenith: Vector3 = sky_material.get_shader_parameter("sky_zenith")
+	var horizon: Vector3 = sky_material.get_shader_parameter("sky_horizon")
+	var rgb := zenith.lerp(horizon, exp(-maxf(direction.y, 0.0) * 24.0))
+	return Color(rgb.x, rgb.y, rgb.z)
+
+
+func _sun_alt_az(gmt: float) -> Vector2:
+	var samples: Array = _data["sun_samples_gmt_alt_az_deg"]
+	var index := 0 if gmt <= float(samples[1][0]) else 1
+	var a: Array = samples[index]
+	var b: Array = samples[index + 1]
+	return Vector2(a[1], a[2]).lerp(Vector2(b[1], b[2]), inverse_lerp(a[0], b[0], gmt))
+
+
+func _star_field(gmt: float) -> PackedVector4Array:
+	var lst: float = _data["local_sidereal_deg_at_reference"]
+	lst += (gmt - float(_data["sidereal_reference_gmt_seconds"])) * (360.985647 / 86400.0)
+	var stars := PackedVector4Array()
+	for star in _data["stars_hr_ra_dec_mag_epoch_1919"]:
+		var hour_angle := deg_to_rad(lst - float(star[1]))
+		var declination := deg_to_rad(star[2])
+		var equator := cos(declination) * cos(hour_angle)
+		var axis := sin(declination)
+		var east := -cos(declination) * sin(hour_angle)
+		var up := axis * sin(_latitude) + equator * cos(_latitude)
+		var north := axis * cos(_latitude) - equator * sin(_latitude)
+		var brightness := 0.22 * pow(10.0, -0.25 * (float(star[3]) - 3.5))
+		stars.append(Vector4(east, up, -north, brightness))
+	return stars
+
+
+func _position_angle(degrees: float) -> Vector2:
+	var radians := deg_to_rad(degrees)
+	return Vector2(sin(radians), cos(radians))

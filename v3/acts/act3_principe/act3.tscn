@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://v3/acts/act3_principe/act3.gd" id="1"]
+[ext_resource type="Script" path="res://v3/acts/act3_principe/shelter.gd" id="2"]
+
+[node name="PrincipeSky" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+light_color = Color(0.79, 0.88, 1, 1)
+shadow_enabled = true
+
+[node name="Stage" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Wide" type="Camera3D" parent="Stage"]
+position = Vector3(0.17, 1.58, 0.40)
+rotation = Vector3(0.349066, 0, 0)
+current = true
+fov = 76.0
+far = 330.0
+
+[node name="Contact" type="Camera3D" parent="Stage"]
+position = Vector3(0.17, 1.58, 0.40)
+rotation = Vector3(0.349066, -0.0349066, 0)
+fov = 72.0
+far = 330.0
