@@ -92,10 +92,10 @@ def barrel(root):
 def breech(tube):
     housing = pivot('wooden_breech', parent=tube)
     for y in (-.140, .140):
-        side = block('Breech cheek', (.245, .052, .296), (.122, y, 0), oak, housing, .009)
+        side = block('Breech cheek', (.206, .052, .296), (.144, y, 0), oak, housing, .009)
         side.rotation_euler.z = -.055 if y < 0 else .055
     for z in (-.139, .139):
-        block('Breech board', (.244, .256, .049), (.122, 0, z), oak, housing, .008)
+        block('Breech board', (.206, .256, .049), (.144, 0, z), oak, housing, .008)
     for y in (-.102, .102):
         for x in (-.021, .027):
             block('Vertical carrier guide', (.010, .020, .208), (x, y, .004), brass, housing, .002)
@@ -117,9 +117,9 @@ def breech(tube):
     glass = block('glass_plate', (.16, .16, .0025), (0, 0, 0), glass_mat, carrier, .0005)
     orient(glass, X)
     for y in (-.087, .087):
-        block('Dark slide rebate', (.033, .012, .186), (0, y, 0), dark_oak, carrier)
+        block('Dark slide rebate', (.028, .012, .186), (0, y, 0), dark_oak, carrier)
     for z in (-.087, .087):
-        block('Carrier end rail', (.034, .162, .012), (0, 0, z), dark_oak, carrier)
+        block('Carrier end rail', (.028, .162, .012), (0, 0, z), dark_oak, carrier)
     block('Back shutter', (.004, .172, .174), (-.015, 0, 0), black, carrier, .001)
     block('Back panel brass grip', (.006, .069, .012), (-.019, .010, .062), brass, carrier, .002)
     for y in (-.019, .039):
@@ -186,7 +186,7 @@ def packing(root, x, rear):
 
 
 def exposure(root):
-    screen = pivot('exposure_screen', (3.685, -.566, 1.092), root)
+    screen = pivot('exposure_screen', (3.042, -.513, .905), root)
     outline = [(-.234, -.157), (-.099, -.171), (.070, -.154), (.091, -.124), (.092, .125),
                (.058, .155), (-.210, .156), (-.247, .123)]
     sheet = prism('Cardboard paddle', outline, .005, (.007, .218, .003), card, screen, .0014)
@@ -342,7 +342,7 @@ def preview(path, pit):
               neutral, stage, 0)
     views = {
         'wide': ((-2.12, -4.36, 2.34), (1.89, -.04, .71), 45),
-        'plate-end': ((-.555, -.440, 1.405), (.12, -.105, 1.132), 36),
+        'plate-end': ((-.420, -.620, 1.660), (.230, -.200, 1.250), 29),
         'mirror': ((2.73, -1.22, 1.72), (4.20, -.13, .61), 36),
     }
     at, target, lens = views[path.stem]
@@ -364,10 +364,12 @@ def preview(path, pit):
     warm = (3.38, -.91, 1.82) if path.stem == 'mirror' else (-.42, -.86, 1.86)
     light('Warm working lamp', warm, (warm[0] + .4, 0, 1.08), 92, (1.0, .63, .34), .23)
     cool = Vector((.80, 1.38, 4.05))
+    power = 870
     if path.stem == 'mirror':
         toward_camera = (camera.location - MIRROR).normalized()
-        cool = MIRROR + 3.5 * (2 * toward_camera.dot(FACE) * FACE - toward_camera) + Vector((0, .45, .18))
-    light('Cool sky source', cool, (2.45, 0, .76), 870, (.64, .77, 1.0), 3.4)
+        cool = MIRROR + 3.5 * (2 * toward_camera.dot(FACE) * FACE - toward_camera) + Vector((.18, 0, 1.62))
+        power = 370
+    light('Cool sky source', cool, (2.45, 0, .76), power, (.64, .77, 1.0), 3.4)
     scene.world.use_nodes = True
     background = scene.world.node_tree.nodes.get('Background')
     background.inputs[0].default_value = (.11, .13, .18, 1)
