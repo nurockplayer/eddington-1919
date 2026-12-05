@@ -10,7 +10,6 @@ var milestones: Dictionary
 var _earned: Array[String] = []
 var _save_path: String
 var _steam: SteamBridge
-var _load_error := OK
 var _crates: Dictionary = {}
 var _slides: Dictionary = {}
 var _last_act := 0
@@ -20,9 +19,9 @@ func _init(save_path := SAVE_PATH, steam: SteamBridge = null) -> void:
 	milestones = read_catalog()
 	_save_path = save_path
 	_steam = steam if steam != null else SteamBridge.new()
-	_load_error = _load_save()
-	if _load_error != OK:
-		push_error("Cannot read milestone save %s (%s)" % [_save_path, error_string(_load_error)])
+	var error := _load_save(_earned)
+	if error != OK:
+		push_error("Cannot read milestone save %s (%s)" % [_save_path, error_string(error)])
 
 
 static func read_catalog() -> Dictionary:
@@ -42,15 +41,30 @@ func is_unlocked(id: String) -> bool:
 
 ## For one-to-one act events. Evidence-dependent milestones use the methods below.
 func unlock(id: String) -> bool:
-	if not milestones.has(id) or is_unlocked(id) or _load_error != OK:
+	if not milestones.has(id) or is_unlocked(id):
 		return false
-	var next := _earned.duplicate()
-	next.append(id)
-	var error := _save(next)
+	# mkdir provides exclusive ownership across game processes.
+	var lock := _save_path + ".lock"
+	var error := DirAccess.make_dir_absolute(lock)
+	if error != OK:
+		push_error("Cannot acquire milestone save lock %s (%s)" % [lock, error_string(error)])
+		return false
+
+	var next: Array[String] = []
+	error = _load_save(next)
+	var added := error == OK and id not in next
+	if added:
+		next.append(id)
+		error = _save(next)
+	var release_error := DirAccess.remove_absolute(lock)
+	if release_error != OK:
+		push_error("Cannot remove milestone save lock %s (%s)" % [lock, error_string(release_error)])
 	if error != OK:
 		push_error("Cannot save milestone %s (%s)" % [id, error_string(error)])
 		return false
 	_earned = next
+	if not added:
+		return false
 	_steam.publish(id)
 	unlocked.emit(id)
 	return true
@@ -104,7 +118,7 @@ func finish_act(act: int) -> void:
 		_last_act = act
 
 
-func _load_save() -> Error:
+func _load_save(ids: Array[String]) -> Error:
 	if not FileAccess.file_exists(_save_path):
 		return OK
 	var file := FileAccess.open(_save_path, FileAccess.READ)
@@ -114,19 +128,34 @@ func _load_save() -> Error:
 	if json.parse(file.get_as_text()) != OK or not json.data is Array:
 		return ERR_FILE_CORRUPT
 	for id in json.data:
-		if not id is String or not milestones.has(id) or id in _earned:
-			_earned.clear()
+		if not id is String or not milestones.has(id) or id in ids:
+			ids.clear()
 			return ERR_FILE_CORRUPT
-		_earned.append(id)
+		ids.append(id)
 	return OK
 
 
 func _save(ids: Array[String]) -> Error:
 	var temp := _save_path + ".tmp"
+	var payload := (JSON.stringify(ids) + "\n").to_utf8_buffer()
+	var error := _write_staged(temp, payload)
+	# FileAccess.close() does not report a failed buffered write.
+	if error == OK and FileAccess.get_file_as_bytes(temp) != payload:
+		error = ERR_FILE_CANT_WRITE
+	if error == OK:
+		error = DirAccess.rename_absolute(temp, _save_path)
+	if error != OK and FileAccess.file_exists(temp):
+		var cleanup_error := DirAccess.remove_absolute(temp)
+		if cleanup_error != OK:
+			push_error("Cannot remove incomplete milestone save %s (%s)" %
+				[temp, error_string(cleanup_error)])
+	return error
+
+
+func _write_staged(temp: String, payload: PackedByteArray) -> Error:
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	if not file.store_string(JSON.stringify(ids) + "\n"):
-		return file.get_error()
+	var written := file.store_buffer(payload)
 	file.close()
-	return DirAccess.rename_absolute(temp, _save_path)
+	return OK if written else ERR_FILE_CANT_WRITE

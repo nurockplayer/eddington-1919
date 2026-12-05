@@ -103,7 +103,38 @@ func _run() -> void:
 	_expect(drawer.get_node("Medals").get_child_count() == 12, "drawer displays all earned medals")
 	_expect(not FileAccess.file_exists(save_path + ".tmp"), "subsequent saves replace the file")
 	_expect(DirAccess.remove_absolute(save_path) == OK, "test save removed")
+	_test_shared_save(tracker_script, save_path.get_basename() + "_shared.json")
+	_test_incomplete_save(save_path.get_basename() + "_incomplete.json")
 	_finish()
+
+
+func _test_shared_save(tracker_script: GDScript, path: String) -> void:
+	var first = tracker_script.new(path)
+	var second = tracker_script.new(path)
+	_expect(first.unlock(IDS[0]), "first expedition earns Mercury")
+	_expect(second.unlock(IDS[1]), "second expedition earns Falling Light from a stale view")
+	var reloaded = tracker_script.new(path)
+	_expect(reloaded.is_unlocked(IDS[0]) and reloaded.is_unlocked(IDS[1]),
+		"shared save retains medals from both expeditions")
+
+	var lock := path + ".lock"
+	_expect(DirAccess.make_dir_absolute(lock) == OK, "another writer holds the save lock")
+	_expect(not second.unlock(IDS[2]), "a busy writer cannot replace the profile")
+	_expect(not tracker_script.new(path).is_unlocked(IDS[2]), "busy write leaves the save unchanged")
+	_expect(DirAccess.remove_absolute(lock) == OK, "other writer releases the lock")
+	_expect(second.unlock(IDS[2]), "unlock can be retried after the lock clears")
+	_expect(DirAccess.remove_absolute(path) == OK, "shared test save removed")
+
+
+func _test_incomplete_save(path: String) -> void:
+	var tracker := IncompleteWriteTracker.new(path)
+	_expect(tracker.unlock(IDS[0]), "incomplete-write fixture has a valid profile")
+	var original := FileAccess.get_file_as_bytes(path)
+	tracker.drop_buffer = true
+	_expect(not tracker.unlock(IDS[1]), "incomplete staging cannot award a medal")
+	_expect(FileAccess.get_file_as_bytes(path) == original, "incomplete staging leaves the profile intact")
+	_expect(not tracker.is_unlocked(IDS[1]), "failed staging leaves the in-memory medal locked")
+	_expect(DirAccess.remove_absolute(path) == OK, "incomplete-write test save removed")
 
 
 func _expect(condition: bool, label: String) -> void:
@@ -124,3 +155,11 @@ class SteamProbe extends RefCounted:
 	func loggedOn() -> bool:
 		calls += 1
 		return true
+
+
+class IncompleteWriteTracker extends "res://v3/achievements/milestone_tracker.gd":
+	var drop_buffer := false
+
+	func _write_staged(temp: String, payload: PackedByteArray) -> Error:
+		# Simulate a close that drops buffered bytes after store_buffer reported success.
+		return super._write_staged(temp, PackedByteArray() if drop_buffer else payload)
