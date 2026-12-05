@@ -84,8 +84,47 @@ func run() -> void:
 	expect(stage.slide_index == 2 and stage.ceiling[0].visible and stage.ceiling_reveal == 0.0,
 		"leaving the verdict restores the hall")
 	stage.free()
+	check_capture_collisions()
 	print("ACT5 showcase: %d passed, %d failed" % [checked - failed, failed])
 	quit(0 if failed == 0 else 1)
+
+
+func check_capture_collisions() -> void:
+	var scratch := ProjectSettings.globalize_path(
+		Showcase.ASSETS + "../.capture-test-%d" % OS.get_process_id()).simplify_path()
+	var directory := scratch.path_join("comparison")
+	assert(DirAccess.make_dir_recursive_absolute(directory) == OK)
+	var retained := directory.path_join("01-hall.png")
+	var outside := scratch.path_join("outside.png")
+	var symlink := directory.path_join("10-epilogue.png")
+	var contents := "retained image"
+	var file := FileAccess.open(retained, FileAccess.WRITE)
+	file.store_string(contents)
+	file.close()
+	expect(capture_rejected(directory, retained) and FileAccess.get_file_as_string(retained) == contents,
+		"capture refuses to overwrite a retained PNG")
+	DirAccess.remove_absolute(retained)
+
+	file = FileAccess.open(outside, FileAccess.WRITE)
+	file.store_string(contents)
+	file.close()
+	var folder := DirAccess.open(directory)
+	assert(folder.create_link(outside, symlink) == OK)
+	expect(capture_rejected(directory, symlink) and folder.is_link("10-epilogue.png")
+		and FileAccess.get_file_as_string(outside) == contents and not FileAccess.file_exists(retained),
+		"capture refuses a later symlink before writing any PNGs")
+	DirAccess.remove_absolute(symlink)
+	DirAccess.remove_absolute(outside)
+	DirAccess.remove_absolute(directory)
+	DirAccess.remove_absolute(scratch)
+
+
+func capture_rejected(directory: String, occupied: String) -> bool:
+	var output: Array = []
+	var exit_code := OS.execute(OS.get_executable_path(), ["--headless", "--path",
+		ProjectSettings.globalize_path("res://"), "--quit-after", "5", "--script",
+		"res://v3/showcases/act5_london_a/launch.gd", "--", "--capture-dir", directory], output, true)
+	return exit_code == 1 and "\n".join(output).contains("Capture would overwrite %s" % occupied)
 
 
 func press(stage: Showcase, key: Key) -> void:
