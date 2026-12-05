@@ -74,8 +74,33 @@ func _run() -> void:
 	_check(record.get("astro_weight") == 0.25 and record.get("stance") == &"partial_weight",
 		"filed stance retains the chosen weight when the experiment continues")
 
+	archive.set_astro_weight(0.95)
+	_key(KEY_RIGHT)
+	await physics_frame
+	await process_frame
+	var grip := register.to_global(Vector3(0.44, 0.1225, 0.061))
+	_click(seat.unproject_position(grip))
+	_key(KEY_ENTER)
+	_check(archive.astro_weight == 1.0 and archive.ledger_record.get("stance") == &"all_plates_equal",
+		"a stationary click on the raised grip preserves and files equal weight")
+
+	var lightbox := archive.get_node("Lightbox") as Node3D
+	var heel := lightbox.to_global(Vector3(0.483, 0.107, 0))
+	_click(seat.unproject_position(heel))
+	_check(material.get_shader_parameter("july"), "clicking the loupe heel blinks from May to July")
+
 	print("Sobral archive: %d/%d checks passed" % [checks - failures, checks])
 	quit(1 if failures else 0)
+
+
+func _click(position: Vector2) -> void:
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.position = position
+	button.pressed = true
+	root.push_input(button, true)
+	button.pressed = false
+	root.push_input(button, true)
 
 
 func _key(keycode: Key) -> void:

@@ -27,8 +27,14 @@ size = Vector3(0.66, 0.264, 0.455)
 [sub_resource type="BoxShape3D" id="LightboxBounds"]
 size = Vector3(0.66, 0.13, 0.63)
 
+[sub_resource type="BoxShape3D" id="LoupeHandleBounds"]
+size = Vector3(0.22, 0.065, 0.083)
+
 [sub_resource type="BoxShape3D" id="RegisterBounds"]
-size = Vector3(1.09, 0.125, 0.245)
+size = Vector3(1.09, 0.058, 0.245)
+
+[sub_resource type="BoxShape3D" id="WeightBounds"]
+size = Vector3(0.12, 0.074, 0.10)
 
 [sub_resource type="BoxShape3D" id="FileBounds"]
 size = Vector3(0.57, 0.066, 0.10)
@@ -120,6 +126,10 @@ mesh = SubResource("Plate")
 position = Vector3(0, 0.065, 0)
 shape = SubResource("LightboxBounds")
 
+[node name="HandleCollision" type="CollisionShape3D" parent="Lightbox"]
+position = Vector3(0.392, 0.107, 0)
+shape = SubResource("LoupeHandleBounds")
+
 [node name="Exposure" type="Label3D" parent="Lightbox"]
 position = Vector3(0, 0.007, -0.353)
 rotation_degrees = Vector3(-90, 0, 0)
@@ -143,10 +153,16 @@ position = Vector3(-0.682, 0, 0.257)
 
 [node name="Rail" parent="Register" instance=ExtResource("6")]
 
-[node name="Weight" parent="Register" instance=ExtResource("7")]
+[node name="Weight" type="StaticBody3D" parent="Register"]
+
+[node name="Prop" parent="Register/Weight" instance=ExtResource("7")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Register/Weight"]
+position = Vector3(0, 0.088, 0.052)
+shape = SubResource("WeightBounds")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Register"]
-position = Vector3(0, 0.0625, 0)
+position = Vector3(0, 0.029, 0)
 shape = SubResource("RegisterBounds")
 
 [node name="InstructionsCard" type="MeshInstance3D" parent="."]

@@ -18,6 +18,7 @@ var july := false
 var ledger_record: Dictionary = {}
 
 var _dragging := false
+var _drag_offset := 0.0
 @onready var _negative := $Lightbox/Negative.material_override as ShaderMaterial
 @onready var _camera: Camera3D = $Seat
 @onready var _register: StaticBody3D = $Register
@@ -53,7 +54,9 @@ func set_astro_weight(value: float) -> void:
 
 
 func _show_ledger() -> void:
-	$Register/Weight.position.x = lerpf(-WEIGHT_TRAVEL, WEIGHT_TRAVEL, astro_weight)
+	var weight := $Register/Weight as StaticBody3D
+	weight.position.x = lerpf(-WEIGHT_TRAVEL, WEIGHT_TRAVEL, astro_weight)
+	weight.force_update_transform()
 	var result := combined_measurement()
 	$Calculation.text = ("Astrograph weight     %.2f\nCombined deflection     %.3f″\n"
 		+ "Probable error     ±%.3f″") % [astro_weight, result.x, result.y]
@@ -131,15 +134,24 @@ func _press_object(screen_position: Vector2) -> bool:
 		&"Lightbox": _blink_plate()
 		&"File": _record_stance()
 		&"Register":
+			_drag_offset = 0.0
 			_move_weight(screen_position)
+			return true
+		&"Weight":
+			var grip_x := lerpf(-WEIGHT_TRAVEL, WEIGHT_TRAVEL, astro_weight)
+			_drag_offset = grip_x - _register.to_local(_rail_hit(screen_position)).x
 			return true
 	return false
 
 
 func _move_weight(screen_position: Vector2) -> void:
-	var rail := Plane(Vector3.UP, _register.global_position.y + 0.075)
-	var hit: Variant = rail.intersects_ray(_camera.project_ray_origin(screen_position),
-		_camera.project_ray_normal(screen_position))
+	var hit: Variant = _rail_hit(screen_position)
 	if hit != null:
-		var local_hit := _register.to_local(hit)
-		set_astro_weight(inverse_lerp(-WEIGHT_TRAVEL, WEIGHT_TRAVEL, local_hit.x))
+		var x := _register.to_local(hit).x + _drag_offset
+		set_astro_weight(inverse_lerp(-WEIGHT_TRAVEL, WEIGHT_TRAVEL, x))
+
+
+func _rail_hit(screen_position: Vector2) -> Variant:
+	var rail := Plane(Vector3.UP, _register.global_position.y + 0.075)
+	return rail.intersects_ray(_camera.project_ray_origin(screen_position),
+		_camera.project_ray_normal(screen_position))
