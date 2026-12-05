@@ -25,9 +25,10 @@ func mouse_button(desk: Node3D, point: Vector3, pressed: bool) -> void:
 	desk._unhandled_input(event)
 
 
-func key_press(desk: Node3D, key: Key, shifted := false) -> void:
+func key_press(desk: Node3D, key: Key, shifted := false, physical: Key = KEY_NONE) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
+	event.physical_keycode = physical
 	event.pressed = true
 	event.shift_pressed = shifted
 	desk._unhandled_input(event)
@@ -121,8 +122,7 @@ func _run() -> void:
 		"Shift+5 immediately opens the readable Quaker statement in reduced motion without filing")
 	key_press(still, KEY_ESCAPE)
 	expect(quaker.position.is_equal_approx(quaker_home), "Escape returns the Quaker slip to its desk position")
-	key_press(still, KEY_5)
-	expect(still.stance == &"quaker_conscience_first",
+	expect(still.select_stance(1) and still.stance == &"quaker_conscience_first",
 		"the Quaker declaration is independently selectable")
 	expect(still.press_stamp() and still.imprint.visible and still.newspaper.visible,
 		"reduced motion stamps immediately and still reveals the imprint")
@@ -131,6 +131,27 @@ func _run() -> void:
 		and float(still.window_material.get_shader_parameter("motion")) == 0.0,
 		"reduced motion ends at the same manifest and holds the rain still")
 	still.queue_free()
+
+	var mac_desk = packed.instantiate()
+	mac_desk.reduced_motion = true
+	root.add_child(mac_desk)
+	for index in range(3):
+		mac_desk.inspect_document(index)
+		mac_desk.close_document()
+	for shortcut in [[KEY_DOLLAR, KEY_NONE, 0], [KEY_PERCENT, KEY_NONE, 1],
+			[KEY_NONE, KEY_4, 0], [KEY_NONE, KEY_5, 1]]:
+		key_press(mac_desk, shortcut[0], true, shortcut[1])
+		expect(mac_desk.stance == &""
+			and declaration_text_height(mac_desk, mac_desk.declarations[shortcut[2]]) >= 16.0,
+			"shifted keycode %d and physical keycode %d open the intended declaration" % [shortcut[0], shortcut[1]])
+		if mac_desk.reading_index != -1:
+			mac_desk.close_document()
+	key_press(mac_desk, KEY_5)
+	expect(mac_desk.stance == &"quaker_conscience_first", "unshifted 5 files the Quaker declaration")
+	# The turned handle rises 0.116 m above the Stamp origin.
+	mouse_button(mac_desk, mac_desk.stamp.to_global(Vector3.UP * 0.116), true)
+	expect(mac_desk.stamped, "clicking the visible brass knob top stamps the filed declaration")
+	mac_desk.queue_free()
 
 	print("Tribunal 1918: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)

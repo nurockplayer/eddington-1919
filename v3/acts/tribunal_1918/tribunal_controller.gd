@@ -8,6 +8,7 @@ const FolderCover := preload("res://v3/acts/tribunal_1918/assets/folder_cover.gl
 const DESK_HEIGHT := 0.761
 const PAPER_HEIGHT := 0.777
 const BLOTTER := Rect2(-0.34, 0.013, 0.68, 0.48)
+const STAMP_HIT_BOX := AABB(Vector3(-0.085, 0.0, -0.05), Vector3(0.17, 0.12, 0.10))
 const FILED := Vector3(-0.165, PAPER_HEIGHT, 0.115)
 const LANDED := Vector3(0.17, PAPER_HEIGHT, 0.143)
 const DECLARATION_HOMES := [Vector3(-0.535, DESK_HEIGHT, 0.264), Vector3(0.545, DESK_HEIGHT, 0.384)]
@@ -265,11 +266,19 @@ func _deliver_manifest() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and _dragging == -1:
-		match event.keycode:
+		var key: Key = event.keycode
+		if event.shift_pressed:
+			if event.physical_keycode == KEY_4 or event.physical_keycode == KEY_5:
+				key = event.physical_keycode
+			elif key == KEY_DOLLAR:
+				key = KEY_4
+			elif key == KEY_PERCENT:
+				key = KEY_5
+		match key:
 			KEY_1, KEY_2, KEY_3:
-				inspect_document(event.keycode - KEY_1)
+				inspect_document(key - KEY_1)
 			KEY_4, KEY_5:
-				var index: int = event.keycode - KEY_4
+				var index := key - KEY_4
 				if event.shift_pressed:
 					inspect_document(folios.size() + index)
 				else:
@@ -319,8 +328,9 @@ func _pick_up(pointer: Vector2) -> void:
 				_drag_origin = pointer
 				_drag_moved = false
 				return
-		var point: Variant = _desk_point(pointer, 0.825)
-		if point != null and Rect2(0.458, -0.271, 0.17, 0.142).has_point(Vector2(point.x, point.z)):
+		var origin := stamp.to_local(camera.project_ray_origin(pointer))
+		var direction := stamp.global_basis.inverse() * camera.project_ray_normal(pointer)
+		if STAMP_HIT_BOX.intersects_ray(origin, direction) != null:
 			press_stamp()
 
 
