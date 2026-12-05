@@ -29,6 +29,10 @@ func _run() -> void:
 		return
 
 	case = mount_case()
+	for bus in ["Ambience", "Foley"]:
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	var changes: Array[Dictionary] = []
 	var closes: Array[bool] = []
 	case.settings_changed.connect(func(prefs: Dictionary): changes.append(prefs))
@@ -58,6 +62,15 @@ func _run() -> void:
 	for locale in LOCALES:
 		check(case.get_preferences().locale == locale, "language detent %s" % locale)
 		key(KEY_ENTER)
+	root.notify_mouse_entered()
+	var grip := case.find_child("Selector thumb grip", true, false) as MeshInstance3D
+	var bounds := grip.get_aabb()
+	var top_center := bounds.get_center()
+	top_center.y = bounds.end.y
+	var grip_center := grip.to_global(top_center)
+	check(case.get_preferences().locale == "en", "raised grip starts in English")
+	mouse_button(MOUSE_BUTTON_LEFT, project(grip_center.x, grip_center.z, grip_center.y))
+	check(case.get_preferences().locale == "ja", "clicking the raised language grip advances to Japanese")
 	key(KEY_RIGHT)
 	key(KEY_TAB)
 	key(KEY_ENTER)
@@ -71,7 +84,6 @@ func _run() -> void:
 	key(KEY_LEFT)
 	check(not case.get_preferences().reduced_motion, "Shift+Tab returns to the switch")
 
-	root.notify_mouse_entered()
 	var master := project(-0.205, -0.088)
 	mouse_button(MOUSE_BUTTON_WHEEL_DOWN, master)
 	check(case.get_preferences().volumes.Master < 1.0, "scroll turns Master")
@@ -85,6 +97,19 @@ func _run() -> void:
 	check(not AudioServer.is_bus_mute(0)
 		and is_equal_approx(AudioServer.get_bus_volume_db(0),
 			linear_to_db(case.get_preferences().volumes.Master)), "live Master bus tracks the knob")
+	var ambience := AudioServer.get_bus_index("Ambience")
+	var foley := AudioServer.get_bus_index("Foley")
+	for step in 2:
+		mouse_button(MOUSE_BUTTON_WHEEL_DOWN, project(0, -0.088))
+	check(is_equal_approx(AudioServer.get_bus_volume_db(ambience), linear_to_db(0.85)),
+		"turning the Ambience knob changes the Ambience bus")
+	check(is_equal_approx(AudioServer.get_bus_volume_db(foley), linear_to_db(0.9)),
+		"turning the Ambience knob leaves the Foley bus alone")
+	mouse_button(MOUSE_BUTTON_WHEEL_UP, project(0.205, -0.088))
+	check(is_equal_approx(AudioServer.get_bus_volume_db(foley), linear_to_db(0.95)),
+		"turning the Foley knob changes the Foley bus")
+	check(is_equal_approx(AudioServer.get_bus_volume_db(ambience), linear_to_db(0.85)),
+		"turning the Foley knob leaves the Ambience bus alone")
 	mouse_button(MOUSE_BUTTON_LEFT, project(-0.252, 0.179))
 	check(case.get_preferences().locale == "ko", "click selects the nearest language detent")
 	mouse_button(MOUSE_BUTTON_LEFT, project(-0.153, 0.119, 0.0781))

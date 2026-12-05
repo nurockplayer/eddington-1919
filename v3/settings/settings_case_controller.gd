@@ -135,35 +135,55 @@ func _handle_mouse(event: InputEventMouse) -> bool:
 	if not event.pressed or (_motion and _motion.is_running()):
 		return false
 
-	# Pick on the engraved surface so the camera angle does not shift the detent.
-	var hit: Variant = Plane(Vector3.UP, _dolly.global_position.y + 0.0781).intersects_ray(
-		_camera.project_ray_origin(event.position), _camera.project_ray_normal(event.position))
-	if hit == null:
+	var origin := _camera.project_ray_origin(event.position)
+	var direction := _camera.project_ray_normal(event.position)
+	var index := _raised_control_at(origin, direction)
+	var raised := index >= 0
+	var offset := Vector3.ZERO
+	if not raised:
+		# Pick the engraved detents at the surface where their labels sit.
+		var hit: Variant = Plane(Vector3.UP, _dolly.global_position.y + 0.0781).intersects_ray(
+			origin, direction)
+		if hit == null:
+			return false
+		var point := _instrument.to_local(hit)
+		for candidate in CONTROLS.size():
+			offset = point - _instrument.to_local(_shafts[candidate].global_position)
+			var depth := 0.083 if candidate < BUSES.size() else 0.080
+			if absf(offset.x) <= 0.092 and absf(offset.z) <= depth:
+				index = candidate
+				break
+	if index < 0:
 		return false
-	var point := _instrument.to_local(hit)
-	for index in CONTROLS.size():
-		var offset := point - _instrument.to_local(_shafts[index].global_position)
-		var depth := 0.083 if index < BUSES.size() else 0.080
-		if absf(offset.x) > 0.092 or absf(offset.z) > depth:
-			continue
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			if index >= BUSES.size():
-				return false
-			_select(index)
-			_adjust(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
-			return true
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			_select(index)
-			_press_control(offset, event.position)
-			return true
+	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if index >= BUSES.size():
+			return false
+		_select(index)
+		_adjust(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		return true
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		_select(index)
+		_press_control(offset, event.position, raised)
+		return true
 	return false
 
 
-func _press_control(offset: Vector3, pointer: Vector2) -> void:
+func _raised_control_at(origin: Vector3, direction: Vector3) -> int:
+	for index in _shafts.size():
+		for part: MeshInstance3D in _shafts[index].get_children():
+			var local := part.global_transform.affine_inverse()
+			if part.get_aabb().intersects_ray(local * origin, local.basis * direction) != null:
+				return index
+	return -1
+
+
+func _press_control(offset: Vector3, pointer: Vector2, raised: bool) -> void:
 	if _focus < BUSES.size():
 		_dragging = _focus
 		_drag_origin = pointer
 		_drag_volume = _prefs.volumes[BUSES[_focus]]
+	elif raised:
+		_adjust(1, true)
 	elif _focus == 3 and Vector2(offset.x, offset.z).length() > 0.025:
 		var detent := 0 if offset.x < 0.0 else 1
 		if offset.z > 0.0:
