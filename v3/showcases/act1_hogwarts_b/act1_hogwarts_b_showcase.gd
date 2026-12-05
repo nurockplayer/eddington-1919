@@ -24,16 +24,25 @@ func _launch() -> void:
 		printerr("Usage: play.sh [--capture-dir <path>]")
 		quit(2)
 		return
-	if DisplayServer.get_name() == "headless":
-		printerr("A Forward+ display is required for PNG capture.")
-		quit(2)
-		return
 	await _capture(args[1])
 
 
 func _capture(directory: String) -> void:
 	var path_from_project := directory if directory.is_absolute_path() else "res://" + directory
 	var absolute := ProjectSettings.globalize_path(path_from_project)
+	var folder := DirAccess.open(absolute)
+	for capture_name: String in CAPTURE_NAMES:
+		var filename := capture_name + ".png"
+		var output := absolute.path_join(filename)
+		if FileAccess.file_exists(output) or DirAccess.dir_exists_absolute(output) \
+				or (folder != null and folder.is_link(filename)):
+			printerr("Capture would overwrite %s. Choose a fresh capture directory." % output)
+			quit(1)
+			return
+	if DisplayServer.get_name() == "headless":
+		printerr("A Forward+ display is required for PNG capture.")
+		quit(2)
+		return
 	var error := DirAccess.make_dir_recursive_absolute(absolute)
 	if error != OK:
 		printerr("Cannot create capture directory %s (%s)" % [absolute, error_string(error)])

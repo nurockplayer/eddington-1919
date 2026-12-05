@@ -64,7 +64,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var index := args.find("--capture-dir")
 	if index >= 0:
-		if index + 1 == args.size() or DisplayServer.get_name() == "headless":
+		if index + 1 == args.size():
 			push_error("--capture-dir requires a destination and a Forward+ window")
 			get_tree().quit(1)
 			return
@@ -337,6 +337,19 @@ func _capture_views(directory: String) -> void:
 	var path := ProjectSettings.globalize_path(directory)
 	if not path.is_absolute_path():
 		path = ProjectSettings.globalize_path("res://").path_join(path)
+	var folder := DirAccess.open(path)
+	for capture_name: String in CAPTURE_NAMES:
+		var filename := capture_name + ".png"
+		var output := path.path_join(filename)
+		if FileAccess.file_exists(output) or DirAccess.dir_exists_absolute(output) \
+				or (folder != null and folder.is_link(filename)):
+			printerr("Capture would overwrite %s. Choose a fresh capture directory." % output)
+			get_tree().quit(1)
+			return
+	if DisplayServer.get_name() == "headless":
+		push_error("PNG capture requires a windowed Forward+ renderer.")
+		get_tree().quit(1)
+		return
 	var error := DirAccess.make_dir_recursive_absolute(path)
 	if error != OK:
 		push_error("Could not create capture directory %s: %s" % [path, error_string(error)])
