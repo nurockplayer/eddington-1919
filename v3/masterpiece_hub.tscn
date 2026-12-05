@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://v3/director/scenes/title_cosmos.tscn" id="1"]
+[ext_resource type="Script" path="res://v3/masterpiece_hub.gd" id="2"]
+[ext_resource type="PackedScene" path="res://v3/journal/scenes/expedition_journal.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://v3/settings/scenes/settings_case.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://v3/achievements/scenes/medal_drawer.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://v3/narrative/cinema_captions.tscn" id="6"]
+[ext_resource type="Script" path="res://v3/bridge/scripts/overlay_coordinator.gd" id="7"]
+
+[node name="MasterpieceHub" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Observatory" parent="." index="0"]
+environment = null
+
+[node name="Scenes" type="Node3D" parent="."]
+
+[node name="Captions" parent="." instance=ExtResource("6")]
+
+[node name="Journal" parent="." instance=ExtResource("3")]
+
+[node name="PhysicalOverlays" type="CanvasLayer" parent="."]
+layer = 80
+
+[node name="Settings" type="SubViewportContainer" parent="PhysicalOverlays"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="World" type="SubViewport" parent="PhysicalOverlays/Settings"]
+own_world_3d = true
+size = Vector2i(1600, 900)
+
+[node name="Case" parent="PhysicalOverlays/Settings/World" instance=ExtResource("4")]
+language_detents = PackedStringArray("en", "ja", "zh_TW", "zh_CN")
+
+[node name="Medals" type="SubViewportContainer" parent="PhysicalOverlays"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="World" type="SubViewport" parent="PhysicalOverlays/Medals"]
+own_world_3d = true
+size = Vector2i(1600, 900)
+
+[node name="Drawer" parent="PhysicalOverlays/Medals/World" instance=ExtResource("5")]
+
+[node name="OverlayCoordinator" type="Node" parent="."]
+script = ExtResource("7")

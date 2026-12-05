@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/acts/act1_cambridge/act1_dome.gd" id="1"]
+
+[node name="Act1Dome" type="Node3D"]
+script = ExtResource("1")

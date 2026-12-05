@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/showcases/act3_eclipse_b/stage.gd" id="1"]
+
+[node name="PrincipeStormEye" type="Node3D"]
+script = ExtResource("1")
