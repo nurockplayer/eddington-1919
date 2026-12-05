@@ -28,6 +28,16 @@ func _run() -> void:
 		return
 	var showcase := scene.instantiate()
 	root.add_child(showcase)
+	var heading_positions := {
+		"ROÇA SUNDY   /   PRÍNCIPE": Vector2(61, 36),
+		"16 Plates in the Ruby Glow": Vector2(57, 63),
+		"29 MAY–2 JUNE 1919": Vector2(61, 147),
+	}
+	var positioned := 0
+	for label: Label in showcase.find_children("*", "Label", true, false):
+		if heading_positions.has(label.text) and label.position.is_equal_approx(heading_positions[label.text]):
+			positioned += 1
+	_check(positioned == heading_positions.size(), "opening headings use their configured positions")
 	var negatives := 0
 	for plate in showcase.plate_nodes:
 		if plate is MeshInstance3D:
