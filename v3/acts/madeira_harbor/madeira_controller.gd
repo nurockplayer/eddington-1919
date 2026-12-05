@@ -46,6 +46,9 @@ func _ready() -> void:
 	for i in range(_crates.size()):
 		var crate := _crates[i]
 		_hotspot(crate, Vector3(0, 0.021, 0), Vector3(0.34, 0.02, 0.31), &"crate", i)
+		var nameplate := crate.get_node("Titled shipping ticket/Ticket stock") as MeshInstance3D
+		var bounds := nameplate.get_aabb()
+		_hotspot(nameplate, bounds.get_center(), bounds.size, &"crate", i)
 		for j in range(2):
 			var reserve: Node3D = (TIN if j == 0 else TAG).instantiate()
 			$Cargo.add_child(reserve)

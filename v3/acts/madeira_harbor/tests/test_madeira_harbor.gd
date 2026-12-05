@@ -87,7 +87,29 @@ func _run() -> void:
 	scene.reduced_motion = false
 	_expect(scene.get_node("Water").material_override.get_shader_parameter("motion") == true, "standard motion animates water")
 	scene.queue_free()
+	await process_frame
+	await _check_crate_nameplates()
 	_finish()
+
+
+func _check_crate_nameplates() -> void:
+	for destination in range(2):
+		var scene = load(MADEIRA).instantiate()
+		root.add_child(scene)
+		var crate := scene.get_node("Sobral" if destination == 0 else "Principe") as Node3D
+		var camera := scene.get_node("Seat") as Camera3D
+		_key(scene, KEY_ENTER)
+		_key(scene, KEY_2)
+		_key(scene, KEY_S if destination == 0 else KEY_P)
+		_key(scene, KEY_3)
+		await physics_frame
+		await physics_frame
+		var plate_center := crate.to_global(Vector3(0, 0.093, 0.136))
+		_mouse(scene, camera.unproject_position(plate_center), true)
+		_expect(scene.manifest()[destination] == [2, 2] and scene.manifest()[2] == [1, 1],
+			"%s nameplate accepts the loose tag with tin 2 packed" % crate.name)
+		scene.queue_free()
+		await process_frame
 
 
 func _key(scene: Node, key: Key) -> void:
