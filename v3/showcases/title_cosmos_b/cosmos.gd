@@ -405,10 +405,10 @@ func system_serif(names: PackedStringArray) -> SystemFont:
 	return font
 
 
-func game_font(filename: String) -> FontFile:
+func game_font(path: String) -> FontFile:
 	var font := FontFile.new()
-	var result := font.load_dynamic_font("res://assets/fonts/" + filename)
-	assert(result == OK, "Could not load %s: %s" % [filename, error_string(result)])
+	var result := font.load_dynamic_font(path)
+	assert(result == OK, "Could not load %s: %s" % [path, error_string(result)])
 	return font
 
 
@@ -458,12 +458,12 @@ func make_title() -> void:
 	get_viewport().size_changed.connect(layout_title)
 	layout_title()
 
-	var sans := game_font("DejaVuSansMono.ttf")
+	var sans := game_font("res://assets/fonts/DejaVuSansMono.ttf")
 	serif = system_serif(["Baskerville", "Bodoni 72", "Georgia", "Times New Roman"])
 	title_fonts = [
-		game_font("NotoSerifTC-Game.otf"), serif,
-		game_font("NotoSerifJP-Game.otf"),
-		preload("res://v3/showcases/title_cosmos_a/fonts/NotoSerifSC-Showcase.ttf"),
+		game_font("res://assets/fonts/NotoSerifTC-Game.otf"), serif,
+		game_font("res://assets/fonts/NotoSerifJP-Game.otf"),
+		game_font("res://v3/showcases/title_cosmos_a/fonts/NotoSerifSC-Showcase.ttf"),
 	]
 	var gilt := Color(1.0, 0.894, 0.729)
 	var copper := Color(0.83, 0.65, 0.43)
