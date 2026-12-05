@@ -44,6 +44,11 @@ func declaration_text_height(desk: Node3D, slip: Node3D) -> float:
 	return 0.0
 
 
+func wait_for_paper_motion(desk: Node3D) -> void:
+	if desk._paper_is_moving():
+		await desk._paper_motion.finished
+
+
 func _run() -> void:
 	var packed := load(SCENE) as PackedScene
 	if packed == null:
@@ -59,9 +64,9 @@ func _run() -> void:
 		mouse_button(desk, desk.folios[index].global_position + Vector3.UP * 0.006, true)
 		expect(desk.inspected_count == index + 1 and desk.reading_index == index,
 			"clicking dossier %d opens the expected leaf" % (index + 1))
-		await create_timer(0.32).timeout
+		await wait_for_paper_motion(desk)
 		desk.close_document()
-		await create_timer(0.32).timeout
+		await wait_for_paper_motion(desk)
 		if index == 1:
 			expect(not desk.press_stamp() and not desk.select_stance(1),
 				"Dyson's appeal alone leaves the conscience leaf and stance outstanding")
@@ -71,12 +76,12 @@ func _run() -> void:
 	var slip_home := slip.position
 	mouse_button(desk, slip.global_position, true)
 	mouse_button(desk, slip.global_position, false)
-	await create_timer(0.32).timeout
+	await wait_for_paper_motion(desk)
 	expect(desk.stance == &"" and declaration_text_height(desk, slip) >= 16.0,
 		"clicking the science declaration brings its statement into readable view without filing")
 	mouse_button(desk, slip.global_position, true)
 	mouse_button(desk, slip.global_position, false)
-	await create_timer(0.32).timeout
+	await wait_for_paper_motion(desk)
 	expect(slip.position.is_equal_approx(slip_home), "clicking the close-up returns the science slip")
 	mouse_button(desk, slip.global_position, true)
 	mouse_button(desk, slip.global_position + Vector3(0.0, 0.0, 0.07), false)
