@@ -100,6 +100,8 @@ func _run() -> void:
 	_expect(director.phase == director.Phase.ACT and director.current_act == 3, "Act IV loads its comparison scene")
 	var optics := director.active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison") as Node
 	optics.emit_signal("comparison_measured", 0, 10, 1.61)
+	await director.show_title()
+	_expect(director.phase == director.Phase.TITLE, "the director returns to title after the Act IV reading")
 	director.set_reduced_motion(false)
 
 	var saved_progress := FileAccess.get_file_as_string(progress_path) if FileAccess.file_exists(progress_path) else ""
@@ -117,7 +119,7 @@ func _run() -> void:
 	_expect(reopened.state.locale == "ko", "locale survives reload")
 	_expect(reopened.state.reduced_motion, "reduced motion survives reload")
 	var reading: Variant = reopened.state.deflection_arcsec
-	_expect(reading is float and is_equal_approx(reading, 1.61), "reading survives reload")
+	_expect(reading is float and is_equal_approx(reading, 1.61), "reading survives return to title and reload")
 	_expect(reopened.state.unlocked_act == 4, "another window's preference toggle preserves unlocked acts")
 	reopened.free()
 	DirAccess.remove_absolute(save_path)
