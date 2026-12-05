@@ -1,0 +1,5 @@
+# Madeira harbour assets
+
+- **Wood Table Large**, Dimitrios Savva / Poly Haven, CC0 1.0. The 2048 × 2048 diffuse, roughness and OpenGL normal maps already in `slice3d/assets/wood/` are generator inputs. The table and two crate GLBs embed those scans. [Asset](https://polyhaven.com/a/wood_table_large) · [Licence](https://polyhaven.com/license)
+- All original Madeira geometry, crate stencils, chart artwork, shaders and synthetic whistle recordings in this act are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The game supplies the in-world label font.
+- The working chart uses selected coordinates from Fred Espenak’s [NASA eclipse path table](https://eclipse.gsfc.nasa.gov/SEhistory/SEpath/SE1919May29Tpath.html). The coastline drawing, engraved marks and paper layout are original. The project’s [Madeira journey notes](../../../docs/design/journey/MADEIRA.md) supply the dates, crews and destinations. The table, allocation and two-whistle cue reconstruct the split over several weeks.
