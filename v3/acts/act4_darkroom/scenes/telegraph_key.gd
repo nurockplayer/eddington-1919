@@ -22,6 +22,7 @@ var stamped_cells: String:
 
 var _space_down := false
 var _mouse_down := false
+var _mouse_events: Array[InputEventMouseButton] = []
 var _closing := false
 var _travel := 0.0
 var _spark_frames := 0
@@ -50,12 +51,16 @@ func _input(event: InputEvent) -> void:
 			_hold(event.pressed, _mouse_down)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_events.append(event)
+
+
+func _physics_process(_delta: float) -> void:
+	for event in _mouse_events:
 		if event.pressed and _hits_knob(event.position):
 			_hold(_space_down, true)
-			get_viewport().set_input_as_handled()
 		elif not event.pressed and _mouse_down:
 			_hold(_space_down, false)
-			get_viewport().set_input_as_handled()
+	_mouse_events.clear()
 
 
 func _hits_knob(screen: Vector2) -> bool:

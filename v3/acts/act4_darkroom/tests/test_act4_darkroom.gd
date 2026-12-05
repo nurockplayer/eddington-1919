@@ -59,14 +59,19 @@ func _run() -> void:
 	var mouse := InputEventMouseButton.new()
 	mouse.button_index = MOUSE_BUTTON_LEFT
 	mouse.position = camera.unproject_position(knob.global_position)
+	mouse.global_position = mouse.position
+	mouse.button_mask = MOUSE_BUTTON_MASK_LEFT
 	mouse.pressed = true
-	Input.parse_input_event(mouse)
-	Input.flush_buffered_events()
+	root.push_input(mouse, true)
+	await physics_frame
+	await physics_frame
 	key._process(0.03)
 	mouse = mouse.duplicate()
+	mouse.button_mask = 0
 	mouse.pressed = false
-	Input.parse_input_event(mouse)
-	Input.flush_buffered_events()
+	root.push_input(mouse, true)
+	await physics_frame
+	await physics_frame
 	key._process(0.1)
 	_check(key.stamped_cells == ".-", "The 3D knob responds to a click")
 
