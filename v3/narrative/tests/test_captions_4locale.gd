@@ -2,6 +2,12 @@ extends SceneTree
 
 const CAPTIONS := "res://v3/narrative/cinema_captions.tscn"
 const LOCALES := ["en", "ja", "zh_TW", "ko"]
+const MIDPOINT := {
+	"en": ["Star A", "midpoint"],
+	"ja": ["星A", "真ん中"],
+	"zh_TW": ["星A", "正中間"],
+	"ko": ["별 A", "정중앙"],
+}
 const KEYS := [
 	"act1.dome", "act1.hyades", "act1.mercury", "act1.forecast",
 	"act2.departure", "act2.passage", "act2.split", "act2.promise",
@@ -53,12 +59,31 @@ func _run() -> void:
 					"%s/%s has a serif glyph for %s" % [locale, key, character])
 			_expect(font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x <= 1152.0,
 				"%s/%s fits at 1280×720 and 1.2x" % [locale, key])
+		for phrase: String in MIDPOINT[locale]:
+			_expect(phrase in localized.get("act4.measurement", ""),
+				"%s names Star A and the exact midpoint" % locale)
+
+	overlay.set_locale("ja")
+	overlay.set_text_scale(1.2)
+	overlay.show_caption("act5.results")
+	root.size = Vector2i(720, 900)
+	await process_frame
+	_expect_fits_viewport(label, "The Japanese results caption fits after narrowing the viewport")
+	overlay.show_caption("act4.measurement")
+	_expect_fits_viewport(label, "A replacement caption fits the narrow viewport")
 
 	overlay.clear_caption()
 	_expect(label.text.is_empty(), "Clearing a caption hides its text")
-	print("Cinema captions: %d locales, %d keys per locale, %d failures" % [
+	print("Cinema captions: %d locales, %d keys per locale, narrow fit and midpoint, %d failures" % [
 		LOCALES.size(), KEYS.size(), failures])
 	quit(1 if failures else 0)
+
+
+func _expect_fits_viewport(label: Label, message: String) -> void:
+	var font := label.get_theme_font("font")
+	var points := label.get_theme_font_size("font_size")
+	var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	_expect(width <= root.get_visible_rect().size.x * 0.90, message)
 
 
 func _expect(ok: bool, message: String) -> void:

@@ -68,10 +68,12 @@ func _ready() -> void:
 			break
 	for stem: String in STEMS:
 		var stream: AudioStreamWAV = STEMS[stem].duplicate()
-		if stem not in ONE_SHOTS:
+		var player := AudioStreamPlayer.new()
+		if stem in ONE_SHOTS:
+			player.max_polyphony = 8
+		else:
 			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
-		var player := AudioStreamPlayer.new()
 		player.name = stem
 		player.stream = stream
 		player.bus = &"Music" if stem == "theme" else &"SFX"
@@ -96,8 +98,11 @@ func _transition(stems: Array, seconds: float) -> void:
 	_fade = create_tween().set_parallel()
 	for stem in _players:
 		var player := _players[stem]
-		if stem in stems:
-			if not player.playing or stem in ONE_SHOTS:
+		if stem in stems and stem in ONE_SHOTS:
+			player.volume_linear = _mix_level
+			player.play()
+		elif stem in stems:
+			if not player.playing:
 				player.play()
 			_fade.tween_property(player, "volume_linear", _mix_level, seconds)
 		elif player.playing:

@@ -42,13 +42,21 @@ func set_text_scale(value: float) -> void:
 func show_caption(key: String) -> void:
 	_label.text = _localized[key]
 	_key = key
+	_resize()
 
 
 func clear_caption() -> void:
 	_label.text = ""
 	_key = ""
+	_resize()
 
 
 func _resize() -> void:
-	var base := maxi(16, roundi(get_viewport().get_visible_rect().size.y * 0.029))
-	_label.add_theme_font_size_override("font_size", roundi(base * _scale))
+	var viewport_size := get_viewport().get_visible_rect().size
+	var base := maxi(16, roundi(viewport_size.y * 0.029))
+	var points := roundi(base * _scale)
+	var safe_width := viewport_size.x * (_label.anchor_right - _label.anchor_left)
+	var font := _label.get_theme_font("font")
+	while points > 1 and font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > safe_width:
+		points -= 1
+	_label.add_theme_font_size_override("font_size", points)
