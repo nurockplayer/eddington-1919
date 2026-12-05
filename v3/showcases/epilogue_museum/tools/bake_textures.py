@@ -24,7 +24,11 @@ def noise(width, height, amplitude):
 
 def finish(height, name, dark, light, roughness, spread):
     save(ImageOps.colorize(height, dark, light), name)
-    save(height.point(lambda v: round(255 * roughness + (v - 128) * spread)), name + "_rough", 82)
+    # Broad roughness variation leaves the finer grain to albedo and normals.
+    rough = height.resize((128, 128), Image.Resampling.BILINEAR)
+    rough = rough.point(lambda v: round(255 * roughness + (v - 128) * spread))
+    rough.resize((SIZE, SIZE), Image.Resampling.NEAREST).convert("RGB").save(
+        OUT / (name + "_rough.png"), optimize=True)
     edge_x = Image.new("L", height.size)
     edge_x.paste(height.crop((1, 0, SIZE, SIZE)), (0, 0))
     edge_x.paste(height.crop((0, 0, 1, SIZE)), (SIZE - 1, 0))

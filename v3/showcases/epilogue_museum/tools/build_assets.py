@@ -28,8 +28,8 @@ def material(name, color, rough=.48, metal=0, texture=None, finish=None, emissio
         bsdf.inputs["Emission Color"].default_value = (*color, 1)
         bsdf.inputs["Emission Strength"].default_value = emission
     if texture:
-        def image_node(stem, space):
-            path = str(BAKES / (stem + ".jpg"))
+        def image_node(stem, space, extension=".jpg"):
+            path = str(BAKES / (stem + extension))
             image = bpy.data.images.load(path, check_existing=True)
             image.colorspace_settings.name = space
             node = nodes.new("ShaderNodeTexImage")
@@ -41,7 +41,7 @@ def material(name, color, rough=.48, metal=0, texture=None, finish=None, emissio
         if emission:
             links.new(albedo, bsdf.inputs["Emission Color"])
         if finish:
-            links.new(image_node(finish + "_rough", "Non-Color"), bsdf.inputs["Roughness"])
+            links.new(image_node(finish + "_rough", "Non-Color", ".png"), bsdf.inputs["Roughness"])
             normal = nodes.new("ShaderNodeNormalMap")
             normal.inputs["Strength"].default_value = .7
             links.new(image_node(finish + "_normal", "Non-Color"), normal.inputs["Color"])
@@ -500,7 +500,7 @@ def export(name, build):
             bpy.ops.object.join()
             members[0].name = finish
     bpy.ops.export_scene.gltf(filepath=str(ASSETS / (name + ".glb")), export_format="GLB",
-                              export_apply=True, export_yup=True, export_image_format="JPEG")
+                              export_apply=True, export_yup=True, export_image_format="AUTO")
 
 
 with tempfile.TemporaryDirectory(dir=HERE, prefix="museum_bakes_") as folder:
