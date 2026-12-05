@@ -1,0 +1,31 @@
+{
+  "date_gmt": "1919-05-29",
+  "site": "Roça Sundy, Príncipe",
+  "latitude_deg": 1.6666667,
+  "longitude_east_deg": 7.3833333,
+  "contact_gmt_seconds": {"c2": 51185, "c3": 51487},
+  "sun_samples_gmt_alt_az_deg": [
+    [51035, 45.64848, 299.67061],
+    [51336, 44.55585, 299.09054],
+    [51517, 43.89592, 298.75802]
+  ],
+  "sun_semidiameter_deg": 0.262944,
+  "moon_to_sun_radius": 1.066,
+  "moon_centre_pa_deg_at_contacts": [256.66, 112.24],
+  "corona_pa_deg": {
+    "east_wing": 73.0,
+    "west_wing": 253.0,
+    "north_plumes": 343.0,
+    "south_streamer": 163.0,
+    "prominence": 112.0
+  },
+  "plate_star_offsets_arcmin": {
+    "3": [-10, 30],
+    "4": [-11, 36],
+    "5": [-36, -43],
+    "6": [2, 67],
+    "10": [15, 78],
+    "11": [-91, 4]
+  },
+  "measured_plates": {"W": [3, 4, 5, 6, 10], "X": [3, 4, 5, 6, 11]}
+}
