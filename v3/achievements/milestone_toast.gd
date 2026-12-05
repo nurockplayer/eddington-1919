@@ -6,6 +6,7 @@ const LINES := {
 	"en": "Medal earned · %s",
 	"ja": "記念メダル獲得 · %s",
 	"zh": "獲得紀念章 · %s",
+	"zh_CN": "获得纪念章 · %s",
 	"ko": "기념 메달 획득 · %s",
 }
 
@@ -38,6 +39,6 @@ func bind(tracker: Tracker) -> void:
 func _show_medal(id: String, tracker: Tracker) -> void:
 	var locale := TranslationServer.get_locale()
 	var language := locale.replace("-", "_").get_slice("_", 0)
-	_label.text = LINES.get(language, LINES["en"]) % tracker.localized(id, locale)["title"]
+	_label.text = LINES.get(locale, LINES.get(language, LINES["en"])) % tracker.localized(id, locale)["title"]
 	_label.show()
 	_timer.start(3.5)

@@ -16,6 +16,8 @@ enum Phase { TITLE, INTERLUDE, ACT, PREVIEW }
 var save_path := GameSettings.settings_path()
 var acts: Array = MANIFEST.data.duplicate(true)
 var state: SaveState
+var menu_locales: Array = SaveState.LOCALES
+var language_names: Array = LANGUAGE_NAMES
 var phase := Phase.TITLE
 var current_act := -1
 var active_scene: Node
@@ -202,7 +204,7 @@ func _refresh_menu() -> void:
 	_act_title.text = strings.title
 	for index in _language_buttons.size():
 		_language_buttons[index].add_theme_color_override("font_color",
-			GOLD if SaveState.LOCALES[index] == state.locale else SILVER)
+			GOLD if menu_locales[index] == state.locale else SILVER)
 	for index in acts.size():
 		var button := _act_buttons[index]
 		button.disabled = index > state.unlocked_act
@@ -247,9 +249,9 @@ func _build_interface() -> void:
 	languages.add_theme_constant_override("separation", 14)
 	_options.add_child(languages)
 	_language = _label(languages, "", 23)
-	for index in SaveState.LOCALES.size():
-		var option := _action(languages, set_locale.bind(SaveState.LOCALES[index]), 23)
-		option.text = LANGUAGE_NAMES[index]
+	for index in menu_locales.size():
+		var option := _action(languages, set_locale.bind(menu_locales[index]), 23)
+		option.text = language_names[index]
 		_language_buttons.append(option)
 	_motion = _action(_options, func() -> void: set_reduced_motion(not state.reduced_motion), 23)
 	_picker = VBoxContainer.new()

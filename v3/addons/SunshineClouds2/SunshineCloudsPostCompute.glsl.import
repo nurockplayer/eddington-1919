@@ -3,12 +3,12 @@
 importer="glsl"
 type="RDShaderFile"
 uid="uid://cqhejbalsrvjp"
-path="res://.godot/imported/SunshineCloudsPostCompute.glsl-fc422a4d7d896e6886b97028d6f47ec2.res"
+path="res://.godot/imported/SunshineCloudsPostCompute.glsl-0c444b5b1ca69f7e139885ebfb02681c.res"
 
 [deps]
 
 source_file="res://v3/addons/SunshineClouds2/SunshineCloudsPostCompute.glsl"
-dest_files=["res://.godot/imported/SunshineCloudsPostCompute.glsl-fc422a4d7d896e6886b97028d6f47ec2.res"]
+dest_files=["res://.godot/imported/SunshineCloudsPostCompute.glsl-0c444b5b1ca69f7e139885ebfb02681c.res"]
 
 [params]
 

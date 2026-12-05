@@ -1,6 +1,7 @@
 extends Node3D
 
 signal stance_recorded(record: Dictionary)
+signal instrument_inspected(aperture_inches: int)
 
 enum PlateSet { CORTIE, ASTROGRAPH }
 
@@ -86,6 +87,7 @@ func _record_stance() -> void:
 func _select_plate(selected: PlateSet) -> void:
 	plate_set = selected
 	_show_plate()
+	instrument_inspected.emit(4 if selected == PlateSet.CORTIE else 13)
 
 
 func _blink_plate() -> void:

@@ -4,6 +4,7 @@ signal unlocked(id: String)
 
 const SteamBridge := preload("res://v3/achievements/steam_bridge.gd")
 const CATALOG := "res://v3/achievements/data/milestones.json"
+const SIMPLIFIED_COPY := preload("res://v3/achievements/data/milestones_zh_CN.json")
 const SAVE_PATH := "user://epic_v3_milestones.json"
 
 var milestones: Dictionary
@@ -29,7 +30,10 @@ static func read_catalog() -> Dictionary:
 
 
 func localized(id: String, locale := TranslationServer.get_locale()) -> Dictionary:
-	var language := locale.replace("-", "_").get_slice("_", 0)
+	var normalized := locale.replace("-", "_")
+	if normalized == "zh_CN":
+		return SIMPLIFIED_COPY.data[id]
+	var language := normalized.get_slice("_", 0)
 	var key := "zh_TW" if language == "zh" else language
 	var copy: Dictionary = milestones[id]["locales"]
 	return copy.get(key, copy["en"])

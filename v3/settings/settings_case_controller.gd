@@ -12,6 +12,7 @@ const TRAVEL_TIME := 0.32
 const VOLUME_STEP := 0.05
 
 @export var preferences_path := "user://epic_v3_prefs.cfg"
+@export var language_detents := PackedStringArray(LOCALES)
 
 var _prefs := {
 	"volumes": {"Master": 1.0, "Ambience": 1.0, "Foley": 1.0},
@@ -42,7 +43,9 @@ func _ready() -> void:
 	_selected_brass.metallic = 0.57
 	_selected_brass.roughness = 0.27
 	_load_preferences()
-	_apply_volumes()
+	apply_audio_preferences()
+	if language_detents[3] == "zh_CN":
+		_read_simplified_engraving()
 	_update_shafts()
 	_select(0)
 	_dolly.position = PARKED_POSITION
@@ -51,6 +54,30 @@ func _ready() -> void:
 
 func get_preferences() -> Dictionary:
 	return _prefs.duplicate(true)
+
+
+func set_locale(locale: String) -> void:
+	_set_detent(3, language_detents.find(locale))
+
+
+func set_reduced_motion(enabled: bool) -> void:
+	_set_detent(4, int(enabled))
+
+
+func _read_simplified_engraving() -> void:
+	var engraving := _instrument.find_child("KO", true, false) as Node3D
+	engraving.hide()
+	(_instrument.find_child("한국어", true, false) as Node3D).hide()
+	var mark := Label3D.new()
+	mark.text = "简中"
+	mark.font = Fonts.TC
+	mark.font_size = 32
+	mark.pixel_size = 0.00036
+	mark.modulate = Color("#393123")
+	mark.rotation.x = -PI / 2.0
+	engraving.add_child(mark)
+	mark.reparent(engraving.get_parent())
+	mark.global_position = engraving.global_position + Vector3.UP * 0.0003
 
 
 func is_case_open() -> bool:
@@ -206,7 +233,7 @@ func _adjust(direction: int, activate := false) -> void:
 		0, 1, 2:
 			_set_volume(_focus, _prefs.volumes[BUSES[_focus]] + direction * VOLUME_STEP)
 		3:
-			_set_detent(3, posmod(LOCALES.find(_prefs.locale) + direction, LOCALES.size()))
+			_set_detent(3, posmod(language_detents.find(_prefs.locale) + direction, language_detents.size()))
 		4:
 			_set_detent(4, int(not _prefs.reduced_motion) if activate else int(direction > 0))
 		5:
@@ -222,7 +249,7 @@ func _set_volume(index: int, value: float) -> void:
 func _set_detent(index: int, value: int) -> void:
 	var next := get_preferences()
 	match index:
-		3: next.locale = LOCALES[value]
+		3: next.locale = language_detents[value]
 		4: next.reduced_motion = bool(value)
 		5: next.text_scale = TEXT_SCALES[value]
 	_commit_preferences(next)
@@ -231,12 +258,12 @@ func _set_detent(index: int, value: int) -> void:
 func _update_shafts() -> void:
 	for index in BUSES.size():
 		_shafts[index].rotation_degrees.y = lerpf(135, -135, _prefs.volumes[BUSES[index]])
-	_shafts[3].rotation_degrees.y = 45.0 - 90.0 * LOCALES.find(_prefs.locale)
+	_shafts[3].rotation_degrees.y = 45.0 - 90.0 * language_detents.find(_prefs.locale)
 	_shafts[4].rotation_degrees.z = -28.0 if _prefs.reduced_motion else 28.0
 	_shafts[5].rotation_degrees.z = 37.0 * (1 - TEXT_SCALES.find(_prefs.text_scale))
 
 
-func _apply_volumes() -> void:
+func apply_audio_preferences() -> void:
 	for bus in BUSES:
 		var index := AudioServer.get_bus_index(bus)
 		if index >= 0:
@@ -263,7 +290,7 @@ func _load_preferences() -> void:
 		next.volumes[bus] = clampf(float(value), 0.0, 1.0)
 	for key in ["locale", "text_scale", "reduced_motion"]:
 		next[key] = config.get_value("settings", key, next[key])
-	if (next.locale not in LOCALES or next.text_scale not in TEXT_SCALES
+	if (next.locale not in language_detents or next.text_scale not in TEXT_SCALES
 			or not next.reduced_motion is bool):
 		push_error("Invalid settings detent in %s" % preferences_path)
 		return
@@ -292,7 +319,7 @@ func _commit_preferences(next: Dictionary) -> void:
 	var volume_changed: bool = next.volumes != _prefs.volumes
 	_prefs = next
 	if volume_changed:
-		_apply_volumes()
+		apply_audio_preferences()
 	_update_shafts()
 	settings_changed.emit(get_preferences())
 

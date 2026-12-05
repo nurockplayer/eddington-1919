@@ -1,5 +1,7 @@
 extends Node3D
 
+signal mercury_observed
+
 const NightSky := preload("night_sky.gd")
 const LAMP := preload("res://slice3d/scenes/lamp.tscn")
 const SLIT_WIDTH := 29.0 * 0.0254
@@ -12,6 +14,8 @@ const OPEN_SECONDS := 4
 const DESK_EYE := Vector3(2.0, 1.36, -0.40)
 const DESK_AZIMUTH := 232.0
 const LAMP_ENERGY := 3.1
+const ORRERY_RATIOS := {"crank": 1.0, "gear": -1.0, "gear_orbit": 1.0,
+	"perihelion_ring": 1.0 / 12.0, "mercury_arm": 11.0 / 12.0}
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -34,6 +38,8 @@ var roof: Node3D
 var timber := ShaderMaterial.new()
 var iron := _finish(Color(0.19, 0.20, 0.20), 0.34)
 var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
+var _orrery: Node3D
+var _turn := 0.0
 
 
 func _ready() -> void:
@@ -67,6 +73,29 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	stars.global_position = get_viewport().get_camera_3d().global_position
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _orrery == null or not event is InputEventKey or not event.pressed:
+		return
+	var pose := get_viewport().get_camera_3d().name
+	match event.keycode:
+		KEY_R when not event.echo:
+			show_pose("Desk" if pose == &"ArmLength" else "ArmLength")
+		KEY_V when not event.echo:
+			show_pose("Desk" if pose == &"Slit" else "Slit")
+		KEY_LEFT, KEY_RIGHT when pose == &"ArmLength":
+			var turn := 0.36 if event.keycode == KEY_RIGHT else -0.36
+			for part in ORRERY_RATIOS:
+				_orrery.find_child(part, true, false).rotate_y(turn * ORRERY_RATIOS[part])
+			_turn += turn
+			var anomaly := deg_to_rad(-63.0) + _turn * 11.0 / 12.0
+			_orrery.find_child("mercury_slide", true, false).position.x = 0.131 * 0.84 / (1.0 + 0.40 * cos(anomaly))
+			if absf(_turn) >= TAU:
+				mercury_observed.emit()
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func show_pose(pose: String) -> void:
@@ -224,7 +253,8 @@ func _build_desk() -> void:
 				_box(slot, Vector3(x * 0.179, 0, z * 0.20), Vector3(0.048, 0.001, 0.004), zinc)
 				_box(slot, Vector3(x * 0.20, 0, z * 0.179), Vector3(0.004, 0.001, 0.048), zinc)
 	else:
-		slot.add_child((load(orrery_path) as PackedScene).instantiate())
+		_orrery = (load(orrery_path) as PackedScene).instantiate()
+		slot.add_child(_orrery)
 	var paper := _finish(Color(0.64, 0.54, 0.37))
 	_box(desk, Vector3(0.045, 0.798, -0.088), Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
 	for x in [-0.047, 0.137]:

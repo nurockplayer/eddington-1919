@@ -18,7 +18,7 @@ func _init(path: String) -> void:
 	var preferences := _load_config(_preferences_path)
 	if preferences != null:
 		var saved_locale: String = preferences.get_value("ui", "language", "en")
-		if saved_locale in LOCALES:
+		if saved_locale in LOCALES or saved_locale == "zh_CN":
 			locale = saved_locale
 		reduced_motion = preferences.get_value("ui", "reduced_motion", false)
 		if preferences.has_section("expedition"):

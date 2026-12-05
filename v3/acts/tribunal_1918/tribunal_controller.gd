@@ -1,5 +1,7 @@
 extends Node3D
 
+signal stance_filed(stance: StringName)
+
 const Paper := preload("res://v3/acts/tribunal_1918/tribunal_paper.gd")
 const Records := preload("res://v3/acts/tribunal_1918/tribunal_records.gd")
 const FolderBase := preload("res://v3/acts/tribunal_1918/assets/folder_base.glb")
@@ -208,6 +210,7 @@ func press_stamp() -> bool:
 	if not _can_file() or stance == &"":
 		return false
 	stamped = true
+	stance_filed.emit(stance)
 	if reduced_motion:
 		_press_ink()
 		newspaper.show()

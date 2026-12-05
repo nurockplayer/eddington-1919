@@ -3,7 +3,7 @@
 importer="3d_texture"
 type="CompressedTexture3D"
 uid="uid://dei12lsgrjpyu"
-path="res://.godot/imported/curl_noise_varied.tga-e11e3fd1c7a5a54eebcff93a4ba19ea5.ctex3d"
+path="res://.godot/imported/curl_noise_varied.tga-a310189823ed1ddea164d34e38b5847b.ctex3d"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://v3/addons/SunshineClouds2/NoiseTextures/curl_noise_varied.tga"
-dest_files=["res://.godot/imported/curl_noise_varied.tga-e11e3fd1c7a5a54eebcff93a4ba19ea5.ctex3d"]
+dest_files=["res://.godot/imported/curl_noise_varied.tga-a310189823ed1ddea164d34e38b5847b.ctex3d"]
 
 [params]
 

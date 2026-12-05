@@ -1,6 +1,7 @@
 extends Node3D
 
 signal ready_for_burlington_house
+signal kit_letter_read
 
 const COPY := preload("res://v3/acts/october_court/october_court_copy.gd").LOCALES
 const STANCES := ["set_aside", "equal", "discard", "remeasure"]
@@ -250,6 +251,7 @@ func _finish_letter() -> void:
 	_reveal_letter()
 	letter_opened = true
 	letter_caption.text = _copy.letter
+	kit_letter_read.emit()
 	_instruct()
 
 

@@ -1,5 +1,7 @@
 extends Node3D
 
+signal light_observed
+
 const G := 9.81
 # This deliberately slowed ray makes the displacement readable on a tabletop.
 const C_EFF := 3.8
@@ -94,7 +96,7 @@ func beam_y(x: float, acceleration: float) -> float:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
 		_release_lever()
-	elif (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_L
+	elif (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_L, KEY_K]
 			or event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X):
 		_break_seal()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -111,6 +113,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _release_lever() -> void:
 	accelerating = not accelerating
+	if accelerating:
+		light_observed.emit()
 	_pose_label.text = "ACCELERATING UPWARD  ·  a = g" if accelerating else "AT REST  ·  a = 0"
 	var target := 1.0 if accelerating else 0.0
 	if _reduced_motion:

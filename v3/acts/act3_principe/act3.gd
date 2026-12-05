@@ -16,6 +16,7 @@ var c3: float
 var sky_material := ShaderMaterial.new()
 var environment := Environment.new()
 var cloud_deck := CLOUD_DECK.new()
+var _observing_rig: Node3D
 
 var _data: Dictionary
 var _c2_gmt: float
@@ -71,8 +72,22 @@ func _process(delta: float) -> void:
 		seek(_clock + delta)
 
 
+func install_observing_rig() -> void:
+	var tube: Node3D = $Stage/Tube
+	for child: Node3D in tube.get_children():
+		child.hide()
+	var rig := load("res://v3/assets/models/principe_rig_a.tscn") as PackedScene
+	_observing_rig = rig.instantiate()
+	_observing_rig.position.y = -1.18
+	_observing_rig.rotation.y = PI / 2.0
+	tube.add_child(_observing_rig)
+	_observing_rig.call("set_clock_elapsed", _clock - c3 / 2.0)
+
+
 func seek(seconds: float) -> void:
 	_clock = clampf(seconds, START, c3 + 30.0)
+	if _observing_rig:
+		_observing_rig.call("set_clock_elapsed", _clock - c3 / 2.0)
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3
 	var diamond := 0.0

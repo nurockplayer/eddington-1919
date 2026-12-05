@@ -2,7 +2,7 @@ class_name ExpeditionContext
 extends Resource
 ## Live data shared by the acts. Empty choices and readings have yet to be recorded.
 
-const LOCALES := ["en", "ja", "zh_TW", "ko"]
+const LOCALES := ["en", "ja", "zh_TW", "ko", "zh_CN"]
 const TEXT_SCALES := [1.0, 1.1, 1.2]
 const PLATE_COUNT := 16
 const TOTALITY_SECONDS := 302.0

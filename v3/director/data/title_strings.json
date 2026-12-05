@@ -14,6 +14,11 @@
     "motion": "減少動態效果", "on": "開啟", "off": "關閉", "back": "返回",
     "preview": "本幕預覽", "continue": "繼續", "title": "返回標題", "locked": "尚未解鎖"
   },
+  "zh_CN": {
+    "begin": "开始远征", "select": "选择幕次（I–V）", "language": "语言：",
+    "motion": "减少动态效果", "on": "开启", "off": "关闭", "back": "返回",
+    "preview": "本幕预览", "continue": "继续", "title": "返回标题", "locked": "尚未解锁"
+  },
   "ko": {
     "begin": "원정 시작", "select": "막 선택 (I–V)", "language": "언어:",
     "motion": "동작 줄이기", "on": "켜기", "off": "끄기", "back": "뒤로",

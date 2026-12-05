@@ -29,6 +29,7 @@ window/stretch/aspect="expand"
 [editor]
 
 import/use_multiple_threads.linux=false
+import/use_multiple_threads.macos=false
 
 [editor_plugins]
 

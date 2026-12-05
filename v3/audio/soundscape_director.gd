@@ -55,11 +55,17 @@ var _act := 0
 var _players: Dictionary[String, AudioStreamPlayer] = {}
 var _fade: Tween
 var _mix_level := 1.0
+var use_diegetic_buses := false
 
 
 func _ready() -> void:
 	GameSettings.ensure_sfx_bus()
 	ScorePlayer.ensure_bus()
+	if use_diegetic_buses:
+		for name in [&"Ambience", &"Foley"]:
+			if AudioServer.get_bus_index(name) == -1:
+				AudioServer.add_bus()
+				AudioServer.set_bus_name(AudioServer.bus_count - 1, name)
 	# The existing game startup adds makeup gain for its quieter v2 assets.
 	for index in AudioServer.get_bus_effect_count(0):
 		var effect := AudioServer.get_bus_effect(0, index)
@@ -77,6 +83,8 @@ func _ready() -> void:
 		player.name = stem
 		player.stream = stream
 		player.bus = &"Music" if stem == "theme" else &"SFX"
+		if use_diegetic_buses:
+			player.bus = &"Foley" if stem in ONE_SHOTS else &"Ambience"
 		player.volume_linear = 0.0
 		add_child(player)
 		_players[stem] = player
@@ -84,7 +92,7 @@ func _ready() -> void:
 
 func play_act(act: int) -> void:
 	_act = act
-	_transition(ACTS[act], CROSSFADE_SECONDS)
+	_transition([] if act == 0 else ACTS[act], CROSSFADE_SECONDS)
 
 
 func cue(beat: StringName) -> void:

@@ -3,13 +3,16 @@ extends Node
 ## Place after the act input nodes in the viewport so the coordinator sees
 ## modal hotkeys first. The director supplies the active act's input gate.
 
-enum Overlay { NONE, JOURNAL, SETTINGS }
+enum Overlay { NONE, JOURNAL, SETTINGS, MEDALS }
+
+signal overlay_changed(active: Overlay)
 
 var _active := Overlay.NONE
 var _journal: Node
 var _settings_case: Node
 var _pause_act_input: Callable
 var _act_focus: Control
+var _has_medals := false
 
 
 func _ready() -> void:
@@ -18,24 +21,32 @@ func _ready() -> void:
 
 ## Both overlays handle their own pointer and navigation input in _input.
 ## The coordinator owns J and Esc. The journal reports cover opens via is_open.
-func configure(journal: Node, settings_case: Node, pause_act_input: Callable) -> void:
+func configure(journal: Node, settings_case: Node, pause_act_input: Callable, has_medals := false) -> void:
 	_journal = journal
 	_settings_case = settings_case
 	_pause_act_input = pause_act_input
+	_has_medals = has_medals
 	_journal.set_process_input(false)
 	_settings_case.set_process_input(false)
 	set_process_input(true)
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode in [KEY_J, KEY_ESCAPE]:
+	if event is InputEventKey and _has_medals and (event.keycode == KEY_L
+			or event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6]):
+		return
+	if event is InputEventKey and (event.keycode in [KEY_J, KEY_ESCAPE]
+			or (_has_medals and event.keycode == KEY_M)):
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
-			var target := Overlay.JOURNAL if event.keycode == KEY_J else Overlay.SETTINGS
+			var targets := {KEY_J: Overlay.JOURNAL, KEY_ESCAPE: Overlay.SETTINGS, KEY_M: Overlay.MEDALS}
+			var target: Overlay = targets[event.keycode]
 			_show(Overlay.NONE if target == _active else target)
 	elif _active != Overlay.NONE:
-		var overlay := _journal if _active == Overlay.JOURNAL else _settings_case
-		overlay.call(&"_input", event)
+		if _active == Overlay.JOURNAL:
+			_journal.call(&"_input", event)
+		elif _active == Overlay.SETTINGS:
+			_settings_case.call(&"_input", event)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_journal.call(&"_input", event)
@@ -71,3 +82,4 @@ func _show(target: Overlay) -> void:
 			_journal.call(&"open_journal")
 		Overlay.SETTINGS:
 			_settings_case.call(&"open_case")
+	overlay_changed.emit(_active)

@@ -27,7 +27,7 @@ func set_locale(locale: String) -> void:
 		english.font_names = PackedStringArray(["Baskerville", "Georgia"])
 		english.fallbacks = [ENGLISH]
 		font = english
-	elif locale == "zh_TW":
+	elif locale in ["zh_TW", "zh_CN"]:
 		font = TRADITIONAL_CHINESE
 	_label.add_theme_font_override("font", font)
 	if not _key.is_empty():

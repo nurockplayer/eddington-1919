@@ -1,5 +1,8 @@
 extends Node3D
 
+signal slide_projected(site: String)
+signal epilogue_reached
+
 const Settings = preload("res://scripts/settings.gd")
 const NEGATIVES: Array[Texture2D] = [
 	preload("res://v3/acts/act5_london/assets/principe.png"),
@@ -16,6 +19,7 @@ const EPILOGUE_EYE := Vector3(0, 14.7, 3.7)
 
 var reduced_motion := false
 var current_slide := -1
+var epilogue_complete := false
 var slide_tween: Tween
 var crane_tween: Tween
 var _exposed := 0
@@ -36,8 +40,9 @@ var _seat: Transform3D
 
 
 func _ready() -> void:
-	Settings.load_settings()
-	reduced_motion = Settings.reduced_motion
+	if get_tree().current_scene == self:
+		Settings.load_settings()
+		reduced_motion = Settings.reduced_motion
 	_seat = _camera.transform
 	for plate in _slides:
 		_desk_positions.append(plate.global_transform)
@@ -67,13 +72,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_1, KEY_2]:
 		insert_slide(PRINCIPE if event.keycode == KEY_1 else SOBRAL)
 	elif event.is_action_pressed("dlg_advance"):
-		match _exposed:
-			0, SOBRAL_EXPOSED:
-				insert_slide(PRINCIPE)
-			PRINCIPE_EXPOSED:
-				insert_slide(SOBRAL)
-			BOTH_EXPOSED:
-				advance_to_epilogue()
+		advance_projection()
+
+
+func advance_projection() -> void:
+	match _exposed:
+		0, SOBRAL_EXPOSED:
+			insert_slide(PRINCIPE)
+		PRINCIPE_EXPOSED:
+			insert_slide(SOBRAL)
+		BOTH_EXPOSED:
+			advance_to_epilogue()
 
 
 func insert_slide(index: int) -> bool:
@@ -107,6 +116,7 @@ func _expose(index: int) -> void:
 	$Lantern/Shutter.play()
 	_exposed |= 1 << index
 	_set_shutter(true)
+	slide_projected.emit("principe" if index == PRINCIPE else "sobral_4in")
 
 
 func _set_shutter(open: bool) -> void:
@@ -122,10 +132,17 @@ func advance_to_epilogue() -> bool:
 	$Cosmos.show()
 	if reduced_motion:
 		_crane_pose(1.0)
+		_finish_epilogue()
 		return true
 	crane_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	crane_tween.tween_method(_crane_pose, 0.0, 1.0, 5.6)
+	crane_tween.tween_callback(_finish_epilogue)
 	return true
+
+
+func _finish_epilogue() -> void:
+	epilogue_complete = true
+	epilogue_reached.emit()
 
 
 func _crane_pose(progress: float) -> void:
