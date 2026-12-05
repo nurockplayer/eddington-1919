@@ -71,7 +71,6 @@ func _run() -> void:
 	check(case.get_preferences().locale == "en", "raised grip starts in English")
 	mouse_button(MOUSE_BUTTON_LEFT, project(grip_center.x, grip_center.z, grip_center.y))
 	check(case.get_preferences().locale == "ja", "clicking the raised language grip advances to Japanese")
-	key(KEY_RIGHT)
 	key(KEY_TAB)
 	key(KEY_ENTER)
 	check(case.get_preferences().reduced_motion, "Enter flips the reduced-motion switch")
@@ -111,7 +110,7 @@ func _run() -> void:
 	check(is_equal_approx(AudioServer.get_bus_volume_db(ambience), linear_to_db(0.85)),
 		"turning the Foley knob leaves the Ambience bus alone")
 	mouse_button(MOUSE_BUTTON_LEFT, project(-0.252, 0.179))
-	check(case.get_preferences().locale == "ko", "click selects the nearest language detent")
+	check(case.get_preferences().locale == "ko", "clicking the Korean engraving selects Korean from Japanese")
 	mouse_button(MOUSE_BUTTON_LEFT, project(-0.153, 0.119, 0.0781))
 	check(case.get_preferences().locale == "ja", "clicking the 日本語 engraving selects Japanese")
 	mouse_button(MOUSE_BUTTON_LEFT, project(0.03, 0.139))
