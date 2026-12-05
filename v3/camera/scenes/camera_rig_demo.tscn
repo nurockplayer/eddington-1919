@@ -1,0 +1,77 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://v3/camera/scripts/camera_rig_demo.gd" id="1_demo"]
+[ext_resource type="PackedScene" path="res://v3/camera/scenes/cinema_camera_rig.tscn" id="2_rig"]
+
+[sub_resource type="Environment" id="Environment_stage"]
+background_mode = 1
+background_color = Color(0.055, 0.07, 0.093, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.62, 0.72, 1)
+ambient_light_energy = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.18, 0.19, 0.22, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_floor"]
+material = SubResource("Material_floor")
+size = Vector2(18, 18)
+
+[sub_resource type="StandardMaterial3D" id="Material_bench"]
+albedo_color = Color(0.27, 0.18, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_bench"]
+material = SubResource("Material_bench")
+size = Vector3(1.55, 0.09, 0.72)
+
+[sub_resource type="BoxMesh" id="Mesh_support"]
+material = SubResource("Material_bench")
+size = Vector3(1.32, 0.9, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh_frame"]
+material = SubResource("Material_bench")
+size = Vector3(0.22, 3.8, 0.22)
+
+[node name="CameraRigDemo" type="Node3D"]
+script = ExtResource("1_demo")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_stage")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-43, 25, 0)
+light_color = Color(1, 0.87, 0.68, 1)
+light_energy = 1.15
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_floor")
+
+[node name="Bench" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.94, -0.1)
+mesh = SubResource("Mesh_bench")
+
+[node name="BenchSupport" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, -0.1)
+mesh = SubResource("Mesh_support")
+
+[node name="FrameLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-1.45, 1.9, -2.4)
+mesh = SubResource("Mesh_frame")
+
+[node name="FrameRight" type="MeshInstance3D" parent="."]
+position = Vector3(1.45, 1.9, -2.4)
+mesh = SubResource("Mesh_frame")
+
+[node name="Set" type="Node3D" parent="."]
+
+[node name="CinemaCameraRig" parent="." instance=ExtResource("2_rig")]
+current = true
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Controls" type="Label" parent="Overlay"]
+offset_left = 24.0
+offset_top = 20.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
