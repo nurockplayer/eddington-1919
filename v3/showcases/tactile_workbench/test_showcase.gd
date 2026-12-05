@@ -29,6 +29,39 @@ func triangles(node: Node) -> int:
     return count
 
 
+func check_capture_refuses_existing_png() -> void:
+    var directory := ProjectSettings.globalize_path(BASE).path_join(".capture-test-%d" % OS.get_process_id())
+    check(DirAccess.make_dir_absolute(directory) == OK, "create a private capture test directory")
+    var path := directory.path_join("01-berlin-letter.png")
+    var retouched := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+    retouched.fill(Color.RED)
+    check(retouched.save_png(path) == OK, "save a retouched letter image")
+    var original := FileAccess.get_file_as_bytes(path)
+    var output: Array = []
+    var status := OS.execute(OS.get_executable_path(), [
+        "--headless", "--path", ".", "--script", BASE + "tactile_workbench_showcase.gd",
+        "--", "--capture-dir", directory,
+    ], output, true)
+    check(status == 1 and str(output).contains("Capture already exists: " + path),
+        "capture refuses the whole set and identifies the conflicting PNG")
+    check(FileAccess.get_file_as_bytes(path) == original and not FileAccess.file_exists(directory.path_join("00-overview.png")),
+        "capture preserves the retouched letter and writes no earlier shot")
+    DirAccess.remove_absolute(path)
+    DirAccess.remove_absolute(directory)
+
+
+func check_tempo_mark(bench: Node3D, direction: int, bpm: int) -> void:
+    for step in 8:
+        bench.adjust_tempo(direction)
+    for step in 180:
+        bench.advance(1.0 / 120.0)
+    bench.pendulum.rotation.z = 0.0
+    var mark := bench.pendulum.get_parent().get_node_or_null(str(bpm)) as Node3D
+    check(roundi(bench.bpm()) == bpm and mark != null
+        and absf(bench.weight.global_position.y - mark.global_position.y) < 0.002,
+        "the weight's witness line aligns with the engraved %d BPM mark" % bpm)
+
+
 func run() -> void:
     var script_path := BASE + "workbench.gd"
     check(ResourceLoader.exists(script_path), "the interactive workbench exists")
@@ -87,6 +120,8 @@ func run() -> void:
     for step in 120:
         bench.advance(1.0 / 120.0)
     check(bench.bpm() > prior_bpm + 4.0, "tempo weight raises the effective BPM")
+    check_tempo_mark(bench, 1, 180)
+    check_tempo_mark(bench, -1, 44)
     bench.tap_morse()
     check(bench.spark.emitting and bench.morse.y < 0.0, "Morse contact sparks and kicks the lever")
     check(bench.foley.last_cue == "morse" and bench.foley.remaining() >= 2000, "Morse cue has a generator buffer")
@@ -98,10 +133,14 @@ func run() -> void:
     for step in 240:
         bench.advance(1.0 / 120.0)
     check(absf(bench.dial.x - 1.0) < 0.005 and bench.caustic.visible, "dial settles on the Einstein detent")
+    var free_end := Vector3(-0.015, 0.025, 0.077)
+    var closed_height: float = bench.clasp.to_global(free_end).y
     bench.toggle_clasp()
     for step in 120:
         bench.advance(1.0 / 120.0)
-    check(bench.clasp_open and bench.clasp.rotation.x > 0.4, "journal clasp releases with a spring")
+    check(bench.clasp_open and bench.clasp.to_global(free_end).y > closed_height + 0.04,
+        "the clasp lifts the brass fastener away from the closed cover")
+    check_capture_refuses_existing_png()
     bench.queue_free()
     await process_frame
     finish()

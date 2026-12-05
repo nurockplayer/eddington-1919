@@ -21,14 +21,18 @@ func _start() -> void:
 		printerr("Usage: play.sh [--capture-dir PATH]")
 		quit(2)
 		return
+
+	var directory := args[1]
+	if not directory.is_absolute_path():
+		directory = ProjectSettings.globalize_path("res://").path_join(directory)
+	for filename in CAPTURES:
+		if _reject_existing_output(directory.path_join(filename)):
+			return
 	if DisplayServer.get_name() == "headless":
 		printerr("PNG capture needs the Forward+ display renderer.")
 		quit(2)
 		return
 
-	var directory := args[1]
-	if not directory.is_absolute_path():
-		directory = ProjectSettings.globalize_path("res://").path_join(directory)
 	var error := DirAccess.make_dir_recursive_absolute(directory)
 	if error != OK:
 		printerr("Can't create capture directory ", directory, ": ", error_string(error))
@@ -56,7 +60,10 @@ func _start() -> void:
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		var path := directory.path_join(CAPTURES[shot])
-		error = frame.get_texture().get_image().save_png(path)
+		var image := frame.get_texture().get_image()
+		if _reject_existing_output(path):
+			return
+		error = image.save_png(path)
 		if error != OK:
 			printerr("Can't write ", path, ": ", error_string(error))
 			quit(1)
@@ -65,3 +72,11 @@ func _start() -> void:
 			print("CAPTURE first frame saved ", path)
 	print("CAPTURE done ", CAPTURES.size(), " PNGs at 1920×1080")
 	quit()
+
+
+func _reject_existing_output(path: String) -> bool:
+	if not (FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path)):
+		return false
+	printerr("Capture output already exists: ", path)
+	quit(1)
+	return true

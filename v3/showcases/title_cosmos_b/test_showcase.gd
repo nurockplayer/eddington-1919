@@ -14,6 +14,7 @@ func run() -> void:
 	if not failures.is_empty():
 		finish()
 		return
+	check_capture_preserves_png()
 	var game = load(SHOWCASE).new()
 	root.add_child(game)
 
@@ -87,6 +88,34 @@ func run() -> void:
 	game.queue_free()
 	await process_frame
 	finish()
+
+
+func check_capture_preserves_png() -> void:
+	var directory := ProjectSettings.globalize_path(
+		"res://v3/showcases/title_cosmos_b/.capture-test-%d" % OS.get_process_id())
+	var status := DirAccess.make_dir_absolute(directory)
+	if status != OK:
+		check(false, "Could not create capture test directory: " + error_string(status))
+		return
+	var retained := directory.path_join("04-grazing-rays.png")
+	var image := Image.create_empty(2, 2, false, Image.FORMAT_RGB8)
+	image.fill(Color.CORAL)
+	status = image.save_png(retained)
+	if status != OK:
+		DirAccess.remove_absolute(directory)
+		check(false, "Could not save capture test PNG: " + error_string(status))
+		return
+	var saved := FileAccess.get_file_as_bytes(retained)
+	var output: Array = []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ".", "--script",
+		"res://v3/showcases/title_cosmos_b/title_cosmos_b_showcase.gd",
+		"--", "--capture-dir", directory], output, true)
+	check(code == 1 and "Capture would overwrite existing output: " + retained in "".join(output),
+		"Capture refuses a retained PNG before starting the renderer")
+	check(FileAccess.get_file_as_bytes(retained) == saved and DirAccess.get_files_at(directory).size() == 1,
+		"Capture leaves the retained PNG intact and creates no new PNGs")
+	DirAccess.remove_absolute(retained)
+	DirAccess.remove_absolute(directory)
 
 
 func triangles(node: Node) -> int:

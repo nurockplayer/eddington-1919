@@ -53,10 +53,29 @@ func _start() -> void:
 		for frame in 3:
 			await RenderingServer.frame_post_draw
 		var filename := directory.path_join(CAPTURE_NAMES[index] + ".png")
-		status = viewport.get_texture().get_image().save_png(filename)
+		status = _write_capture(viewport.get_texture().get_image(), filename)
 		if status != OK:
 			push_error("Could not save %s (%s)" % [filename, error_string(status)])
 			quit(1)
 			return
 		print("CAPTURE saved ", filename)
 	quit()
+
+
+static func _write_capture(image: Image, filename: String) -> Error:
+	var staging := filename.get_base_dir().path_join(".sobral-" + Crypto.new().generate_random_bytes(12).hex_encode())
+	var status := DirAccess.make_dir_absolute(staging)
+	if status != OK:
+		return status
+
+	var staged_png := staging.path_join("frame.png")
+	status = image.save_png(staged_png)
+	if status == OK:
+		# Rename within the capture filesystem to replace the directory entry.
+		status = DirAccess.rename_absolute(staged_png, filename)
+	if status != OK and FileAccess.file_exists(staged_png):
+		DirAccess.remove_absolute(staged_png)
+	var cleanup := DirAccess.remove_absolute(staging)
+	if cleanup != OK:
+		push_error("Could not remove capture staging directory %s (%s)" % [staging, error_string(cleanup)])
+	return status if status != OK else cleanup

@@ -15,13 +15,14 @@ func _initialize() -> void:
 func _start() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var argument := arguments.find("--capture-dir")
-	var directory := OS.get_environment("EDD_CAPTURE_DIR")
+	var requested_dir := ""
 	if argument >= 0:
 		if argument + 1 >= arguments.size() or arguments[argument + 1].is_empty():
 			push_error("--capture-dir requires a path")
 			quit(2)
 			return
-		directory = arguments[argument + 1]
+		requested_dir = arguments[argument + 1]
+	var directory := _capture_directory(OS.get_environment("EDD_CAPTURE_DIR"), requested_dir)
 	if RenderingServer.get_current_rendering_method() != "forward_plus" or DisplayServer.get_name() == "headless":
 		push_error("The Act 3 showcase needs a windowed Forward+ rendering device")
 		quit(1)
@@ -42,6 +43,10 @@ func _start() -> void:
 	root.window_input.connect(_on_input)
 	if not directory.is_empty():
 		_capture(directory)
+
+
+func _capture_directory(attempt_dir: String, requested_dir: String) -> String:
+	return attempt_dir if not attempt_dir.is_empty() else requested_dir
 
 
 func _configure_viewport() -> void:

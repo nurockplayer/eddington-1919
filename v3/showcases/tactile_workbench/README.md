@@ -23,6 +23,8 @@ Save six 1920 × 1080 PNGs using a Forward+ display:
 v3/showcases/tactile_workbench/play.sh --capture-dir /absolute/output/path
 ```
 
+Capture stops if any of the six destination PNGs already exists.
+
 Regenerate the two original models and their embedded 2K PBR maps:
 
 ```sh

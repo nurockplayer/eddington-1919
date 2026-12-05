@@ -12,7 +12,7 @@ const DAY_AMBIENT := Color("#f6c99b")
 const NIGHT_AMBIENT := Color("#838fc6")
 const PRESETS := [
 	["Golden morning", Vector3(8.1, 2.6, 11.8), Vector3(-0.56, 2.29, -1.65), 54.0, 0.0],
-	["The Cortie refractor", Vector3(-5.9, 1.79, 4.65), Vector3(-2.08, 1.45, -0.65), 52.0, 0.61],
+	["The Cortie refractor", Vector3(0.30, 1.82, 5.88), Vector3(-2.40, 2.98, -0.55), 52.0, 0.61],
 	["Shadow bands", Vector3(6.4, 2.05, 3.1), Vector3(4.65, 2.54, -6.28), 50.0, 0.89],
 	["Totality", Vector3(3.4, 1.26, 10.1), Vector3(-0.45, 4.25, -2.0), 50.0, 1.0],
 	["Two instruments", Vector3(-0.85, 1.12, 5.55), Vector3(0.45, 2.67, -1.94), 58.0, 1.0],
