@@ -11,6 +11,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_verify_capture_preserves_baseline()
 	var stage_script := load(BASE + "stage.gd") as GDScript
 	if stage_script == null:
 		push_error("The eclipse stage could not be loaded.")
@@ -94,6 +95,31 @@ func _run() -> void:
 
 	print("Act 3 B: %d/%d checks passed, %d imported triangles, %d GLB bytes" % [checks - failures, checks, triangles, bytes])
 	quit(1 if failures else 0)
+
+
+func _verify_capture_preserves_baseline() -> void:
+	var output := ProjectSettings.globalize_path(BASE.path_join(".capture-test-%d" % OS.get_process_id()))
+	if DirAccess.make_dir_absolute(output) != OK:
+		_expect(false, "can create isolated capture test directory")
+		return
+
+	var path := output.path_join("05-third-contact.png")
+	var baseline := Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
+	baseline.fill(Color.CORAL)
+	var saved := baseline.save_png(path)
+	var original := FileAccess.get_file_as_bytes(path)
+	var messages: Array = []
+	var exit_code := OS.execute(OS.get_executable_path(), [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", BASE + "act3_eclipse_b_showcase.gd", "--", "--capture-dir", output,
+	], messages, true)
+	_expect(exit_code == 1 and str(messages).contains("Capture would overwrite " + path),
+		"capture rejects an existing fifth frame before requiring a window")
+	_expect(saved == OK and FileAccess.get_file_as_bytes(path) == original
+		and DirAccess.get_files_at(output).size() == 1, "capture preserves the baseline and writes no new frames")
+
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(output)
 
 
 func _key(stage: Node, keycode: Key) -> void:

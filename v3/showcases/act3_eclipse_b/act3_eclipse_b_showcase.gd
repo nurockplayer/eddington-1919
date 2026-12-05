@@ -19,10 +19,6 @@ func _start() -> void:
 			push_error("Usage: play.sh [--capture-dir <path>]")
 			quit(2)
 			return
-		if DisplayServer.get_name() == "headless":
-			push_error("PNG capture requires a Forward+ window.")
-			quit(2)
-			return
 		await _capture(args[1])
 		return
 
@@ -84,6 +80,20 @@ func _capture(destination: String) -> void:
 	var output := ProjectSettings.globalize_path(destination)
 	if not output.is_absolute_path():
 		output = DirAccess.open(".").get_current_dir().path_join(output)
+	var paths := PackedStringArray()
+	for i in CAPTURE_NAMES.size():
+		var path := output.path_join("%02d-%s.png" % [i + 1, CAPTURE_NAMES[i]])
+		if FileAccess.file_exists(path):
+			push_error("Capture would overwrite %s. Choose a different --capture-dir." % path)
+			quit(1)
+			return
+		paths.append(path)
+
+	if DisplayServer.get_name() == "headless":
+		push_error("PNG capture requires a Forward+ window.")
+		quit(2)
+		return
+
 	var result := DirAccess.make_dir_recursive_absolute(output)
 	if result != OK:
 		push_error("Cannot create %s (%s)" % [output, error_string(result)])
@@ -109,13 +119,13 @@ func _capture(destination: String) -> void:
 	root.add_child(preview)
 	preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	for i in CAPTURE_NAMES.size():
+	for i in paths.size():
 		_stage.select_shot(i)
 		# Let the sky radiance and screen-space buffers settle for the shot.
 		for frame in 3:
 			await RenderingServer.frame_post_draw
 		var image := viewport.get_texture().get_image()
-		var path := output.path_join("%02d-%s.png" % [i + 1, CAPTURE_NAMES[i]])
+		var path := paths[i]
 		result = image.save_png(path)
 		if result != OK:
 			push_error("Cannot save %s (%s)" % [path, error_string(result)])
