@@ -104,7 +104,35 @@ func _verify() -> void:
 	_expect(unique, "the five keys frame distinct views")
 
 	deck.free()
+	_verify_capture_collision()
 	_finish()
+
+
+func _verify_capture_collision() -> void:
+	var directory := ProjectSettings.globalize_path(HERE + ".capture-test-%d" % OS.get_process_id())
+	var create_error := DirAccess.make_dir_absolute(directory)
+	if create_error != OK:
+		_expect(false, "create capture test directory: " + error_string(create_error))
+		return
+	var retouched := directory.path_join("05_crates.png")
+	var image := Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
+	image.fill(Color.AQUAMARINE)
+	_expect(image.save_png(retouched) == OK, "write the retouched PNG fixture")
+	var original := FileAccess.get_file_as_bytes(retouched)
+
+	var output: Array = []
+	var status := OS.execute(OS.get_executable_path(), [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", HERE + "act2_storm_b_showcase.gd", "--", "--capture-dir", directory,
+	], output, true)
+	_expect(status == 1 and String(output[0]).contains("Capture output already exists: " + retouched),
+		"capture rejects an occupied filename before starting the renderer")
+	var files := DirAccess.get_files_at(directory)
+	_expect(files.size() == 1 and FileAccess.get_file_as_bytes(retouched) == original,
+		"the retouched PNG keeps its bytes and no earlier capture is written")
+	for file in files:
+		DirAccess.remove_absolute(directory.path_join(file))
+	DirAccess.remove_absolute(directory)
 
 
 func _finish() -> void:

@@ -15,7 +15,8 @@ The launcher imports the assets and opens the Forward+ showcase.
 | M | Reduced deck motion |
 
 `./v3/showcases/act2_storm_b/play.sh --capture-dir /absolute/output/path` writes
-one 1920×1080 PNG per view and exits. Relative capture paths resolve from the
+one 1920×1080 PNG per view and exits. Capture stops before rendering if any of
+the five output paths already exists. Relative capture paths resolve from the
 project root.
 
 Rebuild the original models and their embedded 2K texture maps from the project
