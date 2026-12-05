@@ -86,6 +86,8 @@ func _ready() -> void:
 	_build_star_field()
 	_build_motes()
 	_build_interface()
+	overture.silent = capture_mode
+	add_child(overture)
 	_update_pose(0.0)
 
 

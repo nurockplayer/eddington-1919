@@ -65,7 +65,8 @@ func _run() -> void:
 		finite = finite and frame.is_finite()
 		peak = maxf(peak, maxf(absf(frame.x), absf(frame.y)))
 		stereo += absf(frame.x - frame.y)
-	_expect(audio.size() == frame_count and finite and peak > 0.001 and peak < 0.95 and stereo > 0.01,
+	_expect(showcase.overture.is_inside_tree() and audio.size() == frame_count
+		and finite and peak > 0.001 and peak < 0.95 and stereo > 0.01,
 		"procedural overture generates a finite, audible stereo buffer")
 	showcase.free()
 	print("Showcase checks: %d passed, %d failed" % [checks - failures, failures])
