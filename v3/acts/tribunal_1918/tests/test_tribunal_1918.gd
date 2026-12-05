@@ -92,6 +92,8 @@ func _run() -> void:
 	expect(desk.stance == &"science_above_borders" and slip.position.distance_to(slip_home) > 0.1,
 		"dropping the science declaration on the blotter files the physical slip")
 	expect(not desk.begin_armistice(), "the Armistice cannot start before stamping")
+	mouse_button(desk, Vector3(0.660, 0.781, -0.229), true)
+	expect(not desk.stamped, "clicking the back-left ink pad corner leaves the declaration unsealed")
 	mouse_button(desk, Vector3(0.543, 0.825, -0.2), true)
 	expect(desk.stamped and not desk.imprint.visible, "clicking the stamp starts above clean paper")
 	expect(not desk.press_stamp() and not desk.select_stance(1), "the stamp seals the chosen stance")

@@ -8,7 +8,6 @@ const FolderCover := preload("res://v3/acts/tribunal_1918/assets/folder_cover.gl
 const DESK_HEIGHT := 0.761
 const PAPER_HEIGHT := 0.777
 const BLOTTER := Rect2(-0.34, 0.013, 0.68, 0.48)
-const STAMP_HIT_BOX := AABB(Vector3(-0.085, 0.0, -0.05), Vector3(0.17, 0.12, 0.10))
 const FILED := Vector3(-0.165, PAPER_HEIGHT, 0.115)
 const LANDED := Vector3(0.17, PAPER_HEIGHT, 0.143)
 const DECLARATION_HOMES := [Vector3(-0.535, DESK_HEIGHT, 0.264), Vector3(0.545, DESK_HEIGHT, 0.384)]
@@ -39,6 +38,8 @@ var _stamp_home: Vector3
 
 @onready var camera: Camera3D = $Seat
 @onready var stamp: Node3D = $Stamp
+@onready var _stamp_model: MeshInstance3D = $Stamp/StampModel/official_stamp
+@onready var _stamp_triangles := _stamp_model.mesh.generate_triangle_mesh()
 @onready var window_light: SpotLight3D = $WindowLight
 @onready var window_material: ShaderMaterial = $Window.material_override
 
@@ -328,9 +329,10 @@ func _pick_up(pointer: Vector2) -> void:
 				_drag_origin = pointer
 				_drag_moved = false
 				return
-		var origin := stamp.to_local(camera.project_ray_origin(pointer))
-		var direction := stamp.global_basis.inverse() * camera.project_ray_normal(pointer)
-		if STAMP_HIT_BOX.intersects_ray(origin, direction) != null:
+		var world_to_mesh := _stamp_model.global_transform.affine_inverse()
+		var origin := world_to_mesh * camera.project_ray_origin(pointer)
+		var direction := world_to_mesh.basis * camera.project_ray_normal(pointer)
+		if not _stamp_triangles.intersect_ray(origin, direction).is_empty():
 			press_stamp()
 
 
