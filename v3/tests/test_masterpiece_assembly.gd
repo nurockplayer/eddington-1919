@@ -89,19 +89,19 @@ func _run() -> void:
 
 	for index in range(KEY_F8 - KEY_F1 + 1):
 		_key(KEY_F1 + index)
-		await _settle()
+		await _settle(hub)
 		_check(hub.current_act == (index if index < ACTS.size() else -1),
 			"F%d jumps to its showcase" % (index + 1))
 		_check_showcase(hub.active_scene, SHOWCASES[index][0])
 		if SHOWCASES[index].size() == 2:
 			_key(KEY_TAB)
-			await _settle()
+			await _settle(hub)
 			_check_showcase(hub.active_scene, SHOWCASES[index][1])
 		_key(KEY_TAB)
-		await _settle()
+		await _settle(hub)
 		_check_showcase(hub.active_scene, SHOWCASES[index][0])
 	_key(KEY_F6)
-	await _settle()
+	await _settle(hub)
 	_check_showcase(hub.active_scene, SHOWCASES[5][0])
 	_check(hub.state.unlocked_act == 0, "showcase jumps leave expedition progress unchanged")
 
@@ -135,13 +135,13 @@ func _run() -> void:
 				missing += glyph
 		_check(LOCALES[hub.active_scene.locale_index] == expected and missing.is_empty(),
 			"the title uses %s with glyphs for all its copy (%s)" % [expected, missing])
-		await _settle()
+		await _settle(hub)
 	_key(KEY_J)
 	_check(not journal.is_open, "J closes the journal")
 
 	hub.set_reduced_motion(true)
 	hub.active_scene.action_buttons[0].pressed.emit()
-	await _settle()
+	await _settle(hub)
 	for index in ACTS.size():
 		for filename: String in ACTS[index]:
 			_check_scene(hub.active_scene, filename)
@@ -174,7 +174,7 @@ func _run() -> void:
 						hub.advance()
 					_check(hub.active_scene.epilogue_complete, "Sobral alone leads into the epilogue")
 			hub.advance()
-			await _settle()
+			await _settle(hub)
 	_check(hub.current_act == -1, "full itinerary returns to the title")
 	_check(hub._tracker.is_unlocked("after_the_clouds"), "all five completed acts earn the final medal")
 
@@ -182,7 +182,7 @@ func _run() -> void:
 	_check(hub._picker.visible and not hub._act_buttons[2].disabled,
 		"the title picker exposes unlocked acts after the expedition")
 	hub._act_buttons[2].pressed.emit()
-	await _settle()
+	await _settle(hub)
 	await hub.advance()
 	var clock: Node = hub.active_scene.get_node("EclipseCaptureController")
 	clock.begin_totality()
@@ -210,17 +210,17 @@ func _run() -> void:
 	_check(hub.active_scene.epilogue_complete, "both slides lead into the epilogue")
 
 	_key(KEY_F9)
-	await _settle()
+	await _settle(hub)
 	_check_showcase(hub.active_scene, SHOWCASES[8][0])
 	_key(KEY_TAB)
-	await _settle()
+	await _settle(hub)
 	_check_showcase(hub.active_scene, SHOWCASES[8][0])
 	_key(KEY_ESCAPE)
 	_check(settings.is_case_open(), "Esc opens settings while hosting the museum")
 	_key(KEY_L)
 	_check(hub.active_scene.get(&"locale") == hub.state.locale, "L changes the museum plaques")
 	_key(KEY_F10)
-	await _settle()
+	await _settle(hub)
 	_check_showcase(hub.active_scene, SHOWCASES[9][0])
 	_check(not settings.is_case_open(), "F10 closes settings and mounts the trailer")
 	_check(hub.active_scene.get(&"_locale") == LOCALES.find(hub.state.locale),
@@ -229,10 +229,10 @@ func _run() -> void:
 	_check(hub.active_scene.get(&"_locale") == LOCALES.find(hub.state.locale),
 		"L changes the trailer intertitles")
 	_key(KEY_TAB)
-	await _settle()
+	await _settle(hub)
 	_check_showcase(hub.active_scene, SHOWCASES[9][0])
 	_key(KEY_F6)
-	await _settle()
+	await _settle(hub)
 	_check_showcase(hub.active_scene, SHOWCASES[5][0])
 
 	hub.queue_free()
@@ -243,9 +243,11 @@ func _run() -> void:
 	_finish()
 
 
-func _settle() -> void:
-	for frame in 12:
+func _settle(hub: Node) -> void:
+	await process_frame
+	while hub.phase == hub.Phase.INTERLUDE:
 		await process_frame
+	await process_frame
 
 
 func _key(code: Key) -> void:
