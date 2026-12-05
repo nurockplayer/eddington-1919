@@ -28,6 +28,15 @@ func _run() -> void:
 	var left = journal.get_node(LEFT)
 	var right = journal.get_node(RIGHT)
 	var leaf := journal.get_node(LEAF) as MeshInstance3D
+	var sun := Vector2(-12, 16)
+	var ray: PackedVector2Array = left._limb_ray(sun)
+	var incoming := (ray[1] - ray[0]).normalized()
+	var outgoing := (ray[-1] - ray[-2]).normalized()
+	var clearance := INF
+	for point in ray:
+		clearance = minf(clearance, point.distance_to(sun))
+	_expect(outgoing.angle() > incoming.angle() and clearance >= 69.0,
+		"The left-to-right ray bends down toward the Sun without crossing the disc")
 	_expect(leaf.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() > 200, "The turn leaf is subdivided")
 	_expect(leaf.material_override.shader.resource_path.ends_with("page_turn.gdshader"), "The leaf uses the physical page shader")
 
@@ -97,6 +106,7 @@ func _run() -> void:
 	_expect(journal.is_open, "The physical cover opens when clicked")
 	journal.queue_free()
 	await process_frame
+	_check_launcher_locale()
 	print("Expedition journal: %d/%d checks passed" % [_checks - _failures, _checks])
 	quit(1 if _failures else 0)
 
@@ -106,6 +116,19 @@ func _key(code: Key) -> void:
 	key.keycode = code
 	key.pressed = true
 	root.push_input(key)
+
+
+func _check_launcher_locale() -> void:
+	var config := FileAccess.create_temp(FileAccess.WRITE, "edd-journal-settings", "cfg")
+	config.store_string("[ui]\nlanguage=\"en\"\n")
+	config.flush()
+	var output: Array = []
+	var status := OS.execute("/usr/bin/env", ["-u", "EDD_LOCALE",
+		"EDD_SETTINGS_PATH=" + config.get_path_absolute(),
+		"perl", "-e", "alarm shift; exec @ARGV", "1500",
+		ProjectSettings.globalize_path("res://v3/journal/play_journal.sh"), "--headless", "--quit-after", "3"], output, true)
+	_expect(status == 0 and "locale=en\n" in str(output[0]),
+		"The launcher starts in saved English without an EDD_LOCALE override. Output: %s" % output[0])
 
 
 func _expect(condition: bool, message: String) -> void:

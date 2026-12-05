@@ -181,13 +181,21 @@ func _deflection(center: Vector2) -> void:
 		draw_line(sun + direction * 72, sun + direction * (83 + 7 * sin(angle * 3.0)), RULE, 1.7, true)
 	for point in [Vector2(-191, -166), Vector2(-144, -90), Vector2(-218, 91), Vector2(89, 135), Vector2(195, -148)]:
 		_star(center + point, 7, FAINT_INK)
-	var ray := PackedVector2Array()
-	for step in range(65):
-		var x := lerpf(-239.0, 235.0, step / 64.0)
-		ray.append(center + Vector2(x, -66.0 - 0.29 * (sqrt(x * x + 44 * 44) - 44) + 0.12 * x))
+	var ray := _limb_ray(sun)
+	var departure := (ray[-1] - ray[-2]).normalized()
+	draw_dashed_line(ray[-1], ray[-1] - departure * 505.0, FAINT_INK, 1.4, 9.0, true, true)
 	draw_polyline(ray, RED, 3.2, true)
 	_arrow(ray[-5], ray[-1], RED)
-	draw_dashed_line(ray[-1], center + Vector2(-239, -55), FAINT_INK, 1.4, 9.0, true, true)
+
+
+func _limb_ray(sun: Vector2) -> PackedVector2Array:
+	var ray := PackedVector2Array()
+	for step in range(65):
+		var x := lerpf(-227.0, 247.0, step / 64.0)
+		# The incoming tangent is nearly horizontal. Down is positive on the page.
+		var drop := 0.29 * (sqrt(x * x + 44.0 * 44.0) - 44.0 + x)
+		ray.append(sun + Vector2(x, -87.0 + drop))
+	return ray
 
 
 func _star_images(center: Vector2) -> void:

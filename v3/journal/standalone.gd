@@ -1,6 +1,5 @@
-extends SceneTree
+extends Node
 
 
-func _initialize() -> void:
+func _enter_tree() -> void:
 	GameSettings.load_settings()
-	change_scene_to_file("res://v3/journal/scenes/expedition_journal.tscn")
