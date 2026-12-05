@@ -81,6 +81,14 @@ func _run() -> void:
 	director.cue(&"measure")
 	_finish_fade()
 	_expect_mix(director, ["night_rain", "micrometer"])
+	var micrometer: AudioStreamPlayer = director.get_node("micrometer")
+	micrometer.seek(1.4)
+	_expect(micrometer.playing, "The first detent is still in its silent tail")
+	var silent_tail_id := micrometer.get_stream_playback().get_instance_id()
+	director.cue(&"measure")
+	_expect(micrometer.playing and micrometer.get_stream_playback().get_instance_id() != silent_tail_id,
+		"Turning the drum again during the silent tail starts a fresh detent")
+	_finish_fade()
 	director.cue(&"telegram")
 	_finish_fade()
 	_expect_mix(director, ["night_rain", "morse"])
@@ -95,7 +103,8 @@ func _run() -> void:
 
 	director.queue_free()
 	await process_frame
-	print("Audio cinema: %d stems, 5 act crossfades, 8 cues, %d failures" % [stems_checked, failures])
+	print("Audio cinema: %d stems, 5 act crossfades, 8 cues, detent retrigger, %d failures" % [
+		stems_checked, failures])
 	quit(1 if failures else 0)
 
 

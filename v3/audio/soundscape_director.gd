@@ -97,7 +97,7 @@ func _transition(stems: Array, seconds: float) -> void:
 	for stem in _players:
 		var player := _players[stem]
 		if stem in stems:
-			if not player.playing:
+			if not player.playing or stem in ONE_SHOTS:
 				player.play()
 			_fade.tween_property(player, "volume_linear", _mix_level, seconds)
 		elif player.playing:
