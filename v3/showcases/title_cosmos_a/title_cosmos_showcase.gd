@@ -117,11 +117,11 @@ func _input(event: InputEvent) -> void:
 			if state == State.TITLE:
 				select_preset(event.keycode - KEY_1)
 		KEY_ENTER, KEY_KP_ENTER:
-			if hosted and get_viewport().gui_get_focus_owner() in action_buttons:
-				return
 			if state == State.ARRIVED:
 				return_to_title()
 			elif state == State.TITLE:
+				if get_viewport().gui_get_focus_owner() is Button:
+					return
 				begin_dive()
 		KEY_ESCAPE:
 			if state != State.TITLE:
@@ -131,7 +131,6 @@ func _input(event: InputEvent) -> void:
 		_:
 			return
 	get_viewport().set_input_as_handled()
-
 
 func select_preset(index: int) -> void:
 	preset_index = index
