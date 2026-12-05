@@ -38,6 +38,27 @@ func _triangles(node: Node) -> int:
 	return count
 
 
+func _capture_symlink(showcase: Node3D) -> void:
+	var scratch := DirAccess.create_temp("act4-capture-test")
+	var archive := scratch.get_current_dir().path_join("archive.png")
+	var relative_output := "review/01-red-room.png"
+	var output := scratch.get_current_dir().path_join(relative_output)
+	var image := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+	image.fill(Color.BLUE)
+	var ready := image.save_png(archive) == OK and scratch.make_dir("review") == OK \
+		and scratch.create_link(archive, relative_output) == OK
+	if not ready:
+		_check(false, "capture regression fixture creates a link to the archived PNG")
+		return
+	var archived_bytes := FileAccess.get_file_as_bytes(archive)
+	image.fill(Color.RED)
+	var result: Error = showcase._save_capture(image, output)
+	_check(FileAccess.get_file_as_bytes(archive) == archived_bytes, "capture preserves the linked archive")
+	var saved := Image.load_from_file(output)
+	_check(result == OK and not scratch.is_link(relative_output) and saved.get_pixel(0, 0) == Color.RED,
+		"capture writes a PNG inside the requested directory")
+
+
 func _run() -> void:
 	var scene_path := BASE + "act4_darkroom_showcase.tscn"
 	_check(ResourceLoader.exists(scene_path), "the Act 4 scene can be loaded")
@@ -109,6 +130,7 @@ func _run() -> void:
 	_check(positions.size() == 5 and positions.all(func(p: Vector3) -> bool: return positions.count(p) == 1),
 		"keys 1–5 select five distinct camera positions")
 
+	_capture_symlink(showcase)
 	showcase.free()
 	print("Act 4 darkroom: %d/%d checks passed" % [checks - failures, checks])
 	quit(0 if failures == 0 else 1)

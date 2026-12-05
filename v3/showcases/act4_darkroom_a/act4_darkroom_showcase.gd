@@ -462,6 +462,23 @@ func _capture_error(message: String) -> void:
 	get_tree().quit(1)
 
 
+func _save_capture(image: Image, path: String) -> Error:
+	var token := Crypto.new().generate_random_bytes(16).hex_encode()
+	var staging := path.get_base_dir().path_join(".act4-" + token)
+	var result := DirAccess.make_dir_absolute(staging)
+	if result != OK:
+		return result
+	var staged_png := staging.path_join("frame.png")
+	result = image.save_png(staged_png)
+	if result == OK:
+		# Rename on the same filesystem so an existing link is replaced at its entry.
+		result = DirAccess.rename_absolute(staged_png, path)
+	if result != OK and FileAccess.file_exists(staged_png):
+		DirAccess.remove_absolute(staged_png)
+	var cleanup := DirAccess.remove_absolute(staging)
+	return result if result != OK else cleanup
+
+
 func _capture(directory: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		_capture_error("Act 4 capture needs a desktop rendering driver")
@@ -502,7 +519,7 @@ func _capture(directory: String) -> void:
 			await RenderingServer.frame_post_draw
 		var path := directory.path_join(CAPTURE_FILES[index] + ".png")
 		var image := viewport.get_texture().get_image()
-		result = image.save_png(path)
+		result = _save_capture(image, path)
 		if result != OK:
 			_capture_error("Cannot save %s: %s" % [path, error_string(result)])
 			return
