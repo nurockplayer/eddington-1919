@@ -2,6 +2,7 @@ extends SceneTree
 
 const Cabin := preload("res://v3/showcases/act2_storm_a/cabin.gd")
 const SIZE := Vector2i(1920, 1080)
+const CAPTURE_LOCK := ".anselm-capture-in-progress"
 
 class Keyboard extends Node:
 	var key_handler: Callable
@@ -112,8 +113,24 @@ func handle_key(key: Key) -> void:
 		KEY_T:
 			cabin.trigger_storm()
 		KEY_F12:
-			await _capture("user://act2-storm-captures")
+			var stamp := Time.get_datetime_string_from_system(true).replace(":", "")
+			await _capture("user://act2-storm-captures/%sZ-%d" % [stamp, OS.get_process_id()])
 	_update_controls()
+
+
+static func _prepare_capture_directory(absolute: String) -> Error:
+	var err := DirAccess.make_dir_recursive_absolute(absolute)
+	if err != OK:
+		return err
+	var lock_path := absolute.path_join(CAPTURE_LOCK)
+	err = DirAccess.make_dir_absolute(lock_path)
+	if err != OK:
+		return err
+	for preset in Cabin.PRESETS:
+		if FileAccess.file_exists(absolute.path_join(preset[1] + ".png")):
+			var released := DirAccess.remove_absolute(lock_path)
+			return ERR_ALREADY_EXISTS if released == OK else released
+	return OK
 
 
 func _capture(directory: String) -> void:
@@ -121,9 +138,12 @@ func _capture(directory: String) -> void:
 	overlay.hide()
 	cabin.set_process(false)
 	var absolute := ProjectSettings.globalize_path(directory if directory.is_absolute_path() else "res://" + directory)
-	var err := DirAccess.make_dir_recursive_absolute(absolute)
+	var err := _prepare_capture_directory(absolute)
 	if err != OK:
-		push_error("Cannot create capture directory %s (%s)" % [absolute, error_string(err)])
+		if err == ERR_ALREADY_EXISTS:
+			push_error("Capture directory %s already contains showcase PNGs or is in use. Choose a fresh directory." % absolute)
+		else:
+			push_error("Cannot prepare capture directory %s (%s)" % [absolute, error_string(err)])
 		quit(1)
 		return
 	print("CAPTURE staging ", absolute)
@@ -141,10 +161,15 @@ func _capture(directory: String) -> void:
 		err = render_view.get_texture().get_image().save_png(absolute.path_join(filename))
 		if err != OK:
 			push_error("Cannot write %s (%s)" % [filename, error_string(err)])
-			quit(1)
-			return
+			break
 		if i == 0:
 			print("CAPTURE first frame saved ", filename)
 		print("CAPTURE preset ", filename)
-	print("CAPTURE done ", absolute)
-	quit()
+	var released := DirAccess.remove_absolute(absolute.path_join(CAPTURE_LOCK))
+	if released != OK:
+		push_error("Cannot release capture directory %s (%s)" % [absolute, error_string(released)])
+	if err == OK and released == OK:
+		print("CAPTURE done ", absolute)
+		quit()
+	else:
+		quit(1)

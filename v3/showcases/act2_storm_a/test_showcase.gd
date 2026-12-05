@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Cabin := preload("res://v3/showcases/act2_storm_a/cabin.gd")
+const Showcase := preload("res://v3/showcases/act2_storm_a/act2_storm_showcase.gd")
 var passed := 0
 var failures := 0
 
@@ -107,6 +108,24 @@ func _run() -> void:
 		_check(cabin.camera.position.is_equal_approx(Cabin.PRESETS[i][2])
 			and is_equal_approx(cabin.camera.fov, Cabin.PRESETS[i][4]), "Preset %d must apply its camera pose." % i)
 	_check(positions.size() == 5, "All five presets must have distinct positions.")
+
+	var capture_dir := OS.get_temp_dir().path_join("anselm-capture-test-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	DirAccess.make_dir_absolute(capture_dir)
+	var image := Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
+	image.fill(Color.CORNFLOWER_BLUE)
+	for filename in ["01-cabin-wide.png", "05-atlantic-chart.png"]:
+		var approved := capture_dir.path_join(filename)
+		var saved := image.save_png(approved)
+		var original := FileAccess.get_file_as_bytes(approved)
+		var prepared := Showcase._prepare_capture_directory(capture_dir)
+		_check(saved == OK and prepared == ERR_ALREADY_EXISTS and FileAccess.get_file_as_bytes(approved) == original,
+			"Capture must reject %s before saving and preserve the approved PNG." % filename)
+		DirAccess.remove_absolute(approved)
+	_check(Showcase._prepare_capture_directory(capture_dir) == OK
+		and Showcase._prepare_capture_directory(capture_dir) != OK,
+		"An empty capture directory must admit one capture at a time.")
+	DirAccess.remove_absolute(capture_dir.path_join(Showcase.CAPTURE_LOCK))
+	DirAccess.remove_absolute(capture_dir)
 
 	print("Showcase A: %d passed, %d failed (%d asset bytes)" % [passed, failures, bytes])
 	quit(1 if failures else 0)
