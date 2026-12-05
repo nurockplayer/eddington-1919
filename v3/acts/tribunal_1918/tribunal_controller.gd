@@ -14,14 +14,14 @@ const DECLARATION_HOMES := [Vector3(-0.535, DESK_HEIGHT, 0.264), Vector3(0.545, 
 const STOCK := Color("#dac7a4")
 const GREY_DAY := Color(0.68, 0.78, 0.91)
 const AUTUMN_LIGHT := Color(1.0, 0.81, 0.54)
+const DRAG_THRESHOLD := 8.0
 
 @export var reduced_motion := false
 var folios: Array[Paper] = []
 var covers: Array[Node3D] = []
-var folio_homes: Array[Transform3D] = []
 var declarations: Array[Paper] = []
 var inspected_count := 0
-var reading_index := -1
+var reading_index := -1 # Dossiers first, then declarations.
 var stance: StringName
 var stamped := false
 var armistice := false
@@ -30,6 +30,9 @@ var newspaper: Paper
 var manifest: Paper
 
 var _dragging := -1
+var _drag_origin: Vector2
+var _drag_moved := false
+var _reading_home: Transform3D
 var _paper_motion: Tween
 var _stamp_home: Vector3
 
@@ -85,7 +88,6 @@ func _lay_out_dossiers() -> void:
 		folio.print_text(text[5], 0.108, 0.000174)
 		folio.print_text("Return this leaf  ·  click the paper or Esc", 0.126, 0.000172)
 		folios.append(folio)
-		folio_homes.append(folio.global_transform)
 
 	for index in range(Records.DECLARATIONS.size()):
 		var text: Array = Records.DECLARATIONS[index]
@@ -94,6 +96,7 @@ func _lay_out_dossiers() -> void:
 		slip.rule(-0.042, Paper.INK, 0.22)
 		slip.print_text(text[1], -0.005, 0.00023)
 		slip.print_text("A. S. Eddington  ·  reconstructed declaration", 0.050, 0.000175)
+		slip.print_text("Return this slip  ·  click the paper or Esc", 0.065, 0.000172)
 		declarations.append(slip)
 
 
@@ -101,7 +104,7 @@ func _lay_out_ruling() -> void:
 	var guide := _sheet(Vector3(0.544, DESK_HEIGHT, 0.047), Vector2(0.276, 0.142))
 	guide.print_text("CLERK’S CASE INDEX", -0.049, 0.00025)
 	guide.rule(-0.035, Paper.INK, 0.23)
-	guide.print_text("Read the folders in order  ·  1, 2, 3\nDrag a signed slip to the blotter  ·  4 or 5\nPress the brass stamp  ·  Space", 0.012, 0.000228)
+	guide.print_text("Read the folders in order  ·  1, 2, 3\nClick a slip to read  ·  Shift+4 / Shift+5\nDrag a slip to the blotter  ·  4 or 5\nPress the brass stamp  ·  Space", 0.009, 0.000228)
 	guide.print_text("Guildhall  /  Cambridge", 0.054, 0.000174)
 
 	var ruling := _sheet(Vector3(0, PAPER_HEIGHT, 0.341), Vector2(0.355, 0.238))
@@ -141,40 +144,53 @@ func _lay_out_armistice() -> void:
 
 
 func inspect_document(index: int) -> bool:
-	if reading_index != -1 or index > inspected_count or stamped or _paper_is_moving():
+	if reading_index != -1 or stamped or _paper_is_moving():
+		return false
+	if index < folios.size():
+		if index > inspected_count:
+			return false
+		inspected_count = maxi(inspected_count, index + 1)
+	elif not _can_file():
 		return false
 	reading_index = index
-	inspected_count = maxi(inspected_count, index + 1)
+	_reading_home = _document(index).global_transform
 	var presentation := camera.global_transform * Transform3D(Basis(Vector3.RIGHT, PI / 2),
 		Vector3(0, 0.006, -0.355))
-	_move_leaf(index, presentation, 1.87)
+	_move_document(index, presentation, 1.87)
 	return true
 
 
 func close_document() -> void:
 	var index := reading_index
 	reading_index = -1
-	_move_leaf(index, folio_homes[index], 0.0)
+	_move_document(index, _reading_home, 0.0)
+
+
+func _document(index: int) -> Paper:
+	return folios[index] if index < folios.size() else declarations[index - folios.size()]
 
 
 func _paper_is_moving() -> bool:
 	return _paper_motion != null and _paper_motion.is_running()
 
 
-func _move_leaf(index: int, pose: Transform3D, hinge: float) -> void:
+func _move_document(index: int, pose: Transform3D, hinge: float) -> void:
 	if _paper_is_moving():
 		_paper_motion.kill()
+	var paper := _document(index)
 	if reduced_motion:
-		folios[index].global_transform = pose
-		covers[index].rotation.z = hinge
+		paper.global_transform = pose
+		if index < folios.size():
+			covers[index].rotation.z = hinge
 		return
 	_paper_motion = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	_paper_motion.tween_property(folios[index], "global_transform", pose, 0.24)
-	_paper_motion.tween_property(covers[index], "rotation:z", hinge, 0.20)
+	_paper_motion.tween_property(paper, "global_transform", pose, 0.24)
+	if index < folios.size():
+		_paper_motion.tween_property(covers[index], "rotation:z", hinge, 0.20)
 
 
 func _can_file() -> bool:
-	return inspected_count == folios.size() and reading_index == -1 and not stamped
+	return inspected_count == folios.size() and reading_index == -1 and not stamped and not _paper_is_moving()
 
 
 func select_stance(index: int) -> bool:
@@ -253,7 +269,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3:
 				inspect_document(event.keycode - KEY_1)
 			KEY_4, KEY_5:
-				select_stance(event.keycode - KEY_4)
+				var index: int = event.keycode - KEY_4
+				if event.shift_pressed:
+					inspect_document(folios.size() + index)
+				else:
+					select_stance(index)
 			KEY_SPACE:
 				press_stamp()
 			KEY_ENTER:
@@ -269,6 +289,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _dragging != -1:
 			_drop_declaration(event.position)
 	elif event is InputEventMouseMotion and _dragging != -1:
+		_drag_moved = _drag_moved or event.position.distance_to(_drag_origin) >= DRAG_THRESHOLD
+		if not _drag_moved:
+			return
 		var point: Variant = _desk_point(event.position, PAPER_HEIGHT + 0.014)
 		if point != null:
 			declarations[_dragging].position = point
@@ -276,7 +299,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _pick_up(pointer: Vector2) -> void:
 	if reading_index != -1:
-		if folios[reading_index].hit(camera, pointer):
+		if _document(reading_index).hit(camera, pointer):
 			close_document()
 		return
 
@@ -293,6 +316,8 @@ func _pick_up(pointer: Vector2) -> void:
 		for index in range(declarations.size()):
 			if declarations[index].hit(camera, pointer):
 				_dragging = index
+				_drag_origin = pointer
+				_drag_moved = false
 				return
 		var point: Variant = _desk_point(pointer, 0.825)
 		if point != null and Rect2(0.458, -0.271, 0.17, 0.142).has_point(Vector2(point.x, point.z)):
@@ -302,6 +327,9 @@ func _pick_up(pointer: Vector2) -> void:
 func _drop_declaration(pointer: Vector2) -> void:
 	var index := _dragging
 	_dragging = -1
+	if not _drag_moved and pointer.distance_to(_drag_origin) < DRAG_THRESHOLD:
+		inspect_document(folios.size() + index)
+		return
 	var point: Variant = _desk_point(pointer, PAPER_HEIGHT)
 	if point != null and BLOTTER.has_point(Vector2(point.x, point.z)):
 		select_stance(index)

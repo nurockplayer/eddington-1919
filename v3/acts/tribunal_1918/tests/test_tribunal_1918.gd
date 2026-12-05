@@ -25,6 +25,24 @@ func mouse_button(desk: Node3D, point: Vector3, pressed: bool) -> void:
 	desk._unhandled_input(event)
 
 
+func key_press(desk: Node3D, key: Key, shifted := false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	event.shift_pressed = shifted
+	desk._unhandled_input(event)
+
+
+func declaration_text_height(desk: Node3D, slip: Node3D) -> float:
+	var camera := desk.get_viewport().get_camera_3d()
+	for child in slip.get_children():
+		if child is Label3D and "\n" in child.text:
+			var top: Vector3 = child.global_position + child.global_basis.y * child.font_size * child.pixel_size
+			return absf(camera.unproject_position(top).y - camera.unproject_position(child.global_position).y) \
+				* 900.0 / desk.get_viewport().get_visible_rect().size.y
+	return 0.0
+
+
 func _run() -> void:
 	var packed := load(SCENE) as PackedScene
 	if packed == null:
@@ -52,6 +70,15 @@ func _run() -> void:
 	var slip_home := slip.position
 	mouse_button(desk, slip.global_position, true)
 	mouse_button(desk, slip.global_position, false)
+	await create_timer(0.32).timeout
+	expect(desk.stance == &"" and declaration_text_height(desk, slip) >= 16.0,
+		"clicking the science declaration brings its statement into readable view without filing")
+	mouse_button(desk, slip.global_position, true)
+	mouse_button(desk, slip.global_position, false)
+	await create_timer(0.32).timeout
+	expect(slip.position.is_equal_approx(slip_home), "clicking the close-up returns the science slip")
+	mouse_button(desk, slip.global_position, true)
+	mouse_button(desk, slip.global_position + Vector3(0.0, 0.0, 0.07), false)
 	expect(desk.stance == &"" and slip.position.is_equal_approx(slip_home),
 		"releasing a declaration off the blotter puts it back")
 	mouse_button(desk, slip.global_position, true)
@@ -87,7 +114,15 @@ func _run() -> void:
 	for index in [1, 2]:
 		still.inspect_document(index)
 		still.close_document()
-	expect(still.select_stance(1) and still.stance == &"quaker_conscience_first",
+	var quaker: Node3D = still.declarations[1]
+	var quaker_home := quaker.position
+	key_press(still, KEY_5, true)
+	expect(still.stance == &"" and declaration_text_height(still, quaker) >= 16.0,
+		"Shift+5 immediately opens the readable Quaker statement in reduced motion without filing")
+	key_press(still, KEY_ESCAPE)
+	expect(quaker.position.is_equal_approx(quaker_home), "Escape returns the Quaker slip to its desk position")
+	key_press(still, KEY_5)
+	expect(still.stance == &"quaker_conscience_first",
 		"the Quaker declaration is independently selectable")
 	expect(still.press_stamp() and still.imprint.visible and still.newspaper.visible,
 		"reduced motion stamps immediately and still reveals the imprint")
