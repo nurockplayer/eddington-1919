@@ -1,0 +1,141 @@
+extends SceneTree
+
+const SCENE := "res://v3/settings/scenes/settings_case.tscn"
+const VOLUMES := ["Master", "Ambience", "Foley"]
+const LOCALES := ["en", "ja", "zh_TW", "ko"]
+
+var case: Node3D
+var prefs_path := "user://epic_v3_prefs_test_%d.cfg" % OS.get_process_id()
+var failures := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	check(ResourceLoader.exists(SCENE), "the physical settings case is available")
+	if failures:
+		finish()
+		return
+
+	case = mount_case()
+	var changes: Array[Dictionary] = []
+	var closes: Array[bool] = []
+	case.settings_changed.connect(func(prefs: Dictionary): changes.append(prefs))
+	case.case_closed.connect(func(): closes.append(true))
+	var dolly := case.get_node("Dolly") as Node3D
+	var parked := dolly.position
+	check(not case.is_case_open(), "case starts closed")
+	key(KEY_ESCAPE)
+	check(case.is_case_open() and dolly.position == parked, "Esc starts the normal-motion dolly")
+	await create_timer(0.45).timeout
+	check(dolly.position == Vector3.ZERO, "the normal-motion dolly arrives at the desk")
+
+	for i in VOLUMES.size():
+		var bus: String = VOLUMES[i]
+		for step in 30:
+			key(KEY_LEFT)
+		check(case.get_preferences().volumes[bus] == 0.0, "%s clamps at zero" % bus)
+		for step in 30:
+			key(KEY_UP)
+		check(case.get_preferences().volumes[bus] == 1.0, "%s clamps at one" % bus)
+		for step in i:
+			key(KEY_DOWN)
+		key(KEY_TAB)
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")) == false,
+		"turning Master back up unmutes the audio bus")
+
+	for locale in LOCALES:
+		check(case.get_preferences().locale == locale, "language detent %s" % locale)
+		key(KEY_ENTER)
+	key(KEY_RIGHT)
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	check(case.get_preferences().reduced_motion, "Enter flips the reduced-motion switch")
+	key(KEY_TAB)
+	for scale in [1.0, 1.1, 1.2]:
+		check(case.get_preferences().text_scale == scale, "caption detent %s" % scale)
+		key(KEY_ENTER)
+	key(KEY_RIGHT)
+	key(KEY_TAB, true)
+	key(KEY_LEFT)
+	check(not case.get_preferences().reduced_motion, "Shift+Tab returns to the switch")
+
+	root.notify_mouse_entered()
+	var master := project(-0.205, -0.088)
+	mouse_button(MOUSE_BUTTON_WHEEL_DOWN, master)
+	check(case.get_preferences().volumes.Master < 1.0, "scroll turns Master")
+	mouse_button(MOUSE_BUTTON_LEFT, master)
+	var drag := InputEventMouseMotion.new()
+	drag.position = master + Vector2(0, 75)
+	drag.relative = Vector2(0, 75)
+	root.push_input(drag, true)
+	mouse_button(MOUSE_BUTTON_LEFT, drag.position, false)
+	check(case.get_preferences().volumes.Master < 0.9, "drag turns Master beyond a scroll step")
+	check(not AudioServer.is_bus_mute(0)
+		and is_equal_approx(AudioServer.get_bus_volume_db(0),
+			linear_to_db(case.get_preferences().volumes.Master)), "live Master bus tracks the knob")
+	mouse_button(MOUSE_BUTTON_LEFT, project(-0.252, 0.179))
+	check(case.get_preferences().locale == "ko", "click selects the nearest language detent")
+	mouse_button(MOUSE_BUTTON_LEFT, project(0.03, 0.139))
+	check(case.get_preferences().reduced_motion, "click flips the reduced-motion switch")
+	mouse_button(MOUSE_BUTTON_LEFT, project(0.253, 0.156))
+	check(case.get_preferences().text_scale == 1.2, "click seats the caption lever at 1.2×")
+
+	key(KEY_ESCAPE)
+	check(not case.is_case_open() and closes.size() == 1 and dolly.position == parked,
+		"reduced-motion Esc closes instantly and emits once")
+	check(not FileAccess.file_exists("%s.%d.tmp" % [prefs_path, OS.get_process_id()]), "rename consumes the temporary file")
+	var saved: Dictionary = case.get_preferences()
+	check(not changes.is_empty() and changes.back() == saved, "settings_changed carries saved preferences")
+	case.free()
+	case = mount_case()
+	check(case.get_preferences() == saved, "new case reloads every preference from disk")
+	key(KEY_ESCAPE)
+	check(case.is_case_open() and (case.get_node("Dolly") as Node3D).position == Vector3.ZERO,
+		"saved reduced motion opens instantly")
+	case.free()
+	check(DirAccess.remove_absolute(prefs_path) == OK, "isolated test preferences can be removed")
+	finish()
+
+
+func mount_case() -> Node3D:
+	var instance := (load(SCENE) as PackedScene).instantiate() as Node3D
+	instance.preferences_path = prefs_path
+	root.add_child(instance)
+	return instance
+
+
+func project(x: float, z: float) -> Vector2:
+	var camera := case.get_node("Camera3D") as Camera3D
+	return camera.unproject_position(Vector3(x, 0.106, z))
+
+
+func key(code: Key, shift := false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	event.shift_pressed = shift
+	root.push_input(event)
+
+
+func mouse_button(button: MouseButton, position: Vector2, pressed := true) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = position
+	event.pressed = pressed
+	root.push_input(event, true)
+
+
+func check(condition: bool, label: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		printerr("FAIL ", label)
+
+
+func finish() -> void:
+	print("Diegetic settings: %d/%d passed" % [checks - failures, checks])
+	quit(1 if failures else 0)
