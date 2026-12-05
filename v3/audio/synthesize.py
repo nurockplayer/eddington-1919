@@ -129,10 +129,9 @@ def darkroom():
                   * (0.3 + 0.7 * sin(tau * 1.27 * t) ** 6)
                   * (0.55 + 0.45 * sin(pi * 7.25 * t) ** 2))
     render("pen", 6, -26, 0.33, [(paper, 0.24, -0.23, 1)])
-    turn = resonances(0.077, [(328, 0.4), (875, 0.55), (1537, 0.20)], 0.002, 0.016)
-    render("micrometer", 1.8, -29, 0.32,
-           [(turn, beat, 0.32, strength) for beat, strength in
-            [(0, 0.51), (0.18, 0.73), (0.39, 1), (0.68, 0.60), (0.92, 0.73)]])
+    detent_duration = 0.077
+    detent = resonances(detent_duration, [(328, 0.4), (875, 0.55), (1537, 0.20)], 0.002, 0.016)
+    render("micrometer", detent_duration, -25.5, 0.32, [(detent, 0, 0.32, 1)])
     down = resonances(0.060, [(247, 0.68), (613, 0.37), (1107, 0.21)], 0.002, 0.011)
     up = resonances(0.065, [(371, 0.68), (932, 0.37), (1351, 0.17)], 0.002, 0.012)
     layers = []

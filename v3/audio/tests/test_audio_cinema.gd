@@ -93,25 +93,14 @@ func _run() -> void:
 	_expect(is_equal_approx(micrometer.volume_linear, 1.0), "The detent starts at its authored gain")
 	_finish_fade()
 	_expect_mix(director, ["night_rain", "micrometer"])
-	micrometer.seek(1.4)
-	_expect(micrometer.playing, "The first detent is still in its silent tail")
-	var silent_tail_id := micrometer.get_stream_playback().get_instance_id()
-	director.cue(&"measure")
-	_expect(micrometer.playing and micrometer.get_stream_playback().get_instance_id() != silent_tail_id,
-		"Turning the drum again during the silent tail starts a fresh detent")
-	_finish_fade()
 	_expect(micrometer.max_polyphony >= 8, "Rapid drum turns have separate voices")
 	_expect(director.get_node("morse").max_polyphony >= 8, "Rapid relay clicks have separate voices")
 	var first_click := micrometer.get_stream_playback()
 	for step in 3:
-		await create_timer(0.1).timeout
 		director.cue(&"measure")
 		_finish_fade()
-	var overlap_position := first_click.get_playback_position()
-	await create_timer(0.1).timeout
-	_expect(first_click.get_playback_position() > overlap_position,
-		"The first detent is still advancing after three rapid turns")
-	first_click = null
+	_expect(micrometer.get_stream_playback() != first_click and first_click.is_playing(),
+		"Four rapid turns start new voices while the first short detent is playing")
 	director.cue(&"telegram")
 	_finish_fade()
 	_expect_mix(director, ["night_rain", "morse"])
@@ -126,7 +115,7 @@ func _run() -> void:
 
 	director.queue_free()
 	await process_frame
-	print("Audio cinema: %d stems, 5 act crossfades, 8 cues, detent onset and overlap, clock continuity, %d failures" % [
+	print("Audio cinema: %d stems, 5 act crossfades, 8 cues, single detent and overlap, clock continuity, %d failures" % [
 		stems_checked, failures])
 	quit(1 if failures else 0)
 
@@ -146,10 +135,20 @@ func _check_pcm(stream: AudioStream, file: String) -> void:
 	_expect(peak < 29_205 and rms > -43.0 and rms < -14.0,
 		"%s has safe peak and audible RMS (%.1f dBFS)" % [file, rms])
 	if file == "micrometer.wav":
-		var onset_peak := 0
-		for offset in range(0, roundi(stream.mix_rate * 0.01) * 4, 2):
-			onset_peak = maxi(onset_peak, absi(pcm.decode_s16(offset)))
-		_expect(onset_peak > 300, "The micrometer clicks within the first 10 ms")
+		var window_bytes := roundi(stream.mix_rate * 0.01) * 4
+		var onsets := 0
+		var was_audible := false
+		for start in range(0, pcm.size(), window_bytes):
+			var window_peak := 0
+			for offset in range(start, mini(start + window_bytes, pcm.size()), 2):
+				window_peak = maxi(window_peak, absi(pcm.decode_s16(offset)))
+			var audible := window_peak > 300
+			if start == 0:
+				_expect(audible, "The micrometer clicks within the first 10 ms")
+			if audible and not was_audible:
+				onsets += 1
+			was_audible = audible
+		_expect(onsets == 1, "One drum step has one detent onset (found %d)" % onsets)
 
 
 func _playing(director: Node) -> Array:
