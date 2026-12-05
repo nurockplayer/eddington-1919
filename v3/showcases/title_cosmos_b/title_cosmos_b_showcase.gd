@@ -17,19 +17,30 @@ func open() -> void:
 		printerr("Usage: play.sh [--capture-dir <path>]")
 		quit(2)
 		return
+	var path := args[1]
+	if not path.is_absolute_path():
+		path = ProjectSettings.globalize_path("res://" + path)
+	for filename in CAPTURES:
+		if reject_existing_capture(path.path_join(filename)):
+			return
 	if DisplayServer.get_name() == "headless":
 		printerr("PNG capture requires a windowed Forward+ renderer.")
 		quit(2)
 		return
-	var path := args[1]
-	if not path.is_absolute_path():
-		path = ProjectSettings.globalize_path("res://" + path)
 	var status := DirAccess.make_dir_recursive_absolute(path)
 	if status != OK:
 		printerr("Could not create %s: %s" % [path, error_string(status)])
 		quit(1)
 		return
 	capture(path)
+
+
+func reject_existing_capture(target: String) -> bool:
+	if FileAccess.file_exists(target) or DirAccess.dir_exists_absolute(target):
+		printerr("Capture would overwrite existing output: " + target)
+		quit(1)
+		return true
+	return false
 
 
 func capture(path: String) -> void:
@@ -49,6 +60,8 @@ func capture(path: String) -> void:
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		var target := path.path_join(CAPTURES[index])
+		if reject_existing_capture(target):
+			return
 		var status := viewport.get_texture().get_image().save_png(target)
 		if status != OK:
 			printerr("Could not save %s: %s" % [target, error_string(status)])
