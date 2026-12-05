@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/acts/act2_voyage/scenes/voyage_cabin.gd" id="1_cabin"]
+[ext_resource type="Shader" path="res://v3/acts/act2_voyage/shaders/atlantic_sky.gdshader" id="2_sky"]
+[ext_resource type="Shader" path="res://v3/acts/act2_voyage/shaders/ocean_wave.gdshader" id="3_sea"]
+[ext_resource type="Shader" path="res://v3/acts/act2_voyage/shaders/lensing_plate.gdshader" id="4_plate"]
+[ext_resource type="PackedScene" path="res://v3/acts/act2_voyage/assets/porthole.glb" id="5_port"]
+[ext_resource type="PackedScene" path="res://v3/acts/act2_voyage/assets/cabin_lamp.glb" id="6_lamp"]
+[ext_resource type="PackedScene" path="res://v3/acts/act2_voyage/assets/comparator.glb" id="7_comparator"]
+[ext_resource type="PackedScene" path="res://v3/acts/act2_voyage/assets/dividers.glb" id="8_dividers"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("2_sky")
+
+[sub_resource type="Sky" id="AtlanticSky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Twilight"]
+background_mode = 2
+sky = SubResource("AtlanticSky")
+ambient_light_source = 2
+ambient_light_color = Color(0.58, 0.65, 0.76, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.48
+reflected_light_source = 2
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="SeaMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("3_sea")
+
+[sub_resource type="Gradient" id="DropletGradient"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0.61, 0.73, 0.81, 0.27, 0.59, 0.71, 0.80, 0.13, 0.59, 0.71, 0.80, 0)
+
+[sub_resource type="GradientTexture2D" id="DropletTexture"]
+gradient = SubResource("DropletGradient")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="DropletMaterial"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("DropletTexture")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="Droplet"]
+material = SubResource("DropletMaterial")
+size = Vector2(0.046, 0.046)
+
+[sub_resource type="ParticleProcessMaterial" id="SprayWind"]
+emission_shape = 3
+emission_box_extents = Vector3(5, 0.14, 3)
+direction = Vector3(0.7, 1, 0.18)
+spread = 31.0
+gravity = Vector3(0, -1.8, 0)
+initial_velocity_min = 0.52
+initial_velocity_max = 1.65
+scale_min = 0.22
+scale_max = 1.08
+
+[sub_resource type="ShaderMaterial" id="PlateMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("4_plate")
+
+[sub_resource type="PlaneMesh" id="PlateMesh"]
+size = Vector2(0.33, 0.33)
+
+[node name="VoyageCabin" type="Node3D"]
+script = ExtResource("1_cabin")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Twilight")
+
+[node name="Atlantic" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, -2, 0)
+cast_shadow = 0
+material_override = SubResource("SeaMaterial")
+
+[node name="Spindrift" type="GPUParticles3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(-4.4, -1.49, -9.8)
+cast_shadow = 0
+amount = 112
+lifetime = 0.75
+preprocess = 0.75
+randomness = 0.72
+visibility_aabb = AABB(-9, -2, -7, 18, 6, 14)
+process_material = SubResource("SprayWind")
+draw_pass_1 = SubResource("Droplet")
+
+[node name="Ship" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Seat" type="Camera3D" parent="Ship"]
+unique_name_in_owner = true
+current = true
+fov = 46.0
+near = 0.034
+far = 1800.0
+
+[node name="Porthole" parent="Ship" instance=ExtResource("5_port")]
+unique_name_in_owner = true
+position = Vector3(-0.49, 1.43, -1.141)
+rotation = Vector3(1.5707963, 0, 0)
+
+[node name="PortLight" type="SpotLight3D" parent="Ship"]
+unique_name_in_owner = true
+position = Vector3(-0.49, 1.57, -1.24)
+light_color = Color(0.65, 0.79, 1, 1)
+light_energy = 0.82
+shadow_enabled = true
+spot_range = 2.6
+spot_attenuation = 1.3
+spot_angle = 36.0
+spot_angle_attenuation = 1.1
+
+[node name="Lamp" parent="Ship" instance=ExtResource("6_lamp")]
+unique_name_in_owner = true
+position = Vector3(-0.72, 1.113, -0.922)
+
+[node name="Dividers" parent="Ship" instance=ExtResource("8_dividers")]
+position = Vector3(-0.222, 0.826, -0.639)
+rotation = Vector3(0, 0.62, 0)
+
+[node name="Comparator" parent="Ship" instance=ExtResource("7_comparator")]
+unique_name_in_owner = true
+position = Vector3(0.294, 0.824, -0.695)
+rotation = Vector3(0, -0.10, 0)
+
+[node name="StarPlate" type="MeshInstance3D" parent="Ship/Comparator"]
+unique_name_in_owner = true
+position = Vector3(0, 0.062, 0)
+cast_shadow = 0
+material_override = SubResource("PlateMaterial")
+mesh = SubResource("PlateMesh")
