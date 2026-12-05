@@ -43,8 +43,14 @@ func _run() -> void:
 		quit(1)
 		return
 	var entry: GDScript = load(script_path)
+	var caller := "/tmp/Act 5 comparison"
+	_expect(entry._capture_directory(".", caller) == caller, "relative capture directory uses caller's working directory")
+	_expect(entry._capture_directory("/tmp/Act 5 frames", caller) == "/tmp/Act 5 frames", "absolute capture directory is preserved")
 	var showcase: Node = entry.get_script_constant_map()["Hall"].new()
-	root.add_child(showcase)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1920, 1080)
+	root.add_child(viewport)
+	viewport.add_child(showcase)
 	await process_frame
 
 	var total_triangles := 0
@@ -80,6 +86,13 @@ func _run() -> void:
 	_expect(showcase.slide_index == 0, "Space wraps to the opening slide")
 	_key(showcase, KEY_LEFT)
 	_expect(showcase.slide_index == 3, "Left wraps backward to the verdict")
+	_key(showcase, KEY_4)
+	var verdict_camera: Camera3D = showcase.camera
+	var frame := Rect2(Vector2.ZERO, Vector2(viewport.size))
+	for x in [-8.275, 8.275]:
+		for y in [2.115, 4.985]:
+			var pixel := verdict_camera.unproject_position(Vector3(x, y, -8.387))
+			_expect(frame.has_point(pixel), "camera 4 fits screen corner (%s, %s) at 1920×1080" % [x, y])
 
 	_expect(not showcase.finale and not showcase.sky_material.get_shader_parameter("cosmic"),
 		"opening skylight shows London fog")
@@ -94,7 +107,7 @@ func _run() -> void:
 		_expect(showcase.camera_index == index, "camera key %d" % (index + 1))
 		poses[showcase.camera.transform] = true
 	_expect(poses.size() == 5, "five distinct camera poses")
-	showcase.queue_free()
+	viewport.queue_free()
 	await process_frame
 	print("%d/%d checks passed · %d triangles · %d binary bytes" % [checks - failures, checks, total_triangles, total_bytes])
 	quit(1 if failures else 0)

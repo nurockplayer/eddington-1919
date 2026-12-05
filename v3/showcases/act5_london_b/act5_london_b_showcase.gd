@@ -17,16 +17,27 @@ func _start() -> void:
 	elif capture_index + 1 == args.size() or args[capture_index + 1].is_empty():
 		printerr("Missing directory after --capture-dir")
 		quit(2)
-	elif DisplayServer.get_name() == "headless":
-		printerr("PNG capture requires a windowed Forward+ renderer")
-		quit(2)
 	else:
-		await _capture(args[capture_index + 1])
+		await _capture(_capture_directory(args[capture_index + 1], OS.get_environment("PWD")))
+
+
+static func _capture_directory(directory: String, caller: String) -> String:
+	if directory.is_absolute_path():
+		return directory
+	return caller.path_join(directory).simplify_path()
 
 
 func _capture(directory: String) -> void:
-	if not directory.is_absolute_path():
-		directory = ProjectSettings.globalize_path("res://" + directory)
+	for capture_name in CAPTURE_NAMES:
+		var path := directory.path_join(capture_name + ".png")
+		if FileAccess.file_exists(path):
+			printerr("Cannot replace existing capture ", path)
+			quit(1)
+			return
+	if DisplayServer.get_name() == "headless":
+		printerr("PNG capture requires a windowed Forward+ renderer")
+		quit(2)
+		return
 	var result := DirAccess.make_dir_recursive_absolute(directory)
 	if result != OK:
 		printerr("Cannot create capture directory %s (%s)" % [directory, error_string(result)])
