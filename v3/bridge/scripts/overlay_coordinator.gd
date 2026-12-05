@@ -17,7 +17,7 @@ func _ready() -> void:
 
 
 ## Both overlays handle their own pointer and navigation input in _input.
-## Dispatch that input only to the open overlay, with J and Esc owned here.
+## The coordinator owns J and Esc. The journal reports cover opens via is_open.
 func configure(journal: Node, settings_case: Node, pause_act_input: Callable) -> void:
 	_journal = journal
 	_settings_case = settings_case
@@ -37,6 +37,10 @@ func _input(event: InputEvent) -> void:
 		var overlay := _journal if _active == Overlay.JOURNAL else _settings_case
 		overlay.call(&"_input", event)
 		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_journal.call(&"_input", event)
+		if _journal.get(&"is_open"):
+			_show(Overlay.JOURNAL)
 
 
 func close_overlay() -> void:

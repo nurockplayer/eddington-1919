@@ -14,7 +14,8 @@ var _checks := 0
 
 class Modules extends Node:
 	signal settings_changed(prefs: Dictionary)
-	var journal_open := false
+	var is_open := false
+	var cover := Rect2()
 	var settings_open := false
 	var journal_data: Dictionary
 	var locale := ""
@@ -22,8 +23,8 @@ class Modules extends Node:
 	var effects: Array = []
 	var input_events := 0
 
-	func open_journal() -> void: journal_open = true
-	func close_journal() -> void: journal_open = false
+	func open_journal() -> void: is_open = true
+	func close_journal() -> void: is_open = false
 	func open_case() -> void: settings_open = true
 	func close_case() -> void: settings_open = false
 	func update_expedition_data(data: Dictionary) -> void: journal_data = data
@@ -35,7 +36,12 @@ class Modules extends Node:
 	func play_act(act: int) -> void: effects.append(act)
 	func cue(beat: StringName) -> void: effects.append(beat)
 	func transition_to(pose: StringName, duration: float) -> void: effects.append([pose, duration])
-	func _input(_event: InputEvent) -> void: input_events += 1
+	func _input(event: InputEvent) -> void:
+		input_events += 1
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if not is_open and cover.has_point(event.position):
+				open_journal()
+				get_viewport().set_input_as_handled()
 
 
 func _initialize() -> void:
@@ -109,6 +115,7 @@ func _test_overlays() -> void:
 	var act := Modules.new()
 	var focus := Button.new()
 	var pauses: Array[bool] = []
+	modules.cover = Rect2(70, 30, 20, 20)
 	root.add_child(act)
 	root.add_child(modules)
 	root.add_child(focus)
@@ -119,19 +126,19 @@ func _test_overlays() -> void:
 	)
 	focus.grab_focus()
 	_press(KEY_J)
-	_check(modules.journal_open and not modules.settings_open and root.gui_get_focus_owner() == null,
+	_check(modules.is_open and not modules.settings_open and root.gui_get_focus_owner() == null,
 		"J opens journal and releases act focus")
 	_press(KEY_ESCAPE)
-	_check(not modules.journal_open and modules.settings_open, "Esc replaces journal with settings")
+	_check(not modules.is_open and modules.settings_open, "Esc replaces journal with settings")
 	_press(KEY_J)
-	_check(modules.journal_open and not modules.settings_open and pauses == [true],
+	_check(modules.is_open and not modules.settings_open and pauses == [true],
 		"J replaces settings with journal without resuming the act")
 	_press(KEY_J, true)
-	_check(modules.journal_open, "key repeat leaves the overlay open")
+	_check(modules.is_open, "key repeat leaves the overlay open")
 	_press(KEY_RIGHT)
 	_check(modules.input_events == 1 and act.input_events == 0, "only the open overlay receives navigation input")
 	_press(KEY_J)
-	_check(not modules.journal_open and root.gui_get_focus_owner() == focus and pauses == [true, false],
+	_check(not modules.is_open and root.gui_get_focus_owner() == focus and pauses == [true, false],
 		"closing journal restores act input and its original focus")
 	_press(KEY_ESCAPE)
 	_press(KEY_ESCAPE)
@@ -139,6 +146,15 @@ func _test_overlays() -> void:
 		"closing settings also restores act input and its original focus")
 	_press(KEY_RIGHT)
 	_check(modules.input_events == 1 and act.input_events == 1, "navigation returns to the act after closing")
+	_click(Vector2(100, 100))
+	_check(not modules.is_open and act.input_events == 2, "clicking outside the cover reaches the act")
+	focus.grab_focus()
+	_click(Vector2(80, 40))
+	_check(modules.is_open and not modules.settings_open and act.input_events == 2
+		and pauses.back() and root.gui_get_focus_owner() == null, "clicking the closed cover opens the journal and pauses act input")
+	_press(KEY_J)
+	_check(not modules.is_open and not pauses.back() and root.gui_get_focus_owner() == focus,
+		"closing a journal opened by its cover restores act input and focus")
 	overlay.free()
 	modules.free()
 	act.free()
@@ -151,6 +167,14 @@ func _press(code: Key, repeated := false) -> void:
 	key.pressed = true
 	key.echo = repeated
 	root.push_input(key, true)
+
+
+func _click(position: Vector2) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = position
+	root.push_input(click, true)
 
 
 func _test_serialization() -> void:
