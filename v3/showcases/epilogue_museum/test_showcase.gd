@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check_capture_collision()
 	var bytes := 0
 	for model: String in MODELS:
 		var path := BASE + "assets/" + model + ".glb"
@@ -102,6 +103,21 @@ func _run() -> void:
 	_check(not museum.tour_running and not museum.score.player.playing, "tour and score stop together")
 	museum.free()
 	_finish()
+
+
+func _check_capture_collision() -> void:
+	var destination := DirAccess.create_temp("epilogue-capture-")
+	var existing := destination.get_current_dir().path_join("02_voyages.png")
+	var annotation := "annotated capture"
+	FileAccess.open(existing, FileAccess.WRITE).store_string(annotation)
+	var output: Array = []
+	var status := OS.execute(OS.get_executable_path(), ["--headless", "--path", ".", "--script",
+		BASE + "epilogue_museum_showcase.gd", "--", "--capture-dir", destination.get_current_dir()],
+		output, true)
+	_check(status == 1 and str(output).contains("Refusing to overwrite " + existing)
+		and FileAccess.get_file_as_string(existing) == annotation
+		and not destination.file_exists("01_gallery.png"),
+		"capture refuses a colliding filename before writing any views")
 
 
 func _key(museum: Node, code: int) -> void:
