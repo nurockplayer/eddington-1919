@@ -64,6 +64,8 @@ func _ready() -> void:
 	menu_locales = LOCALES
 	language_names = ["繁中", "EN", "JA", "简中"]
 	super._ready()
+	if state.deflection_arcsec != null:
+		_principe_result = {"reading": state.deflection_arcsec}
 	var audio := AudioCinema.new()
 	audio.name = "AudioCinema"
 	audio.use_diegetic_buses = true
@@ -271,8 +273,10 @@ func _enter_stage(index: int, stage: int, show_card: bool) -> void:
 	if scene_file.ends_with("/burlington_hall.tscn"):
 		active_scene.principe_available = not _principe_result.is_empty()
 		if active_scene.principe_available:
-			active_scene.get_node("Slides/Principe/Stamp").text = "Príncipe %02d · %.2f″" % [
-				_principe_result.number, _principe_result.reading]
+			var stamp := "Príncipe"
+			if _principe_result.has("number"):
+				stamp += " %02d" % _principe_result.number
+			active_scene.get_node("Slides/Principe/Stamp").text = "%s · %.2f″" % [stamp, _principe_result.reading]
 	_scenes.add_child(active_scene)
 	var act_id := (index + 1) as Bus.Act
 	if entering_act:

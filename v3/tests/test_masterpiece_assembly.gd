@@ -237,6 +237,20 @@ func _run() -> void:
 
 	hub.queue_free()
 	await process_frame
+	hub = scene.instantiate()
+	hub.storage_dir = storage
+	hub.fade_seconds = 0.0
+	hub.card_seconds = 0.0
+	root.add_child(hub)
+	hub.active_scene.action_buttons[1].pressed.emit()
+	_check(not hub._act_buttons[4].disabled, "the reopened title picker offers Act V")
+	hub._act_buttons[4].pressed.emit()
+	await _settle(hub)
+	_check_scene(hub.active_scene, "burlington_hall.tscn")
+	_check(hub.active_scene.insert_slide(0) and hub.active_scene.get_node("Slides/Principe/Stamp").text == "Príncipe · 1.72″",
+		"London projects the saved Príncipe reading after reopening")
+	hub.queue_free()
+	await process_frame
 	for filename in DirAccess.get_files_at(storage):
 		DirAccess.remove_absolute(storage.path_join(filename))
 	DirAccess.remove_absolute(storage)
