@@ -40,6 +40,7 @@ const AMBIENT := [
 ]
 
 var stages: Array[Stage]
+var hosted := false
 var camera := Camera3D.new()
 var score := Score.new()
 var title := Label.new()
@@ -61,11 +62,12 @@ var _rule := ColorRect.new()
 
 
 func _ready() -> void:
-	var window := get_window()
-	window.title = "Beyond the Clouds: 1919"
-	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	Engine.max_fps = 60
-	_configure_viewport(get_viewport())
+	if not hosted:
+		var window := get_window()
+		window.title = "Beyond the Clouds: 1919"
+		window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		Engine.max_fps = 60
+		_configure_viewport(get_viewport())
 	_build_world()
 	_build_titles()
 	get_viewport().size_changed.connect(_layout_titles)
@@ -74,7 +76,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	var capture_arg := args.find("--capture-dir")
-	if capture_arg >= 0:
+	if not hosted and capture_arg >= 0:
 		running = false
 		if capture_arg + 1 == args.size():
 			push_error("--capture-dir requires a directory path")
@@ -194,6 +196,11 @@ func _layout_titles() -> void:
 	title.size = Vector2(picture.size.x - 2.0 * margin, font_size * 1.44)
 	_rule.size = Vector2((104.0 if finale else 75.0) * scale_factor, maxf(1.0, 1.6 * scale_factor))
 	_rule.position = Vector2(size.x * .5 - _rule.size.x * .5 if finale else title.position.x, baseline - 12.0 * scale_factor)
+
+
+func set_showcase_locale(locale: String) -> void:
+	_locale = LOCALES.find(locale)
+	_set_title()
 
 
 func _set_title() -> void:

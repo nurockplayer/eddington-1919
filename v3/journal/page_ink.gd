@@ -11,6 +11,7 @@ const FONTS := {
 	"en": preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf"),
 	"ja": preload("res://assets/fonts/NotoSansJP-Regular.otf"),
 	"zh_TW": preload("res://assets/fonts/LXGWWenKaiTC-Regular.ttf"),
+	"zh_CN": preload("res://assets/fonts/NotoSansTC-Regular.otf"),
 	"ko": preload("res://assets/fonts/NotoSansKR-Regular.otf"),
 }
 

@@ -23,10 +23,7 @@ func set_locale(locale: String) -> void:
 	_localized = WORDS.data[locale]
 	var font: Font = Fonts.SERIF_FACES.get(locale)
 	if locale == "en":
-		var english := SystemFont.new()
-		english.font_names = PackedStringArray(["Baskerville", "Georgia"])
-		english.fallbacks = [ENGLISH]
-		font = english
+		font = ENGLISH
 	elif locale in ["zh_TW", "zh_CN"]:
 		font = TRADITIONAL_CHINESE
 	_label.add_theme_font_override("font", font)

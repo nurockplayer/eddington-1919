@@ -20,11 +20,13 @@ const SHOWCASES := [
 	["act1_hogwarts_a/act1_hogwarts_showcase", "act1_hogwarts_b/act1_hogwarts_b_showcase"],
 	["act2_storm_a/act2_storm_showcase", "act2_storm_b/act2_storm_b_showcase"],
 	["act3_eclipse_a/act3_eclipse_showcase", "act3_eclipse_b/act3_eclipse_b_showcase"],
-	["act4_darkroom_a/act4_darkroom_showcase"],
-	["act5_london_a/act5_london_showcase"],
+	["act4_darkroom_a/act4_darkroom_showcase", "act4_darkroom_b/act4_darkroom_b_showcase"],
+	["act5_london_a/act5_london_showcase", "act5_london_b/act5_london_b_showcase"],
 	["title_cosmos_a/title_cosmos_showcase", "title_cosmos_b/title_cosmos_b_showcase"],
 	["tactile_workbench/tactile_workbench_showcase"],
 	["sobral_brazil_a/camp"],
+	["epilogue_museum/epilogue_museum_showcase"],
+	["cinema_trailer/cinema_trailer_showcase"],
 ]
 const ACT_CAPTIONS := [
 	"act1.dome", "act2.passage", "act3.storm", "act4.comparison", "act5.meeting",
@@ -90,7 +92,7 @@ func _ready() -> void:
 func _handle_shortcut(event: InputEventKey, modal_open: bool) -> bool:
 	if event.keycode == KEY_L:
 		set_locale(LOCALES[(LOCALES.find(state.locale) + 1) % LOCALES.size()])
-	elif event.keycode >= KEY_F1 and event.keycode <= KEY_F8:
+	elif event.keycode >= KEY_F1 and event.keycode <= KEY_F10:
 		_showcase(event.keycode - KEY_F1)
 	elif event.keycode == KEY_TAB and not event.shift_pressed and not modal_open \
 			and not _picker.visible and phase != Phase.INTERLUDE and _showcase_index >= 0 \
@@ -117,7 +119,7 @@ func _apply_preferences(prefs: Dictionary) -> void:
 	GameSettings.text_scale = prefs.text_scale
 	if active_scene and &"reduced_motion" in active_scene:
 		active_scene.set("reduced_motion", state.reduced_motion)
-	if active_scene and _showcase_index == TITLE_SHOWCASE:
+	if active_scene and active_scene.has_method(&"set_showcase_locale"):
 		active_scene.set_showcase_locale(state.locale)
 	_captions.set_locale(state.locale)
 	_captions.set_text_scale(prefs.text_scale)
@@ -206,16 +208,18 @@ func _mount_showcase(index: int, variant: int) -> void:
 	active_scene = (load(path) as PackedScene).instantiate()
 	if &"reduced_motion" in active_scene:
 		active_scene.set("reduced_motion", state.reduced_motion)
-	if index == TITLE_SHOWCASE and variant == 0:
+	var hosted_title := index == TITLE_SHOWCASE and variant == 0
+	if &"hosted" in active_scene:
 		active_scene.hosted = true
+	if hosted_title:
 		active_scene.expedition_requested.connect(enter_act.bind(0))
 		active_scene.act_picker_requested.connect(_show_picker.bind(true))
 	_scenes.add_child(active_scene)
-	if index == TITLE_SHOWCASE:
+	if active_scene.has_method(&"set_showcase_locale"):
 		active_scene.set_showcase_locale(state.locale)
-		if variant == 0:
-			active_scene.action_buttons[0].grab_focus()
-	else:
+	if hosted_title:
+		active_scene.action_buttons[0].grab_focus()
+	if index != TITLE_SHOWCASE:
 		_act_next.hide()
 		_act_actions.show()
 

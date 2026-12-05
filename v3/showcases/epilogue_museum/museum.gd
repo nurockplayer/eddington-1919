@@ -81,7 +81,11 @@ func select_preset(index: int, immediate := false) -> void:
 
 func cycle_locale() -> void:
 	var index := (COPY.LOCALES.find(locale) + 1) % COPY.LOCALES.size()
-	locale = COPY.LOCALES[index]
+	set_showcase_locale(COPY.LOCALES[index])
+
+
+func set_showcase_locale(language: String) -> void:
+	locale = language
 	_refresh_plaques()
 
 

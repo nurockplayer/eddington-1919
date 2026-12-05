@@ -14,11 +14,13 @@ const SHOWCASES := [
 	["act1_hogwarts_a/act1_hogwarts_showcase.tscn", "act1_hogwarts_b/act1_hogwarts_b_showcase.tscn"],
 	["act2_storm_a/act2_storm_showcase.tscn", "act2_storm_b/act2_storm_b_showcase.tscn"],
 	["act3_eclipse_a/act3_eclipse_showcase.tscn", "act3_eclipse_b/act3_eclipse_b_showcase.tscn"],
-	["act4_darkroom_a/act4_darkroom_showcase.tscn"],
-	["act5_london_a/act5_london_showcase.tscn"],
+	["act4_darkroom_a/act4_darkroom_showcase.tscn", "act4_darkroom_b/act4_darkroom_b_showcase.tscn"],
+	["act5_london_a/act5_london_showcase.tscn", "act5_london_b/act5_london_b_showcase.tscn"],
 	["title_cosmos_a/title_cosmos_showcase.tscn", "title_cosmos_b/title_cosmos_b_showcase.tscn"],
 	["tactile_workbench/tactile_workbench_showcase.tscn"],
 	["sobral_brazil_a/camp.tscn"],
+	["epilogue_museum/epilogue_museum_showcase.tscn"],
+	["cinema_trailer/cinema_trailer_showcase.tscn"],
 ]
 
 class ErrorLog extends Logger:
@@ -85,7 +87,7 @@ func _run() -> void:
 		"starts in the 3D armillary title")
 	_check_showcase(hub.active_scene, SHOWCASES[5][0])
 
-	for index in SHOWCASES.size():
+	for index in range(KEY_F8 - KEY_F1 + 1):
 		_key(KEY_F1 + index)
 		await _settle()
 		_check(hub.current_act == (index if index < ACTS.size() else -1),
@@ -95,10 +97,9 @@ func _run() -> void:
 			_key(KEY_TAB)
 			await _settle()
 			_check_showcase(hub.active_scene, SHOWCASES[index][1])
-			if index == 5:
-				_key(KEY_TAB)
-				await _settle()
-				_check_showcase(hub.active_scene, SHOWCASES[index][0])
+		_key(KEY_TAB)
+		await _settle()
+		_check_showcase(hub.active_scene, SHOWCASES[index][0])
 	_key(KEY_F6)
 	await _settle()
 	_check_showcase(hub.active_scene, SHOWCASES[5][0])
@@ -134,6 +135,7 @@ func _run() -> void:
 				missing += glyph
 		_check(LOCALES[hub.active_scene.locale_index] == expected and missing.is_empty(),
 			"the title uses %s with glyphs for all its copy (%s)" % [expected, missing])
+		await _settle()
 	_key(KEY_J)
 	_check(not journal.is_open, "J closes the journal")
 
@@ -206,6 +208,33 @@ func _run() -> void:
 	for step in 3:
 		hub.advance()
 	_check(hub.active_scene.epilogue_complete, "both slides lead into the epilogue")
+
+	_key(KEY_F9)
+	await _settle()
+	_check_showcase(hub.active_scene, SHOWCASES[8][0])
+	_key(KEY_TAB)
+	await _settle()
+	_check_showcase(hub.active_scene, SHOWCASES[8][0])
+	_key(KEY_ESCAPE)
+	_check(settings.is_case_open(), "Esc opens settings while hosting the museum")
+	_key(KEY_L)
+	_check(hub.active_scene.get(&"locale") == hub.state.locale, "L changes the museum plaques")
+	_key(KEY_F10)
+	await _settle()
+	_check_showcase(hub.active_scene, SHOWCASES[9][0])
+	_check(not settings.is_case_open(), "F10 closes settings and mounts the trailer")
+	_check(hub.active_scene.get(&"_locale") == LOCALES.find(hub.state.locale),
+		"the trailer opens in the hub locale")
+	_key(KEY_L)
+	_check(hub.active_scene.get(&"_locale") == LOCALES.find(hub.state.locale),
+		"L changes the trailer intertitles")
+	_key(KEY_TAB)
+	await _settle()
+	_check_showcase(hub.active_scene, SHOWCASES[9][0])
+	_key(KEY_F6)
+	await _settle()
+	_check_showcase(hub.active_scene, SHOWCASES[5][0])
+
 	hub.queue_free()
 	await process_frame
 	for filename in DirAccess.get_files_at(storage):
