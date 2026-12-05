@@ -72,22 +72,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func set_locale(locale: String) -> void:
-	state.locale = locale
+	state.set_locale(locale)
 	L.apply(locale)
-	state.save()
 	_refresh_menu()
 
 
 func set_reduced_motion(enabled: bool) -> void:
-	state.reduced_motion = enabled
+	state.set_reduced_motion(enabled)
 	GameSettings.reduced_motion = enabled
-	state.save()
 	_refresh_menu()
 
 
 func record_deflection(arcsec: float) -> void:
-	state.deflection_arcsec = arcsec
-	state.save()
+	state.record_deflection(arcsec)
 
 
 func enter_act(index: int) -> void:
@@ -133,8 +130,7 @@ func advance() -> void:
 		await show_title()
 		return
 	if next > state.unlocked_act:
-		state.unlocked_act = next
-		state.save()
+		state.unlock_act(next)
 	await enter_act(next)
 
 

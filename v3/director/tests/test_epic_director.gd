@@ -26,6 +26,13 @@ func _run() -> void:
 	director.card_seconds = 0.02
 	root.add_child(director)
 
+	var second_view := SubViewport.new()
+	second_view.own_world_3d = true
+	root.add_child(second_view)
+	var second_window: Node = load(TITLE).instantiate()
+	second_window.save_path = save_path
+	second_view.add_child(second_window)
+
 	var ids: Array = []
 	for act: Dictionary in director.acts:
 		ids.append(act.id)
@@ -77,18 +84,22 @@ func _run() -> void:
 			"act %d shows the preview card in place of a scene" % (index + 1))
 	_expect(director.state.unlocked_act == 4, "advancing unlocks all five acts")
 	director.record_deflection(1.61)
+	director.set_reduced_motion(false)
 	await director.advance()
 	_expect(director.phase == director.Phase.TITLE and director.current_act == -1,
 		"the final act fades back to the title")
 
+	second_window.set_reduced_motion(true)
+	second_view.free()
 	var reopened: Node = load(TITLE).instantiate()
 	reopened.save_path = save_path
 	director.free()
 	root.add_child(reopened)
 	_expect(reopened.state.locale == "ko", "locale survives reload")
 	_expect(reopened.state.reduced_motion, "reduced motion survives reload")
-	_expect(is_equal_approx(reopened.state.deflection_arcsec, 1.61), "reading survives reload")
-	_expect(reopened.state.unlocked_act == 4, "unlocked acts survive reload")
+	var reading: Variant = reopened.state.deflection_arcsec
+	_expect(reading is float and is_equal_approx(reading, 1.61), "reading survives reload")
+	_expect(reopened.state.unlocked_act == 4, "another window's preference toggle preserves unlocked acts")
 	reopened.free()
 	DirAccess.remove_absolute(save_path)
 	_finish()
