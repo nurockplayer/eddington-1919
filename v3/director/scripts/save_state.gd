@@ -82,7 +82,15 @@ func _load_config(path: String) -> ConfigFile:
 
 func _save_config(config: ConfigFile, path: String) -> void:
 	var temporary := "%s.%d.tmp" % [path, OS.get_process_id()]
-	var error := config.save(temporary)
+	var contents := config.encode_to_text().to_utf8_buffer()
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	var error := FileAccess.get_open_error()
+	if file != null:
+		var written := file.store_buffer(contents)
+		file.close()
+		# Buffered writes can fail on close, so verify the bytes before replacing the save.
+		if not written or FileAccess.get_file_as_bytes(temporary) != contents:
+			error = ERR_FILE_CANT_WRITE
 	if error == OK:
 		error = DirAccess.rename_absolute(temporary, path)
 	if error != OK:
