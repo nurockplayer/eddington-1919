@@ -17,7 +17,7 @@ static func install(stage: Node3D, emitter: Vector3) -> void:
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color("#b7c4cc")
     environment.ambient_light_energy = 0.36
-    environment.reflected_light_source = Environment.REFLECTED_SOURCE_SKY
+    environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.glow_enabled = true
     environment.glow_intensity = 0.26
