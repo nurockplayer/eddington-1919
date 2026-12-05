@@ -392,7 +392,7 @@ func advance(delta: float) -> void:
         foley.cue("brass", 0.65)
 
     clasp_spring = settle(clasp_spring, float(clasp_open), 12.8, delta)
-    clasp.rotation.x = clasp_spring.x * 0.94
+    clasp.rotation.x = -clasp_spring.x * 0.94
     hud.update_readout(preset, seal_state == Seal.OPEN, focus.x, bpm(), dial_detent)
 
 

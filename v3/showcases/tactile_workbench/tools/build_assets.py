@@ -440,17 +440,18 @@ def metronome(group):
         tube("Gold wire along recess", root, [(side*.157,-.178,.097),(side*.051,-.115,.628)], .005, BRASS)
     marks = []
     faces = []
-    for i in range(45):
-        z = .175 + i*.009
+    labels = (44, 60, 80, 100, 120, 140, 160, 180)
+    for bpm in range(44, 181, 2):
+        z = .483 - .265 * (bpm - 44) / (180 - 44)
         y = -.179 + (z-.099)*.119
         x = .082 - (z-.175)*.105
-        extent = .017 if i % 5 == 0 else .008
+        extent = .017 if bpm in labels else .008
         for s in (-1,1):
             a = len(marks)
             marks += [(s*x,y,z),(s*x+extent,y,z),(s*x+extent,y,z+.0018),(s*x,y,z+.0018)]
             faces.append((a,a+1,a+2,a+3))
-        if i % 10 == 0:
-            engraving(root, str(48+i*3), (x+.036,y-.001,z), .013, IVORY, front=True)
+        if bpm in labels:
+            engraving(root, str(bpm), (x+.036,y-.001,z), .013, IVORY, front=True)
     finish(mesh("Tempo scale", root, (0,0,0), marks, faces), IVORY)
     pivot = part("Pendulum", (0,-.210,.116), root)
     spindle = disk("Pendulum fulcrum", pivot, (0,0,0), .044,.024, BRASS, 96)

@@ -16,22 +16,35 @@ func start() -> void:
         printerr("Usage: play.sh [--capture-dir <path>]")
         quit(2)
         return
-    if not args.is_empty() and DisplayServer.get_name() == "headless":
-        printerr("--capture-dir requires a Forward+ display")
-        quit(2)
-        return
+    var directory := ""
+    if not args.is_empty():
+        directory = ProjectSettings.globalize_path(args[1])
+        if directory.is_relative_path():
+            directory = ProjectSettings.globalize_path("res://").path_join(directory)
+        for shot in SHOTS:
+            if refuse_overwrite(directory.path_join(shot + ".png")):
+                return
+        if DisplayServer.get_name() == "headless":
+            printerr("--capture-dir requires a Forward+ display")
+            quit(2)
+            return
 
     root.title = "Eddington 1919 · Optical Craft Workbench"
     var bench := WORKBENCH.new()
     root.add_child(bench)
     if not args.is_empty():
-        await capture(bench, args[1])
+        await capture(bench, directory)
 
 
-func capture(bench: WORKBENCH, destination: String) -> void:
-    var directory := ProjectSettings.globalize_path(destination)
-    if directory.is_relative_path():
-        directory = ProjectSettings.globalize_path("res://").path_join(directory)
+func refuse_overwrite(path: String) -> bool:
+    if not FileAccess.file_exists(path):
+        return false
+    printerr("Capture already exists: ", path)
+    quit(1)
+    return true
+
+
+func capture(bench: WORKBENCH, directory: String) -> void:
     var error := DirAccess.make_dir_recursive_absolute(directory)
     if error != OK:
         printerr("Cannot create capture directory: ", error_string(error))
@@ -65,6 +78,8 @@ func capture(bench: WORKBENCH, destination: String) -> void:
         if image.get_size() != CAPTURE_SIZE:
             image.resize(CAPTURE_SIZE.x, CAPTURE_SIZE.y, Image.INTERPOLATE_LANCZOS)
         var path: String = directory.path_join(SHOTS[i] + ".png")
+        if refuse_overwrite(path):
+            return
         error = image.save_png(path)
         if error != OK:
             printerr("Cannot save ", path, ": ", error_string(error))
