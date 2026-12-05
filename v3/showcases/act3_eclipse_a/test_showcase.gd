@@ -91,14 +91,18 @@ func _run() -> void:
 
 func _test_capture_receipt() -> void:
 	var directory := DirAccess.create_temp("act3-capture-test")
-	var attempt := directory.get_current_dir().path_join("attempt")
+	var manual := directory.get_current_dir()
+	var attempt := manual.path_join("attempt")
 	assert(directory.make_dir("attempt") == OK)
-	var parent_index := directory.get_current_dir().path_join("index.md")
+	var parent_index := manual.path_join("index.md")
 	var hand_written := FileAccess.open(parent_index, FileAccess.WRITE)
 	hand_written.store_string("Existing index")
 	hand_written.close()
 	var attempt_index := attempt.path_join("index.md")
-	_check(_write_capture_receipt(attempt, "New receipt") == OK, "capture writes a receipt")
+	var capture_dir := _capture_directory(attempt, manual)
+	_check(_capture_directory("", manual) == manual, "standalone capture honors the requested directory")
+	_check(capture_dir == attempt, "helper capture uses its attempt directory despite a CLI override")
+	_check(_write_capture_receipt(capture_dir, "New receipt") == OK, "capture writes a receipt")
 	_check(FileAccess.file_exists(attempt_index) and FileAccess.get_file_as_string(attempt_index) == "New receipt",
 		"receipt stays in the capture directory")
 	_check(FileAccess.get_file_as_string(parent_index) == "Existing index", "capture preserves the parent index")
