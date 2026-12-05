@@ -157,6 +157,7 @@ func _run() -> void:
 	mouse_button(mac_desk, mac_desk.stamp.to_global(Vector3.UP * 0.116), true)
 	expect(mac_desk.stamped, "clicking the visible brass knob top stamps the filed declaration")
 	mac_desk.queue_free()
+	await process_frame
 
 	print("Tribunal 1918: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
