@@ -1,0 +1,315 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/acts/act5_london/finale_director.gd" id="1"]
+[ext_resource type="PackedScene" path="res://v3/acts/act5_london/assets/burlington_joinery.glb" id="2"]
+[ext_resource type="PackedScene" path="res://v3/acts/act5_london/assets/brass_lantern.glb" id="3"]
+[ext_resource type="Shader" path="res://v3/acts/act5_london/projection_screen.gdshader" id="4"]
+[ext_resource type="Shader" path="res://v3/acts/act5_london/cosmic_lensing.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://v3/acts/act5_london/assets/newton.jpg" id="6"]
+[ext_resource type="Texture2D" path="res://v3/acts/act5_london/assets/taurus.png" id="7"]
+[ext_resource type="Texture2D" path="res://v3/acts/act5_london/assets/principe.png" id="8"]
+[ext_resource type="Texture2D" path="res://v3/acts/act5_london/assets/sobral.png" id="9"]
+[ext_resource type="AudioStream" path="res://v3/acts/act5_london/assets/shutter.wav" id="10"]
+[ext_resource type="PackedScene" path="res://v3/acts/act5_london/scenes/glass_slide.tscn" id="11"]
+
+[sub_resource type="Environment" id="room_environment"]
+resource_local_to_scene = true
+background_mode = 1
+background_color = Color(0.018, 0.024, 0.034, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.61, 0.69, 0.81, 1)
+ambient_light_energy = 0.56
+reflected_light_source = 2
+tonemap_mode = 2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.015
+volumetric_fog_albedo = Color(0.72, 0.79, 0.88, 1)
+volumetric_fog_length = 25.0
+volumetric_fog_anisotropy = 0.38
+
+[sub_resource type="ShaderMaterial" id="projection"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/negative = ExtResource("8")
+
+[sub_resource type="QuadMesh" id="linen"]
+size = Vector2(4.57, 3.95)
+
+[sub_resource type="StandardMaterial3D" id="portrait_oil"]
+albedo_texture = ExtResource("6")
+albedo_color = Color(0.89, 0.87, 0.8, 1)
+roughness = 0.89
+
+[sub_resource type="QuadMesh" id="portrait"]
+material = SubResource("portrait_oil")
+size = Vector2(1.5375, 2.05)
+
+[sub_resource type="StandardMaterial3D" id="slide_principe"]
+transparency = 1
+albedo_texture = ExtResource("8")
+albedo_color = Color(0.76, 0.78, 0.67, 0.85)
+roughness = 0.2
+
+[sub_resource type="StandardMaterial3D" id="slide_sobral"]
+transparency = 1
+albedo_texture = ExtResource("9")
+albedo_color = Color(0.76, 0.78, 0.67, 0.85)
+roughness = 0.2
+
+[sub_resource type="StandardMaterial3D" id="paper_material"]
+albedo_color = Color(0.52, 0.45, 0.31, 1)
+roughness = 0.94
+
+[sub_resource type="QuadMesh" id="paper"]
+material = SubResource("paper_material")
+size = Vector2(0.21, 0.149)
+
+[sub_resource type="StandardMaterial3D" id="cradle_color"]
+albedo_color = Color(0.18, 0.09, 0.043, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="cradle"]
+material = SubResource("cradle_color")
+size = Vector3(0.31, 0.13, 0.49)
+
+[sub_resource type="StandardMaterial3D" id="dust_color"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.68, 0.79, 0.92, 0.36)
+
+[sub_resource type="SphereMesh" id="grain"]
+material = SubResource("dust_color")
+radius = 0.003
+height = 0.006
+radial_segments = 6
+rings = 2
+
+[sub_resource type="Gradient" id="dust_fade"]
+offsets = PackedFloat32Array(0, 0.21, 0.72, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.85, 1, 1, 1, 0.68, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="dust_ramp"]
+gradient = SubResource("dust_fade")
+
+[sub_resource type="ParticleProcessMaterial" id="window_dust"]
+emission_shape = 3
+emission_box_extents = Vector3(0.44, 0.34, 2.0)
+direction = Vector3(0, 1, 0)
+spread = 75.0
+initial_velocity_min = 0.015
+initial_velocity_max = 0.048
+gravity = Vector3(0, 0, 0)
+scale_min = 0.45
+scale_max = 1.34
+color_ramp = SubResource("dust_ramp")
+
+[sub_resource type="ParticleProcessMaterial" id="beam_dust"]
+emission_shape = 3
+emission_box_extents = Vector3(0.28, 0.18, 2.75)
+direction = Vector3(0, 1, 0)
+spread = 78.0
+initial_velocity_min = 0.01
+initial_velocity_max = 0.028
+gravity = Vector3(0, 0, 0)
+scale_min = 0.34
+scale_max = 0.95
+color_ramp = SubResource("dust_ramp")
+
+[sub_resource type="ShaderMaterial" id="lensed_field"]
+resource_local_to_scene = true
+shader = ExtResource("5")
+shader_parameter/star_catalogue = ExtResource("7")
+
+[sub_resource type="SphereMesh" id="sky_dome"]
+radius = 86.0
+height = 172.0
+radial_segments = 48
+rings = 24
+
+[sub_resource type="StandardMaterial3D" id="dark_mass"]
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.002, 0.003, 0.006, 1)
+
+[sub_resource type="SphereMesh" id="sun"]
+material = SubResource("dark_mass")
+radius = 2.20
+height = 4.40
+radial_segments = 64
+rings = 32
+
+[node name="BurlingtonHall" type="Node3D"]
+script = ExtResource("1")
+
+[node name="RoomEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("room_environment")
+
+[node name="Joinery" parent="." instance=ExtResource("2")]
+
+[node name="Windows" type="Node3D" parent="."]
+
+[node name="WestFront" type="SpotLight3D" parent="Windows"]
+position = Vector3(-6.86, 5.82, -5.40)
+light_color = Color(0.67, 0.79, 1, 1)
+light_energy = 2.4
+light_volumetric_fog_energy = 2.6
+shadow_enabled = true
+spot_range = 13.0
+spot_attenuation = 0.57
+spot_angle = 15.0
+spot_angle_attenuation = 0.65
+
+[node name="WestMiddle" type="SpotLight3D" parent="Windows"]
+position = Vector3(-6.86, 5.82, -1.20)
+light_color = Color(0.67, 0.79, 1, 1)
+light_energy = 2.4
+light_volumetric_fog_energy = 2.6
+shadow_enabled = true
+spot_range = 13.0
+spot_attenuation = 0.57
+spot_angle = 15.0
+spot_angle_attenuation = 0.65
+
+[node name="WestRear" type="SpotLight3D" parent="Windows"]
+position = Vector3(-6.86, 5.82, 3.0)
+light_color = Color(0.67, 0.79, 1, 1)
+light_energy = 2.4
+light_volumetric_fog_energy = 2.6
+shadow_enabled = true
+spot_range = 13.0
+spot_attenuation = 0.57
+spot_angle = 15.0
+spot_angle_attenuation = 0.65
+
+[node name="WindowDust" type="GPUParticles3D" parent="."]
+amount = 45
+lifetime = 9.0
+preprocess = 7.0
+visibility_aabb = AABB(-3, -3, -4, 6, 6, 8)
+process_material = SubResource("window_dust")
+draw_pass_1 = SubResource("grain")
+
+[node name="Newton" type="MeshInstance3D" parent="."]
+position = Vector3(0, 7.30, -8.51)
+cast_shadow = 0
+mesh = SubResource("portrait")
+
+[node name="Screen" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.78, -8.325)
+cast_shadow = 0
+mesh = SubResource("linen")
+material_override = SubResource("projection")
+
+[node name="Lantern" type="Node3D" parent="."]
+position = Vector3(-0.70, 1.108, 2.85)
+rotation = Vector3(0.214, -0.064, 0)
+
+[node name="Body" parent="Lantern" instance=ExtResource("3")]
+
+[node name="Cradle" type="MeshInstance3D" parent="Lantern"]
+position = Vector3(0, -0.064, 0)
+mesh = SubResource("cradle")
+
+[node name="CarrierSlot" type="Marker3D" parent="Lantern"]
+position = Vector3(0, 0.25, -0.018)
+
+[node name="OpticalCentre" type="Marker3D" parent="Lantern"]
+position = Vector3(0, 0.25, -0.266)
+
+[node name="Mantle" type="OmniLight3D" parent="Lantern"]
+position = Vector3(0.24, 0.33, 0.15)
+light_color = Color(1, 0.68, 0.37, 1)
+light_energy = 1.23
+light_volumetric_fog_energy = 0.15
+omni_range = 1.16
+omni_attenuation = 1.75
+
+[node name="ProjectorBeam" type="SpotLight3D" parent="."]
+visible = false
+light_color = Color(0.62, 0.76, 1, 1)
+light_energy = 0.28
+light_volumetric_fog_energy = 1.6
+spot_range = 11.28
+spot_attenuation = 0.53
+spot_angle = 11.5
+spot_angle_attenuation = 0.66
+
+[node name="BeamDust" type="GPUParticles3D" parent="ProjectorBeam"]
+position = Vector3(0, 0, -4.9)
+emitting = false
+amount = 28
+lifetime = 7.0
+preprocess = 5.0
+visibility_aabb = AABB(-1, -1, -4, 2, 2, 8)
+process_material = SubResource("beam_dust")
+draw_pass_1 = SubResource("grain")
+
+[node name="Shutter" type="AudioStreamPlayer3D" parent="Lantern"]
+position = Vector3(0, 0.25, -0.018)
+stream = ExtResource("10")
+volume_db = -6.0
+max_distance = 10.0
+
+[node name="Slides" type="Node3D" parent="."]
+
+[node name="Principe" parent="Slides" instance=ExtResource("11")]
+position = Vector3(-0.16, 1.067, 3.30)
+rotation = Vector3(-1.5707963, 0, 0)
+collision_layer = 524288
+
+[node name="Emulsion" parent="Slides/Principe" index="6"]
+material_override = SubResource("slide_principe")
+
+[node name="Stamp" parent="Slides/Principe" index="7"]
+text = "Príncipe · 1.61″"
+
+[node name="Sobral" parent="Slides" instance=ExtResource("11")]
+position = Vector3(0.115, 1.067, 3.30)
+rotation = Vector3(-1.5707963, 0, 0)
+collision_layer = 524288
+
+[node name="Emulsion" parent="Slides/Sobral" index="6"]
+material_override = SubResource("slide_sobral")
+
+[node name="Stamp" parent="Slides/Sobral" index="7"]
+text = "Sobral · 1.98″"
+
+[node name="LecternCard" type="MeshInstance3D" parent="."]
+position = Vector3(0.354, 1.064, 3.32)
+rotation = Vector3(-1.5707963, 0, 0)
+mesh = SubResource("paper")
+
+[node name="Ink" type="Label3D" parent="LecternCard"]
+position = Vector3(0, 0, 0.001)
+pixel_size = 0.00053
+font_size = 25
+outline_size = 0
+line_spacing = 5.0
+modulate = Color(0.08, 0.068, 0.041, 1)
+text = "BURLINGTON HOUSE\n6 NOVEMBER 1919\n\n1 / 2   LOAD PLATE\nENTER   AFTER BOTH"
+
+[node name="Cosmos" type="Node3D" parent="."]
+visible = false
+
+[node name="Sky" type="MeshInstance3D" parent="Cosmos"]
+position = Vector3(0, 14, 0)
+cast_shadow = 0
+mesh = SubResource("sky_dome")
+material_override = SubResource("lensed_field")
+
+[node name="SolarMass" type="MeshInstance3D" parent="Cosmos"]
+position = Vector3(0, 15.7, -28.0)
+cast_shadow = 0
+mesh = SubResource("sun")
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(-0.42, 1.65, 4.55)
+rotation = Vector3(0.006, 0.030, 0)
+current = true
+fov = 64.0
+near = 0.035
+far = 110.0
+
+[editable path="Slides/Principe"]
+[editable path="Slides/Sobral"]

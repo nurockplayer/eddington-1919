@@ -1,0 +1,329 @@
+extends Node
+
+const SaveState := preload("res://v3/director/scripts/save_state.gd")
+const MANIFEST := preload("res://v3/director/data/acts_manifest.json")
+const STRINGS := preload("res://v3/director/data/title_strings.json")
+const NUMERALS := ["I", "II", "III", "IV", "V"]
+const LANGUAGE_NAMES := ["EN", "JA", "繁中", "KO"]
+const IVORY := Color("#e6e2d8")
+const SILVER := Color("#a5afc2")
+const GOLD := Color("#f2cc94")
+
+enum Phase { TITLE, INTERLUDE, ACT, PREVIEW }
+
+@export var fade_seconds := 0.42
+@export var card_seconds := 1.65
+var save_path := GameSettings.settings_path()
+var acts: Array = MANIFEST.data.duplicate(true)
+var state: SaveState
+var menu_locales: Array = SaveState.LOCALES
+var language_names: Array = LANGUAGE_NAMES
+var phase := Phase.TITLE
+var current_act := -1
+var active_scene: Node
+
+var _time := 0.0
+var _theme := Theme.new()
+var _menu: VBoxContainer
+var _options: VBoxContainer
+var _picker: VBoxContainer
+var _act_buttons: Array[Button] = []
+var _language_buttons: Array[Button] = []
+var _language: Label
+var _begin: Button
+var _select: Button
+var _motion: Button
+var _back: Button
+var _card: ColorRect
+var _card_title: Label
+var _coordinates: Label
+var _preview_note: Label
+var _preview_actions: HBoxContainer
+var _preview_next: Button
+var _preview_title: Button
+var _act_actions: HBoxContainer
+var _act_next: Button
+var _act_title: Button
+var _veil: ColorRect
+
+@onready var _camera: Camera3D = %ObservatoryCamera
+@onready var _observatory: WorldEnvironment = %Observatory
+@onready var _sky: Environment = _observatory.environment
+@onready var _camera_rest: Vector3 = _camera.rotation
+
+
+func _ready() -> void:
+	state = SaveState.new(save_path)
+	L.apply(state.locale)
+	GameSettings.reduced_motion = state.reduced_motion
+	_build_interface()
+	_refresh_menu()
+	_begin.grab_focus()
+
+
+func _process(delta: float) -> void:
+	if phase == Phase.TITLE and not state.reduced_motion:
+		_time += delta
+		_camera.rotation = _camera_rest + Vector3(sin(_time * 0.18), sin(_time * 0.11), 0) * 0.0014
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase == Phase.TITLE and _picker.visible and event.is_action_pressed("ui_cancel"):
+		_show_picker(false)
+		get_viewport().set_input_as_handled()
+
+
+func set_locale(locale: String) -> void:
+	state.set_locale(locale)
+	L.apply(locale)
+	_refresh_menu()
+
+
+func set_reduced_motion(enabled: bool) -> void:
+	state.set_reduced_motion(enabled)
+	GameSettings.reduced_motion = enabled
+	_refresh_menu()
+
+
+func record_deflection(arcsec: float) -> void:
+	state.record_deflection(arcsec)
+
+
+func enter_act(index: int) -> void:
+	if phase == Phase.INTERLUDE or index > state.unlocked_act:
+		return
+	await _fade_to_black()
+	_camera.clear_current(false)
+	_observatory.environment = null
+	current_act = index
+	var act: Dictionary = acts[index]
+	var has_scene := ResourceLoader.exists(act.scene, "PackedScene")
+	_card_title.text = act.cards[state.locale]
+	_coordinates.text = act.coordinates
+	_preview_note.visible = not has_scene
+	_preview_actions.visible = not has_scene
+	_card.show()
+	await _fade(0.0)
+	if not has_scene:
+		phase = Phase.PREVIEW
+		_preview_next.grab_focus()
+	else:
+		await get_tree().create_timer(card_seconds).timeout
+		await _fade(1.0)
+		_card.hide()
+		var scene: PackedScene = load(act.scene)
+		active_scene = scene.instantiate()
+		if act.id == "act4_darkroom":
+			var optics := active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison")
+			optics.connect("comparison_measured",
+				func(_reference: int, _difference: int, reading: float) -> void: record_deflection(reading))
+		add_child(active_scene)
+		await _fade(0.0)
+		phase = Phase.ACT
+		_act_actions.show()
+		_act_actions.grab_focus()
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func advance() -> void:
+	if phase != Phase.ACT and phase != Phase.PREVIEW:
+		return
+	var next := current_act + 1
+	if next == acts.size():
+		await show_title()
+		return
+	if next > state.unlocked_act:
+		state.unlock_act(next)
+	await enter_act(next)
+
+
+func show_title() -> void:
+	if phase == Phase.INTERLUDE:
+		return
+	await _fade_to_black()
+	current_act = -1
+	_observatory.environment = _sky
+	_camera.make_current()
+	_menu.show()
+	_picker.hide()
+	_options.show()
+	_refresh_menu()
+	await _fade(0.0)
+	phase = Phase.TITLE
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_begin.grab_focus()
+
+
+func _fade_to_black() -> void:
+	phase = Phase.INTERLUDE
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused:
+		focused.release_focus()
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	if active_scene:
+		active_scene.process_mode = Node.PROCESS_MODE_DISABLED
+	await _fade(1.0)
+	_menu.hide()
+	_card.hide()
+	_preview_note.hide()
+	_preview_actions.hide()
+	_act_actions.hide()
+	if active_scene:
+		remove_child(active_scene)
+		active_scene.queue_free()
+		active_scene = null
+
+
+func _fade(alpha: float) -> void:
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_veil, "color:a", alpha, fade_seconds)
+	await tween.finished
+
+
+func _show_picker(open: bool) -> void:
+	_options.visible = not open
+	_picker.visible = open
+	if open:
+		_act_buttons[state.unlocked_act].grab_focus()
+	else:
+		_select.grab_focus()
+
+
+func _refresh_menu() -> void:
+	var strings: Dictionary = STRINGS.data[state.locale]
+	_theme.default_font = V2Palette.serif_font()
+	_begin.text = strings.begin
+	_select.text = strings.select
+	_language.text = strings.language
+	_motion.text = "%s · %s" % [strings.motion, strings.on if state.reduced_motion else strings.off]
+	_back.text = strings.back
+	_preview_note.text = strings.preview
+	_preview_next.text = strings.continue
+	_act_next.text = strings.continue
+	_preview_title.text = strings.title
+	_act_title.text = strings.title
+	for index in _language_buttons.size():
+		_language_buttons[index].add_theme_color_override("font_color",
+			GOLD if menu_locales[index] == state.locale else SILVER)
+	for index in acts.size():
+		var button := _act_buttons[index]
+		button.disabled = index > state.unlocked_act
+		var text: String = acts[index].cards[state.locale]
+		button.text = "%s   %s" % [NUMERALS[index], text.get_slice(" · ", 0)]
+		if button.disabled:
+			button.text += " · " + strings.locked
+
+
+func _build_interface() -> void:
+	var ui := Control.new()
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	ui.theme = _theme
+	%Interface.add_child(ui)
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_theme.set_color("font_color", "Label", IVORY)
+	_theme.set_color("font_color", "Button", IVORY)
+	_theme.set_color("font_disabled_color", "Button", Color("#788396"))
+	_theme.set_color("font_outline_color", "Button", Color("#090c16"))
+	_theme.set_constant("outline_size", "Button", 4)
+	for key in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		_theme.set_stylebox(key, "Button", StyleBoxEmpty.new())
+	for key in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		_theme.set_color(key, "Button", GOLD)
+
+	_menu = VBoxContainer.new()
+	ui.add_child(_menu)
+	_menu.set_anchor_and_offset(SIDE_LEFT, 0.080, 0, true)
+	_menu.set_anchor_and_offset(SIDE_TOP, 0.294, 0, true)
+	_menu.add_theme_constant_override("separation", 31)
+	_label(_menu, "AFTER THE CLOUDS · 1919", 52)
+	_options = VBoxContainer.new()
+	_options.add_theme_constant_override("separation", 14)
+	_menu.add_child(_options)
+	_begin = _action(_options, func() -> void: enter_act(0), 30)
+	_begin.name = "Begin"
+	_begin.owner = self
+	_begin.unique_name_in_owner = true
+	_select = _action(_options, _show_picker.bind(true), 25)
+	var languages := HBoxContainer.new()
+	languages.add_theme_constant_override("separation", 14)
+	_options.add_child(languages)
+	_language = _label(languages, "", 23)
+	for index in menu_locales.size():
+		var option := _action(languages, set_locale.bind(menu_locales[index]), 23)
+		option.text = language_names[index]
+		_language_buttons.append(option)
+	_motion = _action(_options, func() -> void: set_reduced_motion(not state.reduced_motion), 23)
+	_picker = VBoxContainer.new()
+	_picker.add_theme_constant_override("separation", 12)
+	_menu.add_child(_picker)
+	for index in acts.size():
+		_act_buttons.append(_action(_picker, enter_act.bind(index), 25))
+	_back = _action(_picker, _show_picker.bind(false), 23)
+	_picker.hide()
+
+	_act_actions = HBoxContainer.new()
+	# Start Tab traversal here and leave Enter and Space available to the act.
+	_act_actions.focus_mode = Control.FOCUS_CLICK
+	_act_actions.alignment = BoxContainer.ALIGNMENT_END
+	_act_actions.add_theme_constant_override("separation", 24)
+	ui.add_child(_act_actions)
+	_act_actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_act_actions.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_act_actions.position -= Vector2(38, -30)
+	_act_title = _action(_act_actions, show_title, 19)
+	_act_next = _action(_act_actions, advance, 19)
+	_act_actions.hide()
+
+	_card = ColorRect.new()
+	_card.name = "PreviewCard"
+	_card.color = Color("#080b12")
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_card)
+	_card.owner = self
+	_card.unique_name_in_owner = true
+	_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var centre := CenterContainer.new()
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(centre)
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var card_lines := VBoxContainer.new()
+	card_lines.add_theme_constant_override("separation", 14)
+	centre.add_child(card_lines)
+	_card_title = _label(card_lines, "", 40, HORIZONTAL_ALIGNMENT_CENTER)
+	_coordinates = _label(card_lines, "", 21, HORIZONTAL_ALIGNMENT_CENTER)
+	_coordinates.add_theme_color_override("font_color", SILVER)
+	_preview_note = _label(card_lines, "", 23, HORIZONTAL_ALIGNMENT_CENTER)
+	_preview_note.add_theme_color_override("font_color", SILVER)
+	_preview_actions = HBoxContainer.new()
+	_preview_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	_preview_actions.add_theme_constant_override("separation", 32)
+	card_lines.add_child(_preview_actions)
+	_preview_title = _action(_preview_actions, show_title, 23)
+	_preview_next = _action(_preview_actions, advance, 26)
+	_card.hide()
+
+	_veil = ColorRect.new()
+	_veil.color = Color(0, 0, 0, 0)
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_veil)
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _action(parent: Control, handler: Callable, size: int) -> Button:
+	var button := Button.new()
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_font_size_override("font_size", size)
+	button.pressed.connect(handler)
+	parent.add_child(button)
+	return button
+
+
+func _label(parent: Control, words: String, size: int, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.horizontal_alignment = align
+	label.add_theme_font_size_override("font_size", size)
+	parent.add_child(label)
+	return label
