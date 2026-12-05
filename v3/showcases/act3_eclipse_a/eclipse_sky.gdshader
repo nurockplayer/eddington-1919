@@ -36,9 +36,18 @@ float billows(vec3 p) {
 }
 
 vec4 clouds(vec3 ray) {
+	float visibility = smoothstep(0.025, 0.19, ray.y);
+	if (visibility == 0.0) {
+		return vec4(0.0);
+	}
+	// Intersect a spherical cloud base. The curved layer keeps the grazing path finite.
+	const float PLANET_RADIUS = 40.0;
+	const float CLOUD_HEIGHT = 0.29;
+	float rise = PLANET_RADIUS * ray.y;
+	float t = sqrt(rise * rise + CLOUD_HEIGHT * (2.0 * PLANET_RADIUS + CLOUD_HEIGHT)) - rise;
+	visibility /= 1.0 + 0.13 * t * t;
+	float step_length = 0.085 / sqrt(ray.y * ray.y + 0.0576);
 	float cosine = max(dot(ray, sun_direction), 0.0);
-	float t = 0.29 / max(ray.y, 0.087);
-	float step_length = 0.085 / max(ray.y, 0.24);
 	float spread = pow(cosine, 29.0) * cloud_gap;
 	vec3 color = vec3(0.0);
 	float transmission = 1.0;
@@ -53,37 +62,33 @@ vec4 clouds(vec3 ray) {
 		vec3 slate = mix(vec3(0.062, 0.095, 0.146), vec3(0.011, 0.017, 0.030), darkness);
 		vec3 rim = mix(vec3(0.69, 0.79, 0.88), vec3(0.44, 0.46, 0.67), darkness);
 		rim += vec3(1.95, 0.86, 0.39) * contact;
-		vec3 bounce = vec3(0.20, 0.076, 0.039) * exp(-max(ray.y, 0.0) * 6.5)
-			* horizon_opening(ray) * darkness;
+		vec3 bounce = vec3(0.10, 0.038, 0.020) * exp(-ray.y * 6.5) * darkness;
 		color += transmission * optical_depth * (slate + bite * rim * (0.75 + 3.5 * pow(cosine, 15.0)) + bounce);
 		transmission *= 1.0 - optical_depth;
 		t += step_length;
 	}
-	float cutoff = smoothstep(-0.016, 0.055, ray.y);
-	// A second, far deck trails into the haze. It has no drawn plane edge.
-	float vapour = billows(ray * vec3(8.4, 30.0, 8.4) + vec3(weather_time * 0.029, 13.0, 4.0));
-	float skirt = smoothstep(0.45, 0.68, vapour - 0.3 * spread) * (1.0 - smoothstep(0.06, 0.31, ray.y));
-	color += skirt * transmission * mix(vec3(0.16, 0.19, 0.21), vec3(0.057, 0.031, 0.038), darkness);
-	return vec4(color * cutoff, (1.0 - transmission * (1.0 - skirt)) * cutoff);
+	return vec4(color, 1.0 - transmission) * visibility;
 }
 
 vec3 corona(float r, float angle) {
-	float p = angle + 0.19;
-	float tilt = p + 0.062 * log(max(r, 1.0)) * sin(p * 3.0);
-	float wings = pow(0.5 + 0.5 * cos(2.0 * tilt - 0.1), 2.6);
-	float plumes = pow(0.5 + 0.5 * sin(tilt * 11.0 + cos(tilt * 3.0)), 2.1);
-	float filigree = pow(0.5 + 0.5 * cos(tilt * 51.0 + 2.2 * sin(tilt * 17.0)
-		+ 0.12 * sin(weather_time * 0.62 + tilt * 8.0)), 4.6);
-	float strands = pow(0.5 + 0.5 * cos(tilt * 103.0 - sin(tilt * 9.0) * 3.0), 3.5);
 	float h = max(r - 1.05, 0.0);
-	float inner = 1.7 * exp(-h * 7.2);
-	float outer = (0.13 + 1.03 * wings + 0.47 * plumes)
-		* (0.35 + 0.66 * filigree + 0.28 * strands) * exp(-h * mix(2.9, 0.87, wings));
-	float prominence = pow(max(cos(angle - 2.26), 0.0), 240.0) * 0.89
-		+ pow(max(cos(angle + 0.66), 0.0), 490.0) * 0.54;
-	prominence *= exp(-abs(h - 0.024 - 0.018 * sin(angle * 44.0)) * 28.0);
-	return vec3(0.91, 0.97, 1.21) * inner + vec3(1.04, 0.98, 0.86) * outer
-		+ vec3(2.6, 0.072, 0.21) * prominence;
+	float tilt = angle + 0.16;
+	float flow = tilt + 0.24 * log(1.0 + h) * sin(2.0 * tilt + 0.52);
+	float equator = pow(abs(cos(flow)), 3.0);
+	float east = pow(max(cos(flow - 0.23), 0.0), 12.0);
+	float west = pow(max(-cos(flow + 0.28), 0.0), 10.0);
+	float feathers = 0.88 + 0.12 * cos(11.0 * flow + 1.8 * sin(4.0 * flow) + 1.2 * h);
+	float plumes = (1.0 - equator) * (0.76 + 0.24 * cos(8.0 * flow + sin(3.0 * flow)));
+	float inner = 1.45 * exp(-h * 6.8);
+	float middle = (0.17 + 0.38 * plumes) * exp(-h * 2.8);
+	float streamers = (0.31 * equator + 0.61 * east + 0.49 * west)
+		* feathers * exp(-h * mix(1.9, 0.83, equator));
+	float prominence = 0.8 * pow(max(cos(angle - 2.26), 0.0), 280.0)
+		+ 0.53 * pow(max(cos(angle + 0.66), 0.0), 400.0);
+	float arch = (r - 1.102 - 0.027 * cos(angle * 23.0)) / 0.039;
+	prominence *= exp(-arch * arch);
+	return vec3(0.92, 0.99, 1.15) * inner + vec3(0.66, 0.76, 1.0) * middle
+		+ vec3(1.0, 0.96, 0.87) * streamers + vec3(1.9, 0.035, 0.12) * prominence;
 }
 
 float line_at(float value, float width) {
@@ -119,7 +124,9 @@ vec3 star_field(vec3 ray, vec3 right, vec3 up) {
 			float stroke = line_at(side - 1.1 * along * along, 0.00095);
 			stroke *= smoothstep(0.0, 0.0016, along) * (1.0 - smoothstep(bend * 0.8, bend, along));
 			float tip = length(ray - normalize(position + radial * bend));
+			float newton = length(ray - normalize(position + radial * (bend * 0.87 / 1.75)));
 			field += vec3(1.10, 0.54, 0.14) * (0.48 * stroke + 0.55 * exp(-tip * tip / 0.0000018));
+			field += vec3(0.43, 0.80, 1.17) * 0.64 * line_at(newton - 0.0014, 0.00075);
 		}
 	}
 	vec2 coords = vec2(dot(ray, right), dot(ray, up)) * 131.0;
@@ -148,20 +155,19 @@ vec3 celestial(vec3 ray, vec3 base) {
 	// Valleys in the grazing lunar limb separate the last traces of photosphere.
 	float valleys = smoothstep(0.30, 0.81, cos(angle * 79.0 + sin(angle * 17.0) * 2.0));
 	vec2 diamond = p - vec2(bead_side * 0.958, 0.285 * bead_side);
-	float flare = exp(-length(diamond) * 6.5);
-	float halo = exp(-length(diamond) * 0.85);
-	vec3 dispersion = vec3(exp(-length(diamond - vec2(0.024, 0.0)) * 15.0),
-		exp(-length(diamond) * 18.0), exp(-length(diamond + vec2(0.029, 0.0)) * 15.0));
-	float diffraction = exp(-abs(diamond.y + diamond.x * 0.11) * 37.0 - abs(diamond.x) * 1.96);
+	float diamond_radius = length(diamond);
+	float flare = exp(-diamond_radius * diamond_radius * 140.0);
+	float halo = 0.48 * exp(-diamond_radius * 4.1) + 0.083 * exp(-diamond_radius * 1.35);
+	vec2 lens = diamond * vec2(0.53, 27.0);
+	float diffraction = exp(-dot(lens, lens));
 	float grazing = exp(-abs(r - 1.0) * 110.0) * valleys
 		* smoothstep(0.59, 0.98, p.x * bead_side) * limb;
 	vec3 color = base + star_field(ray, right, up);
-	color *= mix(1.0, 0.040, (1.0 - limb) * smoothstep(0.16, 0.84, darkness));
-	color += vec3(7.4, 5.3, 3.1) * photosphere * (1.0 + contact * 2.0);
+	color = mix(color, vec3(0.001, 0.0014, 0.0023), (1.0 - limb) * smoothstep(0.16, 0.84, darkness));
+	color += vec3(7.4, 5.3, 3.1) * photosphere * (1.0 + contact * 0.45);
 	color += corona(r, angle) * limb * max(totality, contact * 0.42) * exp(-max(r - 4.0, 0.0));
-	color += contact * (vec3(5.4, 2.65, 0.74) * (flare + 0.123 * halo)
-		+ vec3(4.0, 3.1, 3.5) * dispersion + vec3(1.6, 0.86, 0.46) * diffraction
-		+ vec3(14.0, 9.0, 3.0) * grazing);
+	color += contact * (vec3(26.0, 22.0, 16.0) * flare + vec3(4.0, 2.8, 1.9) * halo
+		+ vec3(0.62, 0.52, 0.76) * diffraction + vec3(9.0, 5.8, 2.4) * grazing);
 	if (lensing) {
 		color += gravity(p, r);
 	}

@@ -53,10 +53,10 @@ void fragment() {
 	vec3 deep = mix(vec3(0.016, 0.062, 0.083), vec3(0.009, 0.019, 0.034), darkness);
 	vec3 sky_color = clear_sky(vec3(reflected.x, abs(reflected.y), reflected.z));
 	vec3 glint = vec3(0.80, 0.53, 0.28) * pow(max(dot(reflected, sun_direction), 0.0), 96.0);
-	glint *= mix(0.30, 0.98, darkness);
+	glint *= 0.30 * (1.0 - darkness);
 	float foam = smoothstep(0.89, 1.57, ocean_world.y - MODEL_MATRIX[3].y)
 		* smoothstep(0.22, 0.82, sin(p.x * 1.58 + p.y * 1.53 + cos(p.y * 2.88))) * micro;
 	vec3 sea = mix(deep, sky_color, fresnel) + glint + foam * vec3(0.15, 0.20, 0.23) * (1.0 - 0.73 * darkness);
-	vec3 distance_haze = clear_sky(normalize(vec3(-view_dir.x, 0.004, -view_dir.z)));
-	ALBEDO = mix(sea, distance_haze * mix(0.71, 0.77, darkness), smoothstep(200.0, 1900.0, distance_to_eye) * 0.54);
+	vec3 distance_haze = clear_sky(-view_dir);
+	ALBEDO = mix(sea, distance_haze, smoothstep(250.0, 8500.0, distance_to_eye));
 }

@@ -236,7 +236,7 @@ func _build_display() -> void:
 	sky_dial.position = Vector2(1515, 900)
 	sky_dial.add_theme_font_override("font", serif)
 	sky_dial.add_theme_font_size_override("font_size", 29)
-	sky_dial.text = "1.75″  General relativity\n0.87″  Newtonian prediction"
+	sky_dial.text = "●  1.75″  General relativity\n○  0.87″  Newtonian prediction"
 	for label in [title, detail, controls, sky_dial]:
 		label.add_theme_color_override("font_color", Color("#f8dfb1"))
 		label.add_theme_color_override("font_shadow_color", Color("#080b13"))

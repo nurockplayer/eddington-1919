@@ -29,11 +29,7 @@ func _start() -> void:
 
 	if not directory.is_empty():
 		print("CAPTURE staging")
-	screen.size = SIZE
-	screen.own_world_3d = true
-	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	screen.msaa_3d = Viewport.MSAA_2X
-	root.add_child(screen)
+	_configure_viewport()
 
 	var presentation := TextureRect.new()
 	presentation.texture = screen.get_texture()
@@ -46,6 +42,15 @@ func _start() -> void:
 	root.window_input.connect(_on_input)
 	if not directory.is_empty():
 		_capture(directory)
+
+
+func _configure_viewport() -> void:
+	screen.size = SIZE
+	screen.own_world_3d = true
+	screen.audio_listener_enable_3d = true
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	screen.msaa_3d = Viewport.MSAA_2X
+	root.add_child(screen)
 
 
 func _on_input(event: InputEvent) -> void:
@@ -107,19 +112,25 @@ func _capture(directory: String) -> void:
 		if index == 0:
 			print("CAPTURE first frame saved")
 		print("CAPTURE %s %dx%d" % [file, image.get_width(), image.get_height()])
-		receipt += "| %s | [%s](%s/%s) | %d × %d | %s %s |\n" % [
-			Stage.PRESET_TITLES[index], file.get_file(), path.get_file(), file.get_file(),
+		receipt += "| %s | [%s](%s) | %d × %d | %s %s |\n" % [
+			Stage.PRESET_TITLES[index], file.get_file(), file.get_file(),
 			image.get_width(), image.get_height(), Time.get_datetime_string_from_system(false, true),
 			Time.get_time_zone_from_system().name,
 		]
 	if not command.is_empty():
-		var index_file := FileAccess.open(path.get_base_dir().path_join("index.md"), FileAccess.WRITE)
-		if index_file == null:
-			push_error("Cannot write the capture receipt: %s" % error_string(FileAccess.get_open_error()))
+		error = _write_capture_receipt(path, receipt + "\n```sh\n" + command + "\n"
+			+ OS.get_environment("EDD_CAPTURE_GODOT_COMMAND") + "\n```\n")
+		if error != OK:
+			push_error("Cannot write the capture receipt: %s" % error_string(error))
 			quit(1)
 			return
-		index_file.store_string(receipt + "\n```sh\n" + command + "\n"
-			+ OS.get_environment("EDD_CAPTURE_GODOT_COMMAND") + "\n```\n")
-		index_file.close()
 	print("CAPTURE done")
 	quit()
+
+
+func _write_capture_receipt(path: String, receipt: String) -> Error:
+	var index_file := FileAccess.open(path.path_join("index.md"), FileAccess.WRITE)
+	if index_file == null:
+		return FileAccess.get_open_error()
+	index_file.store_string(receipt)
+	return index_file.get_error()

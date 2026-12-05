@@ -1,4 +1,4 @@
-extends SceneTree
+extends "act3_eclipse_showcase.gd"
 
 const DIR := "res://v3/showcases/act3_eclipse_a/"
 var checks := 0
@@ -10,13 +10,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var script := load(DIR + "eclipse_stage.gd") as Script
-	_check(script != null, "showcase stage loads")
-	if script == null:
-		quit(1)
-		return
-	var stage: Node3D = script.new()
-	root.add_child(stage)
+	_configure_viewport()
+	_check(screen.audio_listener_enable_3d, "the showcase camera mixes positional audio")
+	_test_capture_receipt()
+	stage = Stage.new()
+	_check(stage != null, "showcase stage loads")
+	screen.add_child(stage)
 	stage.set_process(false)
 
 	var assets := DirAccess.get_files_at(DIR + "assets")
@@ -33,11 +32,12 @@ func _run() -> void:
 			_check(_triangles(model) > 15000, filename + " exceeds 15,000 triangles")
 	_check(model_count == 4 and asset_bytes <= 35000000, "four models fit the 35 MB asset budget")
 
+	# The Metal capture checks shader compilation. Headless only loads the resources.
 	var shader_modes := {"eclipse_sky": Shader.MODE_SKY, "atlantic": Shader.MODE_SPATIAL, "rain": Shader.MODE_CANVAS_ITEM}
 	for shader_name in shader_modes:
 		var shader := load(DIR + shader_name + ".gdshader") as Shader
 		_check(shader != null and shader.get_mode() == shader_modes[shader_name] and not shader.code.is_empty(),
-			shader_name + " loads with the expected shader mode")
+			shader_name + " headless resource loads with the expected shader mode")
 
 	stage.seek(0.0)
 	_check(is_zero_approx(stage.phase) and not stage.clear_window(), "sequence starts in storm")
@@ -87,6 +87,21 @@ func _run() -> void:
 	await process_frame
 	print("Act 3 showcase: %d/%d checks passed" % [checks - failures, checks])
 	quit(int(failures != 0))
+
+
+func _test_capture_receipt() -> void:
+	var directory := DirAccess.create_temp("act3-capture-test")
+	var attempt := directory.get_current_dir().path_join("attempt")
+	assert(directory.make_dir("attempt") == OK)
+	var parent_index := directory.get_current_dir().path_join("index.md")
+	var hand_written := FileAccess.open(parent_index, FileAccess.WRITE)
+	hand_written.store_string("Existing index")
+	hand_written.close()
+	var attempt_index := attempt.path_join("index.md")
+	_check(_write_capture_receipt(attempt, "New receipt") == OK, "capture writes a receipt")
+	_check(FileAccess.file_exists(attempt_index) and FileAccess.get_file_as_string(attempt_index) == "New receipt",
+		"receipt stays in the capture directory")
+	_check(FileAccess.get_file_as_string(parent_index) == "Existing index", "capture preserves the parent index")
 
 
 func _check(condition: bool, description: String) -> void:
