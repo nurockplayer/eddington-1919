@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, fog_disabled, blend_add, depth_draw_never;
 
 varying vec4 star;
 
@@ -20,4 +20,5 @@ void fragment() {
 	float halo = 0.28 * exp(-r2 * 4.3);
 	float spike = exp(-abs(p.x * p.y) * 93.0) * exp(-r2 * 4.0);
 	ALBEDO = star.rgb * star.a * (peak * 1.8 + halo + 0.22 * spike);
+	ALPHA = 1.0;
 }

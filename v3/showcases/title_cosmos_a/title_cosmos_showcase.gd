@@ -73,7 +73,7 @@ var shortcuts := Label.new()
 var act_panel := VBoxContainer.new()
 var action_buttons: Array[Button] = []
 var act_buttons: Array[Button] = []
-var title_fonts: Array[SystemFont] = []
+var title_fonts: Array[Font] = []
 var fade := ColorRect.new()
 var arrival := Control.new()
 var arrival_title := Label.new()
@@ -364,15 +364,14 @@ func _build_motes() -> void:
 
 
 func _build_interface() -> void:
-	for names: PackedStringArray in [
-		PackedStringArray(["Songti TC", "Noto Serif CJK TC", "Noto Serif"]),
-		PackedStringArray(["Baskerville", "Georgia", "Liberation Serif", "Noto Serif"]),
-		PackedStringArray(["Hiragino Mincho ProN", "Noto Serif CJK JP", "Yu Mincho"]),
-		PackedStringArray(["Songti SC", "Noto Serif CJK SC", "SimSun"]),
-	]:
-		var font := SystemFont.new()
-		font.font_names = names
-		title_fonts.append(font)
+	var latin_serif := SystemFont.new()
+	latin_serif.font_names = PackedStringArray(["Baskerville", "Georgia", "Liberation Serif", "Noto Serif"])
+	title_fonts = [
+		_read_font("res://assets/fonts/NotoSerifTC-Game.otf"),
+		latin_serif,
+		_read_font("res://assets/fonts/NotoSerifJP-Game.otf"),
+		_read_font(ASSETS + "fonts/NotoSerifSC-Showcase.ttf"),
+	]
 
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
@@ -439,6 +438,13 @@ func _build_interface() -> void:
 	get_viewport().size_changed.connect(_resize_interface)
 	_resize_interface()
 	_refresh_copy()
+
+
+func _read_font(path: String) -> FontFile:
+	var font := FontFile.new()
+	var result := font.load_dynamic_font(path)
+	assert(result == OK, "Could not load title font %s: %s" % [path, error_string(result)])
+	return font
 
 
 func _resize_interface() -> void:

@@ -33,6 +33,13 @@ func _run() -> void:
 	for i in titles.size():
 		_expect(showcase.title.text == titles[i] and showcase.subtitle.text == subtitles[i],
 			"localized title and subtitle for " + Showcase.LOCALES[i])
+		var font := showcase.title.get_theme_font("font")
+		var missing := ""
+		for glyph in "L I II III 1919 1–4 · " + " ".join(Showcase.COPY[i]):
+			if not font.has_char(glyph.unicode_at(0)) and not missing.contains(glyph):
+				missing += glyph
+		_expect(missing.is_empty(), "font covers all showcase copy for " + Showcase.LOCALES[i]
+			+ (" (missing " + missing + ")" if not missing.is_empty() else ""))
 		_press(showcase, KEY_L)
 	_expect(showcase.locale_index == 0, "L wraps after the fourth locale")
 	var previous := Transform3D.IDENTITY
