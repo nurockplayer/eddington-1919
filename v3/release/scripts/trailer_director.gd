@@ -85,15 +85,17 @@ static func play(tree: SceneTree, shots: Array, locale: String, apply_shot: Call
 	caption.add_theme_font_size_override("font_size", 32)
 	caption.add_theme_constant_override("outline_size", 6)
 
-	var elapsed_ms := 0.0
+	# Process delta can lose time when Godot caps physics catch-up.
+	var start_ms := Time.get_ticks_msec()
+	var elapsed_ms := 0
 	var previous := -1
-	while roundi(elapsed_ms) < DURATION_MS:
-		var index := shot_at(shots, roundi(elapsed_ms))
+	while elapsed_ms < DURATION_MS:
+		var index := shot_at(shots, elapsed_ms)
 		if index != previous:
 			var shot: Dictionary = shots[index]
 			apply_shot.call(shot.camera_pose, shot.audio_cue)
 			caption.text = shot.taglines[locale]
 			previous = index
 		await tree.process_frame
-		elapsed_ms += tree.root.get_process_delta_time() * 1000.0
+		elapsed_ms = Time.get_ticks_msec() - start_ms
 	layer.queue_free()

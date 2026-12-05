@@ -11,7 +11,9 @@ func _initialize() -> void:
 	_check(ResourceLoader.exists(TRAILER), "trailer director exists")
 	if failures == 0:
 		_test_perf(load(PERF))
-		_test_trailer(load(TRAILER))
+		var director := load(TRAILER) as GDScript
+		_test_trailer(director)
+		await _test_trailer_clock(director)
 	_test_audit()
 	print("Release kit: %d/%d checks passed." % [checks - failures, checks])
 	quit(1 if failures else 0)
@@ -60,6 +62,22 @@ func _test_trailer(director: GDScript) -> void:
 	broken[1].start_ms = 4000
 	broken[5].taglines.erase("ko")
 	_check(not director.validate(broken).is_empty(), "missing locale breaks tagline parity")
+
+
+func _test_trailer_clock(director: GDScript) -> void:
+	var shots: Array = director.read_shots()
+	shots[0].end_ms = 250
+	shots[1].start_ms = 250
+	var cuts: Array[String] = []
+	await process_frame
+	director.play(self, shots, "en", func(camera_pose: String, _audio_cue: String) -> void:
+		cuts.append(camera_pose)
+		if cuts.size() == 1:
+			OS.delay_msec(400)
+	)
+	await process_frame
+	await create_timer(0.0).timeout
+	_check(cuts == ["cambridge_dome_slit_opening", "brass_orrery_mercury_scale"], "250 ms cut plays on the first frame after a 400 ms stall")
 
 
 func _test_audit() -> void:
