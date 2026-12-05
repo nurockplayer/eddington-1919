@@ -119,6 +119,7 @@ func enter_act(index: int) -> void:
 		await _fade(0.0)
 		phase = Phase.ACT
 		_act_actions.show()
+		_act_actions.grab_focus()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -260,6 +261,8 @@ func _build_interface() -> void:
 	_picker.hide()
 
 	_act_actions = HBoxContainer.new()
+	# Start Tab traversal here and leave Enter and Space available to the act.
+	_act_actions.focus_mode = Control.FOCUS_CLICK
 	_act_actions.alignment = BoxContainer.ALIGNMENT_END
 	_act_actions.add_theme_constant_override("separation", 24)
 	ui.add_child(_act_actions)

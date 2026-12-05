@@ -20,6 +20,7 @@ func _run() -> void:
 		return
 
 	var save_path := "user://epic_director_test_%d.cfg" % OS.get_process_id()
+	var progress_path := save_path.get_basename() + "_progress.cfg"
 	var director: Node = load(TITLE).instantiate()
 	director.save_path = save_path
 	director.fade_seconds = 0.01
@@ -75,6 +76,13 @@ func _run() -> void:
 		await process_frame
 	_expect(director.phase == director.Phase.ACT and director.active_scene.name == &"ActFixture",
 		"the director mounts the available scene")
+	_expect(root.gui_get_focus_owner() == director._act_actions, "the act footer receives initial keyboard focus")
+	_press_tab()
+	_expect(root.gui_get_focus_owner() == director._act_title, "Tab reaches Return to Title")
+	_press_tab()
+	_expect(root.gui_get_focus_owner() == director._act_next, "Tab reaches Continue")
+	_press_tab(true)
+	_expect(root.gui_get_focus_owner() == director._act_title, "Shift+Tab returns to Return to Title")
 
 	for index: int in range(1, IDS.size()):
 		await director.advance()
@@ -83,13 +91,24 @@ func _run() -> void:
 		_expect(director.active_scene == null and director.get_node("%PreviewCard").visible,
 			"act %d shows the preview card in place of a scene" % (index + 1))
 	_expect(director.state.unlocked_act == 4, "advancing unlocks all five acts")
-	director.record_deflection(1.61)
-	director.set_reduced_motion(false)
 	await director.advance()
 	_expect(director.phase == director.Phase.TITLE and director.current_act == -1,
 		"the final act fades back to the title")
 
+	director.acts[3].scene = FIXTURE
+	await director.enter_act(3)
+	_expect(director.phase == director.Phase.ACT and director.current_act == 3, "Act IV loads its comparison scene")
+	var optics := director.active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison") as Node
+	optics.emit_signal("comparison_measured", 0, 10, 1.61)
+	director.set_reduced_motion(false)
+
+	var saved_progress := FileAccess.get_file_as_string(progress_path) if FileAccess.file_exists(progress_path) else ""
 	second_window.set_reduced_motion(true)
+	_expect(not saved_progress.is_empty() and FileAccess.get_file_as_string(progress_path) == saved_progress,
+		"a preference update leaves the separate progress file untouched")
+	var prefs := ConfigFile.new()
+	_expect(prefs.load(save_path) == OK and not prefs.has_section("expedition"),
+		"preferences contain no active expedition data")
 	second_view.free()
 	var reopened: Node = load(TITLE).instantiate()
 	reopened.save_path = save_path
@@ -102,7 +121,19 @@ func _run() -> void:
 	_expect(reopened.state.unlocked_act == 4, "another window's preference toggle preserves unlocked acts")
 	reopened.free()
 	DirAccess.remove_absolute(save_path)
+	if FileAccess.file_exists(progress_path):
+		DirAccess.remove_absolute(progress_path)
 	_finish()
+
+
+func _press_tab(backwards := false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_TAB
+	event.shift_pressed = backwards
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
 
 
 func _expect(condition: bool, description: String) -> void:
