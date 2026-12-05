@@ -1,0 +1,57 @@
+[
+  {
+    "id": "act1_cambridge",
+    "scene": "res://v3/acts/act1_cambridge/act1_dome.tscn",
+    "coordinates": "52°13′ N · 0°06′ E",
+    "cards": {
+      "en": "CAMBRIDGE · WINTER 1917",
+      "ja": "ケンブリッジ · 1917年 冬",
+      "zh_TW": "劍橋 · 1917 年冬",
+      "ko": "케임브리지 · 1917년 겨울"
+    }
+  },
+  {
+    "id": "act2_voyage",
+    "scene": "res://v3/acts/act2_voyage/scenes/voyage_cabin.tscn",
+    "coordinates": "53°24′ N · 2°59′ W  →  32°39′ N · 16°55′ W",
+    "cards": {
+      "en": "ATLANTIC · MARCH 1919",
+      "ja": "大西洋 · 1919年3月",
+      "zh_TW": "大西洋 · 1919 年 3 月",
+      "ko": "대서양 · 1919년 3월"
+    }
+  },
+  {
+    "id": "act3_principe",
+    "scene": "res://v3/acts/act3_principe/act3.tscn",
+    "coordinates": "1°40′ N · 7°23′ E",
+    "cards": {
+      "en": "PRÍNCIPE · 29 MAY 1919 · 302 SECONDS",
+      "ja": "プリンシペ島 · 1919年5月29日 · 302秒",
+      "zh_TW": "普林西比島 · 1919 年 5 月 29 日 · 302 秒",
+      "ko": "프린시페섬 · 1919년 5월 29일 · 302초"
+    }
+  },
+  {
+    "id": "act4_darkroom",
+    "scene": "res://v3/acts/act4_darkroom/scenes/darkroom_room.tscn",
+    "coordinates": "52°13′ N · 0°06′ E",
+    "cards": {
+      "en": "CAMBRIDGE DARKROOM · JUNE 1919",
+      "ja": "ケンブリッジの暗室 · 1919年6月",
+      "zh_TW": "劍橋暗房 · 1919 年 6 月",
+      "ko": "케임브리지 암실 · 1919년 6월"
+    }
+  },
+  {
+    "id": "act5_london",
+    "scene": "res://v3/acts/act5_london/scenes/burlington_hall.tscn",
+    "coordinates": "51°31′ N · 0°08′ W",
+    "cards": {
+      "en": "BURLINGTON HOUSE · 6 NOVEMBER 1919",
+      "ja": "バーリントン・ハウス · 1919年11月6日",
+      "zh_TW": "伯靈頓宮 · 1919 年 11 月 6 日",
+      "ko": "벌링턴 하우스 · 1919년 11월 6일"
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "en": {
+    "begin": "Begin Expedition", "select": "Select Act (I–V)", "language": "Language:",
+    "motion": "Reduced Motion", "on": "On", "off": "Off", "back": "Back",
+    "preview": "Scene preview", "continue": "Continue", "title": "Return to Title", "locked": "Locked"
+  },
+  "ja": {
+    "begin": "遠征を始める", "select": "幕を選ぶ（I–V）", "language": "言語：",
+    "motion": "動きを抑える", "on": "オン", "off": "オフ", "back": "戻る",
+    "preview": "幕のプレビュー", "continue": "続ける", "title": "タイトルへ戻る", "locked": "未解放"
+  },
+  "zh_TW": {
+    "begin": "開始遠征", "select": "選擇幕次（I–V）", "language": "語言：",
+    "motion": "減少動態效果", "on": "開啟", "off": "關閉", "back": "返回",
+    "preview": "本幕預覽", "continue": "繼續", "title": "返回標題", "locked": "尚未解鎖"
+  },
+  "ko": {
+    "begin": "원정 시작", "select": "막 선택 (I–V)", "language": "언어:",
+    "motion": "동작 줄이기", "on": "켜기", "off": "끄기", "back": "뒤로",
+    "preview": "막 미리보기", "continue": "계속", "title": "타이틀로 돌아가기", "locked": "잠김"
+  }
+}

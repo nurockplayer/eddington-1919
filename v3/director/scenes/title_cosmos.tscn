@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/director/scripts/epic_director.gd" id="1"]
+[ext_resource type="Shader" path="res://v3/director/shaders/cosmic_title.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="CosmicMaterial"]
+shader = ExtResource("2")
+
+[sub_resource type="Sky" id="CosmicSky"]
+radiance_size = 0
+sky_material = SubResource("CosmicMaterial")
+
+[sub_resource type="Environment" id="CosmicEnvironment"]
+background_mode = 2
+sky = SubResource("CosmicSky")
+ambient_light_source = 1
+reflected_light_source = 2
+
+[node name="EpicDirector" type="Node"]
+script = ExtResource("1")
+
+[node name="Observatory" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
+environment = SubResource("CosmicEnvironment")
+
+[node name="ObservatoryCamera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+rotation = Vector3(-0.0035, 0.0205, 0)
+current = true
+fov = 2.65
+
+[node name="Interface" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 32
