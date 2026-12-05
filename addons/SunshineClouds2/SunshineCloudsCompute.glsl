@@ -4,6 +4,7 @@
 #define ABSORPTION_COEFFICIENT 0.9
 
 #include "./CloudsInc.comp"
+#include "res://v3/acts/act3_principe/horizon_openings.gdshaderinc"
 
 // Invocations in the (x, y, z) dimension
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
@@ -682,6 +683,10 @@ void main() {
 	float sheetDepth = 0.0;
 	float sheetRelief = 0.0;
 	bool totality = genericData.data.horizon_light.r > 0.0;
+	float sunDistance = totality ? length(raydirection - directionalLights[0].direction.xyz) : 1.0;
+	// A chord of 0.261 on the unit sphere is 15 degrees from the Sun.
+	float lateThinning = genericData.data.horizon_light.w * (1.0 - smoothstep(0.10, 0.261, sunDistance))
+		* (1.0 - smoothstep(0.07, 0.15, densityMultiplier));
 	vec3 curPos = vec3(0.0);
 	
 	float curLod = 1.0;
@@ -722,6 +727,7 @@ void main() {
 			newdensity *= totality
 				? 1.0 - smoothstep(7000.0, 21500.0, traveledDistance)
 				: 1.0 - smoothstep(5200.0, 14500.0, traveledDistance);
+			newdensity *= 1.0 - lateThinning * mix(0.76, 0.40, smoothstep(0.02, 0.21, newdensity));
 			// if (newdensity > 0.0) {
 			// 	newdensity = pow(sampleScene(largeNoisePos, mediumNoisePos, smallNoisePos, curPos, cloudceiling, cloudfloor, maskSample.a, largenoiseScale, mediumnoiseScale, smallnoiseScale, coverage, smallNoiseMultiplier, curlPower, curLod, false) * densityMultiplier, sharpness) * depthFade;
 			// }
@@ -868,22 +874,26 @@ void main() {
 	vec3 ambientLight = genericData.data.ambientLightColor.rgb * totalLightPower;
 	ambientLight = mix(ambientLight, ambientLight * aobase.rgb, ambient * aobase.a) * paintedColor;
 	lightColor.rgb += ambientLight;
-	float horizonFalloff = 1.0 - smoothstep(0.02, 0.27, abs(raydirection.y));
 	if (totality) {
 		float sheetShare = sheetDepth / max(min(density, 1.0), 0.001);
 		// Additional scattering in an optically thick sheet spreads the same light farther.
 		float thick = smoothstep(0.09, 0.38, densityMultiplier);
-		float spread = length(raydirection - directionalLights[0].direction.xyz)
-			/ mix(0.05234, 0.152, thick);
+		float spread = sunDistance / mix(0.05234, 0.152, thick);
 		float structure = sheetRelief / max(sheetDepth, 0.001);
 		vec3 scatteredCorona = vec3(0.13, 0.16, 0.19) * exp(-spread * spread)
 			* mix(1.0, 0.18, thick) * mix(0.48, 1.15, structure);
-		vec3 lowerLight = vec3(0.0021, 0.0028, 0.0038);
-		vec3 sheetLight = vec3(0.0041, 0.0054, 0.0069) + scatteredCorona;
+		vec3 lowerLight = vec3(0.00175, 0.00277, 0.00515);
+		vec3 sheetLight = vec3(0.00365, 0.00537, 0.00852) + scatteredCorona;
+		vec3 lateFill = vec3(0.0045, 0.0060, 0.0085) * lateThinning * mix(0.25, 1.0, structure);
+		float horizonFalloff = (1.0 - smoothstep(0.020, 0.13, raydirection.y))
+			* smoothstep(0.008, 0.020, raydirection.y);
 		lightColor.rgb = mix(lowerLight, sheetLight, sheetShare)
-			+ min(lightColor.rgb, vec3(0.0007))
-			+ genericData.data.horizon_light.rgb * horizonFalloff
-				* (0.065 * undersideLight / max(density, 0.001));
+			+ lateFill + min(lightColor.rgb, vec3(0.0007));
+		if (horizonFalloff > 0.0) {
+			float openings = horizon_openings(horizon_azimuth(raydirection));
+			lightColor.rgb += genericData.data.horizon_light.rgb * openings * horizonFalloff
+				* (0.043 * undersideLight / max(density, 0.001));
+		}
 	}
 	vec4 bead = genericData.data.contact_bead;
 	if (bead.w > 0.0) {

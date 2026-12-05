@@ -60,6 +60,14 @@ func _run() -> void:
 	print("CAPTURE first frame saved")
 	glance.make_current()
 	await _still("totality-glance", "Mid-totality, thin", mid)
+	var late: float = act.c3 * 0.91
+	if OS.get_cmdline_user_args().has("v34"):
+		wide.make_current()
+		await _still("totality-late-wide", "Last third of totality, thinning cloud", late)
+		act.get_node("Stage/SeaGlance").make_current()
+		await _still("totality-sea", "Mid-totality, sea outlook at 30°", mid)
+		_finish()
+		return
 	# Twenty one-second samples across the half-open 20-second interval.
 	var previous := Image.new()
 	var last_luma := INF
@@ -110,7 +118,6 @@ func _run() -> void:
 		return
 
 	_save_still(storm, "storm-daylight-wide", "Storm daylight wide, C2 −150 s")
-	var late: float = act.c3 * 0.91
 	await _still("totality-late-wide", "Last third of totality, thinning cloud", late)
 	var ninth_wide := await _picture(9.0)
 
@@ -174,7 +181,10 @@ func _run() -> void:
 	if not _check_cloud_seek("Late totality", cloud_crops, repeat):
 		quit(1)
 		return
+	_finish()
 
+
+func _finish() -> void:
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
 	if status == OK:

@@ -95,6 +95,7 @@ var current_time : float = 0.0
 var minimum_cloud_shape : float = 0.0
 var storm_weight : float = 1.0
 var horizon_light := Vector3.ZERO
+var late_thinning := 0.0
 var contact_bead := Vector4.ZERO
 
 @export_subgroup("Lights")
@@ -1062,7 +1063,7 @@ func update_matrices(camera_tr, view_proj, new_size: Vector2i):
 	general_data.encode_float(idx, horizon_light.x); idx += 4
 	general_data.encode_float(idx, horizon_light.y); idx += 4
 	general_data.encode_float(idx, horizon_light.z); idx += 4
-	idx += 4
+	general_data.encode_float(idx, late_thinning); idx += 4
 	general_data.encode_float(idx, contact_bead.x); idx += 4
 	general_data.encode_float(idx, contact_bead.y); idx += 4
 	general_data.encode_float(idx, contact_bead.z); idx += 4

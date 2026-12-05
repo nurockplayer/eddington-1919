@@ -128,6 +128,11 @@ func _check_volumetric_clouds() -> void:
 	_check(clouds.get_script().resource_path == "res://addons/SunshineClouds2/SunshineClouds.gd",
 		"Act 3 renders the pinned SunshineClouds2 effect")
 	_check(clouds.get("accumulation_decay") == 0.0, "Clouds do not reuse temporal history")
+	act.seek(act.c3 * 2.0 / 3.0)
+	_check(clouds.get("late_thinning") == 0.0, "Local thinning starts in the last third")
+	act.seek(act.c3 * 0.95)
+	var late_thinning: Variant = clouds.get("late_thinning")
+	_check(late_thinning != null and late_thinning > 0.8, "Late seek drives local thinning in the compositor")
 	var t: float = act.c3 * 0.85
 	var density := PackedFloat32Array()
 	for state in range(3):
@@ -142,6 +147,7 @@ func _check_volumetric_clouds() -> void:
 	act.seek(t)
 	_check(position == clouds.get("large_scale_clouds_position"), "Deck returns to the exact seek position")
 	act.seek(act.c3)
+	_check(clouds.get("late_thinning") == 0.0, "Local thinning ends at third contact")
 	_check(clouds.get("point_effector_data")[1].x == 0.0,
 		"Moving clear patch does not cut the deck at third contact")
 	act.seek(act.c3 + 10.0)

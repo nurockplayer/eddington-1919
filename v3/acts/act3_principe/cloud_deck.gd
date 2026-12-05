@@ -82,6 +82,7 @@ func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, day
 	effect.clouds_coverage = lerpf(0.75, 0.86, storm)
 	effect.storm_weight = storm
 	effect.horizon_light = horizon
+	effect.late_thinning = smoothstep(c3 * 2.0 / 3.0, c3, clock) if clock < c3 else 0.0
 	effect.contact_bead = bead
 	effect.extra_large_scale_clouds_position = Vector3(1040, 0, -2310) + WIND * clock * 12.0
 	effect.large_scale_clouds_position = Vector3(3650, 810, 1300) + WIND * clock * 17.0
