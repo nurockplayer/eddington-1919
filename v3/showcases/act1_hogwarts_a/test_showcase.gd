@@ -85,8 +85,27 @@ func _verify() -> void:
 	room.call("_unhandled_input", drag)
 	_check(float(room.get("phase_goal")) > goal + 1.0, "dragging the orrery turns its rings")
 	room.free()
+	_verify_capture_conflict("index.md")
+	_verify_capture_conflict("05-einsteins-1915-desk.png")
 	print("Cambridge showcase: %d/%d checks passed, %d imported triangles" % [checks - failures, checks, triangles])
 	quit(1 if failures > 0 else 0)
+
+
+func _verify_capture_conflict(filename: String) -> void:
+	var directory := DirAccess.create_temp("cambridge-capture-test")
+	var destination := directory.get_current_dir()
+	var path := destination.path_join(filename)
+	var original := "Keep the reviewer's copy of %s.\n" % filename
+	var fixture := FileAccess.open(path, FileAccess.WRITE)
+	fixture.store_string(original)
+	fixture.close()
+	var output := []
+	var result := OS.execute(OS.get_executable_path(), ["--headless", "--path",
+		ProjectSettings.globalize_path("res://"), SCENE_PATH, "--", "--capture-dir", destination],
+		output, true)
+	_check(result == 1 and "\n".join(PackedStringArray(output)).contains("Capture would overwrite " + path),
+		"capture refuses the existing %s" % filename)
+	_check(FileAccess.get_file_as_string(path) == original, "capture preserves the existing %s" % filename)
 
 
 func _triangles(part: Node) -> int:

@@ -3,6 +3,8 @@ extends Node3D
 const NIGHT_SKY := preload("night_sky.gdshader")
 const MOON_SHAFT := preload("moon_shaft.gdshader")
 const RESOLUTION := Vector2i(1920, 1080)
+const CAPTURE_RESERVATION := ".capture-in-progress"
+const CAPTURE_INDEX := "index.md"
 const SUN_POSITION := Vector3(-1.30, 2.40, -0.76)
 const LAMP_POSITION := Vector3(-4.67, 1.85, -1.98)
 const SLIT_LIGHT := Vector3(-0.12, 8.97, -6.76)
@@ -375,11 +377,9 @@ func _points_at_orrery(pointer: Vector2) -> bool:
 
 
 func _capture_all(directory: String) -> void:
-	capturing = true
-	if DisplayServer.get_name() == "headless":
-		push_error("Captures require a windowed Forward+ renderer.")
-		get_tree().quit(2)
+	if capturing:
 		return
+	capturing = true
 	var destination := ProjectSettings.globalize_path(directory)
 	if not destination.is_absolute_path():
 		destination = OS.get_environment("PWD").path_join(destination)
@@ -387,6 +387,28 @@ func _capture_all(directory: String) -> void:
 	if error != OK:
 		push_error("Cannot create capture directory %s: %s" % [destination, error_string(error)])
 		get_tree().quit(1)
+		return
+	var folder := DirAccess.open(destination)
+	if folder == null:
+		push_error("Cannot open capture directory %s: %s" % [destination, error_string(DirAccess.get_open_error())])
+		get_tree().quit(1)
+		return
+	error = folder.make_dir(CAPTURE_RESERVATION)
+	if error != OK:
+		push_error("Cannot reserve capture directory %s: %s" % [destination, error_string(error)])
+		get_tree().quit(1)
+		return
+	var output_names := PackedStringArray([CAPTURE_INDEX])
+	for shot in PRESETS:
+		output_names.append(shot["slug"] + ".png")
+	for filename in output_names:
+		if folder.file_exists(filename) or folder.dir_exists(filename) or folder.is_link(filename):
+			push_error("Capture would overwrite %s. Choose a fresh capture directory." % destination.path_join(filename))
+			_finish_capture(folder, 1)
+			return
+	if DisplayServer.get_name() == "headless":
+		push_error("Captures require a windowed Forward+ renderer.")
+		_finish_capture(folder, 2)
 		return
 
 	print("CAPTURE staging")
@@ -425,7 +447,7 @@ func _capture_all(directory: String) -> void:
 		error = image.save_png(destination.path_join(filename))
 		if error != OK:
 			push_error("Cannot save %s: %s" % [filename, error_string(error)])
-			get_tree().quit(1)
+			_finish_capture(folder, 1)
 			return
 		if i == 0:
 			print("CAPTURE first frame saved")
@@ -433,12 +455,22 @@ func _capture_all(directory: String) -> void:
 			[PRESETS[i]["title"], filename, image.get_width(), image.get_height(),
 				Time.get_datetime_string_from_system(true).replace("T", " ")])
 		print("%s %d×%d" % [filename, image.get_width(), image.get_height()])
-	var index := FileAccess.open(destination.path_join("index.md"), FileAccess.WRITE)
+	var index := FileAccess.open(destination.path_join(CAPTURE_INDEX), FileAccess.WRITE)
 	if index == null:
 		push_error("Cannot write capture receipt: %s" % error_string(FileAccess.get_open_error()))
-		get_tree().quit(1)
+		_finish_capture(folder, 1)
 		return
 	index.store_string("\n".join(receipt) + "\n")
 	index.close()
-	print("CAPTURE done")
-	get_tree().quit()
+	_finish_capture(folder, 0)
+
+
+func _finish_capture(folder: DirAccess, exit_code: int) -> void:
+	var error := folder.remove(CAPTURE_RESERVATION)
+	if error != OK:
+		push_error("Cannot release capture directory %s: %s" % [folder.get_current_dir(), error_string(error)])
+		get_tree().quit(1)
+		return
+	if exit_code == 0:
+		print("CAPTURE done")
+	get_tree().quit(exit_code)
