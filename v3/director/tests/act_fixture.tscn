@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://slice3d/scenes/eyepiece.tscn" id="1"]
+
+[node name="ActFixture" type="Node3D"]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+
+[node name="BenchMount" type="Node3D" parent="."]
+
+[node name="Bench" type="Node3D" parent="BenchMount"]
+
+[node name="Rig" type="Node3D" parent="BenchMount/Bench"]
+
+[node name="Camera3D" type="Camera3D" parent="BenchMount/Bench/Rig"]
+
+[node name="FocusSurround" type="MeshInstance3D" parent="BenchMount/Bench/Rig/Camera3D"]
+
+[node name="OpticalComparison" parent="BenchMount/Bench/Rig/Camera3D" instance=ExtResource("1")]
