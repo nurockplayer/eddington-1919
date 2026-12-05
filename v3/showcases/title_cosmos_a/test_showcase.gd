@@ -63,6 +63,14 @@ func _run() -> void:
 	_expect(showcase.state == Showcase.State.TITLE and showcase.menu.modulate.a == 1.0,
 		"Escape restores the title and its actions")
 
+	showcase.action_buttons[1].pressed.emit()
+	showcase.act_buttons[2].grab_focus()
+	_press(showcase, KEY_ENTER)
+	showcase.advance_dive(Showcase.DIVE_DURATION)
+	_expect(showcase.state == Showcase.State.ARRIVED and showcase.act_index == 2
+		and showcase.arrival_title.text == Showcase.COPY[showcase.locale_index][8],
+		"Enter on the focused Totality button arrives at Totality")
+
 	var frame_count := 4096
 	var audio := showcase.overture.generate(frame_count)
 	var peak := 0.0
@@ -84,7 +92,9 @@ func _press(showcase: Showcase, key: int) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.pressed = true
-	showcase._input(event)
+	showcase.get_viewport().push_input(event)
+	event.pressed = false
+	showcase.get_viewport().push_input(event)
 
 
 func _expect(condition: bool, description: String) -> void:
