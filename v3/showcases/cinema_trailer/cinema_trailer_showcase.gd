@@ -286,20 +286,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				seek(CUTS[key - KEY_1])
 
 
+func _claim_capture_directory(directory: String) -> Error:
+	var parent_result := DirAccess.make_dir_recursive_absolute(directory.get_base_dir())
+	# Creating the final directory claims the path before either run writes a PNG.
+	return DirAccess.make_dir_absolute(directory) if parent_result == OK else parent_result
+
+
 func _capture(directory: String) -> void:
 	if not directory.is_absolute_path():
 		directory = ProjectSettings.globalize_path("res://".path_join(directory))
-	var result := DirAccess.make_dir_recursive_absolute(directory)
+	directory = directory.simplify_path()
+	var result := _claim_capture_directory(directory)
 	if result != OK:
-		push_error("Cannot create capture directory %s: %s" % [directory, error_string(result)])
+		if result == ERR_ALREADY_EXISTS:
+			push_error("Capture directory %s already exists. Choose a new path." % directory)
+		else:
+			push_error("Cannot create capture directory %s: %s" % [directory, error_string(result)])
 		get_tree().quit(1)
 		return
-	for filename in CAPTURES:
-		var path := directory.path_join(filename + ".png")
-		if FileAccess.file_exists(path):
-			push_error("Capture already exists: " + path)
-			get_tree().quit(1)
-			return
 
 	var tree := get_tree()
 	var viewport := SubViewport.new()

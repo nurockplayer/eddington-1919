@@ -29,7 +29,8 @@ checkout, import the project first with `godot --headless --path . --import`.
 
 The windowed launcher writes six 1920×1080 PNGs at fixed frames and exits.
 Each capture uses the default Traditional Chinese title and cinema aperture.
-Use a new output directory for each run. Relative output paths resolve from
+Pass an unused directory path. The launcher creates missing parent directories
+and rejects an existing output directory. Relative output paths resolve from
 the repository root.
 
 ## Rebuild the dioramas

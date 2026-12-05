@@ -79,6 +79,11 @@ func _run() -> void:
 		check(stereo.is_finite() and stereo.length() > 0.001 and stereo.length() < 1.42, "audible bounded cue at %.2f s" % time)
 	check(trailer.score.sample_at(60.0, trailer.score.frame_at(60.0)) == Vector2.ZERO, "score ends with the picture")
 
+	var scratch := DirAccess.create_temp("cinema-trailer")
+	var output := scratch.get_current_dir().path_join("nested/key-art")
+	check(trailer._claim_capture_directory(output) == OK, "first capture claims a fresh nested directory")
+	check(trailer._claim_capture_directory(output) == ERR_ALREADY_EXISTS, "second capture is refused before any PNG is written")
+
 	print("Cinema trailer: %d passed, %d failed" % [assertions - failures, failures])
 	quit(1 if failures else 0)
 
