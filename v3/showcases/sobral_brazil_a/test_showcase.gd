@@ -2,6 +2,7 @@ extends SceneTree
 
 const BASE := "res://v3/showcases/sobral_brazil_a/"
 const ASSETS := {"Courtyard": "courtyard", "Cortie": "cortie_4in", "Astrograph": "astrograph_13in"}
+const SHOWCASE := preload("sobral_brazil_showcase.gd")
 
 var passed := 0
 var failed := 0
@@ -16,7 +17,10 @@ func _run() -> void:
 		_finish()
 		return
 	var camp := (load(BASE + "camp.tscn") as PackedScene).instantiate()
-	root.add_child(camp)
+	var viewport := SubViewport.new()
+	viewport.size = SHOWCASE.CAPTURE_SIZE
+	root.add_child(viewport)
+	viewport.add_child(camp)
 	var bytes := 0
 	for name: String in ASSETS:
 		var path: String = BASE + "assets/" + ASSETS[name] + ".glb"
@@ -40,12 +44,18 @@ func _run() -> void:
 	check(plaster.shader.resource_path.ends_with("/shadow_bands.gdshader"), "shadow bands are bound to the limewashed wall")
 
 	var positions := []
+	var camera := viewport.get_camera_3d()
 	for i in 5:
 		press(camp, KEY_1 + i)
-		positions.append(camp.get_viewport().get_camera_3d().position)
+		positions.append(camera.position)
 		check(camp.preset == i and positions.count(positions.back()) == 1, "camera %d has its own position" % (i + 1))
 		match i:
 			0: check(sky.get_shader_parameter("totality") == 0.0 and plaster.get_shader_parameter("band_strength") == 0.0, "daylight has no totality or bands")
+			1:
+				var sun_direction: Vector3 = sky.get_shader_parameter("sun_direction")
+				var sun := camera.global_position + sun_direction.normalized() * 90.0
+				var frame := viewport.get_visible_rect().grow(-48.0)
+				check(not camera.is_position_behind(sun) and frame.has_point(camera.unproject_position(sun)), "camera 2 frames the crescent with room for the solar disk")
 			2: check(plaster.get_shader_parameter("band_strength") > 0.7, "pre-totality lights up the moving bands")
 			3: check(sky.get_shader_parameter("totality") == 1.0 and plaster.get_shader_parameter("band_strength") == 0.0, "totality exposes the corona as bands disappear")
 
@@ -66,8 +76,32 @@ func _run() -> void:
 	check(camp.playing and sky.get_shader_parameter("totality") > 0.9, "sequence approaches totality before 45 s")
 	camp._process(0.1)
 	check(not camp.playing and is_equal_approx(camp.elapsed, 45.0) and sky.get_shader_parameter("totality") == 1.0, "sequence holds totality at 45 s")
-	camp.free()
+	viewport.free()
+	_check_capture_symlink()
 	_finish()
+
+
+func _check_capture_symlink() -> void:
+	var scratch := ProjectSettings.globalize_path(BASE).path_join(".sobral-test-" + Crypto.new().generate_random_bytes(8).hex_encode())
+	var capture := scratch.path_join("capture")
+	var outside := scratch.path_join("edited.png")
+	var output := capture.path_join("04-totality.png")
+	DirAccess.make_dir_recursive_absolute(capture)
+	var marker := "Hand-edited image".to_utf8_buffer()
+	var sentinel := FileAccess.open(outside, FileAccess.WRITE)
+	sentinel.store_buffer(marker)
+	sentinel.close()
+	var folder := DirAccess.open(capture)
+	var link_status := folder.create_link(outside, output)
+	var sample := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	sample.fill(Color.GOLD)
+	var status := SHOWCASE._write_capture(sample, output)
+	check(link_status == OK and status == OK and FileAccess.file_exists(output) and not folder.is_link(output)
+		and FileAccess.get_file_as_bytes(outside) == marker, "capture replaces the output link and preserves its target")
+	DirAccess.remove_absolute(output)
+	DirAccess.remove_absolute(outside)
+	DirAccess.remove_absolute(capture)
+	DirAccess.remove_absolute(scratch)
 
 
 func press(camp: Node, key: Key) -> void:
