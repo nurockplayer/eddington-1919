@@ -135,7 +135,8 @@ func _handle_mouse(event: InputEventMouse) -> bool:
 	if not event.pressed or (_motion and _motion.is_running()):
 		return false
 
-	var hit: Variant = Plane(Vector3.UP, _dolly.global_position.y + 0.106).intersects_ray(
+	# Pick on the engraved surface so the camera angle does not shift the detent.
+	var hit: Variant = Plane(Vector3.UP, _dolly.global_position.y + 0.0781).intersects_ray(
 		_camera.project_ray_origin(event.position), _camera.project_ray_normal(event.position))
 	if hit == null:
 		return false
@@ -258,7 +259,11 @@ func _commit_preferences(next: Dictionary) -> void:
 	for key in ["locale", "text_scale", "reduced_motion"]:
 		config.set_value("settings", key, next[key])
 	var temporary_path := "%s.%d.tmp" % [preferences_path, OS.get_process_id()]
-	var result := config.save(temporary_path)
+	var result := _stage_preferences(config, temporary_path)
+	# ConfigFile.save can report success even when buffered writes fail on close.
+	if (result == OK
+			and FileAccess.get_file_as_bytes(temporary_path) != config.encode_to_text().to_utf8_buffer()):
+		result = ERR_FILE_CANT_WRITE
 	if result == OK:
 		result = DirAccess.rename_absolute(temporary_path, preferences_path)
 	if result != OK:
@@ -270,3 +275,7 @@ func _commit_preferences(next: Dictionary) -> void:
 		_apply_volumes()
 	_update_shafts()
 	settings_changed.emit(get_preferences())
+
+
+func _stage_preferences(config: ConfigFile, temporary_path: String) -> Error:
+	return config.save(temporary_path)

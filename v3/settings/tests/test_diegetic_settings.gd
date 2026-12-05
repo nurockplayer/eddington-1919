@@ -4,6 +4,14 @@ const SCENE := "res://v3/settings/scenes/settings_case.tscn"
 const VOLUMES := ["Master", "Ambience", "Foley"]
 const LOCALES := ["en", "ja", "zh_TW", "ko"]
 
+class IncompleteSaveCase extends "res://v3/settings/settings_case_controller.gd":
+	func _stage_preferences(_config: ConfigFile, temporary_path: String) -> Error:
+		var file := FileAccess.open(temporary_path, FileAccess.WRITE)
+		if file == null:
+			return FileAccess.get_open_error()
+		return OK if file.store_string("[audio]\n") else ERR_FILE_CANT_WRITE
+
+
 var case: Node3D
 var prefs_path := "user://epic_v3_prefs_test_%d.cfg" % OS.get_process_id()
 var failures := 0
@@ -79,6 +87,8 @@ func _run() -> void:
 			linear_to_db(case.get_preferences().volumes.Master)), "live Master bus tracks the knob")
 	mouse_button(MOUSE_BUTTON_LEFT, project(-0.252, 0.179))
 	check(case.get_preferences().locale == "ko", "click selects the nearest language detent")
+	mouse_button(MOUSE_BUTTON_LEFT, project(-0.153, 0.119, 0.0781))
+	check(case.get_preferences().locale == "ja", "clicking the 日本語 engraving selects Japanese")
 	mouse_button(MOUSE_BUTTON_LEFT, project(0.03, 0.139))
 	check(case.get_preferences().reduced_motion, "click flips the reduced-motion switch")
 	mouse_button(MOUSE_BUTTON_LEFT, project(0.253, 0.156))
@@ -91,26 +101,36 @@ func _run() -> void:
 	var saved: Dictionary = case.get_preferences()
 	check(not changes.is_empty() and changes.back() == saved, "settings_changed carries saved preferences")
 	case.free()
-	case = mount_case()
+	case = mount_case(IncompleteSaveCase)
 	check(case.get_preferences() == saved, "new case reloads every preference from disk")
 	key(KEY_ESCAPE)
 	check(case.is_case_open() and (case.get_node("Dolly") as Node3D).position == Vector3.ZERO,
 		"saved reduced motion opens instantly")
+	var original := FileAccess.get_file_as_bytes(prefs_path)
+	key(KEY_LEFT)
+	check(case.get_preferences() == saved, "incomplete save leaves live preferences intact")
+	check(FileAccess.get_file_as_bytes(prefs_path) == original,
+		"incomplete save preserves the previous preferences file")
+	var temporary_path := "%s.%d.tmp" % [prefs_path, OS.get_process_id()]
+	if FileAccess.file_exists(temporary_path):
+		DirAccess.remove_absolute(temporary_path)
 	case.free()
 	check(DirAccess.remove_absolute(prefs_path) == OK, "isolated test preferences can be removed")
 	finish()
 
 
-func mount_case() -> Node3D:
+func mount_case(controller: Script = null) -> Node3D:
 	var instance := (load(SCENE) as PackedScene).instantiate() as Node3D
+	if controller:
+		instance.set_script(controller)
 	instance.preferences_path = prefs_path
 	root.add_child(instance)
 	return instance
 
 
-func project(x: float, z: float) -> Vector2:
+func project(x: float, z: float, height := 0.106) -> Vector2:
 	var camera := case.get_node("Camera3D") as Camera3D
-	return camera.unproject_position(Vector3(x, 0.106, z))
+	return camera.unproject_position(Vector3(x, height, z))
 
 
 func key(code: Key, shift := false) -> void:
