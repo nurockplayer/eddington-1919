@@ -176,7 +176,11 @@ func _run() -> void:
 	_check(hub.current_act == -1, "full itinerary returns to the title")
 	_check(hub._tracker.is_unlocked("after_the_clouds"), "all five completed acts earn the final medal")
 
-	await hub.enter_act(2)
+	hub.active_scene.action_buttons[1].pressed.emit()
+	_check(hub._picker.visible and not hub._act_buttons[2].disabled,
+		"the title picker exposes unlocked acts after the expedition")
+	hub._act_buttons[2].pressed.emit()
+	await _settle()
 	await hub.advance()
 	var clock: Node = hub.active_scene.get_node("EclipseCaptureController")
 	clock.begin_totality()

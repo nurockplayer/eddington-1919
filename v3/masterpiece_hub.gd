@@ -164,6 +164,7 @@ func show_title() -> void:
 
 func _show_picker(open: bool) -> void:
 	if open:
+		_refresh_menu()
 		active_scene.menu.hide()
 		_menu.show()
 		super._show_picker(true)
