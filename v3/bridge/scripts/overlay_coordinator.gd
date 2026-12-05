@@ -13,6 +13,7 @@ var _settings_case: Node
 var _pause_act_input: Callable
 var _act_focus: Control
 var _has_medals := false
+var _hub_shortcut: Callable
 
 
 func _ready() -> void:
@@ -21,19 +22,22 @@ func _ready() -> void:
 
 ## Both overlays handle their own pointer and navigation input in _input.
 ## The coordinator owns J and Esc. The journal reports cover opens via is_open.
-func configure(journal: Node, settings_case: Node, pause_act_input: Callable, has_medals := false) -> void:
+func configure(journal: Node, settings_case: Node, pause_act_input: Callable, has_medals := false,
+		hub_shortcut := Callable()) -> void:
 	_journal = journal
 	_settings_case = settings_case
 	_pause_act_input = pause_act_input
 	_has_medals = has_medals
+	_hub_shortcut = hub_shortcut
 	_journal.set_process_input(false)
 	_settings_case.set_process_input(false)
 	set_process_input(true)
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and _has_medals and (event.keycode == KEY_L
-			or event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6]):
+	if event is InputEventKey and event.pressed and not event.echo and _hub_shortcut.is_valid() \
+			and _hub_shortcut.call(event, _active != Overlay.NONE):
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and (event.keycode in [KEY_J, KEY_ESCAPE]
 			or (_has_medals and event.keycode == KEY_M)):

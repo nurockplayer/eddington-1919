@@ -15,7 +15,18 @@ const ECLIPSE := "res://v3/acts/act3_play/scenes/principe_play.tscn"
 const SOBRAL := "res://v3/acts/sobral_archive/scenes/sobral_table.tscn"
 const COURT := "res://v3/acts/october_court/scenes/october_court.tscn"
 const FOLLOWING_SCENES := [[ENCLOSED_BOX, TRIBUNAL], [MADEIRA], [ECLIPSE], [SOBRAL, COURT], []]
-const HERO_CAPTIONS := [
+const TITLE_SHOWCASE := 5
+const SHOWCASES := [
+	["act1_hogwarts_a/act1_hogwarts_showcase", "act1_hogwarts_b/act1_hogwarts_b_showcase"],
+	["act2_storm_a/act2_storm_showcase", "act2_storm_b/act2_storm_b_showcase"],
+	["act3_eclipse_a/act3_eclipse_showcase", "act3_eclipse_b/act3_eclipse_b_showcase"],
+	["act4_darkroom_a/act4_darkroom_showcase"],
+	["act5_london_a/act5_london_showcase"],
+	["title_cosmos_a/title_cosmos_showcase", "title_cosmos_b/title_cosmos_b_showcase"],
+	["tactile_workbench/tactile_workbench_showcase"],
+	["sobral_brazil_a/camp"],
+]
+const ACT_CAPTIONS := [
 	"act1.dome", "act2.passage", "act3.storm", "act4.comparison", "act5.meeting",
 ]
 const VIGNETTE_CAPTIONS := {
@@ -29,7 +40,10 @@ var bus: Bus
 var _tracker: Tracker
 var _stage := 0
 var _captions_revision := 0
-var _showcase_target := -1
+var _showcase_index := -1
+var _variant := 0
+var _showcase_target := Vector2i(-1, 0)
+var _principe_result: Dictionary = {}
 
 @onready var _scenes: Node3D = $Scenes
 @onready var _captions = $Captions
@@ -67,20 +81,24 @@ func _ready() -> void:
 	toast.bind(_tracker)
 	# Scenes receive input after the root viewport's overlay coordinator.
 	move_child(_coordinator, -1)
-	_coordinator.configure($Journal, _settings, _pause_scene_input, true)
+	_coordinator.configure($Journal, _settings, _pause_scene_input, true, _handle_shortcut)
 	_coordinator.overlay_changed.connect(_present_overlay)
+	_camera.clear_current(false)
+	_mount_showcase(TITLE_SHOWCASE, 0)
 
 
-func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
-		return
+func _handle_shortcut(event: InputEventKey, modal_open: bool) -> bool:
 	if event.keycode == KEY_L:
 		set_locale(LOCALES[(LOCALES.find(state.locale) + 1) % LOCALES.size()])
-	elif event.keycode >= KEY_F1 and event.keycode <= KEY_F6:
+	elif event.keycode >= KEY_F1 and event.keycode <= KEY_F8:
 		_showcase(event.keycode - KEY_F1)
+	elif event.keycode == KEY_TAB and not event.shift_pressed and not modal_open \
+			and not _picker.visible and phase != Phase.INTERLUDE and _showcase_index >= 0 \
+			and SHOWCASES[_showcase_index].size() == 2:
+		_showcase(_showcase_index, 1 - _variant)
 	else:
-		return
-	get_viewport().set_input_as_handled()
+		return false
+	return true
 
 
 func set_locale(locale: String) -> void:
@@ -99,6 +117,8 @@ func _apply_preferences(prefs: Dictionary) -> void:
 	GameSettings.text_scale = prefs.text_scale
 	if active_scene and &"reduced_motion" in active_scene:
 		active_scene.set("reduced_motion", state.reduced_motion)
+	if active_scene and _showcase_index == TITLE_SHOWCASE:
+		active_scene.set_showcase_locale(state.locale)
 	_captions.set_locale(state.locale)
 	_captions.set_text_scale(prefs.text_scale)
 	_refresh_menu()
@@ -111,6 +131,7 @@ func enter_act(index: int) -> void:
 		return
 	if index == 0 and phase == Phase.TITLE:
 		bus.context = Context.new()
+		_principe_result.clear()
 		bus.update_settings(_settings.get_preferences())
 		bus.update_expedition_data({})
 		_tracker.begin_run()
@@ -138,29 +159,64 @@ func advance() -> void:
 
 
 func show_title() -> void:
-	if phase == Phase.INTERLUDE:
-		return
-	_coordinator.close_overlay()
-	_clear_caption()
-	$AudioCinema.play_act(0)
-	await super.show_title()
-	_dispatch_showcase()
+	await _showcase(TITLE_SHOWCASE)
 
 
-func _showcase(index: int) -> void:
-	_showcase_target = index
-	_dispatch_showcase()
+func _show_picker(open: bool) -> void:
+	if open:
+		active_scene.menu.hide()
+		_menu.show()
+		super._show_picker(true)
+	else:
+		super._show_picker(false)
+		_menu.hide()
+		active_scene.menu.show()
+		active_scene.action_buttons[1].grab_focus()
+
+
+func _showcase(index: int, variant := 0) -> void:
+	_showcase_target = Vector2i(index, variant)
+	await _dispatch_showcase()
 
 
 func _dispatch_showcase() -> void:
-	if _showcase_target == -1 or phase == Phase.INTERLUDE:
+	if _showcase_target.x == -1 or phase == Phase.INTERLUDE:
 		return
-	var index := _showcase_target
-	_showcase_target = -1
-	if index == acts.size():
-		show_title()
+	var target := _showcase_target
+	_showcase_target.x = -1
+	_coordinator.close_overlay()
+	_clear_caption()
+	$AudioCinema.play_act(0)
+	await _fade_to_black()
+	_mount_showcase(target.x, target.y)
+	await _fade(0.0)
+	phase = Phase.TITLE if target.x == TITLE_SHOWCASE else Phase.PREVIEW
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dispatch_showcase()
+
+
+func _mount_showcase(index: int, variant: int) -> void:
+	_showcase_index = index
+	_variant = variant
+	current_act = index if index < acts.size() else -1
+	_picker.hide()
+	_menu.hide()
+	var path := "res://v3/showcases/%s.tscn" % SHOWCASES[index][variant]
+	active_scene = (load(path) as PackedScene).instantiate()
+	if &"reduced_motion" in active_scene:
+		active_scene.set("reduced_motion", state.reduced_motion)
+	if index == TITLE_SHOWCASE and variant == 0:
+		active_scene.hosted = true
+		active_scene.expedition_requested.connect(enter_act.bind(0))
+		active_scene.act_picker_requested.connect(_show_picker.bind(true))
+	_scenes.add_child(active_scene)
+	if index == TITLE_SHOWCASE:
+		active_scene.set_showcase_locale(state.locale)
+		if variant == 0:
+			active_scene.action_buttons[0].grab_focus()
 	else:
-		_enter_stage(index, 0, false)
+		_act_next.hide()
+		_act_actions.show()
 
 
 func _fade_to_black() -> void:
@@ -179,8 +235,7 @@ func _enter_stage(index: int, stage: int, show_card: bool) -> void:
 	_coordinator.close_overlay()
 	_clear_caption()
 	await _fade_to_black()
-	_camera.clear_current(false)
-	_observatory.environment = null
+	_showcase_index = -1
 	var entering_act := current_act != index or stage == 0
 	current_act = index
 	_stage = stage
@@ -205,6 +260,14 @@ func _enter_stage(index: int, stage: int, show_card: bool) -> void:
 		active_scene.set("locale", state.locale)
 		if bus.context.sobral_astro_weight == 1.0:
 			active_scene.set("astro_weight", "equal")
+	if scene_file == ECLIPSE:
+		_principe_result.clear()
+		bus.update_expedition_data({"exposed_plates": []})
+	if scene_file.ends_with("/burlington_hall.tscn"):
+		active_scene.principe_available = not _principe_result.is_empty()
+		if active_scene.principe_available:
+			active_scene.get_node("Slides/Principe/Stamp").text = "Príncipe %02d · %.2f″" % [
+				_principe_result.number, _principe_result.reading]
 	_scenes.add_child(active_scene)
 	var act_id := (index + 1) as Bus.Act
 	if entering_act:
@@ -212,9 +275,10 @@ func _enter_stage(index: int, stage: int, show_card: bool) -> void:
 	_wire_scene(scene_file)
 	await _fade(0.0)
 	phase = Phase.ACT
+	_act_next.show()
 	_act_actions.show()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var caption: String = HERO_CAPTIONS[index] if stage == 0 else VIGNETTE_CAPTIONS.get(scene_file, "")
+	var caption: String = ACT_CAPTIONS[index] if stage == 0 else VIGNETTE_CAPTIONS.get(scene_file, "")
 	if not caption.is_empty():
 		bus.caption_requested.emit(caption, act_id)
 	_dispatch_showcase()
@@ -242,8 +306,7 @@ func _wire_scene(scene_file: String) -> void:
 			clock.plate_exposed.connect(_record_plate)
 			clock.act_completed.connect(_record_totality)
 		"darkroom_room.tscn":
-			var optics := active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison")
-			optics.connect("comparison_measured", _record_deflection)
+			_prepare_darkroom()
 		"sobral_table.tscn":
 			active_scene.connect("stance_recorded", _record_sobral)
 			active_scene.connect("instrument_inspected", _tracker.inspect_sobral_crate)
@@ -290,7 +353,28 @@ func _record_totality(plates: Array[Dictionary]) -> void:
 	_tracker.record_expedition(all_cloud, measurable.size())
 
 
-func _record_deflection(_reference: int, _difference: int, reading: float) -> void:
+func _prepare_darkroom() -> void:
+	var plate: Dictionary = {}
+	for exposure in bus.context.exposed_plates:
+		if exposure.measurable and (plate.is_empty() or exposure.snr > plate.snr):
+			plate = exposure
+	var bench := active_scene.get_node("BenchMount/Bench")
+	var glass := bench.get_node("Principe") as Node3D
+	var envelope := bench.get_node("PlateEnvelope/Lettering") as Label3D
+	if plate.is_empty():
+		glass.hide()
+		envelope.text = "Príncipe · —"
+		bench.get_node("Caption/Hint").hide()
+		bench.set_process_input(false)
+	else:
+		envelope.text = "Príncipe · %02d" % plate.number
+		glass.set("backlight_energy", glass.get("backlight_energy") * plate.mean_transmission)
+		var optics := bench.get_node("Rig/Camera3D/OpticalComparison")
+		optics.connect("comparison_measured", _record_deflection.bind(plate.number))
+
+
+func _record_deflection(_reference: int, _difference: int, reading: float, plate_number: int) -> void:
+	_principe_result = {"number": plate_number, "reading": reading}
 	record_deflection(reading)
 	bus.audio_cue_requested.emit(&"measure", {})
 	# The bench emits comparison_measured only after both stars were centred.

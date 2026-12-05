@@ -18,6 +18,7 @@ const CEILING := 9.81
 const EPILOGUE_EYE := Vector3(0, 14.7, 3.7)
 
 var reduced_motion := false
+var principe_available := true
 var current_slide := -1
 var epilogue_complete := false
 var slide_tween: Tween
@@ -44,6 +45,9 @@ func _ready() -> void:
 		Settings.load_settings()
 		reduced_motion = Settings.reduced_motion
 	_seat = _camera.transform
+	if not principe_available:
+		_slides[PRINCIPE].hide()
+		_slides[PRINCIPE].collision_layer = 0
 	for plate in _slides:
 		_desk_positions.append(plate.global_transform)
 	for light: SpotLight3D in $Windows.get_children():
@@ -76,17 +80,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func advance_projection() -> void:
-	match _exposed:
-		0, SOBRAL_EXPOSED:
-			insert_slide(PRINCIPE)
-		PRINCIPE_EXPOSED:
-			insert_slide(SOBRAL)
-		BOTH_EXPOSED:
-			advance_to_epilogue()
+	if principe_available and not (_exposed & PRINCIPE_EXPOSED):
+		insert_slide(PRINCIPE)
+	elif not (_exposed & SOBRAL_EXPOSED):
+		insert_slide(SOBRAL)
+	else:
+		advance_to_epilogue()
 
 
 func insert_slide(index: int) -> bool:
-	if _closing or index == current_slide or (slide_tween != null and slide_tween.is_running()):
+	if (index == PRINCIPE and not principe_available) or _closing or index == current_slide \
+			or (slide_tween != null and slide_tween.is_running()):
 		return false
 	var old := current_slide
 	var incoming := _slides[index]
@@ -126,7 +130,8 @@ func _set_shutter(open: bool) -> void:
 
 
 func advance_to_epilogue() -> bool:
-	if _closing or _exposed != BOTH_EXPOSED or (slide_tween != null and slide_tween.is_running()):
+	var required := BOTH_EXPOSED if principe_available else SOBRAL_EXPOSED
+	if _closing or _exposed != required or (slide_tween != null and slide_tween.is_running()):
 		return false
 	_closing = true
 	$Cosmos.show()

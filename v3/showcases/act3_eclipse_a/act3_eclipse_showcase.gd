@@ -57,21 +57,13 @@ func _on_input(event: InputEvent) -> void:
 	if capturing or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
-		KEY_SPACE:
-			stage.toggle_play()
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
-			stage.select_preset(event.physical_keycode - KEY_1)
-		KEY_E:
-			stage.toggle_plate()
-		KEY_C:
-			stage.toggle_shutter()
-		KEY_G:
-			stage.toggle_lensing()
 		KEY_F12:
 			print("CAPTURE staging")
 			_capture(ProjectSettings.globalize_path("user://act3-eclipse-captures"))
 		KEY_ESCAPE:
 			quit()
+		_:
+			stage.handle_showcase_key(event.physical_keycode)
 
 
 func _capture(directory: String) -> void:

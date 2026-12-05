@@ -31,6 +31,10 @@ func _init(path: String) -> void:
 		unlocked_act = progress.get_value("expedition", "unlocked_act", 0)
 		if progress.has_section_key("expedition", "deflection_arcsec"):
 			deflection_arcsec = progress.get_value("expedition", "deflection_arcsec")
+	for index in range(4, unlocked_act, -1):
+		if FileAccess.file_exists(_unlock_path(index)):
+			unlocked_act = index
+			break
 
 
 func set_locale(value: String) -> void:
@@ -49,13 +53,18 @@ func record_deflection(arcsec: float) -> void:
 
 
 func unlock_act(index: int) -> void:
-	unlocked_act = index
-	var config := _load_config(_progress_path)
-	if config == null:
+	if index <= unlocked_act:
 		return
-	unlocked_act = maxi(index, config.get_value("expedition", "unlocked_act", 0))
-	config.set_value("expedition", "unlocked_act", unlocked_act)
-	_save_config(config, _progress_path)
+	# Separate, monotonic writes let a second preview save a reading or unlock a
+	# different act without replacing this unlock.
+	var config := ConfigFile.new()
+	config.set_value("expedition", "unlocked_act", index)
+	_save_config(config, _unlock_path(index))
+	unlocked_act = index
+
+
+func _unlock_path(index: int) -> String:
+	return "%s_act_%d.cfg" % [_progress_path.get_basename(), index]
 
 
 func _save_value(path: String, section: String, key: String, value: Variant) -> void:

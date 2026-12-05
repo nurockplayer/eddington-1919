@@ -1,6 +1,7 @@
 extends Node3D
 
 const DIR := "res://v3/showcases/act3_eclipse_a/"
+const HUD_SIZE := Vector2(1920, 1080)
 const DURATION := 60.0
 const SECOND_CONTACT := 15.0
 const THIRD_CONTACT := 55.0
@@ -71,6 +72,9 @@ var exposure_flash := ColorRect.new()
 var tick_audio := AudioStreamPlayer3D.new()
 var shutter_audio := AudioStreamPlayer3D.new()
 var sea_audio := AudioStreamPlayer.new()
+
+
+@export var showcase_controls := false
 
 
 func _ready() -> void:
@@ -220,19 +224,22 @@ func _build_display() -> void:
 	serif.font_names = PackedStringArray(["Baskerville", "Georgia", "DejaVu Serif"])
 	var sans := SystemFont.new()
 	sans.font_names = PackedStringArray(["Avenir Next", "Helvetica Neue", "DejaVu Sans"])
-	canvas.add_child(title)
+	var hud := Control.new()
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(hud)
+	hud.add_child(title)
 	title.position = Vector2(74, 862)
 	title.add_theme_font_override("font", serif)
 	title.add_theme_font_size_override("font_size", 64)
-	canvas.add_child(detail)
+	hud.add_child(detail)
 	detail.position = Vector2(79, 939)
 	detail.add_theme_font_override("font", sans)
 	detail.add_theme_font_size_override("font_size", 23)
-	canvas.add_child(controls)
+	hud.add_child(controls)
 	controls.position = Vector2(79, 1007)
 	controls.add_theme_font_override("font", sans)
 	controls.add_theme_font_size_override("font_size", 20)
-	canvas.add_child(sky_dial)
+	hud.add_child(sky_dial)
 	sky_dial.position = Vector2(1515, 900)
 	sky_dial.add_theme_font_override("font", serif)
 	sky_dial.add_theme_font_size_override("font_size", 29)
@@ -243,6 +250,13 @@ func _build_display() -> void:
 		label.add_theme_constant_override("shadow_offset_x", 2)
 		label.add_theme_constant_override("shadow_offset_y", 2)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fit := func() -> void:
+		var bounds := get_viewport().get_visible_rect().size
+		var factor := minf(bounds.x / HUD_SIZE.x, bounds.y / HUD_SIZE.y)
+		hud.scale = Vector2.ONE * factor
+		hud.position = Vector2((bounds.x - HUD_SIZE.x * factor) / 2.0, bounds.y - HUD_SIZE.y * factor)
+	get_viewport().size_changed.connect(fit)
+	fit.call()
 
 
 func _build_sound() -> void:
@@ -298,6 +312,25 @@ func _percussion(duration: float, pitch: float, seed: int) -> AudioStreamWAV:
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.data = pcm
 	return sound
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if showcase_controls and event is InputEventKey and event.pressed and not event.echo:
+		handle_showcase_key(event.physical_keycode if event.physical_keycode != 0 else event.keycode)
+
+
+func handle_showcase_key(key: Key) -> void:
+	match key:
+		KEY_SPACE:
+			toggle_play()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			select_preset(key - KEY_1)
+		KEY_E:
+			toggle_plate()
+		KEY_C:
+			toggle_shutter()
+		KEY_G:
+			toggle_lensing()
 
 
 func _process(delta: float) -> void:
@@ -469,4 +502,6 @@ func _update_hud() -> void:
 			roundi(elapsed * TOTALITY_SECONDS), int(TOTALITY_SECONDS)]
 	else:
 		detail.text = "THE LAST LIGHT THROUGH THE LUNAR VALLEYS"
-	controls.text = "SPACE  Play / pause     1–5  Views     E  Plate     C  Shutter     G  Deflection     F12  Stills"
+	controls.text = "SPACE  Play / pause     1–5  Views     E  Plate     C  Shutter     G  Deflection"
+	if not showcase_controls:
+		controls.text += "     F12  Stills"

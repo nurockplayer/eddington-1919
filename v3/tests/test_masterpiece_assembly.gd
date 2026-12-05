@@ -1,6 +1,7 @@
 extends SceneTree
 
 const HUB := "res://v3/masterpiece_hub.tscn"
+const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const ACTS := [
 	["act1_dome.tscn", "enclosed_box_demo.tscn", "tribunal_desk.tscn"],
 	["voyage_cabin.tscn", "madeira_table.tscn"],
@@ -9,6 +10,16 @@ const ACTS := [
 	["burlington_hall.tscn"],
 ]
 const LOCALES := ["zh_TW", "en", "ja", "zh_CN"]
+const SHOWCASES := [
+	["act1_hogwarts_a/act1_hogwarts_showcase.tscn", "act1_hogwarts_b/act1_hogwarts_b_showcase.tscn"],
+	["act2_storm_a/act2_storm_showcase.tscn", "act2_storm_b/act2_storm_b_showcase.tscn"],
+	["act3_eclipse_a/act3_eclipse_showcase.tscn", "act3_eclipse_b/act3_eclipse_b_showcase.tscn"],
+	["act4_darkroom_a/act4_darkroom_showcase.tscn"],
+	["act5_london_a/act5_london_showcase.tscn"],
+	["title_cosmos_a/title_cosmos_showcase.tscn", "title_cosmos_b/title_cosmos_b_showcase.tscn"],
+	["tactile_workbench/tactile_workbench_showcase.tscn"],
+	["sobral_brazil_a/camp.tscn"],
+]
 
 class ErrorLog extends Logger:
 	var errors := 0
@@ -27,6 +38,14 @@ class ErrorLog extends Logger:
 		var total := errors
 		mutex.unlock()
 		return total
+
+class InterleavedSave extends SaveState:
+	var before_commit: Callable
+
+	func _save_config(config: ConfigFile, path: String) -> void:
+		if before_commit.is_valid():
+			before_commit.call()
+		super._save_config(config, path)
 
 var checks := 0
 var failures := 0
@@ -50,22 +69,40 @@ func _run() -> void:
 	var hub = scene.instantiate()
 	var storage := "user://masterpiece-smoke-%d" % OS.get_process_id()
 	DirAccess.make_dir_absolute(storage)
+	var save_path := storage.path_join("concurrent.cfg")
+	var reader := InterleavedSave.new(save_path)
+	var unlocker := SaveState.new(save_path)
+	reader.before_commit = unlocker.unlock_act.bind(4)
+	reader.record_deflection(1.61)
+	var reopened := SaveState.new(save_path)
+	_check(reopened.unlocked_act == 4 and reopened.deflection_arcsec == 1.61,
+		"concurrent unlocking and measuring both survive reopening")
 	hub.storage_dir = storage
 	hub.fade_seconds = 0.0
 	hub.card_seconds = 0.0
 	root.add_child(hub)
-	_check(hub.current_act == -1 and root.get_camera_3d().name == "ObservatoryCamera",
-		"starts in the 3D cosmos")
+	_check(hub.current_act == -1 and hub.active_scene.armillary != null,
+		"starts in the 3D armillary title")
+	_check_showcase(hub.active_scene, SHOWCASES[5][0])
 
-	for index in ACTS.size():
+	for index in SHOWCASES.size():
 		_key(KEY_F1 + index)
 		await _settle()
-		_check(hub.current_act == index, "showcase jumps to act %d" % (index + 1))
-		_check_scene(hub.active_scene, ACTS[index][0])
+		_check(hub.current_act == (index if index < ACTS.size() else -1),
+			"F%d jumps to its showcase" % (index + 1))
+		_check_showcase(hub.active_scene, SHOWCASES[index][0])
+		if SHOWCASES[index].size() == 2:
+			_key(KEY_TAB)
+			await _settle()
+			_check_showcase(hub.active_scene, SHOWCASES[index][1])
+			if index == 5:
+				_key(KEY_TAB)
+				await _settle()
+				_check_showcase(hub.active_scene, SHOWCASES[index][0])
 	_key(KEY_F6)
 	await _settle()
-	_check(hub.current_act == -1 and root.get_camera_3d().name == "ObservatoryCamera",
-		"F6 returns to the cosmos")
+	_check_showcase(hub.active_scene, SHOWCASES[5][0])
+	_check(hub.state.unlocked_act == 0, "showcase jumps leave expedition progress unchanged")
 
 	var journal: Node = hub.get_node("Journal")
 	var settings: Node = hub.get_node("PhysicalOverlays/Settings/World/Case")
@@ -89,11 +126,19 @@ func _run() -> void:
 		var expected: String = LOCALES[posmod(offset + 2, LOCALES.size())]
 		_check(hub.bus.context.locale == expected and TranslationServer.get_locale() == expected,
 			"L applies %s to the running session" % expected)
+		var title: Label = hub.active_scene.title
+		var font := title.get_theme_font("font")
+		var missing := ""
+		for glyph in " ".join(hub.active_scene.COPY[hub.active_scene.locale_index]):
+			if not font.has_char(glyph.unicode_at(0)):
+				missing += glyph
+		_check(LOCALES[hub.active_scene.locale_index] == expected and missing.is_empty(),
+			"the title uses %s with glyphs for all its copy (%s)" % [expected, missing])
 	_key(KEY_J)
 	_check(not journal.is_open, "J closes the journal")
 
 	hub.set_reduced_motion(true)
-	hub.get_node("%Begin").pressed.emit()
+	hub.active_scene.action_buttons[0].pressed.emit()
 	await _settle()
 	for index in ACTS.size():
 		for filename: String in ACTS[index]:
@@ -114,14 +159,49 @@ func _run() -> void:
 					clock.advance(302.0)
 					_check(clock.completed and hub._tracker.is_unlocked("stillness_at_c2"),
 						"302 seconds complete the eclipse and earn its medal")
+				"darkroom_room.tscn":
+					var bench: Node = hub.active_scene.get_node("BenchMount/Bench")
+					_check(hub.bus.context.zero_reading_route and not bench.get_node("Principe").visible,
+						"a blank eclipse leaves no Príncipe plate on the bench")
+					var optics := bench.get_node("Rig/Camera3D/OpticalComparison")
+					optics.emit_signal("comparison_measured", 0, 10, 1.61)
+					_check(hub.state.deflection_arcsec == null, "the blank route saves no reading")
 				"burlington_hall.tscn":
-					for step in 3:
+					_check(not hub.active_scene.insert_slide(0), "London cannot project an unmeasured Príncipe plate")
+					for step in 2:
 						hub.advance()
-					_check(hub.active_scene.epilogue_complete, "both slides lead into the epilogue")
+					_check(hub.active_scene.epilogue_complete, "Sobral alone leads into the epilogue")
 			hub.advance()
 			await _settle()
 	_check(hub.current_act == -1, "full itinerary returns to the title")
 	_check(hub._tracker.is_unlocked("after_the_clouds"), "all five completed acts earn the final medal")
+
+	await hub.enter_act(2)
+	await hub.advance()
+	var clock: Node = hub.active_scene.get_node("EclipseCaptureController")
+	clock.begin_totality()
+	clock.advance(240.0)
+	clock.insert_plate()
+	clock.open_slide()
+	clock.advance(28.0)
+	clock.start_exposure()
+	clock.advance(16.0)
+	clock.stop_exposure()
+	clock.advance(18.0)
+	_check(hub.bus.context.exposed_plates.size() == 1 and hub.bus.context.exposed_plates[0].measurable,
+		"opening the shutter late yields a measurable player plate")
+	await hub.advance()
+	var bench: Node = hub.active_scene.get_node("BenchMount/Bench")
+	_check(bench.get_node("Principe").visible and bench.get_node("PlateEnvelope/Lettering").text.ends_with("01"),
+		"Darkroom mounts the recorded plate")
+	bench.get_node("Rig/Camera3D/OpticalComparison").emit_signal("comparison_measured", 0, 10, 1.72)
+	_check(hub.state.deflection_arcsec == 1.72, "a measurable plate's reading is saved")
+	await hub.enter_act(4)
+	_check(hub.active_scene.get_node("Slides/Principe/Stamp").text.ends_with("1.72″"),
+		"London labels the projected slide with the player's reading")
+	for step in 3:
+		hub.advance()
+	_check(hub.active_scene.epilogue_complete, "both slides lead into the epilogue")
 	hub.queue_free()
 	await process_frame
 	for filename in DirAccess.get_files_at(storage):
@@ -144,6 +224,11 @@ func _key(code: Key) -> void:
 
 func _check_scene(scene: Node, expected: String) -> void:
 	_check(scene != null and scene.scene_file_path.get_file() == expected, expected)
+
+
+func _check_showcase(scene: Node, expected: String) -> void:
+	_check(scene != null and scene.scene_file_path == "res://v3/showcases/" + expected, expected)
+	_check(scene != null and scene.is_ancestor_of(root.get_camera_3d()), expected + " owns the active camera")
 
 
 func _check(passed: bool, label: String) -> void:

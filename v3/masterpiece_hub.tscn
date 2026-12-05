@@ -11,6 +11,9 @@
 [node name="MasterpieceHub" instance=ExtResource("1")]
 script = ExtResource("2")
 
+[node name="Observatory" parent="." index="0"]
+environment = null
+
 [node name="Scenes" type="Node3D" parent="."]
 
 [node name="Captions" parent="." instance=ExtResource("6")]

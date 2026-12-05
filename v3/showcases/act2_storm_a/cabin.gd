@@ -43,6 +43,24 @@ var _deflection := 0.87
 var _thunder_delay := -1.0
 
 
+@export var showcase_controls := false
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if showcase_controls and event is InputEventKey and event.pressed and not event.echo:
+		handle_showcase_key(event.keycode)
+
+
+func handle_showcase_key(key: Key) -> void:
+	match key:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			select_preset(key - KEY_1)
+		KEY_G:
+			einstein = not einstein
+		KEY_T:
+			trigger_storm()
+
+
 func _ready() -> void:
 	_build_environment()
 	add_child(ship)

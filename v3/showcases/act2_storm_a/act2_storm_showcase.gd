@@ -104,17 +104,13 @@ func handle_key(key: Key) -> void:
 	if capturing:
 		return
 	match key:
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
-			cabin.select_preset(key - KEY_1)
-		KEY_G:
-			cabin.einstein = not cabin.einstein
 		KEY_M:
 			cabin.reduced_motion = not cabin.reduced_motion
-		KEY_T:
-			cabin.trigger_storm()
 		KEY_F12:
 			var stamp := Time.get_datetime_string_from_system(true).replace(":", "")
 			await _capture("user://act2-storm-captures/%sZ-%d" % [stamp, OS.get_process_id()])
+		_:
+			cabin.handle_showcase_key(key)
 	_update_controls()
 
 

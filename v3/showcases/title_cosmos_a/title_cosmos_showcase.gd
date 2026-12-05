@@ -1,5 +1,8 @@
 extends Node3D
 
+signal expedition_requested
+signal act_picker_requested
+
 const ASSETS := "res://v3/showcases/title_cosmos_a/"
 const ECLIPSE := preload("eclipse.gdshader")
 const STARS := preload("stars.gdshader")
@@ -46,6 +49,7 @@ const COPY := [
 enum State { TITLE, DIVING, ARRIVED }
 
 var state := State.TITLE
+var hosted := false
 var locale_index := 0
 var preset_index := 0
 var act_index := 0
@@ -104,6 +108,8 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
+	if hosted and not menu.visible:
+		return
 	match event.keycode:
 		KEY_L:
 			cycle_locale()
@@ -111,6 +117,8 @@ func _input(event: InputEvent) -> void:
 			if state == State.TITLE:
 				select_preset(event.keycode - KEY_1)
 		KEY_ENTER, KEY_KP_ENTER:
+			if hosted and get_viewport().gui_get_focus_owner() in action_buttons:
+				return
 			if state == State.ARRIVED:
 				return_to_title()
 			elif state == State.TITLE:
@@ -134,6 +142,11 @@ func cycle_locale() -> void:
 	_refresh_copy()
 
 
+func set_showcase_locale(locale: String) -> void:
+	locale_index = ["zh_TW", "en", "ja", "zh_CN"].find(locale)
+	_refresh_copy()
+
+
 func capture_frame(index: int) -> void:
 	select_preset(index)
 	elapsed = 2.4 + index * 3.1
@@ -141,6 +154,10 @@ func capture_frame(index: int) -> void:
 
 
 func begin_dive() -> void:
+	if hosted:
+		if menu.visible:
+			expedition_requested.emit()
+		return
 	if state != State.TITLE:
 		return
 	state = State.DIVING
@@ -393,7 +410,7 @@ func _build_interface() -> void:
 	menu.add_child(rule)
 
 	var actions: Array[Callable] = [
-		begin_dive, func() -> void: act_panel.visible = not act_panel.visible,
+		begin_dive, _show_act_choices,
 		_toggle_sound, func() -> void: get_tree().quit(),
 	]
 	for i in actions.size():
@@ -534,6 +551,13 @@ func _choose_act(index: int) -> void:
 	act_panel.hide()
 	_refresh_copy()
 	begin_dive()
+
+
+func _show_act_choices() -> void:
+	if hosted:
+		act_picker_requested.emit()
+	else:
+		act_panel.visible = not act_panel.visible
 
 
 func _toggle_sound() -> void:

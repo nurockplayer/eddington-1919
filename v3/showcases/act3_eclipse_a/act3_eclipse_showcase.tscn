@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/showcases/act3_eclipse_a/eclipse_stage.gd" id="1"]
+
+[node name="PrincipeEclipse" type="Node3D"]
+script = ExtResource("1")
+showcase_controls = true

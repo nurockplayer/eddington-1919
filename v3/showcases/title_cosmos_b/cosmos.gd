@@ -463,7 +463,7 @@ func make_title() -> void:
 	title_fonts = [
 		game_font("NotoSerifTC-Game.otf"), serif,
 		game_font("NotoSerifJP-Game.otf"),
-		system_serif(["Noto Serif CJK SC", "Songti SC", "STSong", "SimSun"]),
+		preload("res://v3/showcases/title_cosmos_a/fonts/NotoSerifSC-Showcase.ttf"),
 	]
 	var gilt := Color(1.0, 0.894, 0.729)
 	var copper := Color(0.83, 0.65, 0.43)
@@ -505,6 +505,11 @@ func layout_title() -> void:
 	var factor := minf(viewport_size.x / FRAME.x, viewport_size.y / FRAME.y)
 	plate.scale = Vector2.ONE * factor
 	plate.position = (viewport_size - Vector2(FRAME) * factor) * 0.5
+
+
+func set_showcase_locale(locale_code: String) -> void:
+	locale = ["zh_TW", "en", "ja", "zh_CN"].find(locale_code)
+	update_locale()
 
 
 func update_locale() -> void:
