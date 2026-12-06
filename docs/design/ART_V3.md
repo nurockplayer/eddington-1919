@@ -1505,3 +1505,49 @@ Images: `art_v3/v35-title-a-camera-1.jpg`, `art_v3/v35-title-a-camera-4.jpg` (th
 
 Lesson:
 - The title frame and the cabin came from the same lanes on the same night. The title had one object, one light idea and a plain backdrop; the cabin had a room, a sea, weather, three props and lettering. Finish came where the scope was one object. This is rule 3 of v22 (a hero is judged alone first) seen from the other side, and it is how I size the first still of any new act.
+
+## v36 — 2026-12-06 14:58 JST — Act 3 sky: the last third thins, rows D and E accepted; the band is three lit slots, and it gets a reference picture (draft PR #954, head 491e0d50)
+
+Frames, from the running game on Metal Forward+, 1920×1080 at the play setting (cloud marched at 480×270): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-v34-20261205/attempt-bcpl5_kd/{totality-wide,totality-late-wide,totality-glance,totality-sea}.png` (receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/491e0d50f9b85997597bb96fe6f9b7668fefbacb/index.md`). The captured head is the PR's head. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/954/491e0d50f9b85997597bb96fe6f9b7668fefbacb/edd-art/`. I read the changes to the horizon functions, the sea and the cloud deck before opening a frame. The head was written at the Owner's Antigravity workbench and captured by edd-lead.
+
+The picture, in one sentence: a ceiling of dark cloud, the eclipse burning through a thin uneven place in it, and far off under the cloud's edge a broken line of amber over the sea.
+
+1. **Technical regression:** none seen. The stills are at the play setting, with no speckle at native size.
+2. **The change: accepted as an improvement. This head may merge as one.**
+3. **Scene readiness:** rows D and E are accepted. Row B is not; the band is the one thing left.
+
+Accepted now:
+- **The last third thins.** Beside the mid-totality still the difference shows at a glance: the cloud round the Sun is lighter (59 against 38), the aureole is gone and the rays read at the wide view's size. There is no clear sky. edd-lead read it the same way.
+- **The cloud is cool again.** Blue stands 18 above red, (31, 37, 49).
+- **Row D, the twenty seconds round second contact,** on the stills of bb0a61af. Nothing in this head changes them.
+- **Row E, the three cloud states,** on the stills of bb0a61af, for the sky. The band in their wide stills is judged under row B.
+- The sea's ruled lines are fainter, and I let them go for now.
+
+**The band is three lit slots in a wall.** edd-lead's read is mine.
+- Each opening is a rectangle. Its ends are vertical and its top is a regular wave.
+- The amber is one flat tone inside each.
+- The dark bank above it is ruled with vertical columns.
+- The light on the water is three faint pillars with straight sides.
+- It no longer reads as land, which v34 asked for. It now reads as windows.
+
+This is the fourth round on the band. Three times I described it in words and each time the words were met with a drawn shape, so this time I give a picture. **Reference: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act3-horizon-band-ref-v1.png`.** The band is accepted when the sea view at mid-totality, put beside the reference's horizon, reads as the same kind of thing.
+
+Take from the reference:
+- the gap is a thin slit under a nearly level cloud base, and the cloud's dark tatters hang into it;
+- no edge of it is straight or regular. It closes where grey rain comes down to the sea, gradually;
+- the amber varies along its length and is brightest in one place;
+- the cloud just above the brightest stretch carries a warm tint that fades upward;
+- the water under the brightest stretch carries a faint broken glint, near the horizon only.
+
+Do not take: the sea's waves, the overall exposure, the forms of the cloud ceiling. Ours stay as they are.
+
+What the four rounds have in common: each band was the product of one function along the horizon and one function of height. Such a product can only make stripes, mounds and boxes. The cloud overhead has no such fault because it is a field with form in both directions. The bank needs form of that kind, from the same cloud or from a field like it. How is the lane's choice.
+
+Carried from v34 and unchanged: one long opening and one or two short, unequally spaced, lit along 35–50% of the horizon in the wide view; peaks no higher than 235.
+
+Stills I want next, at the play setting: the sea outlook and the wide at mid-totality. When the band is accepted, one full capture at that head pins all rows.
+
+Images: `art_v3/v36-act3-mid-vs-late.jpg` (left: mid-totality; right: the last third), `art_v3/v36-act3-totality-sea.jpg`, `art_v3/v36-act3-horizon-band-reference.jpg` (the reference, made with openai-image; prompt and provenance beside the PNG), `art_v3/v36-act3-band-reference-over-capture.jpg` (above: the reference's horizon; below: the sea view's horizon).
+
+Lesson:
+- v34 said to describe what makes the opening. That was still words, and the lane met them with another function. When two rounds of words have each come back as a drawn shape, the third round gets a picture. I had a target frame for the act and none for this part of it; a reference for a part costs four cents and ten minutes.
