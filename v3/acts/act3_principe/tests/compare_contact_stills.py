@@ -53,9 +53,26 @@ def check_c2_motion(attempt, checks, lines):
     checks["C2 sky minimum is 17–23 and within 0.25 s of contact"] = (
         17 <= sky[minimum] <= 23 and abs(minimum - 600) <= 15
     )
+    if not checks["C2 sky minimum is 17–23 and within 0.25 s of contact"]:
+        print(f"FAIL · C2 sky minimum {sky[minimum]:.2f} at c2-motion/{minimum:04d}.png")
     checks["C2 sky rises to 32 at +9 s at up to 3 levels per second"] = (
         round(seconds[-1]) == 32 and all(0 <= b - a <= 3 for a, b in zip(seconds, seconds[1:]))
     )
+    peak = sky[minimum]
+    violation = ""
+    for number in range(minimum + 1, 1141):
+        peak = max(peak, sky[number])
+        drop = peak - sky[number]
+        step = sky[number] - sky[number - 1]
+        second_rise = sky[number] - sky[max(minimum, number - 60)]
+        if drop > 0.14 or step > 0.30 or second_rise > 3:
+            violation = (f" at c2-motion/{number:04d}.png "
+                         f"(drawdown {drop:.3f}, frame rise {step:.3f}, last second rise {second_rise:.3f})")
+            break
+    label = "C2 sky drawdown ≤ 0.14, frame rise ≤ 0.30 and rolling second rise ≤ 3"
+    checks[label + violation] = not violation
+    if violation:
+        print(f"FAIL · {label}{violation}")
 
 
 def main():
@@ -165,10 +182,20 @@ def main():
         lines.append(f"| {name} | {changed:,} | {max_delta} |")
         checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
 
-    check_c2_motion(attempt, checks, lines)
+    indices = (attempt / "index.md", receipt)
+    if (attempt / "c2-motion").exists():
+        check_c2_motion(attempt, checks, lines)
+    elif any(line.startswith("Motion: C2 ") for index in indices if index.exists()
+             for line in index.read_text(encoding="utf-8").splitlines()):
+        label = "capture receipt records completed C2 motion but c2-motion/ is missing"
+        checks[label] = False
+        print(f"FAIL · {label}")
+    else:
+        lines += ["", "C2 motion: not captured."]
+        print("C2 motion: not captured.")
     lines += ["", *(f"- {'PASS' if passed else 'FAIL'} · {label}" for label, passed in checks.items()),
               "- Check 7 requires a first-time viewer of the C2−20 s wide.", ""]
-    for index in (attempt / "index.md", receipt):
+    for index in indices:
         with index.open("a", encoding="utf-8") as file:
             file.write("\n" + "\n".join(lines))
     print(f"Act 3 contact capture: {sum(checks.values())}/{len(checks)} checks passed")

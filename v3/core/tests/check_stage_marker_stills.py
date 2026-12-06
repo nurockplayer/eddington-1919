@@ -1,0 +1,51 @@
+"""Check S3 on the tall stage stills. Arguments: v52 reference and capture directories."""
+
+from pathlib import Path
+import sys
+
+from PIL import Image, ImageChops, ImageFilter, ImageStat
+
+
+def quartile_cut(histogram, high):
+    count = sum(histogram) / 4
+    levels = range(255, -1, -1) if high else range(256)
+    for level in levels:
+        count -= histogram[level]
+        if count <= 0:
+            return level
+
+
+def main():
+    reference, capture = map(Path, sys.argv[1:])
+    passed = True
+    for label, filename in (
+        ("Eyepiece", "arm_length.png"),
+        ("Hour circle", "arm_length_01_hour_circle_focus.png"),
+    ):
+        baseline = Image.open(reference / filename).convert("RGB")
+        still = Image.open(capture / filename).convert("RGB")
+        # Use the flat v52 face in the same framing and trim its edge pixels.
+        mask = Image.new("L", baseline.size, 255)
+        for channel, face_value in zip(baseline.split(), baseline.getpixel((960, 540))):
+            mask = ImageChops.multiply(mask, channel.point(lambda level: 255 * (level == face_value)))
+        mask = mask.filter(ImageFilter.MinFilter(5))
+        red, green, blue = still.split()
+        brightness = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        histogram = brightness.histogram(mask=mask)
+        high_cut, low_cut = (quartile_cut(histogram, high) for high in (True, False))
+        high = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level >= high_cut)))
+        low = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level <= low_cut)))
+        high_mean = ImageStat.Stat(brightness, high).mean[0]
+        low_mean = ImageStat.Stat(brightness, low).mean[0]
+        rgb = ImageStat.Stat(still, high).mean
+        warmth, falloff = rgb[0] - rgb[2], high_mean - low_mean
+        face_passed = 150 <= high_mean <= 215 and warmth >= 20 and falloff >= 30
+        print(f"{'PASS' if face_passed else 'FAIL'} · {label} ({filename}): "
+              f"brightest quarter {high_mean:.1f} (150–215), R − B {warmth:.1f} (≥20), "
+              f"falloff {falloff:.1f} (≥30)")
+        passed &= face_passed
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
