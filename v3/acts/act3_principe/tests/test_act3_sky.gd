@@ -9,9 +9,17 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var stills := OS.get_cmdline_user_args()
+	if stills == PackedStringArray(["pale-mask"]):
+		if DisplayServer.get_name() == "headless":
+			printerr("Pale-mask compositing requires a render-capable display driver.")
+			quit(1)
+			return
+		quit(0 if await _check_partial_pale_mask() else 1)
+		return
+
 	act = Act.instantiate()
 	act.playing = false
-	var stills := OS.get_cmdline_user_args()
 	if stills.is_empty():
 		root.add_child(act)
 	else:
