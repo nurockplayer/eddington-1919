@@ -86,7 +86,8 @@ func seek(seconds: float) -> void:
 	var totality := _clock >= C2 and _clock < c3
 	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
 	var light_return := smoothstep(c3, c3 + 2.0, _clock)
-	var sky_return := 0.12 * smoothstep(c3, c3 + 1.75, _clock) +		+ 0.88 * smoothstep(c3 + 1.85, c3 + C3_CROSSOVER, _clock)
+	var sky_return := (0.12 * smoothstep(c3, c3 + 1.75, _clock)
+		+ 0.88 * smoothstep(c3 + 1.85, c3 + C3_CROSSOVER, _clock))
 	var diamond := 0.0
 	var ray := 0.0
 	var daylight := 0.0
@@ -170,17 +171,19 @@ func seek(seconds: float) -> void:
 	elif returning:
 		# Cross over in exposed light so changing the iris cannot flash the scene.
 		var display_exposure := lerpf(shadow_exposure, exposure, light_return)
+		var foreground_return := (0.40 * smoothstep(c3, c3 + C3_CROSSOVER, _clock)
+			+ 0.60 * smoothstep(c3 + 1.95, c3 + C3_CROSSOVER, _clock))
 		environment.tonemap_exposure = display_exposure
 		cloud_day_gain = exposure / display_exposure
 		environment.ambient_light_energy = lerpf(0.010 * shadow_exposure, 0.72 * daylight * exposure,
-			light_return) / display_exposure
-		environment.ambient_light_color = Color("#a2b9ed").lerp(Color("#c7d8ed"), light_return)
-		rim_light = 0.018 * shadow_exposure * (1.0 - light_return) / display_exposure
-		corona_light = 0.048 * (1.0 - weather.x) * shadow_exposure * (1.0 - light_return) / display_exposure
+			foreground_return) / display_exposure
+		environment.ambient_light_color = Color("#a2b9ed").lerp(Color("#c7d8ed"), foreground_return)
+		rim_light = 0.018 * shadow_exposure * (1.0 - foreground_return) / display_exposure
+		corona_light = 0.048 * (1.0 - weather.x) * shadow_exposure * (1.0 - foreground_return) / display_exposure
 		# Egress packs the upper and lower cloud-shadow weights in red and green.
 		cloud_horizon = Vector3(0.34 * 0.62 * (1.0 - sky_return), 1.0 - light_return, 0.0)
 		cloud_daylight = daylight * light_return
-		ray *= lerpf(0.025, 1.0, light_return) * cloud_day_gain
+		ray *= lerpf(0.025, 1.0, foreground_return) * cloud_day_gain
 		diamond *= cloud_day_gain
 	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return)
 	var day_gain := cloud_day_gain if _clock < C2 or returning else 1.0

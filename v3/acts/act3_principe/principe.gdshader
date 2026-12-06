@@ -77,7 +77,7 @@ void sky() {
 	}
 	if (horizon_closure > 0.0) {
 		float bank = 1.0 - smoothstep(0.048, 0.24, altitude);
-		sky_light = paint_horizon(sky_light, dir, edge_width, bank, night_bank);
+		sky_light = paint_horizon(sky_light, dir, edge_width, bank, night_bank, horizon_egress_grade > 0.0);
 	}
 	COLOR = sky_light;
 
