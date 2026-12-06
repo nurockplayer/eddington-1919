@@ -59,8 +59,15 @@ func _run() -> void:
 	var wide: Camera3D = act.get_node("Stage/Wide")
 	var glance: Camera3D = act.get_node("Stage/Contact")
 	var args := OS.get_cmdline_user_args()
-	if args.has("scene-gate"):
+	if args.has("scene-gate") or args.has("contact-gate"):
 		await _scene_gate(storm, wide, glance, mid)
+		if args.has("contact-gate"):
+			wide.make_current()
+			_save_still(storm, "contacts-c2--150", "C2 −150 s, thin, wide")
+			for second in [-75, -20, -1, 1, 3, 9]:
+				await _still("contacts-c2-%+d" % second, "C2 %+d s, thin, wide" % second, second)
+			for offset in [-0.2, 0.2, 2.0]:
+				await _still("contacts-c3-%+.1f" % offset, "C3 %+.1f s, thin, wide" % offset, act.c3 + offset)
 		_finish()
 		return
 	var totality_wide := await _still("totality-wide", "Mid-totality, thin", mid)
