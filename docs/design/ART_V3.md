@@ -2548,3 +2548,117 @@ Lessons:
 - v44 fixed the seat's eye on a stand-in and called it settled. When the real instrument came, the lane bent the instrument to the seat: 1.67 m off the centre and 25° off the pole. A place I fix on a stand-in is written as provisional, and the line says what replaces it: here, "the instrument stands where the record puts it; the seat follows the instrument".
 - v57 gave the shell its outcomes without saying where the instrument stands in it, though I had read that the northern angles hold its piers. The shell lane went out an hour before this entry. When a target changes a room, the same entry says where the largest thing in the room stands.
 - I scouted this row with the real model in a few minutes of computing once I had the tool. The first search took ten minutes for nothing because it drew every point for every candidate; a search draws a twelfth of the points and the chosen frame draws them all.
+
+## v60 — 2026-12-07 06:34 JST — Act 1: the shell from the record is built; accepted as an improvement, with the levels for the pale roof and wall (draft PR #1071, frames at 951fce96)
+
+Frames judged whole at native 1920×1080 (Metal Forward+): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-shell-20261207-0552/attempt-27ltejkp/{wide-a-moonless-on,wide-b-moonless-down-06s,c-hyades-slit,desk-arm-length}.png`; the roof at 2×. The head, 50c9e8b5, changes one test file after the capture. I read `shell_finish.gdshader` and the scene's changes first. My crops and measurements: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1071/951fce965c9da805bcfd41854171b40c73344b4b/edd-art` PR comment: issuecomment-7465365205.
+
+1. **Technical regression:** none in the desk still, the slit still or the opening. One thing moved the wrong way with the paler wall and is in the list below: the cool light on the walls.
+2. **The change: accepted as an improvement.** The lattice, the arches and the limewashed brick are the room of the record, and the frame already reads better than any before it. It merges when its tests carry the levels below. This capture does not meet them, so that is after the round edd-lead has planned.
+3. **Scene readiness:** not accepted.
+
+The checks of v57, on this capture:
+
+| # | Check | Now | Verdict |
+| --- | --- | --- | --- |
+| 1 | a first-time viewer names an observatory and does not call the roof a wooden ceiling | "This appears to be an observatory. The room is circular, with a domed ceiling. The ceiling has brown panels held in a dark lattice, and the walls are made of grey-brown brick." | half: an observatory, and no wooden ceiling; but brown panels and a round room |
+| 2 | at least 12 cells of the lattice above the pool | 102 by the lane's count; I see them plainly | **passes** |
+| 3 | at least two arches can be made out | two | **passes**, faintly |
+| 4 | the south steps | not built yet | open |
+| 5 | the page is the brightest thing; no part of the lit roof is bluer than red | holds | **passes** |
+| 6 | levels for the pale shell | given below | |
+
+**What is right and stays:** the lattice's geometry and its cell size; the arches' form; the brick pattern under the wash; the two paint colours in the shader, (0.78, 0.75, 0.69) for the roof and (0.68, 0.65, 0.59) for the wall; the lamp's energy and the exposure; the two slopes with the ring between them.
+
+**Why the roof reads brown.** The paint is pale. The sheets above the pool are (44, 32, 22): a quarter of the page's level and redder than the page (red over blue 2.0; the page is 1.65). A pale thing at a quarter of the page in orange light is brown. And the posts, rafters and hoops are black, at about 6 where the sheet beside them is 44, so the roof is a black cage with brown panels in it. v57 said the inside was painted white and did not say what takes the paint. Everything inside takes it: sheets, posts, rafters and hoops.
+
+**Levels for the pale shell.** All warm levels are shares of the page's red in the same still (the lit half of the page; 182 here). Each is measured on a patch of plain sheet or plain wash, clear of posts, hoops and joints. The lane chooses the sample places inside each region; I confirm them on the capture.
+
+Lamp on, the roof:
+1. Sheets within 3 m of the lamp in plan: 30–45% of the page (24% now).
+2. Sheets more than 5 m from the lamp in plan: 12–22%.
+3. Between the two the level falls without a step. No sheet is below 8% (some are 0 now, at the right of the frame) and none above 50%.
+4. The sheets' red over blue is within 0.30 of the page's (0.35 off now).
+5. Posts and rafters are 55–85% of the sheet beside them, and hoop iron 45–75% (both about 15% now).
+
+Lamp on, the walls:
+6. Warm: a face 2–3 m from the lamp is 25–40% of the page at desk height; a face 4–5 m away is 10–20%. Wherever a wall is above 10% of the page it is redder than blue.
+7. Cool: the numbers of v51 and v54 stand, since they are shares of the sky's blue and do not depend on the wall's paint. Faces that the slit's light falls on are 55–70% of the sky's blue, falling to 25–40% farthest from it, and no wall is above 75%. Now the walls are 74–107%: as blue as the sky, and brighter than it in places. The lane's new bounds of 55–85% and 25–55% are not accepted.
+
+Lamp down for 6 s:
+8. The page is still the brightest thing. Sheets within 3 m of the lamp are 15–30% of the page at that moment (20% now), and no sheet is below 6%.
+9. Cool on the walls: 55–75% of the sky's blue where the slit's light falls, 30–45% farthest from it, nowhere above 80% (78–106% now). The frame at 6 s is evenly blue from wall to wall and reads as moonlight; this night has no moon.
+
+The room's form:
+10. **The octagon.** The curb is a circle by the record and stays. Below it, at two corners in view or more, the two faces differ by at least 15% in level beside the corner. Now every face has one level and the viewer says "circular".
+11. **The arches.** Each arch in view shows the edge of its recess: on one side the reveal differs from the face beside it by at least 25%. Now they are soft shadows.
+12. **The two slopes.** edd-lead reads a ribbed dome. I ask for nothing here: the ring where the slopes meet shows at the top of the frame, and once the posts take the paint (item 5) the roof is a pale faceted roof and not a cage.
+
+Still to come in this PR's next round, from v59: the instrument at the centre with its two northern piers in the wall, and the south steps. Sample places for the new frame A are set on that capture; the regions above are given in the room's terms so that they do not depend on the pose.
+
+Images: `art_v3/v60-shell-frame-a.jpg` (frame A, lamp on; the old pose and the stand-in telescope), `art_v3/v60-shell-down-6s.jpg` (the lamp down for 6 s), `art_v3/v60-shell-roof-2x.jpg` (the roof above the pool at 2×).
+
+Lessons:
+- v57 quoted "the inside of the dome being painted white" and then listed the sheets as pale and the lattice as "thin flat iron". The lane painted what I listed. When the record says a thing is painted, the outcome names every part that takes the paint.
+- The warm levels here are shares of the page and the regions are given in metres from the lamp, so they hold when the camera moves. v54's levels were pixel places in one frame and died with the pose (v59). Levels for a room are given in the room's terms; pixel places are only where the lane samples them.
+
+## v61 — 2026-12-07 06:34 JST — the orrery on the stage, round 4: both items closed; the orrery is accepted on the stage (draft PR #1074, frames at 4db7601a)
+
+Frames judged at native 1920×1080 (Metal Forward+): `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1074/4db7601a8ff03c1f2e571eae189098cb7ff0d0cf/{arm_length,three_quarter}.png` whole; the ring, the Sun and the right side at 2×; all 60 turntable frames measured, six looked at, two pairs at native size. The head, 2915f43f, changes one test file after the capture. I read the changes to `dial.gdshader` and `orrery_a.gd` first. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1074/4db7601a8ff03c1f2e571eae189098cb7ff0d0cf/edd-art` PR comment: issuecomment-7465365479.
+
+1. **Technical regression:** none. The stage, the reference ball, the plate, the deck and the brass measure as in round 3.
+2. **The change: accepted.** It may merge once the review's blocker on the test's tolerance is settled.
+3. **Hero readiness: the orrery is accepted on the stage.** All six items of #951 are closed. The hero row still waits for the comparator rig and the telescope.
+
+The two items of v58:
+- **The Sun** is polished gilt again: a small highlight, a lit cap of (221, 193, 157), a body of 46–62 in red, nothing below 42.
+- **The ring's edge** is the face's silver. Where the lamp falls the edge is (154, 151, 149) beside a face of (157, 155, 153); in shade the edge is (93, 92, 91) beside a face of (88, 86, 85). Red is 2–4 above blue all the way round. No blue band.
+
+The turntable, 60 frames from the same capture: no frame differs from the one before it by more than 1.67 in the frame's mean (1.25 at least), and in two pairs of consecutive frames at native size the divisions and numerals stay sharp, with no moiré.
+
+The blind viewer (`openai-view`, the arm's-length still alone) named a Mercury orrery, brass, dark polished wood and a "bright, smooth and silvery" edge, and read all three texts. Of the face it said "pale gray, matte", "like painted metal or possibly plastic", "rather plain". A silvered scale is matt white by its nature, and at 2× this one has its bevel and its cut, filled figures; I keep it as it is.
+
+Two things for later, neither of them for this PR:
+- **In the dome.** The ring's shader now takes a tenth of a light's colour. On the stage that is what I asked for. Under the desk lamp a silver that stays neutral may look laid on. I judge it on the first desk still that has the orrery; wanted there, where the lamp falls on the ring's face: red 10–30 above blue.
+- **Small, for the visual backlog:** a faint circular grain on the ring's face, seen only at arm's length.
+
+Images: `art_v3/v61-orrery-arm.jpg` (arm's length, whole), `art_v3/v61-orrery-crops.jpg` (at 2×: the ring's near side; the Sun; the ring's shaded side with its edge).
+
+Lessons:
+- v58 gave each range with its place, its finish and what stays, and both items came back closed in one round with nothing else disturbed.
+- An object accepted on the stage is accepted under the stage's light. The ring's neutral silver is a choice made for that light; I wrote down now what I will look for in the dome, before the object gets there.
+
+## v62 — 2026-12-07 06:34 JST — Act 3: third contact in motion; the cut is gone, and the rise has two speeds by my numbers (draft PR #1067, head 5cd2b3e9)
+
+Frames, from the running game on Metal Forward+ at 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-act3-c3-return/5cd2b3e9f07a68c184c7563cddf365e2868c836c/contacts-c3-short.mp4` (C3 −2 s to +2 s, 241 frames) and `contacts-c3-motion.mp4` (C3 −5 s to +5 s, 601 frames). I measured every frame of both, looked at six frames at one third size and at the Sun in eight frames at 2×, and set the Sun beside the clip of v55. My sheets and the per-frame measurements: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-act3-c3-return/5cd2b3e9f07a68c184c7563cddf365e2868c836c/edd-art` PR comment: issuecomment-7465365781.
+
+1. **Technical regression:** none. The 14 protected stills are the same byte for byte, and for the two seconds before C3 no frame of the clip changes.
+2. **The change: accepted.** It may merge. The cut is gone.
+3. **Scene readiness:** third contact passes on the cut, the bank and the bar. One thing about its pace is left, and it comes from my own numbers (item 2 below). The Owner's eye on pace is owed for both contacts together.
+
+Against the six outcomes of v55 (every frame of both clips measured; boxes as in v53):
+
+| # | Outcome | Measured | Verdict |
+| --- | --- | --- | --- |
+| 1 | no cut from −2 s to +2 s | largest step of the frame's mean 0.67 (17.5 before); of the sky box 1.22; of a channel on the panel 1.94 | **passes** |
+| 2 | the sky rises without a jump: 44–52 at +1 s, 56–62 at +2 s | 39.2 at C3, 45.4 at +1 s, 56.4 at +2 s, then 75.1 at +2.5 s | passes as written; see below |
+| 3 | corona and first sunlight together for 0.5–1.5 s; corona gone between +2 s and +3 s; nothing before C3 | the bead stands on the limb from C3 and fades by about +1 s; the corona's last bright pixel goes at +2.0 s; before C3 nothing changes | **passes** |
+| 4 | clouds and foreground change over 1.0–2.5 s from C3 | the bank from C3 to +1.7 s, the panel and the cloud by the Sun to +2.5 s | **passes** |
+| 5 | the bank does not overshoot; no dark bar round the opening | the bank's highest value is its value at +2 s, (63, 66, 74); the bank round the opening is never darker than the bank beside it | **passes** |
+| 6 | the checks carry a clip of −2 s to +2 s | they do, by the PR's account | **passes** |
+
+**The pace, item 2.** The sky by the Sun rises 17 levels in the first two seconds, 19 more in the next half second, and then stops dead: the step per frame is 0.3, then 0.57 at +2.2 s, then 0.01 from +2.5 s. The panel does the same, (46, 44, 42) at +2 s and (68, 69, 62) at +2.5 s. That is two speeds and a hard stop where one easing rise was meant. The cause is mine. v55 named the sky box of v53 (x 800–1100, y 150–350), and took its numbers from another, larger box (x 200–1700, y 100–700), which ends at 59 where the small one ends at 75. The lane met my numbers in the box I named, and the curve had to bend to do it.
+
+Wanted, as a small item on the visual backlog, in the box x 800–1100, y 150–350:
+1. 49–54 at +1 s; 68–73 at +2 s; 75 ±1 from +2.5 s on.
+2. The largest step per frame lies between +0.8 s and +1.7 s.
+3. Over the last 0.3 s of the rise the box changes by less than 2 levels in all.
+4. The panel and the bank follow the same curve. Items 1 and 5 of v55 keep holding, and item 1 is measured to +3 s.
+
+After C3 the cloud closes over the Sun and the bead fades into it. That was so before this PR, and I keep it: it is this eclipse.
+
+Images: `art_v3/v62-contacts-c3-sheet.jpg` (third contact: the frame before C3, +0.5 s, +1 s; +2 s, +2.25 s, +2.5 s), `art_v3/v62-contacts-c3-sun.jpg` (the Sun at 2×: the frame before C3, C3, +0.25 s, +0.5 s; +1 s, +1.5 s, +2 s, +2.25 s).
+
+Lessons:
+- "A number names its measure" has been in my notes since v51. v55 named a box and gave numbers from another one, because the script that printed the numbers used its own box and I copied its output beside the box I meant. Before a list goes out, each number in it is recomputed with the measure the list names.
+- My window for "no cut" ended at +2 s and the fast half second began there. A window for an event in time ends after the last thing in the list has ended: here +3 s.
