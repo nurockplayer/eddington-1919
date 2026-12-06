@@ -221,17 +221,19 @@ def main():
         checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
 
     indices = (attempt / "index.md", receipt)
-    if (attempt / "c2-motion").exists():
-        check_c2_motion(attempt, checks, lines)
-    elif any(line.startswith("Motion: C2 ") for index in indices if index.exists()
-             for line in index.read_text(encoding="utf-8").splitlines()):
-        label = "capture receipt records completed C2 motion but c2-motion/ is missing"
-        checks[label] = False
-        print(f"FAIL · {label}")
-    else:
-        lines += ["", "C2 motion: not captured."]
-        print("C2 motion: not captured.")
-    check_c3_motion(attempt, checks, lines)
+    for contact, check_motion in (("C2", check_c2_motion), ("C3", check_c3_motion)):
+        motion_dir = f"{contact.lower()}-motion"
+        if (attempt / motion_dir).exists():
+            check_motion(attempt, checks, lines)
+        elif any(line.startswith(f"Motion: {contact} ") for index in indices if index.exists()
+                 for line in index.read_text(encoding="utf-8").splitlines()):
+            label = f"capture receipt records completed {contact} motion but {motion_dir}/ is missing"
+            checks[label] = False
+            print(f"FAIL · {label}")
+        else:
+            message = f"{contact} motion: not captured."
+            lines += ["", message]
+            print(message)
     lines += ["", *(f"- {'PASS' if passed else 'FAIL'} · {label}" for label, passed in checks.items()),
               "- Check 7 requires a first-time viewer of the C2−20 s wide.", ""]
     for index in indices:
