@@ -15,7 +15,8 @@ const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
 const ROOM_BOUNCE_ENERGY := 0.34
 const LAMP_DOWN := 0.16
-const SKY_ENERGIES := [0.88, 0.27]
+const SKY_ENERGIES := [0.67, 0.20]
+const SLIT_SHADOW_LAYER := 1 << 2
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -115,8 +116,8 @@ func _build_sky_light() -> void:
 		add_child(moon)
 		moon.look_at(global_position - NightSky.direction(NightSky.MOON))
 		return
-	# Each half of the slit admits the same diffuse sky as its leaf opens.
-	# Aim into the room so the roof does not receive a hard point-source shadow.
+	# Each leaf admits part of the diffuse sky. Only the telescope casts direct
+	# slit shadows, since a single point per panel cannot model roof occlusion.
 	var edge := _roof_section(0.0)
 	for segment in 2:
 		var sky := SpotLight3D.new()
@@ -128,8 +129,14 @@ func _build_sky_light() -> void:
 		sky.spot_range = 12.0
 		sky.spot_angle = 62.0
 		sky.spot_attenuation = 1.0
+		sky.light_size = 0.30
+		sky.shadow_enabled = true
+		sky.shadow_caster_mask = SLIT_SHADOW_LAYER
+		sky.shadow_bias = 0.025
+		sky.shadow_normal_bias = 0.12
 		add_child(sky)
-		sky.look_at(to_global(Vector3(0.0, 2.2, 0.0)))
+		var target := Vector3(0.50, 1.27, 0.90) if segment == 0 else Vector3(0.0, 2.2, 0.0)
+		sky.look_at(to_global(target))
 		sky_lights.append(sky)
 
 
@@ -156,14 +163,10 @@ func _build_room() -> void:
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
 	_mesh(room, wall, mortar, "OctagonalWalls")
 	_mesh(room, collar, timber, "WallCurb")
-	var floor_finish := timber
-	if not moonlit:
-		floor_finish = timber.duplicate() as StandardMaterial3D
-		floor_finish.albedo_color = Color(0.58, 0.62, 0.70)
 	for plank in 38:
 		var x := (plank + 0.5) * (CURB_RADIUS * 2.0 / 38.0) - CURB_RADIUS
 		var depth := 2.0 * minf(CURB_RADIUS, CURB_RADIUS * sqrt(2.0) - absf(x))
-		_box(room, Vector3(x, -0.05, 0), Vector3(CURB_RADIUS * 2.0 / 38.0 - 0.001, 0.10, depth), floor_finish)
+		_box(room, Vector3(x, -0.05, 0), Vector3(CURB_RADIUS * 2.0 / 38.0 - 0.001, 0.10, depth), timber)
 
 
 func _build_roof(azimuth: float) -> void:
@@ -173,6 +176,12 @@ func _build_roof(azimuth: float) -> void:
 	add_child(roof)
 	var boards := SurfaceTool.new()
 	boards.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rib_finish := timber
+	if not moonlit:
+		rib_finish = timber.duplicate() as StandardMaterial3D
+		# Keep each long face within a single scan row. U repeats every 10 m.
+		rib_finish.uv1_scale = Vector3(0.10, 0.28, 0.28)
+		rib_finish.uv1_offset = Vector3(0.26, -0.035, 0.035)
 	for board in 112:
 		var a := _roof_section(board / 112.0)
 		var b := _roof_section((board + 1) / 112.0)
@@ -190,8 +199,14 @@ func _build_roof(azimuth: float) -> void:
 			a_distance = a_next
 			b_distance = b_next
 		if board % 4 == 0 and board != 0:
-			_beam(roof, a[0], a[1], 0.085, 0.13, timber)
-			_beam(roof, a[1], a[2], 0.061, 0.11, timber)
+			var lower := _beam(roof, a[0], a[1], 0.085, 0.13, rib_finish)
+			var upper := _beam(roof, a[1], a[2], 0.061, 0.11, rib_finish)
+			if not moonlit:
+				for rib: MeshInstance3D in [lower, upper]:
+					# Both long-face projections use local X as the grain axis.
+					var box := rib.mesh as BoxMesh
+					box.size = Vector3(box.size.y, box.size.x, box.size.z)
+					rib.quaternion *= Quaternion(Vector3.BACK, PI * 0.5)
 		if board % 2 == 0:
 			var end := _roof_section((board + 2) / 112.0)
 			_beam(roof, a[1], end[1], 0.079, 0.084, iron)
@@ -264,6 +279,9 @@ func _build_telescope() -> void:
 	tube.name = "SquareTube"
 	for end in [-1.0, 1.0]:
 		_beam(scope, center + axis * (end * 2.81), center + axis * (end * 2.90), 0.36, 0.36, iron)
+	if not moonlit:
+		for member: MeshInstance3D in scope.get_children():
+			member.layers |= SLIT_SHADOW_LAYER
 
 
 func _build_desk() -> void:
@@ -281,8 +299,9 @@ func _build_desk() -> void:
 	oak.texture_filter = timber.texture_filter
 	oak.uv1_triplanar = true
 	if not moonlit:
-		oak.albedo_color = Color(0.76, 0.92, 1.0)
-	_box(desk, Vector3(0, 0.755, 0), Vector3(1.55, 0.075, 0.74), oak, "Top")
+		oak.albedo_color = Color(0.70, 0.85, 0.92)
+		oak.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_box(desk, Vector3(0, 0.755, 0), Vector3(1.55, 0.075, 0.74 if moonlit else 0.728), oak, "Top")
 	_box(desk, Vector3(0, 0.661, 0), Vector3(1.46, 0.13, 0.64), timber)
 	for x in [-0.68, 0.68]:
 		for z in [-0.275, 0.275]:
@@ -327,9 +346,7 @@ func _build_desk() -> void:
 		bounce.light_color = Color(1.0, 0.85, 0.69)
 		bounce.light_energy = BOUNCE_ENERGY
 		bounce.light_specular = 0.0
-		bounce.light_size = 0.18
-		bounce.shadow_enabled = true
-		bounce.omni_range = 4.2
+		bounce.omni_range = 2.4
 		bounce.omni_attenuation = 1.15
 		desk.add_child(bounce)
 		var wash := SpotLight3D.new()
@@ -338,10 +355,10 @@ func _build_desk() -> void:
 		wash.light_color = bounce.light_color
 		wash.light_energy = ROOM_BOUNCE_ENERGY
 		wash.light_specular = 0.0
-		wash.spot_range = 9.0
-		wash.spot_angle = 88.0
+		wash.spot_range = 5.6
+		wash.spot_angle = 60.0
 		desk.add_child(wash)
-		wash.look_at(wash.global_position + Vector3.UP, Vector3.FORWARD)
+		wash.look_at(to_global(Vector3(2.45, 1.05, 3.24)))
 
 
 func _build_cameras() -> void:
@@ -352,7 +369,7 @@ func _build_cameras() -> void:
 	var desk := get_node("Desk") as Node3D
 	var standing := Vector3(2.72, 1.37, -1.825)
 	_camera(cameras, "Establishing", standing,
-		standing + NightSky.direction(Vector2(13.99, 203.75)), 62.5)
+		standing + NightSky.direction(Vector2(13.99, 203.75)), 62.5 if moonlit else 65.0)
 	_camera(cameras, "ArmLength", desk.to_global(Vector3(0.05, 1.19, -0.58)),
 		desk.to_global(Vector3(0.05, 0.81, -0.10)), 52)
 	var hyades := Vector2(53.6, 197.1) if moonlit else Vector2(54.5, 174.4)

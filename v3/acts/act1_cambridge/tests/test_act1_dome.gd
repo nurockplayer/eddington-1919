@@ -135,8 +135,9 @@ func _establishing(dome: Node3D) -> void:
 	var forward := -camera.global_basis.z
 	var pitch := rad_to_deg(asin(forward.y))
 	print("Establishing eye %.2f m, pitch %.2f°, vertical FOV %.2f°" % [eye.y, pitch, fov])
-	_check(fov >= 60.0 and fov <= 65.0 and eye.y >= 1.3 and eye.y <= 1.5
-		and pitch >= 10.0 and pitch <= 14.0, "scouted eye height, pitch and establishing lens")
+	_check(absf(eye.y - 1.37) <= 0.005 and absf(pitch - 13.99) <= 0.05,
+		"establishing eye is pinned to 1.37 m and 13.99° pitch")
+	_check(fov >= 60.0 and fov <= 65.01, "establishing lens is within the 60–65° clearance")
 	_check(eye.distance_to(Vector3(2.65, 1.40, -1.70)) <= 0.15
 		and rad_to_deg(forward.angle_to(_direction(Vector2(12, 206)))) <= 3.0,
 		"establishing pose is within the scout's clearance allowance")
@@ -152,14 +153,12 @@ func _establishing(dome: Node3D) -> void:
 		"the seat's slit eye stays at its catalogue sightline")
 	var top := desk.get_node("Top") as MeshInstance3D
 	var tabletop := top.get_aabb()
-	# The scouted pose brings the near edge into the bottom margin.
-	var near_third := lower_third.grow_side(SIDE_BOTTOM, size.y - inset.end.y)
 	for x in [tabletop.position.x, tabletop.end.x]:
 		for z in [tabletop.position.z, tabletop.end.z]:
 			var corner := top.to_global(Vector3(x, tabletop.end.y, z))
-			var frame := near_third if z == tabletop.position.z else lower_third
-			_check(not camera.is_position_behind(corner) and frame.has_point(camera.unproject_position(corner)),
-				"tabletop corner stays in the lower third: (%.3f, %.3f)" % [x, z])
+			var pixel := camera.unproject_position(corner)
+			_check(not camera.is_position_behind(corner) and lower_third.has_point(pixel),
+				"tabletop corner stays at least 43 px inside the lower third at 1080p: (%.1f, %.1f)" % [pixel.x, pixel.y])
 	var pool_and_ledger := [Vector3(0.015, 0.815, 0.03)]
 	var ledger_left := INF
 	var ledger_right := -INF
@@ -298,18 +297,25 @@ func _star_pixels(stars: MeshInstance3D, wide: Camera3D, slit: Camera3D, ids: Pa
 	if sizes.is_empty():
 		return
 	var shader := (stars.material_override as ShaderMaterial).shader
-	_check(shader.code.contains("clip.w / VIEWPORT_SIZE"),
-		"the shader scales its clip-space offset in screen pixels")
+	var expansion := RegEx.create_from_string(
+		"clip\\.xy \\+= \\(UV \\* 2\\.0 - 1\\.0\\) \\* UV2\\.x \\* ([0-9.]+) \\* clip\\.w / VIEWPORT_SIZE;")
+	var multiplier := expansion.search(shader.code)
+	_check(multiplier != null, "star vertex shader expands the mesh UV2 size in screen pixels")
+	if multiplier == null:
+		return
+	var quad_scale := multiplier.get_string(1).to_float()
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	for id in [20889, 21421]:
-		var core := sizes[ids.find(id) * 6].x
-		var diameter := Vector2(3, 4) if id == 20889 else Vector2(5, 7)
+		var first := ids.find(id) * 6
+		var diameter := Vector2(7.5, 10.0) if id == 20889 else Vector2(12.5, 17.5)
 		for camera: Camera3D in [wide, slit]:
 			var clip := camera.get_camera_projection() * Vector4(0, 0, -120, 1)
 			var viewport_width: float = camera.get_viewport().get_visible_rect().size.x
-			var shifted := clip.x + core * clip.w * 2.0 / viewport_width
-			var projected := (shifted - clip.x) / clip.w * viewport_width / 2.0
-			_check(projected >= diameter.x and projected <= diameter.y and is_equal_approx(projected, core),
-				"HIP %d projects to %.1f px on the %s lens" % [id, core, camera.name])
+			var left := clip.x + (uv[first].x * 2.0 - 1.0) * sizes[first].x * quad_scale * clip.w / viewport_width
+			var right := clip.x + (uv[first + 2].x * 2.0 - 1.0) * sizes[first + 2].x * quad_scale * clip.w / viewport_width
+			var projected := (right - left) / clip.w * viewport_width / 2.0
+			_check(projected >= diameter.x and projected <= diameter.y,
+				"HIP %d star quad spans %.1f px on the %s lens" % [id, projected, camera.name])
 
 
 func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
@@ -320,8 +326,17 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	_check(dome.find_children("*", "Light3D", true, false).size() == 5
 		and bounce != null and bounce.light_color.r > bounce.light_color.b and bounce.light_energy > 0.0
 		and room_bounce.light_color == bounce.light_color and room_bounce.light_energy > 0.0
-		and upper.light_energy > 0.0 and not cool.shadow_enabled and not upper.shadow_enabled,
+		and upper.light_energy > 0.0,
 		"one warm practical and its diffuse bounce, with cool light from both slit panels")
+	_check(key.shadow_enabled and not bounce.shadow_enabled and not room_bounce.shadow_enabled,
+		"only the practical casts a warm shadow")
+	var near := _wall_bounce(room_bounce, Vector3(1.95, 1.16, 3.58))
+	var far := _wall_bounce(room_bounce, Vector3(3.91, 1.28, 1.24))
+	var curb := _wall_bounce(room_bounce, Vector3(1.95, 3.50, 3.58))
+	_check(near > far and near > curb,
+		"warm wall bounce falls away from the pool-side wall toward the frame edge and curb")
+	for source: SpotLight3D in [cool, upper]:
+		_slit_shadow(dome, source)
 	_check(environment.ambient_light_energy <= 0.09 / 3.0 + 0.00001, "moonless ambient at most one third")
 	_check(environment.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and is_equal_approx(environment.tonemap_exposure, 1.0), "act environment uses AgX at exposure 1.0")
@@ -354,6 +369,31 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 		and exposure >= 2.0 and exposure <= pow(2.0, 1.5), "adaptation settles by 4–6 s at +1–1.5 stops")
 	_check(intermediate[0] < intermediate[1] and intermediate[1] < intermediate[2]
 		and intermediate[2] < intermediate[3], "exposure progresses across the 0/2/4/6 s capture points")
+
+
+func _wall_bounce(light: SpotLight3D, point: Vector3) -> float:
+	var direction := light.global_position.direction_to(point)
+	var cone := cos(deg_to_rad(light.spot_angle))
+	var rim := clampf((1.0 - direction.dot(-light.global_basis.z)) / (1.0 - cone), 0.0, 1.0)
+	var distance := light.global_position.distance_to(point)
+	var range_weight := maxf(1.0 - (distance / light.spot_range) ** 4.0, 0.0)
+	return (1.0 - rim ** light.spot_angle_attenuation) * range_weight ** 2.0 / distance ** light.spot_attenuation
+
+
+func _slit_shadow(dome: Node3D, light: SpotLight3D) -> void:
+	var tube := dome.get_node("Telescope/SquareTube") as MeshInstance3D
+	var eye := light.global_position
+	var ray := eye.direction_to(tube.global_position)
+	var member := _hit_distance(tube, eye, ray)
+	var on_room := _blocked(dome.get_node("Room"), eye + ray * (member + 0.4), ray,
+		light.spot_range - member - 0.4)
+	_check(member < light.spot_range and on_room and ray.dot(-light.global_basis.z) > cos(deg_to_rad(light.spot_angle))
+		and light.shadow_enabled and light.shadow_opacity > 0.0 and tube.layers & light.shadow_caster_mask != 0,
+		"%s has a direct ray onto the room that is shadowed by a telescope member" % light.name)
+	for roof_part: MeshInstance3D in dome.get_node("Roof").find_children("*", "MeshInstance3D", true, false):
+		if roof_part.layers & light.shadow_caster_mask != 0:
+			_check(false, "%s excludes the roof from hard slit shadows" % light.name)
+			break
 
 
 func _direction(alt_az: Vector2) -> Vector3:
