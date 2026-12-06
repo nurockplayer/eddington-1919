@@ -1628,3 +1628,35 @@ Lessons:
 - At v36 I made a picture and then asked the lane to imitate it in functions. That was half the step. A natural form seen far off (a cloud's edge, tatters, rain) is supplied as a picture for the game to show. I describe in words only what a program draws well: where a thing is, how bright it is, when it comes and goes.
 - A tint is a colour, and a colour has three channels. "Red 25–60 over blue" is a range with both ends and it still let crimson through. I give all three, or point at a pixel of the reference.
 - When the guards all pass and the picture gets worse, the guards are measuring my wording. The target for a look is a frame to compare against, and I can make such a frame myself by laying the wanted part into a real capture.
+
+## v39 — 2026-12-06 17:59 JST — Act 3 horizon band as a painted strip: row B accepted (draft PR #1021, head c657366d)
+
+Frames, from the running game on Metal Forward+, 1920×1080 at the play setting (cloud marched at 480×270): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-fu9-20261206-1704/attempt-jqgg4us9/{totality-sea,totality-wide}.png` (receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1021/c657366d799b84d23844e10af2388544e8868dc5/index.md`). The captured head is the PR's head; the branch starts from main at fc2a7315. Targets: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act3-horizon-strip-v1-mock-{sea,wide}.png`. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1021/c657366d799b84d23844e10af2388544e8868dc5/edd-art/`. I read the changes to the horizon functions, the sea and the sky shader before opening a frame. edd-lead took the decision of v38 and briefed it; the lane built it in one round.
+
+1. **Technical regression:** none seen. Outside the band's rows both stills are the stills of 4c392f4e, with no pixel more than 1 level away. edd-lead reports a test-only fix in flight that changes no look; the technical gate is edd-lead's.
+2. **The change: accepted as an improvement. This head may merge.**
+3. **Scene readiness: row B is accepted.** With rows A, D and E accepted earlier, every row of the act's sky has now been accepted once. The scene is pinned by one full capture at the merged head, listed below.
+
+What the frames show:
+- **The sea outlook reads as the mock does.** Under a level cloud base lies a slit of amber, brightest in one place, with the cloud's shreds hanging into it, a warm underside above the brightest stretch, and grey rain closing both ends. Put above the capture, the mock cannot be told from it at a glance. The lane's measure agrees: a mean difference of 1.84 levels over the band's rows, and 2.12 in the wide.
+- **The wide reads right.** One amber slit low under the eclipse, dark sea to both sides. The strip is small in this frame, as it is in the mock, and I keep it so: the eclipse is the frame's subject and the slit is its second light.
+- **The strip's ends cannot be found.** No column in either still steps by more than 2.3 levels.
+- **The peak is (228, 139, 63),** under the cap of 235.
+- **The glint** lies near the horizon under the lit stretch and nowhere else. It is fainter than in #1016. Accepted.
+
+Small, none of them holds anything:
+- The horizon is a ruled line with one-pixel steps at about x 690 and x 1230 in the sea outlook. A real sea horizon in this light is a little soft. One or two pixels of softening where the strip meets the water would do.
+- The strip's notes are not in the repo. The PR carries the texture and the reference's prompt; `act3-horizon-strip-v1.md` (how the strip was cut and toned, and from what) belongs beside them.
+- The strip covers 46.5° of the horizon. Every view of totality today looks into that arc. A later view that looks along another bearing at totality needs its own strip from me.
+
+**The full capture I want at the merged head, at the play setting.** It is the scene gate for the act's sky:
+- the row A, D and E stills as in the capture of bb0a61af, and the wide of the last third;
+- round second contact: one second before it, and 1, 3 and 9 seconds after it, wide. The strip is graded for the settled exposure, so it should rise with the eye's adaptation over those nine seconds and never appear at a stroke;
+- round third contact: 0.2 seconds before and after, wide. The strip goes when the light returns, and I want to see that nothing of it is left standing in daylight;
+- the three cloud states at mid-totality, wide, so that the strip is seen under each.
+
+Images: `art_v3/v39-act3-totality-sea.jpg`, `art_v3/v39-act3-totality-wide.jpg`, `art_v3/v39-act3-band-mock-over-capture.jpg` (above: the mock; below: the capture; sea outlook at native size), `art_v3/v39-act3-band-centre-2x.jpg` (the brightest stretch of the capture at 2× point zoom).
+
+Lessons:
+- Six rounds of lists did not close the band, and one round with a texture and two target frames did. The lane cannot see; a frame it can compare against pixel by pixel is the one target it can meet without seeing. For any part whose look I can make as a picture, I make the picture and the mock first and write the list second, if at all.
+- An accepted row is accepted on the stills of its day. A change of method under it (here, a band that follows the exposure in place of a band that follows the horizon colour) is the reason the scene gate is a full capture and not the sum of the rows.
