@@ -2,6 +2,15 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
 uniform bool limewash = false;
+uniform bool moonless = false;
+uniform float coverage = 1.0;
+uniform float lamp_level = 0.0;
+uniform vec3 lamp_position;
+varying vec3 room_point;
+
+void vertex() {
+	room_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 uniform vec4 zinc_paint : source_color = vec4(0.78, 0.75, 0.69, 1.0);
 uniform vec4 lime_paint : source_color = vec4(0.68, 0.65, 0.59, 1.0);
 uniform vec4 brick : source_color = vec4(0.48, 0.37, 0.30, 1.0);
@@ -26,11 +35,24 @@ void fragment() {
 		float face = smoothstep(0.014, 0.034, joint.x) * smoothstep(0.035, 0.082, joint.y);
 		float wear = smoothstep(0.57, 0.82, grain(UV * 1.9)) * 0.30;
 		float brick_variation = noise_at(floor(courses)) * 0.035;
-		ALBEDO = mix(lime_paint.rgb, brick.rgb, face * (0.08 + wear + brick_variation)) * (1.0 - dust);
+		ALBEDO = mix(lime_paint.rgb, brick.rgb, face * (0.08 + wear + brick_variation)) * (1.0 - dust) * COLOR.r;
+		AO = moonless ? 0.74 : 1.0;
 		ROUGHNESS = 0.92;
 	} else {
 		float lap = 1.0 - smoothstep(0.002, 0.007, abs(mod(UV.y + 0.11, 1.03) - 0.515));
-		ALBEDO = zinc_paint.rgb * (1.0 - dust - lap * 0.12);
+		ALBEDO = zinc_paint.rgb * coverage * (1.0 - dust - lap * 0.12);
+		// The desk pool is a broad source seen by the ceiling, with a soft falloff in plan.
+		float distance_from_lamp = distance(room_point.xz, lamp_position.xz);
+		float falloff = mix(0.100, 0.031, smoothstep(2.55, 5.70, distance_from_lamp));
+		EMISSION = ALBEDO * vec3(1.0, 0.75, 0.59) * falloff * lamp_level;
 		ROUGHNESS = 0.76;
 	}
+}
+
+
+void light() {
+	float incidence = max(dot(NORMAL, LIGHT), 0.0);
+	// Limewash returns less of the blue slit scatter than of the warmer desk bounce.
+	float response = moonless && limewash && LIGHT_COLOR.b > LIGHT_COLOR.r ? 0.56 : 1.0;
+	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * (incidence * ATTENUATION * response / PI);
 }

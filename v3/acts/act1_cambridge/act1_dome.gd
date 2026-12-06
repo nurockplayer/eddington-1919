@@ -20,6 +20,7 @@ const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
 const DESK_BOUNCE_LAYER := 1 << 3
 const ROOF_LAYER := 1 << 4
+const WALL_LAYER := 1 << 5
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -42,6 +43,7 @@ var sky_lights: Array[SpotLight3D] = []
 var environment: Environment
 var stars: MeshInstance3D
 var roof: Node3D
+var roof_paints: Array[ShaderMaterial] = []
 var timber := _finish(Color.WHITE)
 var iron := _finish(Color(0.19, 0.20, 0.20), 0.34)
 var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
@@ -72,6 +74,8 @@ func _ready() -> void:
 	_build_roof(dome_azimuth)
 	_build_telescope()
 	_build_desk()
+	for paint in roof_paints:
+		paint.set_shader_parameter("lamp_position", get_node("Desk/Lamp/Shade/Key").global_position)
 	_build_sky_light()
 	_build_cameras()
 	_build_animation()
@@ -99,6 +103,8 @@ func dim_lamp() -> Tween:
 		mesh.material_override = finish
 	if moonlit:
 		return null
+	for paint in roof_paints:
+		paint.set_shader_parameter("lamp_level", LAMP_DOWN)
 	(get_node("Desk/Bounce") as OmniLight3D).light_energy = BOUNCE_ENERGY * LAMP_DOWN
 	(get_node("Desk/RoomBounce") as SpotLight3D).light_energy = ROOM_BOUNCE_ENERGY * LAMP_DOWN
 	var adaptation := create_tween()
@@ -157,13 +163,15 @@ func _build_room() -> void:
 	var wash := ShaderMaterial.new()
 	wash.shader = SHELL_FINISH
 	wash.set_shader_parameter("limewash", true)
-	var face := _arched_face()
+	wash.set_shader_parameter("moonless", not moonlit)
 	var collar := SurfaceTool.new()
 	collar.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in 8:
 		var angle := TAU * side / 8.0
 		var a := _round(angle - PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
 		var b := _round(angle + PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
+		var recess := 0.53 if side == 3 or side == 5 else 0.21
+		var face := _arched_face(recess, 1.12 if side == 3 or side == 5 else 1.08, [0.74, 1.0, 0.68, 1.0, 1.0, 1.0, 0.79, 0.91][side])
 		wall.append_from(face, 0, Transform3D(Basis(Vector3.UP, angle), _round(angle, CURB_RADIUS, 0)))
 		for step in 7:
 			var start := lerpf(angle - PI / 8.0, angle + PI / 8.0, step / 7.0)
@@ -175,26 +183,55 @@ func _build_room() -> void:
 				_round(start, CURB_RADIUS / cos(start - angle), CURB_Y))
 			_quad(collar, inner_b, inner_a, inner_a - Vector3.UP * 0.12, inner_b - Vector3.UP * 0.12)
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
-	_mesh(room, wall, wash, "OctagonalWalls")
+	_mesh(room, wall, wash, "OctagonalWalls").layers |= WALL_LAYER
 	_mesh(room, collar, timber, "WallCurb")
 	for plank in 38:
 		var x := (plank + 0.5) * (CURB_RADIUS * 2.0 / 38.0) - CURB_RADIUS
 		var depth := 2.0 * minf(CURB_RADIUS, CURB_RADIUS * sqrt(2.0) - absf(x))
 		_box(room, Vector3(x, -0.05, 0), Vector3(CURB_RADIUS * 2.0 / 38.0 - 0.001, 0.10, depth), timber)
+	_build_south_steps(room)
 
 
-func _arched_face() -> ArrayMesh:
+func _build_south_steps(room: Node3D) -> void:
+	var steps := Node3D.new()
+	steps.name = "SouthSteps"
+	steps.position = Vector3(1.55, 0, 2.85)
+	room.add_child(steps)
+	var wood := _finish(Color(0.52, 0.42, 0.30))
+	var clock := _finish(Color(0.28, 0.27, 0.25), 0.35)
+	_box(steps, Vector3(0, 0.508, 0.19), Vector3(0.762, 1.016, 0.584), clock, "ClockBox")
+	_box(steps, Vector3(0, 1.123, 0.22), Vector3(0.82, 0.075, 0.69), wood, "Platform")
+	for index in 5:
+		var height := (index + 1) * 0.1925
+		var z := -1.125 + index * 0.22
+		_box(steps, Vector3(0, height - 0.025, z), Vector3(0.77, 0.05, 0.22), wood, "Tread")
+	for x in [-0.36, 0.36]:
+		var foot := Vector3(x, 0.10, -1.23)
+		var landing := Vector3(x, 1.05, -0.13)
+		_beam(steps, foot, landing, 0.08, 0.11, wood)
+		var upper := Vector3(x, 1.15, -0.11)
+		var end := Vector3(x, 1.15, 0.52)
+		for base in [foot, upper, end]:
+			_beam(steps, base, base + Vector3.UP * 0.77, 0.065, 0.065, wood)
+		_beam(steps, foot + Vector3.UP * 0.77, upper + Vector3.UP * 0.77, 0.062, 0.052, wood)
+		_beam(steps, upper + Vector3.UP * 0.77, end + Vector3.UP * 0.77, 0.062, 0.052, wood)
+	_beam(steps, Vector3(-0.36, 1.92, 0.52), Vector3(0.36, 1.92, 0.52), 0.062, 0.052, wood)
+
+	for part: MeshInstance3D in steps.get_children():
+		part.layers |= WALL_LAYER
+
+
+func _arched_face(recess: float, radius: float, wash_level: float) -> ArrayMesh:
 	var wall := SurfaceTool.new()
 	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half_face := CURB_RADIUS * tan(PI / 8.0)
-	var radius := 1.08
 	var spring := 2.11
-	var recess := 0.21
 	var reveal := PackedVector3Array([Vector3(-radius, 0, 0)])
 	for segment in 21:
 		var angle := PI * (1.0 - segment / 20.0)
 		reveal.append(Vector3(radius * cos(angle), spring + radius * sin(angle), 0))
 	reveal.append(Vector3(radius, 0, 0))
+	wall.set_color(Color(wash_level, wash_level, wash_level))
 	_wall_quad(wall, Vector3(-half_face, 0, 0), reveal[0],
 		Vector3(-radius, CURB_Y, 0), Vector3(-half_face, CURB_Y, 0))
 	_wall_quad(wall, reveal[-1], Vector3(half_face, 0, 0),
@@ -204,10 +241,13 @@ func _arched_face() -> ArrayMesh:
 		var a := reveal[index]
 		var b := reveal[index + 1]
 		if index > 0 and index < reveal.size() - 2:
+			wall.set_color(Color(wash_level, wash_level, wash_level))
 			_wall_quad(wall, a, b, Vector3(b.x, CURB_Y, 0), Vector3(a.x, CURB_Y, 0))
 		var back_a := Vector3(a.x * 0.95, a.y - maxf(a.y - spring, 0) * 0.05, recess)
 		var back_b := Vector3(b.x * 0.95, b.y - maxf(b.y - spring, 0) * 0.05, recess)
+		wall.set_color(Color(wash_level * 0.52, wash_level * 0.52, wash_level * 0.52))
 		_wall_quad(wall, b, a, back_a, back_b)
+		wall.set_color(Color(wash_level, wash_level, wash_level))
 		for point: Vector3 in [center, back_b, back_a]:
 			wall.set_uv(Vector2(point.x, point.y))
 			wall.add_vertex(point)
@@ -229,7 +269,7 @@ func _build_roof(azimuth: float) -> void:
 	var painted_zinc := ShaderMaterial.new()
 	painted_zinc.shader = SHELL_FINISH
 	var roof_iron := _finish(Color(0.42, 0.41, 0.39), 0.34)
-	_build_roof_lining(painted_zinc)
+	_build_roof_lining()
 	for segment in 56:
 		var a := _roof_section(segment / 56.0)
 		var b := _roof_section((segment + 1) / 56.0)
@@ -263,16 +303,15 @@ func _build_roof(azimuth: float) -> void:
 			part.layers = ROOF_LAYER
 
 
-func _build_roof_lining(paint: Material) -> void:
+func _build_roof_lining() -> void:
 	var sheets := SurfaceTool.new()
 	var hoops := SurfaceTool.new()
 	var fixings := SurfaceTool.new()
 	for surface: SurfaceTool in [sheets, hoops, fixings]:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ribs := timber.duplicate() as StandardMaterial3D
-	ribs.albedo_color = Color(0.68, 0.65, 0.57)
-	ribs.uv1_scale = Vector3(0.10, 0.28, 0.28)
-	ribs.uv1_offset = Vector3(0.26, -0.035, 0.035)
+	var sheets_paint := _lining_paint(1.0)
+	var ribs := _lining_paint(0.59)
+	var hoop_paint := _lining_paint(0.43)
 	for slope in 2:
 		# Lower posts and upper rafters have about the same pitch at their foot.
 		var columns := 112 if slope == 0 else 88
@@ -313,9 +352,18 @@ func _build_roof_lining(paint: Material) -> void:
 					var b := crossings[(row + 1) * (columns + 1) + next]
 					var width := (b - a).cross(a.direction_to(Vector3(0, CURB_Y, 0))).normalized() * 0.007
 					_quad(hoops, a - width, a + width, b + width, b - width)
-	_mesh(roof, sheets, paint, "ZincSheets")
-	_mesh(roof, hoops, _finish(Color(0.30, 0.28, 0.25), 0.20), "HoopIron")
-	_mesh(roof, fixings, _finish(Color(0.48, 0.46, 0.41), 0.34), "HoopFixings")
+	_mesh(roof, sheets, sheets_paint, "ZincSheets")
+	_mesh(roof, hoops, hoop_paint, "HoopIron")
+	_mesh(roof, fixings, hoop_paint, "HoopFixings")
+
+
+func _lining_paint(coverage: float) -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = SHELL_FINISH
+	paint.set_shader_parameter("coverage", coverage)
+	paint.set_shader_parameter("lamp_level", 0.0 if moonlit else 1.0)
+	roof_paints.append(paint)
+	return paint
 
 
 func _roof_section(fraction: float) -> PackedVector3Array:
@@ -423,8 +471,8 @@ func _build_desk() -> void:
 		bounce.light_color = Color(1.0, 0.85, 0.69)
 		bounce.light_energy = BOUNCE_ENERGY
 		bounce.light_specular = 0.0
-		# The pool reflects up into the roof. RoomBounce already lights the wall.
-		bounce.light_cull_mask = DESK_BOUNCE_LAYER | ROOF_LAYER
+		# The lining shader models the broad reflection from the same pool.
+		bounce.light_cull_mask = DESK_BOUNCE_LAYER
 		for mesh: MeshInstance3D in desk.find_children("*", "MeshInstance3D", true, false):
 			mesh.layers |= DESK_BOUNCE_LAYER
 		bounce.omni_range = 10.0
@@ -436,10 +484,11 @@ func _build_desk() -> void:
 		wash.light_color = Color(1.0, 0.70, 0.16)
 		wash.light_energy = ROOM_BOUNCE_ENERGY
 		wash.light_specular = 0.0
-		wash.spot_range = 5.6
+		wash.light_cull_mask = WALL_LAYER
+		wash.spot_range = 7.0
 		wash.spot_angle = 60.0
 		desk.add_child(wash)
-		wash.look_at(to_global(Vector3(2.45, 1.05, 3.24)))
+		wash.look_at(to_global(Vector3(1.20, 1.05, 3.45)))
 
 
 func _build_cameras() -> void:
@@ -507,7 +556,7 @@ func _quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
 		surface.add_vertex(points[index])
 
 
-func _mesh(parent: Node3D, surface: SurfaceTool, material: Material, label: String) -> void:
+func _mesh(parent: Node3D, surface: SurfaceTool, material: Material, label: String) -> MeshInstance3D:
 	surface.generate_normals()
 	if material is StandardMaterial3D and material.normal_enabled and not material.uv1_triplanar:
 		surface.generate_tangents()
@@ -517,6 +566,7 @@ func _mesh(parent: Node3D, surface: SurfaceTool, material: Material, label: Stri
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	parent.add_child(instance)
+	return instance
 
 
 func _box(parent: Node3D, center: Vector3, size: Vector3, material: Material, label := "") -> MeshInstance3D:
