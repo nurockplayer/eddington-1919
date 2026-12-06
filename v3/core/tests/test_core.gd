@@ -106,6 +106,8 @@ func _run() -> void:
 		and is_equal_approx(fill.light_energy, 0.35) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
 	var night: Environment = stage.get_node("WorldEnvironment").environment
+	_expect(night.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and night.sky != null,
+		"the stage supplies room radiance to standard metals")
 	_expect(night.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and is_equal_approx(night.tonemap_exposure, 1.0)
 		and not night.ssao_enabled and not night.ssil_enabled and not night.ssr_enabled,
