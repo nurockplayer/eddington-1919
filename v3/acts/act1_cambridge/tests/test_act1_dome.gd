@@ -150,6 +150,16 @@ func _establishing(dome: Node3D) -> void:
 		"desk is at the seat and faces azimuth 205°")
 	_check((dome.get_node("Cameras/Slit") as Camera3D).position.is_equal_approx(Vector3(2.0, 1.36, -0.40)),
 		"the seat's slit eye stays at its catalogue sightline")
+	var top := desk.get_node("Top") as MeshInstance3D
+	var tabletop := top.get_aabb()
+	# The scouted pose brings the near edge into the bottom margin.
+	var near_third := lower_third.grow_side(SIDE_BOTTOM, size.y - inset.end.y)
+	for x in [tabletop.position.x, tabletop.end.x]:
+		for z in [tabletop.position.z, tabletop.end.z]:
+			var corner := top.to_global(Vector3(x, tabletop.end.y, z))
+			var frame := near_third if z == tabletop.position.z else lower_third
+			_check(not camera.is_position_behind(corner) and frame.has_point(camera.unproject_position(corner)),
+				"tabletop corner stays in the lower third: (%.3f, %.3f)" % [x, z])
 	var pool_and_ledger := [Vector3(0.015, 0.815, 0.03)]
 	var ledger_left := INF
 	var ledger_right := -INF
@@ -189,9 +199,11 @@ func _establishing(dome: Node3D) -> void:
 	lamp.position = lamp_place
 	var mount := dome.get_node("Telescope") as Node3D
 	var tube := mount.get_node("SquareTube") as MeshInstance3D
-	_check(_visible_mount_point(dome, camera, inset, tube, tube.global_position)
-		and _visible_mount_point(dome, camera, inset, tube, tube.to_global(Vector3(0, 2.45, 0))),
-		"tube is visible between the desk and slit")
+	# The scouted frame cuts the tube's lower tip at the right edge.
+	for length in [-2.0, 0.0, 2.45]:
+		var sample := tube.to_global(Vector3(0, length, 0))
+		_check(_visible_mount_point(dome, camera, inset, tube, sample),
+			"tube is clear inside the margin at %+.2f m" % length)
 	var south := Vector3(0, 0.43, 2.89)
 	var north := south + _direction(Vector2(52.2145, 0)) * 6.90
 	var visible_crossbars := 0
@@ -214,20 +226,26 @@ func _establishing(dome: Node3D) -> void:
 	var roof := dome.get_node("Roof") as Node3D
 	var curb := Vector3(0, dome.CURB_Y, sqrt(dome.CURB_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
 	var belt := Vector3(0, dome.BELT_Y, sqrt(dome.BELT_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
+	var half_width := Vector3.RIGHT * float(dome.SLIT_WIDTH) * 0.5
 	var span := 0.0
 	for across: float in [-0.46, -0.42, -0.35, -0.15, 0.0, 0.15, 0.35, 0.46]:
 		var offset := Vector3.RIGHT * float(dome.SLIT_WIDTH) * across
 		var first := Vector3.ZERO
 		for index in 161:
-			var sample := roof.to_global(curb.lerp(belt, index / 160.0) + offset)
+			var row := curb.lerp(belt, index / 160.0)
+			# Both sides fit horizontally. The slit is staged to run out of the top.
+			var edge_a := camera.unproject_position(roof.to_global(row - half_width)).x
+			var edge_b := camera.unproject_position(roof.to_global(row + half_width)).x
+			var sides_fit := minf(edge_a, edge_b) >= inset.position.x and maxf(edge_a, edge_b) < inset.end.x
+			var sample := roof.to_global(row + offset)
 			var ray := eye.direction_to(sample)
-			if inset.has_point(camera.unproject_position(sample)) and not _blocked(dome, eye, ray):
+			if sides_fit and inset.has_point(camera.unproject_position(sample)) and not _blocked(dome, eye, ray):
 				if first == Vector3.ZERO:
 					first = ray
 				span = maxf(span, rad_to_deg(first.angle_to(ray)))
 			else:
 				first = Vector3.ZERO
-	_check(span >= 18.0, "at least 18° of continuous open slit inside the margin: %.2f°" % span)
+	_check(span >= 18.0, "at least 18° of continuous open slit with both sides inside the side margins: %.2f°" % span)
 	print("Establishing ledger: %.1f px, open slit: %.2f°, %d polar crossbars, mount: %.1f%%" %
 		[ledger_width, span, visible_crossbars, 100.0 * mount_coverage])
 	var star_vertices: PackedVector3Array = dome.stars.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
