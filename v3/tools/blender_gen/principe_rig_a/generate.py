@@ -60,14 +60,14 @@ def fittings(name, at, axis, parent, radius=.010, turn=False):
     ring(name + ' washer', radius * 1.25, 0, .003, at, iron, parent, axis, bevel=.0005, sides=24)
     head = at + axis * .004
     if turn:
-        ring(name + ' head', radius, 0, .007, head, brass, parent, axis, bevel=.001, sides=32)
+        ring(name + ' head', radius, 0, .007, head, handled_brass, parent, axis, bevel=.001, sides=32)
         slot = block(name + ' slot', (radius * 1.5, .0016, .0006), head + axis * .0036, black, parent, .00015)
         orient(slot, axis)
     else:
         ring(name + ' hex', radius, 0, .007, head, brass, parent, axis, bevel=.001, sides=6)
 
 
-def wood_block(name, size, at, mat, parent, grain, strip, bevel, worn_end=0):
+def board_block(name, size, at, mat, parent, grain, strip, bevel, worn_end=0):
     board = block(name, size, at, mat, parent, bevel)
     if worn_end:
         board.data.materials.append(breech_end)
@@ -150,26 +150,29 @@ def barrel(root):
 def breech(tube):
     housing = pivot('wooden_breech', parent=tube)
     for y in (-.140, .140):
-        wood_block('Breech cheek', (.206, .052, .296), (.144, y, 0), oiled_oak, housing,
-                   0, .25 if y < 0 else .75, .0018, -1 if y < 0 else 1)
+        board_block('Breech cheek', (.206, .052, .296), (.144, y, 0), oiled_oak, housing,
+                    2, .25 if y < 0 else .75, .0018, -1 if y < 0 else 1)
     for z in (-.139, .139):
-        wood_block('Breech board', (.206, .256, .049), (.144, 0, z), oiled_oak, housing,
-                   0, .31 if z < 0 else .63, .0017)
+        board_block('Breech board', (.206, .256, .049), (.144, 0, z), oiled_oak, housing,
+                    1, .31 if z < 0 else .63, .0017)
     for y in (-.102, .102):
         for x in (-.021, .027):
-            block('Vertical carrier guide', (.008, .012, .208), (x, y, .004), iron, housing, .0007)
-    block('Carrier seat', (.068, .224, .016), (.005, 0, -.101), iron, housing)
+            board_block('Vertical carrier guide', (.008, .012, .208), (x, y, .004),
+                        guide_iron, housing, 2, .5, .0007)
+    board_block('Carrier seat', (.068, .224, .016), (.005, 0, -.101),
+                guide_iron, housing, 1, .5, .002)
     for y, z in ((-.124, -.117), (.124, -.117), (.124, .117)):
         shaft('Register screw sleeve', (.041, y, z), (-.027, y, z), .0075, iron, housing)
         fittings('Register screw', (-.029, y, z), -X, housing, .007, True)
     for y in (-.168, .168):
         shaft('Focusing spindle', (.126, y * .94, .024), (.126, y * 1.23, .024), .010, iron, housing)
         axis = Y if y > 0 else -Y
-        ring('Focusing thumbwheel', .016, 0, .010, (.126, y * 1.22, .024), brass, housing, axis, bevel=.00065)
+        ring('Focusing thumbwheel', .016, 0, .010, (.126, y * 1.22, .024),
+             brass_recess, housing, axis, bevel=.00065)
         for k in range(36):
             a = tau * k / 36
             at = Vector((.126 + .0158 * cos(a), y * 1.22, .024 + .0158 * sin(a)))
-            shaft('Thumbwheel knurl', at - .004 * Y, at + .004 * Y, .0006, brass, housing, sides=8)
+            shaft('Thumbwheel knurl', at - .004 * Y, at + .004 * Y, .0006, handled_brass, housing, sides=8)
         fittings('Focus lock', (.060, y, .081), axis, housing, .0045, True)
 
     carrier = pivot('plate_carrier', parent=tube)
@@ -179,22 +182,22 @@ def breech(tube):
         block('Dark slide rebate', (.028, .012, .186), (0, y, 0), dark_oak, carrier)
     for z in (-.087, .087):
         block('Carrier end rail', (.028, .162, .012), (0, 0, z), dark_oak, carrier)
-    wood_block('Oak back panel', (.003, .145, .148), (-.0145, 0, 0), holder_oak, carrier, 2, .45, .0006)
+    board_block('Oak back panel', (.003, .145, .148), (-.0145, 0, 0), holder_oak, carrier, 1, .5, .0006)
     for y in (-.080, .080):
-        wood_block('Holder stile', (.004, .012, .174), (-.015, y, 0), holder_oak, carrier,
-                   2, .24 if y < 0 else .69, .0007)
+        board_block('Holder stile', (.004, .012, .174), (-.015, y, 0), holder_oak, carrier,
+                    2, .24 if y < 0 else .69, .0007)
     for z in (-.081, .081):
-        wood_block('Holder rail', (.004, .147, .012), (-.015, 0, z), holder_oak, carrier,
-                   1, .30 if z < 0 else .73, .0007)
-    block('Back panel brass grip', (.004, .038, .006), (-.019, .010, .062), brass, carrier, .0006)
+        board_block('Holder rail', (.004, .147, .012), (-.015, 0, z), holder_oak, carrier,
+                    1, .30 if z < 0 else .73, .0007)
+    block('Back panel brass grip', (.004, .038, .006), (-.019, .010, .062), handled_brass, carrier, .0006)
     for y in (-.004, .024):
         fittings('Grip pin', (-.021, y, .062), -X, carrier, .0015, True)
-    beam('Carrier lifting bail', (-.005, -.025, .100), (-.005, .025, .100), .004, .005, brass, carrier, .0006)
+    beam('Carrier lifting bail', (-.005, -.025, .100), (-.005, .025, .100), .004, .005, handled_brass, carrier, .0006)
     for y in (-.025, .025):
         beam('Bail foot', (-.005, y, .092), (-.005, y, .100), .006, .005, iron, carrier, .0005)
 
     dark = pivot('dark_slide', (.017, -.080, 0), carrier)
-    wood_block('Opaque oak withdrawal blade', (.004, .174, .169), (0, 0, 0), slide_oak, dark, 1, .50, .0008)
+    board_block('Opaque oak withdrawal blade', (.004, .174, .169), (0, 0, 0), slide_oak, dark, 2, .5, .0008)
     block('Ebonised slide grip', (.018, .023, .178), (0, -.088, 0), dark_oak, dark, .001)
     for z in (-.064, .064):
         fittings('Slide grip rivet', (-.010, -.088, z), -X, dark, .004, True)
@@ -479,18 +482,22 @@ if __name__ == '__main__':
     bpy.context.scene.unit_settings.system = 'METRIC'
     pine = material('Damp sawn pine', (.24, .17, .10), 0, .65, albedo='pine')
     oak = material('Dark hardwood', (.11, .074, .041), 0, .53, albedo='oak')
-    oiled_oak = material('Dark oiled breech oak', (.04, .03, .023), 0, .76, albedo='breech_oiled')
-    breech_end = material('Oak rubbed at the corners', (.06, .05, .039), 0, .76, albedo='breech_end')
-    holder_oak = material('Oiled plate holder oak', (.20, .13, .08), 0, .66, albedo='carrier_oak')
-    slide_oak = material('Used dark slide oak', (.10, .072, .054), 0, .69, albedo='slide_oak')
+    oiled_oak = material('Dark oiled breech oak', (.04, .03, .023), 0, .92, albedo='breech_oiled')
+    breech_end = material('Oak rubbed at the corners', (.06, .05, .039), 0, .89, albedo='breech_end')
+    holder_oak = material('Oiled plate holder oak', (.08, .048, .027), 0, .86, albedo='carrier_oak')
+    slide_oak = material('Used dark slide oak', (.058, .034, .019), 0, .89, albedo='slide_oak')
     dark_oak = material('Ebonised hardwood', (.049, .031, .020), 0, .57, albedo='ebonised_oak')
     paint = material('Smooth black painted sheet steel', (.019, .021, .023), .15, .41,
                      roughness='paint_roughness')
     iron = material('Blackened cast iron', (.049, .051, .053), .73, .45, roughness='iron_roughness')
+    guide_iron = material('Chipped black paint on the carrier guides', (.042, .037, .032),
+                          .41, .73, albedo='guide_iron')
     burnished = material('Locally burnished steel', (.080, .086, .090), .78, .38, roughness='paint_roughness')
     worn_steel = material('Exposed steel at paint wear', (.088, .090, .088), .63, .42)
     brass = material('Lacquered brass', (.50, .383, .220), .87, .34,
                      roughness='brass_roughness', coat=.18)
+    handled_brass = material('Handle-worn brass', (.36, .235, .115), .79, .58)
+    brass_recess = material('Tarnished brass between knurls', (.17, .106, .049), .69, .69)
     stone = material('Dressed stone', (.24, .22, .19), 0, .79,
                      albedo='stone', roughness='stone_roughness', normal='stone_normal')
     wall_stone = stone.copy()
