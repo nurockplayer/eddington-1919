@@ -15,8 +15,9 @@ const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
 const ROOM_BOUNCE_ENERGY := 0.34
 const LAMP_DOWN := 0.16
-const SKY_ENERGIES := [0.67, 0.20]
+const SKY_ENERGIES := [1.05, 0.79]
 const SLIT_SHADOW_LAYER := 1 << 2
+const DESK_BOUNCE_LAYER := 1 << 3
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -31,7 +32,7 @@ var opening_progress := 0.0:
 			shutters[index].basis = Basis(hinge_axes[index], deg_to_rad(105.0) * opened)
 			if not moonlit:
 				sky_lights[index].light_energy = SKY_ENERGIES[index] * opened
-		environment.ambient_light_energy = 0.035 + progress * 0.072 if moonlit else lerpf(0.012, 0.030, progress)
+		environment.ambient_light_energy = 0.035 + progress * 0.072 if moonlit else lerpf(0.012, 0.025, progress)
 
 var shutters: Array[Node3D] = []
 var hinge_axes: Array[Vector3] = []
@@ -126,8 +127,11 @@ func _build_sky_light() -> void:
 			+ Vector3.LEFT * SLIT_WIDTH * 0.5 + Vector3.FORWARD * 0.18)
 		sky.light_color = Color(0.52, 0.70, 1.0)
 		sky.light_specular = 0.0
-		sky.spot_range = 12.0
-		sky.spot_angle = 62.0
+		# The lower opening reaches across the room. The upper one falls more steeply
+		# onto the floor and preserves the soft sky fill beside the lamp.
+		sky.spot_range = 8.55 if segment == 0 else 16.7
+		sky.spot_angle = 43.0 if segment == 0 else 36.0
+		sky.spot_angle_attenuation = 1.35 if segment == 0 else 1.94
 		sky.spot_attenuation = 1.0
 		sky.light_size = 0.30
 		sky.shadow_enabled = true
@@ -135,7 +139,7 @@ func _build_sky_light() -> void:
 		sky.shadow_bias = 0.025
 		sky.shadow_normal_bias = 0.12
 		add_child(sky)
-		var target := Vector3(0.50, 1.27, 0.90) if segment == 0 else Vector3(0.0, 2.2, 0.0)
+		var target := Vector3(-1.45, 0.33, 2.53) if segment == 0 else Vector3(1.03, 1.23, -0.14)
 		sky.look_at(to_global(target))
 		sky_lights.append(sky)
 
@@ -219,11 +223,15 @@ func _build_roof(azimuth: float) -> void:
 	_mesh(roof, boards, boarding, "TimberBoards")
 	var hinge := _roof_section(0.0)
 	var far_edge := _roof_section(1.0)
+	var slit_iron := iron
+	if not moonlit:
+		slit_iron = iron.duplicate() as StandardMaterial3D
+		slit_iron.albedo_color = Color(0.27, 0.28, 0.28)
 	for segment in 2:
 		_beam(roof, hinge[segment] + Vector3.RIGHT * 0.047,
-			hinge[segment + 1] + Vector3.RIGHT * 0.047, 0.094, 0.115, iron)
+			hinge[segment + 1] + Vector3.RIGHT * 0.047, 0.094, 0.115, slit_iron)
 		_beam(roof, far_edge[segment] - Vector3.RIGHT * 0.047,
-			far_edge[segment + 1] - Vector3.RIGHT * 0.047, 0.094, 0.115, iron)
+			far_edge[segment + 1] - Vector3.RIGHT * 0.047, 0.094, 0.115, slit_iron)
 		var shutter := Node3D.new()
 		shutter.name = ["LowerShutter", "UpperShutter"][segment]
 		shutter.position = hinge[segment]
@@ -346,7 +354,12 @@ func _build_desk() -> void:
 		bounce.light_color = Color(1.0, 0.85, 0.69)
 		bounce.light_energy = BOUNCE_ENERGY
 		bounce.light_specular = 0.0
-		bounce.omni_range = 2.4
+		# The pool reflects up into the roof. RoomBounce already lights the wall.
+		bounce.light_cull_mask = DESK_BOUNCE_LAYER
+		for receiver in [desk, roof]:
+			for mesh: MeshInstance3D in receiver.find_children("*", "MeshInstance3D", true, false):
+				mesh.layers |= DESK_BOUNCE_LAYER
+		bounce.omni_range = 10.0
 		bounce.omni_attenuation = 1.15
 		desk.add_child(bounce)
 		var wash := SpotLight3D.new()
