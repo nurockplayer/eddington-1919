@@ -2,6 +2,8 @@ extends SceneTree
 
 const FIXTURE := "res://v3/core/tests/fixture.glb"
 const COMPARATOR := "res://slice3d/scenes/comparator.tscn"
+const BRASS_PROOF := "res://v3/core/stage/brass_proof.tscn"
+const TALL := "res://v3/core/tests/stage_tall.tscn"
 var checks := 0
 var failures := 0
 
@@ -62,6 +64,10 @@ func _run() -> void:
 	var stage_scene := load("res://v3/core/stage/model_stage.tscn") as PackedScene
 	var stage = stage_scene.instantiate()
 	viewport.add_child(stage)
+	var stage_camera := stage.get_node("Camera") as Camera3D
+	var night := stage_camera.environment
+	var ground := stage.get_node("Ground") as MeshInstance3D
+	var bench_floor := ground.get_active_material(0) as BaseMaterial3D
 	var error: Error = stage.load_model(FIXTURE)
 	_expect(error == OK, "the stage must load the GLB from its source file")
 	if error == OK:
@@ -79,6 +85,8 @@ func _run() -> void:
 		_expect(camera.position.distance_to(stage.bounds.get_center()) > 0.5
 			and camera.position.distance_to(stage.bounds.get_center()) < 0.7,
 			"small fixture detail pose must be at arm's length")
+		_check_floor(stage, viewport, "small fixture")
+		stage.pose(stage.Shot.DETAIL)
 
 	var lights: Array[Node] = stage.find_children("*", "Light3D", true, false)
 	var working := stage.get_node("WorkingLight") as SpotLight3D
@@ -102,20 +110,98 @@ func _run() -> void:
 		and fill.light_color.b > fill.light_color.r
 		and is_equal_approx(fill.light_energy, 0.35) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
-	var night: Environment = stage.get_node("WorldEnvironment").environment
+	var room: Environment = stage.get_node("WorldEnvironment").environment
+	_expect(stage.load_model(BRASS_PROOF) == OK and stage_camera.environment == room
+		and room.background_mode == Environment.BG_SKY
+		and room.ambient_light_source == Environment.AMBIENT_SOURCE_BG
+		and room.reflected_light_source == Environment.REFLECTION_SOURCE_BG
+		and room.tonemap_mode == Environment.TONE_MAPPER_AGX
+		and (ground.get_active_material(0) as BaseMaterial3D).disable_ambient_light,
+		"the room sky lights the brass without adding ambient fill to the stage floor")
 	_expect(night.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and is_equal_approx(night.tonemap_exposure, 1.0)
 		and not night.ssao_enabled and not night.ssil_enabled and not night.ssr_enabled,
 		"the stage uses bench tone mapping with no screen-space lighting effects")
 	_expect(stage.load_model(COMPARATOR) == OK and stage.has_node(
 		"Turntable/Placement/Comparator/Drum/ScaleBand"), "the stage loads the bench comparator scene")
+	_expect(stage_camera.environment == night and ground.get_active_material(0) == bench_floor
+		and not bench_floor.disable_ambient_light,
+		"the comparator restores the bench camera environment and floor material")
+	_check_floor(stage, viewport, "comparator")
 	_check_embedded_cameras(stage, viewport)
 	stage.free()
+	_check_tall_stage(stage_scene, viewport)
+	_check_glb_focus_distance(stage_scene, viewport)
 	_check_large_light_range(stage_scene, viewport)
 	_check_rotated_wheel_ground(stage_scene, viewport)
 	_check_large_model_clip_planes(stage_scene, viewport)
 	print("cinema core: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_floor(stage: Node3D, viewport: SubViewport, label: String) -> void:
+	var camera := stage.get_node("Camera") as Camera3D
+	var ground := stage.get_node("Ground") as MeshInstance3D
+	var size := viewport.get_visible_rect().size
+	var floor_rect := ground.mesh.get_aabb()
+	for shot: int in [stage.Shot.WIDE, stage.Shot.DETAIL, stage.Shot.THREE_QUARTER]:
+		stage.pose(shot)
+		var covered := true
+		for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0), Vector2(0, size.y), size]:
+			var ray := camera.project_ray_normal(corner)
+			var hit: Variant = Plane(Vector3.UP, ground.global_position.y).intersects_ray(camera.global_position, ray)
+			if hit == null:
+				covered = false
+				continue
+			var local := ground.to_local(hit)
+			var depth := -camera.to_local(hit).z
+			covered = covered and absf(local.x) <= floor_rect.size.x * 0.5 \
+				and absf(local.z) <= floor_rect.size.z * 0.5 and depth >= camera.near and depth <= camera.far
+		_expect(covered, "%s floor must cover all four frame corners in pose %d" % [label, shot])
+
+
+func _check_tall_stage(stage_scene: PackedScene, viewport: SubViewport) -> void:
+	var stage = stage_scene.instantiate()
+	viewport.add_child(stage)
+	_expect(stage.load_model(TALL) == OK and stage.bounds.size.y >= 2.0, "load the tall stand-in")
+	var key := stage.get_node("WorkingLight") as SpotLight3D
+	var bounce := stage.get_node("Bounce") as OmniLight3D
+	_expect(key.spot_range > 0.67 and key.light_energy > 2.0 * 1.95,
+		"the wide key must scale both reach and energy with the bounds")
+	_expect(bounce.omni_range > 0.47 and bounce.light_energy > 0.21,
+		"the wide bounce must scale both reach and energy with the bounds")
+	var placed: Node3D = stage.get_node("Turntable/Placement/TallHero")
+	_expect(is_zero_approx(placed.get_node("stage_ground").global_position.y)
+		and placed.get_node("Pit").global_position.y < 0.0, "declared ground seats the model with the pit below")
+	_check_floor(stage, viewport, "tall stand-in")
+	stage.pose(stage.Shot.DETAIL)
+	var camera := stage.get_node("Camera") as Camera3D
+	var focus: Vector3 = placed.get_node("eyepiece_focus").global_position
+	var eye := camera.global_position - focus
+	_expect(is_equal_approx(eye.length(), 0.6) and eye.x > 0.5 and
+		(-camera.global_basis.z).is_equal_approx(-eye.normalized()), "detail aims at the named eyepiece from its authored side")
+	_expect(is_equal_approx(key.light_energy, 1.95) and is_equal_approx(bounce.light_energy, 0.21),
+		"marked detail uses the unscaled bench light strengths")
+	stage.free()
+
+
+func _check_glb_focus_distance(stage_scene: PackedScene, viewport: SubViewport) -> void:
+	var model := MeshInstance3D.new()
+	model.name = "Rig"
+	model.mesh = BoxMesh.new()
+	var focus := Node3D.new()
+	focus.name = "mirror_focus"
+	focus.set_meta(&"extras", {"stage_distance": 1.0})
+	model.add_child(focus)
+	var stage := _stage_mesh(stage_scene, viewport, model)
+	if stage == null:
+		return
+	var marker := stage.get_node("Turntable/Placement/Rig/mirror_focus") as Node3D
+	stage.pose(stage.Shot.DETAIL)
+	var camera := stage.get_node("Camera") as Camera3D
+	_expect(is_equal_approx(camera.global_position.distance_to(marker.global_position), 1.0),
+		"GLB detail uses the focus distance from node extras")
+	stage.free()
 
 
 func _check_embedded_cameras(stage: Node3D, viewport: SubViewport) -> void:
