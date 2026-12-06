@@ -25,6 +25,9 @@ var _clock := START
 var _latitude: float
 var _moon_at_c2: Vector2
 var _moon_at_c3: Vector2
+var _sunlit_sky: Shader
+var _sunlit_sea: Shader
+var _totality_sea: Shader
 
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
@@ -40,6 +43,9 @@ func _ready() -> void:
 	$Stage/Tube.rotation.y = -deg_to_rad(TUBE_AZIMUTH - STAGE_AZIMUTH)
 
 	sky_material.shader = SKY_SHADER
+	_totality_sea = _sea_material.shader
+	_sunlit_sky = _sunlit_horizon_shader(SKY_SHADER)
+	_sunlit_sea = _sunlit_horizon_shader(_totality_sea)
 	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
 	for material in [sky_material, _sea_material]:
 		material.set_shader_parameter("horizon_pale_masks", HORIZON_PALE_MASKS)
@@ -72,6 +78,13 @@ func _ready() -> void:
 	seek(START)
 
 
+func _sunlit_horizon_shader(base: Shader) -> Shader:
+	# Keep the accepted totality shader's Metal arithmetic intact.
+	var shader := Shader.new()
+	shader.code = "#define SUNLIT_HORIZON_EDGE\n" + base.code
+	return shader
+
+
 func _process(delta: float) -> void:
 	if playing and _clock < c3 + 30.0:
 		seek(_clock + delta)
@@ -81,6 +94,10 @@ func seek(seconds: float) -> void:
 	_clock = clampf(seconds, START, c3 + 30.0)
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3
+	var sky_shader := SKY_SHADER if totality else _sunlit_sky
+	if sky_material.shader != sky_shader:
+		sky_material.shader = sky_shader
+		_sea_material.shader = _totality_sea if totality else _sunlit_sea
 	var diamond := 0.0
 	var ray := 0.0
 	var daylight := 0.0
@@ -167,7 +184,6 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 		material.set_shader_parameter("horizon_closure", closure)
 		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 		material.set_shader_parameter("horizon_egress_grade", egress_grade)
-		material.set_shader_parameter("horizon_sunlit", not totality)
 		material.set_shader_parameter("horizon_bank_tint", Vector3(bank.r, bank.g, bank.b))
 		material.set_shader_parameter("horizon_opening_tint", Vector3(opening.r, opening.g, opening.b))
 		material.set_shader_parameter("horizon_exposure", exposure)
