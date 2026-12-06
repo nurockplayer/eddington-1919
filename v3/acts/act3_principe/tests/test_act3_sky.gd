@@ -45,6 +45,9 @@ func _run() -> void:
 	_check(zenith_before.get_luminance() >= 10.0 * zenith.get_luminance(),
 		"Zenith loses at least 10× between C2−1 and C2+1")
 	_check(zenith.b > zenith.r and zenith.b > 0.0, "Totality zenith is indigo")
+	var sea_material: ShaderMaterial = act.get_node("Stage/Atlantic").material_override
+	var horizon_light: Vector3 = sea_material.get_shader_parameter("horizon_fill")
+	_check(horizon_light.x > horizon_light.z, "Totality sea horizon lighting is amber")
 	for second in range(1, int(act.c3)):
 		act.seek(second)
 		_check(_direct_light() == 0.0, "Direct Sun light is off during totality at C2+%d s" % second)
@@ -57,9 +60,7 @@ func _run() -> void:
 	_check_volumetric_clouds()
 	_check_corona_rays()
 	if stills.size() == 3 and stills[0] == "row-b":
-		for shot in ["wide", "sea"]:
-			var frame := Image.load_from_file(stills[1].path_join("totality-%s.png" % shot))
-			_check(_check_horizon_still(frame, shot, stills[2]), "%s still matches the painted strip mock" % shot)
+		_check_horizon_stills(stills[1], stills[2])
 	elif not stills.is_empty():
 		_check_ray_stills(stills[0])
 	act.queue_free()
@@ -209,6 +210,30 @@ func _check_ray_stills(directory: String) -> void:
 		var score := _corona_ray_contrast(camera, frame)
 		print("%s fine-ray contrast (8-bit luma RMS): %.3f" % [filename, score])
 		_check(score >= MIN_RAY_CONTRAST, "%s must retain visible corona rays" % filename)
+
+
+func _check_horizon_stills(directory: String, targets: String) -> void:
+	for shot in ["wide", "sea"]:
+		var frame := Image.load_from_file(directory.path_join("totality-%s.png" % shot))
+		var matches := _check_horizon_still(frame, shot, targets)
+		_check(matches, "%s still matches the painted strip mock" % shot)
+		if not matches:
+			continue
+
+		var camera: Camera3D = act.get_node("Stage/Wide" if shot == "wide" else "Stage/SeaGlance")
+		var forward := -camera.global_basis.z
+		forward.y = 0.0
+		var elevation := deg_to_rad(2.6 if shot == "wide" else -3.7)
+		var ray := forward.normalized() * cos(elevation) + Vector3.UP * sin(elevation)
+		var y := roundi(camera.unproject_position(camera.global_position + 100.0 * ray).y / 2.0) * 2
+		if shot == "wide":
+			frame.set_pixel(SIZE.x / 2, y, Color8(240, 110, 50))
+			_check(not _check_horizon_still(frame, shot, targets),
+				"Amber at 240/255 and 2.6° elevation must fail the horizon cap")
+		else:
+			frame.set_pixel(SIZE.x / 2, y, Color8(75, 50, 43))
+			_check(not _check_horizon_still(frame, shot, targets),
+				"Amber in distant water below the mock crop must fail the reflection check")
 
 
 func _direct_light() -> float:

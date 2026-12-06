@@ -152,6 +152,11 @@ func _run() -> void:
 	if not _check_totality_pixels(mid_luma, ninth_luma, aureoles):
 		quit(1)
 		return
+	sea.make_current()
+	var outlook := await _picture(mid)
+	if not _check_sea_reflection(sea, outlook):
+		quit(1)
+		return
 
 	glance.make_current()
 	for contact in [[-2.0, "C2 −2 s"], [-1.0, "C2 −1 s"], [act.c3, "C3"]]:
@@ -273,21 +278,44 @@ func _check_horizon_still(frame: Image, shot: String, targets: String) -> bool:
 	var rows := Vector2i(282, 418) if shot == "sea" else Vector2i(843, 911)
 	var limit := 3.0 if shot == "sea" else 3.5
 	var difference := Vector3.ZERO
+	var amber_peak := 0
 	for y in range(rows.x, rows.y):
 		for x in SIZE.x:
 			var actual := frame.get_pixel(x, y)
 			var target := mock.get_pixel(x, y)
 			difference += Vector3(absf(actual.r8 - target.r8), absf(actual.g8 - target.g8),
 				absf(actual.b8 - target.b8))
+			if actual.r8 - actual.b8 >= 15:
+				amber_peak = maxi(amber_peak, actual.r8)
 	difference /= float(SIZE.x * (rows.y - rows.x))
 	var mean := (difference.x + difference.y + difference.z) / 3.0
 	var summary := ("%s rows %d–%d mean absolute RGB error (8-bit): %.2f / %.2f / %.2f. "
-		+ "Mean %.2f, limit %.2f.") % [
-		shot, rows.x, rows.y - 1, difference.x, difference.y, difference.z, mean, limit]
+		+ "Mean %.2f, limit %.2f. Amber peak %d/255, limit 235/255.") % [
+		shot, rows.x, rows.y - 1, difference.x, difference.y, difference.z, mean, limit, amber_peak]
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)
-	return mean <= limit
+	var reflection_ok := shot != "sea" or _check_sea_reflection(act.get_node("Stage/SeaGlance"), frame)
+	return mean <= limit and amber_peak <= 235 and reflection_ok
+
+
+func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
+	var distant_excess := 0
+	for x in range(0, SIZE.x, 4):
+		var distant_red := 0
+		var base_red := 0
+		for y in range(0, SIZE.y, 2):
+			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			if altitude < -0.046 and altitude > -0.085:
+				distant_red = maxi(distant_red, frame.get_pixel(x, y).r8)
+			elif altitude < -0.085 and altitude > -0.104:
+				base_red = maxi(base_red, frame.get_pixel(x, y).r8)
+		distant_excess = maxi(distant_excess, distant_red - base_red)
+	var summary := "Distant sea red excess %d/255, must be below 4/255." % distant_excess
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return distant_excess < 4
 
 
 func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:
