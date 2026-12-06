@@ -70,7 +70,10 @@ func _run() -> void:
 			await _still("contacts-c2-at", "C2, thin, wide", 0.0)
 			for offset in [-0.2, 0.2, 2.0]:
 				await _still("contacts-c3-%+.1f" % offset, "C3 %+.1f s, thin, wide" % offset, act.c3 + offset)
-			if args.has("c2-motion") and not await _c2_motion():
+			if args.has("c2-motion") and not await _contact_motion("c2", 0.0, 10):
+				quit(1)
+				return
+			if args.has("c3-motion") and not await _contact_motion("c3", act.c3, 5):
 				quit(1)
 				return
 		_finish()
@@ -238,23 +241,24 @@ func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> 
 	await _still("totality-sea", "Mid-totality, C2 +%.1f s, thin, sea outlook at 30°" % mid, mid)
 
 
-func _c2_motion() -> bool:
-	var frames := output.path_join("c2-motion")
+func _contact_motion(contact: String, centre: float, radius: int) -> bool:
+	var frames := output.path_join(contact + "-motion")
 	var status := DirAccess.make_dir_absolute(frames)
 	if status != OK:
 		printerr("Could not create %s: %s" % [frames, error_string(status)])
 		return false
 	var started := Time.get_datetime_string_from_system(false, true)
-	for frame in range(1201):
-		var picture := await _picture(-10.0 + frame / 60.0)
-		var path := frames.path_join("%04d.jpg" % frame)
-		status = picture.save_jpg(path, 0.97)
+	var count := radius * 120 + 1
+	for frame in range(count):
+		var picture := await _picture(centre - radius + frame / 60.0)
+		var path := frames.path_join("%04d.png" % frame)
+		status = picture.save_png(path)
 		if status != OK:
 			printerr("Could not save %s: %s" % [path, error_string(status)])
 			return false
 	receipt.append("")
-	receipt.append("Motion: C2 −10 s through +10 s, thin, wide. 1201 frames at 60 fps, %s. %s · scale %s · reduced motion %s · %s JST." % [
-		SIZE, settings.get_value("ui", "language"), settings.get_value("ui", "text_scale"),
+	receipt.append("Motion: %s −%d s through +%d s, thin, wide. %d frames at 60 fps, %s. %s · scale %s · reduced motion %s · %s JST." % [
+		contact.to_upper(), radius, radius, count, SIZE, settings.get_value("ui", "language"), settings.get_value("ui", "text_scale"),
 		settings.get_value("ui", "reduced_motion"), started,
 	])
 	return true

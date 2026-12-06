@@ -3,6 +3,8 @@ extends RefCounted
 signal textures_ready
 
 const EFFECT := preload("res://addons/SunshineClouds2/SunshineClouds.gd")
+const SETTLED_COMPUTE := preload("res://addons/SunshineClouds2/SunshineCloudsCompute.glsl")
+const ARRIVAL_COMPUTE := preload("res://v3/acts/act3_principe/cloud_deck.glsl")
 const HEIGHT := preload("res://v3/acts/act3_principe/cloud_height.tres")
 const WEATHER := preload("res://addons/SunshineClouds2/NoiseTextures/ExtraLargeScaleNoise.tres")
 const LARGE := preload("res://addons/SunshineClouds2/NoiseTextures/LargeScaleNoise.tres")
@@ -19,6 +21,7 @@ var _has_render_device := RenderingServer.get_rendering_device() != null
 
 func install(world: WorldEnvironment) -> void:
 	effect.enabled = false
+	effect.compute_shader = SETTLED_COMPUTE
 	effect.accumulation_decay = 0.0
 	effect.atmospheric_density = 0.0
 	effect.cloud_floor = 650.0
@@ -66,15 +69,21 @@ func install(world: WorldEnvironment) -> void:
 	textures_ready.emit()
 
 
-func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3, bead: Vector4) -> void:
-	var update := _apply_weather.bind(clock, c3, weather, sun, daylight, horizon, bead)
+func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float,
+		horizon: Vector3, bead: Vector4, day_gain: float, arriving: bool) -> void:
+	var update := _apply_weather.bind(clock, c3, weather, sun, daylight, horizon, bead, day_gain, arriving)
 	if _has_render_device:
 		RenderingServer.call_on_render_thread(update)
 	else:
 		update.call()
 
 
-func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float, horizon: Vector3, bead: Vector4) -> void:
+func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float,
+		horizon: Vector3, bead: Vector4, day_gain: float, arriving: bool) -> void:
+	var compute := ARRIVAL_COMPUTE if arriving else SETTLED_COMPUTE
+	if effect.compute_shader != compute:
+		effect.compute_shader = compute
+		effect.refresh_compute()
 	var storm := 1.0 - smoothstep(-150.0, -10.0, clock)
 	var veil_density := lerpf(0.013, 0.42, pow(clampf(inverse_lerp(0.65, 1.10, weather.x), 0.0, 1.0), 3.9))
 	effect.cloud_floor = lerpf(390.0, 650.0, storm)
@@ -84,6 +93,8 @@ func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, day
 	effect.horizon_light = horizon
 	effect.late_thinning = smoothstep(c3 * 2.0 / 3.0, c3, clock) if clock < c3 else 0.0
 	effect.contact_bead = bead
+	# The Act 3 compute shader uses the otherwise unused ambient alpha for the daylight exposure gain.
+	effect.cloud_ambient_color.a = day_gain
 	effect.extra_large_scale_clouds_position = Vector3(1040, 0, -2310) + WIND * clock * 12.0
 	effect.large_scale_clouds_position = Vector3(3650, 810, 1300) + WIND * clock * 17.0
 	effect.medium_scale_clouds_position = Vector3(-785, 270, 1400) + WIND * clock * 23.0

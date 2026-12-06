@@ -27,6 +27,37 @@ def within(actual, target, tolerance):
     return all(abs(level - goal) <= tolerance for level, goal in zip(actual, target))
 
 
+def check_c2_motion(attempt, checks, lines):
+    sky = {}
+    frames = []
+    panel = []
+    for number in range(480, 1141):
+        frame = rgb(attempt / "c2-motion" / f"{number:04d}.png")
+        sky[number] = sum(mean(frame, (800, 150, 300, 200))) / 3
+        if number <= 720:
+            frames.append(sum(ImageStat.Stat(frame).mean) / 3)
+            panel.append(mean(frame, (1200, 100, 400, 150)))
+
+    frame_step = max(abs(a - b) for a, b in zip(frames, frames[1:]))
+    sky_step = max(abs(sky[n] - sky[n - 1]) for n in range(481, 721))
+    panel_step = max(abs(a - b) for before, after in zip(panel, panel[1:]) for a, b in zip(before, after))
+    minimum = min(sky, key=sky.get)
+    seconds = [sky[n] for n in range(600, 1141, 60)]
+    lines += ["", f"C2 motion at 60 fps · largest frame / sky / panel channel step: "
+              f"{frame_step:.2f} / {sky_step:.2f} / {panel_step:.2f}.",
+              f"Sky minimum {sky[minimum]:.2f} at C2{(minimum - 600) / 60:+.3f} s. "
+              f"C2 through +9 s by second: {levels(seconds)}."]
+    checks["C2 frame mean step ≤ 1.0 from −2 to +2 s"] = frame_step <= 1.0
+    checks["C2 sky-box step ≤ 1.5 from −2 to +2 s"] = sky_step <= 1.5
+    checks["C2 panel step ≤ 2 per channel from −2 to +2 s"] = panel_step <= 2
+    checks["C2 sky minimum is 17–23 and within 0.25 s of contact"] = (
+        17 <= sky[minimum] <= 23 and abs(minimum - 600) <= 15
+    )
+    checks["C2 sky rises to 32 at +9 s at up to 3 levels per second"] = (
+        round(seconds[-1]) == 32 and all(0 <= b - a <= 3 for a, b in zip(seconds, seconds[1:]))
+    )
+
+
 def main():
     attempt, baseline, receipt = map(Path, sys.argv[1:])
     boxes = [(820, 884, 60, 14), (60, 860, 160, 30), (1150, 860, 150, 30), (60, 700, 160, 30)]
@@ -125,6 +156,7 @@ def main():
         lines.append(f"| {name} | {changed:,} | {max_delta} |")
         checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
 
+    check_c2_motion(attempt, checks, lines)
     lines += ["", *(f"- {'PASS' if passed else 'FAIL'} · {label}" for label, passed in checks.items()),
               "- Check 7 requires a first-time viewer of the C2−20 s wide.", ""]
     for index in (attempt / "index.md", receipt):

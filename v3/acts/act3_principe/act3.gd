@@ -8,6 +8,8 @@ const HORIZON_PALE_MASKS := preload("res://v3/acts/act3_principe/act3-horizon-st
 const START := -150.0
 const C2 := 0.0
 const CONTACT_FALL := -10.0
+const C2_CROSSOVER := 1.25
+const CORONA_ARRIVAL := 2.5
 const STAGE_AZIMUTH := 319.0
 const TUBE_AZIMUTH := 68.0
 
@@ -120,31 +122,64 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("daylight", daylight)
 	var weather := cloud_conditions()
 	var adaptation := clampf((_clock - C2) / 9.0, 0.0, 1.0)
+	var corona_scale := lerpf(0.25, 1.0, smoothstep(C2, CORONA_ARRIVAL, _clock)) if totality else 1.0
 	sky_material.set_shader_parameter("totality", totality)
-	sky_material.set_shader_parameter("diamond", diamond)
+	sky_material.set_shader_parameter("corona_scale", corona_scale)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
 
-	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(adaptation, 0.75)) if totality else exposure
-	_grade_horizon(daylight * exposure, twilight, totality, adaptation)
+	var shadow_exposure := lerpf(0.85, 4.2, pow(adaptation, 0.75)) if totality else (0.85 if _clock < C2 else 4.2)
+	environment.tonemap_exposure = shadow_exposure if totality else exposure
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
+	var rim_light := 0.018 if totality else 0.0
+	var corona_light := 0.048 * (1.0 - weather.x) if totality else 0.0
+	var cloud_horizon := horizon if totality else Vector3.ZERO
+	var cloud_daylight := daylight
+	var cloud_day_gain := 1.0
+	var sky_gain := 1.0
+	if _clock > -C2_CROSSOVER and _clock < 9.0:
+		# Hold the far bank at its existing grade while the upper sky adapts.
+		var ingress := smoothstep(-C2_CROSSOVER, C2, _clock)
+		var crossover := smoothstep(-C2_CROSSOVER, C2_CROSSOVER, _clock)
+		var display_exposure := lerpf(exposure, 1.95, ingress) if _clock < C2 \
+			else lerpf(1.95, 4.2, pow(adaptation, 0.80))
+		environment.tonemap_exposure = display_exposure
+		sky_gain = lerpf(1.0, display_exposure / shadow_exposure, ingress)
+		var daylight_at_contact := daylight if _clock < C2 else 0.22
+		var day_exposure := exposure if _clock < C2 else 0.27
+		cloud_daylight = daylight_at_contact * (1.0 - smoothstep(C2, C2_CROSSOVER, _clock))
+		cloud_day_gain = day_exposure / display_exposure
+		var day_ambient := 0.72 * daylight_at_contact * cloud_day_gain
+		environment.ambient_light_energy = lerpf(day_ambient, 0.010, crossover)
+		environment.ambient_light_color = Color("#c7d8ed").lerp(Color("#a2b9ed"), crossover)
+		rim_light = 0.018 * crossover
+		corona_light = 0.048 * (1.0 - weather.x) * crossover
+		cloud_horizon = Vector3(0.34, 0.135, 0.024) * 0.62 * crossover
+		ray *= (1.0 - ingress) * cloud_day_gain
+		diamond *= 1.0 - ingress
+	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure)
+	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, cloud_day_gain if _clock < C2 else 1.0))
+	sky_material.set_shader_parameter("diamond", diamond)
 	_sun.look_at(-sun, Vector3.UP)
 	_sun.light_energy = 0.52 * ray
 	$CoronaFill.look_at(-sun, Vector3.UP)
-	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
+	$CoronaFill.light_energy = corona_light
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
-	$HorizonRim.light_energy = 0.018 if totality else 0.0
-	$Stage.set_sea_light(zenith, horizon, sun, _clock)
+	$HorizonRim.light_energy = rim_light
+	var sea_day_gain := cloud_day_gain if _clock < C2 else 1.0
+	$Stage.set_sea_light(zenith * sea_day_gain, horizon * sea_day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
-	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon if totality else Vector3.ZERO,
-		Vector4(bead.x, bead.y, bead.z, diamond))
+	cloud_deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
+		Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
+		cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL)
 
 
-func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float) -> void:
+func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,
+		shadow_exposure: float) -> void:
 	var closure := clampf((_clock - START) / (-20.0 - START), 0.0, 1.0)
 	var egress := smoothstep(c3, c3 + 2.0, _clock)
 	var strip_opacity := adaptation if totality else 0.0
@@ -152,7 +187,7 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 	var exposure := environment.tonemap_exposure
 	# Blend the air in display light too, so the iris change cannot flash at the horizon.
 	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - egress)
-	var shadow_gain := 1.0 if totality else (0.85 if _clock < C2 else 4.2) / exposure
+	var shadow_gain := shadow_exposure / exposure
 	# Preserve the v45 bank. 0.094 is the daylight × exposure just before ingress (C2−1).
 	var day := clampf(inverse_lerp(0.094, 1.0, sunlight), 0.0, 1.0) if _clock < C2 else 0.0
 	var bank := Color8(27, 28, 32).srgb_to_linear().lerp(Color8(126, 130, 137).srgb_to_linear(), day)

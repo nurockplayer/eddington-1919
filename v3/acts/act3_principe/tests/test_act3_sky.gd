@@ -65,6 +65,7 @@ func _run() -> void:
 			"Sky and sea strip opacity is %.3f at C2 %+.1f s" % [sample[1], sample[0]])
 
 	_check_contact_horizon(sea_material)
+	_check_c2_arrival()
 
 	_check_reference()
 	_check_volumetric_clouds()
@@ -76,6 +77,36 @@ func _run() -> void:
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_c2_arrival() -> void:
+	var clouds: CompositorEffect = act.cloud_deck.effect
+	var rim: DirectionalLight3D = act.get_node("HorizonRim")
+	var crossed := true
+	var previous := Vector2.ZERO
+	for second in [-1.25, -1.0, -0.5, 0.0, 0.5, 1.0, 1.25]:
+		act.seek(second)
+		var cloud_light: Vector3 = clouds.get("horizon_light")
+		var light := Vector2(cloud_light.x, rim.light_energy)
+		if second == -1.25:
+			crossed = light == Vector2.ZERO
+		else:
+			crossed = crossed and light.x > previous.x and light.y > previous.y
+		previous = light
+	_check(crossed and previous.is_equal_approx(Vector2(0.34 * 0.62, 0.018)),
+		"Cloud and foreground shading cross over throughout the 2.5 s centred on C2")
+	act.seek(0.0)
+	var initial: Variant = act.sky_material.get_shader_parameter("corona_scale")
+	act.seek(1.5)
+	var growing: Variant = act.sky_material.get_shader_parameter("corona_scale")
+	act.seek(2.0)
+	var at_two: Variant = act.sky_material.get_shader_parameter("corona_scale")
+	act.seek(2.5)
+	var full: Variant = act.sky_material.get_shader_parameter("corona_scale")
+	_check(initial is float and growing is float and at_two is float and full is float
+		and initial > 0.0 and initial <= at_two / 3.0
+		and initial < growing and growing < at_two and at_two < full and full == 1.0,
+		"Corona grows from the contact bead to full size at C2+2.5 s")
 
 
 func _check_contact_horizon(sea: ShaderMaterial) -> void:
