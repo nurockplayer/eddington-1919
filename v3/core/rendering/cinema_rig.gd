@@ -4,7 +4,9 @@ extends RefCounted
 enum Tier { BASELINE, HIGH }
 
 const WORKING_KELVIN := 2650.0
-const WORKING_STRENGTH := 1.0
+const WORKING_STRENGTH := 1.95
+const WORKING_RANGE := 0.67
+const BOUNCE_RANGE := 0.47
 const SKY_KELVIN := 9000.0
 const SKY_STRENGTH := 0.25
 const GLOW_THRESHOLD := 3.4
@@ -12,7 +14,7 @@ const GLOW_THRESHOLD := 3.4
 
 static func apply(environment: Environment, tier: Tier = Tier.BASELINE) -> CameraAttributesPractical:
 	var high := tier == Tier.HIGH
-	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.tonemap_exposure = 1.0
 	environment.tonemap_white = 1.0
 	environment.glow_enabled = true
@@ -53,21 +55,31 @@ static func configure_lights(
 		working: SpotLight3D, sky: DirectionalLight3D,
 		working_kelvin: float = WORKING_KELVIN, working_strength: float = WORKING_STRENGTH,
 		sky_kelvin: float = SKY_KELVIN, sky_strength: float = SKY_STRENGTH) -> void:
-	_set_light(working, working_kelvin, working_strength)
-	_set_light(sky, sky_kelvin, sky_strength)
+	working.light_temperature = working_kelvin
+	working.light_color = Color(1.0, 0.81, 0.58)
+	working.light_energy = working_strength
+	_set_sky_light(sky, sky_kelvin, sky_strength)
 	working.light_size = 0.062
 	working.light_specular = 0.30
 	working.shadow_enabled = true
 	working.shadow_bias = 0.024
 	working.shadow_normal_bias = 0.15
 	working.shadow_opacity = 0.67
-	working.spot_range = 5.0
-	working.spot_angle = 45.0
-	working.spot_angle_attenuation = 1.0
+	working.spot_range = WORKING_RANGE
+	working.spot_angle = 57.0
+	working.spot_angle_attenuation = 0.55
 	working.spot_attenuation = 1.15
 
 
-static func _set_light(light: Light3D, kelvin: float, strength: float) -> void:
+static func configure_bounce(bounce: OmniLight3D) -> void:
+	bounce.light_color = Color(1.0, 0.85, 0.69)
+	bounce.light_energy = 0.21
+	bounce.light_specular = 0.0
+	bounce.omni_range = BOUNCE_RANGE
+	bounce.omni_attenuation = 0.98
+
+
+static func _set_sky_light(light: DirectionalLight3D, kelvin: float, strength: float) -> void:
 	light.light_temperature = kelvin
 	light.light_energy = strength
 	# Unitless Godot lights ignore the temperature property when shading.

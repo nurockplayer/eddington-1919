@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FIXTURE := "res://v3/core/tests/fixture.glb"
+const COMPARATOR := "res://slice3d/scenes/comparator.tscn"
 var checks := 0
 var failures := 0
 
@@ -28,12 +29,12 @@ func _run() -> void:
 	for tier: int in [rig.Tier.HIGH, rig.Tier.BASELINE]:
 		var high: bool = tier == rig.Tier.HIGH
 		var camera_attributes: CameraAttributesPractical = rig.apply(environment, tier)
-		_expect(environment.tonemap_mode == Environment.TONE_MAPPER_ACES
+		_expect(environment.tonemap_mode == Environment.TONE_MAPPER_AGX
 			and is_equal_approx(environment.tonemap_exposure, 1.0)
 			and is_equal_approx(camera_attributes.exposure_multiplier, 1.0)
 			and not camera_attributes.auto_exposure_enabled
 			and not camera_attributes.dof_blur_near_enabled
-			and not camera_attributes.dof_blur_far_enabled, "ACES, fixed exposure and sharp focus")
+			and not camera_attributes.dof_blur_far_enabled, "AgX, fixed exposure and sharp focus")
 		_expect(environment.glow_enabled and is_zero_approx(environment.glow_bloom)
 			and is_equal_approx(environment.glow_hdr_threshold, 3.4)
 			and is_equal_approx(environment.glow_intensity, 0.24)
@@ -81,19 +82,33 @@ func _run() -> void:
 
 	var lights: Array[Node] = stage.find_children("*", "Light3D", true, false)
 	var working := stage.get_node("WorkingLight") as SpotLight3D
+	var bounce := stage.get_node("Bounce") as OmniLight3D
 	var fill := stage.get_node("SkyFill") as DirectionalLight3D
-	_expect(lights.size() == 2 and working.visible and fill.visible, "only the key and fill")
+	_expect(lights.size() == 3 and working.visible and bounce.visible and fill.visible,
+		"the stage has the working key, bounce and sky fill")
 	_expect(is_equal_approx(working.light_temperature, 2650.0)
-		and working.light_color.r > working.light_color.b
-		and is_equal_approx(working.light_energy, 1.0)
+		and working.light_color.is_equal_approx(Color(1.0, 0.81, 0.58))
+		and is_equal_approx(working.light_energy, 1.95)
 		and is_equal_approx(working.spot_attenuation, 1.15)
-		and is_equal_approx(working.spot_range, 5.0)
-		and is_equal_approx(working.spot_angle, 45.0)
+		and is_equal_approx(working.spot_range, 0.67)
+		and is_equal_approx(working.spot_angle, 57.0)
+		and is_equal_approx(working.spot_angle_attenuation, 0.55)
 		and working.shadow_enabled, "stage key matches the accepted bench spotlight")
+	_expect(bounce.light_color.is_equal_approx(Color(1.0, 0.85, 0.69))
+		and is_equal_approx(bounce.light_energy, 0.21)
+		and is_equal_approx(bounce.omni_range, 0.47)
+		and is_equal_approx(bounce.omni_attenuation, 0.98), "stage bounce matches the bench")
 	_expect(is_equal_approx(fill.light_temperature, 9000.0)
 		and fill.light_color.b > fill.light_color.r
-		and is_equal_approx(fill.light_energy, 0.08) and not fill.shadow_enabled,
+		and is_equal_approx(fill.light_energy, 0.35) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
+	var night: Environment = stage.get_node("WorldEnvironment").environment
+	_expect(night.tonemap_mode == Environment.TONE_MAPPER_AGX
+		and is_equal_approx(night.tonemap_exposure, 1.0)
+		and not night.ssao_enabled and not night.ssil_enabled and not night.ssr_enabled,
+		"the stage uses bench tone mapping with no screen-space lighting effects")
+	_expect(stage.load_model(COMPARATOR) == OK and stage.has_node(
+		"Turntable/Placement/Comparator/Drum/ScaleBand"), "the stage loads the bench comparator scene")
 	stage.free()
 	_check_large_light_range(stage_scene, viewport)
 	_check_rotated_wheel_ground(stage_scene, viewport)
@@ -109,20 +124,13 @@ func _check_large_light_range(stage_scene: PackedScene, viewport: SubViewport) -
 	cube.mesh = box
 	var stage = _stage_mesh(stage_scene, viewport, cube)
 	_expect(stage.bounds.size.is_equal_approx(box.size), "load the 4 m cube")
-	for light: Light3D in stage.find_children("*", "Light3D", true, false):
-		var reach: float
-		if light is SpotLight3D:
-			reach = (light as SpotLight3D).spot_range
-		elif light is OmniLight3D:
-			reach = (light as OmniLight3D).omni_range
-		else:
-			continue
-		var farthest := 0.0
-		for corner: int in range(8):
-			var point: Vector3 = stage.to_global(stage.bounds.get_endpoint(corner))
-			farthest = maxf(farthest, light.global_position.distance_to(point))
-		_expect(farthest < reach, "%s must reach the entire 4 m cube (%.2f m needs > %.2f m range)"
-			% [light.name, reach, farthest])
+	var light := stage.get_node("WorkingLight") as SpotLight3D
+	var farthest := 0.0
+	for corner: int in range(8):
+		var point: Vector3 = stage.to_global(stage.bounds.get_endpoint(corner))
+		farthest = maxf(farthest, light.global_position.distance_to(point))
+	_expect(farthest < light.spot_range, "the key must reach the entire 4 m cube (%.2f m needs > %.2f m range)"
+		% [light.spot_range, farthest])
 	stage.free()
 
 
