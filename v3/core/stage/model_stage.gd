@@ -89,14 +89,13 @@ func load_model(path: String) -> Error:
 	var room_size := maxf(2.0, 2.0 * bounds.size.length())
 	_room_probe.position = bounds.get_center()
 	_room_probe.size = Vector3.ONE * room_size
-	_room_probe.max_distance = room_size
-	$RoomProbe/Surround.scale = Vector3.ONE * room_size
 
 	# Preserve descendants and transforms when a model carries its own lighting or camera.
 	for kind: String in ["Light3D", "Camera3D"]:
 		for embedded: Node3D in _placement.find_children("*", kind, true, false):
 			if embedded is Camera3D and embedded.get_viewport() != _camera.get_viewport():
-				embedded.cull_mask &= ~_room_probe.cull_mask
+				if embedded.environment == null and embedded.get_world_3d() == _camera.get_world_3d():
+					embedded.environment = _camera.environment
 				continue
 			var anchor := Node3D.new()
 			anchor.transform = embedded.transform

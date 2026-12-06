@@ -105,10 +105,10 @@ func _run() -> void:
 		and fill.light_color.b > fill.light_color.r
 		and is_equal_approx(fill.light_energy, 0.35) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
-	var night: Environment = stage.get_node("WorldEnvironment").environment
+	var night: Environment = stage.get_node("Camera").environment
 	var probe := stage.get_node_or_null("RoomProbe") as ReflectionProbe
-	_expect(probe != null and probe.interior and probe.ambient_mode == ReflectionProbe.AMBIENT_DISABLED,
-		"the stage supplies specular-only room radiance from an interior probe")
+	_expect(probe != null and probe.ambient_mode == ReflectionProbe.AMBIENT_DISABLED and probe.cull_mask == 0,
+		"the stage probe reflects only the room sky and contributes no ambient light")
 	_expect(night.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and is_equal_approx(night.tonemap_exposure, 1.0)
 		and not night.ssao_enabled and not night.ssil_enabled and not night.ssr_enabled,

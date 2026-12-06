@@ -6,8 +6,12 @@
 [sub_resource type="ShaderMaterial" id="RoomMaterial"]
 shader = ExtResource("2")
 
-[sub_resource type="BoxMesh" id="RoomSurround"]
-material = SubResource("RoomMaterial")
+[sub_resource type="Sky" id="RoomRadiance"]
+sky_material = SubResource("RoomMaterial")
+
+[sub_resource type="Environment" id="ProbeSky"]
+background_mode = 2
+sky = SubResource("RoomRadiance")
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
@@ -44,7 +48,7 @@ size = Vector2(24, 24)
 script = ExtResource("1")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Night")
+environment = SubResource("ProbeSky")
 
 [node name="Ground" type="MeshInstance3D" parent="."]
 mesh = SubResource("Mesh_Grey")
@@ -58,20 +62,14 @@ rotation_degrees = Vector3(-62, 28, 0)
 light_specular = 0.0
 
 [node name="Camera" type="Camera3D" parent="."]
-cull_mask = 524287
+environment = SubResource("Night")
 current = true
 
 [node name="RoomProbe" type="ReflectionProbe" parent="."]
-interior = true
 ambient_mode = 0
-cull_mask = 524288
+cull_mask = 0
 reflection_mask = 262144
 blend_distance = 0.0
-
-[node name="Surround" type="MeshInstance3D" parent="RoomProbe"]
-layers = 524288
-cast_shadow = 0
-mesh = SubResource("RoomSurround")
 
 [node name="Turntable" type="Node3D" parent="."]
 
