@@ -6177,7 +6177,7 @@ msgstr ""
 "• [b]Ned[/b]: the student who had the desk by the clock in the story. He went to France in 1915 and did not return. He and chart 14 are invented, in memory of the young people who left observatories for the front."
 
 msgid "v2.darkroom.chart.bet_1917"
-msgstr "1917 bet"
+msgstr "Your 1917 bet · %s"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "Simulation and artwork"
@@ -6309,7 +6309,7 @@ msgid "v2.darkroom.plates.unmeasured"
 msgstr "Unmeasured"
 
 msgid "v2.darkroom.plates.include"
-msgstr "Use this plate's reading"
+msgstr "Include in result"
 
 msgid "v2.darkroom.plates.notes"
 msgstr "Exposure notes"
@@ -6330,16 +6330,16 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "Streaked stars"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "Blink plates"
+msgstr "Blink to Oxford"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "Oxford reference"
+msgstr "Blink to eclipse"
 
 msgid "v2.darkroom.viewer.zoom"
 msgstr "Loupe ×2"
 
 msgid "v2.darkroom.viewer.displacement"
-msgstr "Displacement enlarged"
+msgstr "Star A · Outward shift →"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "Micrometer  %+.2f″"
@@ -6354,16 +6354,16 @@ msgid "v2.darkroom.chart.contemplation"
 msgstr "That's what your plates say."
 
 msgid "v2.darkroom.chart.lock"
-msgstr "Use this result. Send cable →"
+msgstr "Prepare cable →"
 
 msgid "v2.darkroom.chart.combined"
-msgstr "Result"
+msgstr "Combined result"
 
 msgid "v2.darkroom.chart.summary"
 msgstr "%s: %s"
 
 msgid "v2.darkroom.chart.no_readings"
-msgstr "No readings included"
+msgstr "Record a plate to begin"
 
 msgid "v2.darkroom.result.principe"
 msgstr "Príncipe · %s"
@@ -6808,3 +6808,45 @@ msgstr "Dial: ←/→ · Blink: B · Loupe: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "Dial: D-pad ←/→ · Blink: X · Loupe: Y"
+
+msgid "v2.darkroom.measure.purpose"
+msgstr "Compare the same stars: Oxford with the Sun elsewhere, and Príncipe beside the eclipsed Sun."
+
+msgid "v2.darkroom.measure.steps"
+msgstr "Blink twice. Align the crosshair with star A on the eclipse plate, then record the reading."
+
+msgid "v2.darkroom.viewer.showing_eclipse"
+msgstr "Eclipse plate"
+
+msgid "v2.darkroom.viewer.showing_oxford"
+msgstr "Oxford reference plate"
+
+msgid "v2.darkroom.viewer.legend"
+msgstr "Plate %d · Oxford ring · Eclipse dot"
+
+msgid "v2.darkroom.chart.newton"
+msgstr "Newton"
+
+msgid "v2.darkroom.chart.einstein"
+msgstr "Einstein"
+
+msgid "v2.darkroom.chart.no_selected"
+msgstr "No recorded plates selected"
+
+msgid "v2.darkroom.reading.note"
+msgstr "Plate %d · %.2f″ ± %.2f″\n%s"
+
+msgid "v2.darkroom.reading.einstein"
+msgstr "Close to Einstein’s prediction."
+
+msgid "v2.darkroom.reading.newton"
+msgstr "Close to Newton’s prediction."
+
+msgid "v2.darkroom.reading.between"
+msgstr "Between the two predictions."
+
+msgid "v2.darkroom.reading.uncertain"
+msgstr "Too uncertain to tell."
+
+msgid "v2.darkroom.reading.outside"
+msgstr "Outside both predictions."

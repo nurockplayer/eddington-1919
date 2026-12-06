@@ -11,6 +11,8 @@ const METAL_LIGHT := Color("#ecd4a1")
 const METAL_SHADE := Color("#765232")
 const OXIDE := Color("#843e24")
 const REFERENCE := Color("#274451")
+const HOLDER_RIM := 31.0
+const HOLDER_SHADOW := 7.0
 
 
 static func bench(canvas: Control) -> void:
@@ -45,8 +47,8 @@ static func screw(canvas: Control, center: Vector2) -> void:
 
 
 static func holder(canvas: Control, glass: Rect2) -> void:
-	var bed := glass.grow(31)
-	canvas.draw_rect(Rect2(bed.position + Vector2(0, 7), bed.size), P.INK)
+	var bed := glass.grow(HOLDER_RIM)
+	canvas.draw_rect(Rect2(bed.position + Vector2(0, HOLDER_SHADOW), bed.size), P.INK)
 	canvas.draw_rect(bed, END_GRAIN)
 	for y in range(3, int(bed.size.y), 4):
 		var line := bed.position + Vector2(0, y)
