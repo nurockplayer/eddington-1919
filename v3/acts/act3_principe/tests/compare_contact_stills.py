@@ -45,12 +45,25 @@ def main():
     }
     pale_rows = ["", "| Wide | Left side Δ RGB | Right side Δ RGB | Above opening Δ RGB | Strip peak |",
                  "| --- | --- | --- | --- | ---: |"]
+    edge_rows = ["", "| Sunlit wide | Row 908 Δ luma from bank | Largest opening step (rows 901–909) |",
+                 "| --- | ---: | ---: |"]
     checks = {}
     for time in ("c2--150", "c2--75", "c2--20", "c2--1", "c2-+1", "c2-+3", "c2-+9",
                  "c3--0.2", "c3-+0.2", "c3-+2.0"):
         frame = rgb(attempt / f"contacts-{time}.png")
         means[time] = [mean(frame, box) for box in boxes]
         lines.append("| " + " | ".join([time, *map(levels, means[time])]) + " |")
+        if time in opening_targets or time == "c3-+0.2":
+            # Measure the opening relative to the bank at the same height.
+            # At C2−75 the bank itself steps down where the Atlantic begins.
+            excess = [luma(mean(frame, (840, y, 41, 1))) - luma(mean(frame, (60, y, 160, 1)))
+                      for y in range(901, 910)]
+            last_row = abs(excess[-2])
+            max_step = max(abs(a - b) for a, b in zip(excess, excess[1:]))
+            edge_rows.append(f"| {time} | {last_row:.2f} | {max_step:.2f} |")
+            checks[f"8 · {time} last sky row within 6 luma of bank and opening steps ≤ 8"] = (
+                frame.size == (1920, 1080) and last_row <= 6 and max_step <= 8
+            )
         if time in opening_targets:
             bank = mean(frame, (60, 888, 160, 14))
             left = [a - b for a, b in zip(mean(frame, (330, 888, 400, 14)), bank)]
@@ -65,7 +78,7 @@ def main():
                 within(means[time][0], opening_targets[time], 8) and peak <= 235
             )
 
-    lines += pale_rows
+    lines += pale_rows + edge_rows
     targets = {
         "c2--1": [(27, 28, 32), (27, 28, 32), (16, 19, 22)],
         "c3-+2.0": [(64, 67, 74), (64, 67, 74), (44, 48, 54)],

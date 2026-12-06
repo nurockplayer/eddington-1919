@@ -167,6 +167,7 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 		material.set_shader_parameter("horizon_closure", closure)
 		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 		material.set_shader_parameter("horizon_egress_grade", egress_grade)
+		material.set_shader_parameter("horizon_sunlit", not totality)
 		material.set_shader_parameter("horizon_bank_tint", Vector3(bank.r, bank.g, bank.b))
 		material.set_shader_parameter("horizon_opening_tint", Vector3(opening.r, opening.g, opening.b))
 		material.set_shader_parameter("horizon_exposure", exposure)
