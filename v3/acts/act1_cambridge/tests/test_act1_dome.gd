@@ -592,13 +592,17 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		Vector3(2.74342, 0.89078, 3.08538), Vector3(-0.64654, 0.82366, 4.12160)])
 	_red_share(on, warm_wall[0], page.x, 0.25, 0.40)
 	_red_share(on, warm_wall[1], page.x, 0.10, 0.20)
-	var warm_rgb := [Vector3i(50, 29, 9), Vector3i(27, 15, 5)]
-	for index in warm_wall.size():
-		var sample := warm_wall[index]
-		var wash := _median_rgb(on, sample)
-		var delta: Vector3i = (wash - warm_rgb[index]).abs()
+	var wall_rgb := {
+		warm_wall[0]: Vector3i(50, 29, 9),
+		warm_wall[1]: Vector3i(27, 15, 5),
+		Vector2i(520, 780): Vector3i(46, 27, 10),
+		Vector2i(40, 780): Vector3i(0, 1, 1),
+	}
+	for sample: Vector2i in wall_rgb:
+		var rgb := _median_rgb(on, sample)
+		var delta: Vector3i = (rgb - wall_rgb[sample]).abs()
 		_check(delta.x <= 3 and delta.y <= 3 and delta.z <= 3,
-			"warm wall at %s is %s ± 3 RGB, got %s" % [sample, warm_rgb[index], wash])
+			"wall at %s is %s ± 3 RGB, got %s" % [sample, wall_rgb[sample], rgb])
 	var lamp_side_green := _median_rgb(on, Vector2i(520, 780)).y
 	# The accepted lining and framing read 27 here, two levels above round four's cap.
 	_check(lamp_side_green <= 27, "lamp-side wall at (520, 780) has green at most 27, got %d" % lamp_side_green)
