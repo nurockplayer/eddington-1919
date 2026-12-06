@@ -352,7 +352,7 @@ func _build_desk() -> void:
 		var wash := SpotLight3D.new()
 		wash.name = "RoomBounce"
 		wash.position = bounce.position
-		wash.light_color = Color(1.0, 0.72, 0.34)
+		wash.light_color = Color(1.0, 0.70, 0.16)
 		wash.light_energy = ROOM_BOUNCE_ENERGY
 		wash.light_specular = 0.0
 		wash.spot_range = 5.6
