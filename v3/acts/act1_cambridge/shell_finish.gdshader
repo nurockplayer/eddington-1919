@@ -56,7 +56,9 @@ void light() {
 	float response = 1.0;
 	if (moonless && limewash) {
 		float east = smoothstep(-0.8, 2.5, room_point.x);
-		response = LIGHT_COLOR.b > LIGHT_COLOR.r ? mix(0.56, 0.32, east) : 1.30;
+		float west = smoothstep(3.10, 3.90, -room_point.x);
+		float sky_return = mix(0.62, 0.84, west) - 0.30 * east;
+		response = LIGHT_COLOR.b > LIGHT_COLOR.r ? sky_return : 1.30;
 	}
 	DIFFUSE_LIGHT += LIGHT_COLOR * (incidence * ATTENUATION * response / PI);
 }

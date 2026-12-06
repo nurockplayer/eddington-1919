@@ -28,17 +28,16 @@ func _run() -> void:
 		quit(1)
 		return
 	var scene := load(SCENE) as PackedScene
-	var january_view := _exercise(scene, false, JANUARY)
+	var arguments := OS.get_cmdline_user_args()
+	var capture := arguments[0] if not arguments.is_empty() else ""
+	var january_view := _exercise(scene, false, JANUARY, capture)
 	var february_view := _exercise(scene, true, FEBRUARY)
 	_check(january_view.is_equal_approx(february_view), "both dates use the same establishing camera")
-	var arguments := OS.get_cmdline_user_args()
-	if not arguments.is_empty():
-		_shell_stills(arguments[0])
 	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions, star sizing, establishing rays, shell, shutters, lighting and exposure)" if failures == 0 else "%d failures" % failures))
 	quit(int(failures != 0))
 
 
-func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> Transform3D:
+func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture := "") -> Transform3D:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1920, 1080)
 	viewport.own_world_3d = true
@@ -117,6 +116,8 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> Trans
 		_check(not _blocked(roof, camera.position, drawn)
 			and not _blocked(dome.get_node("Telescope"), camera.position, drawn),
 			"HIP %d visible through the slit at the desk" % id)
+	if not capture.is_empty():
+		_shell_stills(capture, wide)
 	var view := wide.global_transform
 	viewport.free()
 	return view
@@ -509,7 +510,7 @@ func _slit_irradiance(lights: Array[SpotLight3D], point: Vector3, normal: Vector
 	return total
 
 
-func _shell_stills(directory: String) -> void:
+func _shell_stills(directory: String, camera: Camera3D) -> void:
 	var receipt := directory.path_join("index.md")
 	var recorded := ""
 	for line in FileAccess.get_file_as_string(receipt).split("\n"):
@@ -540,9 +541,15 @@ func _shell_stills(directory: String) -> void:
 	var page_point := Vector2i(1020, 990)
 	var page := _median_rgb(on, page_point)
 	var page_down := _median_rgb(down, page_point)
-	var near := [Vector2i(440, 175), Vector2i(560, 175), Vector2i(810, 175)]
-	var transition := [Vector2i(930, 360), Vector2i(1050, 360), Vector2i(1320, 360)]
-	var far := [Vector2i(1710, 175), Vector2i(1830, 275)]
+	# Plain zinc, ordered in plan from the lamp: 1.97–2.55 m, 3.49–4.95 m, 5.43–5.73 m.
+	var near := _sample_pixels(camera, [
+		Vector3(3.45402, 3.64680, 1.76474), Vector3(3.05737, 4.04894, 2.16720),
+		Vector3(1.67947, 5.04223, 2.98608)])
+	var transition := _sample_pixels(camera, [
+		Vector3(0.56023, 4.23373, 3.64542), Vector3(-0.45602, 4.41349, 3.60128),
+		Vector3(-2.41829, 4.40211, 2.71236)])
+	var far := _sample_pixels(camera, [
+		Vector3(-3.44321, 4.87824, 0.49675), Vector3(-3.73443, 4.07683, 0.18908)])
 	for point: Vector2i in near:
 		_red_share(on, point, page.x, 0.30, 0.45)
 		_red_share(down, point, page_down.x, 0.15, 0.30)
@@ -564,11 +571,21 @@ func _shell_stills(directory: String) -> void:
 	_member_share(on, Vector2i(930, 175), Vector2i(946, 175), 0.55, 0.85)
 	_member_share(on, Vector2i(1810, 35), Vector2i(1778, 35), 0.55, 0.85)
 	_member_share(on, Vector2i(520, 120), Vector2i(548, 120), 0.45, 0.75)
-	_red_share(on, Vector2i(560, 850), page.x, 0.25, 0.40)
-	_red_share(on, Vector2i(1050, 825), page.x, 0.10, 0.20)
-	for sample in [Vector2i(560, 850), Vector2i(1050, 825)]:
+	# Plain wash at desk height, 2.74 m and 4.51 m in plan from the lamp.
+	var warm_wall := _sample_pixels(camera, [
+		Vector3(2.74342, 0.89078, 3.08538), Vector3(-0.64654, 0.82366, 4.12160)])
+	_red_share(on, warm_wall[0], page.x, 0.25, 0.40)
+	_red_share(on, warm_wall[1], page.x, 0.10, 0.20)
+	for sample in warm_wall:
 		var wash := _median_rgb(on, sample)
 		_check(wash.x > wash.z, "warm wall at %s is redder than blue" % sample)
+	var cool_pool := _sample_pixels(camera, [
+		Vector3(-3.03085, 1.01967, 2.79795), Vector3(-3.41799, 0.82598, 2.41081)])
+	var cool_edge := _sample_pixels(camera, [
+		Vector3(-4.12160, 0.57667, 1.00133), Vector3(-4.12160, 0.61814, 0.69623)])
+	var wall_highlights := _sample_pixels(camera, [
+		Vector3(3.91160, 2.37230, 1.49579), Vector3(1.85813, 1.99211, 3.67367),
+		Vector3(-2.52194, 0.64254, 3.30686), Vector3(-2.16126, 1.93081, 3.62357)])
 	for frame in [on, down]:
 		var paper := _median_rgb(frame, page_point)
 		_check(paper.x > _median_rgb(frame, Vector2i(1120, 990)).x,
@@ -576,26 +593,39 @@ func _shell_stills(directory: String) -> void:
 		var sky := _median_rgb(frame, Vector2i(650, 260))
 		_check(sky.z > sky.x, "the sky through the slit is cool")
 		var dimmed: bool = frame == down
-		for point in [Vector2i(1460, 800), Vector2i(1510, 830)]:
+		for point in cool_pool:
 			_blue_share(frame, point, sky.z, 0.55, 0.75 if dimmed else 0.70)
-		for point in [Vector2i(1900, 800), Vector2i(1830, 700)]:
+		for point in cool_edge:
 			_blue_share(frame, point, sky.z, 0.30 if dimmed else 0.25, 0.45 if dimmed else 0.40)
-		for point in [Vector2i(205, 430), Vector2i(735, 650), Vector2i(1320, 850)]:
+		for point in wall_highlights:
 			_blue_share(frame, point, sky.z, 0.0, 0.80 if dimmed else 0.75)
 		var tube := _median_rgb(frame, Vector2i(1114, 174))
 		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
 			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
-	for pair in [[Vector2i(145, 680), Vector2i(220, 680)], [Vector2i(720, 620), Vector2i(770, 620)]]:
-		_wall_contrast(on, pair[0], pair[1], 0.15)
+	var corners := _sample_pixels(camera, [
+		Vector3(3.91160, 2.38563, 1.58216), Vector3(3.83352, 2.43864, 1.69828),
+		Vector3(1.75325, 1.59403, 3.77855), Vector3(1.44140, 1.60407, 3.91160)])
+	_wall_contrast(on, corners[0], corners[1], 0.15)
+	_wall_contrast(on, corners[2], corners[3], 0.15)
 	# The east jamb of the southeast arch and the west jambs of the south and
 	# southwest arches are clear of the mount and the stairs in frame A.
-	for pair in [[Vector2i(699, 737), Vector2i(722, 737)], [Vector2i(851, 609), Vector2i(842, 606)],
-			[Vector2i(1531, 612), Vector2i(1551, 609)]]:
-		_wall_contrast(on, pair[0], pair[1], 0.25)
+	var reveals := _sample_pixels(camera, [
+		Vector3(2.05376, 1.45219, 3.56006), Vector3(1.91072, 1.45399, 3.62108),
+		Vector3(0.97554, 2.38036, 4.12160), Vector3(1.10330, 2.36163, 3.91160),
+		Vector3(-3.55158, 2.35384, 2.10005), Vector3(-3.56582, 2.35668, 1.96598)])
+	for index in range(0, reveals.size(), 2):
+		_wall_contrast(on, reveals[index], reveals[index + 1], 0.25)
 	for point in [Vector2i(712, 540), Vector2i(1140, 540)]:
 		var rgb := _median_rgb(slit, point)
 		_check(rgb.x >= 4 and rgb.x <= 12 and rgb.x >= rgb.z,
 			"iron beside the slit %s is neutral to warm at level 4–12, got %s" % [point, rgb])
+
+
+func _sample_pixels(camera: Camera3D, points: Array[Vector3]) -> Array[Vector2i]:
+	var pixels: Array[Vector2i] = []
+	for point in points:
+		pixels.append(Vector2i(camera.unproject_position(point).round()))
+	return pixels
 
 
 func _red_share(frame: Image, point: Vector2i, reference: int, low: float, high: float) -> void:

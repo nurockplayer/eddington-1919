@@ -172,7 +172,7 @@ func _build_room() -> void:
 		var a := _round(angle - PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
 		var b := _round(angle + PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
 		var recess := 0.53 if side == 3 or side == 5 else 0.21
-		var face := _arched_face(recess, 1.12 if side == 3 or side == 5 else 1.08, [0.74, 1.0, 0.68, 1.0, 1.0, 1.0, 0.79, 0.91][side])
+		var face := _arched_face(recess, 1.12 if side == 3 or side == 5 else 1.08, [0.74, 1.0, 0.56, 1.0, 1.0, 1.0, 0.79, 0.91][side])
 		wall.append_from(face, 0, Transform3D(Basis(Vector3.UP, angle), _round(angle, CURB_RADIUS, 0)))
 		for step in 7:
 			var start := lerpf(angle - PI / 8.0, angle + PI / 8.0, step / 7.0)
@@ -246,7 +246,8 @@ func _arched_face(recess: float, radius: float, wash_level: float) -> ArrayMesh:
 			_wall_quad(wall, a, b, Vector3(b.x, CURB_Y, 0), Vector3(a.x, CURB_Y, 0))
 		var back_a := Vector3(a.x * 0.95, a.y - maxf(a.y - spring, 0) * 0.05, recess)
 		var back_b := Vector3(b.x * 0.95, b.y - maxf(b.y - spring, 0) * 0.05, recess)
-		wall.set_color(Color(wash_level * 0.52, wash_level * 0.52, wash_level * 0.52))
+		var reveal_wash := wash_level * 0.34
+		wall.set_color(Color(reveal_wash, reveal_wash, reveal_wash))
 		_wall_quad(wall, b, a, back_a, back_b)
 		wall.set_color(Color(wash_level, wash_level, wash_level))
 		for point: Vector3 in [center, back_b, back_a]:
