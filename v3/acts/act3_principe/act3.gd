@@ -86,7 +86,7 @@ func seek(seconds: float) -> void:
 	var totality := _clock >= C2 and _clock < c3
 	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
 	var light_return := smoothstep(c3, c3 + 2.0, _clock)
-	var sky_return := 0.52 * light_return + 0.48 * smoothstep(c3 + 2.0, c3 + C3_CROSSOVER, _clock)
+	var sky_return := 0.12 * smoothstep(c3, c3 + 1.75, _clock) +		+ 0.88 * smoothstep(c3 + 1.85, c3 + C3_CROSSOVER, _clock)
 	var diamond := 0.0
 	var ray := 0.0
 	var daylight := 0.0
@@ -131,6 +131,7 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("corona_scale", corona_scale)
 	sky_material.set_shader_parameter("corona_visibility",
 		1.0 - smoothstep(c3 + 0.75, c3 + C3_CROSSOVER, _clock) if returning else 0.0)
+	sky_material.set_shader_parameter("egress_sky_shadow", 1.0 - sky_return if returning else 0.0)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
@@ -176,11 +177,12 @@ func seek(seconds: float) -> void:
 		environment.ambient_light_color = Color("#a2b9ed").lerp(Color("#c7d8ed"), light_return)
 		rim_light = 0.018 * shadow_exposure * (1.0 - light_return) / display_exposure
 		corona_light = 0.048 * (1.0 - weather.x) * shadow_exposure * (1.0 - light_return) / display_exposure
-		cloud_horizon = Vector3(0.34, 0.135, 0.024) * 0.62 * (1.0 - sky_return)
+		# Egress packs the upper and lower cloud-shadow weights in red and green.
+		cloud_horizon = Vector3(0.34 * 0.62 * (1.0 - sky_return), 1.0 - light_return, 0.0)
 		cloud_daylight = daylight * light_return
 		ray *= lerpf(0.025, 1.0, light_return) * cloud_day_gain
 		diamond *= cloud_day_gain
-	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, sky_return)
+	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return)
 	var day_gain := cloud_day_gain if _clock < C2 or returning else 1.0
 	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, day_gain))
 	sky_material.set_shader_parameter("diamond", diamond)
@@ -199,14 +201,14 @@ func seek(seconds: float) -> void:
 
 
 func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,
-		shadow_exposure: float, sky_return: float) -> void:
+		shadow_exposure: float, light_return: float) -> void:
 	var closure := clampf((_clock - START) / (-20.0 - START), 0.0, 1.0)
 	var egress := smoothstep(c3, c3 + 2.0, _clock)
 	var strip_opacity := adaptation if totality else 0.0
 	var egress_grade := 1.0 - egress if _clock >= c3 else 0.0
 	var exposure := environment.tonemap_exposure
 	# Blend the air in display light too, so the iris change cannot flash at the horizon.
-	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - sky_return)
+	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - light_return)
 	var shadow_gain := shadow_exposure / exposure
 	# Preserve the v45 bank. 0.094 is the daylight × exposure just before ingress (C2−1).
 	var day := clampf(inverse_lerp(0.094, 1.0, sunlight), 0.0, 1.0) if _clock < C2 else 0.0

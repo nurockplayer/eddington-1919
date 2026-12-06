@@ -684,10 +684,13 @@ void main() {
 	float newdensity = 0.0;
 	float sheetDepth = 0.0;
 	float sheetRelief = 0.0;
-	bool totality = genericData.data.horizon_light.r > 0.0;
 	bool returning = genericData.data.ambientLightColor.a < 0.0;
-	// The scene uses the amber backlight weight for both cloud crossovers.
 	float crossover = min(genericData.data.horizon_light.r / 0.2108, 1.0);
+	if (returning) {
+		float upperSky = smoothstep(0.16, 0.42, abs(raydirection.y));
+		crossover = mix(genericData.data.horizon_light.g, crossover, upperSky);
+	}
+	bool totality = crossover > 0.0;
 	float sunDistance = totality ? length(raydirection - directionalLights[0].direction.xyz) : 1.0;
 	// A chord of 0.261 on the unit sphere is 15 degrees from the Sun.
 	float lateThinning = (returning ? crossover : genericData.data.horizon_light.w)
@@ -907,8 +910,8 @@ void main() {
 			+ lateFill + min(lightColor.rgb, vec3(0.0007));
 		if (horizonFalloff > 0.0) {
 			float openings = horizon_openings(horizon_azimuth(raydirection));
-			vec3 horizonLight = genericData.data.horizon_light.rgb;
-			lightColor.rgb += (returning ? horizonLight / crossover : horizonLight) * openings * horizonFalloff
+			vec3 horizonLight = returning ? vec3(0.34, 0.135, 0.024) * 0.62 : genericData.data.horizon_light.rgb;
+			lightColor.rgb += horizonLight * openings * horizonFalloff
 				* (0.043 * undersideLight / max(density, 0.001));
 		}
 		if (returning) {
