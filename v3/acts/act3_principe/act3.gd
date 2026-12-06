@@ -174,7 +174,8 @@ func seek(seconds: float) -> void:
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
 	cloud_deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
-		Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond), cloud_day_gain)
+		Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
+		cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL)
 
 
 func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,

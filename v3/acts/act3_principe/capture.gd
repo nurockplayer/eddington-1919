@@ -251,8 +251,8 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 	var count := radius * 120 + 1
 	for frame in range(count):
 		var picture := await _picture(centre - radius + frame / 60.0)
-		var path := frames.path_join("%04d.jpg" % frame)
-		status = picture.save_jpg(path, 0.97)
+		var path := frames.path_join("%04d.png" % frame)
+		status = picture.save_png(path)
 		if status != OK:
 			printerr("Could not save %s: %s" % [path, error_string(status)])
 			return false

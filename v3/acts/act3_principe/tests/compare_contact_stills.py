@@ -32,7 +32,7 @@ def check_c2_motion(attempt, checks, lines):
     frames = []
     panel = []
     for number in range(480, 1141):
-        frame = rgb(attempt / "c2-motion" / f"{number:04d}.jpg")
+        frame = rgb(attempt / "c2-motion" / f"{number:04d}.png")
         sky[number] = sum(mean(frame, (800, 150, 300, 200))) / 3
         if number <= 720:
             frames.append(sum(ImageStat.Stat(frame).mean) / 3)
