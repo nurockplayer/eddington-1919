@@ -126,4 +126,43 @@ func check_seating() -> void:
 		and seated_bounds.end.z <= (right.transform * right.mesh.get_aabb()).end.z
 		and absf(seated_bounds.position.y - (bed.transform * bed.mesh.get_aabb()).end.y) <= 0.001,
 		"seated glass rests on the opal bed inside the guides")
-	check(plate.get_parent() == tray and signals == [plate, plate], "seat identifies the actual mounted plate")
+	check(tray.get_seated_plate() == plate and signals == [plate, plate],
+		"seat identifies the actual mounted plate")
+
+	var bench := (load(SCENES + "bench.tscn") as PackedScene).instantiate()
+	root.add_child(bench)
+	var bench_camera := bench.get_node("Rig/Camera3D") as Camera3D
+	var camera := Camera3D.new()
+	camera.transform = bench_camera.global_transform
+	camera.fov = bench_camera.fov
+	bench.free()
+	root.add_child(camera)
+	var edge := plate.get_node("EdgePick") as Area3D
+	var pixel := camera.unproject_position(plate.to_global(Vector3(0, 0.0005, 0.079)))
+	await physics_frame
+	var origin := camera.project_ray_origin(pixel)
+	var ray := PhysicsRayQueryParameters3D.create(origin, origin + camera.project_ray_normal(pixel) * 5.0)
+	ray.collide_with_areas = true
+	ray.collide_with_bodies = false
+	var hit := space.intersect_ray(ray).get("collider") as Area3D
+	check(root.get_visible_rect().has_point(pixel) and hit == edge,
+		"the Bench camera picks the visible edge of a seated plate (hit %s)" % hit)
+	await plate.pick_up(grip).finished
+	check(plate.get_parent() == grip and tray.get_seated_plate() == null
+		and plate.glass_face.get_shader_parameter("backlight") == 0.0,
+		"lifting the seated plate empties the tray and turns off the backlight")
+
+	var seats: Array[Node3D] = []
+	tray.seated.connect(func(item: Node3D) -> void: seats.append(item))
+	tray.seat(plate)
+	await create_timer(0.52).timeout
+	await plate.pick_up(grip).finished
+	check(plate.get_parent() == grip and plate.transform.is_equal_approx(Transform3D.IDENTITY),
+		"lifting mid-slide leaves the plate in the grip")
+	check(tray.get_seated_plate() == null and plate.glass_face.get_shader_parameter("backlight") == 0.0
+		and seats.is_empty(),
+		"the interrupted slide never lights the plate or emits seated")
+	await tray.seat(plate).finished
+	check(tray.get_seated_plate() == plate and plate.glass_face.get_shader_parameter("backlight") > 0.0
+		and seats == [plate], "seating again lights the plate and emits seated exactly once")
+	camera.free()

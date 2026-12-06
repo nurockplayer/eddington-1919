@@ -1,0 +1,564 @@
+extends SceneTree
+
+const Act := preload("res://v3/acts/act3_principe/act3.tscn")
+const SIZE := Vector2i(1920, 1080)
+const RAY_SECTORS := 72
+const MIN_RAY_CONTRAST := 1.0
+
+var output := OS.get_environment("EDD_CAPTURE_DIR")
+var viewport: SubViewport
+var act: Node3D
+var receipt := PackedStringArray()
+var settings := ConfigFile.new()
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("CAPTURE staging")
+	if settings.load(OS.get_environment("EDD_SETTINGS_PATH")) != OK:
+		printerr("Could not read isolated Act 3 capture settings")
+		quit(1)
+		return
+	viewport = SubViewport.new()
+	viewport.size = SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var display := SubViewportContainer.new()
+	root.add_child(display)
+	display.add_child(viewport)
+	act = Act.instantiate()
+	act.playing = false
+	viewport.add_child(act)
+	var clouds = act.cloud_deck.effect
+	if not act.cloud_deck.effect.enabled:
+		await act.cloud_deck.textures_ready
+	# The first callback initializes the pipelines. The next one allocates and draws the cloud buffers.
+	await RenderingServer.frame_post_draw
+	var storm := await _picture(-150.0)
+	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
+	if cloud_size != SIZE / 4 or storm.get_size() != SIZE:
+		printerr("Expected %s quarter-resolution play cloud pixels, got %s" % [SIZE / 4, cloud_size])
+		quit(1)
+		return
+
+	receipt.append("# Príncipe sky gates")
+	receipt.append("")
+	receipt.append("Launcher: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"))
+	receipt.append("")
+	receipt.append("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
+	receipt.append("")
+	receipt.append("Play cloud raymarch: %s. Stills: %s." % [cloud_size, SIZE])
+	receipt.append("")
+	receipt.append("| Still | State | Locale | Text scale | Reduced motion | Size | Time |")
+	receipt.append("| --- | --- | --- | --- | --- | --- | --- |")
+
+	print("CAPTURE draw expected")
+	var mid: float = act.c3 * 0.5
+	var wide: Camera3D = act.get_node("Stage/Wide")
+	var glance: Camera3D = act.get_node("Stage/Contact")
+	var args := OS.get_cmdline_user_args()
+	if args.has("scene-gate"):
+		await _scene_gate(storm, wide, glance, mid)
+		_finish()
+		return
+	var totality_wide := await _still("totality-wide", "Mid-totality, thin", mid)
+	print("CAPTURE first frame saved")
+	var sea: Camera3D = act.get_node("Stage/SeaGlance")
+	if args.size() == 3 and args[1] == "row-b":
+		sea.make_current()
+		var outlook := await _still("totality-sea", "Mid-totality, sea outlook at 30°", mid)
+		var wide_pass := _check_horizon_still(totality_wide, "wide", args[2])
+		var sea_pass := _check_horizon_still(outlook, "sea", args[2])
+		_finish(0 if wide_pass and sea_pass else 1)
+		return
+	glance.make_current()
+	await _still("totality-glance", "Mid-totality, thin", mid)
+	var late: float = act.c3 * 0.91
+	if OS.get_cmdline_user_args().has("v34"):
+		wide.make_current()
+		await _still("totality-late-wide", "Last third of totality, thinning cloud", late)
+		sea.make_current()
+		await _still("totality-sea", "Mid-totality, sea outlook at 30°", mid)
+		_finish()
+		return
+	# Twenty one-second samples across the half-open 20-second interval.
+	var previous := Image.new()
+	var last_luma := INF
+	var luma_trace := PackedStringArray()
+	for second in range(-10, 10):
+		var name := "c2-%s-%02d" % ["minus" if second < 0 else "plus", absi(second)]
+		var picture := await _still(name, "C2 %+d s, thin" % second, float(second))
+		var luma := _frame_luma(picture)
+		luma_trace.append("%d: %.3f" % [second, luma * 255.0])
+		if (second <= 0 and luma >= last_luma) or (second > 0 and luma <= last_luma) \
+				or picture.get_data() == previous.get_data():
+			printerr("Rendered C2 exposure did not progress at %+d s: %s" % [second, ", ".join(luma_trace)])
+			quit(1)
+			return
+		previous = picture
+		last_luma = luma
+	receipt.append("")
+	receipt.append("C2 glance mean rendered luma (8-bit scale): " + ", ".join(luma_trace))
+	var cloud_crops: Array[Image] = []
+	var glance_ends: Array[Image] = []
+	var aureoles: Array[Vector2] = []
+	var ray_contrast := PackedFloat32Array()
+	for view in ["wide", "glance"]:
+		(wide if view == "wide" else glance).make_current()
+		for cloud in range(3):
+			var label: String = ["thinnest", "thin", "thick"][cloud]
+			act.cloud_state = cloud
+			var picture := await _still("cloud-%s-%s" % [view, label], "Mid-totality, %s, %s" % [view, label], mid)
+			if view == "wide":
+				cloud_crops.append(_sun_crop(picture))
+			else:
+				ray_contrast.append(_corona_ray_contrast(glance, picture))
+				if cloud != 0:
+					aureoles.append(_aureole(glance, picture))
+				if cloud != 1:
+					glance_ends.append(picture)
+	wide.make_current()
+	act.cloud_state = 1
+	var repeat := _sun_crop(await _picture(mid))
+	if not _check_cloud_seek("Mid-totality", cloud_crops, repeat) or not _check_rays(ray_contrast):
+		quit(1)
+		return
+
+	_save_still(storm, "storm-daylight-wide", "Storm daylight wide, C2 −150 s")
+	await _still("totality-late-wide", "Last third of totality, thinning cloud", late)
+	var ninth_wide := await _picture(9.0)
+
+	var difference := _variant_difference(glance_ends[0], glance_ends[1])
+	var sky_mask := wide.cull_mask
+	wide.cull_mask = 0
+	var ninth_sky := await _draw_picture()
+	var sky_only := await _picture(mid)
+	clouds.enabled = false
+	var cloudless := await _draw_picture()
+	var ninth_clear := await _picture(9.0)
+	clouds.enabled = true
+	wide.cull_mask = sky_mask
+	act.seek(mid)
+	var cover := _wide_cloud_cover(wide, totality_wide, sky_only, cloudless)
+	var summary := "Glance thick vs thinnest: %.2f%% differ by ≥ 12 RGB levels. Wide sky cloud cover: %.2f%%." % [
+		100.0 * difference, 100.0 * cover]
+	print("CAPTURE ", summary)
+	if difference <= 0.10 or cover < 0.50:
+		printerr("Totality pixels did not meet the cloud thresholds")
+		quit(1)
+		return
+	receipt.append("")
+	receipt.append(summary)
+	var mid_luma := _cloud_luma(wide, totality_wide, sky_only, cloudless)
+	var ninth_luma := _cloud_luma(wide, ninth_wide, ninth_sky, ninth_clear)
+	if not _check_totality_pixels(mid_luma, ninth_luma, aureoles):
+		quit(1)
+		return
+	sea.make_current()
+	var outlook := await _picture(mid)
+	if not _check_sea_reflection(sea, outlook):
+		quit(1)
+		return
+
+	glance.make_current()
+	for contact in [[-2.0, "C2 −2 s"], [-1.0, "C2 −1 s"], [act.c3, "C3"]]:
+		var glint := await _contact_glint_delta(contact[0])
+		var increase := glint.x
+		if increase < 4.0 / 255.0:
+			printerr("Contact bead is missing behind the cloud veil at %s (peak luma gain %.4f)" % [contact[1], increase])
+			quit(1)
+			return
+		var result := "%s bead has a peak luma gain of %.4f through the veil." % [contact[1], increase]
+		receipt.append("")
+		receipt.append(result)
+		print("CAPTURE ", result)
+		if contact[0] == -1.0:
+			var width := "C2 −1 s bead diameter at 20%% of peak: %.1f px." % glint.y
+			print("CAPTURE ", width)
+			if glint.y < 10.0 or glint.y > 20.0:
+				printerr("C2 −1 s bead diameter must be 10–20 px")
+				quit(1)
+				return
+			receipt.append(width)
+
+	wide.make_current()
+	cloud_crops.clear()
+	for cloud in range(3):
+		act.cloud_state = cloud
+		cloud_crops.append(_sun_crop(await _picture(late)))
+	await _picture(mid)
+	act.cloud_state = 1
+	repeat = _sun_crop(await _picture(late))
+	if not _check_cloud_seek("Late totality", cloud_crops, repeat):
+		quit(1)
+		return
+	_finish()
+
+
+func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> void:
+	_save_still(storm, "storm-daylight-wide", "Storm daylight, C2 −150 s, thin preset")
+	print("CAPTURE first frame saved")
+	await _still("totality-wide", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
+	glance.make_current()
+	await _still("totality-glance", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
+	for second in range(-10, 10):
+		var name := "c2-%s-%02d" % ["minus" if second < 0 else "plus", absi(second)]
+		await _still(name, "C2 %+d s, thin, contact glance" % second, float(second))
+	for view in [wide, glance]:
+		view.make_current()
+		var shot := "wide" if view == wide else "glance"
+		for cloud in range(3):
+			act.cloud_state = cloud
+			var label: String = ["clear", "thin", "thick"][cloud]
+			await _still("cloud-%s-%s" % [shot, label],
+				"Mid-totality, C2 +%.1f s, %s" % [mid, label], mid)
+	act.cloud_state = 1
+	wide.make_current()
+	var late: float = act.c3 * 0.91
+	await _still("totality-late-wide", "Last third, C2 +%.2f s, thin preset with late thinning" % late, late)
+	for second in [-1, 1, 3, 9]:
+		await _still("c2-wide-%+d" % second, "C2 %+d s, thin, wide" % second, float(second))
+	for offset in [-0.2, 0.2]:
+		await _still("c3-wide-%+.1f" % offset, "C3 %+.1f s, thin, wide" % offset, act.c3 + offset)
+	act.get_node("Stage/SeaGlance").make_current()
+	await _still("totality-sea", "Mid-totality, C2 +%.1f s, thin, sea outlook at 30°" % mid, mid)
+
+
+func _finish(exit_code: int = 0) -> void:
+	var index: String = OS.get_cmdline_user_args()[0]
+	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
+	if status == OK:
+		status = _write_receipt(index)
+	if status == OK:
+		status = _write_receipt(output.path_join("index.md"))
+	if status != OK:
+		printerr("Could not write Act 3 capture receipt: %s" % error_string(status))
+		quit(1)
+		return
+	print("CAPTURE done")
+	quit(exit_code)
+
+
+func _picture(seconds: float) -> Image:
+	act.seek(seconds)
+	return await _draw_picture()
+
+
+func _draw_picture() -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return viewport.get_texture().get_image()
+
+
+func _contact_glint_delta(seconds: float) -> Vector2:
+	var contact := _sun_crop(await _picture(seconds))
+	# Leave the clock, cloud veil and direct scene lighting at the same state.
+	act.sky_material.set_shader_parameter("diamond", 0.0)
+	RenderingServer.call_on_render_thread(func() -> void: act.cloud_deck.effect.contact_bead = Vector4.ZERO)
+	var muted := _sun_crop(await _draw_picture())
+	var peak := 0.0
+	var gains := PackedFloat32Array()
+	for y in range(contact.get_height()):
+		for x in range(contact.get_width()):
+			var increase := contact.get_pixel(x, y).get_luminance() - muted.get_pixel(x, y).get_luminance()
+			gains.append(increase)
+			peak = maxf(peak, increase)
+	var area := 0
+	for gain in gains:
+		if gain > 0.20 * peak:
+			area += 1
+	return Vector2(peak, 2.0 * sqrt(area / PI))
+
+
+func _variant_difference(first: Image, second: Image) -> float:
+	first.convert(Image.FORMAT_RGB8)
+	second.convert(Image.FORMAT_RGB8)
+	var a := first.get_data()
+	var b := second.get_data()
+	var changed := 0
+	for i in range(0, a.size(), 3):
+		if absi(a[i] - b[i]) >= 12 or absi(a[i + 1] - b[i + 1]) >= 12 or absi(a[i + 2] - b[i + 2]) >= 12:
+			changed += 1
+	return float(changed) / (SIZE.x * SIZE.y)
+
+
+func _wide_cloud_cover(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> float:
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var sky_pixels := 0
+	var cloud_pixels := 0
+	for x in range(0, SIZE.x, 4):
+		for y in range(0, SIZE.y, 2):
+			var ray := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5))
+			var altitude := rad_to_deg(asin(ray.y))
+			var pixel := frame.get_pixel(x, y)
+			if altitude > 2.0 and ray.dot(sun) < cos(deg_to_rad(5.0)) and pixel.is_equal_approx(sky.get_pixel(x, y)):
+				sky_pixels += 1
+				if clear.get_pixel(x, y).get_luminance() - pixel.get_luminance() >= 6.0 / 255.0:
+					cloud_pixels += 1
+	return float(cloud_pixels) / sky_pixels
+
+
+func _check_horizon_still(frame: Image, shot: String, targets: String) -> bool:
+	var path := targets.path_join("act3-horizon-strip-v1-mock-%s.png" % shot)
+	var mock := Image.load_from_file(path)
+	if frame == null or frame.get_size() != SIZE or mock == null or mock.get_size() != SIZE:
+		printerr("Expected a %s %s still and mock at %s" % [SIZE, shot, path])
+		return false
+
+	# Full-width strip rows from edd-art's mock build, excluding the sea below.
+	var rows := Vector2i(282, 418) if shot == "sea" else Vector2i(843, 911)
+	var limit := 3.0 if shot == "sea" else 3.5
+	var difference := Vector3.ZERO
+	var amber_peak := 0
+	for y in range(rows.x, rows.y):
+		for x in SIZE.x:
+			var actual := frame.get_pixel(x, y)
+			var target := mock.get_pixel(x, y)
+			difference += Vector3(absf(actual.r8 - target.r8), absf(actual.g8 - target.g8),
+				absf(actual.b8 - target.b8))
+			if actual.r8 - actual.b8 >= 15:
+				amber_peak = maxi(amber_peak, actual.r8)
+	difference /= float(SIZE.x * (rows.y - rows.x))
+	var mean := (difference.x + difference.y + difference.z) / 3.0
+	var summary := ("%s rows %d–%d mean absolute RGB error (8-bit): %.2f / %.2f / %.2f. "
+		+ "Mean %.2f, limit %.2f. Amber peak %d/255, limit 235/255.") % [
+		shot, rows.x, rows.y - 1, difference.x, difference.y, difference.z, mean, limit, amber_peak]
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	var horizon_ok := _check_wide_horizon_peak(act.get_node("Stage/Wide"), frame) if shot == "wide" \
+		else _check_sea_reflection(act.get_node("Stage/SeaGlance"), frame)
+	return mean <= limit and amber_peak <= 235 and horizon_ok
+
+
+func _check_wide_horizon_peak(camera: Camera3D, frame: Image) -> bool:
+	var peak := 0
+	var ceiling := sin(deg_to_rad(3.0))
+	for x in range(0, SIZE.x, 4):
+		for y in range(0, SIZE.y, 2):
+			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			if altitude >= -0.025 and altitude <= ceiling:
+				var pixel := frame.get_pixel(x, y)
+				if (pixel.r - pixel.b) * 255.0 >= 15.0:
+					peak = maxi(peak, pixel.r8)
+	var summary := "Wide elevation-band amber peak %d/255, limit 235/255." % peak
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return peak <= 235
+
+
+func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
+	var glints := PackedVector4Array()
+	var brightest := 0
+	var distant_excess := 0
+	for x in range(0, SIZE.x, 4):
+		var near_red := Vector3i.ZERO
+		var distant_red := 0
+		var base_red := 0
+		var slit := 0
+		for y in range(0, SIZE.y, 2):
+			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			if altitude < -0.013 and altitude >= -0.034:
+				var band := clampi(int((-altitude - 0.013) / 0.007), 0, 2)
+				near_red[band] = maxi(near_red[band], frame.get_pixel(x, y).r8)
+			elif altitude < -0.046 and altitude > -0.085:
+				distant_red = maxi(distant_red, frame.get_pixel(x, y).r8)
+			elif altitude < -0.085 and altitude > -0.104:
+				base_red = maxi(base_red, frame.get_pixel(x, y).r8)
+			elif altitude >= -0.010 and altitude < 0.018:
+				var pixel := frame.get_pixel(x, y)
+				slit = maxi(slit, pixel.r8 - pixel.b8)
+		brightest = maxi(brightest, slit)
+		glints.append(Vector4(near_red.x - base_red, near_red.y - base_red, near_red.z - base_red, slit))
+		distant_excess = maxi(distant_excess, distant_red - base_red)
+	var fragments := 0
+	for band in range(3):
+		var length := 0
+		var count := 0
+		for sample in glints:
+			if sample.w >= 0.48 * brightest and sample[band] >= 4.0:
+				length += 1
+			else:
+				count += int(length >= 2)
+				length = 0
+		fragments = maxi(fragments, count + int(length >= 2))
+	var summary := ("Near-water glint fragments %d, minimum 3. Distant sea red excess %d/255, "
+		+ "must be below 4/255.") % [fragments, distant_excess]
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return fragments >= 3 and distant_excess < 4
+
+
+func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var samples := PackedFloat32Array()
+	for y in range(0, SIZE.y, 4):
+		for x in range(0, SIZE.x, 4):
+			var ray := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5))
+			if ray.y < 0.10 or ray.dot(sun) > cos(deg_to_rad(12.0)):
+				continue
+			var pixel := frame.get_pixel(x, y)
+			var luma := pixel.get_luminance()
+			if pixel.is_equal_approx(sky.get_pixel(x, y)) and clear.get_pixel(x, y).get_luminance() - luma >= 6.0 / 255.0:
+				samples.append(luma * 255.0)
+	if samples.is_empty():
+		return Vector2.ZERO
+	samples.sort()
+	return Vector2(samples[0], samples[floori((samples.size() - 1) * 0.90)])
+
+
+func _aureole(camera: Camera3D, frame: Image) -> Vector2:
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var core := cos(deg_to_rad(1.5))
+	var outer := cos(deg_to_rad(12.0))
+	var background_edge := cos(deg_to_rad(14.0))
+	var background := PackedFloat32Array()
+	var glow := PackedFloat32Array()
+	var peak := 0.0
+	for y in range(0, SIZE.y, 4):
+		for x in range(0, SIZE.x, 4):
+			var angle := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).dot(sun)
+			if angle >= core or angle < background_edge:
+				continue
+			var luma := frame.get_pixel(x, y).get_luminance() * 255.0
+			if angle < outer:
+				background.append(luma)
+			else:
+				glow.append(luma)
+				peak = maxf(peak, luma)
+	background.sort()
+	var ambient := background[background.size() >> 1]
+	var area := 0
+	for luma in glow:
+		if luma > lerpf(ambient, peak, 0.20):
+			area += 16
+	return Vector2(peak, sqrt(area / PI))
+
+
+func _corona_ray_contrast(camera: Camera3D, frame: Image) -> float:
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var east: Vector3 = act.sky_material.get_shader_parameter("celestial_east")
+	var radius: float = act.sky_material.get_shader_parameter("sun_radius")
+	var sun_point := camera.global_position + sun * 100.0
+	var centre := camera.unproject_position(sun_point)
+	var disc_radius := centre.distance_to(camera.unproject_position(sun_point + east * radius * 100.0))
+	return _ray_contrast(frame, centre, disc_radius)
+
+
+func _ray_contrast(frame: Image, centre: Vector2, disc_radius: float) -> float:
+	# Average along each ray to score contrast that persists radially.
+	var sectors := PackedFloat32Array()
+	for angle in range(RAY_SECTORS):
+		var direction := Vector2.from_angle(TAU * angle / RAY_SECTORS)
+		var streak := 0.0
+		for step in range(20):
+			var radius := disc_radius * lerpf(1.8, 3.8, step / 19.0)
+			var pixel := Vector2i(centre + direction * radius)
+			streak += frame.get_pixelv(pixel).get_luminance()
+		sectors.append(streak * 255.0 / 20.0)
+	# Angular Fourier RMS below a 45° period. The excluded low modes contain
+	# the broad lobes and cloud gradient. Omit the alternating-sample bin.
+	var power := 0.0
+	for harmonic in range(9, RAY_SECTORS / 2):
+		var coefficient := Vector2.ZERO
+		for angle in range(RAY_SECTORS):
+			coefficient += Vector2.from_angle(TAU * harmonic * angle / RAY_SECTORS) * sectors[angle]
+		power += coefficient.length_squared()
+	return sqrt(2.0 * power) / RAY_SECTORS
+
+
+func _check_rays(contrast: PackedFloat32Array) -> bool:
+	var summary := "Glance ray contrast (8-bit luma RMS): thinnest %.3f, thin %.3f, thick %.3f." % [
+		contrast[0], contrast[1], contrast[2]]
+	print("CAPTURE ", summary)
+	if contrast[0] <= contrast[1] or contrast[1] < MIN_RAY_CONTRAST or contrast[2] > 0.75:
+		printerr("Expected increasingly readable rays from thick to thin to thinnest")
+		return false
+	receipt.append(summary)
+	return true
+
+
+func _check_cloud_seek(label: String, crops: Array[Image], repeat: Image) -> bool:
+	var samples := [crops[0].get_data(), crops[1].get_data(), crops[2].get_data(), repeat.get_data()]
+	var differences := PackedInt32Array()
+	for pair in [[0, 1], [1, 2], [0, 2], [1, 3]]:
+		var changed := 0
+		for i in range(samples[0].size()):
+			changed += int(samples[pair[0]][i] != samples[pair[1]][i])
+		differences.append(changed)
+	var summary := ("%s 96 × 96 px Sun crop differing bytes: thinnest/thin %d, thin/thick %d, "
+		+ "thinnest/thick %d, thin/repeat %d.") % [label, differences[0], differences[1], differences[2], differences[3]]
+	print("CAPTURE ", summary)
+	if differences[0] == 0 or differences[1] == 0 or differences[2] == 0 or differences[3] != 0:
+		printerr("Expected three distinct presets and a byte-identical thin repeat seek at %s" % label)
+		return false
+	receipt.append("")
+	receipt.append(summary)
+	return true
+
+
+func _check_totality_pixels(mid: Vector2, ninth: Vector2, aureoles: Array[Vector2]) -> bool:
+	var thin := aureoles[0]
+	var thick := aureoles[1]
+	var summary := ("Wide cloud luma minimum / 90th percentile: "
+		+ "mid %.1f / %.1f, C2 +9 s %.1f / %.1f. Glance aureole peak luma / effective radius: "
+		+ "thin %.1f / %.1f px, thick %.1f / %.1f px.") % [
+			mid.x, mid.y, ninth.x, ninth.y, thin.x, thin.y, thick.x, thick.y]
+	print("CAPTURE ", summary)
+	for luma in [mid, ninth]:
+		if luma.x < 12.0 or luma.y < 35.0 or luma.y > 50.0:
+			printerr("Totality wide cloud luma is outside the twilight limits")
+			return false
+	if thin.y <= 0.0 or thick.y <= 0.0 or thick.x >= thin.x or thick.y < 2.0 * thin.y:
+		printerr("Both aureoles must have positive radii, and thick must have a lower peak and at least twice the thin radius")
+		return false
+	receipt.append("")
+	receipt.append(summary)
+	return true
+
+
+func _frame_luma(picture: Image) -> float:
+	var sum := 0.0
+	for y in range(0, SIZE.y, 8):
+		for x in range(0, SIZE.x, 8):
+			sum += picture.get_pixel(x, y).get_luminance()
+	return sum / (SIZE.x * SIZE.y / 64.0)
+
+
+func _sun_crop(picture: Image) -> Image:
+	var camera := viewport.get_camera_3d()
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var centre := Vector2i(camera.unproject_position(camera.global_position + sun * 100.0))
+	return picture.get_region(Rect2i(centre - Vector2i(48, 48), Vector2i(96, 96)))
+
+
+func _still(name: String, state: String, seconds: float) -> Image:
+	var picture := await _picture(seconds)
+	_save_still(picture, name, state)
+	return picture
+
+
+func _save_still(picture: Image, name: String, state: String) -> void:
+	var path := output.path_join(name + ".png")
+	var status := picture.save_png(path)
+	if status != OK:
+		printerr("Could not save %s: %s" % [path, error_string(status)])
+		quit(1)
+		return
+	receipt.append("| [%s.png](<%s>) | %s | %s | %s | %s | %s | %s JST |" % [
+		name, path, state, settings.get_value("ui", "language"),
+		settings.get_value("ui", "text_scale"), settings.get_value("ui", "reduced_motion"),
+		picture.get_size(), Time.get_datetime_string_from_system(false, true),
+	])
+
+
+func _write_receipt(path: String) -> Error:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string("\n".join(receipt) + "\n")
+	return file.get_error()

@@ -8,6 +8,7 @@ uniform bool liner = false;
 uniform bool bulb = false;
 uniform bool chipped_rim = false;
 uniform vec3 bulb_position;
+uniform float emission_scale = 1.0;
 
 varying vec3 part_position;
 
@@ -20,7 +21,7 @@ void fragment() {
 		float core = pow(max(dot(NORMAL, VIEW), 0.0), 2.2);
 		ALBEDO = vec3(0.0);
 		SPECULAR = 0.0;
-		EMISSION = vec3(1.0, 0.80, 0.52) * mix(2.8, 16.0, core);
+		EMISSION = vec3(1.0, 0.80, 0.52) * mix(2.8, 16.0, core) * emission_scale;
 	} else if (liner) {
 		// Foreshorten the pool with the visible bulb so its soft light stays in the shade.
 		mat4 shade_view = VIEW_MATRIX * MODEL_MATRIX;
@@ -34,7 +35,7 @@ void fragment() {
 		float wash = 1.0 - smoothstep(0.55, 2.2, distance_d);
 		ALBEDO = finish.rgb * 0.020;
 		SPECULAR = 0.0;
-		EMISSION = finish.rgb * (0.31 + 0.16 * wash + 3.05 * halo);
+		EMISSION = finish.rgb * (0.31 + 0.16 * wash + 3.05 * halo) * emission_scale;
 		ROUGHNESS = 0.74;
 	} else {
 		float wear = 0.5;
@@ -48,11 +49,17 @@ void fragment() {
 		ROUGHNESS = mix(roughness_range.x, roughness_range.y, wear);
 		if (chipped_rim) {
 			float angle = atan(part_position.z, part_position.x);
-			float lip = clamp((part_position.y + 0.105) / 0.010, 0.0, 1.0);
-			vec3 distance_to_chip = abs(vec3(angle) - vec3(-2.58, -1.73, -0.84)
-				+ lip * vec3(0.022, -0.018, 0.014));
-			vec3 cuts = 1.0 - smoothstep(vec3(0.021, 0.025, 0.024),
-				vec3(0.031, 0.035, 0.034), distance_to_chip);
+			float depth = (part_position.y + 0.105) / 0.008;
+			vec3 along = (vec3(angle) - vec3(-2.58, -1.73, -0.84))
+				/ vec3(0.040, 0.032, 0.036);
+			vec3 side = abs(along + depth * vec3(0.52, -0.76, 0.22));
+			// Each broken edge has its own staggered peaks and tapers into the enamel.
+			vec3 teeth = abs(fract(along * vec3(1.12, 1.41, 0.91)
+				+ vec3(0.18, 0.51, 0.84)) - 0.5);
+			vec3 reach = vec3(0.59, 0.48, 0.53) - teeth * vec3(0.39, 0.34, 0.42)
+				- side * side * vec3(0.23, 0.16, 0.28);
+			vec3 cuts = (1.0 - smoothstep(vec3(0.85), vec3(1.03), side))
+				* (1.0 - smoothstep(reach - 0.04, reach + 0.04, vec3(depth)));
 			float chip = max(cuts.x, max(cuts.y, cuts.z));
 			ALBEDO = mix(ALBEDO, vec3(0.024, 0.023, 0.021), chip);
 			ROUGHNESS = mix(ROUGHNESS, 0.83, chip);

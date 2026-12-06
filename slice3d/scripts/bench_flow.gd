@@ -303,7 +303,11 @@ func _handle_mouse(event: InputEventMouse) -> void:
 		_back()
 		return
 	var prop := _pick(event.position)
-	if prop not in _available():
+	var props := _available()
+	# Through the eyepiece, turn the drum by feel wherever the lever is not active.
+	if _pose == 2 and _drum_pick in props and prop not in props:
+		prop = _drum_pick
+	if prop not in props:
 		return
 	match event.button_index:
 		MOUSE_BUTTON_LEFT:
