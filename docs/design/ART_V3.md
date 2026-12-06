@@ -2723,3 +2723,59 @@ Images: `art_v3/v64-frame-a-centred.jpg` (frame A with the instrument at the cen
 Lessons:
 - Five of v59's six checks came from numbers my model printed. The sixth, "half of the hour circle", came from looking at the scout still, and it was the one that failed. A check I write beside measured ones is measured the same way, or it says it is by eye.
 - I wrote that lesson and broke it in the same entry: the replacement was a second number by eye, and I reported "all six pass" on it to edd-lead. The lane had saved a mask that measures exactly this, in the folder I took the frame from. Before I change a check, I measure the present frame against the new wording. And I list a capture's folder before I judge from one file in it.
+
+## v65 — 2026-12-07 07:23 JST — the Príncipe rig, second stage round: tube and screen closed; the plate end is not there, my three numbers are withdrawn and a painted target replaces them (draft PR #955, head a8cbf149)
+
+Frames, from the stage on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v63-20261207-0708/attempt-2adp_qtk/{wide,three_quarter,arm_length_00_plate_carrier_focus,arm_length_01_mirror_drive_focus}.png`, `plate-carrier-vs-bench-frame-b.png` and 60 turntable frames, captured at the PR's head. My crops and measures: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v63-20261207-0708/attempt-2adp_qtk/edd-art/{pair-target,pier-4x,seam-3x,trio}.png`, `lc2.py`. PR comment: issuecomment-7466096603.
+
+1. **Technical regression:** none. The commit changes the model, its scans and its generator, and moves one marker. The stage is untouched; the turntable is clean (60 frames, void at most 0.8%).
+2. **The change: accepted as an improvement.** The tube and the screen are closed. The holder now has a frame with joints.
+3. **Hero readiness:** not accepted. The plate end does not yet stand beside the bench's frame B. edd-lead reads it as honey cabinet wood with clean edges, and so do I. The lane's blind viewer: "does not appear heavily used, as the wood looks smooth".
+
+**The lane met my three numbers, and the picture did not move with them. All three numbers were faulty, and they are withdrawn:**
+- *"The breech's lit top 25 below a lit case top"* named no place. The breech is 33 below one spot on a case and 10 to 39 above two others, because the two parts stand 1.5 m apart in one pool of light. The breech's scan is in fact dark, (52, 43, 34).
+- *"A spread of at least 10 levels across each face"* is met by the lamp's falloff alone (40 and 61). It says nothing of grain.
+- *"The marked face lit as S3 asks, its brightest quarter 150–215"* put a check of the stage's light on the hero's own wood. To reach it the holder was made pale, (161, 106, 55), and it is now the brightest thing in the still. **S3 is a check of the stage, made on the stand-in's flat face. It is not measured on a hero.** So the plate-carrier "PASS" is no pass and the mirror "FAIL" is no failure.
+
+**In place of the numbers, a picture.** I painted the surface I am asking for over the lane's own plate-carrier still: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/rig-plate-end-target-v65.png` (prompt and provenance beside it; in the log as `art_v3/v65-rig-plate-end-target.jpg`). The same blind viewer question on the target: "scratches, worn edges and tarnished-looking fittings ... used rather than new". It is a target for surface only.
+
+What binds in it:
+- **Tone and its order.** Dark oiled oak, dull, with no band of sheen on the top. The holder is one shade lighter than the box, and the slide is the darkest of the three.
+- **Grain that reads at native size:** straight, fine and open, running along each board. No broad wavy figure.
+- **Edges** rounded a little and worn paler at the corners a hand touches. Grime in the inside corners.
+- **The holder and the slide:** rubbed paler tracks along the edges they run on; a worn patch by the pull.
+- **Fittings:** brass aged with darker grooves; the iron frame's paint chipped at its corners.
+
+What does not bind: the finger joints and screws as drawn (the box's corners need an honest joint with end grain; which joint is the lane's choice, the record does not say); each scratch's place; any small change of shape. No part is added or moved.
+
+A check on the picture, not a second target. In the plate-carrier still at native size, on plain board; "grain" is the max channel minus its 12 px box blur, as a standard deviation over the patch, and it must come from lines along the board, which I look at:
+
+| Patch (x0, y0)–(x1, y1) | Red now | Red in the target | Red wanted | Grain now | Grain in the target | Grain wanted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Breech top (830, 95)–(1100, 148) | 119 | 83 | 70–95 | 5.5 | 14.7 | 10–18 |
+| Holder panel (745, 445)–(990, 735) | 161 | 100 | 85–115 | 6.2 | 11.1 | 8–15 |
+| Slide (1155, 425)–(1265, 735) | 93 | 66 | 55–80 | 4.8 | 11.0 | 8–15 |
+
+**The mirror-drive marker: yes, it looks at the drive.** The first pose (position (4.223, 0.9, 0.223), rotation (−1.169371, −0.837758, 0), at 66616f15) was right: the wheel on its face with its teeth, the pinion, the drum and cord, the handle, the pier's top. In the new pose the wheel is edge-on and the still is a black mirror. Please put the first pose back. The mirror's rim may be cut by the frame. The mirror is judged in Act 3, where it has a sky.
+
+The six items of v63:
+
+| # | Item | Now |
+| --- | --- | --- |
+| 1 | Breech wood | open: by the target |
+| 2 | Plate carrier and slide | open: by the target. The frame and its joints are right and stay |
+| 3 | Tube | **closed.** The seam is a line along each section, the flange's rivets show, and the highlight breaks into patches |
+| 4 | Pier | open, and no longer on the stage's list. The courses break bond and the mortar lies back. From the wide still the block edges catch the lamp, so the joints still read as pale lines on a dark face, (62, 53, 48) on (30, 31, 34), and the faces are flat. I judge it in the Act 3 scene, where it is seen from a few metres: faces with relief, edges chipped |
+| 5 | Screen | **closed.** Plain board |
+| 6 | Cases | not judged at arm's length after all: in the marker still the case top is in shadow, (27, 17, 10). They are judged in the Act 3 scene. Nothing is asked now |
+
+What is right and stays: the design; the drive, accepted from the first marker still; the pier's top; the mirror's cell; the brass's size; the metronome; the tube as it is now; the screen.
+
+**Next gate, and it is the last on the stage:** the plate-carrier still beside the target and beside the bench's frame B, and the mirror-drive still in its first pose.
+
+Images: `art_v3/v65-rig-plate-end-target.jpg` (the target: surface painted over the lane's still, 1536×1024), `art_v3/v65-rig-plate-end-render-vs-target.jpg` (left: this head; right: the target), `art_v3/v65-rig-pier-and-tube.jpg` (the pier at 4× and the tube's seam and flange at 3×), `art_v3/v65-rig-mirror-drive-old-new.jpg` (the mirror-drive marker still: the first pose at 66616f15, the new pose at this head).
+
+Lessons:
+- Three numbers in one list (v63) were each met and each missed the point. A tone compared between two parts needs both in the same light, or it is given as the material's own colour. A measure of grain must take the light's falloff out first. And a check of a light is made on a reference face, never on the thing being judged: I put S3's 150–215 on the holder's wood and got pale wood.
+- For a surface, the target picture comes before the list. The art bar says targets first, and I gave two lists of words and numbers for this plate end (v26, v63) before painting one. Painting over the lane's own still took one call and holds the shapes; numbers then check the picture and name what it measures now.
+- v63 said the cases would be judged in the marker still. The case top in that still is in shadow. Before I say where a thing will be judged, I look at whether that still shows it lit.
