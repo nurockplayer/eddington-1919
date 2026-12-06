@@ -426,8 +426,10 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var environment: Environment = dome.environment
 	var sheets := dome.get_node("Roof/ZincSheets") as MeshInstance3D
 	var sheet_paint := sheets.material_override as ShaderMaterial
-	_check(sheet_paint.get_shader_parameter("lamp_level") == 1.0,
-		"broad reflection of the lamp pool lights the zinc lining")
+	# Headless Godot cannot render the lining. Check its emission as well as the uniform.
+	_check(sheet_paint.get_shader_parameter("lamp_level") == 1.0 and sheet_paint.shader.code.contains(
+		"\n\t\tEMISSION = ALBEDO * vec3(1.0, 0.75, 0.45) * falloff * lamp_level;\n"),
+		"the zinc shader emits the reflected lamp pool across the lining")
 	var wall_patch := _slit_irradiance([cool, upper], Vector3(-3.01, 1.03, 2.45),
 		Vector3(1, 0, -1).normalized())
 	var wall_edge := _slit_irradiance([cool, upper], Vector3(-3.86, 1.11, 0.51), Vector3.RIGHT)
@@ -576,9 +578,13 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		Vector3(2.74342, 0.89078, 3.08538), Vector3(-0.64654, 0.82366, 4.12160)])
 	_red_share(on, warm_wall[0], page.x, 0.25, 0.40)
 	_red_share(on, warm_wall[1], page.x, 0.10, 0.20)
-	for sample in warm_wall:
+	var warm_rgb := [Vector3i(50, 29, 9), Vector3i(27, 15, 5)]
+	for index in warm_wall.size():
+		var sample := warm_wall[index]
 		var wash := _median_rgb(on, sample)
-		_check(wash.x > wash.z, "warm wall at %s is redder than blue" % sample)
+		var delta: Vector3i = (wash - warm_rgb[index]).abs()
+		_check(delta.x <= 3 and delta.y <= 3 and delta.z <= 3,
+			"warm wall at %s is %s ± 3 RGB, got %s" % [sample, warm_rgb[index], wash])
 	var cool_pool := _sample_pixels(camera, [
 		Vector3(-3.03085, 1.01967, 2.79795), Vector3(-3.41799, 0.82598, 2.41081)])
 	var cool_edge := _sample_pixels(camera, [
@@ -594,11 +600,11 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		_check(sky.z > sky.x, "the sky through the slit is cool")
 		var dimmed: bool = frame == down
 		for point in cool_pool:
-			_blue_share(frame, point, sky.z, 0.55, 0.75 if dimmed else 0.70)
+			_blue_share(frame, point, sky.z, 0.55, 0.70)
 		for point in cool_edge:
 			_blue_share(frame, point, sky.z, 0.30 if dimmed else 0.25, 0.45 if dimmed else 0.40)
 		for point in wall_highlights:
-			_blue_share(frame, point, sky.z, 0.0, 0.80 if dimmed else 0.75)
+			_blue_share(frame, point, sky.z, 1.0 / sky.z, 0.80 if dimmed else 0.75)
 		var tube := _median_rgb(frame, Vector2i(1114, 174))
 		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
 			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
