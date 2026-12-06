@@ -113,6 +113,7 @@ func _run() -> void:
 	var room: Environment = stage.get_node("WorldEnvironment").environment
 	_expect(stage.load_model(BRASS_PROOF) == OK and stage_camera.environment == room
 		and room.background_mode == Environment.BG_SKY
+		and room.ambient_light_source == Environment.AMBIENT_SOURCE_BG
 		and room.reflected_light_source == Environment.REFLECTION_SOURCE_BG
 		and room.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and (ground.get_active_material(0) as BaseMaterial3D).disable_ambient_light,
