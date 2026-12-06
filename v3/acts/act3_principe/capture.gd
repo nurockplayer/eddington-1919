@@ -2,6 +2,8 @@ extends SceneTree
 
 const Act := preload("res://v3/acts/act3_principe/act3.tscn")
 const SIZE := Vector2i(1920, 1080)
+const RAY_SECTORS := 72
+const MIN_RAY_CONTRAST := 1.0
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
 var viewport: SubViewport
@@ -99,13 +101,7 @@ func _run() -> void:
 			if view == "wide":
 				cloud_crops.append(_sun_crop(picture))
 			else:
-				var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
-				var east: Vector3 = act.sky_material.get_shader_parameter("celestial_east")
-				var radius: float = act.sky_material.get_shader_parameter("sun_radius")
-				var sun_point := glance.global_position + sun * 100.0
-				var centre := glance.unproject_position(sun_point)
-				var disc_radius := centre.distance_to(glance.unproject_position(sun_point + east * radius * 100.0))
-				ray_contrast.append(_ray_contrast(picture, centre, disc_radius))
+				ray_contrast.append(_corona_ray_contrast(glance, picture))
 				if cloud != 0:
 					aureoles.append(_aureole(glance, picture))
 				if cloud != 1:
@@ -339,30 +335,43 @@ func _aureole(camera: Camera3D, frame: Image) -> Vector2:
 	return Vector2(peak, sqrt(area / PI))
 
 
+func _corona_ray_contrast(camera: Camera3D, frame: Image) -> float:
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	var east: Vector3 = act.sky_material.get_shader_parameter("celestial_east")
+	var radius: float = act.sky_material.get_shader_parameter("sun_radius")
+	var sun_point := camera.global_position + sun * 100.0
+	var centre := camera.unproject_position(sun_point)
+	var disc_radius := centre.distance_to(camera.unproject_position(sun_point + east * radius * 100.0))
+	return _ray_contrast(frame, centre, disc_radius)
+
+
 func _ray_contrast(frame: Image, centre: Vector2, disc_radius: float) -> float:
-	# Average along each ray before comparing it to its neighbours 10° away.
-	# This keeps the streaks and suppresses the broad aureole and cloud gradient.
+	# Average along each ray to score contrast that persists radially.
 	var sectors := PackedFloat32Array()
-	for angle in range(72):
-		var direction := Vector2.from_angle(TAU * angle / 72.0)
+	for angle in range(RAY_SECTORS):
+		var direction := Vector2.from_angle(TAU * angle / RAY_SECTORS)
 		var streak := 0.0
 		for step in range(20):
 			var radius := disc_radius * lerpf(1.8, 3.8, step / 19.0)
 			var pixel := Vector2i(centre + direction * radius)
 			streak += frame.get_pixelv(pixel).get_luminance()
 		sectors.append(streak * 255.0 / 20.0)
+	# Angular Fourier RMS below a 45° period. The excluded low modes contain
+	# the broad lobes and cloud gradient. Omit the alternating-sample bin.
 	var power := 0.0
-	for angle in range(72):
-		var contrast := sectors[angle] - (sectors[(angle + 70) % 72] + sectors[(angle + 2) % 72]) * 0.5
-		power += contrast * contrast
-	return sqrt(power / 72.0)
+	for harmonic in range(9, RAY_SECTORS / 2):
+		var coefficient := Vector2.ZERO
+		for angle in range(RAY_SECTORS):
+			coefficient += Vector2.from_angle(TAU * harmonic * angle / RAY_SECTORS) * sectors[angle]
+		power += coefficient.length_squared()
+	return sqrt(2.0 * power) / RAY_SECTORS
 
 
 func _check_rays(contrast: PackedFloat32Array) -> bool:
 	var summary := "Glance ray contrast (8-bit luma RMS): thinnest %.3f, thin %.3f, thick %.3f." % [
 		contrast[0], contrast[1], contrast[2]]
 	print("CAPTURE ", summary)
-	if contrast[0] <= contrast[1] or contrast[1] < 1.0 or contrast[2] > 0.75:
+	if contrast[0] <= contrast[1] or contrast[1] < MIN_RAY_CONTRAST or contrast[2] > 0.75:
 		printerr("Expected increasingly readable rays from thick to thin to thinnest")
 		return false
 	receipt.append(summary)

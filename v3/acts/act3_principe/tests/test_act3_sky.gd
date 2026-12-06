@@ -1,9 +1,7 @@
-extends SceneTree
+extends "../capture.gd"
 
-const Act := preload("res://v3/acts/act3_principe/act3.tscn")
 var failures := 0
 var checks := 0
-var act: Node3D
 
 
 func _initialize() -> void:
@@ -13,7 +11,15 @@ func _initialize() -> void:
 func _run() -> void:
 	act = Act.instantiate()
 	act.playing = false
-	root.add_child(act)
+	var stills := OS.get_cmdline_user_args()
+	if stills.is_empty():
+		root.add_child(act)
+	else:
+		viewport = SubViewport.new()
+		viewport.size = SIZE
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(viewport)
+		viewport.add_child(act)
 	_check(act.c3 == 302.0, "Totality must last 302 seconds")
 
 	# Sample the actual shader and Environment inputs used by the scene.
@@ -53,6 +59,9 @@ func _run() -> void:
 
 	_check_reference()
 	_check_volumetric_clouds()
+	_check_corona_rays()
+	if not stills.is_empty():
+		_check_ray_stills(stills[0])
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -155,6 +164,51 @@ func _check_volumetric_clouds() -> void:
 	act.seek(act.c3 + 20.0)
 	var next: Vector4 = clouds.get("point_effector_data")[0]
 	_check(first != next and first.y == next.y, "Clearing advects at a fixed world altitude after C3")
+
+
+func _check_corona_rays() -> void:
+	var lobes := _synthetic_ray_scores([20.0, 7.0, 0.7], func(angle: float) -> float:
+		return cos(4.0 * angle))
+	print("Four smooth corona lobes (expect rejection)")
+	_check(not _check_rays(lobes), "Four smooth corona lobes must fail the ray gate")
+
+	# A 4-level thin streak yields detail close to the accepted glance.
+	var streaks := _synthetic_ray_scores([6.0, 4.0, 1.0], func(angle: float) -> float:
+		var offset := wrapf(angle, -PI / 24.0, PI / 24.0) / deg_to_rad(2.25)
+		return exp(-0.5 * offset * offset))
+	print("Narrow radial streaks (expect acceptance)")
+	_check(_check_rays(streaks), "Narrow radial streaks must pass the ray gate")
+
+
+func _synthetic_ray_scores(amplitudes: Array[float], profile: Callable) -> PackedFloat32Array:
+	var centre := Vector2(128.5, 128.5)
+	var disc_radius := 30.0
+	var scores := PackedFloat32Array()
+	for amplitude in amplitudes:
+		var annulus := Image.create_empty(256, 256, false, Image.FORMAT_RGBF)
+		for y in range(256):
+			for x in range(256):
+				var offset := Vector2(x + 0.5, y + 0.5) - centre
+				if offset.length() >= 1.7 * disc_radius and offset.length() <= 3.9 * disc_radius:
+					var luma := (64.0 + amplitude * float(profile.call(offset.angle()))) / 255.0
+					annulus.set_pixel(x, y, Color(luma, luma, luma))
+		scores.append(_ray_contrast(annulus, centre, disc_radius))
+	return scores
+
+
+func _check_ray_stills(directory: String) -> void:
+	act.cloud_state = 1
+	for shot in ["wide", "glance", "late-wide"]:
+		var filename := "totality-%s.png" % shot
+		var frame := Image.load_from_file(directory.path_join(filename))
+		if frame == null or frame.get_size() != SIZE:
+			_check(false, "Expected a %s capture at %s" % [SIZE, filename])
+			continue
+		act.seek(act.c3 * (0.91 if shot == "late-wide" else 0.5))
+		var camera: Camera3D = act.get_node("Stage/Contact" if shot == "glance" else "Stage/Wide")
+		var score := _corona_ray_contrast(camera, frame)
+		print("%s fine-ray contrast (8-bit luma RMS): %.3f" % [filename, score])
+		_check(score >= MIN_RAY_CONTRAST, "%s must retain visible corona rays" % filename)
 
 
 func _direct_light() -> float:
