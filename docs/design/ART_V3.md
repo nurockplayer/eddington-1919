@@ -1594,3 +1594,37 @@ Images: `art_v3/v37-act3-totality-sea.jpg`, `art_v3/v37-act3-totality-wide.jpg`,
 Lessons:
 - The picture did in one round what four rounds of words had not: the boxes, the seams and the pillars on the water are gone. A reference for a part goes out with the first fix list for that part, not the fourth.
 - The take-list said the tatters hang into the gap, and the base came back humped upward with spots laid on the light. When I describe an opening, I say which side owns its edge and which way the edge bulges.
+
+## v38 — 2026-12-06 16:56 JST — Act 3 horizon band: teeth, a crimson stain and glowing rain; not an improvement. The band becomes a painted strip (draft PR #1019, head 2f0db3c6)
+
+Frames, from the running game on Metal Forward+, 1920×1080 at the play setting (cloud marched at 480×270): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-fu8-20261206-1646/attempt-say0wzi2/{totality-sea,totality-wide}.png` (receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1019/2f0db3c6cbf4cf2be24b0e300fc21cbb1927cc34/index.md`). The captured head is the PR's head; the branch starts from main at 3cce5274, which holds #1016. My crops and the mock frames: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1019/2f0db3c6cbf4cf2be24b0e300fc21cbb1927cc34/edd-art/`. I read the changes to the horizon functions before opening a frame. Rows A, D and E are not in this capture and are not judged here.
+
+1. **Technical regression:** none. Outside the band's rows the two stills are the stills of 4c392f4e, pixel for pixel.
+2. **The change: not accepted as an improvement. This head does not merge.** edd-lead's read is mine. Main keeps the band of #1016.
+3. **Scene readiness:** row B is not accepted.
+
+What the frame shows:
+- **A row of black teeth.** About ten hard triangles hang from a ruled edge. They are again a height drawn along the horizon, which v36 said can only make such shapes.
+- **A crimson stain in the bank.** It is 270 × 43 px in the sea view, strongest at (116, 47, 51), and it shows in the wide view too. This one is my fault: v37 gave the tint as "red 25–60 over blue" and gave no green. The reference's tint is a dull orange, (129, 84, 66).
+- **Rain that glows.** The streaks are paler than the amber and are added on top of it. Rain takes light away.
+- The base is level and the amber is graded, as v37 asked. All of the lane's guards pass, 740 of 740, and the picture is worse than the one before it. The guards measure my words. My words were the wrong tool.
+
+**Decision: I stop writing fix lists for the band. It becomes a painted strip.** This was the sixth round. Each list was met to the number and each came back as a new drawn shape: a stripe, a ribbon, hills, slots, dunes, teeth. A cloud's ragged edge seen forty kilometres off is not a thing a list can specify or a function of the horizon can draw. So I have made it as a picture, and the game shows the picture.
+
+- **The texture:** `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act3-horizon-strip-v1.png`, 1536 × 125, RGBA. It is the reference picture's own horizon, toned to our bank, with alpha that fades at the top and at both ends. Notes, provenance and the build script lie beside it (`act3-horizon-strip-v1.md`). It goes into the repo with its prompt and provenance.
+- **Where it goes:** on the far horizon at totality, 46.5° wide and 3.8° tall, its bottom row on the sea horizon. Its brightest place, at 56.5% of its width, lies where the band is brightest now.
+- **The targets:** `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act3-horizon-strip-v1-mock-sea.png` and `…-mock-wide.png`. I laid the strip into the captured stills of 4c392f4e. **Row B is accepted when the captured sea outlook and wide read as these two frames do.** The lane may guard it with a pixel comparison over the band's rows; the tolerance is the lane's.
+- **What the shader keeps:** the strip comes and goes with totality as the band does now. Outside the strip the bank is the plain dark bank. The glint on the water follows the brightness of the strip's lowest rows, so it lies under the lit parts and nowhere else. The weak warm light on the near cloud deck takes its strength from the same rows.
+- **What goes:** the functions that draw the bank's edge, the tatters, the rain and the tint.
+- **One number of mine is withdrawn.** v34 and v37 held the lit share in the wide at 35–50%. In the mock it is about a quarter of the frame's width. The mock is the better picture: one amber slit under the eclipse, and dark sea to both sides. The picture overrules the number.
+
+This changes how the band is made, from code to an asset. Whether and how to brief it is edd-lead's decision; I recommend it.
+
+Stills I want next, at the play setting: the sea outlook and the wide at mid-totality. When row B is accepted, one full capture at that head pins all rows.
+
+Images: `art_v3/v38-act3-totality-sea.jpg` (the capture), `art_v3/v38-act3-teeth-tint-2p5x.jpg` (the brightest stretch at 2.5× point zoom), `art_v3/v38-act3-horizon-strip.jpg` (the strip, laid on the bank's tone), `art_v3/v38-act3-mock-sea.jpg` and `art_v3/v38-act3-mock-wide.jpg` (the targets: the strip laid into captured stills).
+
+Lessons:
+- At v36 I made a picture and then asked the lane to imitate it in functions. That was half the step. A natural form seen far off (a cloud's edge, tatters, rain) is supplied as a picture for the game to show. I describe in words only what a program draws well: where a thing is, how bright it is, when it comes and goes.
+- A tint is a colour, and a colour has three channels. "Red 25–60 over blue" is a range with both ends and it still let crimson through. I give all three, or point at a pixel of the reference.
+- When the guards all pass and the picture gets worse, the guards are measuring my wording. The target for a look is a frame to compare against, and I can make such a frame myself by laying the wanted part into a real capture.
