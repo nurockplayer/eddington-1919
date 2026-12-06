@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/journal/journal_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://v3/journal/assets/expedition_journal.glb" id="2"]
+[ext_resource type="Script" path="res://v3/journal/page_ink.gd" id="3"]
+[ext_resource type="AudioStream" path="res://v3/journal/assets/paper_rustle.wav" id="4"]
+[ext_resource type="FontFile" path="res://slice3d/assets/ledger/IMFeENrm28P.ttf" id="5"]
+
+[sub_resource type="Environment" id="Environment_journal"]
+ambient_light_source = 2
+ambient_light_color = Color(0.82, 0.84, 0.89, 1)
+ambient_light_energy = 0.66
+
+[node name="ExpeditionJournal" type="CanvasLayer"]
+layer = 70
+script = ExtResource("1")
+
+[node name="View" type="SubViewportContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="World" type="SubViewport" parent="View"]
+own_world_3d = true
+transparent_bg = true
+size = Vector2i(1600, 900)
+render_target_update_mode = 4
+msaa_3d = 2
+
+[node name="Environment" type="WorldEnvironment" parent="View/World"]
+environment = SubResource("Environment_journal")
+
+[node name="Camera" type="Camera3D" parent="View/World"]
+position = Vector3(0, 0.47, 0.22)
+current = true
+fov = 37.0
+near = 0.035
+far = 3.0
+
+[node name="Lamp" type="SpotLight3D" parent="View/World"]
+position = Vector3(-0.21, 0.51, -0.22)
+light_color = Color(1, 0.86, 0.69, 1)
+light_energy = 1.45
+shadow_enabled = true
+spot_range = 1.45
+spot_angle = 54.0
+spot_angle_attenuation = 0.59
+
+[node name="Book" parent="View/World" instance=ExtResource("2")]
+
+[node name="CoverLettering" type="Label3D" parent="View/World"]
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, -0.111, -0.041, -0.018)
+text = "EXPEDITION\nFIELD JOURNAL\n1919"
+font = ExtResource("5")
+font_size = 64
+pixel_size = 0.00015
+line_spacing = 12.0
+outline_size = 0
+modulate = Color(0.66, 0.53, 0.32, 1)
+shaded = true
+
+[node name="PaperLeft" type="SubViewport" parent="View/World"]
+disable_3d = true
+size = Vector2i(768, 1088)
+render_target_update_mode = 0
+
+[node name="Ink" type="Node2D" parent="View/World/PaperLeft"]
+script = ExtResource("3")
+
+[node name="PaperRight" type="SubViewport" parent="View/World"]
+disable_3d = true
+size = Vector2i(768, 1088)
+render_target_update_mode = 0
+
+[node name="Ink" type="Node2D" parent="View/World/PaperRight"]
+script = ExtResource("3")
+
+[node name="IncomingLeft" type="SubViewport" parent="View/World"]
+disable_3d = true
+size = Vector2i(768, 1088)
+render_target_update_mode = 0
+
+[node name="Ink" type="Node2D" parent="View/World/IncomingLeft"]
+script = ExtResource("3")
+
+[node name="IncomingRight" type="SubViewport" parent="View/World"]
+disable_3d = true
+size = Vector2i(768, 1088)
+render_target_update_mode = 0
+
+[node name="Ink" type="Node2D" parent="View/World/IncomingRight"]
+script = ExtResource("3")
+
+[node name="PaperRustle" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4")
+volume_db = -14.0
