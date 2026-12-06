@@ -2452,3 +2452,37 @@ Lessons:
 - I wrote two targets for a real room, and judged four rounds of light in it, before I asked what the room was. The record took one research run and thirteen minutes. For a real place or a real instrument the record comes before the first target, and the target names its plate.
 - v40 asked the lane to "name the plate" for the roof's section. The question was mine to answer, since I set the target. A question about the record that I can ask the record myself does not go into a lane's list.
 - The research answer was right where I checked it against Airy's words (the white paint, the octagon, the closets, the steps, the slit's 29 inches). I checked before building on it, and I keep doing that: an answer with sources is a draft until I have read the source for the claims the design rests on.
+
+## v58 — 2026-12-07 05:24 JST — the orrery on the stage, round 3: brass, plate and the ring's face are right; the Sun went matt by my number, and the ring has a blue edge (draft PR #1060, frames at 828a7b40)
+
+Frames, from the stage on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/orrery-951r3-20261207-0450/attempt-l3acxmps/{arm_length,three_quarter,wide}.png`, captured at 828a7b40 (the head, 42b9db18, changes one test file after it). I looked at the arm's-length and three-quarter stills whole, at the Sun, the ring and the plate at 2× and 3×, and at the Sun beside the baseline capture at de239ad. I read the changes to `orrery_a.gd` and `dial.gdshader` first. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1060/828a7b40c424f2c280334842ce9efa257b2157d1/edd-art/{sun-pair,ring-2x,plate-3x}.png`. PR comment: issuecomment-7464294517.
+
+1. **Technical regression:** none on the stage, the comparator or the reference ball. Inside the model one thing is worse than on main, and it comes from my own number: the Sun (below).
+2. **The change: accepted as an improvement.** It may merge once the Sun's two lines are taken out again (`sun.albedo_color` and `sun.roughness = 0.92`). I need no new capture for that: the baseline capture at de239ad shows that Sun on this stage, and I accept it.
+3. **Hero readiness:** the orrery is not accepted on the stage yet. Two things remain, the Sun's finish and the ring's edge.
+
+The items of #951 (v50, restated in v52):
+
+| # | Item | Now | Verdict |
+| --- | --- | --- | --- |
+| 1 | brass was black | posts 38–53 in red, gears, crank and orbit rings warm and lit, no black | **closed for the brass**; the Sun is open |
+| 2 | silver read as pale gold | the ring's face is (208, 203, 201) where the lamp falls, red 7 above blue | **the face is closed**; the edge is open |
+| 3 | deck | (94, 62, 37) | stays closed |
+| 4 | numerals | read at arm's length, with NEWTON under the zero | stays closed |
+| 5 | name plate | brass again with a satin face, (112, 86, 48) to (134, 106, 62), letters dark, no pixel above 200; MERCURY and 43″ PER CENTURY read at arm's length and at three-quarter | **closed** |
+
+**The Sun.** v52 said "Sun ball lit side within 25 of (160, 125, 69)". On the new stage the Sun was already a polished gilt ball: a small highlight, a lit cap of (221, 193, 157), a body of 47–62 in red. The lane read my number at the highlight, and to bring it down made the ball rough (0.92) and darker in colour. It is now a matt ochre ball with a hard edge of shadow across it, (164, 116, 47) above and (16, 11, 4) below. The blind viewer (`openai-view`, the arm's-length still alone): "the large ball has a very dark lower half", and "gold-colored, perhaps painted". My number did not say where on the ball it is measured, that a highlight may be brighter, or that the finish is polished gilt and stays so. Wanted: the Sun as in the baseline capture. Polished gilt; a highlight is allowed; no part of the ball below 30 in red.
+
+**The ring's edge.** The silver is made neutral under the warm lamp by tinting its colour blue (the face by (0.43, 0.61, 1.16), the rim by (0.69, 0.80, 1.04)). Where the lamp falls that works, and the face is the best thing on the model. Where it does not fall, the blue shows: the face on the far and right side is (79, 81, 93) and (73, 75, 86), blue 13–14 above red, and the edge of the ring is a dark blue band all the way round. The blind viewer: "Ring edge: a dark blue-black, glossy rim, possibly painted metal." A silvered ring has one silver on its face and its edge. Wanted, in the arm's-length and three-quarter stills:
+- the edge reads as the same metal as the face: where the lamp falls on it, within 30 levels of the face beside it, and nowhere on the ring is blue more than 6 above red;
+- the face where the lamp falls stays as it is now, red between 3 below and 12 above blue;
+- the ring stays silvered metal with its engraving; the means are the lane's.
+
+After that I judge the hero row on the three stills and the turntable from one capture.
+
+Images: `art_v3/v58-orrery-arm.jpg` (arm's length, whole), `art_v3/v58-orrery-sun-before-after.jpg` (the Sun at 2×: the baseline on this stage, then this PR), `art_v3/v58-orrery-ring-2x.jpg` (the ring's near side at 2×: the face and the blue edge), `art_v3/v58-orrery-plate-3x.jpg`.
+
+Lessons:
+- This is the third part whose material was changed to meet a number of mine: the plate (v46), the iron beside the slit (v51), the Sun (v52). Each time I had written a level without the finish. A range for a part now carries three things in the same line: where on the part it is measured and what is left out (a highlight), the finish that stays, and what is already right.
+- v52 restated the Sun's item for the new stage before any capture of the orrery on it. On that stage the Sun was already right. I do not restate an item for a stage on which I have not seen the object; I ask for the capture first.
+- The ring met "red no more than 25 above blue" on its lit side by a blue tint that shows everywhere else. A check on a colour is made on the lit side and on the shaded side of the part.
