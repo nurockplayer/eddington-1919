@@ -4,6 +4,7 @@ const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
 const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
 const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
 const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
+const HORIZON_PALE_MASKS := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1-pale-v2-masks.png")
 const START := -150.0
 const C2 := 0.0
 const CONTACT_FALL := -10.0
@@ -26,6 +27,7 @@ var _moon_at_c2: Vector2
 var _moon_at_c3: Vector2
 
 @onready var _sun: DirectionalLight3D = $Sun
+@onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 
 
 func _ready() -> void:
@@ -39,6 +41,8 @@ func _ready() -> void:
 
 	sky_material.shader = SKY_SHADER
 	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
+	for material in [sky_material, _sea_material]:
+		material.set_shader_parameter("horizon_pale_masks", HORIZON_PALE_MASKS)
 	sky_material.set_shader_parameter("sun_radius", sin(deg_to_rad(_data["sun_semidiameter_deg"])))
 	var moon_radius: float = _data["moon_to_sun_radius"]
 	sky_material.set_shader_parameter("moon_radius", moon_radius)
@@ -116,9 +120,7 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("daylight", daylight)
 	var weather := cloud_conditions()
 	var adaptation := clampf((_clock - C2) / 9.0, 0.0, 1.0)
-	var strip_opacity := adaptation if totality else 0.0
 	sky_material.set_shader_parameter("totality", totality)
-	sky_material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 	sky_material.set_shader_parameter("diamond", diamond)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
@@ -126,6 +128,7 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
 
 	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(adaptation, 0.75)) if totality else exposure
+	_grade_horizon(daylight * exposure, twilight, totality, adaptation)
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
 	_sun.look_at(-sun, Vector3.UP)
@@ -134,11 +137,41 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = 0.018 if totality else 0.0
-	$Stage.set_sea_light(zenith, horizon, sun, _clock, totality, strip_opacity)
+	$Stage.set_sea_light(zenith, horizon, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
 	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon if totality else Vector3.ZERO,
 		Vector4(bead.x, bead.y, bead.z, diamond))
+
+
+func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float) -> void:
+	var closure := clampf((_clock - START) / (-20.0 - START), 0.0, 1.0)
+	var egress := smoothstep(c3, c3 + 2.0, _clock)
+	var strip_opacity := adaptation if totality else 0.0
+	var egress_grade := 1.0 - egress if _clock >= c3 else 0.0
+	var exposure := environment.tonemap_exposure
+	# Blend the air in display light too, so the iris change cannot flash at the horizon.
+	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - egress)
+	var shadow_gain := 1.0 if totality else (0.85 if _clock < C2 else 4.2) / exposure
+	# Preserve the v45 bank. 0.094 is the daylight × exposure just before ingress (C2−1).
+	var day := clampf(inverse_lerp(0.094, 1.0, sunlight), 0.0, 1.0) if _clock < C2 else 0.0
+	var bank := Color8(27, 28, 32).srgb_to_linear().lerp(Color8(126, 130, 137).srgb_to_linear(), day)
+	# As the bank closes, the shrinking patch of sky is brighter relative to it.
+	var pale_peak := Color8(178, 172, 158).lerp(Color8(212, 200, 174), smoothstep(-75.0, -20.0, _clock))
+	var pale_light := clampf(inverse_lerp(0.094, 0.68, sunlight), 0.0, 1.0) if _clock < C2 else 0.0
+	var opening := Color8(78, 72, 61).lerp(pale_peak, pale_light)
+	if _clock >= c3:
+		bank = Color8(64, 67, 74).srgb_to_linear()
+		opening = Color8(154, 145, 124)
+	for material in [sky_material, _sea_material]:
+		material.set_shader_parameter("horizon_closure", closure)
+		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
+		material.set_shader_parameter("horizon_egress_grade", egress_grade)
+		material.set_shader_parameter("horizon_bank_tint", Vector3(bank.r, bank.g, bank.b))
+		material.set_shader_parameter("horizon_opening_tint", Vector3(opening.r, opening.g, opening.b))
+		material.set_shader_parameter("horizon_exposure", exposure)
+		material.set_shader_parameter("horizon_shadow", Vector2(shadow, shadow_gain))
+		material.set_shader_parameter("horizon_twilight", twilight)
 
 
 func cloud_conditions() -> Vector2:
