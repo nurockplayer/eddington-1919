@@ -1,0 +1,197 @@
+extends Node3D
+
+const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
+const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
+const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
+const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
+const START := -150.0
+const C2 := 0.0
+const CONTACT_FALL := -10.0
+const STAGE_AZIMUTH := 319.0
+const TUBE_AZIMUTH := 68.0
+
+@export var playing := true
+@export_enum("Thinnest", "Thin", "Thick") var cloud_state := 1
+
+var c3: float
+var sky_material := ShaderMaterial.new()
+var environment := Environment.new()
+var cloud_deck := CLOUD_DECK.new()
+
+var _data: Dictionary
+var _c2_gmt: float
+var _clock := START
+var _latitude: float
+var _moon_at_c2: Vector2
+var _moon_at_c3: Vector2
+
+@onready var _sun: DirectionalLight3D = $Sun
+
+
+func _ready() -> void:
+	_data = DATA.data
+	var contacts: Dictionary = _data["contact_gmt_seconds"]
+	_c2_gmt = contacts["c2"]
+	c3 = float(contacts["c3"]) - _c2_gmt
+	_latitude = deg_to_rad(_data["latitude_deg"])
+	$Stage.rotation.y = -deg_to_rad(STAGE_AZIMUTH)
+	$Stage/Tube.rotation.y = -deg_to_rad(TUBE_AZIMUTH - STAGE_AZIMUTH)
+
+	sky_material.shader = SKY_SHADER
+	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
+	sky_material.set_shader_parameter("sun_radius", sin(deg_to_rad(_data["sun_semidiameter_deg"])))
+	var moon_radius: float = _data["moon_to_sun_radius"]
+	sky_material.set_shader_parameter("moon_radius", moon_radius)
+	var contact_angles: Array = _data["moon_centre_pa_deg_at_contacts"]
+	_moon_at_c2 = _position_angle(contact_angles[0]) * (moon_radius - 1.0)
+	_moon_at_c3 = _position_angle(contact_angles[1]) * (moon_radius - 1.0)
+	var corona: Dictionary = _data["corona_pa_deg"]
+	sky_material.set_shader_parameter("coronal_axes", Vector4(
+		deg_to_rad(corona["east_wing"]), deg_to_rad(corona["west_wing"]),
+		deg_to_rad(corona["north_plumes"]), deg_to_rad(corona["south_streamer"])))
+	sky_material.set_shader_parameter("prominence_pa", deg_to_rad(corona["prominence"]))
+
+	var sky := Sky.new()
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.background_mode = Environment.BG_SKY
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_sky_contribution = 0.0
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.glow_enabled = true
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	environment.glow_hdr_threshold = 1.05
+	environment.glow_intensity = 0.38
+	$WorldEnvironment.environment = environment
+	cloud_deck.install($WorldEnvironment)
+	seek(START)
+
+
+func _process(delta: float) -> void:
+	if playing and _clock < c3 + 30.0:
+		seek(_clock + delta)
+
+
+func seek(seconds: float) -> void:
+	_clock = clampf(seconds, START, c3 + 30.0)
+	var gmt := _c2_gmt + _clock
+	var totality := _clock >= C2 and _clock < c3
+	var diamond := 0.0
+	var ray := 0.0
+	var daylight := 0.0
+	var exposure := 1.0
+	var moon_offset := _moon_at_c2.lerp(_moon_at_c3, _clock / c3)
+	if _clock < C2:
+		daylight = 1.0 - 0.32 * smoothstep(START, CONTACT_FALL, _clock)
+		if _clock > CONTACT_FALL:
+			var rim: float = sky_material.get_shader_parameter("moon_radius")
+			var at_start := _moon_at_c2.lerp(_moon_at_c3, CONTACT_FALL / c3).length()
+			var uncovered := _uncovered_sun(moon_offset.length(), rim) / _uncovered_sun(at_start, rim)
+			var light_remaining := pow(uncovered, 0.65)
+			daylight = lerpf(0.22, daylight, light_remaining)
+			exposure = lerpf(0.27, 1.0, light_remaining)
+		diamond = 0.72 + 0.14 * _clock if _clock >= -2.0 else 0.0
+		ray = smoothstep(-120.0, -88.0, _clock) * (0.20 + 0.25 * smoothstep(-88.0, C2, _clock))
+		ray *= daylight
+	elif _clock >= c3:
+		daylight = lerpf(0.38, 0.68, smoothstep(c3, c3 + 30.0, _clock))
+		diamond = 1.0 - smoothstep(c3, c3 + 2.0, _clock)
+	ray += 0.38 * diamond
+
+	var twilight := Vector3(0.007, 0.009, 0.019).lerp(Vector3(0.011, 0.013, 0.019),
+		smoothstep(1.0, 9.0, _clock))
+	var zenith := twilight if totality else Vector3(0.29, 0.36, 0.43) * daylight
+	var horizon := Vector3(0.34, 0.135, 0.024) * 0.62 if totality else Vector3(0.55, 0.59, 0.61) * daylight
+	var alt_az := _sun_alt_az(gmt)
+	var alt := deg_to_rad(alt_az.x)
+	var az := deg_to_rad(alt_az.y)
+	var sun := Vector3(cos(alt) * sin(az), sin(alt), -cos(alt) * cos(az))
+	var pole := Vector3(0.0, sin(_latitude), -cos(_latitude))
+	var north := (pole - sun * pole.dot(sun)).normalized()
+	var east := north.cross(sun)
+
+	sky_material.set_shader_parameter("sky_zenith", zenith)
+	sky_material.set_shader_parameter("sky_horizon", horizon)
+	sky_material.set_shader_parameter("daylight", daylight)
+	var weather := cloud_conditions()
+	var adaptation := clampf((_clock - C2) / 9.0, 0.0, 1.0)
+	var strip_opacity := adaptation if totality else 0.0
+	sky_material.set_shader_parameter("totality", totality)
+	sky_material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
+	sky_material.set_shader_parameter("diamond", diamond)
+	sky_material.set_shader_parameter("sun_direction", sun)
+	sky_material.set_shader_parameter("celestial_east", east)
+	sky_material.set_shader_parameter("celestial_north", north)
+	sky_material.set_shader_parameter("moon_offset", moon_offset)
+
+	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(adaptation, 0.75)) if totality else exposure
+	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
+	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
+	_sun.look_at(-sun, Vector3.UP)
+	_sun.light_energy = 0.52 * ray
+	$CoronaFill.look_at(-sun, Vector3.UP)
+	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
+	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
+	$HorizonRim.light_energy = 0.018 if totality else 0.0
+	$Stage.set_sea_light(zenith, horizon, sun, _clock, totality, strip_opacity)
+	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
+	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
+	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon if totality else Vector3.ZERO,
+		Vector4(bead.x, bead.y, bead.z, diamond))
+
+
+func cloud_conditions() -> Vector2:
+	# Optical veil, then a transient clear patch advected in after egress.
+	var late_thinning := smoothstep(c3 * 2.0 / 3.0, c3, _clock)
+	var veil := 0.72 + 0.19 * cloud_state - 0.10 * late_thinning
+	var clearing := smoothstep(c3 + 2.0, c3 + 15.0, _clock) * (1.0 - smoothstep(c3 + 21.0, c3 + 30.0, _clock))
+	return Vector2(veil, clearing)
+
+
+func sky_colour(direction: Vector3) -> Color:
+	# The unoccluded air gradient used by the sky shader, in linear RGB.
+	var zenith: Vector3 = sky_material.get_shader_parameter("sky_zenith")
+	var horizon: Vector3 = sky_material.get_shader_parameter("sky_horizon")
+	var rgb := zenith.lerp(horizon, exp(-maxf(direction.y, 0.0) * 24.0))
+	return Color(rgb.x, rgb.y, rgb.z)
+
+
+func _uncovered_sun(separation: float, moon_radius: float) -> float:
+	# Circle intersection in solar radii near internal tangency.
+	var chord := (separation * separation + 1.0 - moon_radius * moon_radius) / (2.0 * separation)
+	var moon_chord := separation - chord
+	var overlap := acos(clampf(chord, -1.0, 1.0))
+	overlap += moon_radius * moon_radius * acos(clampf(moon_chord / moon_radius, -1.0, 1.0))
+	overlap -= separation * sqrt(maxf(0.0, 1.0 - chord * chord))
+	return maxf(0.0, 1.0 - overlap / PI)
+
+
+func _sun_alt_az(gmt: float) -> Vector2:
+	var samples: Array = _data["sun_samples_gmt_alt_az_deg"]
+	var index := 0 if gmt <= float(samples[1][0]) else 1
+	var a: Array = samples[index]
+	var b: Array = samples[index + 1]
+	return Vector2(a[1], a[2]).lerp(Vector2(b[1], b[2]), inverse_lerp(a[0], b[0], gmt))
+
+
+func plate_star_directions(plate: String) -> Dictionary:
+	var star_directions := {}
+	var mid := _sun_alt_az(_c2_gmt + c3 * 0.5)
+	var alt := deg_to_rad(mid.x)
+	var az := deg_to_rad(mid.y)
+	var sun := Vector3(cos(alt) * sin(az), sin(alt), -cos(alt) * cos(az))
+	var pole := Vector3(0.0, sin(_latitude), -cos(_latitude))
+	var north := (pole - sun * pole.dot(sun)).normalized()
+	var east := north.cross(sun)
+	for star_number in _data["measured_plates"][plate]:
+		var offsets: Array = _data["plate_star_offsets_arcmin"][str(int(star_number))]
+		var east_offset := tan(deg_to_rad(float(offsets[0]) / 60.0))
+		var north_offset := tan(deg_to_rad(float(offsets[1]) / 60.0))
+		star_directions[int(star_number)] = (sun + east * east_offset + north * north_offset).normalized()
+	return star_directions
+
+
+func _position_angle(degrees: float) -> Vector2:
+	var radians := deg_to_rad(degrees)
+	return Vector2(sin(radians), cos(radians))

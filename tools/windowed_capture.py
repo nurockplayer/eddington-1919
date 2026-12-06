@@ -119,6 +119,7 @@ def main():
     parser.add_argument("--project", type=Path, default=Path.cwd())
     parser.add_argument("--settings", type=Path)
     parser.add_argument("--realtime-1080p", action="store_true")
+    parser.add_argument("--no-always-on-top", action="store_true")
     parser.add_argument("--wall-seconds", type=float, required=True)
     parser.add_argument("--first-frame-seconds", type=float, required=True)
     parser.add_argument("--engine-arg", action="append", default=[])
@@ -171,7 +172,9 @@ def main():
             "--delta-smoothing", "disable",
         ]
     else:
-        window = ["--windowed", "--resolution", "1280x720", "--fixed-fps", "60", "--always-on-top"]
+        window = ["--windowed", "--resolution", "1280x720", "--fixed-fps", "60"]
+        if not args.no_always_on_top:
+            window.append("--always-on-top")
     window += [*args.engine_arg, "--script", script, "--", *script_args]
     env["EDD_CAPTURE_COMMAND"] = shlex.join([sys.executable, *sys.argv])
     env["EDD_CAPTURE_GODOT_COMMAND"] = shlex.join(common + window)

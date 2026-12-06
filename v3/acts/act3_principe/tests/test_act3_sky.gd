@@ -1,0 +1,269 @@
+extends "../capture.gd"
+
+var failures := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	act = Act.instantiate()
+	act.playing = false
+	var stills := OS.get_cmdline_user_args()
+	if stills.is_empty():
+		root.add_child(act)
+	else:
+		viewport = SubViewport.new()
+		viewport.size = SIZE
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(viewport)
+		viewport.add_child(act)
+	_check(act.c3 == 302.0, "Totality must last 302 seconds")
+
+	# Sample the actual shader and Environment inputs used by the scene.
+	var lit := false
+	for second in range(-150, 0):
+		act.seek(second)
+		var light := _direct_light()
+		if second < -120:
+			_check(light == 0.0, "Direct Sun light is off before the final 120 seconds at %d" % second)
+		else:
+			lit = lit or light > 0.0
+	_check(lit, "Thin Sun supplies direct light")
+	act.seek(-1.0)
+	var ambient_before: float = act.environment.ambient_light_energy
+	var zenith_before: Color = act.sky_colour(Vector3.UP)
+	_check(_direct_light() > 0.0, "Ingress diamond ring supplies direct light")
+	act.seek(0.0)
+	_check(_direct_light() == 0.0, "Direct Sun light goes out at C2")
+	act.seek(1.0)
+	_check(ambient_before >= 10.0 * act.environment.ambient_light_energy,
+		"Ambient light loses at least 10× between C2−1 and C2+1")
+	var zenith: Color = act.sky_colour(Vector3.UP)
+	_check(zenith_before.get_luminance() >= 10.0 * zenith.get_luminance(),
+		"Zenith loses at least 10× between C2−1 and C2+1")
+	_check(zenith.b > zenith.r and zenith.b > 0.0, "Totality zenith is indigo")
+	var sea_material: ShaderMaterial = act.get_node("Stage/Atlantic").material_override
+	var horizon_light: Vector3 = sea_material.get_shader_parameter("horizon_fill")
+	_check(horizon_light.x > horizon_light.z, "Totality sea horizon lighting is amber")
+	for second in range(1, int(act.c3)):
+		act.seek(second)
+		_check(_direct_light() == 0.0, "Direct Sun light is off during totality at C2+%d s" % second)
+	act.seek(act.c3)
+	_check(_direct_light() > 0.0, "Egress diamond ring supplies direct light")
+	act.seek(act.c3 + 3.0)
+	_check(_direct_light() == 0.0, "Direct Sun light ends after the egress diamond ring")
+
+	for sample in [[-1.0, 0.0], [0.0, 0.0], [1.0, 1.0 / 9.0], [3.0, 3.0 / 9.0],
+			[9.0, 1.0], [act.c3 - 0.2, 1.0], [act.c3 + 0.2, 0.0]]:
+		act.seek(sample[0])
+		var opacity: Variant = act.sky_material.get_shader_parameter("horizon_strip_opacity")
+		_check(opacity is float and is_equal_approx(opacity, sample[1])
+			and opacity == sea_material.get_shader_parameter("horizon_strip_opacity"),
+			"Sky and sea strip opacity is %.3f at C2 %+.1f s" % [sample[1], sample[0]])
+
+	_check_reference()
+	_check_volumetric_clouds()
+	_check_corona_rays()
+	if stills.size() == 3 and stills[0] == "row-b":
+		_check_horizon_stills(stills[1], stills[2])
+	elif not stills.is_empty():
+		_check_ray_stills(stills[0])
+	act.queue_free()
+	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
+	quit(0 if failures == 0 else 1)
+
+
+func _check_reference() -> void:
+	act.seek(act.c3 / 2.0)
+	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
+	_check(absf(rad_to_deg(asin(sun.y)) - 44.5) < 0.1, "Sun near 44.5° altitude")
+	_check(absf(wrapf(rad_to_deg(atan2(sun.x, -sun.z)), 0.0, 360.0) - 299.1) < 0.1,
+		"Sun at WNW bearing")
+	var axes: Vector4 = act.sky_material.get_shader_parameter("coronal_axes")
+	_check(axes.is_equal_approx(Vector4(deg_to_rad(73.0), deg_to_rad(253.0),
+		deg_to_rad(343.0), deg_to_rad(163.0))), "Approved corona axes")
+	var prominence: float = act.sky_material.get_shader_parameter("prominence_pa")
+	_check(rad_to_deg(prominence) >= 110.0 and rad_to_deg(prominence) <= 115.0,
+		"Prominence root at PA 110–115°")
+	_check(act.find_child("Metronome", true, false) != null, "Metronome in the set")
+	_check(act.find_child("CarrierStack", true, false) != null, "Plate carriers in the set")
+	_check(act.find_child("Filament", true, false) == null, "No lamp")
+	var tube := act.find_child("Tube", true, false) as Node3D
+	if tube != null:
+		var tube_axis := -tube.global_basis.z
+		var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
+		_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
+			"Glance reads about 130° to the left of the tube in plan")
+		_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
+		var wide := act.get_node("Stage/Wide") as Camera3D
+		var breech := act.find_child("Breech", true, false) as Node3D
+		_check(wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
+		_check(wide.is_position_in_frustum(wide.global_position + sun * 100.0),
+			"Veiled Sun in wide frame")
+	else:
+		_check(false, "Breech seat has a tube")
+
+	_check(act.has_method("plate_star_directions"), "W and X have independent plate fields")
+	if act.has_method("plate_star_directions"):
+		var plate_w: Dictionary = act.call("plate_star_directions", "W")
+		var plate_x: Dictionary = act.call("plate_star_directions", "X")
+		_check(plate_w.keys() == [3, 4, 5, 6, 10], "Five measured stars on W")
+		_check(plate_x.keys() == [3, 4, 5, 6, 11], "Five measured stars on X")
+		var east: Vector3 = act.sky_material.get_shader_parameter("celestial_east")
+		var north: Vector3 = act.sky_material.get_shader_parameter("celestial_north")
+		var x_star: Vector3 = plate_x[11]
+		_check(absf(rad_to_deg(atan2(x_star.dot(east), x_star.dot(sun))) * 60.0 + 91.0) < 0.1,
+			"66 Tauri at its measured X offset")
+	_check(act.sky_material.get_shader_parameter("stars") == null, "No naked-eye stellar field")
+
+	_check(act.has_method("cloud_conditions"), "Cloud renderers share the weather timeline")
+	if act.has_method("cloud_conditions"):
+		for state in range(3):
+			act.cloud_state = state
+			act.seek(act.c3 * 0.5)
+			var mid: Vector2 = act.call("cloud_conditions")
+			act.seek(act.c3 * 0.95)
+			var late: Vector2 = act.call("cloud_conditions")
+			_check(late.x > 0.0 and late.x < mid.x and late.y == 0.0,
+				"Cloud state %d thins in the last third and retains a veil" % state)
+		act.seek(act.c3 + 18.0)
+		var after: Vector2 = act.call("cloud_conditions")
+		_check(after.y > 0.0, "Clear patch only after C3")
+
+
+func _check_volumetric_clouds() -> void:
+	var world := act.get_node("WorldEnvironment") as WorldEnvironment
+	_check(world.compositor != null, "Act 3 mounts the volumetric cloud compositor")
+	var sky := act.sky_material.shader.code as String
+	_check(not sky.contains("solar_shafts") and not sky.contains("cloud_noise"),
+		"Sky shader draws neither painted shafts nor procedural cloud cover")
+	if world.compositor == null:
+		return
+	var clouds: CompositorEffect = world.compositor.compositor_effects[0]
+	_check(clouds.get_script().resource_path == "res://addons/SunshineClouds2/SunshineClouds.gd",
+		"Act 3 renders the pinned SunshineClouds2 effect")
+	_check(clouds.get("accumulation_decay") == 0.0, "Clouds do not reuse temporal history")
+	act.seek(act.c3 * 2.0 / 3.0)
+	_check(clouds.get("late_thinning") == 0.0, "Local thinning starts in the last third")
+	act.seek(act.c3 * 0.95)
+	var late_thinning: Variant = clouds.get("late_thinning")
+	_check(late_thinning != null and late_thinning > 0.8, "Late seek drives local thinning in the compositor")
+	var t: float = act.c3 * 0.85
+	var density := PackedFloat32Array()
+	for state in range(3):
+		act.cloud_state = state
+		act.seek(t)
+		density.append(clouds.get("clouds_density"))
+	_check(density[0] < density[1] and density[1] < density[2],
+		"Thinnest, thin and thick have distinct optical densities")
+	var position: Vector3 = clouds.get("large_scale_clouds_position")
+	act.seek(t - 10.0)
+	_check(position != clouds.get("large_scale_clouds_position"), "Deck moves with the act clock")
+	act.seek(t)
+	_check(position == clouds.get("large_scale_clouds_position"), "Deck returns to the exact seek position")
+	act.seek(act.c3)
+	_check(clouds.get("late_thinning") == 0.0, "Local thinning ends at third contact")
+	_check(clouds.get("point_effector_data")[1].x == 0.0,
+		"Moving clear patch does not cut the deck at third contact")
+	act.seek(act.c3 + 10.0)
+	var first: Vector4 = clouds.get("point_effector_data")[0]
+	act.seek(act.c3 + 20.0)
+	var next: Vector4 = clouds.get("point_effector_data")[0]
+	_check(first != next and first.y == next.y, "Clearing advects at a fixed world altitude after C3")
+
+
+func _check_corona_rays() -> void:
+	var lobes := _synthetic_ray_scores([20.0, 7.0, 0.7], func(angle: float) -> float:
+		return cos(4.0 * angle))
+	print("Four smooth corona lobes (expect rejection)")
+	_check(not _check_rays(lobes), "Four smooth corona lobes must fail the ray gate")
+
+	# A 4-level thin streak yields detail close to the accepted glance.
+	var streaks := _synthetic_ray_scores([6.0, 4.0, 1.0], func(angle: float) -> float:
+		var offset := wrapf(angle, -PI / 24.0, PI / 24.0) / deg_to_rad(2.25)
+		return exp(-0.5 * offset * offset))
+	print("Narrow radial streaks (expect acceptance)")
+	_check(_check_rays(streaks), "Narrow radial streaks must pass the ray gate")
+
+
+func _synthetic_ray_scores(amplitudes: Array[float], profile: Callable) -> PackedFloat32Array:
+	var centre := Vector2(128.5, 128.5)
+	var disc_radius := 30.0
+	var scores := PackedFloat32Array()
+	for amplitude in amplitudes:
+		var annulus := Image.create_empty(256, 256, false, Image.FORMAT_RGBF)
+		for y in range(256):
+			for x in range(256):
+				var offset := Vector2(x + 0.5, y + 0.5) - centre
+				if offset.length() >= 1.7 * disc_radius and offset.length() <= 3.9 * disc_radius:
+					var luma := (64.0 + amplitude * float(profile.call(offset.angle()))) / 255.0
+					annulus.set_pixel(x, y, Color(luma, luma, luma))
+		scores.append(_ray_contrast(annulus, centre, disc_radius))
+	return scores
+
+
+func _check_ray_stills(directory: String) -> void:
+	act.cloud_state = 1
+	for shot in ["wide", "glance", "late-wide"]:
+		var filename := "totality-%s.png" % shot
+		var frame := Image.load_from_file(directory.path_join(filename))
+		if frame == null or frame.get_size() != SIZE:
+			_check(false, "Expected a %s capture at %s" % [SIZE, filename])
+			continue
+		act.seek(act.c3 * (0.91 if shot == "late-wide" else 0.5))
+		var camera: Camera3D = act.get_node("Stage/Contact" if shot == "glance" else "Stage/Wide")
+		var score := _corona_ray_contrast(camera, frame)
+		print("%s fine-ray contrast (8-bit luma RMS): %.3f" % [filename, score])
+		_check(score >= MIN_RAY_CONTRAST, "%s must retain visible corona rays" % filename)
+
+
+func _check_horizon_stills(directory: String, targets: String) -> void:
+	for shot in ["wide", "sea"]:
+		var frame := Image.load_from_file(directory.path_join("totality-%s.png" % shot))
+		var matches := _check_horizon_still(frame, shot, targets)
+		_check(matches, "%s still matches the painted strip mock" % shot)
+		if not matches:
+			continue
+
+		var camera: Camera3D = act.get_node("Stage/Wide" if shot == "wide" else "Stage/SeaGlance")
+		var forward := -camera.global_basis.z
+		forward.y = 0.0
+		var elevation := deg_to_rad(2.6 if shot == "wide" else -3.7)
+		var ray := forward.normalized() * cos(elevation) + Vector3.UP * sin(elevation)
+		var y := roundi(camera.unproject_position(camera.global_position + 100.0 * ray).y / 2.0) * 2
+		if shot == "wide":
+			var outside_crop := frame.duplicate() as Image
+			outside_crop.set_pixel(192, 836, Color8(240, 110, 50))
+			_check(not _check_horizon_still(outside_crop, shot, targets),
+				"Amber at 240/255 and 2.69° outside the mock crop must fail the horizon cap")
+			frame.set_pixel(SIZE.x / 2, y, Color8(240, 110, 50))
+			_check(not _check_horizon_still(frame, shot, targets),
+				"Amber at 240/255 and 2.6° elevation must fail the horizon cap")
+		else:
+			var without_glints := frame.duplicate() as Image
+			for x in range(0, SIZE.x, 4):
+				for row in range(0, SIZE.y, 2):
+					var altitude := camera.project_ray_normal(Vector2(x + 0.5, row + 0.5)).y
+					if altitude < -0.013 and altitude >= -0.034:
+						without_glints.set_pixel(x, row, Color.BLACK)
+			_check(not _check_sea_reflection(camera, without_glints),
+				"Removing near-water glints must fail even when distant water stays dark")
+			frame.set_pixel(SIZE.x / 2, y, Color8(75, 50, 43))
+			_check(not _check_horizon_still(frame, shot, targets),
+				"Amber in distant water below the mock crop must fail the reflection check")
+
+
+func _direct_light() -> float:
+	return (act.get_node("Sun") as DirectionalLight3D).light_energy
+
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		# Keep the red run readable even when a whole sampled band is wrong.
+		if failures <= 8:
+			printerr("FAIL: " + message)
