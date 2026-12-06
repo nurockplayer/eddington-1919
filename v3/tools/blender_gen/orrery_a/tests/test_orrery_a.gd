@@ -116,6 +116,14 @@ func _check_stage_still(path: String) -> bool:
 
 	# Interior patches of the stationary, unmarked arm's-length pose, in sRGB levels.
 	var sun_ok := _check_sun(image, Vector2i(963, 417), 34)
+	var sun_lit := _mean_rgb(image, Rect2i(947, 397, 7, 7))
+	var sun_body := _mean_rgb(image, Rect2i(960, 416, 13, 13))
+	# The polished Sun at de239ad has a bright cap and a darker gilt body.
+	var highlight_delta := (sun_lit - Vector3(229, 204, 171)).abs()
+	var polished_ok := highlight_delta[highlight_delta.max_axis_index()] <= 25.0 and sun_body.x <= 70.0
+	print("%s: #1 Sun highlight %s, body R %.1f" % [
+		"PASS" if polished_ok else "FAIL", sun_lit.round(), sun_body.x])
+
 	var posts: Array[float] = []
 	var black := 0
 	for patch: Rect2i in [Rect2i(584, 662, 12, 60), Rect2i(1081, 745, 15, 79),
@@ -133,6 +141,11 @@ func _check_stage_still(path: String) -> bool:
 
 	var silver_ok := _check_silver(image, Rect2i(693, 661, 8, 4), Rect2i(691, 687, 8, 4),
 			[Rect2i(1339, 549, 10, 8), Rect2i(1200, 407, 8, 6), Rect2i(727, 699, 8, 3)])
+	var lamp_silver := _mean_rgb(image, Rect2i(612, 607, 11, 9))
+	var lamp_delta := lamp_silver.x - lamp_silver.z
+	var lamp_silver_ok := lamp_delta >= -3.0 and lamp_delta <= 12.0
+	print("%s: #2 lamp-side silver %s, R − B %.1f" % [
+		"PASS" if lamp_silver_ok else "FAIL", lamp_silver.round(), lamp_delta])
 
 	# The same lamp-side walnut patch is (93, 64, 41) in the accepted stage finish.
 	var plinth := _mean_rgb(image, Rect2i(851, 782, 18, 15))
@@ -159,7 +172,7 @@ func _check_stage_still(path: String) -> bool:
 			and fall >= 15 and contrast >= 50 and plate_peak <= 235
 	print("%s: #5 plate face R %.1f / %.1f, fall %.1f, letter contrast %.1f, peak %.0f" % [
 		"PASS" if plate_ok else "FAIL", left, right, fall, contrast, plate_peak])
-	return sun_ok and brass_ok and silver_ok and plinth_ok and plate_ok
+	return sun_ok and polished_ok and brass_ok and silver_ok and lamp_silver_ok and plinth_ok and plate_ok
 
 
 func _check_sun(image: Image, center: Vector2i, radius: int) -> bool:
