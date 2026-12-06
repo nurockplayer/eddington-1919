@@ -209,6 +209,7 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 	var egress := smoothstep(c3, c3 + 2.0, _clock)
 	var strip_opacity := adaptation if totality else 0.0
 	var egress_grade := 1.0 - egress if _clock >= c3 else 0.0
+	var egress_edge := 1.0 - clampf((_clock - c3) / 0.2, 0.0, 1.0) if _clock >= c3 else 0.0
 	var exposure := environment.tonemap_exposure
 	# Blend the air in display light too, so the iris change cannot flash at the horizon.
 	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - light_return)
@@ -227,6 +228,7 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 		material.set_shader_parameter("horizon_closure", closure)
 		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 		material.set_shader_parameter("horizon_egress_grade", egress_grade)
+		material.set_shader_parameter("horizon_egress_edge", egress_edge)
 		material.set_shader_parameter("horizon_bank_tint", Vector3(bank.r, bank.g, bank.b))
 		material.set_shader_parameter("horizon_opening_tint", Vector3(opening.r, opening.g, opening.b))
 		material.set_shader_parameter("horizon_exposure", exposure)
