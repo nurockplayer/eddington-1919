@@ -77,7 +77,10 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> Trans
 		"both the warm lamp and the cool sky illuminate the open room")
 	for pose: Camera3D in dome.get_node("Cameras").get_children():
 		_check(_vertical_fov(pose) <= 70.0, "%s has at most 70° vertical FOV" % pose.name)
-	if not moonlit:
+	if moonlit:
+		_check(dome.find_children("*", "Light3D", true, false).size() == 2,
+			"moonlit room contains only the lamp and sky light")
+	else:
 		_establishing(dome)
 		_adaptation(dome, warm, cool)
 
