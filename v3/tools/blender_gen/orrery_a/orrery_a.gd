@@ -6,6 +6,7 @@ const DIAL_SHADER := preload("res://v3/tools/blender_gen/orrery_a/dial.gdshader"
 func _ready() -> void:
 	var sun := _surface_finish("Plain gilt Sun", 0)
 	# Diffuse the key's reflection on the gilt Sun without flattening its warm body.
+	sun.roughness = 0.92
 
 	var plate_edge := _surface_finish("Mercury identification plate", 0)
 	plate_edge.roughness_texture = null
