@@ -58,10 +58,14 @@ func _run() -> void:
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
 	var glance: Camera3D = act.get_node("Stage/Contact")
+	var args := OS.get_cmdline_user_args()
+	if args.has("scene-gate"):
+		await _scene_gate(storm, wide, glance, mid)
+		_finish()
+		return
 	var totality_wide := await _still("totality-wide", "Mid-totality, thin", mid)
 	print("CAPTURE first frame saved")
 	var sea: Camera3D = act.get_node("Stage/SeaGlance")
-	var args := OS.get_cmdline_user_args()
 	if args.size() == 3 and args[1] == "row-b":
 		sea.make_current()
 		var outlook := await _still("totality-sea", "Mid-totality, sea outlook at 30°", mid)
@@ -191,6 +195,35 @@ func _run() -> void:
 		quit(1)
 		return
 	_finish()
+
+
+func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> void:
+	_save_still(storm, "storm-daylight-wide", "Storm daylight, C2 −150 s, thin preset")
+	print("CAPTURE first frame saved")
+	await _still("totality-wide", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
+	glance.make_current()
+	await _still("totality-glance", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
+	for second in range(-10, 10):
+		var name := "c2-%s-%02d" % ["minus" if second < 0 else "plus", absi(second)]
+		await _still(name, "C2 %+d s, thin, contact glance" % second, float(second))
+	for view in [wide, glance]:
+		view.make_current()
+		var shot := "wide" if view == wide else "glance"
+		for cloud in range(3):
+			act.cloud_state = cloud
+			var label: String = ["clear", "thin", "thick"][cloud]
+			await _still("cloud-%s-%s" % [shot, label],
+				"Mid-totality, C2 +%.1f s, %s" % [mid, label], mid)
+	act.cloud_state = 1
+	wide.make_current()
+	var late: float = act.c3 * 0.91
+	await _still("totality-late-wide", "Last third, C2 +%.2f s, thin preset with late thinning" % late, late)
+	for second in [-1, 1, 3, 9]:
+		await _still("c2-wide-%+d" % second, "C2 %+d s, thin, wide" % second, float(second))
+	for offset in [-0.2, 0.2]:
+		await _still("c3-wide-%+.1f" % offset, "C3 %+.1f s, thin, wide" % offset, act.c3 + offset)
+	act.get_node("Stage/SeaGlance").make_current()
+	await _still("totality-sea", "Mid-totality, C2 +%.1f s, thin, sea outlook at 30°" % mid, mid)
 
 
 func _finish(exit_code: int = 0) -> void:

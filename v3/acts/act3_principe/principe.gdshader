@@ -51,7 +51,11 @@ vec3 corona(vec2 point, float r) {
 void sky() {
 	vec3 dir = EYEDIR;
 	float altitude = abs(dir.y);
-	vec3 sky_light = totality ? paint_horizon(totality_bank(dir, sky_zenith), dir)
+	float edge_width = 0.00075;
+	if (!AT_CUBEMAP_PASS) {
+		edge_width = 1.5 * length(vec2(dFdx(dir.y), dFdy(dir.y)));
+	}
+	vec3 sky_light = totality ? paint_horizon(totality_bank(dir, sky_zenith), dir, edge_width)
 		: mix(sky_zenith, sky_horizon, exp(-altitude * 24.0));
 	float solar_distance = distance(dir, sun_direction);
 	if (!totality) {
