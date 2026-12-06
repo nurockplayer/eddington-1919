@@ -33,6 +33,8 @@ func _capture() -> void:
 	receipt.store_line("")
 	receipt.store_line("Command: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"))
 	receipt.store_line("")
+	receipt.store_line("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
+	receipt.store_line("")
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var container := SubViewportContainer.new()
 	root.add_child(container)
@@ -47,29 +49,22 @@ func _capture() -> void:
 	animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animator.seek(dome.OPEN_SECONDS, true)
 	print("CAPTURE draw expected")
-	await _save("wide-a-moonless-on", "1918-01-12 20:45 GMT, open, desk lamp on")
+	await _save("wide-a-moonless-on", "1918-01-12 20:45 GMT, establishing, open, lamp on")
 	if not failed:
 		print("CAPTURE first frame saved")
 	dome.show_pose("ArmLength")
-	await _save("b-orrery-slot", "January, empty orrery slot")
+	await _save("desk-arm-length", "January, desk and ledger at arm's length, lamp on")
 	dome.show_pose("Slit")
-	await _save("c-hyades-slit", "January, open")
-	dome.show_pose("Opening")
-	for second in dome.OPEN_SECONDS + 1:
-		animator.seek(second, true)
-		await _save("d-opening-%02ds" % second, "January, opening at %d s" % second)
-	dome.show_pose("Desk")
-	dome.dim_lamp()
-	await _save("wide-b-moonless-down", "1918-01-12 20:45 GMT, open, desk lamp turned down")
-	dome.free()
-
-	var moonlit = DOME.instantiate()
-	moonlit.moonlit = true
-	viewport.add_child(moonlit)
-	animator = moonlit.get_node("ShutterAnimation") as AnimationPlayer
-	animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	animator.seek(moonlit.OPEN_SECONDS, true)
-	await _save("wide-c-moonlit-on", "1918-02-18 19:15 GMT, open, desk lamp on")
+	await _save("c-hyades-slit", "January, slit on the Hyades, lamp on")
+	dome.show_pose("Establishing")
+	var adaptation: Tween = dome.dim_lamp()
+	adaptation.pause()
+	for second in [0, 2, 4, 6]:
+		if second > 0:
+			adaptation.custom_step(2.0)
+		await _save("wide-b-moonless-down-%02ds" % second,
+			"1918-01-12 20:45 GMT, establishing, lamp down for %d s, exposure %.3f" %
+			[second, dome.environment.tonemap_exposure])
 	receipt.close()
 	if not failed:
 		print("CAPTURE done")
