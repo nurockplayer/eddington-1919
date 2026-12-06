@@ -80,7 +80,8 @@ def brick_pier(root, m, base, width, depth, height, courses):
 def north_support(root, m):
     pieces = []
     for sign in (-1, 1):
-        foot = Vector((sign * 2.06, 2.94, 0.43))
+        # The eastern deal lands inside the Act 1 octagon with the tube on the slit.
+        foot = Vector((-2.06, 2.94, 0.43) if sign < 0 else (1.26, 2.38, 0.43))
         shoulder = Vector((sign * 0.73, HIGH.y + 0.39, HIGH.z - 0.45))
         pieces.extend(brick_pier(root, m, (*foot.xy, 0), .90, .76, 1.38, 19))
         pieces.extend([
