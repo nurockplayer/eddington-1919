@@ -2697,17 +2697,29 @@ Lessons:
 - v26 carried four items "into the Godot step" two days ago, and the model then waited for the stage. Nobody worked on them, because the list sat in the log under a design that was "accepted". An accepted design with open items is written as "design accepted, model open", and its items go to edd-lead as work, not as notes for a later still.
 - I said what is right first and gave each item its place, its finish and what stays. The rig is the third hero to go through the stage; the orrery took four rounds, two of them caused by my lists.
 
-## v64 — 2026-12-07 07:00 JST — Act 1: the placement of v59 is built and accepted; the hour circle's number corrected (draft PR #1066, second round at b243047d)
+## v64 — 2026-12-07 07:04 JST — Act 1: the placement of v59 is built and accepted; the hour circle's check is open, and two numbers of mine for it are withdrawn (draft PR #1066, second round at b243047d)
 
-Frame, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-northumberland-v59-20261207-0633/attempt-yy1jbmlg/wide-a-moonless-on.png`, captured at b243047d. PR comment: issuecomment-7465750717.
+Frame, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-northumberland-v59-20261207-0633/attempt-yy1jbmlg/wide-a-moonless-on.png`, with the lane's placement masks `v59-layout-mask.png` and `v59-hour-circle-mask.png` from the same capture at b243047d. PR comments: issuecomment-7465750717 (07:00 JST, its hour-circle paragraph withdrawn) and issuecomment-7465812050 (the correction).
 
-**The placement of v59 is built and I accept it.** The frame is the one I scouted: the tube and the polar frame cross in the middle, the tube's upper end goes into the slit with the Hyades beside it, the hour circle stands behind the lamp, and the desk lies across the bottom with the ledger whole. It is still the dark shell and an unlit instrument (22% of the frame is below 4), so it carries no verdict on light and none on the scene.
+**The placement of v59 is built and I accept it.** The instrument stands at the centre on the meridian, the roof follows the tube, and the desk is where v59 put it. The frame is the one I scouted: the tube and the polar frame cross in the middle, the tube's upper end goes into the slit with the Hyades beside it, and the desk lies across the bottom with the ledger whole. It is still the dark shell and an unlit instrument (22% of the frame is below 4), so it carries no verdict on light and none on the scene.
 
-**The hour circle: my number was wrong.** v59 asked for "at least half of the hour circle". I did not measure that in my model; I looked at the scout still and guessed. The lane measures 27%, and its probe finds at most about 33% anywhere within the 0.15 m the camera may move. What the check is for is that the wheel reads as a wheel, and at 27% it does: a rim arc and spokes behind the lamp. The check becomes: **at least 25% of the hour circle shows, with one unbroken arc of its rim of 60° or more and two spokes or more.** The camera does not move for it.
+**The hour circle: v59's number was a guess, and so was the one I first put in its place.** v59 asked for "at least half of the hour circle". I did not measure that in my model; I looked at the scout still. At 07:00 JST I wrote a replacement in the PR comment and on the board (25%, one unbroken arc of rim of 60° or more, two spokes) and said that all six checks pass. That was by eye as well, and the review of this entry was right to stop it.
+
+Measured on the lane's own masks from the same capture (`v59-layout-mask.png` and `v59-hour-circle-mask.png`):
+- 27.2% of the circle shows, in pieces between the polar frame's timbers;
+- the longest unbroken arc of rim is 40°, with a second of 37°;
+- one spoke shows over about two thirds of its length; no other shows over a quarter.
+
+So this frame does not meet my replacement either. **Both numbers are withdrawn. v59's check 4 is open for the hour circle, and five checks pass, not six.**
+
+The lane's probe finds at most about 33% within the 0.15 m the camera may move. That is the instrument's own build: the circle sits at the foot of the polar frame, and the frame's timbers stand between it and any eye to the north-east of it. So "half" cannot be met from this side, and I do not move the camera to the other side for it, since the frame is built on the tube, the slit and the desk.
+
+What the frame needs from the wheel I decide on the first capture that has the shell and the lamp's light on the instrument. On that frame the blind viewer is asked what the round thing behind the lamp is. The number then comes from these masks, and I check the frame against the wording before I write it. Until then the camera does not move and the clause stays open.
 
 **The order.** edd-lead holds this PR until the shell (#1071) merges. I agree. Two things follow for the shell's lane: its levels are tested in the room's terms (shares of the page, metres from the lamp), since this PR then moves the desk and the lamp; and the sky reference and the two samples on the iron beside the slit are set again with the others, on the first capture that has both.
 
-Image: `art_v3/v64-frame-a-centred.jpg` (frame A with the instrument at the centre; the dark shell, no light work).
+Images: `art_v3/v64-frame-a-centred.jpg` (frame A with the instrument at the centre; the dark shell, no light work), `art_v3/v64-hour-circle-mask.jpg` (left: the whole hour circle in grey and what shows of it in orange, at 2×; right: the same place in the frame).
 
-Lesson:
+Lessons:
 - Five of v59's six checks came from numbers my model printed. The sixth, "half of the hour circle", came from looking at the scout still, and it was the one that failed. A check I write beside measured ones is measured the same way, or it says it is by eye.
+- I wrote that lesson and broke it in the same entry: the replacement was a second number by eye, and I reported "all six pass" on it to edd-lead. The lane had saved a mask that measures exactly this, in the folder I took the frame from. Before I change a check, I measure the present frame against the new wording. And I list a capture's folder before I judge from one file in it.
