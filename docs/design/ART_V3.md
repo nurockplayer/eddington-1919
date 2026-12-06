@@ -2286,3 +2286,41 @@ Lessons:
 - A contact is an event in time and I accepted it on stills (v49). Those stills were samples of one sequence, and their sky values, 31, 16, 22, 32, already showed the dip. When stills are samples of a sequence I write their values in a row, in order of time, before I judge any of them.
 - The stills nearest the event were one second either side of it. A row about a moment needs the frame before it and the frame at it, and the checks at that moment measure the whole frame. The lane's check at C2 measured the opening's edge only, because that is all I had asked about.
 - Measuring the change from each frame to the next found the cut in one pass, before I had looked at a single frame. I do that for every clip first, and then look where the numbers point.
+
+## v54 — 2026-12-07 04:31 JST — Act 1 round 4: both light items closed, accepted as an improvement; rows A and C wait for things, not for light (draft PR #1055, head c81cae00)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-r4-20261207-0418/attempt-hcwf4yuy/` (13 stills, captured at the PR's head). I looked at `wide-a-moonless-on`, `wide-b-moonless-down-06s` and `c-hyades-slit` whole, at the desk and round 3's frames at half size beside the target, and measured the rest. I read the change to `act1_dome.gd` and the sample points of the lane's rendered checks first. My sheet: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-r4-20261207-0418/attempt-hcwf4yuy/edd-art/cmp6.png`. PR comment: issuecomment-7463473185.
+
+1. **Technical regression:** none. The warm wall is as it was, (33, 22, 16) beside the pool to (8, 9, 13) at the left edge; no second shadow has come back; the page, the desk, the stars and the camera are unchanged. One thing changed that I did not ask for, and I accept it: see the ironwork below.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** rows A and C are not accepted. Neither waits for light any more. Row D follows A; row B waits for the orrery.
+
+Round 4's two items:
+
+| # | v51 asked | Now | Verdict |
+| --- | --- | --- | --- |
+| 1 | the pool's fill reaches the roof | boards above the pool (18, 9, 6) to (21, 11, 6), far side (6, 3, 1) to (12, 6, 3); in the slit still the boards are 9–30 on the left and 7–10 on the right | **closed** |
+| 2 | the cool light has a shape | right wall beside the mount at 64% of the sky's blue, falling to 28% at the frame's edge; after 6 s, 70% falling to 39%; the tube is (2, 5, 13) and (5, 15, 28) | **closed** |
+
+What the roof did for the frame. The blind viewer (`openai-view`, frame A alone) said in round 3: "a dark attic or loft". Now: "a dark, circular room with a curved wooden ceiling. A narrow opening overhead reveals a starry night sky. A small lamp illuminates an open notebook and pencil on a wooden desk." That is the room. The share of the frame below 8 went from 34% to 27%. The viewer still says the "ladder-like structure" is oversized and seems to cut into the ceiling and the desk, and that the right side is too dark to make out; both are the blockout mount, which has nothing on it to catch light.
+
+The slit still. The slit now has a roof on both sides of it, and the viewer calls it "a narrow strip of starry night sky between two dark wooden structures", with the orange star and the triangle as before. The light and the stars of row C are done.
+
+The ironwork. v51 said "the ribs on both sides of the slit are 4–12". At the points the lane sampled, the parts beside the slit are the iron frame of the opening, not timber ribs, and the lane met the number by repainting the roof's iron from (0.19, 0.20, 0.20) to (0.41, 0.42, 0.42) in the moonless state. I named the wrong material. The lighter iron reads as painted ironwork and frames the slit well, so it stays, on two conditions for whoever next touches the roof: the shutter's rails, still at 0.19, get the same paint, and the paint does not depend on the state of the sky.
+
+What rows A and C still need, none of it a light round:
+
+1. **Row C: the roof's section.** v40 asked whether Airy's dome is two straight slopes or a curve: the slit bends once, at the belt, and the bend shows in the slit still at the upper right, (1200, 130). I did not carry that question into v41, v47 or v51, so nobody answered it. Wanted: the PR that next touches the roof either names the plate that shows two slopes, or builds the roof in at least six runs so the slit's edges read as a curve. Row C is judged again on that still.
+2. **Row A: the telescope (#965) and the furnishing target that I owe** (the left third and the desk). Half of frame A is a bare wall, and the target's frame is full of things. No lane work here until I post the target.
+3. Small, at the next touch of the lights and not before: six seconds after the lamp goes down, the left wall is 67–93% of the sky's blue along row 500 (round 3: 70–85%), so beside the slit the wall is nearly as bright as the sky. Wanted there: 35–70%, falling away from the slit. v51 spoke of the right wall only.
+
+I ask for no further light round on frame A until the model and the furnishing are in it.
+
+Tone shares of frame A, by the brightest channel: below 8, 27.4% (round 3: 33.9%; the target: 31.0%); 8–20, 44.2% (38.3%; 39.2%); 20–60, 27.2% (26.6%; 20.6%); 60 and above, 1.2% (1.2%; 9.3%). The last figure is the furnishing: in the target the lamp's light falls on a desk full of things.
+
+Images: `art_v3/v54-dome-establishing-a.jpg` (frame A), `art_v3/v54-dome-lamp-down-6s.jpg`, `art_v3/v54-dome-slit.jpg` (row C's still), `art_v3/v54-dome-target-r3-r4.jpg` (third size each. Top: the moonless target, round 3's frame A, round 4's frame A. Bottom: six seconds after the lamp goes down in round 3 and in round 4, and the desk at arm's length).
+
+Lessons:
+- v40 asked a question about the roof's section and I left it out of the next three lists for the same row. An open item for a row is repeated in every list for that row until it is closed; the handoff now keeps the open items per row.
+- v51 gave a range for "the ribs beside the slit" without my having read what stands at that place. It is iron, and the lane repainted it to meet a timber's number. Before I give a part a range I read in the scene's code what that part is made of.
+- v51 shaped the cool light on the right wall and said nothing of the left wall, one entry after I wrote that I would list every surface a light reaches. The list is made from the frame: I go round its regions (left wall, right wall, floor, roof, mount, desk) and give each a line, even if the line is "as it is".
