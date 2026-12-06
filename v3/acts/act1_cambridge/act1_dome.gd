@@ -130,7 +130,7 @@ func _build_sky_light() -> void:
 		# Center the lower opening on the floor so the pool falls away before the curb.
 		# The upper opening keeps the sky fill beside the lamp.
 		sky.spot_range = 8.95 if segment == 0 else 10.35
-		sky.spot_angle = 39.5 if segment == 0 else 45.65
+		sky.spot_angle = 39.5 if segment == 0 else 41.65
 		sky.spot_angle_attenuation = 6.25 if segment == 0 else 0.674
 		sky.spot_attenuation = 0.90 if segment == 0 else 1.07
 		sky.light_size = 0.30
@@ -139,7 +139,7 @@ func _build_sky_light() -> void:
 		sky.shadow_bias = 0.025
 		sky.shadow_normal_bias = 0.12
 		add_child(sky)
-		var target := Vector3(-1.82, 0.68, 1.52) if segment == 0 else Vector3(1.36, 1.25, 1.70)
+		var target := Vector3(-1.82, 0.63, 1.32) if segment == 0 else Vector3(1.00, 1.25, 1.70)
 		sky.look_at(to_global(target))
 		sky_lights.append(sky)
 
