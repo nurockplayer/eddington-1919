@@ -35,7 +35,11 @@ def main():
         high_cut, low_cut = (quartile_cut(histogram, high) for high in (True, False))
         high = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level >= high_cut)))
         low = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level <= low_cut)))
-        high_mean = ImageStat.Stat(brightness, high).mean[0]
+        # Include only enough of the cutoff bin to fill the brightest quarter.
+        quarter = sum(histogram) / 4
+        high_mean = high_cut + sum(
+            (level - high_cut) * histogram[level] for level in range(high_cut + 1, 256)
+        ) / quarter
         low_mean = ImageStat.Stat(brightness, low).mean[0]
         rgb = ImageStat.Stat(still, high).mean
         warmth, falloff = rgb[0] - rgb[2], high_mean - low_mean

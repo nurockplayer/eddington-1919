@@ -1,0 +1,43 @@
+from pathlib import Path
+
+from PIL import Image
+import pytest
+
+import compare_contact_stills as checker
+
+
+@pytest.mark.parametrize(
+    ("changes", "failing_frame"),
+    [({}, None), ({602: 19.088}, None), ({607: 18.911}, "0607")],
+    ids=("accepted", "rebound", "new-minimum-dip"),
+)
+def test_c2_motion(monkeypatch, changes, failing_frame):
+    # Sky-box means from the accepted #1056 capture, rounded to 0.001.
+    sky = dict(enumerate(
+        (18.939, 18.959, 19.033, 19.048, 18.924, 18.976,
+         19.031, 19.081, 19.131, 19.178, 19.228), start=599
+    ))
+    sky.update(changes)
+
+    def frame_at(path):
+        frame = Image.new("RGB", (1, 1))
+        frame.info["number"] = int(path.stem)
+        return frame
+
+    def measure(frame, box):
+        number = frame.info["number"]
+        after_contact = 19.228 + (32 - 19.228) * (number - 609) / (1140 - 609)
+        level = sky.get(number, 19.049 if number < 599 else after_contact)
+        return [level] * 3 if box == (800, 150, 300, 200) else [0] * 3
+
+    monkeypatch.setattr(checker, "rgb", frame_at)
+    monkeypatch.setattr(checker, "mean", measure)
+    checks = {}
+    checker.check_c2_motion(Path("capture"), checks, [])
+
+    failures = [label for label, passed in checks.items() if not passed]
+    if failing_frame is None:
+        assert failures == []
+    else:
+        assert len(failures) == 1
+        assert f"c2-motion/{failing_frame}.png (drawdown 0.170" in failures[0]

@@ -58,14 +58,24 @@ def check_c2_motion(attempt, checks, lines):
     checks["C2 sky rises to 32 at +9 s at up to 3 levels per second"] = (
         round(seconds[-1]) == 32 and all(0 <= b - a <= 3 for a, b in zip(seconds, seconds[1:]))
     )
-    peak = sky[minimum]
+    drawdown_limit = 0.14
+    # A recovery within the contact frame's tolerance can precede the nadir.
+    # Once the post-contact rise exceeds that tolerance, keep its trough.
+    rise_start = min(600, minimum)
+    for number in range(rise_start + 1, minimum + 1):
+        if sky[number] - sky[rise_start] > drawdown_limit:
+            break
+        if sky[number] < sky[rise_start]:
+            rise_start = number
+
+    peak = sky[rise_start]
     violation = ""
-    for number in range(minimum + 1, 1141):
+    for number in range(rise_start + 1, 1141):
         peak = max(peak, sky[number])
         drop = peak - sky[number]
         step = sky[number] - sky[number - 1]
-        second_rise = sky[number] - sky[max(minimum, number - 60)]
-        if drop > 0.14 or step > 0.30 or second_rise > 3:
+        second_rise = sky[number] - sky[max(rise_start, number - 60)]
+        if drop > drawdown_limit or step > 0.30 or second_rise > 3:
             violation = (f" at c2-motion/{number:04d}.png "
                          f"(drawdown {drop:.3f}, frame rise {step:.3f}, last second rise {second_rise:.3f})")
             break
