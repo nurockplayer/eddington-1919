@@ -119,6 +119,7 @@ func _run() -> void:
 	_check_embedded_cameras(stage, viewport)
 	stage.free()
 	_check_tall_stage(stage_scene, viewport)
+	_check_glb_focus_distance(stage_scene, viewport)
 	_check_large_light_range(stage_scene, viewport)
 	_check_rotated_wheel_ground(stage_scene, viewport)
 	_check_large_model_clip_planes(stage_scene, viewport)
@@ -169,6 +170,25 @@ func _check_tall_stage(stage_scene: PackedScene, viewport: SubViewport) -> void:
 		(-camera.global_basis.z).is_equal_approx(-eye.normalized()), "detail aims at the named eyepiece from its authored side")
 	_expect(is_equal_approx(key.light_energy, 1.95) and is_equal_approx(bounce.light_energy, 0.21),
 		"marked detail uses the unscaled bench light strengths")
+	stage.free()
+
+
+func _check_glb_focus_distance(stage_scene: PackedScene, viewport: SubViewport) -> void:
+	var model := MeshInstance3D.new()
+	model.name = "Rig"
+	model.mesh = BoxMesh.new()
+	var focus := Node3D.new()
+	focus.name = "mirror_focus"
+	focus.set_meta(&"extras", {"stage_distance": 1.0})
+	model.add_child(focus)
+	var stage := _stage_mesh(stage_scene, viewport, model)
+	if stage == null:
+		return
+	var marker := stage.get_node("Turntable/Placement/Rig/mirror_focus") as Node3D
+	stage.pose(stage.Shot.DETAIL)
+	var camera := stage.get_node("Camera") as Camera3D
+	_expect(is_equal_approx(camera.global_position.distance_to(marker.global_position), 1.0),
+		"GLB detail uses the focus distance from node extras")
 	stage.free()
 
 

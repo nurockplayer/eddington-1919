@@ -155,7 +155,8 @@ func pose(shot: Shot, focus_index := 0) -> void:
 		# Keep the authored side and enough elevation for the entire shot to see the floor.
 		var pitch := clampf(asin(axes.z.y), deg_to_rad(23.0), deg_to_rad(80.0))
 		direction = yaw.z * cos(pitch) + Vector3.UP * sin(pitch)
-		distance = float(marker.get_meta(&"stage_distance", ARM_LENGTH))
+		var extras: Dictionary = marker.get_meta(&"extras", {})
+		distance = float(marker.get_meta(&"stage_distance", extras.get("stage_distance", ARM_LENGTH)))
 		_camera.fov = 38.0
 		_key.position = target + yaw * KEY_DIRECTION.normalized() * 0.49
 		_key.look_at(to_global(target - Vector3.UP * 0.124), global_basis.y)
