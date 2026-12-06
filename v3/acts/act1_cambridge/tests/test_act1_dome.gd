@@ -518,16 +518,22 @@ func _shell_stills(directory: String) -> void:
 	if on == null or down == null or slit == null:
 		return
 	var page := _median_rgb(on, Vector2i(947, 986))
-	var far_roof := 0
-	for point in [Vector2i(360, 80), Vector2i(900, 260), Vector2i(1100, 325), Vector2i(1710, 210), Vector2i(1810, 35)]:
+	for point in [Vector2i(360, 80), Vector2i(900, 260), Vector2i(1100, 325)]:
 		var rgb := _median_rgb(on, point)
-		_check(rgb.x >= rgb.z, "far roof %s is neutral to warm, got %s" % [point, rgb])
-		if point.x > 1700:
-			far_roof = maxi(far_roof, rgb.x)
+		_check(maxi(rgb.x, maxi(rgb.y, rgb.z)) >= 3 and rgb.x >= rgb.z,
+			"wide roof %s is above black and neutral to warm, got %s" % [point, rgb])
+	var far_roof := 0
+	for point in [Vector2i(1710, 210), Vector2i(1810, 35)]:
+		var rgb := _median_rgb(on, point)
+		_check(rgb.x >= 4 and rgb.x <= 40 and rgb.x >= rgb.z,
+			"far roof %s is neutral to warm with red 4–40, got %s" % [point, rgb])
+		far_roof = maxi(far_roof, rgb.x)
 	for point in [Vector2i(909, 370), Vector2i(878, 400)]:
 		var rgb := _median_rgb(on, point)
-		_check(page.x > rgb.x and rgb.x > far_roof and rgb.x > rgb.z,
-			"page %s is brighter than warm roof %s above the pool, which falls to %d" % [page, rgb, far_roof])
+		_check(rgb.x >= 10 and rgb.x <= 60 and rgb.x - rgb.z >= 4,
+			"roof above the pool %s has red 10–60 and at least four above blue, got %s" % [point, rgb])
+		_check(page.x > rgb.x and rgb.x > far_roof,
+			"page %s is brighter than the roof %s above the pool, which falls to %d" % [page, rgb, far_roof])
 	var wall_near := _median_rgb(on, Vector2i(440, 750))
 	var wall_far := _median_rgb(on, Vector2i(150, 430))
 	var desk := _median_rgb(on, Vector2i(1120, 990))
@@ -535,14 +541,19 @@ func _shell_stills(directory: String) -> void:
 		"page %s leads the pool %s and wall %s, which falls to %s" % [page, desk, wall_near, wall_far])
 	for point in [Vector2i(712, 540), Vector2i(1140, 540)]:
 		var rgb := _median_rgb(slit, point)
-		_check(rgb.x >= rgb.z, "iron beside the slit %s is neutral to warm, got %s" % [point, rgb])
+		var level := maxi(rgb.x, maxi(rgb.y, rgb.z))
+		_check(level >= 4 and level <= 12 and rgb.x >= rgb.z,
+			"iron beside the slit %s is neutral to warm at level 4–12, got %s" % [point, rgb])
 	for frame in [on, down]:
 		var sky := _median_rgb(frame, Vector2i(650, 260))
 		var wall_patch := _median_rgb(frame, Vector2i(1460, 800))
 		var wall_edge := _median_rgb(frame, Vector2i(1900, 800))
 		_check(sky.z > sky.x and sky.z > wall_patch.z and wall_patch.z > wall_edge.z,
 			"cool sky %s leads its wall spill %s, which falls to %s" % [sky, wall_patch, wall_edge])
+		_blue_share(frame, Vector2i(1460, 800), sky.z, 0.55, 0.85)
 		_blue_share(frame, Vector2i(1570, 1026), sky.z, 0.55, 0.70)
+		for point in [Vector2i(1900, 800), Vector2i(1460, 492), Vector2i(1830, 1050)]:
+			_blue_share(frame, point, sky.z, 0.25, 0.55)
 		var tube := _median_rgb(frame, Vector2i(1114, 174))
 		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
 			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
