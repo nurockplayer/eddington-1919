@@ -55,7 +55,9 @@ void fragment() {
 			dark_water += amber * horizon_openings(azimuth) * reach * (0.07 + 0.86 * glint);
 		}
 		vec3 shadow_sea = mix(dark_water, haze, 1.0 - smoothstep(0.006, 0.011, -sight.y));
-		sea = mix(sea, shadow_sea * horizon_shadow.y, horizon_shadow.x);
+		// Keep the settled shadow's rounding independent of the daylight blend.
+		shadow_sea *= horizon_shadow.y;
+		sea = horizon_shadow.x < 1.0 ? mix(sea, shadow_sea, horizon_shadow.x) : shadow_sea;
 	}
 	if (horizon_strip_opacity > 0.0) {
 		float bank = 1.0 - smoothstep(0.010, 0.034, -sight.y);
