@@ -1844,3 +1844,100 @@ Lessons:
 - I designed the strip on totality stills and accepted it on totality stills. It is a thing that stands in the world, a far bank of cloud, and I made it for one state of the light. For anything I paint into a scene I first list the states of the act in which it is in view, and make it for each of them.
 - v39's list for the contacts asked two things about the strip (does it rise, is it left standing) and nothing about the horizon it replaces. A check on a new part includes the frame just before the part appears and the frame just after it goes.
 - The scene gate found in one capture what four accepted rows did not show. A row's stills cover the row's moment; only the gate covers the cuts between the moments.
+
+## v44 — 2026-12-07 01:01 JST — Act 1: the establishing frame scouted; the desk moves to the seat (addendum on draft PR #1028, head 3fd32780)
+
+This is the pose I owed from v41. The still is from a software model of the blockout, not from the game: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1028/3fd32780505ac6ad8f356bc9bd96356d655a3063/edd-art/scout/row-a-scout.png`, with the model and the search beside it (`scene.py`, `search.py`, `local2.py`, `final.py`, `sheet1.png`, `sheet2.png`, `repro.png`).
+
+**Row A of Act 1, the establishing frame.** This replaces the row of v40 and its checks. The frame's top and bottom are 43° above and 19° below the horizon; everything named below lies between them.
+
+How I found it. Windowed Godot is closed while the Owner is at the Mac, so I rebuilt the dome's geometry from the constants in `act1_dome.gd` at 3fd32780 as a small software model (walls, curb, roof boards and ribs with the slit, the pier, the polar frame, the tube, the desk with ledger, lamp and orrery place; no shutter leaves, no iron bands, no light). As a check it reproduces the layout of this PR's frame A. I then searched 1,847 camera places with the desk where it is now, and looked at the best.
+
+What the search showed:
+- **With the desk in the middle of the room no place works.** The desk stands under the telescope's pivot. From any wall the mount crosses the whole frame as one dark diagonal, the desk is 3.3–3.9 m away with the ledger 80–127 px wide, and more than half the frame is bare wall. That is the frame this PR has, and moving the camera does not cure it.
+- **The desk belongs at the seat.** The seat's eye, (2.0, 1.36, −0.40), is today 1.86 m from the desk. With the desk at the seat and the camera behind the seat, in the north-east of the room looking south-south-west, the frame falls into the target's order: the desk across the bottom with the lamp on its left and the orrery's place on its right, the polar frame rising behind it like a ladder, the tube crossing it and pointing up to the slit in the upper left, the ribs fanning over the top.
+
+The staging and the pose:
+- **Desk:** centre (1.68, 0, 0.28), turned so that the seat looks across it toward azimuth 205°. In the script's terms `DESK_AZIMUTH` is 205 and the desk centre is 0.75 m from the seat's ground point, not 1.86 m. The seat's eye does not move, so row C and the dome's turn are untouched.
+- **Establishing camera:** at (2.65, 1.40, −1.70), looking toward azimuth 206°, pitched up 12°, lens 62° vertical, no frustum offset.
+
+Where things land in my model at 1920×1080 (the real render will differ by a few pixels):
+
+| Thing | Where |
+| --- | --- |
+| Ledger | x 845–1037, y 987–1035; 192 px wide |
+| Lamp's head | x 727–825, y 799–841 |
+| Orrery's place | x 1039–1249, y 971–1027 |
+| Desk top | far edge at row 963; the near edge is cut by the frame's bottom, as in the target |
+| Open slit | upper left, from 17.7° to 41.5° above the horizon; it runs out of the top of the frame |
+| Mount (frame, tube, pier) | 16% of the frame |
+| Wall | 54% of the frame |
+
+The checks, on the real render:
+- the ledger, the lamp and the orrery's place are whole, below row 720, and at least 43 px (4%) from every edge of the frame; the ledger is at least 170 px wide;
+- at least 18° of open slit lies inside that 4% margin, with at least one catalogue star in it;
+- at least three crossbars of the polar frame are visible, and the tube is visible between the desk and the slit;
+- the mount covers 12–22% of the frame;
+- eye height 1.3–1.5 m, pitch 10–14°, lens 60–65°, no frustum offset.
+
+The lane may move the camera by up to 0.15 m and turn it by up to 3° to clear what my model lacks (the shutter leaves, the lamp's real shape, the iron bands), as long as the checks hold.
+
+What the model cannot show is light. Half the frame is wall, and its left third is wall and nothing else. With item 2 of the verdict above it should run from warm near the desk to dark at the left edge. Furnishing that wall is a later round and is not asked for now.
+
+The capture for the light round, from this pose: lamp on; lamp down at 0, 2, 4 and 6 s; and the opening of round 2. The slit still and the arm's-length still stay as they are.
+
+Images: `art_v3/v44-dome-row-a-scout.jpg` (the chosen pose in the software model: flat colours, no light; the open slit is the dark blue stripe at the upper left), `art_v3/v44-dome-scout-desk-in-centre.jpg` (the four best places with the desk where it is at 3fd32780; the red line marks the lower third).
+
+Lessons:
+- v40 and v41 treated the frame as a question of where the camera stands. It was a question of where the desk stands: what the frame must hold was 1.86 m from where the player sits and under the largest dark thing in the room. Before I write a camera row I check the staging of the things it names, and I move them first.
+- When the window for the real scene is closed, a model built from the scene script answers questions of layout, and only those. I say on the still what it is.
+
+## v45 — 2026-12-07 01:04 JST — Act 3: the far bank through the whole act; targets for the two contacts (follow-up to v43, draft PR #1025)
+
+This is the picture I owed from v43. Files: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act3-horizon-strip-v1-{pale.png,mock-c2m1-wide.png,mock-c3-wide.png,pale-reference-wide.png,states.md,states-build.py}`. The two targets are the captured wides of 8b27718f (`c2-wide--1.png`, `c3-wide-+0.2.png`) with the bank and the strip laid in; they are mock frames, not renders.
+
+**The idea.** The far bank of cloud and rain closes in round the whole horizon while the eclipse approaches, and one opening stays. The opening is pale while the sun shines and amber during totality. Nothing is new at either contact; only the light changes. The totality strip of v38 and v39 is unchanged.
+
+**What differs from what v43 promised.** v43 said three mock frames: storm daylight, second contact −1 s, third contact +0.2 s. There are two targets:
+- Storm daylight at −150 s stays as captured, with the pale gap open under the deck. The bank closes after it, so there is no target for that moment. `pale-reference-wide.png` shows the pale strip in full light and is not a moment of the act.
+- The target after third contact is for +2 s onward, when the opening has turned pale. At +0.2 s the opening is between amber and pale, and I give that as a rule, not as a picture.
+
+**The states.**
+
+| Time | Far bank | Opening |
+| --- | --- | --- |
+| Start (second contact −150 s) | open: the pale gap under the deck, as captured today | not yet distinct |
+| Start to −20 s | closes evenly round the whole horizon, 0 to 1; the strip's shapes come in with it | stays pale while the rest goes grey |
+| −20 s to second contact | closed | pale, falling with the light; at −1 s the target frame |
+| Second contact to +9 s | closed; no jump at contact | pale to amber; its red never below the value at −1 s |
+| Totality | as accepted (v39) | as accepted (v39) |
+| Third contact to +2 s | closed | amber to pale over one to two seconds |
+| After +2 s | closed | pale; the target frame |
+
+**The pale strip.** `act3-horizon-strip-v1-pale.png` is the strip v1 regraded: 1536×125 RGBA, the same alpha and the same shapes. Cloud goes to a grey bank of (126, 130, 137) times the cloud's own shading, and the opening goes to a pale (203, 191, 166). The mix follows the red channel of v1: 0 at red 50, 1 at red 215, to the power 0.8. Whether the game uses this file or grades v1 in the shader is the lane's choice.
+
+**Tones in the two targets**, wide, at 1920×1080, as means over these boxes (x, y, width, height):
+
+| Box | Second contact −1 s | After third contact |
+| --- | --- | --- |
+| Opening (820, 884, 60, 14) | (57, 54, 48) | (117, 111, 100) |
+| Bank, left (60, 860, 160, 30) | (26, 27, 31) | (62, 65, 72) |
+| Bank, right (1150, 860, 150, 30) | (26, 27, 31) | (62, 65, 72) |
+| Bank under the deck (60, 700, 160, 30) | (18, 20, 23) | (49, 52, 57) |
+
+**Checks on a capture:**
+- at second contact −1 s and at third contact +2 s, each box is within 8 levels per channel of its target;
+- the opening box is at least 20 levels above both bank boxes beside it, in every still from −20 s to third contact +2 s;
+- between second contact −1 s and +1 s, the bank boxes change by no more than 10 levels, and the red of the opening box does not fall;
+- from −1 s to +9 s that red rises from about 57 to about 146 without a dip;
+- storm daylight at −150 s is unchanged from the capture of 8b27718f.
+
+**Capture wanted**, wide, play setting: second contact −150, −75, −20, −1, +1, +3 and +9 s; third contact −0.2, +0.2 and +2 s; and the 37 stills of the scene gate again.
+
+What I have not judged: the bank as it closes between −150 s and −20 s. It is a slow change over two minutes and I have only its two ends. I look at −75 s when the capture comes.
+
+Images: `art_v3/v45-act3-mock-c2m1-wide.jpg` (target, second contact −1 s), `art_v3/v45-act3-mock-c3-wide.jpg` (target, after third contact), `art_v3/v45-act3-bank-three-states.jpg` (the horizon at native size: the pale strip in full light, second contact −1 s, after third contact).
+
+Lessons:
+- A mock laid into a captured still takes that still's light. I say which moment it stands for, and I do not call it a target for a moment whose light it does not have.
+- When the picture I promised turns out to be the wrong one, the entry says what changed from the promise and why.
