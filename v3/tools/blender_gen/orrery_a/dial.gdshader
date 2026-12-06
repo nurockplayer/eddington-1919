@@ -9,9 +9,10 @@ uniform vec4 plain_silver : source_color = vec4(0.856, 0.845, 0.822, 1.0);
 varying flat float projected_diameter;
 
 void vertex() {
-	// The dial is centred on the mesh origin and is 0.510 m across.
+	// The 0.510 m dial face is horizontal and centred above the mesh origin.
+	vec4 face_center = MODELVIEW_MATRIX * vec4(0.0, VERTEX.y, 0.0, 1.0);
 	projected_diameter = 0.510 * length(MODELVIEW_MATRIX[0].xyz)
-			* abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y / (-2.0 * MODELVIEW_MATRIX[3].z);
+			* abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y / (-2.0 * face_center.z);
 }
 
 void fragment() {
