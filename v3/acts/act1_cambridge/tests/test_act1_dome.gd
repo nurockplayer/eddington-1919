@@ -407,7 +407,7 @@ func _wall_bounce(light: SpotLight3D, point: Vector3) -> float:
 	var rim := clampf((1.0 - direction.dot(-light.global_basis.z)) / (1.0 - cone), 0.0, 1.0)
 	var distance := light.global_position.distance_to(point)
 	var range_weight := maxf(1.0 - (distance / light.spot_range) ** 4.0, 0.0)
-	return (1.0 - rim ** light.spot_angle_attenuation) * range_weight ** 2.0 / distance ** light.spot_attenuation
+	return (1.0 - rim ** (1.0 / light.spot_angle_attenuation)) * range_weight ** 2.0 / distance ** light.spot_attenuation
 
 
 func _slit_irradiance(lights: Array[SpotLight3D], point: Vector3, normal: Vector3) -> float:

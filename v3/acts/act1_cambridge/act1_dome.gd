@@ -13,9 +13,9 @@ const DESK_EYE := Vector3(2.0, 1.36, -0.40)
 const DESK_AZIMUTH := 205.0
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
-const ROOM_BOUNCE_ENERGY := 0.34
+const ROOM_BOUNCE_ENERGY := 0.37
 const LAMP_DOWN := 0.16
-const SKY_ENERGIES := [1.05, 0.79]
+const SKY_ENERGIES := [1.245, 0.97]
 const SLIT_SHADOW_LAYER := 1 << 2
 const DESK_BOUNCE_LAYER := 1 << 3
 
@@ -32,7 +32,7 @@ var opening_progress := 0.0:
 			shutters[index].basis = Basis(hinge_axes[index], deg_to_rad(105.0) * opened)
 			if not moonlit:
 				sky_lights[index].light_energy = SKY_ENERGIES[index] * opened
-		environment.ambient_light_energy = 0.035 + progress * 0.072 if moonlit else lerpf(0.012, 0.025, progress)
+		environment.ambient_light_energy = 0.035 + progress * 0.072 if moonlit else lerpf(0.012, 0.016, progress)
 
 var shutters: Array[Node3D] = []
 var hinge_axes: Array[Vector3] = []
@@ -129,9 +129,9 @@ func _build_sky_light() -> void:
 		sky.light_specular = 0.0
 		# The lower opening reaches across the room. The upper one falls more steeply
 		# onto the floor and preserves the soft sky fill beside the lamp.
-		sky.spot_range = 8.55 if segment == 0 else 16.7
-		sky.spot_angle = 43.0 if segment == 0 else 36.0
-		sky.spot_angle_attenuation = 1.35 if segment == 0 else 1.94
+		sky.spot_range = 8.56 if segment == 0 else 21.0
+		sky.spot_angle = 41.7 if segment == 0 else 36.5
+		sky.spot_angle_attenuation = 1.0 if segment == 0 else 1.03
 		sky.spot_attenuation = 1.0
 		sky.light_size = 0.30
 		sky.shadow_enabled = true
@@ -139,7 +139,7 @@ func _build_sky_light() -> void:
 		sky.shadow_bias = 0.025
 		sky.shadow_normal_bias = 0.12
 		add_child(sky)
-		var target := Vector3(-1.45, 0.33, 2.53) if segment == 0 else Vector3(1.03, 1.23, -0.14)
+		var target := Vector3(-1.66, 0.58, 2.62) if segment == 0 else Vector3(1.30, 1.17, 0.75)
 		sky.look_at(to_global(target))
 		sky_lights.append(sky)
 
@@ -181,11 +181,14 @@ func _build_roof(azimuth: float) -> void:
 	var boards := SurfaceTool.new()
 	boards.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rib_finish := timber
+	var roof_iron := iron
 	if not moonlit:
 		rib_finish = timber.duplicate() as StandardMaterial3D
 		# Keep each long face within a single scan row. U repeats every 10 m.
 		rib_finish.uv1_scale = Vector3(0.10, 0.28, 0.28)
 		rib_finish.uv1_offset = Vector3(0.26, -0.035, 0.035)
+		roof_iron = iron.duplicate() as StandardMaterial3D
+		roof_iron.albedo_color = Color(0.41, 0.42, 0.42)
 	for board in 112:
 		var a := _roof_section(board / 112.0)
 		var b := _roof_section((board + 1) / 112.0)
@@ -213,8 +216,8 @@ func _build_roof(azimuth: float) -> void:
 					rib.quaternion *= Quaternion(Vector3.BACK, PI * 0.5)
 		if board % 2 == 0:
 			var end := _roof_section((board + 2) / 112.0)
-			_beam(roof, a[1], end[1], 0.079, 0.084, iron)
-			_beam(roof, a[0] - Vector3.UP * 0.085, end[0] - Vector3.UP * 0.085, 0.13, 0.12, iron)
+			_beam(roof, a[1], end[1], 0.079, 0.084, roof_iron)
+			_beam(roof, a[0] - Vector3.UP * 0.085, end[0] - Vector3.UP * 0.085, 0.13, 0.12, roof_iron)
 	var boarding := timber.duplicate() as StandardMaterial3D
 	boarding.albedo_color = Color(0.73, 0.73, 0.73)
 	if not moonlit:
@@ -223,15 +226,11 @@ func _build_roof(azimuth: float) -> void:
 	_mesh(roof, boards, boarding, "TimberBoards")
 	var hinge := _roof_section(0.0)
 	var far_edge := _roof_section(1.0)
-	var slit_iron := iron
-	if not moonlit:
-		slit_iron = iron.duplicate() as StandardMaterial3D
-		slit_iron.albedo_color = Color(0.27, 0.28, 0.28)
 	for segment in 2:
 		_beam(roof, hinge[segment] + Vector3.RIGHT * 0.047,
-			hinge[segment + 1] + Vector3.RIGHT * 0.047, 0.094, 0.115, slit_iron)
+			hinge[segment + 1] + Vector3.RIGHT * 0.047, 0.094, 0.115, roof_iron)
 		_beam(roof, far_edge[segment] - Vector3.RIGHT * 0.047,
-			far_edge[segment + 1] - Vector3.RIGHT * 0.047, 0.094, 0.115, slit_iron)
+			far_edge[segment + 1] - Vector3.RIGHT * 0.047, 0.094, 0.115, roof_iron)
 		var shutter := Node3D.new()
 		shutter.name = ["LowerShutter", "UpperShutter"][segment]
 		shutter.position = hinge[segment]
