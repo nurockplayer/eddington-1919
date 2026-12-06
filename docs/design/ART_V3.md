@@ -2887,3 +2887,34 @@ Lessons:
 - v67 named the cause it could see (drawn maps, too few texels across the grain) beside the outcome, and left the means open. The lane fixed it in one round with a real scan laid in millimetres. Where I can see the cause in the files, I name it.
 - v67's own lesson said "red and red over blue, or all three channels", and its list then gave two. Green moved. A wood's tone is three numbers: red, red over blue, red over green.
 - edd-lead judged this head before I did and sent item 3 back within minutes; my verdict then only had to add. For a round whose list is unchanged, that is the right order, and I keep my additions to what the brief does not hold.
+
+## v69 — 2026-12-07 08:20 JST — Act 3, third contact's pace: one rise, accepted; v62's item closed (draft PR #1089, head 33cb7aea)
+
+Clip, from the running game on Metal Forward+ at 1920×1080 and 60 frames a second: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-c3-pace-20261207-0807/contacts-c3-motion.mp4`, captured at the PR's head. My frames and measures: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-c3-pace-20261207-0807/edd-art/{sheet,suns}.png`, `motion.json`, `c3m.py`. PR comment: issuecomment-7466930368.
+
+1. **Technical regression:** none. No cut anywhere in the −5 to +5 s clip: the largest change of the whole frame between two frames is 0.70 levels, at +1.30 s. The sky never falls after third contact. The lane reports C2 and the 14 protected stills byte-identical; I did not repeat that.
+2. **The change: accepted. It may merge.** v62's pace item is closed.
+3. **Scene readiness:** unchanged by this PR; third contact's motion was accepted at v62.
+
+The sky beside the Sun (the small box, x 800–1100, y 150–350; my measure is luma, the lane's reads about 1.5 higher):
+
+| | Wanted (v62) | At v62 | Now |
+| --- | --- | --- | --- |
+| At +1 s | 49–54 | 45.4 | 49.4 |
+| At +2 s | 68–73 | 56.4 | 72.8 |
+| From +2.5 s | 75 ±1 | 75.1, flat | 74.2 to 75.6 at +5 s |
+| Fastest moment | between +0.8 and +1.7 s | +2.2 s | +1.28 s |
+| Change over the last 0.3 s of the rise | under 2 | — | 0.41 |
+
+Averaged over a tenth of a second, the rate climbs from nothing to 0.55 levels per frame at +1.2 s and falls back to nothing by +2.3 s: one rise, no second speed. The two-speed rise of v62 is gone.
+
+The panel and the bank follow: against the sky's 29%, 70% and 96% of the way at +1, +1.5 and +2 s, the panel is at 18%, 54% and 92% and the bank at 18%, 61% and 96%. The panel trails by a little in the middle and arrives with the sky. I accept that.
+
+Looked at, at native size: for the first half second after contact the sky holds (39.2 to 40.0) while the bead grows on the Moon's lower left limb, and then the light comes. That order is right and I would keep it: the bead first, then the day.
+
+Still owed, and not to this PR: the Owner's eye on the pace of second and third contact at normal speed. I judge frames and curves; whether 2.5 seconds feels like the day returning is theirs.
+
+Images: `art_v3/v69-contacts-c3-pace-sheet.jpg` (C3, +0.5 s, +1 s; +1.5 s, +2 s, +3 s), `art_v3/v69-contacts-c3-bead.jpg` (the Sun at native size at C3, +0.5 s and +1 s).
+
+Lesson:
+- v62's corrected list named one box, gave the value at v62 beside each wanted value, and ended its window after the last event. The lane met it in one round and its numbers and mine agree to within the difference of our two measures. When the two measures differ (luma against a channel mean), I say which is mine in the table.
