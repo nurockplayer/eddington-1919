@@ -125,7 +125,7 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
 
 	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(adaptation, 0.75)) if totality else exposure
-	_grade_horizon(daylight * exposure, twilight, totality)
+	_grade_horizon(daylight * exposure, twilight, totality, adaptation)
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
 	_sun.look_at(-sun, Vector3.UP)
@@ -141,10 +141,11 @@ func seek(seconds: float) -> void:
 		Vector4(bead.x, bead.y, bead.z, diamond))
 
 
-func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool) -> void:
+func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float) -> void:
 	var closure := clampf((_clock - START) / (-20.0 - START), 0.0, 1.0)
 	var egress := smoothstep(c3, c3 + 2.0, _clock)
-	var grade := smoothstep(C2, C2 + 9.0, _clock) * (1.0 - egress)
+	var strip_opacity := adaptation if totality else 0.0
+	var egress_grade := 1.0 - egress if _clock >= c3 else 0.0
 	var exposure := environment.tonemap_exposure
 	# Blend the air in display light too, so the iris change cannot flash at the horizon.
 	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - egress)
@@ -157,8 +158,9 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool) -> void:
 		bank = Color8(64, 67, 74).srgb_to_linear()
 		opening = Color8(132, 124, 106).srgb_to_linear()
 	for material in [sky_material, _sea_material]:
-		material.set_shader_parameter("horizon_strip_opacity", closure)
-		material.set_shader_parameter("horizon_grade", grade)
+		material.set_shader_parameter("horizon_closure", closure)
+		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
+		material.set_shader_parameter("horizon_egress_grade", egress_grade)
 		material.set_shader_parameter("horizon_bank_tint", Vector3(bank.r, bank.g, bank.b))
 		material.set_shader_parameter("horizon_opening_tint", Vector3(opening.r, opening.g, opening.b))
 		material.set_shader_parameter("horizon_exposure", exposure)

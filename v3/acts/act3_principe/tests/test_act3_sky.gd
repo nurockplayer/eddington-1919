@@ -56,6 +56,14 @@ func _run() -> void:
 	act.seek(act.c3 + 3.0)
 	_check(_direct_light() == 0.0, "Direct Sun light ends after the egress diamond ring")
 
+	for sample in [[-1.0, 0.0], [0.0, 0.0], [1.0, 1.0 / 9.0], [3.0, 3.0 / 9.0],
+			[9.0, 1.0], [act.c3 - 0.2, 1.0], [act.c3 + 0.2, 0.0]]:
+		act.seek(sample[0])
+		var opacity: Variant = act.sky_material.get_shader_parameter("horizon_strip_opacity")
+		_check(opacity is float and is_equal_approx(opacity, sample[1])
+			and opacity == sea_material.get_shader_parameter("horizon_strip_opacity"),
+			"Sky and sea strip opacity is %.3f at C2 %+.1f s" % [sample[1], sample[0]])
+
 	_check_contact_horizon(sea_material)
 
 	_check_reference()
@@ -76,9 +84,10 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	var shared := true
 	for second in range(-150, int(act.c3) + 31):
 		act.seek(second)
-		var closure: Variant = sky.get_shader_parameter("horizon_strip_opacity")
+		var closure: Variant = sky.get_shader_parameter("horizon_closure")
 		closing = closing and closure is float and is_equal_approx(closure, clampf((second + 150.0) / 130.0, 0.0, 1.0))
-		for parameter in ["horizon_strip_opacity", "horizon_grade", "horizon_bank_tint", "horizon_opening_tint", "horizon_exposure"]:
+		for parameter in ["horizon_closure", "horizon_strip_opacity", "horizon_egress_grade",
+				"horizon_bank_tint", "horizon_opening_tint", "horizon_exposure"]:
 			shared = shared and sky.get_shader_parameter(parameter) == sea.get_shader_parameter(parameter)
 	_check(closing, "The same strip closes linearly from C2−150 to −20 and stays closed through egress")
 	_check(shared, "The sky and sea share the bank closure, grade, tones and exposure")
@@ -86,8 +95,14 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	var grades := true
 	for sample in [[-1.0, 0.0], [0.0, 0.0], [9.0, 1.0], [act.c3, 1.0], [act.c3 + 2.0, 0.0]]:
 		act.seek(sample[0])
-		grades = grades and sky.get_shader_parameter("horizon_grade") == sample[1]
+		grades = grades and _amber_grade(sky) == sample[1]
 	_check(grades, "The opening is pale at C2, settled amber at C2+9, and pale again at C3+2")
+	act.seek(act.c3 + 0.2)
+	_check(sky.get_shader_parameter("horizon_closure") == 1.0
+		and sea.get_shader_parameter("horizon_closure") == 1.0
+		and is_equal_approx(_amber_grade(sky), 1.0 - smoothstep(0.0, 2.0, 0.2))
+		and _amber_grade(sky) == _amber_grade(sea),
+		"Sky and sea bank stay closed during the pale transition at C3+0.2")
 	if not grades:
 		return
 
@@ -114,9 +129,14 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	_check(no_dip, "Opening red never dims from C2−1 to +9")
 
 
+func _amber_grade(material: ShaderMaterial) -> float:
+	return maxf(smoothstep(0.0, 1.0, material.get_shader_parameter("horizon_strip_opacity")),
+		material.get_shader_parameter("horizon_egress_grade"))
+
+
 func _horizon_tones(sky: ShaderMaterial) -> Array[Vector3]:
 	# Representative bank and bright strip texel, in display RGB. Capture checks use the full boxes.
-	var grade: float = sky.get_shader_parameter("horizon_grade")
+	var grade := _amber_grade(sky)
 	var bank: Vector3 = sky.get_shader_parameter("horizon_bank_tint")
 	var opening: Vector3 = sky.get_shader_parameter("horizon_opening_tint")
 	bank = bank.lerp(Vector3(0.0051, 0.0057, 0.00775) * 4.2, grade)

@@ -59,9 +59,9 @@ void fragment() {
 		shadow_sea *= horizon_shadow.y;
 		sea = horizon_shadow.x < 1.0 ? mix(sea, shadow_sea, horizon_shadow.x) : shadow_sea;
 	}
-	if (horizon_strip_opacity > 0.0) {
+	if (horizon_closure > 0.0) {
 		float bank = 1.0 - smoothstep(0.010, 0.034, -sight.y);
-		sea = paint_horizon(close_far_bank(sea, bank), sight, edge_width);
+		sea = paint_horizon(sea, sight, edge_width, bank);
 	}
 	ALBEDO = sea;
 }

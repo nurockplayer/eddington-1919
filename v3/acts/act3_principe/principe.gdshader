@@ -62,9 +62,9 @@ void sky() {
 		air = mix(air, daylight * sky3d_daylight(dir, sun_direction), 0.32);
 		sky_light = mix(air, sky_light, horizon_shadow.x);
 	}
-	if (horizon_strip_opacity > 0.0) {
+	if (horizon_closure > 0.0) {
 		float bank = 1.0 - smoothstep(0.048, 0.24, altitude);
-		sky_light = paint_horizon(close_far_bank(sky_light, bank), dir, edge_width);
+		sky_light = paint_horizon(sky_light, dir, edge_width, bank);
 	}
 	COLOR = sky_light;
 
