@@ -55,11 +55,16 @@ void sky() {
 	if (!AT_CUBEMAP_PASS) {
 		edge_width = 1.5 * length(vec2(dFdx(dir.y), dFdy(dir.y)));
 	}
-	vec3 sky_light = totality ? paint_horizon(totality_bank(dir, sky_zenith), dir, edge_width)
-		: mix(sky_zenith, sky_horizon, exp(-altitude * 24.0));
+	vec3 sky_light = totality_bank(dir, horizon_twilight) * horizon_shadow.y;
 	float solar_distance = distance(dir, sun_direction);
-	if (!totality) {
-		sky_light = mix(sky_light, daylight * sky3d_daylight(dir, sun_direction), 0.32);
+	if (horizon_shadow.x < 1.0) {
+		vec3 air = mix(sky_zenith, sky_horizon, exp(-altitude * 24.0));
+		air = mix(air, daylight * sky3d_daylight(dir, sun_direction), 0.32);
+		sky_light = mix(air, sky_light, horizon_shadow.x);
+	}
+	if (horizon_closure > 0.0) {
+		float bank = 1.0 - smoothstep(0.048, 0.24, altitude);
+		sky_light = paint_horizon(sky_light, dir, edge_width, bank);
 	}
 	COLOR = sky_light;
 

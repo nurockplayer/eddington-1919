@@ -1,0 +1,108 @@
+"""Measure the v2 contact wides and compare the accepted #1025 frames."""
+
+from pathlib import Path
+import sys
+
+from PIL import Image, ImageChops, ImageStat
+
+
+def rgb(path):
+    return Image.open(path).convert("RGB")
+
+
+def mean(frame, box):
+    x, y, w, h = box
+    return ImageStat.Stat(frame.crop((x, y, x + w, y + h))).mean
+
+
+def levels(color):
+    return " / ".join(f"{level:.1f}" for level in color)
+
+
+def within(actual, target, tolerance):
+    return all(abs(level - goal) <= tolerance for level, goal in zip(actual, target))
+
+
+def main():
+    attempt, baseline, receipt = map(Path, sys.argv[1:])
+    boxes = [(820, 884, 60, 14), (60, 860, 160, 30), (1150, 860, 150, 30), (60, 700, 160, 30)]
+    lines = [
+        "## Contact sky measurements",
+        "",
+        f"Baseline #1025 at 8b27718f · `{baseline}`",
+        "",
+        "| Wide | Opening RGB | Left bank RGB | Right bank RGB | Under deck RGB |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    means = {}
+    opening_targets = {
+        "c2--75": (157, 154, 146), "c2--20": (145, 143, 137),
+        "c2--1": (46, 45, 43), "c3-+2.0": (98, 97, 93),
+    }
+    pale_rows = ["", "| Wide | Left side Δ RGB | Right side Δ RGB | Above opening Δ RGB | Strip peak |",
+                 "| --- | --- | --- | --- | ---: |"]
+    checks = {}
+    for time in ("c2--150", "c2--75", "c2--20", "c2--1", "c2-+1", "c2-+3", "c2-+9",
+                 "c3--0.2", "c3-+0.2", "c3-+2.0"):
+        frame = rgb(attempt / f"contacts-{time}.png")
+        means[time] = [mean(frame, box) for box in boxes]
+        lines.append("| " + " | ".join([time, *map(levels, means[time])]) + " |")
+        if time in opening_targets:
+            bank = mean(frame, (60, 888, 160, 14))
+            left = [a - b for a, b in zip(mean(frame, (330, 888, 400, 14)), bank)]
+            right = [a - b for a, b in zip(mean(frame, (1050, 888, 150, 14)), bank)]
+            lid = [a - b for a, b in zip(mean(frame, (450, 856, 200, 12)), mean(frame, (60, 856, 160, 12)))]
+            # Include the full projected strip footprint in the contact wide.
+            peak = max(high for _, high in frame.crop((320, 830, 1200, 910)).getextrema())
+            pale_rows.append(f"| {time} | {levels(left)} | {levels(right)} | {levels(lid)} | {peak} |")
+            checks[f"1 · {time} sides within −2 to +6 RGB levels of bank"] = all(-2 <= d <= 6 for d in left + right)
+            checks[f"2 · {time} above the opening within 3 RGB levels of bank"] = within(lid, (0, 0, 0), 3)
+            checks[f"3 · {time} opening within 8 RGB levels and peak ≤ 235"] = (
+                within(means[time][0], opening_targets[time], 8) and peak <= 235
+            )
+
+    lines += pale_rows
+    targets = {
+        "c2--1": [(27, 28, 32), (27, 28, 32), (16, 19, 22)],
+        "c3-+2.0": [(64, 67, 74), (64, 67, 74), (44, 48, 54)],
+    }
+    for time, target in targets.items():
+        checks[f"4 · {time} bank boxes within 8 RGB levels"] = all(
+            within(actual, goal, 8) for actual, goal in zip(means[time][1:], target)
+        )
+    checks["C2−1 to C2+1 bank change at most 10 RGB levels"] = all(
+        abs(before - after) <= 10
+        for first, second in zip(means["c2--1"][1:3], means["c2-+1"][1:3])
+        for before, after in zip(first, second)
+    )
+    reds = [means[time][0][0] for time in ("c2--1", "c2-+1", "c2-+3", "c2-+9")]
+    checks["5 · C2−1 to +9 opening red rises at every step and ends within 146 ± 8"] = (
+        all(a < b for a, b in zip(reds, reds[1:])) and abs(reds[-1] - 146) <= 8
+    )
+
+    lines += ["", "Storm daylight must match exactly. Totality may differ by one level per channel.",
+              "", "| Accepted #1025 frame | Changed pixels | Maximum RGB delta |",
+              "| --- | ---: | ---: |"]
+    accepted = ["storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
+                "totality-wide", "totality-glance", "totality-late-wide", "totality-sea"]
+    accepted += [f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick")]
+    for name in accepted:
+        delta = ImageChops.difference(rgb(attempt / f"{name}.png"), rgb(baseline / f"{name}.png"))
+        maximum = ImageChops.lighter(ImageChops.lighter(*delta.split()[:2]), delta.getchannel("B"))
+        changed = maximum.width * maximum.height - maximum.histogram()[0]
+        max_delta = maximum.getextrema()[1]
+        limit = 0 if name == "storm-daylight-wide" else 1
+        lines.append(f"| {name} | {changed:,} | {max_delta} |")
+        checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
+
+    lines += ["", *(f"- {'PASS' if passed else 'FAIL'} · {label}" for label, passed in checks.items()),
+              "- Check 7 requires a first-time viewer of the C2−20 s wide.", ""]
+    for index in (attempt / "index.md", receipt):
+        with index.open("a", encoding="utf-8") as file:
+            file.write("\n" + "\n".join(lines))
+    print(f"Act 3 contact capture: {sum(checks.values())}/{len(checks)} checks passed")
+    return 0 if all(checks.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

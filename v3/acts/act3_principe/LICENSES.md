@@ -10,6 +10,7 @@
 | Daylight atmosphere scattering | Cory Petkovsek and Contributors, J. Cuéllar, [Sky3D v2.1.0](https://github.com/TokisanGames/Sky3D/tree/v2.1.0) | MIT, [license](LICENSE-Sky3D.txt) | v2.1.0 |
 | Corona morphology and position-angle estimates | Crommelin & Davidson, [1919 observing report](https://doi.org/10.1093/mnras/80.1.12), and [Lisbon Príncipe print, fig. 2](https://www.mat.uc.pt/mpt2013/files/Artigo_STP_ING.pdf#page=16) | Original procedural rendering CC0-1.0. Historical plates used as references. | 2026-12-04 JST |
 | Painted horizon strip | edd-art, from the original openai-image reference `act3-horizon-band-ref-v1.png`. [Generation prompt](prompt-act3-horizon-band-ref-v1.txt) and [art handoff](https://github.com/nurockplayer/eddington-1919/pull/1019#issuecomment-7454023193). | CC0-1.0 | 2026-12-06 16:56 JST |
+| Pale v2 horizon masks | edd-art, generated from the painted horizon strip with `act3-horizon-strip-v1-pale-v2-build.py`. [Art handoff](https://github.com/nurockplayer/eddington-1919/pull/1035#issuecomment-7461441932). | CC0-1.0 | 2026-12-07 02:15 JST |
 
 The timeline uses the expedition's calculated C2 14:13:05 GMT and C3 14:18:07 GMT. The
 Sun positions use NASA's declination and local hour angle for the expedition coordinates.

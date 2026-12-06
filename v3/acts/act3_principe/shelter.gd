@@ -75,14 +75,11 @@ func _ready() -> void:
 	add_child(water)
 
 
-func set_sea_light(zenith: Vector3, horizon: Vector3, sun: Vector3, seconds: float,
-		totality: bool, strip_opacity: float) -> void:
+func set_sea_light(zenith: Vector3, horizon: Vector3, sun: Vector3, seconds: float) -> void:
 	_sea_material.set_shader_parameter("sky_fill", zenith)
 	_sea_material.set_shader_parameter("horizon_fill", horizon)
 	_sea_material.set_shader_parameter("sun_direction", sun)
 	_sea_material.set_shader_parameter("clock", seconds)
-	_sea_material.set_shader_parameter("totality", totality)
-	_sea_material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 
 
 func _material(hex: String, roughness: float) -> StandardMaterial3D:
