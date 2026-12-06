@@ -28,7 +28,8 @@ vec3 totality_horizon(vec3 sight, vec3 sky_fill, vec3 horizon_fill) {
 	float height = clamp((p.y + 0.0028) / (base + 0.0028), 0.0, 1.0);
 	float grade = mix(1.08, 0.13, pow(height, 0.72)) * smoothstep(-0.010, -0.0028, p.y);
 	vec3 amber = horizon_fill * mix(vec3(1.0), vec3(1.0, 0.48, 0.71), height);
-	float faint_light = mix(1.21, 1.0, smoothstep(0.26, 0.64, light));
+	float faint_boost = mix(1.21, 1.11, smoothstep(0.39, 0.48, p.x));
+	float faint_light = mix(faint_boost, 1.0, smoothstep(0.26, 0.64, light));
 	float slit = air * (1.0 - cloud) * grade * faint_light;
 
 	float streaks = horizon_noise(vec2((p.x + 0.35 * p.y) * 245.0, p.y * 24.0 + 4.2));
