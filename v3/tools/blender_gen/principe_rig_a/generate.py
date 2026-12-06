@@ -67,34 +67,71 @@ def fittings(name, at, axis, parent, radius=.010, turn=False):
         ring(name + ' hex', radius, 0, .007, head, brass, parent, axis, bevel=.001, sides=6)
 
 
+def wood_block(name, size, at, mat, parent, grain, strip, bevel, worn_end=0):
+    board = block(name, size, at, mat, parent, bevel)
+    if worn_end:
+        board.data.materials.append(breech_end)
+    uv = board.data.uv_layers.active.data
+    for face in board.data.polygons:
+        normal = max(range(3), key=lambda axis: abs(face.normal[axis]))
+        axes = [axis for axis in range(3) if axis != normal]
+        along = grain if grain in axes else max(axes, key=lambda axis: size[axis])
+        across = next(axis for axis in axes if axis != along)
+        worn = worn_end and face.normal.x < -.5
+        if worn:
+            face.material_index = 1
+        for loop in face.loop_indices:
+            point = board.data.vertices[board.data.loops[loop].vertex_index].co
+            if worn:
+                uv[loop].uv = (.5 + worn_end * point.y / size[1], .5 + point.z / size[2])
+            else:
+                uv[loop].uv = (.5 + .96 * point[along] / size[along],
+                               strip + .44 * point[across] / size[across])
+    return board
+
+
+def tube_wear(name, x, angle, length, width, radius, parent):
+    outline = [(-.5, -.09), (-.33, -.48), (.12, -.35), (.5, -.12),
+               (.31, .25), (-.14, .47), (-.45, .24)]
+    points = []
+    for u, v in outline:
+        phi = radians(angle) + v * width / radius
+        points.append((x + u * length, radius * cos(phi), radius * sin(phi)))
+    mesh(name, points, [tuple(reversed(range(len(points))))], worn_steel, (0, 0, 0), parent)
+
+
 def barrel(root):
     tube = pivot('astrograph', (0, 0, PLATE_Z), root)
     tube.rotation_euler.y = TILT
     shell = pivot('painted_steel_tube', parent=tube)
     for start, end, radius in ((.176, 1.795, .175), (1.805, 3.402, .183)):
         ring('Rolled steel', radius, radius - .006, end - start, ((start + end) / 2, 0, 0), paint, shell, X)
-        radial = Vector((0, cos(radians(38)), sin(radians(38))))
+        radial = Vector((0, cos(radians(128)), sin(radians(128))))
         run = radial * radius
         beam('Lapped seam', X * (start + .05) + run, X * (end - .033) + run, .016, .003, paint, shell, .0006)
         for k in range(14):
             at = X * (start + .088 + k * .106) + run
             ring('Peened rivet', .0035, 0, .002, at + radial * .001, iron, shell, radial, sides=12)
     for x, radius in ((.539, .175), (2.74, .183)):
-        for contact_angle in (225, 315):
+        for contact_angle in (222, 318):
             points = [
                 (end, (radius + .00012) * cos(radians(angle)), (radius + .00012) * sin(radians(angle)))
                 for end in (x - .103, x + .103)
-                for angle in range(contact_angle - 7, contact_angle + 8)
+                for angle in range(contact_angle - 12, contact_angle + 13)
             ]
-            faces = [(i, i + 1, i + 16, i + 15) for i in range(14)]
+            faces = [(i, i + 1, i + 26, i + 25) for i in range(24)]
             wear = mesh('Steel burnished at saddle contact', points, faces, burnished, (0, 0, 0), shell)
             for face in wear.data.polygons:
                 face.use_smooth = True
     for x, radius, width in ((.202, .188, .043), (1.774, .211, .035), (1.826, .211, .040),
                              (3.382, .205, .045), (3.443, .194, .054)):
         ring('Bolting flange', radius, radius - .039, width, (x, 0, 0), iron, shell, X)
-        ring('Rubbed flange lip', radius + .0001, radius - .002, .002,
-             (x - width / 2 + .002, 0, 0), burnished, shell, X, bevel=.0003)
+    for dx, angle, length, width in ((-.012, 84, .010, .006), (-.009, 103, .007, .012),
+                                     (-.008, 119, .014, .004), (-.012, 146, .006, .008)):
+        tube_wear('Chip on the joining flange', 1.774 + dx, angle, length, width, .21116, shell)
+    for x, angle, length, width in ((.268, 112, .030, .004), (.304, 143, .024, .006),
+                                    (.356, 151, .040, .003)):
+        tube_wear('Scuff by the plate carrier', x, angle, length, width, .17516, shell)
     for k in range(12):
         angle = tau * k / 12
         for x, radius in ((.171, .172), (1.850, .196), (3.417, .185)):
@@ -113,9 +150,11 @@ def barrel(root):
 def breech(tube):
     housing = pivot('wooden_breech', parent=tube)
     for y in (-.140, .140):
-        block('Breech cheek', (.206, .052, .296), (.144, y, 0), oak, housing, .0013)
+        wood_block('Breech cheek', (.206, .052, .296), (.144, y, 0), oiled_oak, housing,
+                   0, .25 if y < 0 else .75, .0018, -1 if y < 0 else 1)
     for z in (-.139, .139):
-        block('Breech board', (.206, .256, .049), (.144, 0, z), oak, housing, .0013)
+        wood_block('Breech board', (.206, .256, .049), (.144, 0, z), oiled_oak, housing,
+                   0, .31 if z < 0 else .63, .0017)
     for y in (-.102, .102):
         for x in (-.021, .027):
             block('Vertical carrier guide', (.008, .012, .208), (x, y, .004), iron, housing, .0007)
@@ -140,7 +179,13 @@ def breech(tube):
         block('Dark slide rebate', (.028, .012, .186), (0, y, 0), dark_oak, carrier)
     for z in (-.087, .087):
         block('Carrier end rail', (.028, .162, .012), (0, 0, z), dark_oak, carrier)
-    block('Back shutter', (.004, .172, .174), (-.015, 0, 0), black, carrier, .001)
+    wood_block('Oak back panel', (.003, .145, .148), (-.0145, 0, 0), holder_oak, carrier, 2, .45, .0006)
+    for y in (-.080, .080):
+        wood_block('Holder stile', (.004, .012, .174), (-.015, y, 0), holder_oak, carrier,
+                   2, .24 if y < 0 else .69, .0007)
+    for z in (-.081, .081):
+        wood_block('Holder rail', (.004, .147, .012), (-.015, 0, z), holder_oak, carrier,
+                   1, .30 if z < 0 else .73, .0007)
     block('Back panel brass grip', (.004, .038, .006), (-.019, .010, .062), brass, carrier, .0006)
     for y in (-.004, .024):
         fittings('Grip pin', (-.021, y, .062), -X, carrier, .0015, True)
@@ -149,7 +194,7 @@ def breech(tube):
         beam('Bail foot', (-.005, y, .092), (-.005, y, .100), .006, .005, iron, carrier, .0005)
 
     dark = pivot('dark_slide', (.017, -.080, 0), carrier)
-    block('Opaque withdrawal blade', (.004, .174, .169), (0, 0, 0), black, dark, .001)
+    wood_block('Opaque oak withdrawal blade', (.004, .174, .169), (0, 0, 0), slide_oak, dark, 1, .50, .0008)
     block('Ebonised slide grip', (.018, .023, .178), (0, -.088, 0), dark_oak, dark, .001)
     for z in (-.064, .064):
         fittings('Slide grip rivet', (-.010, -.088, z), -X, dark, .004, True)
@@ -247,15 +292,14 @@ def gear(name, radius, teeth, parent):
 
 def coelostat(root):
     pier = pivot('stone_pier', (4.24, .035, 0), root)
-    block('Stone core and joints', (.600, .625, .739), (0, 0, .3695), mortar, pier, .002)
-    for row in range(5):
-        z = .071 + row * .147
-        breaks = (.29, .37) if row % 2 else (.38, .28)
-        y = -.33
-        for width in breaks:
-            block('Dressed stone block', (.621, width - .007, .141),
-                  (0, y + width / 2, z), stone, pier, .0023)
-            y += width
+    block('Recessed mortar core', (.587, .626, .739), (0, 0, .3695), mortar, pier, .002)
+    for row, (joint_x, joint_y) in enumerate(((-.055, .067), (.093, -.058), (-.083, .043),
+                                               (.065, -.083), (-.044, .081))):
+        for x0, x1 in ((-.3105, joint_x - .005), (joint_x + .005, .3105)):
+            for y0, y1 in ((-.330, joint_y - .005), (joint_y + .005, .330)):
+                bevel = .003 + (row % 3) * .001 + (.001 if x0 > 0 else 0)
+                block('Dressed stone block', (x1 - x0, y1 - y0, .138),
+                      ((x0 + x1) / 2, (y0 + y1) / 2, .071 + row * .147), wall_stone, pier, bevel)
     block('Coping slab', (.672, .716, .080), (-.008, -.009, .761), stone, pier, .0035)
     finish_assembly(pier, 'Coursed stone and coping')
 
@@ -435,16 +479,24 @@ if __name__ == '__main__':
     bpy.context.scene.unit_settings.system = 'METRIC'
     pine = material('Damp sawn pine', (.24, .17, .10), 0, .65, albedo='pine')
     oak = material('Dark hardwood', (.11, .074, .041), 0, .53, albedo='oak')
+    oiled_oak = material('Dark oiled breech oak', (.04, .03, .023), 0, .76, albedo='breech_oiled')
+    breech_end = material('Oak rubbed at the corners', (.06, .05, .039), 0, .76, albedo='breech_end')
+    holder_oak = material('Oiled plate holder oak', (.20, .13, .08), 0, .66, albedo='carrier_oak')
+    slide_oak = material('Used dark slide oak', (.10, .072, .054), 0, .69, albedo='slide_oak')
     dark_oak = material('Ebonised hardwood', (.049, .031, .020), 0, .57, albedo='ebonised_oak')
     paint = material('Smooth black painted sheet steel', (.019, .021, .023), .15, .41,
                      roughness='paint_roughness')
     iron = material('Blackened cast iron', (.049, .051, .053), .73, .45, roughness='iron_roughness')
     burnished = material('Locally burnished steel', (.080, .086, .090), .78, .38, roughness='paint_roughness')
+    worn_steel = material('Exposed steel at paint wear', (.088, .090, .088), .63, .42)
     brass = material('Lacquered brass', (.50, .383, .220), .87, .34,
                      roughness='brass_roughness', coat=.18)
     stone = material('Dressed stone', (.24, .22, .19), 0, .79,
                      albedo='stone', roughness='stone_roughness', normal='stone_normal')
-    mortar = material('Dark mortar joints', (.108, .101, .089), 0, .86)
+    wall_stone = stone.copy()
+    wall_stone.name = 'Dressed pier masonry'
+    wall_stone.node_tree.nodes.get('Normal Map').inputs['Strength'].default_value = .40
+    mortar = material('Dark mortar joints', (.027, .025, .022), 0, .94)
     card = material('Grey-brown cardboard', (.18, .15, .11), 0, .82, albedo='cardboard')
     black = material('Matt shutter and optical stop', (.021, .023, .024), .08, .61)
     hemp = material('Hemp cord', (.225, .159, .080), 0, .75)
