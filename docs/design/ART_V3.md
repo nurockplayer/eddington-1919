@@ -2324,3 +2324,74 @@ Lessons:
 - v40 asked a question about the roof's section and I left it out of the next three lists for the same row. An open item for a row is repeated in every list for that row until it is closed; the handoff now keeps the open items per row.
 - v51 gave a range for "the ribs beside the slit" without my having read what stands at that place. It is iron, and the lane repainted it to meet a timber's number. Before I give a part a range I read in the scene's code what that part is made of.
 - v51 shaped the cool light on the right wall and said nothing of the left wall, one entry after I wrote that I would list every surface a light reaches. The list is made from the frame: I go round its regions (left wall, right wall, floor, roof, mount, desk) and give each a line, even if the line is "as it is".
+
+## v55 — 2026-12-07 04:42 JST — Act 3: second contact passes in motion; third contact is a cut and does not (draft PR #1056, head 8ee53743)
+
+Frames, from the running game on Metal Forward+ at 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-c2-arrival-20261207-0426/contacts-c2-motion.mp4` (C2 −10 s to +10 s, 1201 frames) and `contacts-c3-motion.mp4` (C3 −5 s to +5 s, 601 frames), captured at the PR's head. I measured every frame of both, looked at nine frames of the first and six of the second at one third size, and at one frame of each whole at native size. My sheets and the per-frame measurements: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-act3-c2-arrival/8ee537430f43374af7f03d22cb63c6a7ad198d95/edd-art/{c2-sheet,c3-sheet}.png`, `c2.json`, `c3.json`. PR comment: issuecomment-7463633256.
+
+1. **Technical regression:** none. The 14 protected stills are the same as main byte for byte, both stills at C2 +9 s among them.
+2. **The change: accepted.** It may merge.
+3. **Scene readiness:** second contact passes in motion, on frames; I cannot play the clip at speed, so the Owner's eye is the last check on its pace. **Third contact does not pass:** its clip, which I asked for in v53, shows the same kind of cut. It is on main and is not this PR's.
+
+Second contact against the six outcomes of v53:
+
+| # | v53 asked | Now | Verdict |
+| --- | --- | --- | --- |
+| 1 | no cut from −2 s to +2 s | the largest change of the frame's mean from one frame to the next is 0.64 in the clip (0.29 on the lane's PNGs); it was 7.65 | **met** |
+| 2 | the sky's lowest point at C2, 17–23 | 17.1, at 0.08 s before C2 | **met** |
+| 3 | then a rise to totality's level, never faster than 3 a second | 17.3 at C2, 20.2 at +1 s, 22.3 at +2 s, 30.7 at +9 s | **met** |
+| 4 | clouds and foreground light change over 1.5–3 s | 2.5 s, centred on C2 | **met** |
+| 5 | the corona grows out of the last point | a quarter of its size at C2, whole at +2.5 s | **met** |
+| 6 | the checks carry a clip of −2 s to +2 s | `contacts-c2-short.mp4`, 241 frames, measured on every frame | **met** |
+
+edd-lead asked whether the drop between C2 −1 s and the frame before C2 is a step. It is not. The sky falls by about one level every tenth of a second, evenly: 24.6 at −1.0 s, 23.4, 22.5, 21.3, 20.4, 19.2, 18.4, 17.9, 17.3 at −0.2 s. No frame in those seconds changes the sky by more than 0.7. The fall is a little faster in the last second than before (7.9 against 5.8 a second), then the sky stands still from −0.2 s to +0.2 s, and then the corona comes up in it. That is how it should arrive.
+
+**Third contact, C3 −5 s to +5 s.** For five seconds before C3 nothing moves at all, which is right for these stills. Then, between the last frame before C3 and the frame at C3:
+- the sky goes from (41, 38, 44) to (58, 58, 58);
+- the foreground panel goes from maroon (36, 26, 23) to olive (75, 73, 64), twice as bright;
+- the corona is gone and the Sun is a point;
+- totality's clouds are replaced by the daylight clouds.
+
+The frame's mean rises by 17.5 in that one frame; no other frame of the clip changes by more than 0.5. Two more things follow in the next two seconds. The cloud bank overshoots: it is (40, 43, 51) at C3, (80, 80, 80) at +1 s and back to (63, 66, 74) at +2 s. And while it does, a dark bar stands round the amber opening, x 340–1140 at rows 850–890 of the frame at +0.5 s: the shaded part of the bank stays at (61, 57, 61) while the bank beside it has risen to 80. It reads as a strip laid over the horizon, for about a second and a half.
+
+I accepted third contact on stills at +0.2 s and +2.0 s (v49). Both faults lie between them.
+
+Wanted for third contact, as a new item on the visual backlog (same boxes as v53; a disc of 40 px round the Sun is left out of items 1 and 2, because the first point of sunlight may appear at once):
+1. **No cut.** From C3 −2 s to C3 +2 s no frame differs from the one before it by more than 1.0 in the frame's mean, 1.5 in the sky box, or 2 in any channel on the foreground panel.
+2. **The sky rises from totality's level without a jump:** within 1.5 of the frame before at C3; 44–52 at +1 s; 56–62 at +2 s (59 now); as now from +3 s on. It never falls.
+3. **The corona and the first point of sunlight are in the frame together** for 0.5–1.5 s after C3; the corona is gone between +2 s and +3 s. Nothing changes before C3: the stills before it stay byte for byte.
+4. **Clouds and the foreground's light change over 1.0–2.5 s**, starting at C3.
+5. **The bank rises without overshoot:** it is never more than 5 levels above its value at +2 s. At no time is the bank round the opening more than 6 levels darker than the bank beside it on the same rows.
+6. The checks carry a clip of C3 −2 s to +2 s and measure item 1 on every frame of it.
+
+Images: `art_v3/v55-contacts-c2-sheet.jpg` (second contact at −1 s, −0.5 s, the frame before C2; C2, +0.5 s, +1 s; +2 s, +2.5 s, +5 s), `art_v3/v55-contacts-c2-plus-one.jpg` (C2 +1 s, whole), `art_v3/v55-contacts-c3-sheet.jpg` (third contact: the frame before C3, C3, +0.05 s; +0.5 s, +1 s, +4 s), `art_v3/v55-contacts-c3-plus-half.jpg` (C3 +0.5 s, whole: the dark bar round the opening).
+
+Lessons:
+- v53 found the cut at second contact and asked for a clip of third contact in its last line. I could have said then that third contact would have the same fault, since both are the same switch between two skies; I had the stills at −0.2 s and +0.2 s and their sky values, 32 and 58. When I find a fault at one end of a symmetric event I check the other end with what I already hold, the same day.
+- Outcomes stated as a short numbered list with ranges (v53) came back met in one round, all six. The list named what must not jump, where the lowest point is, how fast the rise may be, over how long things change, and what the checks measure. I use that shape for events in time.
+
+## v56 — 2026-12-07 04:42 JST — the hero stage: marker stills are lit, all five items of v46 pass (draft PR #1059, head 9ec5ba6c)
+
+Frames, from the stage on Metal Forward+ at 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-stage-s3-20261207-0430/tall/attempt-zhtzdacb/{arm_length,arm_length_01_hour_circle_focus}.png`, captured at the PR's head; I looked at both at half size side by side and measured them at native size, and compared the comparator's arm's-length still with the v42 reference. I read the change to `model_stage.gd` first. My sheet: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1059/9ec5ba6c091c3c0d4319fe6a6bd6457317621635/edd-art/markers.png`. PR comment: issuecomment-7463633540.
+
+1. **Technical regression:** none. The comparator's arm's-length still is the same as the v42 reference byte for byte, and the brass ball is unchanged, (160, 125, 69) on its lit side and (49, 33, 10) in its body.
+2. **The change: accepted.** It may merge.
+3. **Stage readiness: S3 passes, so all five items of v46 pass.** The stage can take the telescope (#965) and the rig (#955) for their gate stills, once those models carry their markers, and the orrery as before.
+
+S3 against what v52 asked:
+
+| v52 asked | Eyepiece marker | Hour-circle marker |
+| --- | --- | --- |
+| the marked face is lit by the key, brightest quarter 150–215 | 203 | 198 |
+| red at least 20 above blue | 48 | 45 |
+| a fall of at least 30 levels across the face | 106 | 95 |
+| key 0.49 m from the marker, above it | 0.49 m, above, left and in front | the same |
+
+edd-lead asked whether the upper left corner is a hot spot. It is not: the brightest pixel is 232 in one still and 230 in the other, and none reaches 235. The stand-in is a box with no material, as pale as a surface can be; brass, timber and painted iron will sit well below it under the same lamp.
+
+One thing to know when the heroes come: the key stands on the same side of every marker, up and to the left of the face as the camera sees it. If a part on a hero shades its own marked face from that side, the marker gets turned or moved on the model; the stage stays as it is.
+
+Image: `art_v3/v56-stage-markers-lit.jpg` (the stand-in's two marker stills at half size; compare `art_v3/v52-stage-tall-four.jpg`, lower row).
+
+Lesson:
+- v52 named the face the light must fall on, with a range, a colour and a fall, and the fix was one line and one round. v46 had named the lamp's distance and nothing else, and that cost a round.
