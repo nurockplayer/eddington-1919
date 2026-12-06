@@ -433,14 +433,16 @@ func _build_desk() -> void:
 	if not moonlit:
 		oak.albedo_color = Color(0.70, 0.85, 0.92)
 		oak.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	_box(desk, Vector3(0, 0.755, 0), Vector3(1.55, 0.075, 0.74 if moonlit else 0.728), oak, "Top")
-	_box(desk, Vector3(0, 0.661, 0), Vector3(1.46, 0.13, 0.64), timber)
+	# Keep the rear edge and desk origin fixed while clearing the frame at the near edge.
+	var lift := Vector3.UP * 0.020
+	_box(desk, Vector3(0, 0.755, 0.10) + lift, Vector3(1.55, 0.075, 0.540 if moonlit else 0.528), oak, "Top")
+	_box(desk, Vector3(0, 0.661, 0.10) + lift, Vector3(1.46, 0.13, 0.44), timber)
 	for x in [-0.68, 0.68]:
-		for z in [-0.275, 0.275]:
-			_box(desk, Vector3(x, 0.34, z), Vector3(0.075, 0.68, 0.075), timber)
+		for z in [-0.075, 0.275]:
+			_box(desk, Vector3(x, 0.35, z), Vector3(0.075, 0.70, 0.075), timber)
 	var slot := Marker3D.new()
 	slot.name = "OrrerySlot"
-	slot.position = Vector3(-0.40, 0.793, 0.100)
+	slot.position = Vector3(-0.40, 0.793, 0.100) + lift
 	desk.add_child(slot)
 	if orrery_path.is_empty():
 		for x in [-1.0, 1.0]:
@@ -455,13 +457,14 @@ func _build_desk() -> void:
 	paper.texture_filter = timber.texture_filter
 	if not moonlit:
 		paper.metallic_specular = 0.16
-	_box(desk, Vector3(0.045, 0.798, LEDGER_Z), Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
+	_box(desk, Vector3(0.045, 0.798, LEDGER_Z) + lift, Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
 	for x in [-0.047, 0.137]:
-		_box(desk, Vector3(x, 0.807, LEDGER_Z), Vector3(0.178, 0.010, 0.252), paper, "LedgerPage")
-	_beam(desk, Vector3(0.069, 0.818, LEDGER_Z - 0.044), Vector3(0.163, 0.818, LEDGER_Z + 0.037), 0.008, 0.008, iron)
+		_box(desk, Vector3(x, 0.807, LEDGER_Z) + lift, Vector3(0.178, 0.010, 0.252), paper, "LedgerPage")
+	_beam(desk, Vector3(0.069, 0.818, LEDGER_Z - 0.044) + lift,
+		Vector3(0.163, 0.818, LEDGER_Z + 0.037) + lift, 0.008, 0.008, iron)
 	var lamp := LAMP.instantiate() as Node3D
 	lamp.get_node("EnamelFill").free()
-	lamp.position = Vector3(0.48, 0.793, 0.09)
+	lamp.position = Vector3(0.48, 0.793, 0.09) + lift
 	lamp.rotation.y = PI
 	desk.add_child(lamp)
 	var key := lamp.get_node("Shade/Key") as SpotLight3D
@@ -470,11 +473,11 @@ func _build_desk() -> void:
 	key.light_energy = 3.1 if moonlit else LAMP_ENERGY
 	key.spot_range = 2.45
 	key.spot_angle = 53.0
-	key.look_at(desk.to_global(Vector3(0.015, 0.77, 0.03)))
+	key.look_at(desk.to_global(Vector3(0.015, 0.77, 0.03) + lift))
 	if not moonlit:
 		var bounce := OmniLight3D.new()
 		bounce.name = "Bounce"
-		bounce.position = Vector3(0.015, 0.90, 0.03)
+		bounce.position = Vector3(0.015, 0.90, 0.03) + lift
 		bounce.light_color = Color(1.0, 0.85, 0.69)
 		bounce.light_energy = BOUNCE_ENERGY
 		bounce.light_specular = 0.0

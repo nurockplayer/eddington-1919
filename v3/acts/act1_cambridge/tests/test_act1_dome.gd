@@ -110,7 +110,6 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 	var ids: PackedInt32Array = stars.get_meta("hip_ids")
 	if not moonlit:
 		_star_pixels(stars, wide, camera, ids)
-	var visible_hyades := 0
 	for id: int in expected:
 		var first := ids.find(id) * 6
 		_check(first >= 0, "HIP %d is rendered" % id)
@@ -119,11 +118,8 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		var drawn := (vertices[first] + vertices[first + 2]).normalized()
 		_check(rad_to_deg(drawn.angle_to(_direction(expected[id]))) <= 0.1,
 			"HIP %d within 0.1° of the dated catalogue position" % id)
-		if id != 21421 and not _blocked(dome, camera.position, drawn):
-			visible_hyades += 1
-			print("%s standing slit: HIP %d at %s" % ["February" if moonlit else "January", id,
-				camera.unproject_position(camera.position + drawn * 120.0)])
-	_check(visible_hyades >= 1, "at least one catalogue Hyades star is visible from the standing slit eye")
+		_check(not _blocked(dome, camera.position, drawn),
+			"%s standing slit has a clear ray to HIP %d" % ["February" if moonlit else "January", id])
 	if not capture.is_empty():
 		_shell_stills(capture, wide)
 	var view := wide.global_transform
@@ -253,13 +249,24 @@ func _establishing(dome: Node3D) -> void:
 	_check(desk.position.is_equal_approx(Vector3(1.00, 0, -0.35))
 		and desk.basis.z.is_equal_approx(_direction(Vector2(0, 226))),
 		"desk faces azimuth 226° from (1.00, 0, -0.35)")
-	var pool_and_ledger := [Vector3(0.015, 0.815, 0.03)]
+	var tabletop := desk.get_node("Top") as MeshInstance3D
+	var tabletop_bounds := tabletop.get_aabb()
+	var lower_third := Rect2(Vector2(inset.position.x, size.y * 2.0 / 3.0),
+		Vector2(inset.size.x, inset.end.y - size.y * 2.0 / 3.0))
+	for x in [tabletop_bounds.position.x, tabletop_bounds.end.x]:
+		for z in [tabletop_bounds.position.z, tabletop_bounds.end.z]:
+			var corner := tabletop.to_global(Vector3(x, tabletop_bounds.end.y, z))
+			var pixel := camera.unproject_position(corner)
+			_check(not camera.is_position_behind(corner) and lower_third.has_point(pixel),
+				"tabletop corner stays at least 43 px inside the lower third at 1080p: %s" % pixel)
+	var tabletop_y := tabletop.position.y + tabletop_bounds.end.y
+	var pool_and_ledger := [Vector3(0.015, tabletop_y + 0.0225, 0.03)]
 	var ledger_left := INF
 	var ledger_right := -INF
 	var cover := desk.get_node("LedgerCover") as MeshInstance3D
 	for x in [-0.150, 0.240]:
 		for z in [-0.135, 0.135]:
-			var corner := Vector3(x, 0.813, cover.position.z + z)
+			var corner := Vector3(x, tabletop_y + 0.0205, cover.position.z + z)
 			pool_and_ledger.append(corner)
 			var projected := camera.unproject_position(desk.to_global(corner)).x
 			ledger_left = minf(ledger_left, projected)
@@ -286,7 +293,7 @@ func _establishing(dome: Node3D) -> void:
 			_check(not camera.is_position_behind(point) and desk_region.has_point(camera.unproject_position(point)),
 				"lamp %s fits below row 800 with the frame margin: %s" % [part.name, camera.unproject_position(point)])
 	var lamp_place := lamp.position
-	var ledger := desk.to_global(Vector3(0.045, 0.813, cover.position.z))
+	var ledger := desk.to_global(Vector3(0.045, tabletop_y + 0.0205, cover.position.z))
 	var foot := lamp.to_global(Vector3(0, 0.014, 0))
 	lamp.global_position += eye.lerp(ledger, 0.65) - foot
 	_check(not _desk_sightline(dome, eye, ledger), "a lamp moved into the ledger sightline is detected")
@@ -304,6 +311,7 @@ func _establishing(dome: Node3D) -> void:
 	_check(not camera.is_position_behind(crossing) and screen.has_point(crossing_pixel),
 		"tube crosses the polar frame in view at %s" % crossing_pixel)
 	print("Establishing tube crosses the polar frame at %s" % crossing_pixel)
+	_mount_visibility(dome, mount, camera, inset)
 	var roof := dome.get_node("Roof") as Node3D
 	var curb := Vector3(0, dome.CURB_Y, sqrt(dome.CURB_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
 	var belt := Vector3(0, dome.BELT_Y, sqrt(dome.BELT_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
@@ -341,11 +349,76 @@ func _establishing(dome: Node3D) -> void:
 	_check(stars_in_slit >= 1, "a catalogue star is visible through the slit inside the margin")
 
 
+func _mount_visibility(dome: Node3D, mount: Node3D, camera: Camera3D, inset: Rect2) -> void:
+	var tube := mount.find_child("Four plank wooden tube with chamfered ends", true, false) as MeshInstance3D
+	for length: float in [-2.0, 0.0, 2.45]:
+		var visible := 0
+		# Sample across the tube where the cradle and its straps cross the centreline.
+		for x: float in [-0.085, 0.0, 0.085]:
+			for z: float in [-0.085, 0.0, 0.085]:
+				var sample := tube.to_global(Vector3(x, length, z))
+				visible += int(_visible_mount_point(dome, camera, inset, tube, sample, 0.25))
+		_check(visible >= 2,
+			"tube is clear inside the margin at %+.2f m" % length)
+	var polar := mount.find_child("polar_axis", true, false) as Node3D
+	var frame := polar.get_node("Two braced fir prisms and their iron end polygons") as MeshInstance3D
+	var visible_crossbars := 0
+	# The real mount uses diagonal thrust braces and iron end ties across the paired prisms.
+	for side: float in [-1.0, 1.0]:
+		var foot := Vector3(side * 1.067, -3.226, 0)
+		for across: float in [-0.534, 0.534]:
+			var head := Vector3(side * 0.431, 3.226, across)
+			var visible := 0
+			for fraction: float in [0.2, 0.35, 0.5, 0.65, 0.8]:
+				var sample := polar.to_global(foot.lerp(head, fraction))
+				visible += int(_visible_mount_point(dome, camera, inset, frame, sample, 0.08))
+			visible_crossbars += int(visible >= 2)
+		for end: float in [-3.226, 3.226]:
+			var visible := 0
+			for across: float in [-0.32, -0.16, 0.0, 0.16, 0.32]:
+				var sample := polar.to_global(Vector3(side * 0.431, end, across))
+				visible += int(_visible_mount_point(dome, camera, inset, frame, sample, 0.08))
+			visible_crossbars += int(visible >= 2)
+	_check(visible_crossbars >= 3, "at least three distinct polar-frame crossmembers are visible: %d" % visible_crossbars)
+	var coverage := _mount_coverage(dome, mount, camera)
+	_check(coverage >= 0.12 and coverage <= 0.22,
+		"mount occupies 12–22%% of the establishing frame: %.1f%%" % (100.0 * coverage))
+	print("Frame A mount: %d visible crossmembers, %.1f%% coverage" % [visible_crossbars, 100.0 * coverage])
+
+
+func _mount_coverage(dome: Node3D, mount: Node3D, camera: Camera3D) -> float:
+	var eye := camera.global_position
+	var parts := mount.find_children("*", "MeshInstance3D", true, false)
+	var grid := Vector2(48, 27)
+	var step := camera.get_viewport().get_visible_rect().size / grid
+	var hits := 0
+	for y in int(grid.y):
+		for x in int(grid.x):
+			var pixel := Vector2(x + 0.5, y + 0.5) * step
+			var ray := camera.project_ray_normal(pixel)
+			var nearest := INF
+			for part: MeshInstance3D in parts:
+				nearest = minf(nearest, _hit_distance(part, eye, ray))
+			if nearest < INF and not _blocked(dome, eye, ray, nearest - 0.001):
+				hits += 1
+	return hits / (grid.x * grid.y)
+
+
+func _visible_mount_point(dome: Node3D, camera: Camera3D, inset: Rect2,
+		part: MeshInstance3D, point: Vector3, depth: float) -> bool:
+	var eye := camera.global_position
+	var ray := eye.direction_to(point)
+	var distance := eye.distance_to(point)
+	var hit := _hit_distance(part, eye, ray)
+	return not camera.is_position_behind(point) and inset.has_point(camera.unproject_position(point)) \
+		and hit <= distance and hit >= distance - depth and not _blocked(dome, eye, ray, hit - 0.001, part)
+
+
 func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 	var mount := dome.get_node("Telescope")
 	var curb_radius: float = dome.CURB_RADIUS
 	var frame := camera.get_viewport().get_visible_rect()
-	var pool := camera.unproject_position(dome.get_node("Desk").to_global(Vector3(0.015, 0.815, 0.03)))
+	var pool := camera.unproject_position(dome.get_node("Desk").to_global(Vector3(0.015, 0.835, 0.03)))
 	var above_pool := Rect2(pool.x - frame.size.x * 0.22, 0, frame.size.x * 0.44, pool.y - 220)
 	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
 	var cells := 0
