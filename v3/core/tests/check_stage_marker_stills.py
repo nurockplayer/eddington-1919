@@ -33,7 +33,8 @@ def main():
         brightness = ImageChops.lighter(ImageChops.lighter(red, green), blue)
         histogram = brightness.histogram(mask=mask)
         high_cut, low_cut = (quartile_cut(histogram, high) for high in (True, False))
-        high = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level >= high_cut)))
+        above = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level > high_cut)))
+        cutoff = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level == high_cut)))
         low = ImageChops.multiply(mask, brightness.point(lambda level: 255 * (level <= low_cut)))
         # Include only enough of the cutoff bin to fill the brightest quarter.
         quarter = sum(histogram) / 4
@@ -41,8 +42,11 @@ def main():
             (level - high_cut) * histogram[level] for level in range(high_cut + 1, 256)
         ) / quarter
         low_mean = ImageStat.Stat(brightness, low).mean[0]
-        rgb = ImageStat.Stat(still, high).mean
-        warmth, falloff = rgb[0] - rgb[2], high_mean - low_mean
+        cutoff_weight = (quarter - sum(histogram[high_cut + 1:])) / histogram[high_cut]
+        above_red, _, above_blue = ImageStat.Stat(still, above).sum
+        cutoff_red, _, cutoff_blue = ImageStat.Stat(still, cutoff).sum
+        warmth = (above_red - above_blue + cutoff_weight * (cutoff_red - cutoff_blue)) / quarter
+        falloff = high_mean - low_mean
         face_passed = 150 <= high_mean <= 215 and warmth >= 20 and falloff >= 30
         print(f"{'PASS' if face_passed else 'FAIL'} · {label} ({filename}): "
               f"brightest quarter {high_mean:.1f} (150–215), R − B {warmth:.1f} (≥20), "

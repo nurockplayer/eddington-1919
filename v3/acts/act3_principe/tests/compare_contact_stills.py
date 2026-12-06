@@ -59,13 +59,14 @@ def check_c2_motion(attempt, checks, lines):
         round(seconds[-1]) == 32 and all(0 <= b - a <= 3 for a, b in zip(seconds, seconds[1:]))
     )
     drawdown_limit = 0.14
-    # A recovery within the contact frame's tolerance can precede the nadir.
-    # Once the post-contact rise exceeds that tolerance, keep its trough.
+    # Allow a small bounce from the contact frame before the post-contact trough.
+    # Once the sky rises from a later trough, keep it even for a small rise.
     rise_start = min(600, minimum)
     for number in range(rise_start + 1, minimum + 1):
-        if sky[number] - sky[rise_start] > drawdown_limit:
+        rise = sky[number] - sky[rise_start]
+        if rise > drawdown_limit or (rise_start > 600 and rise > 0):
             break
-        if sky[number] < sky[rise_start]:
+        if rise < 0:
             rise_start = number
 
     peak = sky[rise_start]

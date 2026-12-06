@@ -7,11 +7,16 @@ import compare_contact_stills as checker
 
 
 @pytest.mark.parametrize(
-    ("changes", "failing_frame"),
-    [({}, None), ({602: 19.088}, None), ({607: 18.911}, "0607")],
-    ids=("accepted", "rebound", "new-minimum-dip"),
+    ("changes", "expected_failure"),
+    [
+        ({}, None),
+        ({602: 19.088}, None),
+        ({607: 18.911}, "c2-motion/0607.png (drawdown 0.170"),
+        ({606: 18.851}, "c2-motion/0606.png (drawdown 0.180"),
+    ],
+    ids=("accepted", "rebound", "new-minimum-dip", "early-drawdown"),
 )
-def test_c2_motion(monkeypatch, changes, failing_frame):
+def test_c2_motion(monkeypatch, changes, expected_failure):
     # Sky-box means from the accepted #1056 capture, rounded to 0.001.
     sky = dict(enumerate(
         (18.939, 18.959, 19.033, 19.048, 18.924, 18.976,
@@ -36,8 +41,8 @@ def test_c2_motion(monkeypatch, changes, failing_frame):
     checker.check_c2_motion(Path("capture"), checks, [])
 
     failures = [label for label, passed in checks.items() if not passed]
-    if failing_frame is None:
+    if expected_failure is None:
         assert failures == []
     else:
         assert len(failures) == 1
-        assert f"c2-motion/{failing_frame}.png (drawdown 0.170" in failures[0]
+        assert expected_failure in failures[0]
