@@ -3,6 +3,7 @@ extends Node3D
 const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
 const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
 const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
+const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
 const START := -150.0
 const C2 := 0.0
 const CONTACT_FALL := -10.0
@@ -37,6 +38,7 @@ func _ready() -> void:
 	$Stage/Tube.rotation.y = -deg_to_rad(TUBE_AZIMUTH - STAGE_AZIMUTH)
 
 	sky_material.shader = SKY_SHADER
+	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
 	sky_material.set_shader_parameter("sun_radius", sin(deg_to_rad(_data["sun_semidiameter_deg"])))
 	var moon_radius: float = _data["moon_to_sun_radius"]
 	sky_material.set_shader_parameter("moon_radius", moon_radius)

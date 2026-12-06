@@ -2,54 +2,24 @@ float horizon_azimuth(vec3 sight) {
 	return mod(atan(sight.x, sight.z) + 2.32 + 3.14159265, 6.28318531) - 3.14159265;
 }
 
-float horizon_hash(vec2 cell) {
-	vec3 p = fract(vec3(cell.xyx) * 0.1031);
-	p += dot(p, p.yzx + 33.33);
-	return fract((p.x + p.y) * p.z);
+float horizon_strip_u(float azimuth) {
+	// The painted peak (u = 0.565) sits at the former band's 0.142 rad peak.
+	return 0.565 + (0.142 - azimuth) / radians(46.5);
 }
 
-float horizon_noise(vec2 p) {
-	vec2 cell = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(horizon_hash(cell), horizon_hash(cell + vec2(1.0, 0.0)), f.x),
-		mix(horizon_hash(cell + vec2(0.0, 1.0)), horizon_hash(cell + vec2(1.0)), f.x), f.y);
-}
+// Mean alpha-weighted warm light from the bottom eight texel rows, in 48
+// equal-width bins, normalized to the brightest bin. Shared with the cloud compute pass.
+const float HORIZON_LIGHT_PROFILE[48] = float[48](
+	0.0000, 0.0000, 0.0000, 0.0020, 0.0170, 0.0180, 0.0533, 0.1287,
+	0.1385, 0.0366, 0.0008, 0.0000, 0.0004, 0.0031, 0.0868, 0.1342,
+	0.0213, 0.0000, 0.0072, 0.1432, 0.1770, 0.0201, 0.0347, 0.0510,
+	0.0728, 0.1950, 0.4025, 0.4536, 0.4478, 0.5569, 1.0000, 0.9717,
+	0.5812, 0.6011, 0.6632, 0.6389, 0.4654, 0.2219, 0.3177, 0.1349,
+	0.1253, 0.0436, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000
+);
 
-// Look through the same far bank from the sky and from the reflected sky ray.
-// The components are clear air beneath the bank, cloud opacity, and rain transmission.
-vec3 horizon_bank(vec2 p, float form) {
-	float rag = horizon_noise(vec2(p.x * 81.0 + p.y * 94.0, p.y * 188.0) + vec2(11.2, 6.7));
-	float base = p.y - 0.009 + 0.039 * (form - 0.44);
-	float cloud = smoothstep(-0.0025, 0.0045, base);
-	float scud = smoothstep(0.58, 0.85, rag) * smoothstep(-0.009, 0.010, p.y);
-	cloud += (1.0 - cloud) * scud;
-	cloud = mix(cloud, 1.0, smoothstep(0.016, 0.023, p.y));
-
-	// Clearances in the rain field are broad. The curtains lean and billow
-	// through the slit as they descend, so the light has no fixed vertical edge.
-	float a = p.x + 1.25 * p.y + 0.047 * (form - 0.5);
-	float clearance = max(min(a + 0.055, 0.325 - a), min(a - 0.503, 0.593 - a));
-	float distant_curtain = smoothstep(-0.150, 0.139, min(a + 0.527, -0.457 - a));
-	float air = max(smoothstep(-0.119, 0.106, clearance), distant_curtain);
-	return vec3((1.0 - cloud) * air, cloud, air);
-}
-
-float horizon_cloud_form(vec2 p) {
-	return 0.61 * horizon_noise(vec2(p.x * 25.0 - p.y * 31.0, p.y * 144.0) + vec2(6.5, 2.7))
-		+ 0.28 * horizon_noise(vec2(p.x * 54.0 + p.y * 107.0, p.y * 274.0) + vec2(4.3, 7.8))
-		+ 0.11 * horizon_noise(vec2(p.x * 129.0 - p.y * 138.0, p.y * 473.0) + vec2(2.1, 5.5));
-}
-
-float horizon_light(float a) {
-	float main_light = (a - 0.142) / 0.092;
-	float scattered = (a - 0.565) / 0.135;
-	return 0.20 + 0.58 * exp(-main_light * main_light) + 0.11 * exp(-scattered * scattered);
-}
-
-// SunshineClouds samples the weak light scattered from the slit into the nearer deck.
 float horizon_openings(float azimuth) {
-	vec2 foot = vec2(azimuth, 0.001);
-	return 0.10 * horizon_light(azimuth) * horizon_bank(foot, horizon_cloud_form(foot)).x;
+	float bin = clamp(horizon_strip_u(azimuth) * 48.0 - 0.5, 0.0, 47.0);
+	int left = int(bin);
+	return 0.08 * mix(HORIZON_LIGHT_PROFILE[left], HORIZON_LIGHT_PROFILE[min(left + 1, 47)], fract(bin));
 }

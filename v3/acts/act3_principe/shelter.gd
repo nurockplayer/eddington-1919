@@ -2,6 +2,8 @@ extends Node3D
 
 const SEA := preload("res://v3/acts/act3_principe/sea.gdshader")
 
+const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
+
 var _sea_material := ShaderMaterial.new()
 
 func _ready() -> void:
@@ -68,6 +70,7 @@ func _ready() -> void:
 	sea.size = Vector2(52000.0, 52000.0)
 	water.mesh = sea
 	_sea_material.shader = SEA
+	_sea_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
 	water.material_override = _sea_material
 	add_child(water)
 
