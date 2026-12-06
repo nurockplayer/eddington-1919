@@ -10,6 +10,7 @@ const OXFORD_TEXTURE := preload("res://slice3d/assets/plates/oxford.png")
 @export var plate_kind: PlateKind = PlateKind.PRINCIPE
 
 var backlight_energy := 0.10
+var _motion: Tween
 
 @onready var glass_face: ShaderMaterial = $Glass.top_material
 @onready var emulsion_face: ShaderMaterial = $Glass.bottom_material
@@ -28,13 +29,20 @@ func get_density_texture() -> Texture2D:
 
 func pick_up(grip: Node3D) -> Tween:
 	set_backlit(false)
-	reparent(grip)
+	var motion := begin_move(grip, Tween.EASE_OUT)
 	if $LiftFoley.stream != null:
 		$LiftFoley.play()
-	var motion := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(self, "transform", Transform3D.IDENTITY, 0.32)
 	motion.tween_callback(picked_up.emit.bind(self))
 	return motion
+
+
+func begin_move(parent: Node3D, ease: Tween.EaseType) -> Tween:
+	if _motion:
+		_motion.kill()
+	reparent(parent)
+	_motion = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(ease)
+	return _motion
 
 
 func set_backlit(lit: bool) -> void:
