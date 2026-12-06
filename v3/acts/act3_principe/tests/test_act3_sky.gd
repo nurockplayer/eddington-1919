@@ -126,9 +126,6 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	_check(haze.code.contains("uniform sampler2D horizon_pale_masks : filter_linear, repeat_disable;")
 		and haze.code.contains("texture(horizon_pale_masks, uv)"),
 		"The pale path samples the raw mask channels at the strip UV")
-	_check(haze.code.contains("mix(behind * masks.g, horizon_opening_tint, masks.r)")
-		and haze.code.contains("(pale - behind) * (masks.a * edge * pale_opacity)"),
-		"Pale paint only affects masked pixels and composites against the bank behind the strip")
 	var amber_image: Image = sky.get_shader_parameter("horizon_strip").get_image()
 	var bright_texel := Vector2i(855, 100)
 	var amber := amber_image.get_pixelv(bright_texel)

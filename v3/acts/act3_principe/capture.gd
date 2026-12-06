@@ -76,6 +76,10 @@ func _run() -> void:
 			if args.has("c3-motion") and not await _contact_motion("c3", act.c3, 5):
 				quit(1)
 				return
+			act.get_node("Stage/SeaGlance").make_current()
+			for frame in [-1, 0, 1]:
+				await _still("contacts-sea-c3-%+d" % frame, "C3 +1 s %+d frames, thin, sea outlook" % frame,
+					act.c3 + 1.0 + frame / 60.0)
 		_finish()
 		return
 	var totality_wide := await _still("totality-wide", "Mid-totality, thin", mid)
