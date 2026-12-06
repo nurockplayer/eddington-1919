@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/acts/tribunal_1918/tribunal_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://v3/acts/tribunal_1918/assets/room.glb" id="2"]
+[ext_resource type="PackedScene" path="res://v3/acts/tribunal_1918/assets/desk.glb" id="3"]
+[ext_resource type="PackedScene" path="res://v3/acts/tribunal_1918/assets/lamp.glb" id="4"]
+[ext_resource type="PackedScene" path="res://v3/acts/tribunal_1918/assets/ink_pad.glb" id="5"]
+[ext_resource type="PackedScene" path="res://v3/acts/tribunal_1918/assets/official_stamp.glb" id="6"]
+[ext_resource type="PackedScene" path="res://v3/acts/tribunal_1918/assets/watch.glb" id="7"]
+[ext_resource type="PackedScene" path="res://v3/acts/tribunal_1918/assets/pen_and_inkwell.glb" id="8"]
+[ext_resource type="Shader" path="res://v3/acts/tribunal_1918/scenes/rain_window.gdshader" id="9"]
+[ext_resource type="AudioStream" path="res://v3/acts/tribunal_1918/assets/stamp_thud.wav" id="10"]
+[ext_resource type="AudioStream" path="res://v3/acts/tribunal_1918/assets/church_bells.wav" id="11"]
+
+[sub_resource type="Environment" id="Environment_room"]
+background_mode = 1
+background_color = Color(0.11, 0.125, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.66, 0.72, 0.79, 1)
+ambient_light_energy = 0.32
+reflected_light_source = 1
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="Material_glass"]
+resource_local_to_scene = true
+shader = ExtResource("9")
+
+[sub_resource type="QuadMesh" id="Mesh_window"]
+size = Vector2(2.32, 1.62)
+
+[node name="TribunalDesk" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_room")
+
+[node name="Seat" type="Camera3D" parent="."]
+position = Vector3(0, 1.30, 1.22)
+rotation_degrees = Vector3(-19, 0, 0)
+current = true
+fov = 64.0
+near = 0.045
+
+[node name="Room" parent="." instance=ExtResource("2")]
+
+[node name="Window" type="MeshInstance3D" parent="."]
+position = Vector3(0.35, 1.82, -2.62)
+cast_shadow = 0
+mesh = SubResource("Mesh_window")
+material_override = SubResource("Material_glass")
+
+[node name="WindowLight" type="SpotLight3D" parent="."]
+position = Vector3(0.43, 1.81, -2.82)
+rotation_degrees = Vector3(-18.3, 172, 0)
+light_color = Color(0.68, 0.78, 0.91, 1)
+light_energy = 1.45
+shadow_enabled = true
+spot_range = 5.1
+spot_attenuation = 0.68
+spot_angle = 53.0
+spot_angle_attenuation = 0.68
+
+[node name="Desk" parent="." instance=ExtResource("3")]
+
+[node name="Lamp" parent="." instance=ExtResource("4")]
+position = Vector3(-0.742, 0.761, -0.364)
+
+[node name="LampLight" type="SpotLight3D" parent="."]
+position = Vector3(-0.742, 1.006, -0.364)
+rotation_degrees = Vector3(-74, -58, 0)
+light_color = Color(1, 0.73, 0.42, 1)
+light_energy = 1.52
+shadow_enabled = true
+spot_range = 1.32
+spot_attenuation = 1.4
+spot_angle = 58.0
+spot_angle_attenuation = 1.07
+
+[node name="InkPad" parent="." instance=ExtResource("5")]
+position = Vector3(0.726, 0.761, -0.191)
+
+[node name="Stamp" type="Node3D" parent="."]
+position = Vector3(0.543, 0.761, -0.2)
+
+[node name="StampModel" parent="Stamp" instance=ExtResource("6")]
+
+[node name="Watch" parent="." instance=ExtResource("7")]
+position = Vector3(0.655, 0.761, -0.388)
+rotation_degrees = Vector3(0, -22, 0)
+
+[node name="PenAndInkwell" parent="." instance=ExtResource("8")]
+position = Vector3(0.764, 0.761, 0.252)
+rotation_degrees = Vector3(0, 58, 0)
+
+[node name="StampThud" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.8, 0.34)
+stream = ExtResource("10")
+unit_size = 0.8
+
+[node name="ChurchBells" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(4, 2.8, -10)
+stream = ExtResource("11")
+unit_size = 6.0
+volume_db = -6.0
