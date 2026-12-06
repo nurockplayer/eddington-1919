@@ -329,20 +329,28 @@ func _check_partial_pale_mask() -> bool:
 shader_type canvas_item;
 #include "res://v3/acts/act3_principe/horizon_haze.gdshaderinc"
 
+uniform float probe_air;
+uniform float probe_edge_width;
+
 void fragment() {
 	float angle = (1.0 - UV.y) * radians(3.8) - 0.010;
 	vec3 sight = vec3(0.0, sin(angle), cos(angle));
-	vec3 bank = horizon_linear(vec3(0.10));
-	COLOR = vec4(horizon_srgb(paint_horizon(bank, sight, 0.001, 0.0)), 1.0);
+	COLOR = vec4(horizon_srgb(paint_horizon(vec3(probe_air), sight, probe_edge_width, 1.0)), 1.0);
 }
 """
-	var masks := [Color8(255, 255, 0, 0), Color8(255, 255, 0, 64), Color8(255, 255, 0, 128),
+	var masks := [Color8(0, 255, 0, 76), Color8(255, 255, 0, 0), Color8(255, 255, 0, 64), Color8(255, 255, 0, 128),
 		Color8(255, 255, 0, 255), Color8(121, 255, 0, 255), Color8(121, 255, 0, 128)]
 	var texels := Image.create_empty(1, masks.size(), false, Image.FORMAT_RGBA8)
 	for row in masks.size():
 		texels.set_pixel(0, row, masks[row])
 	var material := ShaderMaterial.new()
 	material.shader = shader
+	var air := Color(0.10, 0.10, 0.10).srgb_to_linear()
+	var bank_tint := Color(0.25, 0.25, 0.25).srgb_to_linear()
+	var edge_width := 0.001
+	material.set_shader_parameter("probe_air", air.r)
+	material.set_shader_parameter("probe_edge_width", edge_width)
+	material.set_shader_parameter("horizon_bank_tint", Vector3(bank_tint.r, bank_tint.g, bank_tint.b))
 	material.set_shader_parameter("horizon_pale_masks", ImageTexture.create_from_image(texels))
 	# Isolate the pale blend from the separate amber contribution during egress.
 	var transparent_strip := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
@@ -365,9 +373,14 @@ void fragment() {
 		probe.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		var image := probe.get_texture().get_image()
+		var behind := air.lerp(bank_tint, pale_opacity).linear_to_srgb().r
 		for row in masks.size():
 			var mask: Color = masks[row]
-			var expected := lerpf(0.10, 0.85, mask.r * mask.a * pale_opacity)
+			var height := (1.0 - (row + 0.5) / masks.size()) * deg_to_rad(3.8)
+			var edge := smoothstep(0.0, edge_width, height)
+			var fade := clampf((height / edge_width - 0.75) / 9.25, 0.0, 1.0)
+			var pale := lerpf(behind * mask.g, 0.85, mask.r)
+			var expected := lerpf(behind, pale, mask.a * edge * pale_opacity * fade)
 			var pixel := image.get_pixel(0, row)
 			max_error = maxf(max_error, maxf(absf(pixel.r - expected),
 				maxf(absf(pixel.g - expected), absf(pixel.b - expected))))
