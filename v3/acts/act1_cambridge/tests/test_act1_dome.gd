@@ -598,11 +598,12 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		if recorded.length() != head.length() or not recorded.is_valid_hex_number():
 			_check(false, "capture receipt %s has an invalid commit ID: %s" % [receipt, recorded])
 			return
-		# The dome's scene and capture script share resources with the main project.
+		# Include shared scene resources and the launcher that selects the renderer.
 		output.clear()
 		status = OS.execute("git", ["-C", project_root, "diff", "--quiet", "--no-ext-diff",
 			"--no-renames", recorded, head, "--", "v3/acts/act1_cambridge", "project.godot",
-			"slice3d", "scripts", "assets", "locale", ":(exclude,glob)**/tests/**"], output, true)
+			"slice3d", "scripts", "assets", "locale", "tools/windowed_capture.py",
+			":(exclude,glob)**/tests/**"], output, true)
 		if status == 1:
 			_check(false, "dome product files differ between capture commit %s and tested HEAD %s" % [recorded, head])
 			return
