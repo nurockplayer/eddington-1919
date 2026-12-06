@@ -13,7 +13,7 @@ void vertex() {
 	room_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 uniform vec4 zinc_paint : source_color = vec4(0.78, 0.75, 0.69, 1.0);
-uniform vec4 lime_paint : source_color = vec4(0.68, 0.65, 0.59, 1.0);
+uniform vec4 lime_paint : source_color = vec4(0.83, 0.81, 0.76, 1.0);
 uniform vec4 brick : source_color = vec4(0.48, 0.37, 0.30, 1.0);
 
 float noise_at(vec2 point) {
@@ -34,10 +34,15 @@ void fragment() {
 		courses.x += 0.5 * mod(floor(courses.y), 2.0);
 		vec2 joint = min(fract(courses), 1.0 - fract(courses));
 		float face = smoothstep(0.014, 0.034, joint.x) * smoothstep(0.035, 0.082, joint.y);
-		float wear = smoothstep(0.57, 0.82, grain(UV * 1.9)) * 0.30;
-		float brick_variation = noise_at(floor(courses)) * 0.035;
-		float corner = mix(0.44, 1.0, smoothstep(0.0, 0.11, wall_half_span - abs(UV.x)));
-		ALBEDO = mix(lime_paint.rgb, brick.rgb, face * (0.08 + wear + brick_variation)) * (1.0 - dust) * COLOR.r * corner;
+		float wear = smoothstep(0.57, 0.82, grain(UV * 1.9)) * 0.045;
+		float corner = mix(0.27, 1.0, smoothstep(0.005, 0.095, wall_half_span - abs(UV.x)));
+		ALBEDO = mix(lime_paint.rgb, brick.rgb, face * (0.024 + wear)) * (1.0 - dust * 0.32) * COLOR.r * corner;
+		// The same desk pool that lights the zinc scatters softly back onto the plaster.
+		vec3 room_normal = mat3(INV_VIEW_MATRIX) * NORMAL;
+		float incidence = max(dot(room_normal, normalize(lamp_position - room_point)), 0.0);
+		float distance_from_lamp = distance(room_point.xz, lamp_position.xz);
+		float falloff = mix(0.145, 0.011, smoothstep(2.5, 5.9, distance_from_lamp));
+		EMISSION = ALBEDO * vec3(1.0, 0.77, 0.48) * falloff * (0.42 + 0.58 * incidence) * lamp_level;
 		AO = moonless ? 0.74 : 1.0;
 		ROUGHNESS = 0.92;
 	} else {
@@ -60,7 +65,7 @@ void light() {
 		float east = smoothstep(-0.8, 2.5, room_point.x);
 		float west = smoothstep(3.15, 4.02, -room_point.x);
 		float sky_return = mix(0.62, 0.96, west) - 0.30 * east;
-		response = LIGHT_COLOR.b > LIGHT_COLOR.r ? vec3(sky_return) : 1.30 * vec3(1.0, 1.0, 6.0);
+		response = LIGHT_COLOR.b > LIGHT_COLOR.r ? vec3(sky_return) : vec3(0.20, 0.27, 1.50);
 	}
 	DIFFUSE_LIGHT += LIGHT_COLOR * (incidence * ATTENUATION * response / PI);
 }

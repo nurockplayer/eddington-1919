@@ -352,14 +352,20 @@ func _establishing(dome: Node3D) -> void:
 func _mount_visibility(dome: Node3D, mount: Node3D, camera: Camera3D, inset: Rect2) -> void:
 	var tube := mount.find_child("Four plank wooden tube with chamfered ends", true, false) as MeshInstance3D
 	for length: float in [-2.0, 0.0, 2.45]:
-		var visible := 0
-		# Sample across the tube where the cradle and its straps cross the centreline.
-		for x: float in [-0.085, 0.0, 0.085]:
-			for z: float in [-0.085, 0.0, 0.085]:
-				var sample := tube.to_global(Vector3(x, length, z))
-				visible += int(_visible_mount_point(dome, camera, inset, tube, sample, 0.25))
-		_check(visible >= 2,
-			"tube is clear inside the margin at %+.2f m" % length)
+		var sample := tube.to_global(Vector3(0, length, 0))
+		var visible := _visible_mount_point(dome, camera, inset, tube, sample, tube.get_aabb().size.x)
+		var label := "tube centreline is clear inside the margin at %+.2f m" % length
+		if not visible:
+			var eye := camera.global_position
+			var ray := eye.direction_to(sample)
+			var nearest := _hit_distance(tube, eye, ray) - 0.001
+			for part: MeshInstance3D in dome.find_children("*", "MeshInstance3D", true, false):
+				if part != tube and part.name != "StarField":
+					var hit := _hit_distance(part, eye, ray)
+					if hit < nearest:
+						nearest = hit
+						label = "tube centreline at %+.2f m is blocked by %s" % [length, part.name]
+		_check(visible, label)
 	var polar := mount.find_child("polar_axis", true, false) as Node3D
 	var frame := polar.get_node("Two braced fir prisms and their iron end polygons") as MeshInstance3D
 	var visible_crossbars := 0
@@ -699,12 +705,12 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 	var page_point := Vector2i(1020, 990)
 	var page := _median_rgb(on, page_point)
 	var page_down := _median_rgb(down, page_point)
-	# Plain zinc, ordered in plan from the lamp: 1.97–2.55 m, 3.49–4.95 m, 5.43–5.73 m.
+	# Plain zinc, ordered in plan from the lamp.
 	var near := _sample_pixels(camera, [
-		Vector3(3.45402, 3.64680, 1.76474), Vector3(3.05737, 4.04894, 2.16720),
+		Vector3(3.26579, 3.70839, 2.05773), Vector3(3.05737, 4.04894, 2.16720),
 		Vector3(1.67947, 5.04223, 2.98608)])
 	var transition := _sample_pixels(camera, [
-		Vector3(0.56023, 4.23373, 3.64542), Vector3(-0.45602, 4.41349, 3.60128),
+		Vector3(0.89059, 4.07401, 3.63242), Vector3(-0.45602, 4.41349, 3.60128),
 		Vector3(-2.41829, 4.40211, 2.71236)])
 	var far := _sample_pixels(camera, [
 		Vector3(-3.44321, 4.87824, 0.49675), Vector3(-3.73443, 4.07683, 0.18908)])
@@ -753,7 +759,7 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 	var cool_edge := _sample_pixels(camera, [
 		Vector3(-4.12160, 0.57667, 1.00133), Vector3(-4.12160, 0.61814, 0.69623)])
 	var wall_highlights := _sample_pixels(camera, [
-		Vector3(3.91160, 2.37230, 1.49579), Vector3(1.85813, 1.99211, 3.67367),
+		Vector3(2.57160, 2.33961, 3.25720), Vector3(1.85813, 1.99211, 3.67367),
 		Vector3(-2.52194, 0.64254, 3.30686), Vector3(-1.92785, 2.12088, 3.60398)])
 	for frame in [on, down]:
 		var paper := _median_rgb(frame, page_point)
@@ -772,7 +778,7 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
 			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
 	var corners := _sample_pixels(camera, [
-		Vector3(3.91160, 2.38563, 1.58216), Vector3(3.83352, 2.43864, 1.69828),
+		Vector3(-3.76000, 1.65, 1.77184), Vector3(-3.91160, 1.65, 1.455),
 		Vector3(1.75325, 1.59403, 3.77855), Vector3(1.44140, 1.60407, 3.91160)])
 	_wall_contrast(on, corners[0], corners[1], 0.15)
 	_wall_contrast(on, corners[2], corners[3], 0.15)

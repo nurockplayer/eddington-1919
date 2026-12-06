@@ -48,7 +48,7 @@ var sky_lights: Array[SpotLight3D] = []
 var environment: Environment
 var stars: MeshInstance3D
 var roof: Node3D
-var roof_paints: Array[ShaderMaterial] = []
+var shell_paints: Array[ShaderMaterial] = []
 var timber := _finish(Color.WHITE)
 var iron := _finish(Color(0.19, 0.20, 0.20), 0.34)
 var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
@@ -78,7 +78,7 @@ func _ready() -> void:
 	_build_roof(hyades.y)
 	_build_telescope()
 	_build_desk()
-	for paint in roof_paints:
+	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_position", get_node("Desk/Lamp/Shade/Key").global_position)
 	_build_sky_light()
 	_build_cameras()
@@ -107,7 +107,7 @@ func dim_lamp() -> Tween:
 		mesh.material_override = finish
 	if moonlit:
 		return null
-	for paint in roof_paints:
+	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_level", LAMP_DOWN)
 	(get_node("Desk/Bounce") as OmniLight3D).light_energy = BOUNCE_ENERGY * LAMP_DOWN
 	(get_node("Desk/RoomBounce") as SpotLight3D).light_energy = ROOM_BOUNCE_ENERGY * LAMP_DOWN
@@ -169,9 +169,13 @@ func _build_room() -> void:
 	wash.set_shader_parameter("limewash", true)
 	wash.set_shader_parameter("moonless", not moonlit)
 	wash.set_shader_parameter("wall_half_span", CURB_RADIUS * tan(PI / 8.0))
+	wash.set_shader_parameter("lamp_level", 0.0 if moonlit else 1.0)
+	shell_paints.append(wash)
 	var ledge := SurfaceTool.new()
 	ledge.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ledge.set_smooth_group(-1)
 	ledge.set_color(Color.WHITE)
+	var soffit_y := CURB_Y - 0.22
 	var collar := SurfaceTool.new()
 	collar.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in 8:
@@ -188,16 +192,20 @@ func _build_room() -> void:
 			var end := start + TAU / 56.0
 			var inner_a := _round(start, CURB_RADIUS - 0.055, CURB_Y)
 			var inner_b := _round(end, CURB_RADIUS - 0.055, CURB_Y)
-			var curb_a := _round(start, CURB_RADIUS, CURB_Y)
-			var curb_b := _round(end, CURB_RADIUS, CURB_Y)
-			var outer_a := _round(start, CURB_RADIUS / cos(start - angle), CURB_Y)
-			var outer_b := _round(end, CURB_RADIUS / cos(end - angle), CURB_Y)
-			var uvs: Array[Vector2] = []
-			for point: Vector3 in [curb_b, curb_a, outer_a, outer_b]:
-				var local := inverse * point
-				uvs.append(Vector2(local.x, local.z))
-			_quad(ledge, curb_b, curb_a, outer_a, outer_b, uvs)
-			_quad(collar, inner_b, inner_a, curb_a, curb_b)
+			var curb_a := _round(start, CURB_RADIUS, soffit_y)
+			var curb_b := _round(end, CURB_RADIUS, soffit_y)
+			var outer_a := _round(start, CURB_RADIUS / cos(start - angle), soffit_y)
+			var outer_b := _round(end, CURB_RADIUS / cos(end - angle), soffit_y)
+			var rim_a := curb_a + Vector3.UP * (CURB_Y - soffit_y)
+			var rim_b := curb_b + Vector3.UP * (CURB_Y - soffit_y)
+			# Expose the underside of the round curb on the flat wall heads.
+			_quad(ledge, curb_b, curb_a, outer_a, outer_b, [
+				Vector2((inverse * curb_b).x, 0), Vector2((inverse * curb_a).x, 0),
+				Vector2((inverse * outer_a).x, 0.32), Vector2((inverse * outer_b).x, 0.32)])
+			_quad(ledge, curb_b, rim_b, rim_a, curb_a, [
+				Vector2((inverse * curb_b).x, 0), Vector2((inverse * curb_b).x, 0.22),
+				Vector2((inverse * curb_a).x, 0.22), Vector2((inverse * curb_a).x, 0)])
+			_quad(collar, inner_b, inner_a, rim_a, rim_b)
 			_quad(collar, inner_b, inner_a, inner_a - Vector3.UP * 0.12, inner_b - Vector3.UP * 0.12)
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
 	# Keep the face normals so each fold meets along a sharp line.
@@ -389,7 +397,7 @@ func _lining_paint(coverage: float) -> ShaderMaterial:
 	paint.shader = SHELL_FINISH
 	paint.set_shader_parameter("coverage", coverage)
 	paint.set_shader_parameter("lamp_level", 0.0 if moonlit else 1.0)
-	roof_paints.append(paint)
+	shell_paints.append(paint)
 	return paint
 
 
