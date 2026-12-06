@@ -8,3 +8,15 @@ process_priority = 100
 script = ExtResource("2")
 
 [node name="Instrument" parent="." instance=ExtResource("1")]
+
+[node name="stage_ground" type="Marker3D" parent="."]
+
+[node name="plate_carrier_focus" type="Marker3D" parent="."]
+position = Vector3(0.015, 1.188, 0.025)
+rotation = Vector3(-0.4712389, -1.012291, 0)
+metadata/stage_distance = 0.6
+
+[node name="mirror_drive_focus" type="Marker3D" parent="."]
+position = Vector3(4.223, 0.9, 0.223)
+rotation = Vector3(-1.169371, -0.837758, 0)
+metadata/stage_distance = 1.0
