@@ -15,6 +15,11 @@ func _fail(message: String) -> void:
 
 
 func _check_model() -> void:
+	if _is_polished_sun(Vector3(228, 227, 194), 55.0):
+		_fail("The washed-out Sun highlight fixture should fail")
+		return
+	print("PASS: washed-out Sun highlight fixture rejected")
+
 	if not _check_deck_albedo():
 		return
 
@@ -118,9 +123,7 @@ func _check_stage_still(path: String) -> bool:
 	var sun_ok := _check_sun(image, Vector2i(963, 417), 34)
 	var sun_lit := _mean_rgb(image, Rect2i(947, 397, 7, 7))
 	var sun_body := _mean_rgb(image, Rect2i(960, 416, 13, 13))
-	# The polished Sun at de239ad has a bright cap and a darker gilt body.
-	var highlight_delta := (sun_lit - Vector3(229, 204, 171)).abs()
-	var polished_ok := highlight_delta[highlight_delta.max_axis_index()] <= 25.0 and sun_body.x <= 70.0
+	var polished_ok := _is_polished_sun(sun_lit, sun_body.x)
 	print("%s: #1 Sun highlight %s, body R %.1f" % [
 		"PASS" if polished_ok else "FAIL", sun_lit.round(), sun_body.x])
 
@@ -173,6 +176,13 @@ func _check_stage_still(path: String) -> bool:
 	print("%s: #5 plate face R %.1f / %.1f, fall %.1f, letter contrast %.1f, peak %.0f" % [
 		"PASS" if plate_ok else "FAIL", left, right, fall, contrast, plate_peak])
 	return sun_ok and polished_ok and brass_ok and silver_ok and lamp_silver_ok and plinth_ok and plate_ok
+
+
+func _is_polished_sun(highlight: Vector3, body_red: float) -> bool:
+	# The polished Sun at de239ad has a bright cap and a darker gilt body.
+	var highlight_delta := (highlight - Vector3(229, 204, 171)).abs()
+	return highlight_delta[highlight_delta.max_axis_index()] <= 25.0 \
+			and highlight.x - highlight.y >= 15.0 and body_red <= 70.0
 
 
 func _check_sun(image: Image, center: Vector2i, radius: int) -> bool:
