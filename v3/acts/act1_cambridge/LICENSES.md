@@ -2,8 +2,11 @@
 
 | Asset | Author and source | Licence | Date |
 | --- | --- | --- | --- |
-| Observatory, shutters, desk, telescope blockout and timber finish | Original procedural geometry and shading by the Eddington 1919 contributors. Dimensions from [G. B. Airy's 1844 description](https://www.polyomino.org.uk/northumberland-telescope/1844book/) and [J. Basire's Plate XIX section](https://www.royalobservatorygreenwich.org/articles.php?article=1300), used as references. | CC0 1.0 | 2026-12-04 JST |
-| Desk lamp | Eddington 1919 contributors, existing [slice3d lamp](../../../slice3d/scenes/lamp.tscn). Instanced from the repo with a single working light. | Existing repository asset | 2026-12-04 JST |
+| Observatory, shutters, desk and telescope blockout | Original geometry by the Eddington 1919 contributors. Dimensions from [G. B. Airy's 1844 description](https://www.polyomino.org.uk/northumberland-telescope/1844book/) and [J. Basire's Plate XIX section](https://www.royalobservatorygreenwich.org/articles.php?article=1300), used as references. | CC0 1.0 | 2026-12-04 JST |
+| Desk lamp | Eddington 1919 contributors, existing [slice3d lamp](../../../slice3d/scenes/lamp.tscn). | Existing repository asset | 2026-12-04 JST |
+| Dome boards, ribs and secondary timbers | [Wooden Planks](https://polyhaven.com/a/wooden_planks), Charlotte Baglioni (photography) and Dario Barresi (processing), Poly Haven. 2K diffuse, OpenGL normal and roughness. | CC0 1.0 | 2026-12-07 JST |
+| Desk top | [Wood Table Large](https://polyhaven.com/a/wood_table_large), Dimitrios Savva, Poly Haven. Diffuse, OpenGL normal and roughness maps from the bench. | CC0 1.0 | 2026-12-07 JST |
+| Ledger pages | [Paper 001](https://ambientcg.com/view?id=Paper001), ambientCG. Colour and roughness maps from the bench. | CC0 1.0 | 2026-12-07 JST |
 | January and February stars | ESA Hipparcos mission, [NASA HEASARC Hipparcos Main Catalogue](https://heasarc.gsfc.nasa.gov/W3Browse/all/hipparcos.html). The committed tables contain derived directions and factual photometry. | Public-domain factual data via the [NASA Open Data release](https://data.nasa.gov/dataset/hipparcos-main-catalog) | Retrieved 2026-12-04 JST |
 | Sky gradient, Moon disc and diffuse winter Milky Way | Eddington 1919 contributors, original procedural shader. The Galactic latitude band uses the astrometric Galactic pole for each observing time. | CC0 1.0 | 2026-12-04 JST |
 
