@@ -271,7 +271,7 @@ func _check_horizon_still(frame: Image, shot: String, targets: String) -> bool:
 
 	# Full-width strip rows from edd-art's mock build, excluding the sea below.
 	var rows := Vector2i(282, 418) if shot == "sea" else Vector2i(843, 911)
-	var limit := 7.0 if shot == "sea" else 5.5
+	var limit := 3.0 if shot == "sea" else 3.5
 	var difference := Vector3.ZERO
 	for y in range(rows.x, rows.y):
 		for x in SIZE.x:
