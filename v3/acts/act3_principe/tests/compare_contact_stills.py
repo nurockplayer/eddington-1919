@@ -71,11 +71,13 @@ def check_c2_motion(attempt, checks, lines):
 
     peak = sky[rise_start]
     violation = ""
+    peak_reset = False
     for number in range(rise_start + 1, 1141):
-        if (number == minimum and minimum - rise_start == 2
-                and sky[rise_start] < sky[600]
+        if (not peak_reset and number <= minimum and sky[number] < sky[rise_start]
+                and abs(sky[rise_start] - sky[600]) <= 0.01
                 and peak - sky[rise_start] <= drawdown_limit):
             peak = sky[rise_start]
+            peak_reset = True
         peak = max(peak, sky[number])
         drop = peak - sky[number]
         step = sky[number] - sky[number - 1]
