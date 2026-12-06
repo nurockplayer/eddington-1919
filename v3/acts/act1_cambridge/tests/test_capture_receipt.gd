@@ -27,6 +27,7 @@ func _run() -> void:
 	_check(FileAccess.get_file_as_string(old_receipt) == sentinel,
 		"a failed attempt leaves the previous receipt intact")
 	_remove_tree(test_dir)
+	print("Act 1 capture receipt: %s" % ("PASS (2 checks)" if failures == 0 else "%d failures" % failures))
 	quit(int(failures > 0))
 
 

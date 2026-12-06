@@ -8,12 +8,14 @@ const CURB_Y := 3.55
 const BELT_Y := 6.60
 const BELT_RADIUS := 2.92
 const CROWN := Vector3(0.0, 7.70, -0.30)
-const OPEN_SECONDS := 4
+const OPEN_SECONDS := 10
 const DESK_EYE := Vector3(2.0, 1.36, -0.40)
-const DESK_AZIMUTH := 232.0
+const DESK_AZIMUTH := 205.0
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
+const ROOM_BOUNCE_ENERGY := 0.34
 const LAMP_DOWN := 0.16
+const SKY_ENERGIES := [0.88, 0.27]
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -24,14 +26,15 @@ var opening_progress := 0.0:
 		for index in shutters.size():
 			var first := 0.5 if index == 0 else 0.0
 			var last := 1.0 if index == 0 else 0.5
-			var angle := deg_to_rad(105.0) * smoothstep(first, last, progress)
-			shutters[index].basis = Basis(hinge_axes[index], angle)
-		environment.ambient_light_energy = 0.035 + progress * (0.072 if moonlit else 0.055)
-		if not moonlit:
-			environment.ambient_light_energy /= 3.0
+			var opened := smoothstep(first, last, progress)
+			shutters[index].basis = Basis(hinge_axes[index], deg_to_rad(105.0) * opened)
+			if not moonlit:
+				sky_lights[index].light_energy = SKY_ENERGIES[index] * opened
+		environment.ambient_light_energy = 0.035 + progress * 0.072 if moonlit else lerpf(0.012, 0.030, progress)
 
 var shutters: Array[Node3D] = []
 var hinge_axes: Array[Vector3] = []
+var sky_lights: Array[SpotLight3D] = []
 var environment: Environment
 var stars: MeshInstance3D
 var roof: Node3D
@@ -56,6 +59,7 @@ func _ready() -> void:
 	if not moonlit:
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.0
+		environment.ambient_light_color = Color(0.62, 0.78, 1.0)
 	sky.environment = environment
 	add_child(sky)
 	stars = NightSky.star_field(moonlit)
@@ -92,6 +96,7 @@ func dim_lamp() -> Tween:
 	if moonlit:
 		return null
 	(get_node("Desk/Bounce") as OmniLight3D).light_energy = BOUNCE_ENERGY * LAMP_DOWN
+	(get_node("Desk/RoomBounce") as SpotLight3D).light_energy = ROOM_BOUNCE_ENERGY * LAMP_DOWN
 	var adaptation := create_tween()
 	adaptation.tween_method(func(stops: float) -> void: environment.tonemap_exposure = pow(2.0, stops),
 		0.0, 1.25, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -110,22 +115,22 @@ func _build_sky_light() -> void:
 		add_child(moon)
 		moon.look_at(global_position - NightSky.direction(NightSky.MOON))
 		return
-	# A broad diffuse sky source at the aperture. The shell and shutters cast shadows into the room.
-	var sky := SpotLight3D.new()
-	sky.name = "SkyLight"
+	# Each half of the slit admits the same diffuse sky as its leaf opens.
+	# Aim into the room so the roof does not receive a hard point-source shadow.
 	var edge := _roof_section(0.0)
-	sky.position = roof.transform * (edge[0].lerp(edge[1], 0.55)
-		+ Vector3.LEFT * SLIT_WIDTH * 0.5 + Vector3.BACK * 0.09)
-	sky.light_color = Color(0.57, 0.72, 1.0)
-	sky.light_energy = 1.25
-	sky.light_specular = 0.13
-	sky.spot_range = 13.0
-	sky.spot_angle = 82.0
-	sky.spot_attenuation = 0.8
-	sky.shadow_enabled = true
-	sky.shadow_bias = 0.025
-	add_child(sky)
-	sky.look_at(to_global(Vector3(0.0, 1.9, 0.4)))
+	for segment in 2:
+		var sky := SpotLight3D.new()
+		sky.name = ["SkyLight", "UpperSkyLight"][segment]
+		sky.position = roof.transform * (edge[segment].lerp(edge[segment + 1], 0.5)
+			+ Vector3.LEFT * SLIT_WIDTH * 0.5 + Vector3.FORWARD * 0.18)
+		sky.light_color = Color(0.52, 0.70, 1.0)
+		sky.light_specular = 0.0
+		sky.spot_range = 12.0
+		sky.spot_angle = 62.0
+		sky.spot_attenuation = 1.0
+		add_child(sky)
+		sky.look_at(to_global(Vector3(0.0, 2.2, 0.0)))
+		sky_lights.append(sky)
 
 
 func _build_room() -> void:
@@ -134,7 +139,7 @@ func _build_room() -> void:
 	add_child(room)
 	var wall := SurfaceTool.new()
 	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mortar := _finish(Color(0.25, 0.21, 0.19))
+	var mortar := _finish(Color(0.25, 0.21, 0.19) if moonlit else Color(0.46, 0.45, 0.43))
 	var collar := SurfaceTool.new()
 	collar.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in 8:
@@ -151,10 +156,14 @@ func _build_room() -> void:
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
 	_mesh(room, wall, mortar, "OctagonalWalls")
 	_mesh(room, collar, timber, "WallCurb")
+	var floor_finish := timber
+	if not moonlit:
+		floor_finish = timber.duplicate() as StandardMaterial3D
+		floor_finish.albedo_color = Color(0.58, 0.62, 0.70)
 	for plank in 38:
 		var x := (plank + 0.5) * (CURB_RADIUS * 2.0 / 38.0) - CURB_RADIUS
 		var depth := 2.0 * minf(CURB_RADIUS, CURB_RADIUS * sqrt(2.0) - absf(x))
-		_box(room, Vector3(x, -0.05, 0), Vector3(CURB_RADIUS * 2.0 / 38.0 - 0.001, 0.10, depth), timber)
+		_box(room, Vector3(x, -0.05, 0), Vector3(CURB_RADIUS * 2.0 / 38.0 - 0.001, 0.10, depth), floor_finish)
 
 
 func _build_roof(azimuth: float) -> void:
@@ -167,8 +176,19 @@ func _build_roof(azimuth: float) -> void:
 	for board in 112:
 		var a := _roof_section(board / 112.0)
 		var b := _roof_section((board + 1) / 112.0)
-		_quad(boards, a[0], b[0], b[1], a[1])
-		_quad(boards, a[1], b[1], b[2], a[2])
+		var a_distance := 0.0
+		var b_distance := 0.0
+		for slope in 2:
+			var a_next := a_distance + a[slope].distance_to(a[slope + 1])
+			var b_next := b_distance + b[slope].distance_to(b[slope + 1])
+			# Along the scan's grain, a full repeat spans ten metres.
+			var a_row := board / 14.0
+			var b_row := (board + 1) / 14.0
+			_quad(boards, a[slope], b[slope], b[slope + 1], a[slope + 1],
+				[Vector2(a_distance * 0.1, a_row), Vector2(b_distance * 0.1, b_row),
+					Vector2(b_next * 0.1, b_row), Vector2(a_next * 0.1, a_row)])
+			a_distance = a_next
+			b_distance = b_next
 		if board % 4 == 0 and board != 0:
 			_beam(roof, a[0], a[1], 0.085, 0.13, timber)
 			_beam(roof, a[1], a[2], 0.061, 0.11, timber)
@@ -178,6 +198,9 @@ func _build_roof(azimuth: float) -> void:
 			_beam(roof, a[0] - Vector3.UP * 0.085, end[0] - Vector3.UP * 0.085, 0.13, 0.12, iron)
 	var boarding := timber.duplicate() as StandardMaterial3D
 	boarding.albedo_color = Color(0.73, 0.73, 0.73)
+	if not moonlit:
+		boarding.uv1_triplanar = false
+		boarding.uv1_scale = Vector3.ONE
 	_mesh(roof, boards, boarding, "TimberBoards")
 	var hinge := _roof_section(0.0)
 	var far_edge := _roof_section(1.0)
@@ -247,7 +270,7 @@ func _build_desk() -> void:
 	var desk := Node3D.new()
 	desk.name = "Desk"
 	desk.rotation.y = deg_to_rad(180.0 - DESK_AZIMUTH)
-	desk.position = Vector3(DESK_EYE.x, 0, DESK_EYE.z) + desk.basis.z * 1.86
+	desk.position = Vector3(1.68, 0, 0.28)
 	add_child(desk)
 	var oak := _finish(Color.WHITE)
 	oak.albedo_texture = preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg")
@@ -257,6 +280,8 @@ func _build_desk() -> void:
 	oak.roughness_texture = preload("res://slice3d/assets/wood/wood_table_large_rough_2k.jpg")
 	oak.texture_filter = timber.texture_filter
 	oak.uv1_triplanar = true
+	if not moonlit:
+		oak.albedo_color = Color(0.76, 0.92, 1.0)
 	_box(desk, Vector3(0, 0.755, 0), Vector3(1.55, 0.075, 0.74), oak, "Top")
 	_box(desk, Vector3(0, 0.661, 0), Vector3(1.46, 0.13, 0.64), timber)
 	for x in [-0.68, 0.68]:
@@ -273,10 +298,12 @@ func _build_desk() -> void:
 				_box(slot, Vector3(x * 0.20, 0, z * 0.179), Vector3(0.004, 0.001, 0.048), zinc)
 	else:
 		slot.add_child((load(orrery_path) as PackedScene).instantiate())
-	var paper := _finish(Color(0.79, 0.79, 0.71))
+	var paper := _finish(Color(0.79, 0.79, 0.71) if moonlit else Color(0.43, 0.425, 0.33))
 	paper.albedo_texture = preload("res://slice3d/assets/ledger/paper001_color.jpg")
 	paper.roughness_texture = preload("res://slice3d/assets/ledger/paper001_roughness.jpg")
 	paper.texture_filter = timber.texture_filter
+	if not moonlit:
+		paper.metallic_specular = 0.16
 	_box(desk, Vector3(0.045, 0.798, -0.088), Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
 	for x in [-0.047, 0.137]:
 		_box(desk, Vector3(x, 0.807, -0.088), Vector3(0.178, 0.010, 0.252), paper, "LedgerPage")
@@ -305,6 +332,16 @@ func _build_desk() -> void:
 		bounce.omni_range = 4.2
 		bounce.omni_attenuation = 1.15
 		desk.add_child(bounce)
+		var wash := SpotLight3D.new()
+		wash.name = "RoomBounce"
+		wash.position = bounce.position
+		wash.light_color = bounce.light_color
+		wash.light_energy = ROOM_BOUNCE_ENERGY
+		wash.light_specular = 0.0
+		wash.spot_range = 9.0
+		wash.spot_angle = 88.0
+		desk.add_child(wash)
+		wash.look_at(wash.global_position + Vector3.UP, Vector3.FORWARD)
 
 
 func _build_cameras() -> void:
@@ -313,17 +350,13 @@ func _build_cameras() -> void:
 	add_child(cameras)
 	var eye := DESK_EYE
 	var desk := get_node("Desk") as Node3D
-	var standing := Vector3(0.26, 1.65, -3.42)
-	var wide := _camera(cameras, "Establishing", standing,
-		standing + NightSky.direction(Vector2(0, 166.5)), 65)
-	# Raise the frame through the slit while keeping the optical axis level.
-	wide.set_frustum(2.0 * wide.near * tan(deg_to_rad(wide.fov * 0.5)),
-		Vector2(0, wide.near * 0.30), wide.near, wide.far)
+	var standing := Vector3(2.72, 1.37, -1.825)
+	_camera(cameras, "Establishing", standing,
+		standing + NightSky.direction(Vector2(13.99, 203.75)), 62.5)
 	_camera(cameras, "ArmLength", desk.to_global(Vector3(0.05, 1.19, -0.58)),
 		desk.to_global(Vector3(0.05, 0.81, -0.10)), 52)
 	var hyades := Vector2(53.6, 197.1) if moonlit else Vector2(54.5, 174.4)
 	_camera(cameras, "Slit", eye, eye + NightSky.direction(hyades), 21)
-	_camera(cameras, "Opening", eye, eye + NightSky.direction(Vector2(45, hyades.y)), 65)
 
 
 func _build_animation() -> void:
@@ -331,11 +364,11 @@ func _build_animation() -> void:
 	player.name = "ShutterAnimation"
 	add_child(player)
 	var opening := Animation.new()
-	opening.length = OPEN_SECONDS
+	opening.length = 4 if moonlit else OPEN_SECONDS
 	var track := opening.add_track(Animation.TYPE_VALUE)
 	opening.track_set_path(track, NodePath(".:opening_progress"))
 	opening.track_insert_key(track, 0.0, 0.0)
-	opening.track_insert_key(track, OPEN_SECONDS, 1.0)
+	opening.track_insert_key(track, opening.length, 1.0)
 	var library := AnimationLibrary.new()
 	library.add_animation("open", opening)
 	player.add_animation_library("", library)
@@ -367,13 +400,19 @@ func _finish(color: Color, metalness := 0.0) -> StandardMaterial3D:
 	return material
 
 
-func _quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	for point in [a, b, c, a, c, d]:
-		surface.add_vertex(point)
+func _quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+		uvs: Array[Vector2] = []) -> void:
+	var points := [a, b, c, d]
+	for index in [0, 1, 2, 0, 2, 3]:
+		if not uvs.is_empty():
+			surface.set_uv(uvs[index])
+		surface.add_vertex(points[index])
 
 
 func _mesh(parent: Node3D, surface: SurfaceTool, material: Material, label: String) -> void:
 	surface.generate_normals()
+	if material is StandardMaterial3D and material.normal_enabled and not material.uv1_triplanar:
+		surface.generate_tangents()
 	var instance := MeshInstance3D.new()
 	instance.name = label
 	instance.mesh = surface.commit()
