@@ -344,31 +344,37 @@ void fragment() {
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("horizon_pale_masks", ImageTexture.create_from_image(texels))
+	# Isolate the pale blend from the separate amber contribution during egress.
+	var transparent_strip := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	material.set_shader_parameter("horizon_strip", ImageTexture.create_from_image(transparent_strip))
 	material.set_shader_parameter("horizon_closure", 1.0)
 	material.set_shader_parameter("horizon_exposure", 1.0)
 	material.set_shader_parameter("horizon_opening_tint", Vector3(0.85, 0.85, 0.85))
 	var probe := SubViewport.new()
 	probe.size = Vector2i(2, masks.size())
-	probe.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var rect := ColorRect.new()
 	rect.size = Vector2(probe.size)
 	rect.material = material
 	probe.add_child(rect)
 	root.add_child(probe)
-	await RenderingServer.frame_post_draw
-	var image := probe.get_texture().get_image()
-	probe.free()
 	var max_error := 0.0
 	var samples := PackedStringArray()
-	for row in masks.size():
-		var mask: Color = masks[row]
-		var expected := lerpf(0.10, 0.85, mask.r * mask.a)
-		var pixel := image.get_pixel(0, row)
-		max_error = maxf(max_error, maxf(absf(pixel.r - expected),
-			maxf(absf(pixel.g - expected), absf(pixel.b - expected))))
-		samples.append("R=%d A=%d → %.3f" % [mask.r8, mask.a8, pixel.r])
+	for pale_opacity: float in [1.0, 0.028, 0.5]:
+		# Full closure and zero strip opacity reduce pale_opacity to 1 - horizon_egress_grade.
+		material.set_shader_parameter("horizon_egress_grade", 1.0 - pale_opacity)
+		probe.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var image := probe.get_texture().get_image()
+		for row in masks.size():
+			var mask: Color = masks[row]
+			var expected := lerpf(0.10, 0.85, mask.r * mask.a * pale_opacity)
+			var pixel := image.get_pixel(0, row)
+			max_error = maxf(max_error, maxf(absf(pixel.r - expected),
+				maxf(absf(pixel.g - expected), absf(pixel.b - expected))))
+			samples.append("opacity=%.3f R=%d A=%d → %.3f" % [pale_opacity, mask.r8, mask.a8, pixel.r])
+	probe.free()
 	var passed := max_error <= 2.0 / 255.0
-	var summary := "%s · Pale mask blend is proportional to opening and alpha (max RGB error %.2f/255, limit 2/255; %s)." % [
+	var summary := "%s · Pale mask blend is proportional to opening, alpha and opacity (max RGB error %.2f/255, limit 2/255; %s)." % [
 		"PASS" if passed else "FAIL", max_error * 255.0, ", ".join(samples)]
 	print("CAPTURE ", summary)
 	receipt.append("")
