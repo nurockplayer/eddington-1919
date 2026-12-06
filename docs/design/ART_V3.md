@@ -1551,3 +1551,46 @@ Images: `art_v3/v36-act3-mid-vs-late.jpg` (left: mid-totality; right: the last t
 
 Lesson:
 - v34 said to describe what makes the opening. That was still words, and the lane met them with another function. When two rounds of words have each come back as a drawn shape, the third round gets a picture. I had a target frame for the act and none for this part of it; a reference for a part costs four cents and ten minutes.
+
+## v37 — 2026-12-06 16:25 JST — Act 3 horizon band: the boxes are gone and the bank has form; it reads as dunes with spots, three things left for row B (draft PR #1016, head 4c392f4e)
+
+Frames, from the running game on Metal Forward+, 1920×1080 at the play setting (cloud marched at 480×270): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-sky-fu7-20261206-1618/attempt-s_59u4dw/{totality-sea,totality-wide}.png` (receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1016/4c392f4eb071e257baa8304cf76c02189ee2b387/index.md`). The captured head is the PR's head; the branch starts from main at ac835245, which holds #954. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1016/4c392f4eb071e257baa8304cf76c02189ee2b387/edd-art/`. I read the changes to the horizon functions and the sea before opening a frame. Rows A, D and E are not in this capture and are not judged here.
+
+The picture, in one sentence: a low dark cloud deck with a nearly level underside ends just above the far horizon; in the gap under it the lit air beyond the shadow glows, strongest in one place; shreds of the cloud hang down into the gap, and at its ends grey rain falls to the sea and shuts the light.
+
+1. **Technical regression:** none seen. Outside the band the two stills match the stills of 491e0d50 region for region, and no camera is touched.
+2. **The change: accepted as an improvement. This head may merge as one.** It is the largest step the band has made.
+3. **Scene readiness:** row B is not accepted yet. What is left is named below, and it is less than before.
+
+Done, from the reference:
+- **No boxes, no vertical ends, no column seams.** The bank now has form in both directions.
+- **The amber is brightest in one place,** near the centre of the sea view (peak 220), and falls away to both sides.
+- **The lit share is right and stays.** In the wide view the amber shows along 50% of the frame's width and is clearly lit along 22%; the reference has 46% and 26% by the same measure. edd-lead felt it ran too far in the sea view. That view is a 30° lens on the brightest opening, and the share is not the cause; the cause is the ends (item 5).
+- **The glint** lies near the horizon only, under the brightest stretch, and is broken. Accepted in place and strength.
+
+**What it reads as now: a line of orange dunes with dark spots on them, in front of a cloud wall.** edd-lead's read (blobs sitting on the amber) is mine. Three things make it so, and they are the gate for row B:
+
+1. **The amber bulges upward.** The cloud's underside rises and falls by the whole height of the gap, in smooth rounded humps 150–300 px long in the sea view (the amber is 11 px tall at the tenth percentile of columns and 35 px at the ninetieth). An outline that bulges up belongs, to the eye, to the thing below it, so the amber becomes a solid lit body: hills. In the reference the edge bulges the other way. The base is nearly level and the dark lobes hang down from it, so the cloud owns the edge and the amber is what shows behind. Wanted: over any opening the base stays within a third of the gap's height of level; everything irregular along it hangs downward, wider where it joins the base than at its tip; a few lobes reach halfway down the gap and one or two reach the sea.
+2. **The dark pieces are ovals ringed by amber.** About a dozen in the sea view, each a soft round spot with light on every side. This is the camouflage. Wanted: every dark piece in the gap joins the base above it. At most two loose scraps in the sea view, each long and thin (4 : 1 or more) and in the upper half of the gap.
+3. **The amber is one flat tone from top to bottom.** At the brightest column it is (218, 148, 79) for 25 rows and then darker at the horizon (184–196). In the reference the gap is brightest in a thin band low down (241) and falls to about half of that (129, and redder) at the base. Wanted: brightest in the lower third of the gap; at the base no more than 60% of that, and redder. The one brightest place may rise to 235.
+
+Wanted in the same round. If these two fall short they go to the backlog and do not hold row B:
+
+4. **The warm tint on the cloud above is too faint to see.** Above the brightest stretch red stands 0 over blue at 10 px, (52, 48, 52), and the tint is gone by 30 px. In the reference, red stands 30–60 over blue for most of one gap height above the base and is gone by one and a half. Wanted: above the brightest stretch only, the underside carries red 25–60 over blue for about one gap height and fades out by one and a half, broken by the cloud's form, falling to nothing at the ends of that stretch.
+5. **No rain closes the openings.** At their ends the amber dims to tan over a long distance and sinks behind a hump. Wanted: at two ends or more in the sea view, grey rain between the base and the sea. Soft streaks that lean a little, lighter than the cloud and darker than the amber, with the amber failing behind them over 60–150 px.
+
+Small: the glint's flecks are round patches of the same kind as the spots. Thin streaks (6 : 1 or more), strongest in the first 15 px under the horizon, would read as water.
+
+The amber patches that lie loose above the main gap (three in the sea view) stay. They read as breaks in the bank's edge.
+
+The reference stands as it is: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act3-horizon-band-ref-v1.png`. Put its horizon above the sea view's (`band-reference-over-capture.png` in my crops) and the three gate items are what differs at a glance.
+
+A note on the code, for the lane to use or not: the base moves with `0.039 * (form - 0.44)` while the gap is about 0.009 high, so the base's swing is larger than the gap; and the scud is a threshold on a noise that does not know where the base is.
+
+Stills I want next, at the play setting: the sea outlook and the wide at mid-totality again. When row B is accepted, one full capture at that head pins all rows.
+
+Images: `art_v3/v37-act3-totality-sea.jpg`, `art_v3/v37-act3-totality-wide.jpg`, `art_v3/v37-act3-band-reference-over-capture.jpg` (above: the reference's horizon; below: the sea view's horizon), `art_v3/v37-act3-band-before-after.jpg` (above: the sea view at 491e0d50; below: this head), `art_v3/v37-act3-band-centre-3x.jpg` (the brightest stretch at 3× point zoom).
+
+Lessons:
+- The picture did in one round what four rounds of words had not: the boxes, the seams and the pillars on the water are gone. A reference for a part goes out with the first fix list for that part, not the fourth.
+- The take-list said the tatters hang into the gap, and the base came back humped upward with spots laid on the light. When I describe an opening, I say which side owns its edge and which way the edge bulges.
