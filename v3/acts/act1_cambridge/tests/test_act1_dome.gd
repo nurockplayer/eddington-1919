@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SCENE := "res://v3/acts/act1_cambridge/act1_dome.tscn"
+const TUBE := "Four plank wooden tube with chamfered ends"
 # HEASARC HIP identifiers and independent apparent altitude/azimuth checkpoints.
 const JANUARY := {
 	20205: Vector2(53.21009, 178.52683), 20455: Vector2(55.11265, 177.18725),
@@ -33,7 +34,7 @@ func _run() -> void:
 	var january_view := _exercise(scene, false, JANUARY, capture)
 	var february_view := _exercise(scene, true, FEBRUARY)
 	_check(january_view.is_equal_approx(february_view), "both dates use the same establishing camera")
-	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions, star sizing, establishing rays, shell, shutters, lighting and exposure)" if failures == 0 else "%d failures" % failures))
+	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions, star sizing, establishing rays, shell, shutters, telescope placement, lighting and exposure)" if failures == 0 else "%d failures" % failures))
 	quit(int(failures != 0))
 
 
@@ -97,6 +98,7 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		_check(dome.find_children("*", "Light3D", true, false).size() == 2,
 			"moonlit room contains only the lamp and sky light")
 	else:
+		_telescope_clearances(dome)
 		_establishing(dome)
 		_shell_counts(dome, wide)
 		_adaptation(dome, warm, cool)
@@ -115,12 +117,92 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 			"HIP %d within 0.1° of the dated catalogue position" % id)
 		_check(not _blocked(roof, camera.position, drawn)
 			and not _blocked(dome.get_node("Telescope"), camera.position, drawn),
-			"HIP %d visible through the slit at the desk" % id)
+			"%s HIP %d visible through the slit at the desk" % ["February" if moonlit else "January", id])
 	if not capture.is_empty():
 		_shell_stills(capture, wide)
 	var view := wide.global_transform
 	viewport.free()
 	return view
+
+
+func _telescope_clearances(dome: Node3D) -> void:
+	var scope := dome.get_node("Telescope") as Node3D
+	var optic := scope.find_child("Optical axis", true, false) as Node3D
+	var roof := dome.get_node("Roof")
+	var hyades := _direction(Vector2(54.5, 174.4))
+	_check(scope.global_basis.get_scale().is_equal_approx(Vector3.ONE)
+		and optic.global_basis.y.is_equal_approx(hyades)
+		and not _blocked(roof, optic.global_position, hyades),
+		"full-scale telescope points through the open slit at the Hyades")
+	dome.opening_progress = 0.0
+	_check(_blocked(roof, optic.global_position, hyades), "the closed shutter intercepts the optical axis")
+	dome.opening_progress = 1.0
+	var ocular := scope.find_child("Sliding drawtube and ocular", true, false) as MeshInstance3D
+	_check(ocular != null, "Hyades ocular is present to check clearance from the piers")
+	if ocular != null:
+		for label in ["North timber bearing and paired masonry piers", "South inclined stone pier and bearing"]:
+			var pier := scope.find_child(label, true, false) as MeshInstance3D
+			_check(not _mesh_meets_box(pier, ocular.get_aabb(), ocular.global_transform),
+				"ocular clears " + label)
+	var room := dome.get_node("Room")
+	var floor_y := -INF
+	for plank: MeshInstance3D in room.find_children("*", "MeshInstance3D", false, false):
+		if plank.mesh is BoxMesh and plank.position.y < 0.0:
+			floor_y = maxf(floor_y, (plank.global_transform * plank.get_aabb()).end.y)
+	var boards := roof.get_node("TimberBoards") as MeshInstance3D
+	var boxes: Array[MeshInstance3D] = []
+	for group in [roof, dome.get_node("Desk")]:
+		for part: MeshInstance3D in group.find_children("*", "MeshInstance3D", true, false):
+			if part.mesh is BoxMesh:
+				boxes.append(part)
+	var panels: Array[MeshInstance3D] = [boards, roof.get_node("LowerShutter/ZincPanel"),
+		roof.get_node("UpperShutter/ZincPanel")]
+	for part: MeshInstance3D in scope.find_children("*", "MeshInstance3D", true, false):
+		for vertex in part.mesh.get_faces():
+			if part.to_global(vertex).y < floor_y - 0.0001:
+				_check(false, "%s penetrates the floor" % part.name)
+				break
+		for obstacle in boxes:
+			if _mesh_meets_box(part, obstacle.get_aabb(), obstacle.global_transform):
+				_check(false, "%s intersects %s" % [part.name, obstacle.get_path()])
+				break
+		for panel in panels:
+			var faces := panel.mesh.get_faces()
+			for index in range(0, faces.size(), 3):
+				var a := panel.to_global(faces[index])
+				var b := panel.to_global(faces[index + 1])
+				var c := panel.to_global(faces[index + 2])
+				var x := a.direction_to(b)
+				var z := x.cross(c - a).normalized()
+				var frame := Transform3D(Basis(x, z.cross(x), z), a)
+				var local := frame.affine_inverse()
+				var bounds := AABB(Vector3.ZERO, Vector3.ZERO).expand(local * b).expand(local * c)
+				if _mesh_meets_box(part, bounds.grow(0.0001), frame):
+					_check(false, "%s intersects %s" % [part.name, panel.get_path()])
+					break
+
+
+func _mesh_meets_box(part: MeshInstance3D, box: AABB, frame: Transform3D) -> bool:
+	if not (frame * box).intersects(part.global_transform * part.get_aabb()):
+		return false
+	var relative := frame.affine_inverse() * part.global_transform
+	var center := box.get_center()
+	var planes := Geometry3D.build_box_planes(box.size * 0.5)
+	var faces := part.mesh.get_faces()
+	for index in range(0, faces.size(), 3):
+		var a := relative * faces[index]
+		var b := relative * faces[index + 1]
+		var c := relative * faces[index + 2]
+		if not box.intersects(AABB(a, Vector3.ZERO).expand(b).expand(c)):
+			continue
+		var polygon := PackedVector3Array([a - center, b - center, c - center])
+		for plane in planes:
+			polygon = Geometry3D.clip_polygon(polygon, plane)
+			if polygon.is_empty():
+				break
+		if not polygon.is_empty():
+			return true
+	return false
 
 
 func _vertical_fov(camera: Camera3D) -> float:
@@ -203,31 +285,19 @@ func _establishing(dome: Node3D) -> void:
 	_check(not _desk_sightline(dome, eye, ledger), "a lamp moved into the ledger sightline is detected")
 	lamp.position = lamp_place
 	var mount := dome.get_node("Telescope") as Node3D
-	var tube := mount.get_node("SquareTube") as MeshInstance3D
-	# The scouted frame cuts the tube's lower tip at the right edge.
-	for length in [-2.0, 0.0, 2.45]:
+	var tube := mount.find_child(TUBE, true, false) as MeshInstance3D
+	for length in [-2.0, -1.0, -0.35]:
 		var sample := tube.to_global(Vector3(0, length, 0))
 		_check(_visible_mount_point(dome, camera, inset, tube, sample),
 			"tube is clear inside the margin at %+.2f m" % length)
-	var south := Vector3(0, 0.43, 2.89)
-	var north := south + _direction(Vector2(52.2145, 0)) * 6.90
-	var visible_crossbars := 0
-	for part: MeshInstance3D in mount.get_children():
-		for fraction in [0.0, 0.18, 0.36, 0.72, 0.89, 1.0]:
-			var point := mount.to_global(south.lerp(north, fraction))
-			if not part.global_position.is_equal_approx(point):
-				continue
-			var visible := 0
-			for across in [-0.3, -0.15, 0.0, 0.15, 0.3]:
-				var sample := part.to_global(Vector3(0, part.get_aabb().size.y * across, 0))
-				if _visible_mount_point(dome, camera, inset, part, sample):
-					visible += 1
-			if visible >= 2:
-				visible_crossbars += 1
-	_check(visible_crossbars >= 3, "at least three crossbars bound two visible polar-frame bays")
-	var mount_coverage := _mount_coverage(dome, mount, camera)
-	_check(mount_coverage >= 0.12 and mount_coverage <= 0.22,
-		"mount occupies 12–22%% of the establishing frame: %.1f%%" % (100.0 * mount_coverage))
+	var truss := mount.find_child("Two braced fir prisms and their iron end polygons", true, false) as MeshInstance3D
+	var polar := mount.find_child("polar_axis", true, false) as Node3D
+	for height in [-1.7, -0.7]:
+		var visible := false
+		for side in [-1.067, 1.067]:
+			if _visible_mount_point(dome, camera, inset, truss, polar.to_global(Vector3(side, height, 0))):
+				visible = true
+		_check(visible, "a fir polar-frame bay is visible at %+.2f m" % height)
 	var roof := dome.get_node("Roof") as Node3D
 	var curb := Vector3(0, dome.CURB_Y, sqrt(dome.CURB_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
 	var belt := Vector3(0, dome.BELT_Y, sqrt(dome.BELT_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
@@ -251,8 +321,7 @@ func _establishing(dome: Node3D) -> void:
 			else:
 				first = Vector3.ZERO
 	_check(span >= 18.0, "at least 18° of continuous open slit with both sides inside the side margins: %.2f°" % span)
-	print("Establishing ledger: %.1f px, open slit: %.2f°, %d polar crossbars, mount: %.1f%%" %
-		[ledger_width, span, visible_crossbars, 100.0 * mount_coverage])
+	print("Establishing ledger: %.1f px, open slit: %.2f°" % [ledger_width, span])
 	var star_vertices: PackedVector3Array = dome.stars.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var star_in_slit := false
 	for index in range(0, star_vertices.size(), 6):
@@ -358,24 +427,6 @@ func _shell_point_visible(camera: Camera3D, mount: Node, frame: Rect2, point: Ve
 
 func _desk_sightline(dome: Node3D, eye: Vector3, point: Vector3) -> bool:
 	return not _blocked(dome, eye, eye.direction_to(point), eye.distance_to(point) - 0.001)
-
-
-func _mount_coverage(dome: Node3D, mount: Node3D, camera: Camera3D) -> float:
-	var eye := camera.global_position
-	var parts := mount.find_children("*", "MeshInstance3D", false, false)
-	var grid := Vector2(48, 27)
-	var step := camera.get_viewport().get_visible_rect().size / grid
-	var hits := 0
-	for y in int(grid.y):
-		for x in int(grid.x):
-			var pixel := Vector2(x + 0.5, y + 0.5) * step
-			var ray := camera.project_ray_normal(pixel)
-			var nearest := INF
-			for part: MeshInstance3D in parts:
-				nearest = minf(nearest, _hit_distance(part, eye, ray))
-			if nearest < INF and not _blocked(dome, eye, ray, nearest - 0.001):
-				hits += 1
-	return hits / (grid.x * grid.y)
 
 
 func _visible_mount_point(dome: Node3D, camera: Camera3D, inset: Rect2,
@@ -707,14 +758,27 @@ func _check_share(label: String, level: int, reference: int, low: float, high: f
 
 
 func _slit_shadow(dome: Node3D, light: SpotLight3D) -> void:
-	var tube := dome.get_node("Telescope/SquareTube") as MeshInstance3D
+	var scope := dome.get_node("Telescope")
 	var eye := light.global_position
-	var ray := eye.direction_to(tube.global_position)
-	var member := _hit_distance(tube, eye, ray)
-	var on_room := _blocked(dome.get_node("Room"), eye + ray * (member + 0.4), ray,
-		light.spot_range - member - 0.4)
-	_check(member < light.spot_range and on_room and ray.dot(-light.global_basis.z) > cos(deg_to_rad(light.spot_angle))
-		and light.shadow_enabled and light.shadow_opacity > 0.0 and tube.layers & light.shadow_caster_mask != 0,
+	var casts_on_room := false
+	var cone := cos(deg_to_rad(light.spot_angle))
+	for mesh: MeshInstance3D in scope.find_children("*", "MeshInstance3D", true, false):
+		if mesh.layers & light.shadow_caster_mask == 0:
+			continue
+		var faces := mesh.mesh.get_faces()
+		for index in range(0, faces.size(), 51):
+			var point := mesh.to_global(faces[index])
+			var ray := eye.direction_to(point)
+			if ray.dot(-light.global_basis.z) <= cone:
+				continue
+			var distance := eye.distance_to(point) + 0.001
+			if distance < light.spot_range and _blocked(dome.get_node("Room"), eye + ray * distance,
+					ray, light.spot_range - distance):
+				casts_on_room = true
+				break
+		if casts_on_room:
+			break
+	_check(casts_on_room and light.shadow_enabled and light.shadow_opacity > 0.0,
 		"%s has a direct ray onto the room that is shadowed by a telescope member" % light.name)
 	for roof_part: MeshInstance3D in dome.get_node("Roof").find_children("*", "MeshInstance3D", true, false):
 		if roof_part.layers & light.shadow_caster_mask != 0:
@@ -766,14 +830,8 @@ func _hit_distance(part: MeshInstance3D, origin: Vector3, direction: Vector3) ->
 	var local_direction := part.global_basis.inverse() * direction
 	if part.get_aabb().intersects_ray(local_origin, local_direction) == null:
 		return INF
-	var nearest := INF
-	var faces := part.mesh.get_faces()
-	for index in range(0, faces.size(), 3):
-		var hit = Geometry3D.ray_intersects_triangle(local_origin, local_direction,
-			faces[index], faces[index + 1], faces[index + 2])
-		if hit != null:
-			nearest = minf(nearest, origin.distance_to(part.to_global(hit)))
-	return nearest
+	var hit := part.mesh.generate_triangle_mesh().intersect_ray(local_origin, local_direction)
+	return INF if hit.is_empty() else origin.distance_to(part.to_global(hit.position))
 
 
 func _check(ok: bool, label: String) -> void:

@@ -3,6 +3,10 @@ extends Node3D
 const NightSky := preload("night_sky.gd")
 const LAMP := preload("res://slice3d/scenes/lamp.tscn")
 const SHELL_FINISH := preload("shell_finish.gdshader")
+const NORTHUMBERLAND := preload("res://v3/assets/models/northumberland.glb")
+const NorthumberlandPose := preload("res://v3/tools/blender_gen/northumberland/pose.gd")
+const HYADES := Vector2(54.5, 174.4)
+const MOONLIT_HYADES := Vector2(53.6, 197.1)
 const SLIT_WIDTH := 29.0 * 0.0254
 const CURB_RADIUS := (25.0 * 12.0 + 8.0) * 0.0254 * 0.5
 const CURB_Y := 3.55
@@ -380,34 +384,18 @@ func _roof_section(fraction: float) -> PackedVector3Array:
 
 
 func _build_telescope() -> void:
-	var scope := Node3D.new()
+	var scope := NORTHUMBERLAND.instantiate() as Node3D
 	scope.name = "Telescope"
+	# Offset the tube into the same slit as the seat's sightline. Turn the bed
+	# in plan so the full-size north bearing and trusses clear the roof.
+	scope.position = Vector3(1.67, 0.0, -0.07)
+	scope.rotation_degrees.y = 25.0
 	add_child(scope)
-	var grey := _finish(Color(0.30, 0.31, 0.32))
-	var pier := _finish(Color(0.24, 0.24, 0.24))
-	# Airy's English mount carries the tube between a high north bearing and a low south pier.
-	var south := Vector3(0, 0.43, 2.89)
-	var north := south + NightSky.direction(Vector2(52.2145, 0)) * 6.90
-	_box(scope, Vector3(0, 0.20, south.z), Vector3(2.34, 0.40, 0.87), pier, "SouthPier")
-	for side in [-1.0, 1.0]:
-		var foot := Vector3(side * 1.93, 0.02, -2.45)
-		_beam(scope, foot, north + Vector3.RIGHT * side * 0.19, 0.19, 0.30, grey)
-		_beam(scope, south + Vector3.RIGHT * side * 1.06,
-			north + Vector3.RIGHT * side * 0.19, 0.25, 0.29, grey)
-	for fraction in [0.0, 0.18, 0.36, 0.72, 0.89, 1.0]:
-		var pivot := south.lerp(north, fraction)
-		var span := Vector3.RIGHT * lerpf(1.06, 0.19, fraction)
-		_beam(scope, pivot - span, pivot + span, 0.17, 0.20, grey)
-	var center := south.lerp(north, 0.54)
-	_beam(scope, center + Vector3.LEFT * 0.67, center + Vector3.RIGHT * 0.67, 0.22, 0.22, grey)
-	var axis := NightSky.direction(Vector2(47.0, 171.0))
-	# Airy gives nearly 19 ft for the square tapered wooden tube and 19 ft 6 in focal length.
-	var tube := _beam(scope, center - axis * 2.89, center + axis * 2.89, 0.343, 0.343, grey)
-	tube.name = "SquareTube"
-	for end in [-1.0, 1.0]:
-		_beam(scope, center + axis * (end * 2.81), center + axis * (end * 2.90), 0.36, 0.36, iron)
+	var bearing := scope.basis.inverse() * NightSky.direction(MOONLIT_HYADES if moonlit else HYADES)
+	var equatorial := Basis(Vector3.RIGHT, deg_to_rad(37.8)) * bearing
+	NorthumberlandPose.apply(scope, asin(equatorial.y), atan2(-equatorial.x, equatorial.z))
 	if not moonlit:
-		for member: MeshInstance3D in scope.get_children():
+		for member: MeshInstance3D in scope.find_children("*", "MeshInstance3D", true, false):
 			member.layers |= SLIT_SHADOW_LAYER
 
 
@@ -504,7 +492,8 @@ func _build_cameras() -> void:
 		standing + NightSky.direction(Vector2(13.99, 203.75)), 62.5 if moonlit else 65.0)
 	_camera(cameras, "ArmLength", desk.to_global(Vector3(0.05, 1.19, -0.58)),
 		desk.to_global(Vector3(0.05, 0.81, -0.10)), 52)
-	var hyades := Vector2(53.6, 197.1) if moonlit else Vector2(54.5, 174.4)
+	_camera(cameras, "Seat", eye, eye + NightSky.direction(Vector2(45.0, 197.0)), 69.0)
+	var hyades := MOONLIT_HYADES if moonlit else HYADES
 	_camera(cameras, "Slit", eye, eye + NightSky.direction(hyades), 21)
 
 

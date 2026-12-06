@@ -56,6 +56,8 @@ func _capture() -> void:
 	await _save("wide-a-moonless-on", "1918-01-12 20:45 GMT, establishing, open, lamp on")
 	if not failed:
 		print("CAPTURE first frame saved")
+	dome.show_pose("Seat")
+	await _save("seat-moonless-on", "January, telescope from the seat, slit open, lamp on")
 	dome.show_pose("ArmLength")
 	await _save("desk-arm-length", "January, desk and ledger at arm's length, lamp on")
 	dome.show_pose("Slit")
