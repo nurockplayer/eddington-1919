@@ -2821,3 +2821,39 @@ Lessons:
 - v60's levels were in the room's terms (shares of the page, metres from the lamp) and with both ends, and the lane met them in one round with the suite's thresholds unchanged. That form works for light.
 - It does not work for form. "The two faces differ by 15%" asked for a difference between two areas when I wanted a line. The lane painted the faces different greys and met it. For form I say what is seen (an edge that can be followed, a ledge that shows) and test it with the viewer's own words.
 - "Redder than blue" for the lamplit wall was one-ended, after I had written the two-ended rule into my own notes five times. I now read every colour line for its second end before the list goes out, as I do for levels.
+
+## v67 — 2026-12-07 07:54 JST — the Príncipe rig, third stage round: the drive closed; the plate end reached the target's tone and lost its surface to smeared streaks; not an improvement (draft PR #955, head 66e7ee9b)
+
+Frames, from the stage on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v65-20261207-0729/attempt-o2qape1e/{arm_length_00_plate_carrier_focus,arm_length_01_mirror_drive_focus,wide,three_quarter}.png`, captured at the PR's head. My crops and measures: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v65-20261207-0729/attempt-o2qape1e/edd-art/{pair-target,top-pair,holder-2x,scans}.png`, `m.py`. PR comment: issuecomment-7466546993.
+
+1. **Technical regression:** none outside the plate end. The wide and three-quarter stills are as before (void 0.5%), and the mirror-drive marker is back in its first pose.
+2. **The change: not accepted as an improvement.** The tone moved to the target in one round, which is right. But the wood is now smeared streaks, and that is a fault the last head did not have. The blind viewer (`openai-view`, the plate-carrier still alone): "strongly resembles a 3D model ... the wood grain is stretched and repetitive, edges are unusually sharp". I read it as edd-lead does.
+3. **Hero readiness:** not accepted. **The drive is closed:** the mirror-drive still shows the wheel on its face, the pinion, the drum and the handle, as accepted at v63.
+
+**The numbers were met again, and again they were mine.** All six cells of v65's table are in range. Two faults in that table:
+- *It gave red alone.* Red came to the target and blue fell away: red over blue is 2.95 on the breech top, 5.55 on the holder and 7.44 on the slide, where the target has 2.17, 2.97 and 2.86. That is the orange edd-lead sees, and why the holder looks too light at the right red.
+- *The grain number cannot tell grain from streaks.* I tried a finer measure on this still before writing this: it puts the breech top beside the target, and the breech top is plainly smeared. **I give no number for grain again. The eye and the viewer's words are the gate.**
+
+What I see, at native size and at 2×:
+
+- **The maps are drawn streaks, not wood.** The three maps (`breech_oiled`, `carrier_oak`, `slide_oak`, each 768 × 256) are horizontal streak noise with no pore and no figure of a real board. They are laid with between half a texel and one texel per millimetre across the grain, where this still shows about three pixels per millimetre. So each streak is several pixels wide and soft.
+- **The holder's frame is right.** Its stiles and rails show fine straight lines along their length. That is the scale of grain I mean, and it stays.
+- **None of the target's edges came.** No edge is worn paler, no inside corner holds grime, no track is rubbed on the holder or the slide, and there is no patch by the pull. The chips on the carrier's seat are there and are right.
+- **The top board lies on the box like a loose slab,** which is edd-lead's "proud and flat". The shape is the accepted design and stays. What is missing is the joint: the target binds "an honest joint with end grain at the box's corners", and there is none.
+- **The slide reads as a dark gap,** as edd-lead says, because it is a soft dark blur. With grain in lines and rub marks along its travel it reads as a board, as in the target. The black inside the opening above the holder is the tube's inside and stays.
+
+**Next round, three things, in this order:**
+
+1. **Real wood at its real scale** on the breech, the holder's panel and the slide. Seen at native size beside the target's same crop: grain in fine lines with pores, sharp at 2×, no streak or blot that the target does not have. The means are the lane's and edd-lead's. Two I can see: a real CC0 oak scan with its normal and roughness maps, laid at its true size; or maps made from the target with the image tool. The drawn streak maps go.
+2. **Colour with both channels.** In the same three patches of the plate-carrier still, red stays in v65's ranges (it is there now) and red over blue comes within 0.5 of the target's: breech top 1.7–2.7 (now 2.95), holder panel 2.5–3.5 (now 5.55), slide 2.4–3.4 (now 7.44).
+3. **The target's edges and its one joint:** edges a little rounded and paler at the corners a hand touches; grime in the inside corners; a rubbed track along the edges the holder and the slide run on, and a worn patch by the pull; the top board joined to the cheeks so that end grain shows.
+
+**The gate is the picture:** the plate-carrier still beside the target (`/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/rig-plate-end-target-v65.png`) and beside the bench's frame B, and the same viewer question. It passes when the viewer calls the object used and does not call the wood stretched, blurred or repeated, and when I agree at native size.
+
+Images: `art_v3/v67-rig-plate-end-render-vs-target.jpg` (left: this head; right: the target of v65), `art_v3/v67-rig-breech-top-2x.jpg` (the breech top at 2×: this head, the target), `art_v3/v67-rig-holder-and-maps.jpg` (the holder's panel at 2×, and the three wood maps as they are in the repository).
+
+Lessons:
+- The picture and the table went out together, and the table was met. The tone followed the picture; everything the table did not hold (blue, sharpness, edges) did not. A table beside a target is read as the target. From now on the picture goes with its list of what binds, and a number is added only for a thing I have checked the number can tell apart.
+- "Red wanted" is half a colour. I wrote the two-ended rule for ranges and for red over blue, and then gave one channel. A tone is given as red and as red over blue, or as all three channels.
+- Before writing this I tried a second grain number on the still and it failed to separate the smeared breech top from the target. That check, made before sending, is what kept a fourth faulty number out. It stays a habit: a measure is tried on the frame I am judging and on the target before it goes into a list.
+- I opened the maps themselves this round and saw at once that they are drawn streaks. I had not opened them at v65, when they were small soft derivatives already. For a surface I look at the map as well as the render.
