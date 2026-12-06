@@ -10,13 +10,17 @@ var receipt: FileAccess
 var failed := false
 
 
+static func receipt_path_for_attempt(attempt_dir: String) -> String:
+	return attempt_dir.path_join("index.md")
+
+
 func _initialize() -> void:
 	call_deferred("_capture")
 
 
 func _capture() -> void:
 	print("CAPTURE staging")
-	var receipt_path := OS.get_cmdline_user_args()[0]
+	var receipt_path := receipt_path_for_attempt(output)
 	DirAccess.make_dir_recursive_absolute(receipt_path.get_base_dir())
 	receipt = FileAccess.open(receipt_path, FileAccess.WRITE)
 	if receipt == null:
