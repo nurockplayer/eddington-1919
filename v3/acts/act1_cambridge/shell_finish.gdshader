@@ -3,6 +3,7 @@ render_mode cull_disabled, specular_disabled;
 
 uniform bool limewash = false;
 uniform bool moonless = false;
+uniform float wall_half_span;
 uniform float coverage = 1.0;
 uniform float lamp_level = 0.0;
 uniform vec3 lamp_position;
@@ -35,7 +36,8 @@ void fragment() {
 		float face = smoothstep(0.014, 0.034, joint.x) * smoothstep(0.035, 0.082, joint.y);
 		float wear = smoothstep(0.57, 0.82, grain(UV * 1.9)) * 0.30;
 		float brick_variation = noise_at(floor(courses)) * 0.035;
-		ALBEDO = mix(lime_paint.rgb, brick.rgb, face * (0.08 + wear + brick_variation)) * (1.0 - dust) * COLOR.r;
+		float corner = mix(0.44, 1.0, smoothstep(0.0, 0.11, wall_half_span - abs(UV.x)));
+		ALBEDO = mix(lime_paint.rgb, brick.rgb, face * (0.08 + wear + brick_variation)) * (1.0 - dust) * COLOR.r * corner;
 		AO = moonless ? 0.74 : 1.0;
 		ROUGHNESS = 0.92;
 	} else {
@@ -53,12 +55,12 @@ void fragment() {
 void light() {
 	float incidence = max(dot(NORMAL, LIGHT), 0.0);
 	// Limewash returns less of the blue slit scatter than of the warmer desk bounce.
-	float response = 1.0;
+	vec3 response = vec3(1.0);
 	if (moonless && limewash) {
 		float east = smoothstep(-0.8, 2.5, room_point.x);
 		float west = smoothstep(3.15, 4.02, -room_point.x);
 		float sky_return = mix(0.62, 0.96, west) - 0.30 * east;
-		response = LIGHT_COLOR.b > LIGHT_COLOR.r ? sky_return : 1.30;
+		response = LIGHT_COLOR.b > LIGHT_COLOR.r ? vec3(sky_return) : 1.30 * vec3(1.0, 1.0, 6.0);
 	}
 	DIFFUSE_LIGHT += LIGHT_COLOR * (incidence * ATTENUATION * response / PI);
 }

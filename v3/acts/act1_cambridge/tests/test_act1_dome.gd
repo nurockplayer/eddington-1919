@@ -83,7 +83,7 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		var strip := _angular_edge(roof, camera.position, center, across)
 		strip += _angular_edge(roof, camera.position, center, -across)
 		print("January standing sky strip: %.2f°" % strip)
-		_check(strip >= 6.0, "January standing slit has a 6° sky strip: %.2f°" % strip)
+		_check(absf(strip - 8.0) <= 1.0, "January standing slit has a 7–9° sky strip: %.2f°" % strip)
 	_check(not _blocked(roof, roof.to_global(Vector3(0, 0, -0.27)), Vector3.UP)
 		and _blocked(roof, roof.to_global(Vector3(0, 0, -0.33)), Vector3.UP),
 		"slit continues 0.30 m across the zenith")
@@ -166,13 +166,13 @@ func _telescope_clearances(dome: Node3D) -> void:
 	for plank: MeshInstance3D in room.find_children("*", "MeshInstance3D", false, false):
 		if plank.mesh is BoxMesh and plank.position.y < 0.0:
 			floor_y = maxf(floor_y, (plank.global_transform * plank.get_aabb()).end.y)
-	var boards := roof.get_node("TimberBoards") as MeshInstance3D
+	var sheets := roof.get_node("ZincSheets") as MeshInstance3D
 	var boxes: Array[MeshInstance3D] = []
 	for group in [roof, dome.get_node("Desk")]:
 		for part: MeshInstance3D in group.find_children("*", "MeshInstance3D", true, false):
 			if part.mesh is BoxMesh:
 				boxes.append(part)
-	var panels: Array[MeshInstance3D] = [boards, roof.get_node("LowerShutter/ZincPanel"),
+	var panels: Array[MeshInstance3D] = [sheets, roof.get_node("LowerShutter/ZincPanel"),
 		roof.get_node("UpperShutter/ZincPanel")]
 	for part: MeshInstance3D in scope.find_children("*", "MeshInstance3D", true, false):
 		for vertex in part.mesh.get_faces():
@@ -243,9 +243,9 @@ func _establishing(dome: Node3D) -> void:
 		"establishing eye is 1.3–1.5 m high with 13–17° pitch")
 	_check(camera.keep_aspect == Camera3D.KEEP_HEIGHT and fov >= 62.0 and fov <= 67.0,
 		"establishing lens is 62–67° vertical")
-	_check(eye.distance_to(Vector3(2.90, 1.40, -1.70)) <= 0.15
-		and rad_to_deg(forward.angle_to(_direction(Vector2(15, 226)))) <= 3.0,
-		"establishing pose is within the scout's clearance allowance")
+	_check(eye.is_equal_approx(Vector3(2.90, 1.40, -1.70))
+		and forward.is_equal_approx(_direction(Vector2(15, 226))) and is_equal_approx(fov, 65.0),
+		"establishing pose is at (2.90, 1.40, -1.70), azimuth 226°, pitch 15°, vertical lens 65°")
 	var size := camera.get_viewport().get_visible_rect().size
 	var inset := Rect2(Vector2.ZERO, size).grow(-43.0)
 	var desk_region := Rect2(Vector2(inset.position.x, 800), Vector2(inset.size.x, inset.end.y - 800))
@@ -256,15 +256,16 @@ func _establishing(dome: Node3D) -> void:
 	var pool_and_ledger := [Vector3(0.015, 0.815, 0.03)]
 	var ledger_left := INF
 	var ledger_right := -INF
+	var cover := desk.get_node("LedgerCover") as MeshInstance3D
 	for x in [-0.150, 0.240]:
-		for z in [-0.223, 0.047]:
-			var corner := Vector3(x, 0.813, z)
+		for z in [-0.135, 0.135]:
+			var corner := Vector3(x, 0.813, cover.position.z + z)
 			pool_and_ledger.append(corner)
 			var projected := camera.unproject_position(desk.to_global(corner)).x
 			ledger_left = minf(ledger_left, projected)
 			ledger_right = maxf(ledger_right, projected)
 	var ledger_width := (ledger_right - ledger_left) * 1920.0 / size.x
-	_check(ledger_width >= 150.0, "ledger is at least 150 px wide at 1080p: %.1f" % ledger_width)
+	_check(ledger_width >= 170.0, "ledger is at least 170 px wide at 1080p: %.1f" % ledger_width)
 	var slot := dome.get_node("Desk/OrrerySlot") as Node3D
 	for x in [-0.20, 0.20]:
 		for z in [-0.20, 0.20]:
@@ -285,7 +286,7 @@ func _establishing(dome: Node3D) -> void:
 			_check(not camera.is_position_behind(point) and desk_region.has_point(camera.unproject_position(point)),
 				"lamp %s fits below row 800 with the frame margin: %s" % [part.name, camera.unproject_position(point)])
 	var lamp_place := lamp.position
-	var ledger := desk.to_global(Vector3(0.045, 0.813, -0.088))
+	var ledger := desk.to_global(Vector3(0.045, 0.813, cover.position.z))
 	var foot := lamp.to_global(Vector3(0, 0.014, 0))
 	lamp.global_position += eye.lerp(ledger, 0.65) - foot
 	_check(not _desk_sightline(dome, eye, ledger), "a lamp moved into the ledger sightline is detected")
@@ -378,13 +379,18 @@ func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 	var steps := dome.get_node_or_null("Room/SouthSteps") as Node3D
 	_check(steps != null, "railed south steps and clock box stand beside the south pier")
 	if steps != null:
-		var pier := dome.get_node("Telescope/SouthPier") as MeshInstance3D
+		var pier := mount.find_child("South inclined stone pier and bearing", true, false) as MeshInstance3D
 		var step_x := camera.unproject_position(steps.global_position).x
 		print("South steps: frame A x=%.0f" % step_x)
 		_check(step_x >= 450.0 and step_x <= 850.0
-			and steps.position.distance_to(pier.position) <= 1.9,
+			and steps.global_position.distance_to(pier.global_position) <= 1.9,
 			"south steps sit beside the pier in Frame A x 450–850")
 	var wall := dome.get_node("Room/OctagonalWalls") as MeshInstance3D
+	var wash_levels: PackedColorArray = wall.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	for wash in wash_levels:
+		if wash.r != 1.0 and absf(wash.r - 0.34) > 1.0 / 255.0:
+			_check(false, "all eight faces and arch backs use one wash, with shading on the reveals")
+			break
 	var arches := 0
 	var visible_arches := 0
 	for side in 8:
@@ -598,6 +604,21 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 	var on := _load_still(directory, "wide-a-moonless-on")
 	var down := _load_still(directory, "wide-b-moonless-down-06s")
 	var slit := _load_still(directory, "c-hyades-slit")
+	var layout := _load_still(directory, "v59-layout-mask")
+	if layout != null:
+		layout.convert(Image.FORMAT_RGB8)
+		var pixels := layout.get_data()
+		var mount_pixels := 0
+		for index in range(0, pixels.size(), 3):
+			var red := pixels[index]
+			var green := pixels[index + 1]
+			var blue := pixels[index + 2]
+			# Red and orange mark the mount; cyan and magenta mark its optical ends.
+			if (red == 255 and green < 255) or (red == 0 and green == 255 and blue == 255):
+				mount_pixels += 1
+		var coverage := float(mount_pixels) / (1920 * 1080)
+		_check(coverage >= 0.12 and coverage <= 0.22,
+			"mount occupies 12–22%% of the establishing frame: %.1f%%" % (100.0 * coverage))
 	for label in ["c-hyades-slit-down-06s", "desk-arm-length", "desk-arm-length-down-06s"]:
 		_load_still(directory, label)
 	if on == null or down == null or slit == null:
