@@ -1,0 +1,110 @@
+{
+  "mercury_43": {
+    "legend": "MERCVRY · 43″",
+    "locales": {
+      "en": {"title": "Mercury's Forty-Three", "description": "You turned the Cambridge orrery until Mercury's missing forty-three arcseconds came into view.", "date": "October 1917"},
+      "ja": {"title": "水星の43秒角", "description": "ケンブリッジの太陽系儀を回すと、水星の軌道に残された43秒角が姿を現した。", "date": "1917年10月"},
+      "zh_TW": {"title": "水星的四十三角秒", "description": "你轉動劍橋的太陽系儀，直到水星軌道上未解的四十三角秒浮現。", "date": "1917年10月"},
+      "ko": {"title": "수성의 43각초", "description": "케임브리지의 태양계 모형을 돌리자, 수성의 궤도에 남아 있던 43각초가 드러났다.", "date": "1917년 10월"}
+    }
+  },
+  "falling_light": {
+    "legend": "FALLING LIGHT",
+    "locales": {
+      "en": {"title": "Falling Light", "description": "Inside Einstein's enclosed box, a thread of light bowed as the floor rose to meet it.", "date": "March 1919"},
+      "ja": {"title": "落ちる光", "description": "アインシュタインの密閉箱。床がせり上がると、ひと筋の光が弧を描いた。", "date": "1919年3月"},
+      "zh_TW": {"title": "墜落的光", "description": "在愛因斯坦的密閉箱裡，地板迎面升起，一線光隨之彎成弧。", "date": "1919年3月"},
+      "ko": {"title": "떨어지는 빛", "description": "아인슈타인의 밀폐 상자 안에서 바닥이 솟아오르자 한 줄기 빛이 휘어졌다.", "date": "1919년 3월"}
+    }
+  },
+  "conscience_of_1918": {
+    "legend": "CONSCIENCE",
+    "locales": {
+      "en": {"title": "Conscience of 1918", "description": "You put your name to the declaration, beside a Quaker's claim of conscience.", "date": "July 1918"},
+      "ja": {"title": "1918年の良心", "description": "クエーカーの良心の訴えに寄り添い、あなたは宣言書に名を記した。", "date": "1918年7月"},
+      "zh_TW": {"title": "一九一八年的良知", "description": "你在聲明上簽下名字，與一位貴格會信徒的良知之聲並立。", "date": "1918年7月"},
+      "ko": {"title": "1918년의 양심", "description": "퀘이커 교도의 양심에 따른 호소 곁에, 당신은 선언서에 이름을 적었다.", "date": "1918년 7월"}
+    }
+  },
+  "two_ships_one_shadow": {
+    "legend": "TWO SHIPS",
+    "locales": {
+      "en": {"title": "Two Ships, One Shadow", "description": "At Madeira the routes parted. The same shadow would find both crews.", "date": "March 1919"},
+      "ja": {"title": "二隻の船、ひとつの影", "description": "マデイラで航路は分かれた。同じ月の影が、やがて二つの観測隊を訪れる。", "date": "1919年3月"},
+      "zh_TW": {"title": "兩艘船，一道影", "description": "航線在馬德拉分岔。同一道月影，終將掠過兩支觀測隊。", "date": "1919年3月"},
+      "ko": {"title": "두 척의 배, 하나의 그림자", "description": "마데이라에서 항로가 갈라졌다. 같은 달의 그림자가 두 관측대를 찾아갈 터였다.", "date": "1919년 3월"}
+    }
+  },
+  "ten_seconds_in_clouds": {
+    "legend": "PLATE XVI",
+    "locales": {
+      "en": {"title": "Ten Seconds in Clouds", "description": "Late in totality the cloud thinned. Plate 16 held enough starlight to measure.", "date": "29 May 1919"},
+      "ja": {"title": "雲の中の十秒", "description": "皆既の終わり近く、雲が薄れた。第16乾板には測れるだけの星の光が残った。", "date": "1919年5月29日"},
+      "zh_TW": {"title": "雲中的十秒", "description": "全食將盡，雲層轉薄。第十六號乾版留住了足以測量的星光。", "date": "1919年5月29日"},
+      "ko": {"title": "구름 속의 열 초", "description": "개기일식이 끝나갈 무렵 구름이 엷어졌다. 16번 건판에 별빛이 측정할 만큼 남았다.", "date": "1919년 5월 29일"}
+    }
+  },
+  "stillness_at_c2": {
+    "legend": "C II · 302 S",
+    "locales": {
+      "en": {"title": "Stillness at Second Contact", "description": "You stayed for all 302 seconds between the Sun's vanishing and its return.", "date": "29 May 1919"},
+      "ja": {"title": "第二接触の静けさ", "description": "太陽が隠れ、再び顔を出すまでの302秒を、あなたは見届けた。", "date": "1919年5月29日"},
+      "zh_TW": {"title": "第二接觸的寂靜", "description": "從太陽隱沒到再度露面，你守完了整整三百零二秒。", "date": "1919年5月29日"},
+      "ko": {"title": "제2접촉의 고요", "description": "태양이 사라졌다 돌아오기까지, 당신은 302초 내내 자리를 지켰다.", "date": "1919년 5월 29일"}
+    }
+  },
+  "against_the_storm": {
+    "legend": "NO READING",
+    "locales": {
+      "en": {"title": "Against the Storm", "description": "The sky yielded no readings. You finished the expedition and brought back an honest blank.", "date": "29 May 1919"},
+      "ja": {"title": "嵐に向かって", "description": "空からは何ひとつ測れなかった。それでも遠征を終え、空欄のままの記録を持ち帰った。", "date": "1919年5月29日"},
+      "zh_TW": {"title": "迎著風暴", "description": "濃雲下，天空未留下一個讀數。你走完遠征，帶回一份如實留白的紀錄。", "date": "1919年5月29日"},
+      "ko": {"title": "폭풍을 마주하고", "description": "하늘은 측정값을 하나도 내주지 않았다. 원정을 마친 당신은 빈칸을 그대로 가져왔다.", "date": "1919년 5월 29일"}
+    }
+  },
+  "crosshair_at_midpoint": {
+    "legend": "MIDPOINT",
+    "locales": {
+      "en": {"title": "Crosshair at Midpoint", "description": "With the micrometer calibrated, you settled the crosshair exactly on the star's centre.", "date": "August 1919"},
+      "ja": {"title": "十字線の中心", "description": "測微器を校正し、十字線を星像の真ん中にぴたりと合わせた。", "date": "1919年8月"},
+      "zh_TW": {"title": "十字線正中", "description": "校準測微器後，你讓十字線準確落在星像的中心。", "date": "1919年8月"},
+      "ko": {"title": "별의 중심을 겨눈 십자선", "description": "측미기를 보정한 뒤 십자선을 별상의 한가운데에 정확히 맞췄다.", "date": "1919년 8월"}
+    }
+  },
+  "honest_weight": {
+    "legend": "4 IN · 13 IN",
+    "locales": {
+      "en": {"title": "Honest Weight", "description": "You opened both Sobral crates before deciding how much weight the astrograph could bear.", "date": "October 1919"},
+      "ja": {"title": "証拠の重み", "description": "ソブラルの二つの木箱を開け、天体写真儀の結果にどれだけ重みを置けるか考えた。", "date": "1919年10月"},
+      "zh_TW": {"title": "證據的分量", "description": "你先打開索布拉爾的兩個木箱，再判斷天體攝影儀的結果該有多少分量。", "date": "1919年10月"},
+      "ko": {"title": "증거의 무게", "description": "소브라우에서 온 상자를 둘 다 열어 보고, 천체 사진의 결과에 얼마만큼 무게를 둘지 정했다.", "date": "1919년 10월"}
+    }
+  },
+  "kit_returns": {
+    "legend": "CAMBRIDGE",
+    "locales": {
+      "en": {"title": "Kit Returns", "description": "You broke the seal on Kit's October letter. There was still a place for you at the bench.", "date": "October 1919"},
+      "ja": {"title": "キットからの便り", "description": "キットの十月の手紙を開いた。作業台には、今もあなたの席があった。", "date": "1919年10月"},
+      "zh_TW": {"title": "基特的來信", "description": "你拆開基特十月的信。工作桌旁，還留著你的位置。", "date": "1919年10月"},
+      "ko": {"title": "킷에게서 온 편지", "description": "킷의 10월 편지 봉인을 뜯었다. 작업대에는 아직 당신의 자리가 있었다.", "date": "1919년 10월"}
+    }
+  },
+  "under_newtons_gaze": {
+    "legend": "1.61″ · 1.98″",
+    "locales": {
+      "en": {"title": "Under Newton's Gaze", "description": "At Burlington House you projected both results: Príncipe's 1.61″ and Sobral's four-inch 1.98″.", "date": "6 November 1919"},
+      "ja": {"title": "ニュートンのまなざし", "description": "バーリントン・ハウスの幕に、プリンシペの1.61秒角とソブラルの4インチ鏡筒による1.98秒角を映した。", "date": "1919年11月6日"},
+      "zh_TW": {"title": "在牛頓的注視下", "description": "在伯靈頓府，你投映兩地的結果：普林西比的1.61角秒，以及索布拉爾四吋望遠鏡的1.98角秒。", "date": "1919年11月6日"},
+      "ko": {"title": "뉴턴의 시선 아래", "description": "벌링턴 하우스의 스크린에 프린시페의 1.61각초와 소브라우 4인치 망원경의 1.98각초를 띄웠다.", "date": "1919년 11월 6일"}
+    }
+  },
+  "after_the_clouds": {
+    "legend": "AFTER THE CLOVDS",
+    "locales": {
+      "en": {"title": "After the Clouds", "description": "From a Cambridge ledger to the London lantern, you carried a question all the way home.", "date": "October 1917 – November 1919"},
+      "ja": {"title": "雲の向こうに", "description": "ケンブリッジの帳面からロンドンの幻灯機まで、あなたはひとつの問いを携えて帰ってきた。", "date": "1917年10月〜1919年11月"},
+      "zh_TW": {"title": "雲層之後", "description": "從劍橋的簿冊到倫敦的幻燈機，你帶著一道疑問，走完了回家的路。", "date": "1917年10月至1919年11月"},
+      "ko": {"title": "구름이 걷힌 뒤", "description": "케임브리지의 장부에서 런던의 환등기까지, 당신은 질문 하나를 품고 돌아왔다.", "date": "1917년 10월~1919년 11월"}
+    }
+  }
+}
