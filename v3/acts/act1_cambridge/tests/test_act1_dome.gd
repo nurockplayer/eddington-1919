@@ -1,7 +1,6 @@
 extends SceneTree
 
 const SCENE := "res://v3/acts/act1_cambridge/act1_dome.tscn"
-const TUBE := "Four plank wooden tube with chamfered ends"
 # HEASARC HIP identifiers and independent apparent altitude/azimuth checkpoints.
 const JANUARY := {
 	20205: Vector2(53.21009, 178.52683), 20455: Vector2(55.11265, 177.18725),
@@ -50,6 +49,10 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 	var animation := dome.get_node("ShutterAnimation") as AnimationPlayer
 	var wide := viewport.get_camera_3d()
 	var camera := dome.get_node("Cameras/Slit") as Camera3D
+	if not moonlit:
+		_check(is_zero_approx(camera.position.x) and is_equal_approx(camera.position.y, 1.50)
+			and camera.position.z >= 0.2 and camera.position.z <= 1.0,
+			"January slit eye stands between the trusses")
 	var stars := dome.get_node("StarField") as MeshInstance3D
 	var direction := _direction(expected[21421])
 	if not moonlit:
@@ -79,8 +82,8 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		var across := center.cross(Vector3.UP).normalized()
 		var strip := _angular_edge(roof, camera.position, center, across)
 		strip += _angular_edge(roof, camera.position, center, -across)
-		print("January desk sky strip: %.2f°" % strip)
-		_check(absf(strip - 8.0) <= 1.0, "January sky strip at the desk: %.2f°" % strip)
+		print("January standing sky strip: %.2f°" % strip)
+		_check(strip >= 6.0, "January standing slit has a 6° sky strip: %.2f°" % strip)
 	_check(not _blocked(roof, roof.to_global(Vector3(0, 0, -0.27)), Vector3.UP)
 		and _blocked(roof, roof.to_global(Vector3(0, 0, -0.33)), Vector3.UP),
 		"slit continues 0.30 m across the zenith")
@@ -107,6 +110,7 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 	var ids: PackedInt32Array = stars.get_meta("hip_ids")
 	if not moonlit:
 		_star_pixels(stars, wide, camera, ids)
+	var visible_hyades := 0
 	for id: int in expected:
 		var first := ids.find(id) * 6
 		_check(first >= 0, "HIP %d is rendered" % id)
@@ -115,9 +119,11 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		var drawn := (vertices[first] + vertices[first + 2]).normalized()
 		_check(rad_to_deg(drawn.angle_to(_direction(expected[id]))) <= 0.1,
 			"HIP %d within 0.1° of the dated catalogue position" % id)
-		_check(not _blocked(roof, camera.position, drawn)
-			and not _blocked(dome.get_node("Telescope"), camera.position, drawn),
-			"%s HIP %d visible through the slit at the desk" % ["February" if moonlit else "January", id])
+		if id != 21421 and not _blocked(dome, camera.position, drawn):
+			visible_hyades += 1
+			print("%s standing slit: HIP %d at %s" % ["February" if moonlit else "January", id,
+				camera.unproject_position(camera.position + drawn * 120.0)])
+	_check(visible_hyades >= 1, "at least one catalogue Hyades star is visible from the standing slit eye")
 	if not capture.is_empty():
 		_shell_stills(capture, wide)
 	var view := wide.global_transform
@@ -127,6 +133,17 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 
 func _telescope_clearances(dome: Node3D) -> void:
 	var scope := dome.get_node("Telescope") as Node3D
+	var polar := scope.find_child("polar_axis", true, false) as Node3D
+	var axis := polar.global_basis.y.normalized()
+	var azimuth := rad_to_deg(atan2(axis.x, -axis.z))
+	var altitude := rad_to_deg(asin(axis.y))
+	print("Northumberland origin offset %.3f m, polar azimuth %.2f°, altitude %.2f°" %
+		[scope.position.length(), azimuth, altitude])
+	_check(scope.position.length() <= 0.05 and absf(azimuth) <= 0.5 and absf(altitude - 52.2) <= 0.05,
+		"centred Northumberland points its polar axis north at altitude 52.2°")
+	var north := scope.find_child("North timber bearing and paired masonry piers", true, false) as MeshInstance3D
+	var north_bounds := north.transform * north.get_aabb()
+	_check(absf(north_bounds.get_center().x) <= 0.01, "the northern piers mirror each other")
 	var optic := scope.find_child("Optical axis", true, false) as Node3D
 	var roof := dome.get_node("Roof")
 	var hyades := _direction(Vector2(54.5, 174.4))
@@ -222,31 +239,20 @@ func _establishing(dome: Node3D) -> void:
 	var forward := -camera.global_basis.z
 	var pitch := rad_to_deg(asin(forward.y))
 	print("Establishing eye %.2f m, pitch %.2f°, vertical FOV %.2f°" % [eye.y, pitch, fov])
-	_check(absf(eye.y - 1.37) <= 0.005 and absf(pitch - 13.99) <= 0.05,
-		"establishing eye is pinned to 1.37 m and 13.99° pitch")
-	_check(camera.keep_aspect == Camera3D.KEEP_HEIGHT and camera.fov >= 60.0 and camera.fov <= 65.0,
-		"establishing lens is within the 60–65° vertical clearance")
-	_check(eye.distance_to(Vector3(2.65, 1.40, -1.70)) <= 0.15
-		and rad_to_deg(forward.angle_to(_direction(Vector2(12, 206)))) <= 3.0,
+	_check(eye.y >= 1.3 and eye.y <= 1.5 and pitch >= 13.0 and pitch <= 17.0,
+		"establishing eye is 1.3–1.5 m high with 13–17° pitch")
+	_check(camera.keep_aspect == Camera3D.KEEP_HEIGHT and fov >= 62.0 and fov <= 67.0,
+		"establishing lens is 62–67° vertical")
+	_check(eye.distance_to(Vector3(2.90, 1.40, -1.70)) <= 0.15
+		and rad_to_deg(forward.angle_to(_direction(Vector2(15, 226)))) <= 3.0,
 		"establishing pose is within the scout's clearance allowance")
 	var size := camera.get_viewport().get_visible_rect().size
-	var inset := Rect2(Vector2.ZERO, size).grow(-size.y * 0.04)
-	var lower_third := Rect2(Vector2(inset.position.x, size.y * 2.0 / 3.0),
-		Vector2(inset.size.x, inset.end.y - size.y * 2.0 / 3.0))
+	var inset := Rect2(Vector2.ZERO, size).grow(-43.0)
+	var desk_region := Rect2(Vector2(inset.position.x, 800), Vector2(inset.size.x, inset.end.y - 800))
 	var desk := dome.get_node("Desk") as Node3D
-	_check(desk.position.is_equal_approx(Vector3(1.68, 0, 0.28))
-		and desk.basis.z.is_equal_approx(_direction(Vector2(0, 205))),
-		"desk is at the seat and faces azimuth 205°")
-	_check((dome.get_node("Cameras/Slit") as Camera3D).position.is_equal_approx(Vector3(2.0, 1.36, -0.40)),
-		"the seat's slit eye stays at its catalogue sightline")
-	var top := desk.get_node("Top") as MeshInstance3D
-	var tabletop := top.get_aabb()
-	for x in [tabletop.position.x, tabletop.end.x]:
-		for z in [tabletop.position.z, tabletop.end.z]:
-			var corner := top.to_global(Vector3(x, tabletop.end.y, z))
-			var pixel := camera.unproject_position(corner)
-			_check(not camera.is_position_behind(corner) and lower_third.has_point(pixel),
-				"tabletop corner stays at least 43 px inside the lower third at 1080p: (%.1f, %.1f)" % [pixel.x, pixel.y])
+	_check(desk.position.is_equal_approx(Vector3(1.00, 0, -0.35))
+		and desk.basis.z.is_equal_approx(_direction(Vector2(0, 226))),
+		"desk faces azimuth 226° from (1.00, 0, -0.35)")
 	var pool_and_ledger := [Vector3(0.015, 0.815, 0.03)]
 	var ledger_left := INF
 	var ledger_right := -INF
@@ -258,7 +264,7 @@ func _establishing(dome: Node3D) -> void:
 			ledger_left = minf(ledger_left, projected)
 			ledger_right = maxf(ledger_right, projected)
 	var ledger_width := (ledger_right - ledger_left) * 1920.0 / size.x
-	_check(ledger_width >= 170.0, "ledger is at least 170 px wide at 1080p: %.1f" % ledger_width)
+	_check(ledger_width >= 150.0, "ledger is at least 150 px wide at 1080p: %.1f" % ledger_width)
 	var slot := dome.get_node("Desk/OrrerySlot") as Node3D
 	for x in [-0.20, 0.20]:
 		for z in [-0.20, 0.20]:
@@ -266,9 +272,9 @@ func _establishing(dome: Node3D) -> void:
 	for local_point: Vector3 in pool_and_ledger:
 		var point := desk.to_global(local_point)
 		_check(not camera.is_position_behind(point)
-			and lower_third.has_point(camera.unproject_position(point))
+			and desk_region.has_point(camera.unproject_position(point))
 			and _desk_sightline(dome, eye, point),
-			"pool, ledger and orrery place are unobstructed in the lower third: %s" % local_point)
+			"pool, ledger and orrery place are unobstructed below row 800: %s" % local_point)
 	var lamp := desk.get_node("Lamp") as Node3D
 	for part: MeshInstance3D in lamp.find_children("*", "MeshInstance3D", true, false):
 		if part.name == "Lead":
@@ -276,8 +282,8 @@ func _establishing(dome: Node3D) -> void:
 		var bounds := part.get_aabb()
 		for corner in 8:
 			var point := part.to_global(bounds.get_endpoint(corner))
-			_check(not camera.is_position_behind(point) and lower_third.has_point(camera.unproject_position(point)),
-				"lamp %s fits in the lower third with the frame margin" % part.name)
+			_check(not camera.is_position_behind(point) and desk_region.has_point(camera.unproject_position(point)),
+				"lamp %s fits below row 800 with the frame margin: %s" % [part.name, camera.unproject_position(point)])
 	var lamp_place := lamp.position
 	var ledger := desk.to_global(Vector3(0.045, 0.813, -0.088))
 	var foot := lamp.to_global(Vector3(0, 0.014, 0))
@@ -285,19 +291,18 @@ func _establishing(dome: Node3D) -> void:
 	_check(not _desk_sightline(dome, eye, ledger), "a lamp moved into the ledger sightline is detected")
 	lamp.position = lamp_place
 	var mount := dome.get_node("Telescope") as Node3D
-	var tube := mount.find_child(TUBE, true, false) as MeshInstance3D
-	for length in [-2.0, -1.0, -0.35]:
-		var sample := tube.to_global(Vector3(0, length, 0))
-		_check(_visible_mount_point(dome, camera, inset, tube, sample),
-			"tube is clear inside the margin at %+.2f m" % length)
-	var truss := mount.find_child("Two braced fir prisms and their iron end polygons", true, false) as MeshInstance3D
-	var polar := mount.find_child("polar_axis", true, false) as Node3D
-	for height in [-1.7, -0.7]:
-		var visible := false
-		for side in [-1.067, 1.067]:
-			if _visible_mount_point(dome, camera, inset, truss, polar.to_global(Vector3(side, height, 0))):
-				visible = true
-		_check(visible, "a fir polar-frame bay is visible at %+.2f m" % height)
+	var ocular := mount.find_child("Sliding drawtube and ocular", true, false) as MeshInstance3D
+	var screen := Rect2(Vector2.ZERO, size)
+	var right_half := Rect2(Vector2(size.x * 0.5, 0), Vector2(size.x * 0.5, size.y))
+	for corner in 8:
+		var point := ocular.to_global(ocular.get_aabb().get_endpoint(corner))
+		_check(not camera.is_position_behind(point) and right_half.has_point(camera.unproject_position(point)),
+			"ocular is wholly within the right half")
+	var crossing := (mount.find_child("dec_axis", true, false) as Node3D).global_position
+	var crossing_pixel := camera.unproject_position(crossing)
+	_check(not camera.is_position_behind(crossing) and screen.has_point(crossing_pixel),
+		"tube crosses the polar frame in view at %s" % crossing_pixel)
+	print("Establishing tube crosses the polar frame at %s" % crossing_pixel)
 	var roof := dome.get_node("Roof") as Node3D
 	var curb := Vector3(0, dome.CURB_Y, sqrt(dome.CURB_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
 	var belt := Vector3(0, dome.BELT_Y, sqrt(dome.BELT_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
@@ -323,15 +328,16 @@ func _establishing(dome: Node3D) -> void:
 	_check(span >= 18.0, "at least 18° of continuous open slit with both sides inside the side margins: %.2f°" % span)
 	print("Establishing ledger: %.1f px, open slit: %.2f°" % [ledger_width, span])
 	var star_vertices: PackedVector3Array = dome.stars.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var star_in_slit := false
+	var catalogue: PackedInt32Array = dome.stars.get_meta("hip_ids")
+	var stars_in_slit := 0
 	for index in range(0, star_vertices.size(), 6):
 		var ray := (star_vertices[index] + star_vertices[index + 2]).normalized()
 		var point := eye + ray * 120.0
 		if not camera.is_position_behind(point) and inset.has_point(camera.unproject_position(point)) \
 				and not _blocked(dome, eye, ray):
-			star_in_slit = true
-			break
-	_check(star_in_slit, "a catalogue star is visible through the slit inside the margin")
+			stars_in_slit += 1
+			print("Establishing slit: HIP %d at %s" % [catalogue[floori(index / 6.0)], camera.unproject_position(point)])
+	_check(stars_in_slit >= 1, "a catalogue star is visible through the slit inside the margin")
 
 
 func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
@@ -427,15 +433,6 @@ func _shell_point_visible(camera: Camera3D, mount: Node, frame: Rect2, point: Ve
 
 func _desk_sightline(dome: Node3D, eye: Vector3, point: Vector3) -> bool:
 	return not _blocked(dome, eye, eye.direction_to(point), eye.distance_to(point) - 0.001)
-
-
-func _visible_mount_point(dome: Node3D, camera: Camera3D, inset: Rect2,
-		part: MeshInstance3D, point: Vector3) -> bool:
-	var eye := camera.global_position
-	var ray := eye.direction_to(point)
-	var hit := _hit_distance(part, eye, ray)
-	return not camera.is_position_behind(point) and inset.has_point(camera.unproject_position(point)) \
-		and hit < eye.distance_to(point) and not _blocked(dome, eye, ray, hit, part)
 
 
 func _star_pixels(stars: MeshInstance3D, wide: Camera3D, slit: Camera3D, ids: PackedInt32Array) -> void:

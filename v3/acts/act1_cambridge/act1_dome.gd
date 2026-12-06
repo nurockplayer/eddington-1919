@@ -14,8 +14,7 @@ const BELT_Y := 6.60
 const BELT_RADIUS := 2.92
 const CROWN := Vector3(0.0, 7.70, -0.30)
 const OPEN_SECONDS := 10
-const DESK_EYE := Vector3(2.0, 1.36, -0.40)
-const DESK_AZIMUTH := 205.0
+const DESK_AZIMUTH := 226.0
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
 const ROOM_BOUNCE_ENERGY := 0.365
@@ -63,8 +62,7 @@ func _ready() -> void:
 	timber.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	timber.uv1_triplanar = true
 	timber.uv1_scale = Vector3.ONE * 0.5
-	# Rotate the roof for each sky as seen from the same off-centre observer.
-	var dome_azimuth := 162.0 if moonlit else 136.0
+	var hyades := MOONLIT_HYADES if moonlit else HYADES
 	var sky := WorldEnvironment.new()
 	environment = NightSky.environment(moonlit)
 	if not moonlit:
@@ -76,7 +74,7 @@ func _ready() -> void:
 	stars = NightSky.star_field(moonlit)
 	add_child(stars)
 	_build_room()
-	_build_roof(dome_azimuth)
+	_build_roof(hyades.y)
 	_build_telescope()
 	_build_desk()
 	for paint in roof_paints:
@@ -386,12 +384,8 @@ func _roof_section(fraction: float) -> PackedVector3Array:
 func _build_telescope() -> void:
 	var scope := NORTHUMBERLAND.instantiate() as Node3D
 	scope.name = "Telescope"
-	# Offset the tube into the same slit as the seat's sightline. Turn the bed
-	# in plan so the full-size north bearing and trusses clear the roof.
-	scope.position = Vector3(1.67, 0.0, -0.07)
-	scope.rotation_degrees.y = 25.0
 	add_child(scope)
-	var bearing := scope.basis.inverse() * NightSky.direction(MOONLIT_HYADES if moonlit else HYADES)
+	var bearing := NightSky.direction(MOONLIT_HYADES if moonlit else HYADES)
 	var equatorial := Basis(Vector3.RIGHT, deg_to_rad(37.8)) * bearing
 	NorthumberlandPose.apply(scope, asin(equatorial.y), atan2(-equatorial.x, equatorial.z))
 	if not moonlit:
@@ -403,7 +397,7 @@ func _build_desk() -> void:
 	var desk := Node3D.new()
 	desk.name = "Desk"
 	desk.rotation.y = deg_to_rad(180.0 - DESK_AZIMUTH)
-	desk.position = Vector3(1.68, 0, 0.28)
+	desk.position = Vector3(1.00, 0, -0.35)
 	add_child(desk)
 	var oak := _finish(Color.WHITE)
 	oak.albedo_texture = preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg")
@@ -485,16 +479,17 @@ func _build_cameras() -> void:
 	var cameras := Node3D.new()
 	cameras.name = "Cameras"
 	add_child(cameras)
-	var eye := DESK_EYE
 	var desk := get_node("Desk") as Node3D
-	var standing := Vector3(2.72, 1.37, -1.825)
+	var standing := Vector3(3.00, 1.40, -1.80)
 	_camera(cameras, "Establishing", standing,
-		standing + NightSky.direction(Vector2(13.99, 203.75)), 62.5 if moonlit else 65.0)
+		standing + NightSky.direction(Vector2(15.0, 226.0)), 65.0)
 	_camera(cameras, "ArmLength", desk.to_global(Vector3(0.05, 1.19, -0.58)),
 		desk.to_global(Vector3(0.05, 0.81, -0.10)), 52)
-	_camera(cameras, "Seat", eye, eye + NightSky.direction(Vector2(45.0, 197.0)), 69.0)
+	var eye := desk.to_global(Vector3(0.05, 1.36, -0.75))
+	_camera(cameras, "Seat", eye, eye + NightSky.direction(Vector2(45.0, DESK_AZIMUTH)), 69.0)
 	var hyades := MOONLIT_HYADES if moonlit else HYADES
-	_camera(cameras, "Slit", eye, eye + NightSky.direction(hyades), 21)
+	var slit_eye := Vector3(0, 1.50, 0.60)
+	_camera(cameras, "Slit", slit_eye, slit_eye + NightSky.direction(hyades), 21)
 
 
 func _build_animation() -> void:

@@ -61,7 +61,7 @@ func _capture() -> void:
 	dome.show_pose("ArmLength")
 	await _save("desk-arm-length", "January, desk and ledger at arm's length, lamp on")
 	dome.show_pose("Slit")
-	await _save("c-hyades-slit", "January, slit on the Hyades, lamp on")
+	await _save("c-hyades-slit", "January, standing between the trusses, slit on the Hyades, lamp on")
 	dome.show_pose("Establishing")
 	for second in range(0, dome.OPEN_SECONDS + 1, 2):
 		animator.seek(second, true)
@@ -79,10 +79,52 @@ func _capture() -> void:
 	await _save("c-hyades-slit-down-06s", "January, slit on the Hyades, lamp down for 6 s")
 	dome.show_pose("ArmLength")
 	await _save("desk-arm-length-down-06s", "January, desk and ledger at arm's length, lamp down for 6 s")
+	await _placement_masks(dome)
 	receipt.close()
 	if not failed:
 		print("CAPTURE done")
 	quit(int(failed))
+
+
+func _placement_masks(dome: Node3D) -> void:
+	var scope := dome.get_node("Telescope")
+	var hour := scope.find_child("Hour circle", true, false)
+	var lamp := dome.get_node("Desk/Lamp")
+	var slot := dome.get_node("Desk/OrrerySlot")
+	var environment := dome.get("environment") as Environment
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color.BLUE
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	environment.tonemap_exposure = 1.0
+	(dome.get_node("StarField") as MeshInstance3D).hide()
+	var meshes := dome.find_children("*", "MeshInstance3D", true, false)
+	for part: MeshInstance3D in meshes:
+		var mask := StandardMaterial3D.new()
+		mask.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mask.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mask.albedo_color = Color.BLACK
+		if scope.is_ancestor_of(part):
+			mask.albedo_color = Color.RED
+			if hour.is_ancestor_of(part):
+				mask.albedo_color = Color(1.0, 0.5, 0.0)
+			elif part.name == "Sliding drawtube and ocular":
+				mask.albedo_color = Color.CYAN
+			elif part.name == "Cauchoix doublet, cell and dew cap":
+				mask.albedo_color = Color.MAGENTA
+		elif lamp.is_ancestor_of(part) and part.name != "Lead":
+			mask.albedo_color = Color.YELLOW
+		elif slot.is_ancestor_of(part):
+			mask.albedo_color = Color.WHITE
+		elif String(part.name).begins_with("Ledger"):
+			mask.albedo_color = Color.GREEN
+		part.material_override = mask
+	dome.call("show_pose", "Slit")
+	await _save("v59-slit-mask", "January, standing slit, blue sky against depth-tested geometry")
+	dome.call("show_pose", "Establishing")
+	await _save("v59-layout-mask", "January, establishing, depth-tested placement colours")
+	for part: MeshInstance3D in meshes:
+		part.visible = hour.is_ancestor_of(part)
+	await _save("v59-hour-circle-mask", "January, establishing, isolated hour circle")
 
 
 func _save(label: String, state: String) -> void:
