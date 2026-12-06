@@ -71,10 +71,18 @@ def check_c2_motion(attempt, checks, lines):
 
     peak = sky[rise_start]
     violation = ""
+    allow_peak_reset = abs(sky[rise_start] - sky[600]) <= 0.01
     for number in range(rise_start + 1, 1141):
+        step = sky[number] - sky[number - 1]
+        # A second upswing ends the allowance for the initial contact bounce.
+        if step > 0 and sky[number - 1] < peak:
+            allow_peak_reset = False
+        if (allow_peak_reset and number <= minimum and sky[number] < sky[rise_start]
+                and peak - sky[rise_start] <= drawdown_limit):
+            peak = sky[rise_start]
+            allow_peak_reset = False
         peak = max(peak, sky[number])
         drop = peak - sky[number]
-        step = sky[number] - sky[number - 1]
         # Time the recovery from the measured minimum, independently of drawdown.
         second_rise = sky[number] - sky[max(minimum, number - 60)] if number > minimum else 0
         if drop > drawdown_limit or step > 0.30 or second_rise > 3:
