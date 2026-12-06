@@ -1644,3 +1644,18 @@ msgstr "測微器：←/→ · 換片：B · 放大鏡：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "測微器：十字鍵←/→ · 換片：X · 放大鏡：Y"
+
+msgid "v2.comparator.seat"
+msgstr "裝入底片"
+
+msgid "v2.comparator.oxford"
+msgstr "牛津"
+
+msgid "v2.comparator.eclipse"
+msgstr "日食"
+
+msgid "v2.comparator.comparison"
+msgstr "牛津 ／ 日食"
+
+msgid "v2.comparator.entry"
+msgstr "普林西比島・第 %d 片"
