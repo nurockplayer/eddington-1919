@@ -40,7 +40,6 @@ glow_hdr_scale = 1.0
 [sub_resource type="StandardMaterial3D" id="Material_Grey"]
 albedo_color = Color(0.32, 0.32, 0.32, 1)
 roughness = 0.9
-disable_ambient_light = true
 
 [sub_resource type="PlaneMesh" id="Mesh_Grey"]
 material = SubResource("Material_Grey")

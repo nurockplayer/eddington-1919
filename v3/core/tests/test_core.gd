@@ -66,6 +66,8 @@ func _run() -> void:
 	viewport.add_child(stage)
 	var stage_camera := stage.get_node("Camera") as Camera3D
 	var night := stage_camera.environment
+	var ground := stage.get_node("Ground") as MeshInstance3D
+	var bench_floor := ground.get_active_material(0) as BaseMaterial3D
 	var error: Error = stage.load_model(FIXTURE)
 	_expect(error == OK, "the stage must load the GLB from its source file")
 	if error == OK:
@@ -109,7 +111,6 @@ func _run() -> void:
 		and is_equal_approx(fill.light_energy, 0.35) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
 	var room: Environment = stage.get_node("WorldEnvironment").environment
-	var ground := stage.get_node("Ground") as MeshInstance3D
 	_expect(stage.load_model(BRASS_PROOF) == OK and stage_camera.environment == room
 		and room.background_mode == Environment.BG_SKY
 		and room.reflected_light_source == Environment.REFLECTION_SOURCE_BG
@@ -122,7 +123,9 @@ func _run() -> void:
 		"the stage uses bench tone mapping with no screen-space lighting effects")
 	_expect(stage.load_model(COMPARATOR) == OK and stage.has_node(
 		"Turntable/Placement/Comparator/Drum/ScaleBand"), "the stage loads the bench comparator scene")
-	_expect(stage_camera.environment == night, "the comparator restores the bench camera environment")
+	_expect(stage_camera.environment == night and ground.get_active_material(0) == bench_floor
+		and not bench_floor.disable_ambient_light,
+		"the comparator restores the bench camera environment and floor material")
 	_check_floor(stage, viewport, "comparator")
 	_check_embedded_cameras(stage, viewport)
 	stage.free()

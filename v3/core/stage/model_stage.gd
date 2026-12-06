@@ -21,6 +21,7 @@ const BENCH_KEY_SIZE := 0.062
 @onready var _key: SpotLight3D = $WorkingLight
 @onready var _bounce: OmniLight3D = $Bounce
 @onready var _ground: MeshInstance3D = $Ground
+@onready var _room_floor := _ground.get_active_material(0).duplicate() as BaseMaterial3D
 @onready var _turntable: Node3D = $Turntable
 @onready var _placement: Node3D = $Turntable/Placement
 var bounds: AABB
@@ -31,6 +32,7 @@ func _ready() -> void:
 	Cinema.configure_lights(_key, $SkyFill, Cinema.WORKING_KELVIN, Cinema.WORKING_STRENGTH,
 		Cinema.SKY_KELVIN, 0.35)
 	Cinema.configure_bounce(_bounce)
+	_room_floor.disable_ambient_light = true
 
 
 func load_model(path: String) -> Error:
@@ -89,6 +91,7 @@ func load_model(path: String) -> Error:
 	bounds.position += shift
 	# Forward+ uses the active camera environment for the stage sky lighting.
 	_camera.environment = _room if has_standard_metal else _night
+	_ground.material_override = _room_floor if has_standard_metal else null
 	if has_standard_metal:
 		# Keep the stage lamps as the light source for standard non-metal surfaces.
 		for instance: MeshInstance3D in meshes:
