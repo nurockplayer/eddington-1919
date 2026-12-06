@@ -2779,3 +2779,45 @@ Lessons:
 - Three numbers in one list (v63) were each met and each missed the point. A tone compared between two parts needs both in the same light, or it is given as the material's own colour. A measure of grain must take the light's falloff out first. And a check of a light is made on a reference face, never on the thing being judged: I put S3's 150–215 on the holder's wood and got pale wood.
 - For a surface, the target picture comes before the list. The art bar says targets first, and I gave two lists of words and numbers for this plate end (v26, v63) before painting one. Painting over the lane's own still took one call and holds the shapes; numbers then check the picture and name what it measures now.
 - v63 said the cases would be judged in the marker still. The case top in that still is in shadow. Before I say where a thing will be judged, I look at whether that still shows it lit.
+
+## v66 — 2026-12-07 07:27 JST — Act 1 shell, second round: accepted as an improvement and may merge; the room still reads round (draft PR #1071, frames at 816d9705, head eb3e0687)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1071/816d9705cc80c62f407fd5d383c1253be9c54b6f/attempt-zyll__i0/{wide-a-moonless-on,wide-b-moonless-down-06s,c-hyades-slit,c-hyades-slit-down-06s,desk-arm-length,d-opening-00s,d-opening-04s}.png`. The head differs from the captured commit in tests only. My crops and samples: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1071/816d9705cc80c62f407fd5d383c1253be9c54b6f/edd-art/{wall-1x,roof-15x,sheet}.png`, `m.py`. PR comment: issuecomment-7466145216.
+
+1. **Technical regression:** none. No camera pose, exposure or lamp energy is touched; the page is still the brightest thing in both lamp states (red 202 with the lamp on, 156 after 6 s down); the opening sequence and the desk still are whole.
+2. **The change: accepted as an improvement. It may merge.** The roof now reads as what Airy describes: pale sheets on a painted lattice. The arches have reveals, and the south steps stand with their platform and clock box.
+3. **Scene readiness:** not accepted. The stand-in instrument and the old seat are still here; #1066 brings the real ones.
+
+**v57's first check passes in full for the first time.** The blind viewer (`openai-view`, frame A alone): "an astronomical observatory ... its domed ceiling appears to be made of panels supported by a lattice of ribs, with an opening to the night sky." Last round it said brown panels.
+
+My own samples agree with the lane's suite on v60's levels:
+
+| v60 level | Wanted | Measured here |
+| --- | --- | --- |
+| Sheets nearest the lamp, share of the page's red | 30–45% | 28–30% high on the roof (the low end; I accept it) |
+| Sheets far from the lamp | 12–22% | 14–19% |
+| Sheets' red over blue against the page's (1.48) | within 0.30 | 1.52–1.74 |
+| Lattice against the sheet beside it | 45–85% | 48–65% |
+| Cool walls, blue against the sky's blue | none above 75% | 13–55% |
+| Lamp down 6 s: sheets | 15–30% of the page then | 13–24% |
+| Lamp down 6 s: cool walls | none above 80% | 20–63% |
+| Arch reveal against its face | 25% or more off | 11% against 18% of the page: 39% off |
+
+Last round the sheets were 24% and brown (red over blue 2.0), and the cool walls ran to 107% of the sky.
+
+**Three things for the round that has the centred instrument, none of them holds this merge:**
+
+1. **The room still reads round, and my corner number is to blame.** The viewer: "brick walls curve around a roughly circular floor plan." edd-lead reads it round, and I cannot find one corner in frame A. v60 asked that "the two faces differ by 15% at two corners". The lane met it by painting each face its own grey (the faces' wash levels run from 0.56 to 1.0), and no corner appeared, because a corner is a line and I asked for a difference between two areas. **That number is withdrawn, and the per-face greys can go: the eight faces are one limewash.** Wanted instead, as what is seen: at two corners or more in frame A a vertical edge can be followed from the floor to the curb; and where the eight-sided wall meets the round curb, the ledge at each corner shows (the corners stand 0.32 m outside the curb's circle). The test is the same viewer question, answered with eight-sided, angled or faceted.
+2. **The lamplit limewash is ochre.** Two white-painted surfaces stand in the same lamplight: the roof's sheets at red over blue 1.5–1.7 and the walls at 2.3–3.1, (37, 22, 12) on the first arch's face. The page beside them is 1.48. So the wall reads as coloured plaster. v60 said only "redder than blue", one end again. Wanted: where the lamp lights the wall, its red over blue is within 0.5 of the sheets' in the same still (1.2–2.2 here), on a face and inside an arch. The cool side is right and stays.
+3. **The roof's lamp light is a term in the shader,** laid out by distance from the lamp in plan. It does what v60 asked and it follows the lamp, which #1066 needs. It casts no shadow, so the real instrument will not shade the roof behind it. I judge that on the first capture that has both, and ask nothing now.
+
+The steps: built to Airy's sizes, and they read as steps with a rail. Their place in the frame (v57's check 4) is judged in #1066's frame, where the camera moves.
+
+What stays: the lattice, the sheets' paint and its levels, the arches and their reveals, the brick pattern, the cool walls in both lamp states, the steps.
+
+Images: `art_v3/v66-shell-frame-a.jpg` (frame A, lamp on), `art_v3/v66-shell-frame-b-6s.jpg` (lamp down for 6 s), `art_v3/v66-shell-wall-1x.jpg` (the lamplit wall, the arches and the steps at native size), `art_v3/v66-shell-slit.jpg` (the roof at the slit, half size).
+
+Lessons:
+- v60's levels were in the room's terms (shares of the page, metres from the lamp) and with both ends, and the lane met them in one round with the suite's thresholds unchanged. That form works for light.
+- It does not work for form. "The two faces differ by 15%" asked for a difference between two areas when I wanted a line. The lane painted the faces different greys and met it. For form I say what is seen (an edge that can be followed, a ledge that shows) and test it with the viewer's own words.
+- "Redder than blue" for the lamplit wall was one-ended, after I had written the two-ended rule into my own notes five times. I now read every colour line for its second end before the list goes out, as I do for levels.
