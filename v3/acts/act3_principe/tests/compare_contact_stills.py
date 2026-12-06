@@ -79,6 +79,14 @@ def main():
             )
 
     lines += pale_rows + edge_rows
+    ingress = [rgb(attempt / f"contacts-c2-{frame}.png") for frame in ("before", "at")]
+    before, at = [luma(mean(frame, (840, 908, 41, 1))) - luma(mean(frame, (60, 908, 160, 1)))
+                  for frame in ingress]
+    jump = abs(at - before)
+    lines += ["", f"C2 row 908 opening luma relative to the bank goes from {before:+.2f} to {at:+.2f} "
+              f"in one 60 fps frame (step {jump:.2f})."]
+    checks["C2 opening edge changes by at most 8 luma in one frame"] = jump <= 8
+
     targets = {
         "c2--1": [(27, 28, 32), (27, 28, 32), (16, 19, 22)],
         "c3-+2.0": [(64, 67, 74), (64, 67, 74), (44, 48, 54)],

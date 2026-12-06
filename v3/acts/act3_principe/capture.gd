@@ -66,6 +66,8 @@ func _run() -> void:
 			_save_still(storm, "contacts-c2--150", "C2 −150 s, thin, wide")
 			for second in [-75, -20, -1, 1, 3, 9]:
 				await _still("contacts-c2-%+d" % second, "C2 %+d s, thin, wide" % second, second)
+			await _still("contacts-c2-before", "C2 −1 frame at 60 fps, thin, wide", -1.0 / 60.0)
+			await _still("contacts-c2-at", "C2, thin, wide", 0.0)
 			for offset in [-0.2, 0.2, 2.0]:
 				await _still("contacts-c3-%+.1f" % offset, "C3 %+.1f s, thin, wide" % offset, act.c3 + offset)
 			if args.has("c2-motion") and not await _c2_motion():
