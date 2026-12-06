@@ -10,7 +10,6 @@ uniform bool totality;
 uniform float corona_scale = 1.0;
 uniform float corona_visibility = 0.0;
 uniform vec2 arrival_sky_gain = vec2(1.0);
-uniform float egress_sky_shadow = 0.0;
 uniform float diamond;
 uniform vec3 sun_direction;
 uniform vec3 celestial_east;
@@ -66,9 +65,6 @@ void sky() {
 	vec3 night_bank = sky_light;
 	float solar_distance = distance(dir, sun_direction);
 	float shadow = horizon_shadow.x;
-	if (egress_sky_shadow > 0.0) {
-		shadow = mix(shadow, egress_sky_shadow, smoothstep(0.16, 0.42, altitude));
-	}
 	if (shadow < 1.0) {
 		vec3 air = mix(sky_zenith, sky_horizon, exp(-altitude * 24.0));
 		air = mix(air, daylight * sky3d_daylight(dir, sun_direction), 0.32);
@@ -77,7 +73,7 @@ void sky() {
 	}
 	if (horizon_closure > 0.0) {
 		float bank = 1.0 - smoothstep(0.048, 0.24, altitude);
-		sky_light = paint_horizon(sky_light, dir, edge_width, bank, night_bank, horizon_egress_grade > 0.0);
+		sky_light = paint_horizon(sky_light, dir, edge_width, bank, night_bank, horizon_returning);
 	}
 	COLOR = sky_light;
 

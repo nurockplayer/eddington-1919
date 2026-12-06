@@ -62,7 +62,7 @@ void fragment() {
 	}
 	if (horizon_closure > 0.0) {
 		float bank = 1.0 - smoothstep(0.010, 0.034, -sight.y);
-		sea = paint_horizon(sea, sight, edge_width, bank, shadow_sea, horizon_egress_grade > 0.0);
+		sea = paint_horizon(sea, sight, edge_width, bank, shadow_sea, horizon_returning);
 	}
 	ALBEDO = sea;
 }

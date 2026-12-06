@@ -93,13 +93,13 @@ def check_c3_motion(attempt, checks, lines):
     frames, sky, panel, bank, bar = [], [], [], [], []
     for number in range(180, 601):
         frame = rgb(motion / f"{number:04d}.png")
-        if number <= 420:
-            sun_mask = Image.new("L", frame.size, 255)
-            x, y = centres[number]
-            ImageDraw.Draw(sun_mask).ellipse((x - 40, y - 40, x + 40, y + 40), fill=0)
+        sun_mask = Image.new("L", frame.size, 255)
+        x, y = centres[number]
+        ImageDraw.Draw(sun_mask).ellipse((x - 40, y - 40, x + 40, y + 40), fill=0)
+        sky_box = (800, 150, 1100, 350)
+        sky.append(sum(ImageStat.Stat(frame.crop(sky_box), sun_mask.crop(sky_box)).mean) / 3)
+        if number <= 480:
             frames.append(sum(ImageStat.Stat(frame, sun_mask).mean) / 3)
-            sky_box = (800, 150, 1100, 350)
-            sky.append(sum(ImageStat.Stat(frame.crop(sky_box), sun_mask.crop(sky_box)).mean) / 3)
             panel.append(mean(frame, (1200, 100, 400, 150)))
         left = luma(mean(frame, (60, 850, 160, 40)))
         right = luma(mean(frame, (1150, 850, 150, 40)))
@@ -108,19 +108,29 @@ def check_c3_motion(attempt, checks, lines):
                        right - luma(mean(frame, (740, 850, 400, 40)))))
 
     frame_step = max(abs(a - b) for a, b in zip(frames, frames[1:]))
-    sky_step = max(abs(a - b) for a, b in zip(sky, sky[1:]))
+    sky_steps = [b - a for a, b in zip(sky, sky[1:])]
+    sky_step = max(map(abs, sky_steps[:300]))
+    peak_frame = max(range(121, len(sky)), key=lambda frame: sky_steps[frame - 1])
+    tail_change = sum(map(abs, sky_steps[252:270]))
     panel_step = max(abs(a - b) for before, after in zip(panel, panel[1:]) for a, b in zip(before, after))
     overshoot = max(level - target for sides in bank for level, target in zip(sides, bank[240]))
     lines += ["", f"C3 motion at 60 fps · largest frame / sky / panel channel step: "
               f"{frame_step:.2f} / {sky_step:.2f} / {panel_step:.2f}.",
-              f"Sky at C3−1 frame, C3, +1 s and +2 s: {levels([sky[119], sky[120], sky[180], sky[240]])}.",
+              f"Sky at C3−1 frame, C3, +1 s, +2 s and +2.5 s: "
+              f"{levels([sky[119], sky[120], sky[180], sky[240], sky[270]])}.",
+              f"Largest sky rise per frame at +{(peak_frame - 120) / 60:.3f} s. "
+              f"Sky change over +2.2 to +2.5 s: {tail_change:.2f}. "
+              f"Sky from +2.5 to +5 s: {min(sky[270:]):.2f}–{max(sky[270:]):.2f}.",
               f"Largest bank overshoot and opening-side darkening: {overshoot:.2f} / {max(bar):.2f}."]
-    checks["C3 frame mean step ≤ 1.0 from −2 to +2 s"] = frame_step <= 1.0
-    checks["C3 sky-box step ≤ 1.5 from −2 to +2 s"] = sky_step <= 1.5
-    checks["C3 panel step ≤ 2 per channel from −2 to +2 s"] = panel_step <= 2
-    checks["C3 sky within 1.5 at contact, 44–52 at +1 s and 56–62 at +2 s"] = (
-        abs(sky[120] - sky[119]) <= 1.5 and 44 <= sky[180] <= 52 and 56 <= sky[240] <= 62
+    checks["C3 frame mean step ≤ 1.0 from −2 to +3 s"] = frame_step <= 1.0
+    checks["C3 sky-box step ≤ 1.5 from −2 to +3 s"] = sky_step <= 1.5
+    checks["C3 panel step ≤ 2 per channel from −2 to +3 s"] = panel_step <= 2
+    checks["C3 sky within 1.5 at contact"] = abs(sky_steps[119]) <= 1.5
+    checks["C3 sky 49–54 at +1 s, 68–73 at +2 s and 75 ±1 from +2.5 s on"] = (
+        49 <= sky[180] <= 54 and 68 <= sky[240] <= 73 and all(74 <= level <= 76 for level in sky[270:])
     )
+    checks["C3 largest sky rise per frame from +0.8 to +1.7 s"] = 168 <= peak_frame <= 222
+    checks["C3 sky changes by less than 2 levels from +2.2 to +2.5 s"] = tail_change < 2
     checks["C3 far bank overshoot ≤ 5 against +2 s"] = overshoot <= 5
     checks["C3 bank around the opening darker than its flank by at most 6"] = max(bar) <= 6
 
