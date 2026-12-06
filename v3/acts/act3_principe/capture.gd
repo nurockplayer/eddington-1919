@@ -337,7 +337,7 @@ void fragment() {
 }
 """
 	var masks := [Color8(255, 255, 0, 0), Color8(255, 255, 0, 64), Color8(255, 255, 0, 128),
-		Color8(255, 255, 0, 255), Color8(121, 255, 0, 255)]
+		Color8(255, 255, 0, 255), Color8(121, 255, 0, 255), Color8(121, 255, 0, 128)]
 	var texels := Image.create_empty(1, masks.size(), false, Image.FORMAT_RGBA8)
 	for row in masks.size():
 		texels.set_pixel(0, row, masks[row])
