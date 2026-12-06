@@ -2124,3 +2124,38 @@ Images: `art_v3/v49-act3-c2m20.jpg` (the wide at C2 −20 s), `art_v3/v49-act3-h
 Lessons:
 - The target stills had a property that came from how I built them (a fade over the last eight rows), and the checks did not state it. The lane met every check and the picture still differs there. Before a target goes out I now compare its stills with its checks: whatever a viewer can see in the stills is either a check or is named as not wanted.
 - With the masks handed over as a texture and the checks stating what must not show, the lane matched the target in one round of 26 minutes.
+
+## v50 — 2026-12-07 02:52 JST — the orrery, second round on the stage: deck, numerals and the far view are closed; accepted as an improvement; the hero waits for the stage (draft PR #951, frames at 1d746569, head e0d1892f)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, zh_TW, by `res://v3/core/stage/capture.gd`: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/hero-stage-951-r2-20261207-0236/attempt-gm8a0vmo/` (`arm_length`, `wide`, `three_quarter`, the lane's three detail crops, 60 turntable frames). My crops: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/hero-stage-951-r2-20261207-0236/edd-art/{arm-details,far-numerals-3x,turntable-6,deck-before-after,numerals}.png`.
+
+1. **Technical regression:** none. The PR changes the model, its maps, its generator and a small scene of its own; the stage is untouched.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Hero readiness:** the orrery is not accepted yet. What remains waits for the stage, not for this lane.
+
+The six items of v46:
+
+| # | Item | Now | Verdict |
+| --- | --- | --- | --- |
+| 1 | Brass is black | Sun ball (0, 0, 0) outside its highlight, posts (0, 0, 0) | unchanged; waits for the stage's S5 |
+| 2 | Silver ring too warm | lit (207, 184, 155), red 52 above blue | unchanged; waits for S5 |
+| 3 | Deck too orange | (80, 54, 35): red 80, 45 above blue, spread 5 levels | **closed** |
+| 4 | 120 and 210 larger and heavier | the same height and weight as 135 and 150, 225 and 240 | **closed** |
+| 5 | Name plate unreadable | face (128, 89, 51), letters near 0; both lines read at arm's length and in the wide still | reads; stays open with 1 and 2 (below) |
+| 6 | Numbers break into dots, bead shows moiré | below 550 px across the ring is plain silver; the bead is plain brass; nothing moves across the 60 turntable frames | **closed** |
+
+On item 5 (my fault). v46 asked for a face of 90 or more and gave no upper end and no material. The lane met it by taking the plate's metal from 0.93 to 0.25 and tilting it up by 58°. The tilt is right: the plate now faces the seat. But the plate is no longer brass. It is one flat tan, with a spread of 3 levels, and it reads as card beside the ring. I accept it as the state until the stage gives metals something to reflect. Then the plate goes back to the brass of the bead and must still read: face 90–150 in red with a visible fall of light across it, letters at least 50 darker. Also small: the plate's top edge is a line of pure white (449 pixels at 255 in the arm's-length still); wanted no pixel of the plate above 235.
+
+On item 6. The ring is blank whenever it is under 550 px across, and the engraving comes in between 550 and 700 px. On the stage that is right. In Act 1 I judge it when the camera moves from the establishing frame to the desk; nothing is asked now.
+
+The head e0d1892f differs from the captured revision 1d746569 in one line of the ring's shader: the distance for the fade is taken at the ring's face, not at the model's origin. The three poses here do not fall inside the fade (the ring is about 860 px across at arm's length and about 520 px in the wide and three-quarter stills), so these stills stand for the head. The next capture should be taken at the head.
+
+Nothing is asked of the model lane this round. The orrery's gate still is taken again when the stage has S1–S5.
+
+The stage on main is the one of v42 (#958); none of S1–S5 has been started. The wide and turntable stills still have 75 rows of void at the top.
+
+Images: `art_v3/v50-orrery-arm-length.jpg`, `art_v3/v50-orrery-wide.jpg`, `art_v3/v50-orrery-dial-plate.jpg` (the near dial and the plate at native size, and the plate at 2×), `art_v3/v50-orrery-far-numerals-3x.jpg` (at 3× point zoom: 120 before and after, 210 before and after), `art_v3/v50-orrery-turntable-six.jpg` (six of the turntable frames at native size).
+
+Lessons:
+- v46's plate item gave "90 or more" and named no material. The lane changed the material to meet the number. This is the same fault as the floor of v47 on the same night. For a part, I now state what it is made of beside its levels, and I say that the means may not change the material.
+- Four of six items closed in one round where each had a range with two ends (deck) or a comparison inside the same still (numerals beside their neighbours).
