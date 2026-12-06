@@ -5,9 +5,9 @@ const DIAL_SHADER := preload("res://v3/tools/blender_gen/orrery_a/dial.gdshader"
 
 func _ready() -> void:
 	var sun := _surface_finish("Plain gilt Sun", 0)
-	# Lacquered brass with the same colour as the stage's brass proof.
-	sun.albedo_color = Color(0.745, 0.588, 0.333)
-	sun.roughness = 0.46
+	# Diffuse the key's reflection on the gilt Sun without flattening its warm body.
+	sun.albedo_color = Color(0.64, 0.55, 0.34)
+	sun.roughness = 0.92
 
 	var plate_edge := _surface_finish("Mercury identification plate", 0)
 	plate_edge.roughness_texture = null
@@ -17,14 +17,17 @@ func _ready() -> void:
 	# Match the bead's brass colour while preserving the dark burin cuts.
 	plate_face.albedo_color = Color(0.985, 1.04, 1.04)
 	plate_face.roughness_texture = null
-	plate_face.roughness = 0.46
+	plate_face.roughness = 0.30
+	# The direction of the satin finish rolls the reflection across the face.
+	plate_face.anisotropy_enabled = true
+	plate_face.anisotropy = 0.85
 
 	# Keep the walnut's value under the full-size stage lamp.
 	var walnut := _surface_finish("Walnut plinth", 0)
 	walnut.albedo_color = Color(0.85, 0.85, 0.85)
 
 	var rim := _surface_finish("Silvered degree dial", 0)
-	rim.albedo_color *= Color(0.84, 0.90, 0.985, 1.0)
+	rim.albedo_color *= Color(0.69, 0.80, 1.04, 1.0)
 	var dial := get_node("Silvered degree dial") as MeshInstance3D
 	# The second surface is the engraved face.
 	var face := dial.mesh.surface_get_material(1) as StandardMaterial3D

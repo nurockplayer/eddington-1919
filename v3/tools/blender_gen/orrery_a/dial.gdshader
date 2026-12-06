@@ -17,7 +17,7 @@ void vertex() {
 
 void fragment() {
 	float detail = smoothstep(550.0, 700.0, projected_diameter);
-	ALBEDO = mix(plain_silver.rgb, texture(engraving, UV).rgb, detail) * vec3(0.67, 0.78, 0.97);
+	ALBEDO = mix(plain_silver.rgb, texture(engraving, UV).rgb, detail) * vec3(0.43, 0.61, 1.16);
 	METALLIC = 0.94;
 	ROUGHNESS = mix(0.32, texture(cut_roughness, UV).g, detail);
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(cut_normal, UV).rgb, detail);
