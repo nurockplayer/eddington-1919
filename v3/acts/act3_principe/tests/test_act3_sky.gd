@@ -80,6 +80,14 @@ func _run() -> void:
 
 func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	var sky: ShaderMaterial = act.sky_material
+	# Headless Godot exposes shader inputs but cannot draw these shaders.
+	var haze = preload("res://v3/acts/act3_principe/horizon_haze.gdshaderinc")
+	var include_line := '#include "%s"' % haze.resource_path
+	_check(sky.shader.code.contains(include_line) and sky.shader.code.contains("sky_light = paint_horizon(")
+		and sea.shader.code.contains(include_line) and sea.shader.code.contains("sea = paint_horizon(")
+		and haze.code.contains("float totality_opacity = smoothstep(0.0, 1.0, horizon_strip_opacity);")
+		and haze.code.contains("mix(bank, paint.rgb / horizon_exposure, coverage * totality_opacity)"),
+		"The sampled totality strip opacity drives the painted layer alpha in the sky and sea shaders")
 	var closing := true
 	var shared := true
 	for second in range(-150, int(act.c3) + 31):
@@ -87,7 +95,7 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 		var closure: Variant = sky.get_shader_parameter("horizon_closure")
 		closing = closing and closure is float and is_equal_approx(closure, clampf((second + 150.0) / 130.0, 0.0, 1.0))
 		for parameter in ["horizon_closure", "horizon_strip_opacity", "horizon_egress_grade",
-				"horizon_bank_tint", "horizon_opening_tint", "horizon_exposure"]:
+				"horizon_bank_tint", "horizon_opening_tint", "horizon_exposure", "horizon_shadow"]:
 			shared = shared and sky.get_shader_parameter(parameter) == sea.get_shader_parameter(parameter)
 	_check(closing, "The same strip closes linearly from C2−150 to −20 and stays closed through egress")
 	_check(shared, "The sky and sea share the bank closure, grade, tones and exposure")
@@ -137,9 +145,21 @@ func _amber_grade(material: ShaderMaterial) -> float:
 func _horizon_tones(sky: ShaderMaterial) -> Array[Vector3]:
 	# Representative bank and bright strip texel, in display RGB. Capture checks use the full boxes.
 	var grade := _amber_grade(sky)
+	var closure: float = sky.get_shader_parameter("horizon_closure")
+	var exposure: float = sky.get_shader_parameter("horizon_exposure")
+	var shadow: Vector2 = sky.get_shader_parameter("horizon_shadow")
+	var twilight: Vector3 = sky.get_shader_parameter("horizon_twilight")
+	var zenith: Vector3 = sky.get_shader_parameter("sky_zenith")
+	var horizon: Vector3 = sky.get_shader_parameter("sky_horizon")
+	# Sample inside the far bank, using the daylight gradient for the lit air.
+	var altitude := 0.03
+	var day_air := zenith.lerp(horizon, exp(-altitude * 24.0))
+	var shadow_air := twilight.lerp(Vector3(0.0051, 0.0057, 0.00775),
+		1.0 - smoothstep(0.018, 0.080, altitude)) * shadow.y
+	var air := day_air.lerp(shadow_air, shadow.x) * exposure
 	var bank: Vector3 = sky.get_shader_parameter("horizon_bank_tint")
 	var opening: Vector3 = sky.get_shader_parameter("horizon_opening_tint")
-	bank = bank.lerp(Vector3(0.0051, 0.0057, 0.00775) * 4.2, grade)
+	bank = air.lerp(bank, closure * (1.0 - grade))
 	var amber := Color8(228, 150, 100).srgb_to_linear()
 	opening = opening.lerp(Vector3(amber.r, amber.g, amber.b), grade)
 	var tones: Array[Vector3] = []
