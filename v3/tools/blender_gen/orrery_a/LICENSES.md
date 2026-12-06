@@ -12,4 +12,6 @@ The brass source is a crop of the 1K pan diffuse map at pixels
 provides the fine colour and roughness variation. The turned pieces add
 concentric tool marks. The wood diffuse and roughness maps are from the
 1K Dark Wood download, resized to 768 px. The generator remaps wood
-roughness for a polished finish. The blued steel and gilt use PBR factors.
+roughness for a polished finish and remaps the diffuse scan into a subdued
+walnut colour. The bead and bearing bed use the plain scanned wheel-brass
+finish. The blued steel and gilt use PBR factors.

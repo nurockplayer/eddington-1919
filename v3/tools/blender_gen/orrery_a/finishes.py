@@ -11,6 +11,8 @@ import numpy as np
 
 FONT = Path(__file__).resolve().parents[4] / "slice3d/assets/ledger/IMFeENrm28P.ttf"
 MAPS = Path(__file__).with_name("maps")
+# Shared vertical extent of IM Fell English's old-style figures in Blender font units.
+FIGURE_BOUNDS = (-0.197, 0.496)
 
 
 def stroke(mask, start, end, width):
@@ -28,7 +30,7 @@ def stroke(mask, start, end, width):
     np.maximum(section, cut, out=section)
 
 
-def engrave(mask, words, center, height, aspect, flipped=False):
+def engrave(mask, words, center, height, aspect, flipped=False, figure=False):
     """Bake filled vector glyphs into the same cut mask as the ticks."""
     curve = bpy.data.curves.new("Engraving outline", "FONT")
     curve.font = bpy.data.fonts.load(str(FONT), check_existing=True)
@@ -42,8 +44,10 @@ def engrave(mask, words, center, height, aspect, flipped=False):
     glyph.calc_loop_triangles()
     points = np.array([vertex.co[:2] for vertex in glyph.vertices])
     lower, upper = points.min(axis=0), points.max(axis=0)
-    points -= (lower + upper) / 2
-    points *= (aspect * height, height) / (upper[1] - lower[1])
+    bottom, top = FIGURE_BOUNDS if figure else (lower[1], upper[1])
+    points -= ((lower[0] + upper[0]) / 2, (bottom + top) / 2)
+    scale = height / (top - bottom)
+    points *= (aspect * scale, scale)
     points = points * (-1 if flipped else 1) + center
 
     for triangle in glyph.loop_triangles:
@@ -107,7 +111,9 @@ def finish(name, rgb, metal, roughness, directory, kind="", size=(384, 384)):
     color = np.array(rgb) ** (1 / 2.2)
     normal = None
     if kind == "wood":
-        tint = scan("dark-wood-diff.jpg")
+        grain = scan("dark-wood-diff.jpg").mean(axis=2)
+        grain = np.clip(0.24 * (grain - grain.mean()), -8 / 255, 8 / 255)
+        tint = color + grain[..., None]
         raw_rough = scan("dark-wood-rough.jpg")[..., 0]
         rough = roughness + 0.55 * (raw_rough - raw_rough.mean())
     elif kind in ("brass", "turned"):
@@ -122,6 +128,8 @@ def finish(name, rgb, metal, roughness, directory, kind="", size=(384, 384)):
         tint = color * (1 + 0.31 * grain[..., None])
         rough = roughness - 0.42 * grain
     else:
+        if kind == "dial":
+            width, height = 2 * width, 2 * height
         cut = np.zeros((height, width))
         if kind == "dial":
             for degree in range(360):
@@ -132,14 +140,15 @@ def finish(name, rgb, metal, roughness, directory, kind="", size=(384, 384)):
                            2.0 if degree % 5 == 0 else 0.9)
                 if degree % 15 == 0:
                     engrave(cut, str(degree), (x_mark, 0.445 * height), 0.35 * height,
-                            (width / height) / 34, flipped=90 < degree < 270)
+                            (width / height) / 34, flipped=90 < degree < 270, figure=True)
             engrave(cut, "NEWTON", (width / 2, 0.17 * height), 0.19 * height, (width / height) / 34)
             for line in (0.038, 0.966):
                 stroke(cut, (0, height * line), (width, height * line), 1.1)
+            cut = cut.reshape(height // 2, 2, width // 2, 2).mean(axis=(1, 3))
         else:
             aspect = (width / height) / 3.9
-            engrave(cut, "MERCURY", (width / 2, 0.68 * height), 0.27 * height, aspect)
-            engrave(cut, '43" PER CENTURY', (width / 2, 0.30 * height), 0.20 * height, aspect)
+            engrave(cut, "MERCURY", (width / 2, 0.68 * height), 0.31 * height, aspect)
+            engrave(cut, '43" PER CENTURY', (width / 2, 0.30 * height), 0.245 * height, aspect)
         tint = color * (1 - 0.96 * cut[..., None])
         rough = roughness + 0.24 * cut
         normal = relief(-0.11 * cut)

@@ -267,17 +267,20 @@ def build(dial, plaque):
     turned("Walnut plinth", [(0.246, 0.009), (0.255, 0.011), (0.259, 0.015),
            (0.259, 0.022), (0.267, 0.025), (0.270, 0.028), (0.270, 0.033),
            (0.264, 0.041), (0.259, 0.045)], wood, sides=192)
-    ring("Drawn brass plinth bead", 0.260, 0.269, 0.029, 0.034, 0.001, turned_brass, sides=192)
-    ring("Brass bearing bed", 0.219, 0.256, 0.043, 0.047, 0.001, turned_brass, sides=192)
-    plate = block("Mercury identification plate", (0, -0.264, 0.028), (0.122, 0.013, 0.031),
+    ring("Drawn brass plinth bead", 0.260, 0.269, 0.029, 0.034, 0.001, brass, sides=192)
+    ring("Brass bearing bed", 0.219, 0.256, 0.043, 0.047, 0.001, brass, sides=192)
+    plate_width, plate_height = 0.138, 0.036
+    plate = block("Mercury identification plate", (0, -0.273, 0.040), (plate_width, 0.013, plate_height),
                   brass, edge=0.002)
+    plate.rotation_euler.x = math.radians(-58)
     plate.data.materials.append(plaque)
     for face in plate.data.polygons:
         if face.normal.y < -0.9:
             face.material_index = 1
             for index in face.loop_indices:
                 v = plate.data.vertices[plate.data.loops[index].vertex_index].co
-                plate.data.uv_layers.active.data[index].uv = (v.x / 0.122 + 0.5, v.z / 0.031 + 0.5)
+                plate.data.uv_layers.active.data[index].uv = (
+                    v.x / plate_width + 0.5, v.z / plate_height + 0.5)
 
     for angle in map(math.radians, (-134, -62, 44, 138)):
         x, y, _ = polar(0.243, angle, 0)
@@ -359,9 +362,10 @@ def main():
         bright = finish("Polished brass and gilt", (0.82, 0.49, 0.19), 1, 0.235, textures)
         silver = finish("Polished silver plate", (0.72, 0.70, 0.67), 1, 0.24, textures)
         blue = finish("Heat-blued steel", (0.065, 0.128, 0.251), 0.94, 0.30, textures)
-        wood = finish("Polished dark hardwood", (0.088, 0.031, 0.013), 0, 0.32, textures, "wood")
-        dial = finish("Burin-cut silver dial", (0.71, 0.69, 0.65), 0.94, 0.32, textures, "dial", (4096, 256))
-        plaque = finish("Burin-cut brass plate", (0.67, 0.38, 0.135), 0.93, 0.33, textures, "plaque", (768, 192))
+        wood = finish("Polished dark hardwood", tuple((channel / 255) ** 2.2 for channel in (61, 50, 43)),
+                      0, 0.32, textures, "wood")
+        dial = finish("Burin-cut silver dial", (0.71, 0.69, 0.65), 0.94, 0.32, textures, "dial", (2048, 128))
+        plaque = finish("Burin-cut brass plate", (0.67, 0.38, 0.135), 0.25, 0.33, textures, "plaque", (768, 192))
         build(dial, plaque)
         for obj in bpy.context.scene.objects:
             if obj.type == "MESH":

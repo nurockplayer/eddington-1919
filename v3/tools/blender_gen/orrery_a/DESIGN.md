@@ -21,6 +21,10 @@ angle, and its child `mercury_slide` moves along local X to
 `a * (1 - e²) / (1 + e * cos(f))`, where `f = −63° + 11θ/12`.
 The Sun and the zero index stay fixed.
 
+In Godot, instance `orrery_a.tscn` from this directory. It uses the
+imported GLB and fades the engraved dial face as its projected diameter
+falls from 700 to 550 px.
+
 From the repository root, generate the model and a temporary preview scene.
 
 ```sh
