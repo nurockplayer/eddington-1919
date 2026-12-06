@@ -19,6 +19,7 @@ const BENCH_KEY_SIZE := 0.062
 @onready var _key: SpotLight3D = $WorkingLight
 @onready var _bounce: OmniLight3D = $Bounce
 @onready var _ground: MeshInstance3D = $Ground
+@onready var _room_probe: ReflectionProbe = $RoomProbe
 @onready var _turntable: Node3D = $Turntable
 @onready var _placement: Node3D = $Turntable/Placement
 var bounds: AABB
@@ -66,6 +67,10 @@ func load_model(path: String) -> Error:
 	for instance: MeshInstance3D in meshes:
 		var transform_to_stage := stage_inverse * instance.global_transform
 		for surface: int in range(instance.mesh.get_surface_count()):
+			var material := instance.get_active_material(surface)
+			if material is BaseMaterial3D and material.metallic > 0.0:
+				# Authored shader reflections keep their own lighting.
+				instance.layers |= _room_probe.reflection_mask
 			for vertex: Vector3 in instance.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
 				var point := transform_to_stage * vertex
 				lowest = lowest.min(point)
@@ -81,11 +86,17 @@ func load_model(path: String) -> Error:
 	var shift := Vector3(-center.x, -bounds.position.y, -center.z)
 	_placement.position = shift
 	bounds.position += shift
+	var room_size := maxf(2.0, 2.0 * bounds.size.length())
+	_room_probe.position = bounds.get_center()
+	_room_probe.size = Vector3.ONE * room_size
+	_room_probe.max_distance = room_size
+	$RoomProbe/Surround.scale = Vector3.ONE * room_size
 
 	# Preserve descendants and transforms when a model carries its own lighting or camera.
 	for kind: String in ["Light3D", "Camera3D"]:
 		for embedded: Node3D in _placement.find_children("*", kind, true, false):
 			if embedded is Camera3D and embedded.get_viewport() != _camera.get_viewport():
+				embedded.cull_mask &= ~_room_probe.cull_mask
 				continue
 			var anchor := Node3D.new()
 			anchor.transform = embedded.transform

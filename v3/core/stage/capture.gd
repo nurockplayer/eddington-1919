@@ -66,6 +66,10 @@ func _run() -> void:
 		"| File | Pose | Pixels | Time (JST) |", "| --- | --- | --- | --- |"]
 
 	print("CAPTURE draw expected")
+	# Let the one-shot room probe finish filtering before any still is saved.
+	for frame: int in range(16):
+		await process_frame
+		await RenderingServer.frame_post_draw
 	var names := ["wide", "arm_length", "three_quarter"]
 	var arm_readouts: PackedStringArray
 	for index: int in range(names.size()):

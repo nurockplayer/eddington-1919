@@ -6,15 +6,14 @@
 [sub_resource type="ShaderMaterial" id="RoomMaterial"]
 shader = ExtResource("2")
 
-[sub_resource type="Sky" id="RoomRadiance"]
-sky_material = SubResource("RoomMaterial")
+[sub_resource type="BoxMesh" id="RoomSurround"]
+material = SubResource("RoomMaterial")
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
 background_color = Color(0.008, 0.006, 0.005, 1)
-sky = SubResource("RoomRadiance")
 ambient_light_source = 1
-reflected_light_source = 2
+reflected_light_source = 1
 tonemap_mode = 4
 tonemap_exposure = 1.0
 sdfgi_enabled = false
@@ -59,7 +58,20 @@ rotation_degrees = Vector3(-62, 28, 0)
 light_specular = 0.0
 
 [node name="Camera" type="Camera3D" parent="."]
+cull_mask = 524287
 current = true
+
+[node name="RoomProbe" type="ReflectionProbe" parent="."]
+interior = true
+ambient_mode = 0
+cull_mask = 524288
+reflection_mask = 262144
+blend_distance = 0.0
+
+[node name="Surround" type="MeshInstance3D" parent="RoomProbe"]
+layers = 524288
+cast_shadow = 0
+mesh = SubResource("RoomSurround")
 
 [node name="Turntable" type="Node3D" parent="."]
 
