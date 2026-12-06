@@ -419,11 +419,36 @@ func _slit_irradiance(lights: Array[SpotLight3D], point: Vector3, normal: Vector
 
 
 func _round_four_stills(directory: String) -> void:
+	var receipt := directory.path_join("index.md")
+	var recorded := ""
+	for line in FileAccess.get_file_as_string(receipt).split("\n"):
+		if line.begins_with("Commit: `"):
+			recorded = line.get_slice("`", 1)
+			break
+	if recorded.is_empty():
+		_check(false, "capture receipt %s has no Commit field" % receipt)
+		return
+	var output: Array = []
+	var status := OS.execute("git",
+		["-C", ProjectSettings.globalize_path("res://"), "rev-parse", "HEAD"], output, true)
+	if status != 0:
+		_check(false, "cannot resolve tested Git HEAD: %s" % output)
+		return
+	var head: String = output[0].strip_edges()
+	if recorded != head:
+		_check(false, "capture receipt commit %s differs from tested HEAD %s" % [recorded, head])
+		return
+
 	var on := _load_still(directory, "wide-a-moonless-on")
 	var down := _load_still(directory, "wide-b-moonless-down-06s")
 	var slit := _load_still(directory, "c-hyades-slit")
 	if on == null or down == null or slit == null:
 		return
+	for pin in [[Vector2i(520, 780), Vector3i(33, 22, 16)], [Vector2i(40, 780), Vector3i(8, 9, 13)]]:
+		var rgb := _median_rgb(on, pin[0])
+		var delta: Vector3i = (rgb - pin[1]).abs()
+		_check(delta.x <= 3 and delta.y <= 3 and delta.z <= 3,
+			"moonless frame A warm wall at %s is %s ± 3 RGB, got %s" % [pin[0], pin[1], rgb])
 	for point in [Vector2i(909, 370), Vector2i(878, 400)]:
 		var rgb := _median_rgb(on, point)
 		_check(rgb.x >= 10 and rgb.x <= 22 and rgb.x - rgb.z >= 4,
