@@ -85,7 +85,7 @@ func seek(seconds: float) -> void:
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3
 	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
-	var return_time := pow(clampf((_clock - c3) / C3_CROSSOVER, 0.0, 1.0), 1.15)
+	var return_time := pow(clampf((_clock - c3) / C3_CROSSOVER, 0.0, 1.0), 1.3)
 	# Quintic easing leaves the return with zero slope at both ends.
 	var light_return := return_time ** 3 * (10.0 + return_time * (-15.0 + 6.0 * return_time))
 	var diamond := 0.0
