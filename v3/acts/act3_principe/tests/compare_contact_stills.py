@@ -75,7 +75,8 @@ def check_c2_motion(attempt, checks, lines):
         peak = max(peak, sky[number])
         drop = peak - sky[number]
         step = sky[number] - sky[number - 1]
-        second_rise = sky[number] - sky[max(rise_start, number - 60)]
+        # Time the recovery from the measured minimum, independently of drawdown.
+        second_rise = sky[number] - sky[max(minimum, number - 60)] if number > minimum else 0
         if drop > drawdown_limit or step > 0.30 or second_rise > 3:
             violation = (f" at c2-motion/{number:04d}.png "
                          f"(drawdown {drop:.3f}, frame rise {step:.3f}, last second rise {second_rise:.3f})")

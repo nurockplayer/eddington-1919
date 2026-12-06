@@ -6,6 +6,15 @@ import pytest
 import compare_contact_stills as checker
 
 
+# A rise of 3.015 levels in 59 frames, then a dip within the drawdown limit.
+FAST_RECOVERY = {
+    606: 18.910,
+    **{n: 19.228 + (21.925 - 19.228) * (n - 609) / (665 - 609) for n in range(610, 665)},
+    665: 21.925,
+    **{n: 21.900 + (32 - 21.900) * (n - 666) / (1140 - 666) for n in range(666, 1141)},
+}
+
+
 @pytest.mark.parametrize(
     ("changes", "expected_failure"),
     [
@@ -13,8 +22,9 @@ import compare_contact_stills as checker
         ({602: 19.088}, None),
         ({607: 18.911}, "c2-motion/0607.png (drawdown 0.170"),
         ({606: 18.851}, "c2-motion/0606.png (drawdown 0.180"),
+        (FAST_RECOVERY, "c2-motion/0665.png (drawdown 0.000, frame rise 0.048, last second rise 3.015)"),
     ],
-    ids=("accepted", "rebound", "new-minimum-dip", "early-drawdown"),
+    ids=("accepted", "rebound", "new-minimum-dip", "early-drawdown", "fast-recovery"),
 )
 def test_c2_motion(monkeypatch, changes, expected_failure):
     # Sky-box means from the accepted #1056 capture, rounded to 0.001.
