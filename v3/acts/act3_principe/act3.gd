@@ -115,14 +115,17 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("sky_horizon", horizon)
 	sky_material.set_shader_parameter("daylight", daylight)
 	var weather := cloud_conditions()
+	var adaptation := clampf((_clock - C2) / 9.0, 0.0, 1.0)
+	var strip_opacity := adaptation if totality else 0.0
 	sky_material.set_shader_parameter("totality", totality)
+	sky_material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 	sky_material.set_shader_parameter("diamond", diamond)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
 
-	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(clampf(_clock / 9.0, 0.0, 1.0), 0.75)) if totality else exposure
+	environment.tonemap_exposure = lerpf(0.85, 4.2, pow(adaptation, 0.75)) if totality else exposure
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
 	_sun.look_at(-sun, Vector3.UP)
@@ -131,7 +134,7 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = 0.048 * (1.0 - weather.x) if totality else 0.0
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = 0.018 if totality else 0.0
-	$Stage.set_sea_light(zenith, horizon, sun, _clock, totality)
+	$Stage.set_sea_light(zenith, horizon, sun, _clock, totality, strip_opacity)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
 	cloud_deck.seek(_clock, c3, weather, sun, daylight, horizon if totality else Vector3.ZERO,
