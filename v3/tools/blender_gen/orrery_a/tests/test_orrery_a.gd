@@ -3,6 +3,12 @@ extends SceneTree
 const MODEL := "res://v3/assets/models/orrery_a.glb"
 const SCENE := preload("res://v3/tools/blender_gen/orrery_a/orrery_a.tscn")
 const MOVING_PARTS := ["crank", "gear", "mercury_arm", "perihelion_ring"]
+# Fixed silhouettes from the accepted 4db7601a stills, cropped to (520, 360)–(1400, 740).
+# White covers the visible silver face and edge, with holes at occlusions, blued-steel
+# screws and crank hardware. The still under test never selects its own silver pixels.
+const SILVER_MASK_ORIGIN := Vector2i(520, 360)
+const ARM_SILVER_MASK := preload("arm_length_silver_mask.png")
+const QUARTER_SILVER_MASK := preload("three_quarter_silver_mask.png")
 
 
 func _initialize() -> void:
@@ -60,9 +66,11 @@ func _check_model() -> void:
 			if quarter == null:
 				return
 			var silver_ok := _check_silver(quarter, Rect2i(846, 644, 8, 4), Rect2i(846, 658, 8, 3),
-					[Rect2i(1316, 522, 8, 5), Rect2i(1000, 661, 8, 3)])
+					Rect2i(790, 638, 11, 9), QUARTER_SILVER_MASK)
 			var sun_ok := _check_sun(quarter, Vector2i(970, 429), 30)
-			quarter_ok = silver_ok and sun_ok
+			var brass_ok := _check_brass(quarter, Rect2i(825, 436, 8, 8), Rect2i(1240, 477, 9, 5), [])
+			var plinth_ok := _check_plinth(quarter, Rect2i(805, 726, 18, 15), 107.0)
+			quarter_ok = silver_ok and sun_ok and brass_ok and plinth_ok
 		quit(0 if arm_ok and quarter_ok else 1)
 		return
 	quit()
@@ -128,33 +136,12 @@ func _check_stage_still(path: String) -> bool:
 	print("%s: #1 Sun highlight %s, body R %.1f" % [
 		"PASS" if polished_ok else "FAIL", sun_lit.round(), sun_body.x])
 
-	var posts: Array[float] = []
-	var black := 0
-	for patch: Rect2i in [Rect2i(584, 662, 12, 60), Rect2i(1081, 745, 15, 79),
-			Rect2i(776, 429, 8, 54), Rect2i(1277, 521, 16, 29)]:
-		posts.append(_mean_rgb(image, patch).x)
-		black += _black_pixels(image, patch)
-	var mercury := Rect2i(806, 453, 8, 8)
-	var crank := Rect2i(1356, 490, 9, 5)
-	var mercury_red := _mean_rgb(image, mercury).x
-	var crank_red := _mean_rgb(image, crank).x
-	black += _black_pixels(image, mercury) + _black_pixels(image, crank)
-	var brass_ok: bool = posts.min() >= 30 and mercury_red >= 30 and crank_red >= 30 and black == 0
-	print("%s: #1 posts R %s, Mercury R %.1f, crank R %.1f, black pixels %d" % [
-		"PASS" if brass_ok else "FAIL", posts, mercury_red, crank_red, black])
-
+	var brass_ok := _check_brass(image, Rect2i(806, 453, 8, 8), Rect2i(1356, 490, 9, 5),
+			[Rect2i(584, 662, 12, 60), Rect2i(1081, 745, 15, 79),
+			Rect2i(776, 429, 8, 54), Rect2i(1277, 521, 16, 29)])
 	var silver_ok := _check_silver(image, Rect2i(693, 661, 8, 4), Rect2i(691, 687, 8, 4),
-			[Rect2i(1339, 549, 10, 8), Rect2i(1200, 407, 8, 6), Rect2i(727, 699, 8, 3)])
-	var lamp_silver := _mean_rgb(image, Rect2i(612, 607, 11, 9))
-	var lamp_delta := lamp_silver.x - lamp_silver.z
-	var lamp_silver_ok := lamp_delta >= -3.0 and lamp_delta <= 12.0
-	print("%s: #2 lamp-side silver %s, R − B %.1f" % [
-		"PASS" if lamp_silver_ok else "FAIL", lamp_silver.round(), lamp_delta])
-
-	# The same lamp-side walnut patch is (93, 64, 41) in the accepted stage finish.
-	var plinth := _mean_rgb(image, Rect2i(851, 782, 18, 15))
-	var plinth_ok := absf(plinth.x - 93.0) <= 10.0
-	print("%s: #3 walnut plinth %s (R 83–103)" % ["PASS" if plinth_ok else "FAIL", plinth.round()])
+			Rect2i(612, 607, 11, 9), ARM_SILVER_MASK)
+	var plinth_ok := _check_plinth(image, Rect2i(851, 782, 18, 15), 93.0)
 
 	var left := _mean_rgb(image, Rect2i(715, 866, 21, 30)).x
 	var right := _mean_rgb(image, Rect2i(932, 901, 24, 29)).x
@@ -176,7 +163,33 @@ func _check_stage_still(path: String) -> bool:
 			and fall >= 15 and contrast >= 50 and plate_peak <= 235
 	print("%s: #5 plate face R %.1f / %.1f, fall %.1f, letter contrast %.1f, peak %.0f" % [
 		"PASS" if plate_ok else "FAIL", left, right, fall, contrast, plate_peak])
-	return sun_ok and polished_ok and brass_ok and silver_ok and lamp_silver_ok and plinth_ok and plate_ok
+	return sun_ok and polished_ok and brass_ok and silver_ok and plinth_ok and plate_ok
+
+
+func _check_brass(image: Image, mercury: Rect2i, crank: Rect2i, posts: Array[Rect2i]) -> bool:
+	var posts_red: Array[float] = []
+	var black := _black_pixels(image, mercury) + _black_pixels(image, crank)
+	var mercury_red := _mean_rgb(image, mercury).x
+	var crank_red := _mean_rgb(image, crank).x
+	var min_red := minf(mercury_red, crank_red)
+	for patch: Rect2i in posts:
+		var red := _mean_rgb(image, patch).x
+		posts_red.append(red)
+		min_red = minf(min_red, red)
+		black += _black_pixels(image, patch)
+	var ok := min_red >= 30.0 and black == 0
+	print("%s: #1 posts R %s, Mercury R %.1f, crank R %.1f, black pixels %d" % [
+		"PASS" if ok else "FAIL", posts_red, mercury_red, crank_red, black])
+	return ok
+
+
+func _check_plinth(image: Image, patch: Rect2i, accepted_red: float) -> bool:
+	# The accepted rendered walnut has R 93 at arm's length and R 107 at three-quarter.
+	var plinth := _mean_rgb(image, patch)
+	var ok := absf(plinth.x - accepted_red) <= 10.0
+	print("%s: #3 walnut plinth %s (R %.0f–%.0f)" % [
+		"PASS" if ok else "FAIL", plinth.round(), accepted_red - 10.0, accepted_red + 10.0])
+	return ok
 
 
 func _is_polished_sun(highlight: Vector3, body_red: float) -> bool:
@@ -198,22 +211,29 @@ func _check_sun(image: Image, center: Vector2i, radius: int) -> bool:
 	return ok
 
 
-func _check_silver(image: Image, face_patch: Rect2i, edge_patch: Rect2i, shadow: Array[Rect2i]) -> bool:
+func _check_silver(image: Image, face_patch: Rect2i, edge_patch: Rect2i, lamp_patch: Rect2i,
+		coverage: Texture2D) -> bool:
 	var face := _mean_rgb(image, face_patch)
 	var edge := _mean_rgb(image, edge_patch)
 	var delta := (face - edge).abs()
 	var edge_gap := delta[delta.max_axis_index()]
-	var blue_excess := -255.0
-	for patch: Rect2i in [face_patch, edge_patch] + shadow:
-		for y in range(patch.position.y, patch.end.y):
-			for x in range(patch.position.x, patch.end.x):
-				var pixel := image.get_pixel(x, y)
-				blue_excess = maxf(blue_excess, (pixel.b - pixel.r) * 255.0)
-	var ok := face.x >= 190.0 and face.x <= 225.0 and face.x - face.z <= 12.0 \
-			and face.x - face.z >= -3.0 and edge_gap <= 30.0 and blue_excess <= 6.0
-	print("%s: #2 silver face %s, edge %s, gap %.1f, peak B − R %.1f" % [
-		"PASS" if ok else "FAIL", face.round(), edge.round(), edge_gap, blue_excess])
+	var lamp := _mean_rgb(image, lamp_patch)
+	var mask := coverage.get_image()
+	var blue_excess := -255
+	for y in range(mask.get_height()):
+		for x in range(mask.get_width()):
+			if mask.get_pixel(x, y).r > 0.5:
+				var pixel := image.get_pixelv(SILVER_MASK_ORIGIN + Vector2i(x, y))
+				blue_excess = maxi(blue_excess, roundi((pixel.b - pixel.r) * 255.0))
+	var ok := _is_lit_silver(face) and _is_lit_silver(lamp) and edge_gap <= 30.0 and blue_excess <= 6
+	print("%s: #2 silver face %s, lamp-side %s, edge %s, gap %.1f, peak B − R %d" % [
+		"PASS" if ok else "FAIL", face.round(), lamp.round(), edge.round(), edge_gap, blue_excess])
 	return ok
+
+
+func _is_lit_silver(rgb: Vector3) -> bool:
+	var red_minus_blue := rgb.x - rgb.z
+	return rgb.x >= 190.0 and rgb.x <= 225.0 and red_minus_blue >= -3.0 and red_minus_blue <= 12.0
 
 
 func _mean_rgb(image: Image, patch: Rect2i) -> Vector3:
