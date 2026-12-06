@@ -4,8 +4,6 @@ const DIAL_SHADER := preload("res://v3/tools/blender_gen/orrery_a/dial.gdshader"
 
 
 func _ready() -> void:
-	var sun := _surface_finish("Plain gilt Sun", 0)
-
 	var plate_edge := _surface_finish("Mercury identification plate", 0)
 	plate_edge.roughness_texture = null
 	plate_edge.roughness = 0.72
@@ -23,8 +21,6 @@ func _ready() -> void:
 	var walnut := _surface_finish("Walnut plinth", 0)
 	walnut.albedo_color = Color(0.85, 0.85, 0.85)
 
-	var rim := _surface_finish("Silvered degree dial", 0)
-	rim.albedo_color *= Color(0.69, 0.80, 1.04, 1.0)
 	var dial := get_node("Silvered degree dial") as MeshInstance3D
 	# The second surface is the engraved face.
 	var face := dial.mesh.surface_get_material(1) as StandardMaterial3D
@@ -34,6 +30,10 @@ func _ready() -> void:
 	engraved.set_shader_parameter("cut_roughness", face.roughness_texture)
 	engraved.set_shader_parameter("cut_normal", face.normal_texture)
 	dial.set_surface_override_material(1, engraved)
+	var edge := ShaderMaterial.new()
+	edge.shader = DIAL_SHADER
+	edge.set_shader_parameter("engraved_face", false)
+	dial.set_surface_override_material(0, edge)
 
 
 func _surface_finish(part: String, surface: int) -> StandardMaterial3D:

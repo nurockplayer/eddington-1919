@@ -47,7 +47,17 @@ func _check_model() -> void:
 	print("PASS: 4 moving nodes, %.3f m across, %d triangles" % [width, triangles])
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
-		_check_stage_still(args[0])
+		var arm_ok := _check_stage_still(args[0])
+		var quarter_ok := true
+		if args.size() > 1:
+			var quarter := _load_still(args[1])
+			if quarter == null:
+				return
+			var silver_ok := _check_silver(quarter, Rect2i(846, 644, 8, 4), Rect2i(846, 658, 8, 3),
+					[Rect2i(1316, 522, 8, 5), Rect2i(1000, 661, 8, 3)])
+			var sun_ok := _check_sun(quarter, Vector2i(970, 429), 30)
+			quarter_ok = silver_ok and sun_ok
+		quit(0 if arm_ok and quarter_ok else 1)
 		return
 	quit()
 
@@ -91,32 +101,43 @@ func _check_deck_albedo() -> bool:
 	return false
 
 
-func _check_stage_still(path: String) -> void:
+func _load_still(path: String) -> Image:
 	var image := Image.load_from_file(path)
 	if image == null or image.get_size() != Vector2i(1920, 1080):
-		_fail("Expected the 1920×1080 arm_length.png from the hero stage: " + path)
-		return
+		_fail("Expected a 1920×1080 still from the hero stage: " + path)
+		return null
+	return image
+
+
+func _check_stage_still(path: String) -> bool:
+	var image := _load_still(path)
+	if image == null:
+		return false
 
 	# Interior patches of the stationary, unmarked arm's-length pose, in sRGB levels.
-	var sun_lit := _mean_rgb(image, Rect2i(947, 397, 7, 7))
-	var sun_body := _mean_rgb(image, Rect2i(960, 416, 13, 13))
+	var sun_ok := _check_sun(image, Vector2i(963, 417), 34)
 	var posts: Array[float] = []
 	var black := 0
 	for patch: Rect2i in [Rect2i(584, 662, 12, 60), Rect2i(1081, 745, 15, 79),
 			Rect2i(776, 429, 8, 54), Rect2i(1277, 521, 16, 29)]:
 		posts.append(_mean_rgb(image, patch).x)
 		black += _black_pixels(image, patch)
-	black += _black_pixels(image, Rect2i(945, 391, 36, 46))
-	var delta := (sun_lit - Vector3(160, 125, 69)).abs()
-	var brass_ok: bool = delta[delta.max_axis_index()] <= 25 and sun_body.x >= 35 and sun_body.x <= 70 \
-			and sun_body.x > sun_body.z and posts.min() >= 30 and black == 0
-	print("%s: #1 Sun lit %s, body %s, posts R %s, black brass pixels %d" % [
-		"PASS" if brass_ok else "FAIL", sun_lit.round(), sun_body.round(), posts, black])
+	var mercury := Rect2i(806, 453, 8, 8)
+	var crank := Rect2i(1356, 490, 9, 5)
+	var mercury_red := _mean_rgb(image, mercury).x
+	var crank_red := _mean_rgb(image, crank).x
+	black += _black_pixels(image, mercury) + _black_pixels(image, crank)
+	var brass_ok: bool = posts.min() >= 30 and mercury_red >= 30 and crank_red >= 30 and black == 0
+	print("%s: #1 posts R %s, Mercury R %.1f, crank R %.1f, black pixels %d" % [
+		"PASS" if brass_ok else "FAIL", posts, mercury_red, crank_red, black])
 
-	var silver := _mean_rgb(image, Rect2i(612, 607, 11, 9))
-	var silver_ok := silver.x - silver.z <= 20
-	print("%s: #2 lit silver %s, R − B %.1f" % [
-		"PASS" if silver_ok else "FAIL", silver.round(), silver.x - silver.z])
+	var silver_ok := _check_silver(image, Rect2i(693, 661, 8, 4), Rect2i(691, 687, 8, 4),
+			[Rect2i(1339, 549, 10, 8), Rect2i(1200, 407, 8, 6), Rect2i(727, 699, 8, 3)])
+
+	# The same lamp-side walnut patch is (93, 64, 41) in the accepted stage finish.
+	var plinth := _mean_rgb(image, Rect2i(851, 782, 18, 15))
+	var plinth_ok := absf(plinth.x - 93.0) <= 10.0
+	print("%s: #3 walnut plinth %s (R 83–103)" % ["PASS" if plinth_ok else "FAIL", plinth.round()])
 
 	var left := _mean_rgb(image, Rect2i(715, 866, 21, 30)).x
 	var right := _mean_rgb(image, Rect2i(932, 901, 24, 29)).x
@@ -138,7 +159,37 @@ func _check_stage_still(path: String) -> void:
 			and fall >= 15 and contrast >= 50 and plate_peak <= 235
 	print("%s: #5 plate face R %.1f / %.1f, fall %.1f, letter contrast %.1f, peak %.0f" % [
 		"PASS" if plate_ok else "FAIL", left, right, fall, contrast, plate_peak])
-	quit(0 if brass_ok and silver_ok and plate_ok else 1)
+	return sun_ok and brass_ok and silver_ok and plinth_ok and plate_ok
+
+
+func _check_sun(image: Image, center: Vector2i, radius: int) -> bool:
+	var red_min := 255.0
+	for y in range(-radius, radius + 1):
+		for x in range(-radius, radius + 1):
+			if x * x + y * y <= radius * radius:
+				red_min = minf(red_min, image.get_pixelv(center + Vector2i(x, y)).r * 255.0)
+	var body := _mean_rgb(image, Rect2i(center, Vector2i(5, 5)))
+	var ok := red_min >= 30.0 and body.x > body.y and body.y > body.z
+	print("%s: #1 gilt Sun min R %.0f, body %s" % ["PASS" if ok else "FAIL", red_min, body.round()])
+	return ok
+
+
+func _check_silver(image: Image, face_patch: Rect2i, edge_patch: Rect2i, shadow: Array[Rect2i]) -> bool:
+	var face := _mean_rgb(image, face_patch)
+	var edge := _mean_rgb(image, edge_patch)
+	var delta := (face - edge).abs()
+	var edge_gap := delta[delta.max_axis_index()]
+	var blue_excess := -255.0
+	for patch: Rect2i in [face_patch, edge_patch] + shadow:
+		for y in range(patch.position.y, patch.end.y):
+			for x in range(patch.position.x, patch.end.x):
+				var pixel := image.get_pixel(x, y)
+				blue_excess = maxf(blue_excess, (pixel.b - pixel.r) * 255.0)
+	var ok := face.x >= 190.0 and face.x <= 225.0 and face.x - face.z <= 12.0 \
+			and face.x - face.z >= -3.0 and edge_gap <= 30.0 and blue_excess <= 6.0
+	print("%s: #2 silver face %s, edge %s, gap %.1f, peak B − R %.1f" % [
+		"PASS" if ok else "FAIL", face.round(), edge.round(), edge_gap, blue_excess])
+	return ok
 
 
 func _mean_rgb(image: Image, patch: Rect2i) -> Vector3:
