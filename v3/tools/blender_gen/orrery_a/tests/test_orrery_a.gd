@@ -15,6 +15,10 @@ func _fail(message: String) -> void:
 
 
 func _check_model() -> void:
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		_check_stage_still(args[0])
+		return
 	if not _check_deck_albedo():
 		return
 
@@ -85,3 +89,84 @@ func _check_deck_albedo() -> bool:
 		return true
 	_fail("Missing hardwood albedo in the orrery GLB")
 	return false
+
+
+func _check_stage_still(path: String) -> void:
+	var image := Image.load_from_file(path)
+	if image == null or image.get_size() != Vector2i(1920, 1080):
+		_fail("Expected the 1920×1080 arm_length.png from the hero stage: " + path)
+		return
+
+	# Interior patches of the stationary, unmarked arm's-length pose, in sRGB levels.
+	var sun_lit := _mean_rgb(image, Rect2i(947, 397, 7, 7))
+	var sun_body := _mean_rgb(image, Rect2i(960, 416, 13, 13))
+	var posts: Array[float] = []
+	var black := 0
+	for patch: Rect2i in [Rect2i(584, 662, 12, 60), Rect2i(1081, 745, 15, 79),
+			Rect2i(776, 429, 8, 54), Rect2i(1277, 521, 16, 29)]:
+		posts.append(_mean_rgb(image, patch).x)
+		black += _black_pixels(image, patch)
+	black += _black_pixels(image, Rect2i(945, 391, 36, 46))
+	var delta := (sun_lit - Vector3(160, 125, 69)).abs()
+	var brass_ok: bool = delta[delta.max_axis_index()] <= 25 and sun_body.x >= 35 and sun_body.x <= 70 \
+			and sun_body.x > sun_body.z and posts.min() >= 30 and black == 0
+	print("%s: #1 Sun lit %s, body %s, posts R %s, black brass pixels %d" % [
+		"PASS" if brass_ok else "FAIL", sun_lit.round(), sun_body.round(), posts, black])
+
+	var silver := _mean_rgb(image, Rect2i(612, 607, 11, 9))
+	var silver_ok := silver.x - silver.z <= 20
+	print("%s: #2 lit silver %s, R − B %.1f" % [
+		"PASS" if silver_ok else "FAIL", silver.round(), silver.x - silver.z])
+
+	var left := _mean_rgb(image, Rect2i(715, 866, 21, 30)).x
+	var right := _mean_rgb(image, Rect2i(932, 901, 24, 29)).x
+	var title := _red_percentile(image, PackedVector2Array([
+		Vector2(752, 872), Vector2(919, 898), Vector2(915, 924), Vector2(747, 898)]))
+	var subtitle := _red_percentile(image, PackedVector2Array([
+		Vector2(739, 902), Vector2(915, 931), Vector2(911, 947), Vector2(735, 918)]))
+	var plate_peak := 0.0
+	var plate := PackedVector2Array([
+		Vector2(708, 850), Vector2(974, 888), Vector2(966, 966), Vector2(683, 925)])
+	for y in range(850, 966):
+		for x in range(683, 974):
+			if Geometry2D.is_point_in_polygon(Vector2(x, y), plate):
+				var pixel := image.get_pixel(x, y)
+				plate_peak = maxf(plate_peak, maxf(pixel.r, maxf(pixel.g, pixel.b)) * 255.0)
+	var fall := absf(left - right)
+	var contrast := minf(left, right) - maxf(title, subtitle)
+	var plate_ok := minf(left, right) >= 90 and maxf(left, right) <= 150 \
+			and fall >= 15 and contrast >= 50 and plate_peak <= 235
+	print("%s: #5 plate face R %.1f / %.1f, fall %.1f, letter contrast %.1f, peak %.0f" % [
+		"PASS" if plate_ok else "FAIL", left, right, fall, contrast, plate_peak])
+	quit(0 if brass_ok and silver_ok and plate_ok else 1)
+
+
+func _mean_rgb(image: Image, patch: Rect2i) -> Vector3:
+	var total := Vector3.ZERO
+	for y in range(patch.position.y, patch.end.y):
+		for x in range(patch.position.x, patch.end.x):
+			var pixel := image.get_pixel(x, y)
+			total += Vector3(pixel.r, pixel.g, pixel.b)
+	return total * (255.0 / patch.get_area())
+
+
+func _black_pixels(image: Image, patch: Rect2i) -> int:
+	var count := 0
+	for y in range(patch.position.y, patch.end.y):
+		for x in range(patch.position.x, patch.end.x):
+			if image.get_pixel(x, y) == Color.BLACK:
+				count += 1
+	return count
+
+
+func _red_percentile(image: Image, region: PackedVector2Array) -> float:
+	var reds := PackedFloat32Array()
+	var bounds := Rect2(region[0], Vector2.ZERO)
+	for corner: Vector2 in region:
+		bounds = bounds.expand(corner)
+	for y in range(int(bounds.position.y), int(bounds.end.y)):
+		for x in range(int(bounds.position.x), int(bounds.end.x)):
+			if Geometry2D.is_point_in_polygon(Vector2(x, y), region):
+				reds.append(image.get_pixel(x, y).r * 255.0)
+	reds.sort()
+	return reds[reds.size() / 10]
