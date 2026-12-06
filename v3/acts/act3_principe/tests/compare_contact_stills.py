@@ -1,4 +1,4 @@
-"""Measure the v45 boxes and compare the accepted #1025 frames."""
+"""Measure the v2 contact wides and compare the accepted #1025 frames."""
 
 from pathlib import Path
 import sys
@@ -10,8 +10,17 @@ def rgb(path):
     return Image.open(path).convert("RGB")
 
 
-def luma(color):
-    return sum(level * weight for level, weight in zip(color, (0.2126, 0.7152, 0.0722)))
+def mean(frame, box):
+    x, y, w, h = box
+    return ImageStat.Stat(frame.crop((x, y, x + w, y + h))).mean
+
+
+def levels(color):
+    return " / ".join(f"{level:.1f}" for level in color)
+
+
+def within(actual, target, tolerance):
+    return all(abs(level - goal) <= tolerance for level, goal in zip(actual, target))
 
 
 def main():
@@ -26,36 +35,50 @@ def main():
         "| --- | --- | --- | --- | --- |",
     ]
     means = {}
+    opening_targets = {
+        "c2--75": (157, 154, 146), "c2--20": (145, 143, 137),
+        "c2--1": (46, 45, 43), "c3-+2.0": (98, 97, 93),
+    }
+    pale_rows = ["", "| Wide | Left side Δ RGB | Right side Δ RGB | Above opening Δ RGB | Strip peak |",
+                 "| --- | --- | --- | --- | ---: |"]
+    checks = {}
     for time in ("c2--150", "c2--75", "c2--20", "c2--1", "c2-+1", "c2-+3", "c2-+9",
                  "c3--0.2", "c3-+0.2", "c3-+2.0"):
         frame = rgb(attempt / f"contacts-{time}.png")
-        means[time] = [ImageStat.Stat(frame.crop((x, y, x + w, y + h))).mean for x, y, w, h in boxes]
-        values = [" / ".join(f"{level:.1f}" for level in color) for color in means[time]]
-        lines.append("| " + " | ".join([time, *values]) + " |")
+        means[time] = [mean(frame, box) for box in boxes]
+        lines.append("| " + " | ".join([time, *map(levels, means[time])]) + " |")
+        if time in opening_targets:
+            bank = mean(frame, (60, 888, 160, 14))
+            left = [a - b for a, b in zip(mean(frame, (330, 888, 400, 14)), bank)]
+            right = [a - b for a, b in zip(mean(frame, (1050, 888, 150, 14)), bank)]
+            lid = [a - b for a, b in zip(mean(frame, (450, 856, 200, 12)), mean(frame, (60, 856, 160, 12)))]
+            # Include the full projected strip footprint in the contact wide.
+            peak = max(high for _, high in frame.crop((320, 830, 1200, 910)).getextrema())
+            pale_rows.append(f"| {time} | {levels(left)} | {levels(right)} | {levels(lid)} | {peak} |")
+            checks[f"1 · {time} sides within −2 to +6 RGB levels of bank"] = all(-2 <= d <= 6 for d in left + right)
+            checks[f"2 · {time} above the opening within 3 RGB levels of bank"] = within(lid, (0, 0, 0), 3)
+            checks[f"3 · {time} opening within 8 RGB levels and peak ≤ 235"] = (
+                within(means[time][0], opening_targets[time], 8) and peak <= 235
+            )
 
+    lines += pale_rows
     targets = {
-        "c2--1": [(57, 54, 48), (26, 27, 31), (26, 27, 31), (18, 20, 23)],
-        "c3-+2.0": [(117, 111, 100), (62, 65, 72), (62, 65, 72), (49, 52, 57)],
+        "c2--1": [(27, 28, 32), (27, 28, 32), (16, 19, 22)],
+        "c3-+2.0": [(64, 67, 74), (64, 67, 74), (44, 48, 54)],
     }
-    checks = {
-        f"{time} within 8 RGB levels": all(
-            abs(level - goal) <= 8
-            for actual, target_box in zip(means[time], target)
-            for level, goal in zip(actual, target_box)
+    for time, target in targets.items():
+        checks[f"4 · {time} bank boxes within 8 RGB levels"] = all(
+            within(actual, goal, 8) for actual, goal in zip(means[time][1:], target)
         )
-        for time, target in targets.items()
-    }
-    checks["Opening at least 20 luma levels above both banks from C2−20 to C3+2"] = all(
-        luma(opening) - max(luma(left), luma(right)) >= 20
-        for opening, left, right, _ in list(means.values())[2:]
-    )
     checks["C2−1 to C2+1 bank change at most 10 RGB levels"] = all(
         abs(before - after) <= 10
         for first, second in zip(means["c2--1"][1:3], means["c2-+1"][1:3])
         for before, after in zip(first, second)
     )
     reds = [means[time][0][0] for time in ("c2--1", "c2-+1", "c2-+3", "c2-+9")]
-    checks["C2−1 to +9 opening red rises without a dip"] = reds == sorted(reds)
+    checks["5 · C2−1 to +9 opening red rises at every step and ends within 146 ± 8"] = (
+        all(a < b for a, b in zip(reds, reds[1:])) and abs(reds[-1] - 146) <= 8
+    )
 
     lines += ["", "Storm daylight must match exactly. Totality may differ by one level per channel.",
               "", "| Accepted #1025 frame | Changed pixels | Maximum RGB delta |",
@@ -70,9 +93,10 @@ def main():
         max_delta = maximum.getextrema()[1]
         limit = 0 if name == "storm-daylight-wide" else 1
         lines.append(f"| {name} | {changed:,} | {max_delta} |")
-        checks[f"{name} maximum channel delta ≤ {limit}"] = max_delta <= limit
+        checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
 
-    lines += ["", *(f"- {'PASS' if passed else 'FAIL'} · {label}" for label, passed in checks.items()), ""]
+    lines += ["", *(f"- {'PASS' if passed else 'FAIL'} · {label}" for label, passed in checks.items()),
+              "- Check 7 requires a first-time viewer of the C2−20 s wide.", ""]
     for index in (attempt / "index.md", receipt):
         with index.open("a", encoding="utf-8") as file:
             file.write("\n" + "\n".join(lines))

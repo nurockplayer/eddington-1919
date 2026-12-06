@@ -4,6 +4,7 @@ const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
 const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
 const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
 const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
+const HORIZON_PALE_MASKS := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1-pale-v2-masks.png")
 const START := -150.0
 const C2 := 0.0
 const CONTACT_FALL := -10.0
@@ -40,6 +41,8 @@ func _ready() -> void:
 
 	sky_material.shader = SKY_SHADER
 	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
+	for material in [sky_material, _sea_material]:
+		material.set_shader_parameter("horizon_pale_masks", HORIZON_PALE_MASKS)
 	sky_material.set_shader_parameter("sun_radius", sin(deg_to_rad(_data["sun_semidiameter_deg"])))
 	var moon_radius: float = _data["moon_to_sun_radius"]
 	sky_material.set_shader_parameter("moon_radius", moon_radius)
@@ -150,13 +153,16 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 	# Blend the air in display light too, so the iris change cannot flash at the horizon.
 	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - egress)
 	var shadow_gain := 1.0 if totality else (0.85 if _clock < C2 else 4.2) / exposure
-	# Pale grades from v45. 0.094 is the daylight × exposure just before ingress (C2−1).
+	# Preserve the v45 bank. 0.094 is the daylight × exposure just before ingress (C2−1).
 	var day := clampf(inverse_lerp(0.094, 1.0, sunlight), 0.0, 1.0) if _clock < C2 else 0.0
 	var bank := Color8(27, 28, 32).srgb_to_linear().lerp(Color8(126, 130, 137).srgb_to_linear(), day)
-	var opening := Color8(67, 62, 53).srgb_to_linear().lerp(Color8(203, 191, 166).srgb_to_linear(), day)
+	# As the bank closes, the shrinking patch of sky is brighter relative to it.
+	var pale_peak := Color8(178, 172, 158).lerp(Color8(212, 200, 174), smoothstep(-75.0, -20.0, _clock))
+	var pale_light := clampf(inverse_lerp(0.094, 0.68, sunlight), 0.0, 1.0) if _clock < C2 else 0.0
+	var opening := Color8(78, 72, 61).lerp(pale_peak, pale_light)
 	if _clock >= c3:
 		bank = Color8(64, 67, 74).srgb_to_linear()
-		opening = Color8(132, 124, 106).srgb_to_linear()
+		opening = Color8(154, 145, 124)
 	for material in [sky_material, _sea_material]:
 		material.set_shader_parameter("horizon_closure", closure)
 		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)

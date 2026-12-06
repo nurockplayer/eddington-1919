@@ -88,6 +88,29 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 		and haze.code.contains("float totality_opacity = smoothstep(0.0, 1.0, horizon_strip_opacity);")
 		and haze.code.contains("mix(bank, paint.rgb / horizon_exposure, coverage * totality_opacity)"),
 		"The sampled totality strip opacity drives the painted layer alpha in the sky and sea shaders")
+	var masks := sky.get_shader_parameter("horizon_pale_masks") as Texture2D
+	_check(masks != null and masks == sea.get_shader_parameter("horizon_pale_masks")
+		and masks.resource_path.ends_with("act3-horizon-strip-v1-pale-v2-masks.png"),
+		"Sky and sea bind the supplied v2 opening, shade and alpha texture")
+	_check(haze.code.contains("uniform sampler2D horizon_pale_masks : filter_linear, repeat_disable;")
+		and haze.code.contains("texture(horizon_pale_masks, uv)"),
+		"The pale path samples the raw mask channels at the strip UV")
+	_check(haze.code.contains("mix(behind * masks.g, horizon_opening_tint, masks.r)")
+		and haze.code.contains("(pale - behind) * (masks.a * edge * pale_opacity)"),
+		"Pale paint only affects masked pixels and composites against the bank behind the strip")
+	var amber_image: Image = sky.get_shader_parameter("horizon_strip").get_image()
+	var bright_texel := Vector2i(855, 100)
+	var amber := amber_image.get_pixelv(bright_texel)
+	var mask := Color(1.0, 1.0, 0.0, 1.0)
+	if masks != null:
+		var mask_image := masks.get_image()
+		mask = mask_image.get_pixelv(bright_texel)
+		var neutral := Vector2i(1200, 20)
+		_check(mask_image.get_size() == amber_image.get_size() and mask.r8 == 255 and mask.a == amber.a
+			and mask_image.get_pixelv(neutral) == Color8(0, 255, 0, 76),
+			"The painted opening and neutral cloud keep the supplied mask values and alpha")
+	else:
+		_check(false, "The painted opening and neutral cloud keep the supplied mask values and alpha")
 	var closing := true
 	var shared := true
 	for second in range(-150, int(act.c3) + 31):
@@ -119,11 +142,11 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	var endpoint_change := true
 	for span in [Vector2(-1.0, 9.0), Vector2(act.c3 - 0.2, act.c3 + 2.0)]:
 		act.seek(span.x)
-		var initial_bank := _horizon_tones(sky)[0]
-		var previous := _horizon_tones(sky)
+		var previous := _horizon_tones(sky, mask, amber)
+		var initial_bank := previous[0]
 		for frame in range(1, roundi((span.y - span.x) * 60.0) + 1):
 			act.seek(span.x + frame / 60.0)
-			var tones := _horizon_tones(sky)
+			var tones := _horizon_tones(sky, mask, amber)
 			for i in range(2):
 				var jump := (tones[i] - previous[i]).abs()
 				smooth = smooth and maxf(jump.x, maxf(jump.y, jump.z)) <= 10.0
@@ -142,7 +165,7 @@ func _amber_grade(material: ShaderMaterial) -> float:
 		material.get_shader_parameter("horizon_egress_grade"))
 
 
-func _horizon_tones(sky: ShaderMaterial) -> Array[Vector3]:
+func _horizon_tones(sky: ShaderMaterial, mask: Color, amber: Color) -> Array[Vector3]:
 	# Representative bank and bright strip texel, in display RGB. Capture checks use the full boxes.
 	var grade := _amber_grade(sky)
 	var closure: float = sky.get_shader_parameter("horizon_closure")
@@ -160,8 +183,12 @@ func _horizon_tones(sky: ShaderMaterial) -> Array[Vector3]:
 	var bank: Vector3 = sky.get_shader_parameter("horizon_bank_tint")
 	var opening: Vector3 = sky.get_shader_parameter("horizon_opening_tint")
 	bank = air.lerp(bank, closure * (1.0 - grade))
-	var amber := Color8(228, 150, 100).srgb_to_linear()
-	opening = opening.lerp(Vector3(amber.r, amber.g, amber.b), grade)
+	var behind := Color(bank.x, bank.y, bank.z).linear_to_srgb()
+	var pale := (behind * mask.g).lerp(Color(opening.x, opening.y, opening.z), mask.r)
+	var composite := behind.lerp(pale, mask.a * (1.0 - grade)).srgb_to_linear()
+	var amber_linear := amber.srgb_to_linear()
+	opening = Vector3(composite.r, composite.g, composite.b) + (
+		Vector3(amber_linear.r, amber_linear.g, amber_linear.b) - bank) * (amber.a * grade)
 	var tones: Array[Vector3] = []
 	for rgb in [bank, opening]:
 		var srgb := Color(rgb.x, rgb.y, rgb.z).linear_to_srgb()
