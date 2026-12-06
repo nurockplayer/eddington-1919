@@ -15,10 +15,6 @@ func _fail(message: String) -> void:
 
 
 func _check_model() -> void:
-	var args := OS.get_cmdline_user_args()
-	if not args.is_empty():
-		_check_stage_still(args[0])
-		return
 	if not _check_deck_albedo():
 		return
 
@@ -49,6 +45,10 @@ func _check_model() -> void:
 		return
 
 	print("PASS: 4 moving nodes, %.3f m across, %d triangles" % [width, triangles])
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		_check_stage_still(args[0])
+		return
 	quit()
 
 
