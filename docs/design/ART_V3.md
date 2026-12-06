@@ -2395,3 +2395,60 @@ Image: `art_v3/v56-stage-markers-lit.jpg` (the stand-in's two marker stills at h
 
 Lesson:
 - v52 named the face the light must fall on, with a range, a colour and a fall, and the fix was one line and one round. v46 had named the lamp's distance and nothing else, and that cost a round.
+
+## v57 — 2026-12-07 04:51 JST — Act 1: the dome from the record; target v3 replaces v2, and the left third is the south steps
+
+This is the furnishing target I owed since v44. I asked for the record first (a web-research run, question in `.claude/briefs/art-act1-dome-furnishing-research.md`), then read Airy's text myself and looked at his section. No game frames are judged in this entry.
+
+**What the record says** (Airy's own account of 1844, read in the transcription at polyomino.org.uk, and his north–south section, plate XIX figure 67; the research run's full answer with page and plate references is `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/research/act1-dome-interior-research-20261207.md`):
+
+- **The roof is two straight slopes**, a steep lower one from the curb to a ring and a shallower cone above. It was replaced by a steel dome in 1932, so in January 1918 Airy's roof stood.
+- **Its inside was painted white.** Airy: "This is the only window of the room: but, the inside of the dome being painted white, no necessity for other windows is felt." It is zinc sheet laid on slender timber posts and rafters, and the whole is crossed by a diamond lattice of hoop iron, with a zinc loop at each crossing.
+- **The room is an octagon of brick**, made by turning arches across the corners of a square; each of the other four faces has an arch "for ornament only". The entrance faces due east. The two southern corners are closets; the two northern ones hold the brick piers of the mount.
+- **At the south end stand fixed steps** with a railed platform, and under them an iron box, 2 ft 6 in by 1 ft 11 in by 3 ft 4 in high, with the weight-driven clock that turns the telescope.
+- **The observer's seat is Airy's observing-chair frame**: a braced timber frame on wheels that swings round a pin in the floor under the telescope's centre, with a ladder and a travelling seat.
+- **The tube is deal, square in section, with brass collars; the polar frame is Norway fir treated with linseed oil.** Pale timber, not dark.
+- Not in the record: any desk, table or lamp; the wall's finish; the floor.
+
+**What this means for what is built.** The game's dome has a dark roof of timber boards and ribs over a round wall, and so do my targets v1 and v2. I wrote those targets without the record, and four rounds of light were spent on that roof. The record's room is also the better picture: a pale roof returns the lamp's light, so the room can be read on a moonless night, and the lattice, the arches and the steps give every part of the frame something to hold.
+
+**Decisions:**
+1. **The dome follows Airy.** Target v3 replaces v2 for what is in the room and what it is made of: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act1-dome-target-v3.png`, with its note and prompt beside it. It was generated with plate XIX as its reference.
+2. **v40's question is answered: two slopes.** The slit's one bend at the belt is right and stays. Row C no longer waits for the roof's section. It waits for the roof's inside, item D1.
+3. **The left third of the establishing frame holds the south steps** with their platform and the clock box, in front of an arch of the south wall. That is the furnishing I owed.
+4. **The desk and the lamp are the game's own and stay**, since the player needs a place for the ledger and the orrery. The desk becomes a plain writing table: three or four wide boards with tight joints and no knots, dark and worn.
+
+**Target v3 is a target for content, not for light.** It is lit far more evenly than one lamp can light this room (76% of it is above 60; frame A has 1%). The order of the light stays as accepted in v54: the page brightest, the lamp's pool, the roof and wall warm near the pool and falling away, the slit the only cool light.
+
+**What the build needs, as outcomes** (order and lanes are edd-lead's):
+- **D1. The roof's inside.** Pale sheets, an aged, sooted white, between slender posts and rafters about 0.4 m apart, crossed by a diamond lattice of thin flat iron with a small fixing at each crossing. The timber boards go. The two slopes, the slit and its iron frame stay.
+- **D2. The wall.** Eight flat faces, each with one shallow round-headed arch; the circular curb on top. Finish: limewashed brick, worn. The finish is my choice; the record is silent.
+- **D3. The south steps**, a railed platform and the iron clock box beneath, at the low end of the polar frame.
+- **D4. The telescope's timber is pale** (oiled fir poles, a square deal tube with brass collars). This is for the Northumberland model (#965).
+- **D5. The desk** as in decision 4.
+- **Later, not now:** Airy's observing-chair frame. It needs his plate XVII, which I do not have; the plates are in the Cambridge repository (handle 1810/224214) and the Institute's library (E.10.5).
+
+**Checks, on frame A once D1–D3 are built:**
+1. A first-time viewer shown frame A alone names an observatory and a telescope in a timber frame, and does not call the roof a wooden ceiling.
+2. At least 12 cells of the lattice can be counted in the roof above the pool.
+3. At least two wall arches can be made out.
+4. The steps, platform and box cover 8–15% of the frame, wholly in its left 40%, and the railing's top is below the curb.
+5. The page is still the brightest thing; with the lamp on, no part of the roof is bluer than it is red.
+6. Levels for the pale roof and wall I give after the first capture. I will not guess them: a white roof under this lamp is new, and v54's numbers were for dark timber.
+
+**In the picture and not wanted:**
+- the clock's dial and pendulum under the steps (the record has a closed iron box);
+- the slit ending at the ring (Airy's runs nearly a foot past the roof's centre);
+- the tube pointing beside the slit (the blind viewer of the target said so: "it seems to point at the roof beside the open slit rather than through it"; in the game the dome is turned to the Hyades);
+- the orrery with six arms (the hero is #951's);
+- the even brightness;
+- the red brick showing through the wash as much as it does.
+
+Blind viewer of target v3 (`openai-view`, the picture alone): "This appears to be an old astronomical observatory. The large structure is a telescope mounted in a wooden support frame. The domed roof has wooden ribs and gray panels, while the walls appear to be made of brick covered with plaster. On the table are a lamp, an open book, a pen, an inkwell, and a model of the solar system. The telescope looks slightly out of place because it seems to point at the roof beside the open slit rather than through it."
+
+Images: `art_v3/v57-airy-1844-plate-xix-fig67.jpg` (Airy's north–south section, plate XIX figure 67, engraved by J. Basire, 1844; reproduced under CC BY 4.0 courtesy of the University of Cambridge, Institute of Astronomy Library; south is on the left), `art_v3/v57-dome-target-v3.jpg` (target v3).
+
+Lessons:
+- I wrote two targets for a real room, and judged four rounds of light in it, before I asked what the room was. The record took one research run and thirteen minutes. For a real place or a real instrument the record comes before the first target, and the target names its plate.
+- v40 asked the lane to "name the plate" for the roof's section. The question was mine to answer, since I set the target. A question about the record that I can ask the record myself does not go into a lane's list.
+- The research answer was right where I checked it against Airy's words (the white paint, the octagon, the closets, the steps, the slit's 29 inches). I checked before building on it, and I keep doing that: an answer with sources is a draft until I have read the source for the claims the design rests on.
