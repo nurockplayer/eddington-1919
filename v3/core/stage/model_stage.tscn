@@ -1,12 +1,20 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://v3/core/stage/model_stage.gd" id="1"]
+[ext_resource type="Shader" path="res://v3/core/stage/room_radiance.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="RoomMaterial"]
+shader = ExtResource("2")
+
+[sub_resource type="Sky" id="RoomRadiance"]
+sky_material = SubResource("RoomMaterial")
 
 [sub_resource type="Environment" id="Night"]
 background_mode = 1
 background_color = Color(0.008, 0.006, 0.005, 1)
+sky = SubResource("RoomRadiance")
 ambient_light_source = 1
-reflected_light_source = 2
+reflected_light_source = 1
 tonemap_mode = 4
 tonemap_exposure = 1.0
 sdfgi_enabled = false
