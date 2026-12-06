@@ -295,27 +295,69 @@ func _check_horizon_still(frame: Image, shot: String, targets: String) -> bool:
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)
-	var reflection_ok := shot != "sea" or _check_sea_reflection(act.get_node("Stage/SeaGlance"), frame)
-	return mean <= limit and amber_peak <= 235 and reflection_ok
+	var horizon_ok := _check_wide_horizon_peak(act.get_node("Stage/Wide"), frame) if shot == "wide" \
+		else _check_sea_reflection(act.get_node("Stage/SeaGlance"), frame)
+	return mean <= limit and amber_peak <= 235 and horizon_ok
 
 
-func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
-	var distant_excess := 0
+func _check_wide_horizon_peak(camera: Camera3D, frame: Image) -> bool:
+	var peak := 0
+	var ceiling := sin(deg_to_rad(3.0))
 	for x in range(0, SIZE.x, 4):
-		var distant_red := 0
-		var base_red := 0
 		for y in range(0, SIZE.y, 2):
 			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
-			if altitude < -0.046 and altitude > -0.085:
-				distant_red = maxi(distant_red, frame.get_pixel(x, y).r8)
-			elif altitude < -0.085 and altitude > -0.104:
-				base_red = maxi(base_red, frame.get_pixel(x, y).r8)
-		distant_excess = maxi(distant_excess, distant_red - base_red)
-	var summary := "Distant sea red excess %d/255, must be below 4/255." % distant_excess
+			if altitude >= -0.025 and altitude <= ceiling:
+				var pixel := frame.get_pixel(x, y)
+				if (pixel.r - pixel.b) * 255.0 >= 15.0:
+					peak = maxi(peak, pixel.r8)
+	var summary := "Wide elevation-band amber peak %d/255, limit 235/255." % peak
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)
-	return distant_excess < 4
+	return peak <= 235
+
+
+func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
+	var glints := PackedVector4Array()
+	var brightest := 0
+	var distant_excess := 0
+	for x in range(0, SIZE.x, 4):
+		var near_red := Vector3i.ZERO
+		var distant_red := 0
+		var base_red := 0
+		var slit := 0
+		for y in range(0, SIZE.y, 2):
+			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			if altitude < -0.013 and altitude >= -0.034:
+				var band := clampi(int((-altitude - 0.013) / 0.007), 0, 2)
+				near_red[band] = maxi(near_red[band], frame.get_pixel(x, y).r8)
+			elif altitude < -0.046 and altitude > -0.085:
+				distant_red = maxi(distant_red, frame.get_pixel(x, y).r8)
+			elif altitude < -0.085 and altitude > -0.104:
+				base_red = maxi(base_red, frame.get_pixel(x, y).r8)
+			elif altitude >= -0.010 and altitude < 0.018:
+				var pixel := frame.get_pixel(x, y)
+				slit = maxi(slit, pixel.r8 - pixel.b8)
+		brightest = maxi(brightest, slit)
+		glints.append(Vector4(near_red.x - base_red, near_red.y - base_red, near_red.z - base_red, slit))
+		distant_excess = maxi(distant_excess, distant_red - base_red)
+	var fragments := 0
+	for band in range(3):
+		var length := 0
+		var count := 0
+		for sample in glints:
+			if sample.w >= 0.48 * brightest and sample[band] >= 4.0:
+				length += 1
+			else:
+				count += int(length >= 2)
+				length = 0
+		fragments = maxi(fragments, count + int(length >= 2))
+	var summary := ("Near-water glint fragments %d, minimum 3. Distant sea red excess %d/255, "
+		+ "must be below 4/255.") % [fragments, distant_excess]
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return fragments >= 3 and distant_excess < 4
 
 
 func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:

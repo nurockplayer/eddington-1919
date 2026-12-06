@@ -227,10 +227,22 @@ func _check_horizon_stills(directory: String, targets: String) -> void:
 		var ray := forward.normalized() * cos(elevation) + Vector3.UP * sin(elevation)
 		var y := roundi(camera.unproject_position(camera.global_position + 100.0 * ray).y / 2.0) * 2
 		if shot == "wide":
+			var outside_crop := frame.duplicate() as Image
+			outside_crop.set_pixel(192, 836, Color8(240, 110, 50))
+			_check(not _check_horizon_still(outside_crop, shot, targets),
+				"Amber at 240/255 and 2.69° outside the mock crop must fail the horizon cap")
 			frame.set_pixel(SIZE.x / 2, y, Color8(240, 110, 50))
 			_check(not _check_horizon_still(frame, shot, targets),
 				"Amber at 240/255 and 2.6° elevation must fail the horizon cap")
 		else:
+			var without_glints := frame.duplicate() as Image
+			for x in range(0, SIZE.x, 4):
+				for row in range(0, SIZE.y, 2):
+					var altitude := camera.project_ray_normal(Vector2(x + 0.5, row + 0.5)).y
+					if altitude < -0.013 and altitude >= -0.034:
+						without_glints.set_pixel(x, row, Color.BLACK)
+			_check(not _check_sea_reflection(camera, without_glints),
+				"Removing near-water glints must fail even when distant water stays dark")
 			frame.set_pixel(SIZE.x / 2, y, Color8(75, 50, 43))
 			_check(not _check_horizon_still(frame, shot, targets),
 				"Amber in distant water below the mock crop must fail the reflection check")
