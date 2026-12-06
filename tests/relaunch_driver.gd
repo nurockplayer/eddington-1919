@@ -42,6 +42,12 @@ func _run() -> void:
 			_press(_game._pause, L.t("v2.pause.quit"))
 			return
 		"journey-continue":
+			if not await _reach_archive(args[1]):
+				return
+			_game._toggle_pause()
+			_press(_game._pause, L.t("v2.pause.quit"))
+			return
+		"journey-archive-continue":
 			if not await _finish_journey(args[1]):
 				return
 			_game._toggle_pause()
@@ -50,7 +56,8 @@ func _run() -> void:
 		"journey-complete":
 			if not _require(_button(_game._stage, L.t("v2.title.start_journey")) != null
 					and _button(_game._stage, L.t("v2.title.continue_principe")) == null
-					and _button(_game._stage, L.t("v2.title.continue_darkroom")) == null,
+					and _button(_game._stage, L.t("v2.title.continue_darkroom")) == null
+					and _button(_game._stage, L.t("v2.title.continue_sobral")) == null,
 					"Completed journey no longer offers Continue after relaunch"):
 				return
 			print("UX-03 PASS: resumed the Príncipe checkpoint and cleared Continue after London")
@@ -110,7 +117,7 @@ func _save_journey() -> bool:
 	return true
 
 
-func _finish_journey(expected: String) -> bool:
+func _reach_archive(expected: String) -> bool:
 	if not _press(_game._stage, L.t("v2.title.continue_principe")) or not await _arrive("act2_principe"):
 		return false
 	var restored := _checkpoint_state()
@@ -141,7 +148,26 @@ func _finish_journey(expected: String) -> bool:
 	while not _game._dialogue.active:
 		await process_frame
 	_finish_dialogue()
-	return _require(_button(_game._stage, L.t("v2.london.replay_same")) != null, "The completed journey reaches London")
+	return _require(_button(_game._stage, L.t("v2.sobral.continue")) != null, "The telegram opens Sobral before London")
+
+
+func _finish_journey(expected: String) -> bool:
+	if not _press(_game._stage, L.t("v2.title.continue_sobral")) or not await _arrive("act3_darkroom"):
+		return false
+	if not _require(_checkpoint_state() == expected and _game._stage._telegram.id == "none"
+			and _game._stage._reason_id == "uncertain", "Archive relaunch restores the journey and cable choices"):
+		return false
+	if not _press(_game._stage, L.t("v2.sobral.continue")):
+		return false
+	_finish_dialogue()
+	if not _press(_game._stage, L.t("v2.london.newspaper_control")):
+		return false
+	var newspaper: Control = _game._stage._page.get_node("Newspaper")
+	var captions := newspaper.find_children("*", "Label", true, false).map(func(label): return label.text)
+	var result := L.t("v2.london.own") % L.t("v2.london.no_reading")
+	var cable := "CLOUD. NO RESULTS." if L.current() == "en" else L.t("v2.telegram.gloss.none")
+	return _require(newspaper.visible and result in captions and (L.t("v2.london.cable") % cable) in captions,
+		"London preserves the result and cable after the Sobral relaunch")
 
 
 func _open_pause_settings() -> bool:

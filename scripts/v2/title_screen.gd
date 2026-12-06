@@ -5,6 +5,11 @@ extends Control
 const P := preload("res://scripts/v2/theme_palette.gd")
 const StageView := preload("res://scripts/v2/stage_view.gd")
 const Checkpoint := preload("res://scripts/checkpoint.gd")
+const CONTINUE_CAPTIONS := {
+	"principe": "v2.title.continue_principe",
+	"darkroom": "v2.title.continue_darkroom",
+	"v2_sobral": "v2.title.continue_sobral",
+}
 
 signal continue_pressed
 signal start_full_pressed
@@ -90,9 +95,8 @@ func _ready() -> void:
 	col.add_child(btn_box)
 
 	var continue_btn: Button
-	if ckpt in ["principe", "darkroom"]:
-		var caption := "v2.title.continue_principe" if ckpt == "principe" else "v2.title.continue_darkroom"
-		continue_btn = P.make_button(caption, "brass", 21, Vector2(310, 50))
+	if CONTINUE_CAPTIONS.has(ckpt):
+		continue_btn = P.make_button(CONTINUE_CAPTIONS[ckpt], "brass", 21, Vector2(310, 50))
 		continue_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		continue_btn.pressed.connect(continue_pressed.emit)
 		btn_box.add_child(continue_btn)
