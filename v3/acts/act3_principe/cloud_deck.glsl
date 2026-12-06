@@ -684,12 +684,17 @@ void main() {
 	float newdensity = 0.0;
 	float sheetDepth = 0.0;
 	float sheetRelief = 0.0;
-	bool totality = genericData.data.horizon_light.r > 0.0;
-	// The scene fades in the settled amber backlight with the same cloud grade.
+	bool returning = genericData.data.ambientLightColor.a < 0.0;
 	float crossover = min(genericData.data.horizon_light.r / 0.2108, 1.0);
+	if (returning) {
+		float upperSky = smoothstep(0.16, 0.42, abs(raydirection.y));
+		crossover = mix(genericData.data.horizon_light.g, crossover, upperSky);
+	}
+	bool totality = crossover > 0.0;
 	float sunDistance = totality ? length(raydirection - directionalLights[0].direction.xyz) : 1.0;
 	// A chord of 0.261 on the unit sphere is 15 degrees from the Sun.
-	float lateThinning = genericData.data.horizon_light.w * (1.0 - smoothstep(0.10, 0.261, sunDistance))
+	float lateThinning = (returning ? crossover : genericData.data.horizon_light.w)
+		* (1.0 - smoothstep(0.10, 0.261, sunDistance))
 		* (1.0 - smoothstep(0.07, 0.15, densityMultiplier));
 	vec3 curPos = vec3(0.0);
 
@@ -880,13 +885,14 @@ void main() {
 	ambientLight = mix(ambientLight, ambientLight * aobase.rgb, ambient * aobase.a) * paintedColor;
 	lightColor.rgb += ambientLight;
 	vec4 bead = genericData.data.contact_bead;
-	vec3 dayLight = lightColor.rgb * genericData.data.ambientLightColor.a;
+	float dayGain = abs(genericData.data.ambientLightColor.a);
+	vec3 dayLight = lightColor.rgb * dayGain;
 	if (totality) {
 		float sheetShare = sheetDepth / max(min(density, 1.0), 0.001);
 		// Additional scattering in an optically thick sheet spreads the same light farther.
 		float thick = smoothstep(0.09, 0.38, densityMultiplier);
 		float spread = sunDistance / mix(0.05234, 0.152, thick);
-		float coronaScale = bead.w < 0.0 ? -bead.w : (crossover < 0.5 ? 0.25 : 1.0);
+		float coronaScale = bead.w < 0.0 ? -bead.w : (crossover < 0.5 && !returning ? 0.25 : 1.0);
 		if (coronaScale < 1.0) {
 			vec3 centre = normalize(mix(bead.xyz, directionalLights[0].direction.xyz, coronaScale));
 			spread = length(raydirection - centre) / (mix(0.05234, 0.152, thick) * coronaScale);
@@ -904,8 +910,12 @@ void main() {
 			+ lateFill + min(lightColor.rgb, vec3(0.0007));
 		if (horizonFalloff > 0.0) {
 			float openings = horizon_openings(horizon_azimuth(raydirection));
-			lightColor.rgb += genericData.data.horizon_light.rgb * openings * horizonFalloff
+			vec3 horizonLight = returning ? vec3(0.34, 0.135, 0.024) * 0.62 : genericData.data.horizon_light.rgb;
+			lightColor.rgb += horizonLight * openings * horizonFalloff
 				* (0.043 * undersideLight / max(density, 0.001));
+		}
+		if (returning) {
+			lightColor.rgb *= 4.2 * dayGain;
 		}
 		if (crossover < 1.0) {
 			lightColor.rgb = mix(dayLight, lightColor.rgb, crossover);

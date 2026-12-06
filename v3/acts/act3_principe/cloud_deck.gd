@@ -70,8 +70,8 @@ func install(world: WorldEnvironment) -> void:
 
 
 func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float,
-		horizon: Vector3, bead: Vector4, day_gain: float, arriving: bool) -> void:
-	var update := _apply_weather.bind(clock, c3, weather, sun, daylight, horizon, bead, day_gain, arriving)
+		horizon: Vector3, bead: Vector4, day_gain: float, arriving: bool, returning: bool) -> void:
+	var update := _apply_weather.bind(clock, c3, weather, sun, daylight, horizon, bead, day_gain, arriving, returning)
 	if _has_render_device:
 		RenderingServer.call_on_render_thread(update)
 	else:
@@ -79,8 +79,8 @@ func seek(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: flo
 
 
 func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, daylight: float,
-		horizon: Vector3, bead: Vector4, day_gain: float, arriving: bool) -> void:
-	var compute := ARRIVAL_COMPUTE if arriving else SETTLED_COMPUTE
+		horizon: Vector3, bead: Vector4, day_gain: float, arriving: bool, returning: bool) -> void:
+	var compute := ARRIVAL_COMPUTE if arriving or returning else SETTLED_COMPUTE
 	if effect.compute_shader != compute:
 		effect.compute_shader = compute
 		effect.refresh_compute()
@@ -93,8 +93,8 @@ func _apply_weather(clock: float, c3: float, weather: Vector2, sun: Vector3, day
 	effect.horizon_light = horizon
 	effect.late_thinning = smoothstep(c3 * 2.0 / 3.0, c3, clock) if clock < c3 else 0.0
 	effect.contact_bead = bead
-	# The Act 3 compute shader uses the otherwise unused ambient alpha for the daylight exposure gain.
-	effect.cloud_ambient_color.a = day_gain
+	# The Act 3 compute shader uses ambient alpha for the daylight gain and its sign for egress.
+	effect.cloud_ambient_color.a = -day_gain if returning else day_gain
 	effect.extra_large_scale_clouds_position = Vector3(1040, 0, -2310) + WIND * clock * 12.0
 	effect.large_scale_clouds_position = Vector3(3650, 810, 1300) + WIND * clock * 17.0
 	effect.medium_scale_clouds_position = Vector3(-785, 270, 1400) + WIND * clock * 23.0

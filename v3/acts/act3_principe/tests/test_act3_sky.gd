@@ -74,6 +74,7 @@ func _run() -> void:
 
 	_check_contact_horizon(sea_material)
 	_check_c2_arrival()
+	_check_c3_return()
 
 	_check_reference()
 	_check_volumetric_clouds()
@@ -115,6 +116,42 @@ func _check_c2_arrival() -> void:
 		and initial > 0.0 and initial <= at_two / 3.0
 		and initial < growing and growing < at_two and at_two < full and full == 1.0,
 		"Corona grows from the contact bead to full size at C2+2.5 s")
+
+
+func _check_c3_return() -> void:
+	var sky: ShaderMaterial = act.sky_material
+	var clouds: CompositorEffect = act.cloud_deck.effect
+	var rim: DirectionalLight3D = act.get_node("HorizonRim")
+	var corona_end := -1.0
+	var overlap := 0.0
+	var switch_at_contact := false
+	var fade_end := -1.0
+	var pre_contact := true
+	var before := Vector2.ZERO
+	for frame in range(-120, 181):
+		var offset := frame / 60.0
+		act.seek(act.c3 + offset)
+		var visibility: Variant = sky.get_shader_parameter("corona_visibility")
+		var corona: bool = bool(sky.get_shader_parameter("totality")) or (visibility is float and visibility > 0.0)
+		var bead := float(sky.get_shader_parameter("diamond")) > 0.0
+		var cloud_light: Vector3 = clouds.get("horizon_light")
+		var light := Vector2(cloud_light.x, rim.light_energy)
+		if frame < 0:
+			pre_contact = pre_contact and corona and not bead
+			before = light
+		else:
+			if not corona and corona_end < 0.0:
+				corona_end = offset
+			if corona and bead:
+				overlap += 1.0 / 60.0
+			if frame == 0:
+				switch_at_contact = not light.is_equal_approx(before)
+			if fade_end < 0.0 and light == Vector2.ZERO:
+				fade_end = offset
+	_check(pre_contact and overlap >= 0.5 and overlap <= 1.5 and corona_end >= 2.0 and corona_end <= 3.0,
+		"Only after C3, sunlight and corona coexist for 0.5–1.5 s and corona is gone in 2–3 s")
+	_check(not switch_at_contact and fade_end >= 1.0 and fade_end <= 2.5,
+		"Cloud and foreground shading cross over from C3 over 1.0–2.5 s")
 
 
 func _check_contact_horizon(sea: ShaderMaterial) -> void:

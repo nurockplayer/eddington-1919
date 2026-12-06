@@ -10,6 +10,7 @@ const C2 := 0.0
 const CONTACT_FALL := -10.0
 const C2_CROSSOVER := 1.25
 const CORONA_ARRIVAL := 2.5
+const C3_CROSSOVER := 2.5
 const STAGE_AZIMUTH := 319.0
 const TUBE_AZIMUTH := 68.0
 
@@ -83,6 +84,10 @@ func seek(seconds: float) -> void:
 	_clock = clampf(seconds, START, c3 + 30.0)
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3
+	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
+	var light_return := smoothstep(c3, c3 + 2.0, _clock)
+	var sky_return := (0.12 * smoothstep(c3, c3 + 1.75, _clock)
+		+ 0.88 * smoothstep(c3 + 1.85, c3 + C3_CROSSOVER, _clock))
 	var diamond := 0.0
 	var ray := 0.0
 	var daylight := 0.0
@@ -102,7 +107,7 @@ func seek(seconds: float) -> void:
 		ray *= daylight
 	elif _clock >= c3:
 		daylight = lerpf(0.38, 0.68, smoothstep(c3, c3 + 30.0, _clock))
-		diamond = 1.0 - smoothstep(c3, c3 + 2.0, _clock)
+		diamond = 1.0 - smoothstep(c3, c3 + 1.25, _clock)
 	ray += 0.38 * diamond
 
 	var twilight := Vector3(0.007, 0.009, 0.019).lerp(Vector3(0.011, 0.013, 0.019),
@@ -125,6 +130,9 @@ func seek(seconds: float) -> void:
 	var corona_scale := lerpf(0.25, 1.0, smoothstep(C2, CORONA_ARRIVAL, _clock)) if totality else 1.0
 	sky_material.set_shader_parameter("totality", totality)
 	sky_material.set_shader_parameter("corona_scale", corona_scale)
+	sky_material.set_shader_parameter("corona_visibility",
+		1.0 - smoothstep(c3 + 0.75, c3 + C3_CROSSOVER, _clock) if returning else 0.0)
+	sky_material.set_shader_parameter("egress_sky_shadow", 1.0 - sky_return if returning else 0.0)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
@@ -160,8 +168,26 @@ func seek(seconds: float) -> void:
 		cloud_horizon = Vector3(0.34, 0.135, 0.024) * 0.62 * crossover
 		ray *= (1.0 - ingress) * cloud_day_gain
 		diamond *= 1.0 - ingress
-	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure)
-	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, cloud_day_gain if _clock < C2 else 1.0))
+	elif returning:
+		# Cross over in exposed light so changing the iris cannot flash the scene.
+		var display_exposure := lerpf(shadow_exposure, exposure, light_return)
+		var foreground_return := (0.40 * smoothstep(c3, c3 + C3_CROSSOVER, _clock)
+			+ 0.60 * smoothstep(c3 + 1.95, c3 + C3_CROSSOVER, _clock))
+		environment.tonemap_exposure = display_exposure
+		cloud_day_gain = exposure / display_exposure
+		environment.ambient_light_energy = lerpf(0.010 * shadow_exposure, 0.72 * daylight * exposure,
+			foreground_return) / display_exposure
+		environment.ambient_light_color = Color("#a2b9ed").lerp(Color("#c7d8ed"), foreground_return)
+		rim_light = 0.018 * shadow_exposure * (1.0 - foreground_return) / display_exposure
+		corona_light = 0.048 * (1.0 - weather.x) * shadow_exposure * (1.0 - foreground_return) / display_exposure
+		# Egress packs the upper and lower cloud-shadow weights in red and green.
+		cloud_horizon = Vector3(0.34 * 0.62 * (1.0 - sky_return), 1.0 - light_return, 0.0)
+		cloud_daylight = daylight * light_return
+		ray *= lerpf(0.025, 1.0, foreground_return) * cloud_day_gain
+		diamond *= cloud_day_gain
+	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return)
+	var day_gain := cloud_day_gain if _clock < C2 or returning else 1.0
+	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, day_gain))
 	sky_material.set_shader_parameter("diamond", diamond)
 	_sun.look_at(-sun, Vector3.UP)
 	_sun.light_energy = 0.52 * ray
@@ -169,24 +195,24 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = corona_light
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = rim_light
-	var sea_day_gain := cloud_day_gain if _clock < C2 else 1.0
-	$Stage.set_sea_light(zenith * sea_day_gain, horizon * sea_day_gain, sun, _clock)
+	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
 	cloud_deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
 		Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
-		cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL)
+		cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL, returning)
 
 
 func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,
-		shadow_exposure: float) -> void:
+		shadow_exposure: float, light_return: float) -> void:
 	var closure := clampf((_clock - START) / (-20.0 - START), 0.0, 1.0)
 	var egress := smoothstep(c3, c3 + 2.0, _clock)
 	var strip_opacity := adaptation if totality else 0.0
 	var egress_grade := 1.0 - egress if _clock >= c3 else 0.0
+	var egress_edge := 1.0 - clampf((_clock - c3) / 0.2, 0.0, 1.0) if _clock >= c3 else 0.0
 	var exposure := environment.tonemap_exposure
 	# Blend the air in display light too, so the iris change cannot flash at the horizon.
-	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - egress)
+	var shadow := smoothstep(C2 - 1.0, C2, _clock) * (1.0 - light_return)
 	var shadow_gain := shadow_exposure / exposure
 	# Preserve the v45 bank. 0.094 is the daylight × exposure just before ingress (C2−1).
 	var day := clampf(inverse_lerp(0.094, 1.0, sunlight), 0.0, 1.0) if _clock < C2 else 0.0
@@ -202,6 +228,7 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 		material.set_shader_parameter("horizon_closure", closure)
 		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 		material.set_shader_parameter("horizon_egress_grade", egress_grade)
+		material.set_shader_parameter("horizon_egress_edge", egress_edge)
 		material.set_shader_parameter("horizon_bank_tint", Vector3(bank.r, bank.g, bank.b))
 		material.set_shader_parameter("horizon_opening_tint", Vector3(opening.r, opening.g, opening.b))
 		material.set_shader_parameter("horizon_exposure", exposure)

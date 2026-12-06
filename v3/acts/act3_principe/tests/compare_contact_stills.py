@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 
 def rgb(path):
@@ -85,6 +85,44 @@ def check_c2_motion(attempt, checks, lines):
     checks[label + violation] = not violation
     if violation:
         print(f"FAIL · {label}{violation}")
+
+
+def check_c3_motion(attempt, checks, lines):
+    motion = attempt / "c3-motion"
+    centres = [tuple(map(int, line.split())) for line in (motion / "sun-centres.txt").read_text().splitlines()]
+    frames, sky, panel, bank, bar = [], [], [], [], []
+    for number in range(180, 601):
+        frame = rgb(motion / f"{number:04d}.png")
+        if number <= 420:
+            sun_mask = Image.new("L", frame.size, 255)
+            x, y = centres[number]
+            ImageDraw.Draw(sun_mask).ellipse((x - 40, y - 40, x + 40, y + 40), fill=0)
+            frames.append(sum(ImageStat.Stat(frame, sun_mask).mean) / 3)
+            sky_box = (800, 150, 1100, 350)
+            sky.append(sum(ImageStat.Stat(frame.crop(sky_box), sun_mask.crop(sky_box)).mean) / 3)
+            panel.append(mean(frame, (1200, 100, 400, 150)))
+        left = luma(mean(frame, (60, 850, 160, 40)))
+        right = luma(mean(frame, (1150, 850, 150, 40)))
+        bank.append((left, right))
+        bar.append(max(left - luma(mean(frame, (340, 850, 400, 40))),
+                       right - luma(mean(frame, (740, 850, 400, 40)))))
+
+    frame_step = max(abs(a - b) for a, b in zip(frames, frames[1:]))
+    sky_step = max(abs(a - b) for a, b in zip(sky, sky[1:]))
+    panel_step = max(abs(a - b) for before, after in zip(panel, panel[1:]) for a, b in zip(before, after))
+    overshoot = max(level - target for sides in bank for level, target in zip(sides, bank[240]))
+    lines += ["", f"C3 motion at 60 fps · largest frame / sky / panel channel step: "
+              f"{frame_step:.2f} / {sky_step:.2f} / {panel_step:.2f}.",
+              f"Sky at C3−1 frame, C3, +1 s and +2 s: {levels([sky[119], sky[120], sky[180], sky[240]])}.",
+              f"Largest bank overshoot and opening-side darkening: {overshoot:.2f} / {max(bar):.2f}."]
+    checks["C3 frame mean step ≤ 1.0 from −2 to +2 s"] = frame_step <= 1.0
+    checks["C3 sky-box step ≤ 1.5 from −2 to +2 s"] = sky_step <= 1.5
+    checks["C3 panel step ≤ 2 per channel from −2 to +2 s"] = panel_step <= 2
+    checks["C3 sky within 1.5 at contact, 44–52 at +1 s and 56–62 at +2 s"] = (
+        abs(sky[120] - sky[119]) <= 1.5 and 44 <= sky[180] <= 52 and 56 <= sky[240] <= 62
+    )
+    checks["C3 far bank overshoot ≤ 5 against +2 s"] = overshoot <= 5
+    checks["C3 bank around the opening darker than its flank by at most 6"] = max(bar) <= 6
 
 
 def main():
@@ -195,16 +233,19 @@ def main():
         checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
 
     indices = (attempt / "index.md", receipt)
-    if (attempt / "c2-motion").exists():
-        check_c2_motion(attempt, checks, lines)
-    elif any(line.startswith("Motion: C2 ") for index in indices if index.exists()
-             for line in index.read_text(encoding="utf-8").splitlines()):
-        label = "capture receipt records completed C2 motion but c2-motion/ is missing"
-        checks[label] = False
-        print(f"FAIL · {label}")
-    else:
-        lines += ["", "C2 motion: not captured."]
-        print("C2 motion: not captured.")
+    for contact, check_motion in (("C2", check_c2_motion), ("C3", check_c3_motion)):
+        motion_dir = f"{contact.lower()}-motion"
+        if (attempt / motion_dir).exists():
+            check_motion(attempt, checks, lines)
+        elif any(line.startswith(f"Motion: {contact} ") for index in indices if index.exists()
+                 for line in index.read_text(encoding="utf-8").splitlines()):
+            label = f"capture receipt records completed {contact} motion but {motion_dir}/ is missing"
+            checks[label] = False
+            print(f"FAIL · {label}")
+        else:
+            message = f"{contact} motion: not captured."
+            lines += ["", message]
+            print(message)
     lines += ["", *(f"- {'PASS' if passed else 'FAIL'} · {label}" for label, passed in checks.items()),
               "- Check 7 requires a first-time viewer of the C2−20 s wide.", ""]
     for index in indices:

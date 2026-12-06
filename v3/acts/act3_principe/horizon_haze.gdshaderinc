@@ -5,6 +5,7 @@ uniform sampler2D horizon_pale_masks : filter_linear, repeat_disable;
 uniform float horizon_closure;
 uniform float horizon_strip_opacity;
 uniform float horizon_egress_grade;
+uniform float horizon_egress_edge;
 uniform vec3 horizon_bank_tint;
 uniform vec3 horizon_opening_tint;
 uniform float horizon_exposure;
@@ -26,12 +27,16 @@ vec3 horizon_linear(vec3 srgb) {
 		step(vec3(0.04045), srgb));
 }
 
-vec3 paint_horizon(vec3 air, vec3 sight, float edge_width, float bank_weight) {
+vec3 paint_horizon(vec3 air, vec3 sight, float edge_width, float bank_weight, vec3 night_bank, bool returning) {
 	// The totality and sunlight layers share one silhouette.
 	float totality_opacity = smoothstep(0.0, 1.0, horizon_strip_opacity);
 	float sunlight_opacity = horizon_closure - totality_opacity;
 	float grade = max(totality_opacity, horizon_egress_grade);
 	vec3 bank = mix(air, horizon_bank_tint / horizon_exposure, bank_weight * horizon_closure * (1.0 - grade));
+	if (returning) {
+		vec3 returning_bank = mix(horizon_bank_tint / horizon_exposure, night_bank, horizon_egress_grade);
+		bank = mix(air, returning_bank, bank_weight);
+	}
 	// The apparent sea horizon is depressed below horizontal from the bluff.
 	float height = asin(sight.y) + 0.010;
 	if (height < 0.0 || height > radians(3.8)) {
@@ -54,15 +59,23 @@ vec3 paint_horizon(vec3 air, vec3 sight, float edge_width, float bank_weight) {
 		vec3 graded = behind + (pale - behind) * (masks.a * edge * pale_opacity);
 		vec3 unpainted = light;
 		light += (horizon_linear(graded) - horizon_linear(behind)) / horizon_exposure;
-		light += (paint.rgb / horizon_exposure - bank) * (coverage * sunlight_opacity * horizon_egress_grade);
+		// Carry the amber layer's contrast over the returning bank.
+		vec3 amber_bank = returning ? night_bank : bank;
+		light += (paint.rgb / horizon_exposure - amber_bank) * (coverage * sunlight_opacity * horizon_egress_grade);
 		// Keep the pale edge faded while the pale layer gives way to amber at C2.
 		// edge_width spans 1.5 pixels, so the taper covers the bottom 15 pixels.
 		if (height < 10.0 * edge_width) {
-			float fade = clamp((height / edge_width - 0.75) / 9.25, 0.0, 1.0);
+			float taper = clamp((height / edge_width - 0.75) / 9.25, 0.0, 1.0);
+			// At C3, restore the taper from the already visible totality edge.
+			float fade = mix(taper, 1.0, horizon_egress_edge);
 			vec3 from = horizon_srgb(unpainted * horizon_exposure);
 			vec3 to = horizon_srgb(light * horizon_exposure);
 			light = horizon_linear(mix(from, to, fade)) / horizon_exposure;
 		}
 	}
 	return light;
+}
+
+vec3 paint_horizon(vec3 air, vec3 sight, float edge_width, float bank_weight) {
+	return paint_horizon(air, sight, edge_width, bank_weight, air, false);
 }

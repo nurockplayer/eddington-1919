@@ -257,12 +257,26 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 		return false
 	var started := Time.get_datetime_string_from_system(false, true)
 	var count := radius * 120 + 1
+	var sun_centres := PackedStringArray()
 	for frame in range(count):
 		var picture := await _picture(centre - radius + frame / 60.0)
+		if contact == "c3":
+			var sun := _sun_centre()
+			sun_centres.append("%d %d" % [sun.x, sun.y])
 		var path := frames.path_join("%04d.png" % frame)
 		status = picture.save_png(path)
 		if status != OK:
 			printerr("Could not save %s: %s" % [path, error_string(status)])
+			return false
+	if contact == "c3":
+		var path := frames.path_join("sun-centres.txt")
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file == null:
+			printerr("Could not write %s: %s" % [path, error_string(FileAccess.get_open_error())])
+			return false
+		file.store_string("\n".join(sun_centres) + "\n")
+		if file.get_error() != OK:
+			printerr("Could not write %s: %s" % [path, error_string(file.get_error())])
 			return false
 	receipt.append("")
 	receipt.append("Motion: %s −%d s through +%d s, thin, wide. %d frames at 60 fps, %s. %s · scale %s · reduced motion %s · %s JST." % [
@@ -673,10 +687,13 @@ func _frame_luma(picture: Image) -> float:
 
 
 func _sun_crop(picture: Image) -> Image:
+	return picture.get_region(Rect2i(_sun_centre() - Vector2i(48, 48), Vector2i(96, 96)))
+
+
+func _sun_centre() -> Vector2i:
 	var camera := viewport.get_camera_3d()
 	var sun: Vector3 = act.sky_material.get_shader_parameter("sun_direction")
-	var centre := Vector2i(camera.unproject_position(camera.global_position + sun * 100.0))
-	return picture.get_region(Rect2i(centre - Vector2i(48, 48), Vector2i(96, 96)))
+	return Vector2i(camera.unproject_position(camera.global_position + sun * 100.0))
 
 
 func _still(name: String, state: String, seconds: float) -> Image:
