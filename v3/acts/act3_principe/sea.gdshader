@@ -33,11 +33,11 @@ void fragment() {
 		if (sight.y > -0.034) {
 			vec2 reflected_ray = vec2(horizon_azimuth(sight) + 0.012 * swell * swell_detail + 0.30 * sight.y,
 				0.001 + 0.005 * swell * swell_detail);
-			vec3 bank = horizon_bank(reflected_ray, horizon_cloud_form(reflected_ray));
+			float transmission = horizon_bank_transmission(reflected_ray, horizon_cloud_form(reflected_ray));
 			vec2 ripples = vec2(reflected_ray.x * 126.0 + sight.y * 88.0, sight.y * 940.0);
 			float glint = smoothstep(0.48, 0.86, horizon_noise(ripples));
 			float reach = 1.0 - smoothstep(0.012, 0.034, -sight.y);
-			dark_water += horizon_fill * horizon_light(reflected_ray.x) * bank.x * reach * (0.007 + 0.086 * glint);
+			dark_water += horizon_fill * horizon_light(reflected_ray.x) * transmission * reach * (0.007 + 0.086 * glint);
 		}
 		sea = mix(dark_water, haze, 1.0 - smoothstep(0.006, 0.011, -sight.y));
 	}

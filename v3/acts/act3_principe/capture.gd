@@ -67,7 +67,8 @@ func _run() -> void:
 		var band_pass := _check_horizon_pixels(wide, totality_wide, sea, outlook)
 		if not band_pass:
 			printerr("Rendered horizon pixels did not meet the v36 band checks")
-		_finish(0 if band_pass else 1)
+		var shape_checks := _check_band_shape(sea, outlook)
+		_finish(0 if band_pass and not shape_checks.has(false) else 1)
 		return
 	glance.make_current()
 	await _still("totality-glance", "Mid-totality, thin", mid)
@@ -357,6 +358,135 @@ func _check_horizon_pixels(wide: Camera3D, frame: Image, sea: Camera3D, outlook:
 	return (width >= 0.35 and width <= 0.50 and runs.size() in [2, 3] and peak <= 235
 		and spacing_ok and size_ok and fade >= 0.03 and contrast >= 1.4 and periodicity <= 0.40
 		and weather.x <= weather.y and weather.z >= 3 and weather.w < 4.0)
+
+
+func _check_band_shape(camera: Camera3D, frame: Image) -> Array[bool]:
+	# Sample the sea view on a common elevation grid. The sea closes the gap
+	# at -0.008, and the intended cloud base is about 0.011 above level.
+	const SEA_LINE := 8
+	const BASE := 46
+	const STEP := 0.0005
+	var columns: Array[PackedColorArray] = []
+	var peaks := PackedFloat32Array()
+	var forward := -camera.global_basis.z
+	forward.y = 0.0
+	var horizon_y := camera.unproject_position(camera.global_position + 100.0 * forward).y
+	for x in range(4, SIZE.x - 4, 4):
+		var heading := camera.project_ray_normal(Vector2(x, horizon_y))
+		heading.y = 0.0
+		heading = heading.normalized()
+		var column := PackedColorArray()
+		var peak := 0.0
+		for row in range(71):
+			var altitude := (row - 24) * STEP
+			var ray := heading * sqrt(1.0 - altitude * altitude) + Vector3.UP * altitude
+			var p := Vector2i(camera.unproject_position(camera.global_position + 100.0 * ray))
+			var pixel := frame.get_pixelv(p)
+			column.append(pixel)
+			if row >= SEA_LINE and row <= BASE:
+				peak = maxf(peak, pixel.get_luminance())
+		columns.append(column)
+		peaks.append(peak)
+
+	# A dark tatter reaching the sea should not split the weather opening.
+	# Measure the broad opening from the average peak over a 68 px window.
+	var longest := Vector2i.ZERO
+	var start := 8
+	for x in range(8, columns.size() - 7):
+		var peak := 0.0
+		if x < columns.size() - 8:
+			for i in range(x - 8, x + 9):
+				peak += peaks[i] / 17.0
+		if peak > 0.36:
+			continue
+		if x - start > longest.y - longest.x:
+			longest = Vector2i(start, x)
+		start = x + 1
+	var length := longest.y - longest.x
+	if length < 32:
+		printerr("Row B has no measurable sea opening")
+		return [false, false, false]
+
+	# Use the upper envelope in short blocks so descending tatters don't
+	# count as a change in the height of the bank itself.
+	var edges := PackedInt32Array()
+	var inset := length / 8
+	var luma := PackedFloat32Array()
+	var red_green := PackedVector2Array()
+	luma.resize(BASE + 1)
+	red_green.resize(BASE + 1)
+	for x in range(longest.x + inset, longest.y - inset):
+		var edge := SEA_LINE
+		for row in range(SEA_LINE, BASE + 1):
+			var pixel := columns[x][row]
+			luma[row] += pixel.get_luminance()
+			red_green[row] += Vector2(pixel.r, pixel.g)
+		for row in range(BASE + 18, SEA_LINE, -1):
+			var pixel := columns[x][row]
+			if pixel.get_luminance() >= 0.65 * peaks[x] and pixel.r8 - pixel.b8 >= 25:
+				edge = row
+				break
+		edges.append(edge)
+	var block_edges := PackedInt32Array()
+	for x in range(0, edges.size() - 15, 16):
+		var block := edges.slice(x, x + 16)
+		block.sort()
+		block_edges.append(block[13])
+	block_edges.sort()
+	var spread := block_edges[-1] - block_edges[0]
+	var peak_row := SEA_LINE
+	for row in range(SEA_LINE + 1, BASE + 1):
+		if luma[row] > luma[peak_row]:
+			peak_row = row
+	var base_ratio := luma[BASE] / luma[peak_row]
+	var base_red := red_green[BASE].x / red_green[BASE].y
+	var peak_red := red_green[peak_row].x / red_green[peak_row].y
+	var scraps := _enclosed_band_scraps(columns, peaks)
+	var summary := ("Row B edge spread %.4f / %.4f gap, enclosed scraps %d. "
+		+ "Luma peaks %.0f%% up the gap; base %.0f%% of peak, R/G %.2f vs %.2f.") % [
+			spread * STEP, (BASE - SEA_LINE) * STEP, scraps,
+			100.0 * (peak_row - SEA_LINE) / (BASE - SEA_LINE), 100.0 * base_ratio,
+			base_red, peak_red]
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return [3 * spread <= BASE - SEA_LINE, scraps <= 2,
+		3 * (peak_row - SEA_LINE) <= BASE - SEA_LINE and base_ratio <= 0.60 and base_red > peak_red]
+
+
+func _enclosed_band_scraps(columns: Array[PackedColorArray], peaks: PackedFloat32Array) -> int:
+	var size := Vector2i(columns.size(), columns[0].size())
+	var dark := PackedByteArray()
+	dark.resize(size.x * size.y)
+	for x in range(size.x):
+		for y in range(size.y):
+			var pixel := columns[x][y]
+			dark[y * size.x + x] = int(pixel.r8 - pixel.b8 < 25 or pixel.get_luminance() < 0.55 * peaks[x])
+	var count := 0
+	for i in range(dark.size()):
+		if dark[i] == 0:
+			continue
+		var pending := PackedInt32Array([i])
+		dark[i] = 0
+		var touches_edge := false
+		var area := 0
+		while not pending.is_empty():
+			var cell := pending[-1]
+			pending.resize(pending.size() - 1)
+			var p := Vector2i(cell % size.x, cell / size.x)
+			area += 1
+			for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var neighbour: Vector2i = p + step
+				if neighbour.x < 0 or neighbour.x >= size.x or neighbour.y < 0 or neighbour.y >= size.y:
+					touches_edge = true
+					continue
+				var j := neighbour.y * size.x + neighbour.x
+				if dark[j] != 0:
+					dark[j] = 0
+					pending.append(j)
+		if not touches_edge and area >= 3:
+			count += 1
+	return count
 
 
 func _horizon_fade(profiles: PackedVector3Array, column: int, step: int) -> float:

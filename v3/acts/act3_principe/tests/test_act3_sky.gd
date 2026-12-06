@@ -222,6 +222,10 @@ func _check_horizon_stills(directory: String) -> void:
 	var camera: Camera3D = act.get_node("Stage/Wide")
 	var sea_camera: Camera3D = act.get_node("Stage/SeaGlance")
 	_check(_check_horizon_pixels(camera, wide, sea_camera, sea), "Rendered horizon meets the v36 pixel checks")
+	var shape := _check_band_shape(sea_camera, sea)
+	_check(shape[0], "Upper edge of the opening stays within a third of the gap height")
+	_check(shape[1], "Amber encloses at most two dark scraps")
+	_check(shape[2], "Amber peaks low and is redder and at most 60% as bright at the base")
 
 	var forward := -camera.global_basis.z
 	forward.y = 0.0

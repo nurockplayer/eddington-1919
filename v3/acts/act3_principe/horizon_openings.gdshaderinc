@@ -17,9 +17,17 @@ float horizon_noise(vec2 p) {
 		mix(horizon_hash(cell + vec2(0.0, 1.0)), horizon_hash(cell + vec2(1.0)), f.x), f.y);
 }
 
-// Look through the same far bank from the sky and from the reflected sky ray.
-// The components are clear air beneath the bank, cloud opacity, and rain transmission.
-vec3 horizon_bank(vec2 p, float form) {
+float horizon_rain_transmission(vec2 p, float form) {
+	// The curtains lean and billow through the slit as they descend.
+	float a = p.x + 1.25 * p.y + 0.047 * (form - 0.5);
+	float clearance = max(min(a + 0.055, 0.325 - a), min(a - 0.503, 0.593 - a));
+	float distant_curtain = smoothstep(-0.150, 0.139, min(a + 0.527, -0.457 - a));
+	return max(smoothstep(-0.119, 0.106, clearance), distant_curtain);
+}
+
+// The reflected glint and scattered illumination use the broad transmission
+// field. Its high clearings also give the bank a few breaks above the slit.
+float horizon_bank_transmission(vec2 p, float form) {
 	float rag = horizon_noise(vec2(p.x * 81.0 + p.y * 94.0, p.y * 188.0) + vec2(11.2, 6.7));
 	float base = p.y - 0.009 + 0.039 * (form - 0.44);
 	float cloud = smoothstep(-0.0025, 0.0045, base);
@@ -27,13 +35,7 @@ vec3 horizon_bank(vec2 p, float form) {
 	cloud += (1.0 - cloud) * scud;
 	cloud = mix(cloud, 1.0, smoothstep(0.016, 0.023, p.y));
 
-	// Clearances in the rain field are broad. The curtains lean and billow
-	// through the slit as they descend, so the light has no fixed vertical edge.
-	float a = p.x + 1.25 * p.y + 0.047 * (form - 0.5);
-	float clearance = max(min(a + 0.055, 0.325 - a), min(a - 0.503, 0.593 - a));
-	float distant_curtain = smoothstep(-0.150, 0.139, min(a + 0.527, -0.457 - a));
-	float air = max(smoothstep(-0.119, 0.106, clearance), distant_curtain);
-	return vec3((1.0 - cloud) * air, cloud, air);
+	return (1.0 - cloud) * horizon_rain_transmission(p, form);
 }
 
 float horizon_cloud_form(vec2 p) {
@@ -51,5 +53,5 @@ float horizon_light(float a) {
 // SunshineClouds samples the weak light scattered from the slit into the nearer deck.
 float horizon_openings(float azimuth) {
 	vec2 foot = vec2(azimuth, 0.001);
-	return 0.10 * horizon_light(azimuth) * horizon_bank(foot, horizon_cloud_form(foot)).x;
+	return 0.10 * horizon_light(azimuth) * horizon_bank_transmission(foot, horizon_cloud_form(foot));
 }
