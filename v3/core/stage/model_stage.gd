@@ -9,6 +9,7 @@ const FRONT := Vector3(0.0, 0.38, 1.0)
 const DETAIL := Vector3(0.22, 0.43, 0.896)
 const THREE_QUARTER := Vector3(0.82, 0.48, 1.0)
 const KEY_DIRECTION := Vector3(-0.46, 0.86, -0.25)
+const MARKER_KEY_DIRECTION := Vector3(-0.46, 0.86, 0.25)
 const BOUNCE_POSITION := Vector3(0.225, 0.275, -0.065)
 # Lamp dimensions measured in the accepted bench stage, in metres.
 const BENCH_DIAGONAL := 0.517
@@ -172,7 +173,7 @@ func pose(shot: Shot, focus_index := 0) -> void:
 		var extras: Dictionary = marker.get_meta(&"extras", {})
 		distance = float(marker.get_meta(&"stage_distance", extras.get("stage_distance", ARM_LENGTH)))
 		_camera.fov = 38.0
-		_key.position = target + yaw * KEY_DIRECTION.normalized() * 0.49
+		_key.position = target + yaw * MARKER_KEY_DIRECTION.normalized() * 0.49
 		_key.look_at(to_global(target - Vector3.UP * 0.124), global_basis.y)
 		_key.spot_range = 1.092
 		_bounce.position = target + yaw * Vector3(0.232, 0.160, -0.067)

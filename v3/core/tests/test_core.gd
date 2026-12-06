@@ -182,6 +182,16 @@ func _check_tall_stage(stage_scene: PackedScene, viewport: SubViewport) -> void:
 		(-camera.global_basis.z).is_equal_approx(-eye.normalized()), "detail aims at the named eyepiece from its authored side")
 	_expect(is_equal_approx(key.light_energy, 1.95) and is_equal_approx(bounce.light_energy, 0.21),
 		"marked detail uses the unscaled bench light strengths")
+	for index: int in range(stage.focus_markers.size()):
+		stage.pose(stage.Shot.DETAIL, index)
+		var marker: Node3D = stage.focus_markers[index]
+		var offset := key.global_position - marker.global_position
+		_expect(offset.dot(marker.global_basis.z) > 0.0
+			and key.global_basis.z.dot(offset.normalized()) > cos(deg_to_rad(key.spot_angle))
+			and offset.length() < key.spot_range,
+			"%s face must receive the working key from its outward side" % marker.name)
+		_expect(absf(offset.length() - 0.49) <= 0.05 and offset.y > 0.0,
+			"%s key must be 0.49 m ± 0.05 from the marker and above it" % marker.name)
 	stage.free()
 
 
