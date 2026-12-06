@@ -1447,3 +1447,61 @@ Images: `art_v3/v34-act3-target-vs-totality-wide.jpg` (left: the target of v23; 
 
 Lesson:
 - I have now specified the band three times by its own measures: a height and "broken" in v32, a share of the horizon, a count and peaks in v33. Each round met the measures with a drawn shape: a stripe, a ribbon, three hills. The band is not a thing; it is what a cloud bank leaves open. A light that is seen through an opening is specified by describing what makes the opening, and by what the light does to its surroundings (here the water and the cloud above it).
+
+## v35 — 2026-12-06 14:32 JST — edd-gemini's keep-candidates: title A is kept as a candidate, the Act 2 cabin A is not accepted, nine have no stills (draft PRs #994 and #998)
+
+edd-lead triaged the 37 draft PRs #974–#1010 from the Owner's Antigravity workbench and asked me to look at the eleven keep-candidates. Two of them have frames from the running game on Metal Forward+ at native 1920×1080: #994 at its head 62e400ef (`/Volumes/KIOXIA/eddington-1919-cache/director/accept/994/62e400ef2fa74a9639acaed41abc50ab8748e8bc/attempt-dvy1kphw/camera-{1,2,3,4}.png`) and #998 at eef1b055 (`/Volumes/KIOXIA/eddington-1919-cache/director/accept/998/eef1b0554c4413bbb7d61b4d2b71103902d99920/attempt.X2pq56/`; the head 0e5fea1e adds one commit that changes capture handling and no drawing). I looked at all nine frames whole. I did not read the drawing code of either PR; this is a first look, not a gate.
+
+### #994, title A (brass armillary and eclipse)
+
+1. **Technical regression:** none possible. The PR adds one showcase folder and changes no scene on main.
+2. **The change: kept as candidate A for the title. Not accepted as it is.** It needs no merge now.
+3. **Scene readiness:** not accepted.
+
+It has finish. This is the most finished single frame anyone has rendered in v3: the title stands clear on the left, the instrument has depth and weight, the type has a hierarchy, and the Traditional Chinese serif is crisp. It also has size, which the Owner asks of the big moments. That is why I keep it.
+
+It is off the art bar in four ways, in order:
+
+1. **The eclipse reads as an eye.** The corona is orange-brown fibres round a black disc, in all four cameras: an iris and a pupil, or a black hole. The corona of 1919 is pearl white with a few long streamers, and in this game it is the vast cool light. Wanted: the corona of the Act 3 sky (the one #954 is building), white and cool, with no orange in it.
+2. **The rings glow.** A neon line runs along the inner edge of every ring. Brass does not give light, and v22 rations glow to three places. Wanted: no light from the rings themselves. They are lit from behind by the corona, cool, along their rims, and from the front left by one warm lamp. That is the game's through-line in one object.
+3. **The sky is a nebula.** The game is called 雲層之後, and the eclipse of 1919 stood in the Hyades. Wanted: cloud where the blue nebula is, parting round the eclipse, with the Hyades stars at their true places in the opening (the star catalogue of #989 has them). No brown nebula.
+4. **The title is crossed in camera 4.** A ring runs through the colon of 雲層之後：. Wanted in every camera: no geometry within 60 px of the title block or the menu.
+
+Lower in rank:
+- An armillary sphere is not an instrument of this story. For the final title I want an object the player later handles; the orrery of Act 1 (#951) is the nearest in form. This is settled when candidate B has stills, not now.
+- The gold is one even new tone, and the spiked pins read as fantasy ornament.
+- The hint line at the lower left (L 語言, 1–4 視角) belongs to the showcase and not to a title screen.
+
+Next for the title: stills of candidate B (#1003), which has none. Then the two are judged as a best of two.
+
+### #998, Act 2 cabin A (RMS Anselm in a storm)
+
+1. **Technical regression:** none possible. The PR adds one showcase folder and changes no scene on main.
+2. **The change: not accepted.** From the art side this PR moves from the keep list to the close list.
+3. **Scene readiness:** not accepted. Nothing in the five stills is at a level worth tuning; a new start from a target frame costs less.
+
+What is wrong, in all five stills:
+- **Every wooden surface is covered in wavy stripes.** Walls, ceiling, floor and desk carry the same rippling pattern, and in the close views it smears into streaks. It reads as a broken texture.
+- **The sea is a range of snow mountains.** Through the portholes the waves are white peaks with blue shadows. The lightning is a drawn zigzag line.
+- **The comparator is a laser.** An orange beam of light crosses the desk and bends at a glass disc. No such thing was in a cabin in 1919, and it glows.
+- **The lettering is a pixel face.** RMS ANSELM, LENSING COMPARATOR and the chart's NORTH ATLANTIC are in a modern segmented font.
+- The brass is one even plastic gold, the lamp's flame is a flat cut-out, and the dividers and the sextant on the chart are bent tubes.
+
+One thing to carry over: the plan of the wide still. A warm lamp hangs over a chart table, and cold storm light stands in the portholes. That is the game's through-line, and it is the right start for an Act 2 target frame.
+
+### The rest
+
+**The other nine keep-candidates** (#974, #975, #976, #979, #980, #1003, #1004, #1001, #1007) have no rendered still, so I have no verdict on them. I do not ask for nine captures now. In order of use:
+1. #1003, title B: its four presets, for the best of two with #994.
+2. #980, Act 3 plate-holder play: one wide still and one of the holder in the hand, because it stands in the act that is being built.
+3. #979, Act 1 enclosed box: one wide still and one close.
+4. The six for Acts 2, 4 and 5 wait until those acts are scheduled. One wide still each is enough for me to say keep or close.
+
+Acts 2, 4 and 5 have no target frame. No look for them is built before its target and its gate stills exist (the lesson of v28). I make the targets when edd-lead schedules the acts.
+
+**On the close list** I looked at one frame only, the totality of #996 (Act 3 showcase A, captured at 1a4096c2), to see whether its corona could serve #954. It cannot. The eclipse stands in a clear hole with stars, which the bar forbids before third contact; the corona is a spiked starburst; the cloud is a stretched repeating pattern. I agree with closing it.
+
+Images: `art_v3/v35-title-a-camera-1.jpg`, `art_v3/v35-title-a-camera-4.jpg` (the ring through the title), `art_v3/v35-act2-cabin-a-wide.jpg`, `art_v3/v35-act2-cabin-a-comparator.jpg`, `art_v3/v35-act3-showcase-a-totality.jpg` (#996).
+
+Lesson:
+- The title frame and the cabin came from the same lanes on the same night. The title had one object, one light idea and a plain backdrop; the cabin had a room, a sea, weather, three props and lettering. Finish came where the scope was one object. This is rule 3 of v22 (a hero is judged alone first) seen from the other side, and it is how I size the first still of any new act.
