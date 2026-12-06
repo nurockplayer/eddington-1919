@@ -62,8 +62,8 @@ func _ready() -> void:
 	environment = NightSky.environment(moonlit)
 	if not moonlit:
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-		environment.ambient_light_color = Color(0.74, 0.72, 0.70)
 		environment.tonemap_exposure = 1.0
+	environment.ambient_light_color = Color(0.62, 0.78, 1.0)
 	sky.environment = environment
 	add_child(sky)
 	stars = NightSky.star_field(moonlit)
