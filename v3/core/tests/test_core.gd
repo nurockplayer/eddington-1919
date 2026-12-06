@@ -96,6 +96,8 @@ func _run() -> void:
 		"sky fill must be cool and faint")
 	stage.free()
 	_check_large_light_range(stage_scene, viewport)
+	_check_rotated_wheel_ground(stage_scene, viewport)
+	_check_large_model_clip_planes(stage_scene, viewport)
 	print("cinema core: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -105,25 +107,8 @@ func _check_large_light_range(stage_scene: PackedScene, viewport: SubViewport) -
 	box.size = Vector3(4, 4, 4)
 	var cube := MeshInstance3D.new()
 	cube.mesh = box
-	var document := GLTFDocument.new()
-	var state := GLTFState.new()
-	var result := document.append_from_scene(cube, state)
-	var path := "user://cinema-core-cube-%d.glb" % OS.get_process_id()
-	if result == OK:
-		result = document.write_to_filesystem(state, path)
-	cube.free()
-	_expect(result == OK, "export the 4 m cube fixture")
-	if result != OK:
-		return
-
-	var stage = stage_scene.instantiate()
-	viewport.add_child(stage)
-	result = stage.load_model(path)
-	DirAccess.remove_absolute(path)
-	_expect(result == OK and stage.bounds.size.is_equal_approx(box.size), "load the 4 m cube")
-	if result != OK:
-		return
-
+	var stage = _stage_mesh(stage_scene, viewport, cube)
+	_expect(stage.bounds.size.is_equal_approx(box.size), "load the 4 m cube")
 	for light: Light3D in stage.find_children("*", "Light3D", true, false):
 		var reach: float
 		if light is SpotLight3D:
@@ -138,3 +123,57 @@ func _check_large_light_range(stage_scene: PackedScene, viewport: SubViewport) -
 			farthest = maxf(farthest, light.global_position.distance_to(point))
 		_expect(farthest < reach, "%s must reach the entire 4 m cube (%.2f m needs > %.2f m range)"
 			% [light.name, reach, farthest])
+	stage.free()
+
+
+func _check_rotated_wheel_ground(stage_scene: PackedScene, viewport: SubViewport) -> void:
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.15
+	cylinder.bottom_radius = 0.15
+	cylinder.height = 0.04
+	cylinder.radial_segments = 32
+	var wheel := MeshInstance3D.new()
+	wheel.mesh = cylinder
+	wheel.basis = Basis(Vector3.BACK, PI / 4) * Basis(Vector3.RIGHT, PI / 2)
+	var stage = _stage_mesh(stage_scene, viewport, wheel)
+	var placed := stage.get_node("Turntable/Placement").find_children(
+		"*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var lowest := INF
+	for vertex: Vector3 in placed.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		lowest = minf(lowest, placed.to_global(vertex).y)
+	_expect(absf(lowest) < 0.0001, "rotated wheel's lowest vertex must touch the ground (y=%.4f)" % lowest)
+	stage.free()
+
+
+func _check_large_model_clip_planes(stage_scene: PackedScene, viewport: SubViewport) -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(7.8, 3.9, 7.8)
+	var dome_bounds := MeshInstance3D.new()
+	dome_bounds.mesh = box
+	var stage = _stage_mesh(stage_scene, viewport, dome_bounds)
+	stage.pose(stage.Shot.THREE_QUARTER)
+	var camera := stage.get_node("Camera") as Camera3D
+	var framed := true
+	for corner: int in range(8):
+		framed = framed and camera.is_position_in_frustum(stage.bounds.get_endpoint(corner))
+	_expect(framed, "the 7.8 m model must fit between the three-quarter clip planes (%.2f–%.2f m)"
+		% [camera.near, camera.far])
+	stage.free()
+
+
+func _stage_mesh(stage_scene: PackedScene, viewport: SubViewport, mesh: MeshInstance3D) -> Node3D:
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var result := document.append_from_scene(mesh, state)
+	var path := "user://cinema-core-%d.glb" % OS.get_process_id()
+	if result == OK:
+		result = document.write_to_filesystem(state, path)
+	mesh.free()
+	assert(result == OK, "export the test mesh: %s" % error_string(result))
+
+	var stage = stage_scene.instantiate()
+	viewport.add_child(stage)
+	result = stage.load_model(path)
+	DirAccess.remove_absolute(path)
+	assert(result == OK, "load the test mesh: %s" % error_string(result))
+	return stage
