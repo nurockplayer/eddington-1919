@@ -20,8 +20,8 @@ void fragment() {
 		ALPHA = 1.0 - smoothstep(0.06, 1.0, radius);
 	} else {
 		float core = 1.0 - smoothstep(0.34, 0.46, radius);
-		float halo = mix(0.014, 0.051, smoothstep(0.16, 3.1, UV2.y));
+		float halo = mix(0.014, 0.055, smoothstep(0.16, 1.55, UV2.y));
 		ALBEDO = COLOR.rgb * mix(halo, UV2.y, core);
-		ALPHA = 1.0 - smoothstep(0.40, 1.0, radius);
+		ALPHA = 1.0 - smoothstep(0.76, 1.0, radius);
 	}
 }
