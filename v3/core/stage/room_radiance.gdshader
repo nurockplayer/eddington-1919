@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_front, fog_disabled;
+render_mode unshaded, cull_disabled, fog_disabled;
 
 varying vec3 from_probe;
 
