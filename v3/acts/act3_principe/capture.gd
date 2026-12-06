@@ -279,20 +279,24 @@ func _check_horizon_pixels(wide: Camera3D, frame: Image, sea: Camera3D, outlook:
 	# Rectify by ray elevation so perspective curvature does not count as cloud structure.
 	var profiles := PackedVector3Array()
 	var peak := 0
+	var peak_ceiling := sin(deg_to_rad(3.0))
 	for x in range(0, SIZE.x, 4):
 		var chroma := 0.0
 		var luma := 0.0
 		var samples := PackedVector2Array()
 		for y in range(0, SIZE.y, 2):
 			var altitude := wide.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
-			if altitude < -0.010 or altitude > 0.040:
+			if altitude < -0.025 or altitude > peak_ceiling:
 				continue
 			var pixel := frame.get_pixel(x, y)
 			var amber := (pixel.r - pixel.b) * 255.0
-			chroma = maxf(chroma, amber)
-			luma = maxf(luma, pixel.get_luminance())
 			if amber >= 15.0:
 				peak = maxi(peak, pixel.r8)
+			# The narrower profile measures the opening below the cloud tint.
+			if altitude < -0.010 or altitude > 0.040:
+				continue
+			chroma = maxf(chroma, amber)
+			luma = maxf(luma, pixel.get_luminance())
 			samples.append(Vector2(altitude, amber))
 		var top := 0.0
 		for i in range(1, samples.size()):

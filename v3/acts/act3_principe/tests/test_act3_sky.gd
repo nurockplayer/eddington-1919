@@ -219,8 +219,18 @@ func _check_horizon_stills(directory: String) -> void:
 	if wide == null or sea == null or wide.get_size() != SIZE or sea.get_size() != SIZE:
 		_check(false, "Expected both %s horizon stills in %s" % [SIZE, directory])
 		return
-	_check(_check_horizon_pixels(act.get_node("Stage/Wide"), wide,
-		act.get_node("Stage/SeaGlance"), sea), "Rendered horizon meets the v36 pixel checks")
+	var camera: Camera3D = act.get_node("Stage/Wide")
+	var sea_camera: Camera3D = act.get_node("Stage/SeaGlance")
+	_check(_check_horizon_pixels(camera, wide, sea_camera, sea), "Rendered horizon meets the v36 pixel checks")
+
+	var forward := -camera.global_basis.z
+	forward.y = 0.0
+	var elevation := deg_to_rad(2.6)
+	var ray := forward.normalized() * cos(elevation) + Vector3.UP * sin(elevation)
+	var y := roundi(camera.unproject_position(camera.global_position + 100.0 * ray).y / 2.0) * 2
+	wide.set_pixel(SIZE.x / 2, y, Color8(240, 110, 50))
+	_check(not _check_horizon_pixels(camera, wide, sea_camera, sea),
+		"Amber at 240/255 and 2.6° elevation must fail the horizon cap")
 
 
 func _direct_light() -> float:
