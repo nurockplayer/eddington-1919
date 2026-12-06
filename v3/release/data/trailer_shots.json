@@ -1,0 +1,86 @@
+[
+  {
+    "act": 1,
+    "start_ms": 0,
+    "end_ms": 4000,
+    "description": "The Cambridge dome slit opens onto the winter sky.",
+    "camera_pose": "cambridge_dome_slit_opening",
+    "audio_cue": "dome_shutter_gears",
+    "taglines": {
+      "en": "Cambridge. A slit in the night.",
+      "ja": "ケンブリッジ。夜空へ開く観測窓。",
+      "zh_TW": "劍橋。圓頂打開一道通往夜空的縫。",
+      "ko": "케임브리지. 밤하늘로 열린 틈."
+    }
+  },
+  {
+    "act": 1,
+    "start_ms": 4000,
+    "end_ms": 8500,
+    "description": "The brass orrery's engraved scale measures Mercury's unexplained 43 arcseconds per century.",
+    "camera_pose": "brass_orrery_mercury_scale",
+    "audio_cue": "orrery_crank_and_detent",
+    "taglines": {
+      "en": "Mercury. 43″ per century unexplained.",
+      "ja": "水星に残された謎。100年で43秒角。",
+      "zh_TW": "水星之謎。每世紀多出的 43 角秒。",
+      "ko": "수성의 수수께끼. 100년에 43초각."
+    }
+  },
+  {
+    "act": 2,
+    "start_ms": 8500,
+    "end_ms": 12500,
+    "description": "Atlantic storm waves rise beyond the cabin porthole.",
+    "camera_pose": "atlantic_cabin_porthole",
+    "audio_cue": "storm_swell_against_hull",
+    "taglines": {
+      "en": "Across the Atlantic, instruments in tow.",
+      "ja": "観測器具を携え、大西洋を渡る。",
+      "zh_TW": "帶著觀測儀器，橫渡大西洋。",
+      "ko": "관측 장비를 싣고 대서양을 건너다."
+    }
+  },
+  {
+    "act": 3,
+    "start_ms": 12500,
+    "end_ms": 19500,
+    "description": "During Príncipe's 302 seconds of totality, the thinning cloud veil reveals the corona.",
+    "camera_pose": "principe_totality_corona",
+    "audio_cue": "totality_metronome_and_calls",
+    "taglines": {
+      "en": "Príncipe. 302 seconds of totality.",
+      "ja": "プリンシペ島。皆既日食の302秒。",
+      "zh_TW": "普林西比島。日全食的 302 秒。",
+      "ko": "프린시페섬. 개기일식의 302초."
+    }
+  },
+  {
+    "act": 4,
+    "start_ms": 19500,
+    "end_ms": 24000,
+    "description": "A hand turns the darkroom's brass micrometer and records a reading in the ink ledger.",
+    "camera_pose": "darkroom_micrometer_to_ledger",
+    "audio_cue": "micrometer_click_and_pen_scratch",
+    "taglines": {
+      "en": "Measure the plate. Record the shift.",
+      "ja": "乾板を測り、星のずれを記す。",
+      "zh_TW": "測量底片，記下星光的偏移。",
+      "ko": "건판을 재고 별의 어긋남을 기록하다."
+    }
+  },
+  {
+    "act": 5,
+    "start_ms": 24000,
+    "end_ms": 30000,
+    "description": "Burlington House projects the measured starlight before resolving into a cosmic lensing title card.",
+    "camera_pose": "burlington_projection_to_lensing_title",
+    "audio_cue": "projector_shutter_and_title_chord",
+    "taglines": {
+      "en": "EDDINGTON 1919\nGravity bends starlight.",
+      "ja": "EDDINGTON 1919\n重力が星の光を曲げる。",
+      "zh_TW": "EDDINGTON 1919\n重力彎曲星光。",
+      "ko": "EDDINGTON 1919\n중력이 별빛을 휘게 한다."
+    }
+  }
+]
