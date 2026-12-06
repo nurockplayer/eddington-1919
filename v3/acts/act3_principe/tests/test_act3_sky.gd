@@ -56,6 +56,14 @@ func _run() -> void:
 	act.seek(act.c3 + 3.0)
 	_check(_direct_light() == 0.0, "Direct Sun light ends after the egress diamond ring")
 
+	for sample in [[-1.0, 0.0], [0.0, 0.0], [1.0, 1.0 / 9.0], [3.0, 3.0 / 9.0],
+			[9.0, 1.0], [act.c3 - 0.2, 1.0], [act.c3 + 0.2, 0.0]]:
+		act.seek(sample[0])
+		var opacity: Variant = act.sky_material.get_shader_parameter("horizon_strip_opacity")
+		_check(opacity is float and is_equal_approx(opacity, sample[1])
+			and opacity == sea_material.get_shader_parameter("horizon_strip_opacity"),
+			"Sky and sea strip opacity is %.3f at C2 %+.1f s" % [sample[1], sample[0]])
+
 	_check_reference()
 	_check_volumetric_clouds()
 	_check_corona_rays()
