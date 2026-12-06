@@ -563,7 +563,7 @@ func _shell_stills(directory: String) -> void:
 			"lit sheet %s stays warm and within 0.30 of the page red/blue (difference %.2f)" % [point, tint_delta])
 	_member_share(on, Vector2i(930, 175), Vector2i(946, 175), 0.55, 0.85)
 	_member_share(on, Vector2i(1810, 35), Vector2i(1778, 35), 0.55, 0.85)
-	_member_share(on, Vector2i(810, 275), Vector2i(818, 275), 0.45, 0.75)
+	_member_share(on, Vector2i(520, 120), Vector2i(548, 120), 0.45, 0.75)
 	_red_share(on, Vector2i(560, 850), page.x, 0.25, 0.40)
 	_red_share(on, Vector2i(1050, 825), page.x, 0.10, 0.20)
 	for sample in [Vector2i(560, 850), Vector2i(1050, 825)]:
@@ -587,7 +587,10 @@ func _shell_stills(directory: String) -> void:
 			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
 	for pair in [[Vector2i(145, 680), Vector2i(220, 680)], [Vector2i(720, 620), Vector2i(770, 620)]]:
 		_wall_contrast(on, pair[0], pair[1], 0.15)
-	for pair in [[Vector2i(395, 595), Vector2i(375, 595)], [Vector2i(875, 650), Vector2i(857, 650)]]:
+	# The east jamb of the southeast arch and the west jambs of the south and
+	# southwest arches are clear of the mount and the stairs in frame A.
+	for pair in [[Vector2i(699, 737), Vector2i(722, 737)], [Vector2i(851, 609), Vector2i(842, 606)],
+			[Vector2i(1531, 612), Vector2i(1551, 609)]]:
 		_wall_contrast(on, pair[0], pair[1], 0.25)
 	for point in [Vector2i(712, 540), Vector2i(1140, 540)]:
 		var rgb := _median_rgb(slit, point)

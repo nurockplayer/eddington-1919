@@ -21,6 +21,7 @@ const SLIT_SHADOW_LAYER := 1 << 2
 const DESK_BOUNCE_LAYER := 1 << 3
 const ROOF_LAYER := 1 << 4
 const WALL_LAYER := 1 << 5
+const SLIT_RIM_LAYER := 1 << 6
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -279,9 +280,9 @@ func _build_roof(azimuth: float) -> void:
 	var far_edge := _roof_section(1.0)
 	for segment in 2:
 		_beam(roof, hinge[segment] + Vector3.RIGHT * 0.047,
-			hinge[segment + 1] + Vector3.RIGHT * 0.047, 0.094, 0.115, roof_iron)
+			hinge[segment + 1] + Vector3.RIGHT * 0.047, 0.094, 0.115, roof_iron).layers |= SLIT_RIM_LAYER
 		_beam(roof, far_edge[segment] - Vector3.RIGHT * 0.047,
-			far_edge[segment + 1] - Vector3.RIGHT * 0.047, 0.094, 0.115, roof_iron)
+			far_edge[segment + 1] - Vector3.RIGHT * 0.047, 0.094, 0.115, roof_iron).layers |= SLIT_RIM_LAYER
 		var shutter := Node3D.new()
 		shutter.name = ["LowerShutter", "UpperShutter"][segment]
 		shutter.position = hinge[segment]
@@ -300,7 +301,7 @@ func _build_roof(azimuth: float) -> void:
 		hinge_axes.append(slope.normalized())
 	if not moonlit:
 		for part: MeshInstance3D in roof.find_children("*", "MeshInstance3D", true, false):
-			part.layers = ROOF_LAYER
+			part.layers = ROOF_LAYER | (part.layers & SLIT_RIM_LAYER)
 
 
 func _build_roof_lining() -> void:
@@ -472,7 +473,7 @@ func _build_desk() -> void:
 		bounce.light_energy = BOUNCE_ENERGY
 		bounce.light_specular = 0.0
 		# The lining shader models the broad reflection from the same pool.
-		bounce.light_cull_mask = DESK_BOUNCE_LAYER
+		bounce.light_cull_mask = DESK_BOUNCE_LAYER | SLIT_RIM_LAYER
 		for mesh: MeshInstance3D in desk.find_children("*", "MeshInstance3D", true, false):
 			mesh.layers |= DESK_BOUNCE_LAYER
 		bounce.omni_range = 10.0

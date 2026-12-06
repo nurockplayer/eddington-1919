@@ -44,7 +44,7 @@ void fragment() {
 		// The desk pool is a broad source seen by the ceiling, with a soft falloff in plan.
 		float distance_from_lamp = distance(room_point.xz, lamp_position.xz);
 		float falloff = mix(0.100, 0.031, smoothstep(2.55, 5.70, distance_from_lamp));
-		EMISSION = ALBEDO * vec3(1.0, 0.75, 0.59) * falloff * lamp_level;
+		EMISSION = ALBEDO * vec3(1.0, 0.75, 0.45) * falloff * lamp_level;
 		ROUGHNESS = 0.76;
 	}
 }
@@ -53,6 +53,10 @@ void fragment() {
 void light() {
 	float incidence = max(dot(NORMAL, LIGHT), 0.0);
 	// Limewash returns less of the blue slit scatter than of the warmer desk bounce.
-	float response = moonless && limewash && LIGHT_COLOR.b > LIGHT_COLOR.r ? 0.56 : 1.0;
-	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * (incidence * ATTENUATION * response / PI);
+	float response = 1.0;
+	if (moonless && limewash) {
+		float east = smoothstep(-0.8, 2.5, room_point.x);
+		response = LIGHT_COLOR.b > LIGHT_COLOR.r ? mix(0.56, 0.32, east) : 1.30;
+	}
+	DIFFUSE_LIGHT += LIGHT_COLOR * (incidence * ATTENUATION * response / PI);
 }
