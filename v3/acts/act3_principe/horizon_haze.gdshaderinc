@@ -60,12 +60,14 @@ vec3 paint_horizon(vec3 air, vec3 sight, float edge_width, float bank_weight, ve
 		light += (horizon_linear(graded) - horizon_linear(behind)) / horizon_exposure;
 		// Carry the amber layer's contrast over the returning bank.
 		vec3 amber_bank = returning ? night_bank : bank;
-		light += (paint.rgb / horizon_exposure - amber_bank) * (coverage * sunlight_opacity * horizon_egress_grade);
+		vec3 amber = (paint.rgb / horizon_exposure - amber_bank) * (coverage * sunlight_opacity * horizon_egress_grade);
+		light += amber;
 		// Keep the pale edge faded while the pale layer gives way to amber at C2.
 		// edge_width spans 1.5 pixels, so the taper covers the bottom 15 pixels.
 		if (height < 10.0 * edge_width) {
 			float fade = clamp((height / edge_width - 0.75) / 9.25, 0.0, 1.0);
-			vec3 from = horizon_srgb(unpainted * horizon_exposure);
+			// At C3, the amber layer is already visible at the lower edge.
+			vec3 from = horizon_srgb((returning ? unpainted + amber : unpainted) * horizon_exposure);
 			vec3 to = horizon_srgb(light * horizon_exposure);
 			light = horizon_linear(mix(from, to, fade)) / horizon_exposure;
 		}
