@@ -1941,3 +1941,162 @@ Images: `art_v3/v45-act3-mock-c2m1-wide.jpg` (target, second contact −1 s), `a
 Lessons:
 - A mock laid into a captured still takes that still's light. I say which moment it stands for, and I do not call it a target for a moment whose light it does not have.
 - When the picture I promised turns out to be the wrong one, the entry says what changed from the promise and why.
+
+## v46 — 2026-12-07 02:00 JST — three heroes on the stage: the orrery is not accepted (black brass, orange wood); the telescope and the rig cannot be judged, because the stage does not fit them (draft PRs #951 at 8c3151e8, #955 at 5fb835f9, #965 at 0f3a6c78)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080, by `res://v3/core/stage/capture.gd`, with main merged into each branch: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/hero-stage-951-20261207-0145/attempt-pmf7h42e/`, `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/hero-stage-955-20261207-0150/attempt-w_q2oea5/`, `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/hero-stage-965-20261207-0133/attempt-lun1bi5b/` (each: `wide`, `three_quarter`, `arm_length`, 60 turntable frames, `index.md`). The captured revisions are the PRs' heads. Beside them the comparator on the same stage, as accepted at v42: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-core-stage-r2-20261206-2338/attempt-wtk1sn64/`. My crops and verdict files: an `edd-art/` folder beside each attempt. I read the stage script, the bench's metal shader and the materials inside the three glTF files.
+
+### The stage
+
+**The stage does not fit a large model, and it gives a standard metal nothing to reflect.** I passed it at v42 on one object, the bench's comparator, which is 0.3 m wide and carries the bench's own metal shader. Both gaps are mine. Five things for the stage's lane (edd-lead's), read from `v3/core/stage/model_stage.gd` and the stills:
+
+- **S1. The light does not grow with the model.** `_fit_light_pool()` moves the lamp away by 0.95 of the model's diagonal and lengthens its range, and leaves the strength of the lamp and of the bounce as they are. The brightest ground beside the model in the wide still: comparator (146, 121, 93), orrery (130, 106, 83), rig (52, 47, 46), telescope (39, 39, 42). The last two are the cool sky fill alone; the lamp does not arrive. Wanted: in the wide still of every model, the brightest ground beside it is within 12 levels per channel of (146, 121, 93), and the bounce keeps its share.
+- **S2. The ground ends inside the frame.** Black void fills 3.3% of the comparator's wide still (the band I noted at v42), 8.1% of the orrery's, 26.8% of the rig's and 48.9% of the telescope's, and the ground's edges and corners show. Wanted: the ground fills the frame to its top edge in the three poses and in every turntable frame; no pixel of void.
+- **S3. Arm's length aims at the middle of the model's bounds.** For the telescope that is the middle of the polar frame, and for the rig it is a packing case. Wanted: a model may carry a marker at a part a hand works at, with the side the eye stands on (the name is the lane's; the telescope's file already has a node `eyepiece_focus`). With a marker, the arm's-length still is taken 0.6 m from it, and the lamp and its bounce stand to the marker as they stand to the comparator: the bench's distances and strength, not scaled. That is the still that goes beside the bench's frame B. A model may carry more than one marker, each with its own distance.
+- **S4. A model with parts under its own ground floats.** The rig stands on the bottom of its weight pit, so the cases and the pier hang about 0.3 m above the ground and their shadows lie apart from them. Wanted: the cases and the pier stand on the ground with their shadows touching, and the pit goes below it. Whether the stage or the model says where the ground is, is the lanes' choice.
+- **S5. A standard metal reflects the void.** The heroes come as glTF with metals at 0.87–1.0 metallic. On the stage the surround is black, so polished brass shows one point of highlight on black: the orrery's Sun ball is (0–2, 0, 0) outside its highlight and its posts are (0, 0, 0). The bench's brass reads on the same stage, (171, 139, 97) on the lever's ball, because `slice3d/assets/instrument/metal.gdshader` carries its own painted reflection of the room. Every hero has this: the telescope's brass and silvered limb, the rig's brass and its mirror. Two ways I can see: the heroes take the bench's finish, or the stage and each act's scene give metals a dim room to reflect. I would take the second, since the heroes carry scanned maps and each act has its own room; the choice of means is edd-lead's. Wanted, whichever way: a plain polished brass ball of 5 cm from the heroes' pipeline (metallic 1.0, roughness 0.25, the bench brass's colour) beside the comparator on the stage has its lit side within 25 levels per channel of the lever's ball, its side away from the lamp at 30–70 in red and warm, and no pixel at 0.
+
+The check that nothing is lost: the comparator's stills stay as accepted at v42, the five sample pairs within 8 levels.
+
+### The orrery (#951)
+
+1. **Technical regression:** none. The PR adds the model, its maps and its generator and touches no scene.
+2. **The change:** not accepted yet. This is the gate still that v24 set (fix 7: beside the bench's brass and silver it reads as one game), and it does not pass.
+3. **Scene readiness:** not placed in a scene. The PR stays a draft.
+
+What works and stays: the silvered ring at arm's length. All 24 numbers and NEWTON read without zoom, cut and filled, and the ticks are fine. The train reads as clockwork, the blued hand reads against the ring, and the crank's grip is knurled.
+
+What to change, in order:
+
+1. **The brass is black.** Outside one point of highlight the Sun ball is (0–2, 0, 0); Mercury's ball is (0, 0, 0) with a highlight of (27, 18, 9); the posts and the crank are (0, 0, 0) to (6, 2, 0). On the same stage the bench's lever ball is (171, 139, 97) and its brass cap (188, 154, 111). The cause is in the stage and in how the heroes' metals are made (S5 in the stage list), so it waits for that decision and nothing in the model changes before it. Wanted then, on this model: the Sun ball's lit side within 25 levels per channel of (171, 139, 97), its far side 30–70 in red, the posts' lit side within 25 levels of (110, 74, 26), no polished brass at 0.
+2. **The silver is as warm as brass will be.** The ring's lit side is (176, 151, 120), red 56 above blue. The bench's silvered drum on this stage is neutral, (126, 126, 125). Once the brass is right (red about 74 above blue), ring and brass would differ by 18 and v24's four materials would be three. Wanted: on the ring's lit side red no more than 25 above blue, at a value of 150–200. It is the same decision as item 1.
+3. **The deck and the base are orange.** The deck is (129, 53, 17) to (140, 56, 14) in the light, with stripes up to (178, 87, 35), and the base's rim is (78, 32, 8). Blue is 6–13% of red. It is the most saturated thing on the stage, and brighter than any brass will be at its half-tone. v24 and v25 both asked for dark polished wood. Wanted, in this light: red 60–95 on the deck, red 30–55 above blue (112–126 now), stripes no more than 20 levels from the mean, and the base's rim in the same family.
+4. **120 and 210 are still larger and heavier** than the other 22 numbers (carried from v25, not done).
+5. **The name plate cannot be read.** Its face is (6, 3, 2); it stands upright under the base's rim and takes no light. Wanted at arm's length: the face at 90 or more in red on this stage, the letters at least 50 levels darker than it. Tilting the plate back, or moving it, is the lane's choice.
+6. **At the wide still's distance** (the orrery is 540 px across) the numbers break into dots and the turned lines on the brass bead round the deck form moiré bands. Wanted: at that size the numbers fade to an even grey and the bead is plain, and no pattern moves across the 60 turntable frames.
+
+Can start now: items 3 to 6. Waits for S5: items 1 and 2. The brass's own colour, which v25 found orange in Blender, I can judge only when it is lit.
+
+### The Príncipe rig (#955)
+
+1. **Technical regression:** none. The PR adds the model, its scans and its generator and touches no scene.
+2. **The change:** not judged. These stills cannot carry a verdict, and the cause is the stage, not the model.
+3. **Scene readiness:** not placed in a scene. The PR stays a draft.
+
+Why not: the lamp does not reach the rig. The brightest ground beside it is (52, 47, 46), against (146, 121, 93) under the comparator; the tube is (3, 4, 6) with one streak of highlight; a case's front is (17, 14, 11). 27% of each frame is black void. The arm's-length still shows the front packing case and not the plate end. And the rig hangs about 0.3 m above the ground, because the stage stands it on the bottom of its weight pit. These are S1 to S4 of the stage list.
+
+The gate for this hero is unchanged from v25 and v26: **the plate end at arm's length under the bench's lamp, beside a crop of the bench's frame B.** For that the model carries a marker at the breech's plate carrier, with the eye on the side where the plates are changed. A second marker at the mirror and its drive, at 1 m, gives the still in which I judge the drive and the pier.
+
+What I can already see, for the same round:
+- **The screen at the objective is still striped,** and it is orange-brown, (38, 24, 9) in this light, where the ground beside it is (50, 46, 45). v26 asked for plain grey-brown millboard without stripes.
+- **The pier** still shows courses of equal height with even joints, as far as these stills go. v26's item stands: blocks of different lengths, a face with relief, chipped edges, recessed mortar.
+- **The mirror** is a standard metal at roughness 0.018. On the stage it will be black whatever the light; I judge it in the Act 3 scene, where it has a sky.
+
+Carried from v26 and not yet judged, because nothing is lit: grain that reads at arm's length on the cases and the breech; the breech clearly darker than the cases; the tube's seam, rivets and wear; the brass. With the light multiplied by 5 the case boards show a broad wavy figure; whether it reads as sawn deal or as plywood I judge in the lit still.
+
+### The Northumberland telescope (#965)
+
+1. **Technical regression:** none. The PR adds the model, its maps and its generator and touches no scene.
+2. **The change:** not judged. These stills cannot carry a verdict, and the cause is the stage, not the model.
+3. **Scene readiness:** not placed in a scene. The PR stays a draft.
+
+Why not: the lamp does not reach the telescope at all. The brightest ground beside it is (39, 39, 42), the cool sky fill alone, against (146, 121, 93) under the comparator. 49% of the wide still is black void and the ground's edge crosses the frame. The arm's-length still shows the middle of the polar frame and not the eye end. These are S1 to S3 of the stage list.
+
+The stills are also not the four that v28 set for this hero. I set them again here, with what has changed since:
+
+1. **The eye end at arm's length (0.6 m), at the Hyades pose,** on the stage under the bench's lamp at the bench's distances, to stand beside the bench's frame B. The file already has the node `eyepiece_focus`; that is the marker. In it I check v31's three corrections on the arc (numerals upright from the eyepiece, the index reading about +17, a scale that carries southern declinations) and the brass, the silvered limb, the eye lens and the breech's wear.
+2. **The great hour circle from 2 m,** by a second marker, with its fixed index on the south stone and all 24 numerals one height and one weight.
+3. **The whole instrument, and the Hyades pose with the ocular clear of both piers,** are no longer taken on a stage. The Act 1 dome exists now (#1028, #1036): they are taken there, from the seat and from the establishing camera, when this model replaces the blockout mount. That is where I judge the fir, the iron, the brick and the scale of the thing.
+
+The capture has to be able to set the pose; the file has `polar_axis` and `dec_axis`.
+
+Nothing in the model is asked for in this round beyond the markers. v31's three corrections and its carried list stand as written and are checked in still 1 and still 2.
+
+Images: `art_v3/v46-orrery-arm-length.jpg`, `art_v3/v46-orrery-vs-bench-brass.jpg` (left: the orrery; right: the comparator; both at arm's length on the same stage, native size), `art_v3/v46-orrery-wide-3x.jpg` (the orrery in the wide still at 3× point zoom: broken numbers, bands on the bead, the dark plate), `art_v3/v46-telescope-wide.jpg`, `art_v3/v46-rig-wide.jpg`, `art_v3/v46-big-heroes-arm-length.jpg` (the arm's-length stills of the telescope and the rig at half size).
+
+Lessons:
+- I passed a tool on the one object it was built round. A gate for a tool is tested on what the tool will be used for: here the smallest and the largest hero, and a model from the heroes' own pipeline. One hour after v42 the stage met all three and failed two.
+- v28 set four gate stills for the telescope and said that a hero's gate stills are set before its lane starts. They were written in the log and nowhere the capture could read them, so the capture took the stage's three poses. Gate stills go into the model as markers, in the same round in which I set them.
+- The bench's metals look right because the bench paints its own reflections. Nothing else in the game does. When I name the bench as the reference for a material, I first read how the bench makes it.
+
+## v47 — 2026-12-07 02:05 JST — Act 1 round 2: accepted as an improvement; rows A and C are not accepted (draft PR #1036, frames captured at d34917ad, head 3de34f52)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-r2-20261207-0119/attempt-g55nzl_b/{wide-a-moonless-on,wide-b-moonless-down-00s … 06s,c-hyades-slit,d-opening-00s … 10s,desk-arm-length}.png` (13 stills). The PR's head differs from the captured revision in one test file. I read the changes to `act1_dome.gd`, `night_sky.gd` and `star.gdshader` first. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1036/d34917ad237d988f8d32eeb521f2033d90858063/edd-art/{wall-shadows-1x,opening-3,hyades-3x,aldebaran-6x,ribs-1x}.png`. PR comment: issuecomment-7461303061.
+
+1. **Technical regression:** none found. The moonlit state keeps its old values behind its switch. The establishing camera is within what the addendum allowed (0.146 m and 2.96° from the scout, lens 62.5°, no frustum offset). The PR's head differs from the captured revision in one test file only.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** rows A and C are not accepted. Row D's motion is accepted, and the row passes when A does, since it is the same frame. Row B waits for the orrery.
+
+What is done:
+- **The frame has the target's order.** The pool across the bottom, the polar frame rising behind it, the tube pointing up to the slit, the ribs fanning over the top. The lane's measures: ledger 180 px, 18.3° of clear slit, three crossbars, mount 15% of the frame.
+- **The room reads.** 26.7% of frame A is below 8 (76% in round 1; the target has 31%).
+- **Turning the lamp down works.** From 0 s to 6 s the wall goes from (11, 12, 14) to (25, 26, 30) and the share below 8 from 37.6% to 16.8%.
+- **The page is paper** (item 5 of v41 is closed). At arm's length it runs from (213, 191, 151) at the lamp's side to (175, 149, 102) at the reader's, red 46–73 above blue, and no pixel is above 245.
+- **The stars' sizes and peaks are met.** Aldebaran peaks at (250, 223, 202) and is 7 px across; the V's stars peak at 229–234 and are 4 px across; magnitude 5 lies at 90–130.
+- **The opening takes 10 s and the room answers.** The tube's upper face goes from (5, 4, 3) to (12, 20, 32), the far wall from (1, 2, 2) to (7, 14, 22), and something changes in every 2 s step.
+- The boards of the roof run their length, and the hard blot on them is gone.
+
+What to change, in order:
+
+1. **The warm light on the wall runs the wrong way.** The left wall is (39, 31, 26) in its middle and (44, 35, 29) at the frame's left edge, three to four metres from the pool; beside the lamp (x 700, y 800) it is (14, 13, 15). v40 set the far wall at 6–18. A wall that gets brighter away from the pool reads as a second lamp outside the frame. The cause is the new `RoomBounce`: a spot at the pool aimed straight up, 88° wide, with a range of 9 m, so it lights what is far and passes over what is near. Wanted: the wall is brightest where it is nearest the pool, 20–32 there with red at least 8 above blue; it falls from there in every direction, to 8–16 at the frame's left edge and at the curb; it never rises with distance from the pool.
+2. **The lamp throws a second shadow.** On the left wall stand a soft upright bar (x 110–200, y 670–1000, 13 levels darker than the wall beside it) and a crescent (x 205–245, y 280–390). They are the stem and the shade of the lamp, cast by a bounce light. v41 allowed the bounce "with no second highlight and no second shadow". Wanted: neither mark.
+3. **The floor is black, and its wood was painted blue** (my fault, see the lessons). The floor is (2, 4, 7) in frame A. v41 said that nothing lit by the sky is above 20, with blue at least 4 above red, and gave no lower end. The lane met the colour by tinting the floor's timber to (0.58, 0.62, 0.70). And the surfaces the sky lights are now as bright as the sky: the far wall is (7, 14, 22) against a sky of (6, 14, 25) in A, and (17, 29, 43) against (16, 29, 46) at 6 s; the tube at 6 s is (19, 26, 38). The slit is no longer the brightest cool thing. Wanted:
+   - the floor keeps the timber's own colour; the tint goes;
+   - what the sky lights is stated against the sky in the same still, by the blue channel: the floor under the slit, the far wall and the mount's faces toward the slit lie at 35–70% of the sky's value (9–17 in frame A, 16–32 at 6 s), brightest under the slit and falling away from it;
+   - v41's "nothing above 20" is withdrawn.
+4. **The stars have no halo (row C).** v40 asked for a halo of two to three times the core at a quarter of the peak. The shader's halo is 1.4–5% of the peak, and Aldebaran's reaches 1.6 times its core. At 3× the stars are hard squares. The blind first-time viewer (`openai-view`, the still alone) said: "One star glows orange among the mostly white points. The brightest stars form a rough triangle." v40's test wants a V or an arrowhead. I find the V at once at native size; with halos the two arms should hold together. Wanted: the halo as v40 wrote it, and the test again.
+5. **The desk's front edge lies 15–19 px above the frame's bottom** (rows 1061–1065 of 1080). edd-lead saw it too. An edge that near the frame's edge reads as an accident. Wanted: the front edge at least 43 px inside the frame, or outside it. At a lens of 65° from the same place it comes about 55 px inside, the ledger stays above 170 px, and the slit gains 1.25°; the means are the lane's, inside the row's ranges.
+6. **The ribs read as stacked bricks.** In the slit still and in frame A each rib shows a column of pale short blocks, where the scan runs across it. Wanted: the grain runs along each rib, with no butt joint nearer than 2 m to the next.
+7. **The desk's glare is brighter than the page.** At arm's length a patch at x 540–580, y 640–670 is (226, 211, 192) with a peak of 248; the page's brightest part is 220. Wanted: no part of the desk top within 20 levels of the page's brightest part.
+
+Two ranges of mine that I change:
+- The page at 6 s is (134, 112, 78). v41 asked for 150–190. It looks right, so the range is 125–190.
+- The walls at 6 s are 25–33; v41 asked for 14–30. Accepted as they are.
+
+What frame A still waits for, outside round 3:
+- **The mount is the blockout.** edd-lead read it as a ladder, and the blind viewer of frame A said "an oversized ladder or ladder-like support frame" whose "beams seem to intersect awkwardly and disappear into the ceiling". Frame A cannot pass before the Northumberland model (#965) stands here; that model first needs its eye-end still (v46).
+- **The left third is wall and nothing else.** What stands there is mine to draw from the record, and I post it as a target. No lane work on it until then.
+
+Images: `art_v3/v47-dome-establishing-a.jpg` (frame A, lamp on), `art_v3/v47-dome-down-06s.jpg` (6 s after the lamp is turned down), `art_v3/v47-dome-desk-arm.jpg` (the desk at arm's length), `art_v3/v47-dome-hyades-3x.jpg` (the Hyades in the slit at 3× point zoom), `art_v3/v47-dome-wall-shadows.jpg` (the left wall at native size: the bar and the crescent), `art_v3/v47-dome-opening.jpg` (the opening at 0 s, 6 s and 10 s, each at one third size), `art_v3/v47-dome-ribs.jpg` (the ribs at native size).
+
+Lessons:
+- v41's third item was a range with one end again ("nothing above 20"), and it was stated in absolute levels where the thing it lights by was in the same still. The floor went to black, and the lane met the colour by tinting the wood. What a light source lights I now state as a share of that source in the same still, with both ends.
+- v41 allowed a bounce light and said only what it must not add. It did not say where the wall must be brightest. A fill light gets its direction of fall stated: brightest where, falling toward where.
+- Row C's viewer test was first run in this round. A row with a viewer question gets the question asked in the round the row is first captured.
+
+## v48 — 2026-12-07 02:15 JST — Act 3 far bank through the act: the jump at the contacts is gone; not accepted yet, the pale opening needs my second target (draft PR #1035, head 178debc1)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-contacts-20261207-0202/attempt-s9tv6yfm/` — the ten contact wides, the six `c2-wide`/`c3-wide` stills and the twenty glance stills round second contact (47 stills). The captured head is the PR's head. I read the changes to `horizon_haze.gdshaderinc`, `principe.gdshader` and `sea.gdshader` first. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-act3-contacts/178debc1fb4c7bb9907f0e17968a1a4ea042feb8/edd-art/{capture-vs-target,horizon-10,ends-4x,near-c2-sheet}.png`. PR comment: issuecomment-7461441932.
+
+1. **Technical regression:** none. Storm daylight and the twelve totality stills are the same as #1025 pixel for pixel, and the sea outlook differs by one level at one pixel.
+2. **The change: not accepted yet, and it is one small round away.** What holds it is my own target, not the lane's work (see the first item).
+3. **Scene readiness:** the contact rows are not accepted yet.
+
+What is done:
+- **The horizon no longer jumps at second contact.** From C2 −1 s to +1 s the bank stays at (27, 28, 32) and the opening goes from (56, 53, 48) to (62, 55, 48). It then warms to (91, 65, 50) at +3 s and (146, 90, 57) at +9 s.
+- **Nor at third contact.** From C3 −0.2 s to +0.2 s the opening stays at (146, 90, 57), and the bank goes from (40, 43, 51) to (46, 48, 54).
+- **The bank closes round the whole horizon and stays closed.** Its left and right boxes are equal in all ten wides.
+- All four of v45's boxes are met at C2 −1 s and at C3 +2 s, within 5 levels.
+- During totality the bank at the horizon, (27, 28, 32), is lighter than the sky over it, (12, 16, 23). That is right: the far cloud lies outside the shadow.
+
+What to change:
+
+1. **In sunlight the opening is a lit rectangle with a dark bar over it** (my fault). edd-lead saw it: a strip from 17% to 60% of the frame's width with visible ends. The blind first-time viewer (`openai-view`, the C2 −20 s wide alone) said: "A lighter band of clouds near the center-left looks unusually rectangular and artificial." It is on screen from about C2 −100 s to C2, and again from C3 +2 s on. The lane built v45's grade as I wrote it. That grade has two faults:
+   - The strip paints a bank colour of its own over its whole footprint. The real bank is darker at the horizon than above it, so the footprint shows. The cloud's lid comes out 8–12 levels darker than the bank beside it, as a bar 800 px long.
+   - Every pixel of the strip is lifted toward the opening's colour. Beside the opening the strip is 26 levels above the bank on the left and 14 on the right, at C2 −20 s.
+
+   In totality neither shows, because the bank is dark and the amber is concentrated. Wanted: the opening is a small break in the bank, and beside it the strip cannot be told from the bank. Target v2 is posted: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/act3-horizon-strip-v1-pale-v2.md`, with the two masks as one texture, four target stills (C2 −75 s, −20 s, −1 s, C3 +2 s) and seven checks. The same viewer, asked the same question about the target still, said: "A small patch of light breaks through near the center," and named nothing at the horizon.
+2. **Two of v45's values change with it.** The opening box (820, 884, 60, 14) becomes (46, 45, 43) at C2 −1 s and (98, 97, 93) at C3 +2 s, since less of the box is lit. The bank's boxes keep their values.
+
+Not asked of the lane:
+- The shelter, the deck and the instruments are placeholders (the PR says so), and I do not judge them here.
+- In the glance at the Sun the sky falls from (27, 28, 32) at C2 −1 s to (11, 15, 21) at C2, and then rises to (36, 43, 54) by +9 s as the eye adapts. This was so in #1025 and is unchanged. I judge it in motion when a clip of C2 −10 s to +10 s exists.
+
+Target v2, in `/Volumes/KIOXIA/eddington-1919-cache/v3-art/epic-targets/`: `act3-horizon-strip-v1-pale-v2.md` (the note and its seven checks), `act3-horizon-strip-v1-pale-v2-masks.png`, `act3-horizon-strip-v1-pale-v2-mock-{c2--75,c2--20,c2--1,c3-+2.0}.png`, `act3-horizon-strip-v1-pale-v2-build.py`. At five times the contrast the target stills show a faint outline where I painted the old strip out. That is mine and is not part of the target.
+
+Images: `art_v3/v48-act3-horizon-ten.jpg` (the horizon in the ten contact wides, from C2 −150 s at the top to C3 +2 s at the bottom), `art_v3/v48-act3-capture-vs-target.jpg` (pairs at native size, capture above and target below: C2 −20 s, C3 +2 s, C2 −75 s), `art_v3/v48-act3-c2m20-capture.jpg`, `art_v3/v48-act3-c2m20-target.jpg`, `art_v3/v48-act3-c3p2-target.jpg`.
+
+Lessons:
+- I judged v45's target on its two darkest states and on box means. The pale strip shows most on a bank of middle brightness, at C2 −75 s and −20 s, and I made no still of those. A target of mine is now looked at in its brightest and its middle state before it goes out, and it goes to the blind viewer first, as a capture would.
+- v45's checks measured where the opening should be and nothing where it should not be. All four boxes passed on a picture that fails. A check list for a thing that must sit in its surroundings has a box beside the thing that must equal the surroundings.
+- A grade I hand over as a formula is built as written. The masks are now a texture of mine, and the checks say what the picture must do.
