@@ -336,10 +336,11 @@ void fragment() {
 	COLOR = vec4(horizon_srgb(paint_horizon(bank, sight, 0.001, 0.0)), 1.0);
 }
 """
-	var alpha_bytes := [0, 64, 128, 255]
-	var texels := Image.create_empty(1, alpha_bytes.size(), false, Image.FORMAT_RGBA8)
-	for row in alpha_bytes.size():
-		texels.set_pixel(0, row, Color8(255, 255, 0, alpha_bytes[row]))
+	var masks := [Color8(255, 255, 0, 0), Color8(255, 255, 0, 64), Color8(255, 255, 0, 128),
+		Color8(255, 255, 0, 255), Color8(121, 255, 0, 255)]
+	var texels := Image.create_empty(1, masks.size(), false, Image.FORMAT_RGBA8)
+	for row in masks.size():
+		texels.set_pixel(0, row, masks[row])
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("horizon_pale_masks", ImageTexture.create_from_image(texels))
@@ -347,7 +348,7 @@ void fragment() {
 	material.set_shader_parameter("horizon_exposure", 1.0)
 	material.set_shader_parameter("horizon_opening_tint", Vector3(0.85, 0.85, 0.85))
 	var probe := SubViewport.new()
-	probe.size = Vector2i(2, alpha_bytes.size())
+	probe.size = Vector2i(2, masks.size())
 	probe.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var rect := ColorRect.new()
 	rect.size = Vector2(probe.size)
@@ -359,14 +360,15 @@ void fragment() {
 	probe.free()
 	var max_error := 0.0
 	var samples := PackedStringArray()
-	for row in alpha_bytes.size():
-		var expected := lerpf(0.10, 0.85, alpha_bytes[row] / 255.0)
+	for row in masks.size():
+		var mask: Color = masks[row]
+		var expected := lerpf(0.10, 0.85, mask.r * mask.a)
 		var pixel := image.get_pixel(0, row)
 		max_error = maxf(max_error, maxf(absf(pixel.r - expected),
 			maxf(absf(pixel.g - expected), absf(pixel.b - expected))))
-		samples.append("%d/255 → %.3f" % [alpha_bytes[row], pixel.r])
+		samples.append("R=%d A=%d → %.3f" % [mask.r8, mask.a8, pixel.r])
 	var passed := max_error <= 2.0 / 255.0
-	var summary := "%s · Partial pale mask is proportional to alpha (max RGB error %.2f/255, limit 2/255; %s)." % [
+	var summary := "%s · Pale mask blend is proportional to opening and alpha (max RGB error %.2f/255, limit 2/255; %s)." % [
 		"PASS" if passed else "FAIL", max_error * 255.0, ", ".join(samples)]
 	print("CAPTURE ", summary)
 	receipt.append("")
