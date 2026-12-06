@@ -1,17 +1,20 @@
 #include "res://v3/acts/act3_principe/horizon_openings.gdshaderinc"
 
-vec3 totality_horizon(vec3 sight, vec3 sky_fill, vec3 horizon_fill) {
-	if (abs(sight.y) >= 0.080) {
-		return sky_fill;
+uniform sampler2D horizon_strip : source_color, filter_linear, repeat_disable;
+
+vec3 totality_bank(vec3 sight, vec3 sky_fill) {
+	float weight = 1.0 - smoothstep(0.018, 0.080, abs(sight.y));
+	return mix(sky_fill, vec3(0.0051, 0.0057, 0.00775), weight);
+}
+
+vec3 paint_horizon(vec3 bank, vec3 sight) {
+	// The apparent sea horizon is depressed below horizontal from the bluff.
+	float height = asin(sight.y) + 0.010;
+	if (height < 0.0 || height > radians(3.8)) {
+		return bank;
 	}
-	vec2 p = vec2(horizon_azimuth(sight), sight.y);
-	float form = horizon_cloud_form(p);
-	vec3 bank = horizon_bank(p, form);
-	float weight = 1.0 - smoothstep(0.018, 0.080, abs(p.y));
-	float diffuse_form = mix(form, 0.5 + 0.24 * (form - 0.5), smoothstep(0.012, 0.023, p.y));
-	vec3 rain = mix(vec3(0.0043, 0.0048, 0.0063), vec3(0.0059, 0.0066, 0.0092), diffuse_form);
-	vec3 cloud = mix(sky_fill, rain, weight);
-	float slit = bank.x * smoothstep(-0.013, -0.003, p.y);
-	float underside = bank.y * bank.z * (0.05 + 0.13 * form) * exp(-max(0.0, p.y - 0.005) * 111.0);
-	return cloud + horizon_fill * horizon_light(p.x) * weight * (slit + underside);
+	float u = horizon_strip_u(horizon_azimuth(sight));
+	vec4 paint = texture(horizon_strip, vec2(u, 1.0 - height / radians(3.8)));
+	// The strip is graded for the settled totality exposure of 4.2.
+	return mix(bank, paint.rgb / 4.2, paint.a);
 }
