@@ -2,6 +2,7 @@ extends Node3D
 
 const NightSky := preload("night_sky.gd")
 const LAMP := preload("res://slice3d/scenes/lamp.tscn")
+const SHELL_FINISH := preload("shell_finish.gdshader")
 const SLIT_WIDTH := 29.0 * 0.0254
 const CURB_RADIUS := (25.0 * 12.0 + 8.0) * 0.0254 * 0.5
 const CURB_Y := 3.55
@@ -18,6 +19,7 @@ const LAMP_DOWN := 0.16
 const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
 const DESK_BOUNCE_LAYER := 1 << 3
+const ROOF_LAYER := 1 << 4
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -60,8 +62,8 @@ func _ready() -> void:
 	environment = NightSky.environment(moonlit)
 	if not moonlit:
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+		environment.ambient_light_color = Color(0.74, 0.72, 0.70)
 		environment.tonemap_exposure = 1.0
-		environment.ambient_light_color = Color(0.62, 0.78, 1.0)
 	sky.environment = environment
 	add_child(sky)
 	stars = NightSky.star_field(moonlit)
@@ -126,6 +128,8 @@ func _build_sky_light() -> void:
 		sky.position = roof.transform * (edge[segment].lerp(edge[segment + 1], 0.5)
 			+ Vector3.LEFT * SLIT_WIDTH * 0.5 + Vector3.FORWARD * 0.18)
 		sky.light_color = Color(0.52, 0.70, 1.0)
+		# The diffuse glow admitted by the slit falls into the room below the roof.
+		sky.light_cull_mask &= ~ROOF_LAYER
 		sky.light_specular = 0.0
 		# Center the lower opening on the floor so the pool falls away before the curb.
 		# The upper opening keeps the sky fill beside the lamp.
@@ -150,22 +154,28 @@ func _build_room() -> void:
 	add_child(room)
 	var wall := SurfaceTool.new()
 	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mortar := _finish(Color(0.25, 0.21, 0.19) if moonlit else Color(0.46, 0.45, 0.43))
+	var wash := ShaderMaterial.new()
+	wash.shader = SHELL_FINISH
+	wash.set_shader_parameter("limewash", true)
+	var face := _arched_face()
 	var collar := SurfaceTool.new()
 	collar.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in 8:
 		var angle := TAU * side / 8.0
 		var a := _round(angle - PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
 		var b := _round(angle + PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
-		_quad(wall, a, b, b + Vector3.UP * CURB_Y, a + Vector3.UP * CURB_Y)
+		wall.append_from(face, 0, Transform3D(Basis(Vector3.UP, angle), _round(angle, CURB_RADIUS, 0)))
 		for step in 7:
 			var start := lerpf(angle - PI / 8.0, angle + PI / 8.0, step / 7.0)
 			var end := start + TAU / 56.0
-			_quad(collar, _round(start, CURB_RADIUS, CURB_Y), _round(end, CURB_RADIUS, CURB_Y),
+			var inner_a := _round(start, CURB_RADIUS - 0.055, CURB_Y)
+			var inner_b := _round(end, CURB_RADIUS - 0.055, CURB_Y)
+			_quad(collar, inner_a, inner_b,
 				_round(end, CURB_RADIUS / cos(end - angle), CURB_Y),
 				_round(start, CURB_RADIUS / cos(start - angle), CURB_Y))
+			_quad(collar, inner_b, inner_a, inner_a - Vector3.UP * 0.12, inner_b - Vector3.UP * 0.12)
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
-	_mesh(room, wall, mortar, "OctagonalWalls")
+	_mesh(room, wall, wash, "OctagonalWalls")
 	_mesh(room, collar, timber, "WallCurb")
 	for plank in 38:
 		var x := (plank + 0.5) * (CURB_RADIUS * 2.0 / 38.0) - CURB_RADIUS
@@ -173,57 +183,58 @@ func _build_room() -> void:
 		_box(room, Vector3(x, -0.05, 0), Vector3(CURB_RADIUS * 2.0 / 38.0 - 0.001, 0.10, depth), timber)
 
 
+func _arched_face() -> ArrayMesh:
+	var wall := SurfaceTool.new()
+	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half_face := CURB_RADIUS * tan(PI / 8.0)
+	var radius := 1.08
+	var spring := 2.11
+	var recess := 0.21
+	var reveal := PackedVector3Array([Vector3(-radius, 0, 0)])
+	for segment in 21:
+		var angle := PI * (1.0 - segment / 20.0)
+		reveal.append(Vector3(radius * cos(angle), spring + radius * sin(angle), 0))
+	reveal.append(Vector3(radius, 0, 0))
+	_wall_quad(wall, Vector3(-half_face, 0, 0), reveal[0],
+		Vector3(-radius, CURB_Y, 0), Vector3(-half_face, CURB_Y, 0))
+	_wall_quad(wall, reveal[-1], Vector3(half_face, 0, 0),
+		Vector3(half_face, CURB_Y, 0), Vector3(radius, CURB_Y, 0))
+	var center := Vector3(0, spring, recess)
+	for index in reveal.size() - 1:
+		var a := reveal[index]
+		var b := reveal[index + 1]
+		if index > 0 and index < reveal.size() - 2:
+			_wall_quad(wall, a, b, Vector3(b.x, CURB_Y, 0), Vector3(a.x, CURB_Y, 0))
+		var back_a := Vector3(a.x * 0.95, a.y - maxf(a.y - spring, 0) * 0.05, recess)
+		var back_b := Vector3(b.x * 0.95, b.y - maxf(b.y - spring, 0) * 0.05, recess)
+		_wall_quad(wall, b, a, back_a, back_b)
+		for point: Vector3 in [center, back_b, back_a]:
+			wall.set_uv(Vector2(point.x, point.y))
+			wall.add_vertex(point)
+	for point: Vector3 in [center, Vector3(-radius * 0.95, 0, recess), Vector3(radius * 0.95, 0, recess)]:
+		wall.set_uv(Vector2(point.x, point.y))
+		wall.add_vertex(point)
+	return wall.commit()
+
+
+func _wall_quad(wall: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	_quad(wall, a, b, c, d, [Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), Vector2(d.x, d.y)])
+
+
 func _build_roof(azimuth: float) -> void:
 	roof = Node3D.new()
 	roof.name = "Roof"
 	roof.rotation.y = deg_to_rad(180.0 - azimuth)
 	add_child(roof)
-	var boards := SurfaceTool.new()
-	boards.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rib_finish := timber
-	var roof_iron := iron
-	if not moonlit:
-		rib_finish = timber.duplicate() as StandardMaterial3D
-		# Keep each long face within a single scan row. U repeats every 10 m.
-		rib_finish.uv1_scale = Vector3(0.10, 0.28, 0.28)
-		rib_finish.uv1_offset = Vector3(0.26, -0.035, 0.035)
-		roof_iron = iron.duplicate() as StandardMaterial3D
-		roof_iron.albedo_color = Color(0.41, 0.42, 0.42)
-	for board in 112:
-		var a := _roof_section(board / 112.0)
-		var b := _roof_section((board + 1) / 112.0)
-		var a_distance := 0.0
-		var b_distance := 0.0
-		for slope in 2:
-			var a_next := a_distance + a[slope].distance_to(a[slope + 1])
-			var b_next := b_distance + b[slope].distance_to(b[slope + 1])
-			# Along the scan's grain, a full repeat spans ten metres.
-			var a_row := board / 14.0
-			var b_row := (board + 1) / 14.0
-			_quad(boards, a[slope], b[slope], b[slope + 1], a[slope + 1],
-				[Vector2(a_distance * 0.1, a_row), Vector2(b_distance * 0.1, b_row),
-					Vector2(b_next * 0.1, b_row), Vector2(a_next * 0.1, a_row)])
-			a_distance = a_next
-			b_distance = b_next
-		if board % 4 == 0 and board != 0:
-			var lower := _beam(roof, a[0], a[1], 0.085, 0.13, rib_finish)
-			var upper := _beam(roof, a[1], a[2], 0.061, 0.11, rib_finish)
-			if not moonlit:
-				for rib: MeshInstance3D in [lower, upper]:
-					# Both long-face projections use local X as the grain axis.
-					var box := rib.mesh as BoxMesh
-					box.size = Vector3(box.size.y, box.size.x, box.size.z)
-					rib.quaternion *= Quaternion(Vector3.BACK, PI * 0.5)
-		if board % 2 == 0:
-			var end := _roof_section((board + 2) / 112.0)
-			_beam(roof, a[1], end[1], 0.079, 0.084, roof_iron)
-			_beam(roof, a[0] - Vector3.UP * 0.085, end[0] - Vector3.UP * 0.085, 0.13, 0.12, roof_iron)
-	var boarding := timber.duplicate() as StandardMaterial3D
-	boarding.albedo_color = Color(0.73, 0.73, 0.73)
-	if not moonlit:
-		boarding.uv1_triplanar = false
-		boarding.uv1_scale = Vector3.ONE
-	_mesh(roof, boards, boarding, "TimberBoards")
+	var painted_zinc := ShaderMaterial.new()
+	painted_zinc.shader = SHELL_FINISH
+	var roof_iron := _finish(Color(0.42, 0.41, 0.39), 0.34)
+	_build_roof_lining(painted_zinc)
+	for segment in 56:
+		var a := _roof_section(segment / 56.0)
+		var b := _roof_section((segment + 1) / 56.0)
+		_beam(roof, a[1], b[1], 0.079, 0.084, roof_iron)
+		_beam(roof, a[0] - Vector3.UP * 0.085, b[0] - Vector3.UP * 0.085, 0.13, 0.12, roof_iron)
 	var hinge := _roof_section(0.0)
 	var far_edge := _roof_section(1.0)
 	for segment in 2:
@@ -239,13 +250,72 @@ func _build_roof(azimuth: float) -> void:
 		var width := Vector3.LEFT * SLIT_WIDTH
 		var panel := SurfaceTool.new()
 		panel.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_quad(panel, width, Vector3.ZERO, slope, width + slope)
-		_mesh(shutter, panel, zinc, "ZincPanel")
+		_quad(panel, width, Vector3.ZERO, slope, width + slope,
+			[Vector2.ZERO, Vector2(SLIT_WIDTH, 0), Vector2(SLIT_WIDTH, slope.length()), Vector2(0, slope.length())])
+		_mesh(shutter, panel, painted_zinc, "ZincPanel")
 		for strip in [0.09, 0.50, 0.91]:
 			var inset := slope * float(strip)
-			_beam(shutter, inset, inset + width, 0.035, 0.037, iron)
+			_beam(shutter, inset, inset + width, 0.035, 0.037, roof_iron)
 		shutters.append(shutter)
 		hinge_axes.append(slope.normalized())
+	if not moonlit:
+		for part: MeshInstance3D in roof.find_children("*", "MeshInstance3D", true, false):
+			part.layers = ROOF_LAYER
+
+
+func _build_roof_lining(paint: Material) -> void:
+	var sheets := SurfaceTool.new()
+	var hoops := SurfaceTool.new()
+	var fixings := SurfaceTool.new()
+	for surface: SurfaceTool in [sheets, hoops, fixings]:
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ribs := timber.duplicate() as StandardMaterial3D
+	ribs.albedo_color = Color(0.68, 0.65, 0.57)
+	ribs.uv1_scale = Vector3(0.10, 0.28, 0.28)
+	ribs.uv1_offset = Vector3(0.26, -0.035, 0.035)
+	for slope in 2:
+		# Lower posts and upper rafters have about the same pitch at their foot.
+		var columns := 112 if slope == 0 else 88
+		var rows := 16 if slope == 0 else 14
+		var feet := PackedVector3Array()
+		var heads := PackedVector3Array()
+		for column in columns + 1:
+			var section := _roof_section(float(column) / columns)
+			feet.append(section[slope])
+			heads.append(section[slope + 1])
+			if column > 0 and column < columns and column % 2 == 0:
+				var rib := _beam(roof, feet[column], heads[column], 0.050 if slope == 0 else 0.039, 0.054, ribs)
+				var box := rib.mesh as BoxMesh
+				box.size = Vector3(box.size.y, box.size.x, box.size.z)
+				rib.quaternion *= Quaternion(Vector3.BACK, PI * 0.5)
+		for column in columns:
+			var u := column * 0.20
+			var v := feet[column].distance_to(heads[column])
+			_quad(sheets, feet[column], feet[column + 1], heads[column + 1], heads[column],
+				[Vector2(u, 0), Vector2(u + 0.20, 0), Vector2(u + 0.20, v), Vector2(u, v)])
+		var crossings := PackedVector3Array()
+		for row in rows + 1:
+			for column in columns + 1:
+				var point := feet[column].lerp(heads[column], float(row) / rows)
+				var inward := point.direction_to(Vector3(0, CURB_Y, 0))
+				crossings.append(point + inward * 0.012)
+				if row > 0 and row < rows and column > 0 and column < columns and (row + column) % 2 == 0:
+					var center := point + inward * 0.016
+					var u := inward.cross(Vector3.UP).normalized() * 0.013
+					var v := inward.cross(u).normalized() * 0.010
+					_quad(fixings, center - u - v, center + u - v, center + u + v, center - u + v)
+		for row in rows:
+			for column in range(row % 2, columns + 1, 2):
+				var a := crossings[row * (columns + 1) + column]
+				for next in [column - 1, column + 1]:
+					if next < 0 or next > columns:
+						continue
+					var b := crossings[(row + 1) * (columns + 1) + next]
+					var width := (b - a).cross(a.direction_to(Vector3(0, CURB_Y, 0))).normalized() * 0.007
+					_quad(hoops, a - width, a + width, b + width, b - width)
+	_mesh(roof, sheets, paint, "ZincSheets")
+	_mesh(roof, hoops, _finish(Color(0.30, 0.28, 0.25), 0.20), "HoopIron")
+	_mesh(roof, fixings, _finish(Color(0.48, 0.46, 0.41), 0.34), "HoopFixings")
 
 
 func _roof_section(fraction: float) -> PackedVector3Array:
@@ -354,10 +424,9 @@ func _build_desk() -> void:
 		bounce.light_energy = BOUNCE_ENERGY
 		bounce.light_specular = 0.0
 		# The pool reflects up into the roof. RoomBounce already lights the wall.
-		bounce.light_cull_mask = DESK_BOUNCE_LAYER
-		for receiver in [desk, roof]:
-			for mesh: MeshInstance3D in receiver.find_children("*", "MeshInstance3D", true, false):
-				mesh.layers |= DESK_BOUNCE_LAYER
+		bounce.light_cull_mask = DESK_BOUNCE_LAYER | ROOF_LAYER
+		for mesh: MeshInstance3D in desk.find_children("*", "MeshInstance3D", true, false):
+			mesh.layers |= DESK_BOUNCE_LAYER
 		bounce.omni_range = 10.0
 		bounce.omni_attenuation = 1.15
 		desk.add_child(bounce)

@@ -73,6 +73,10 @@ func _capture() -> void:
 		await _save("wide-b-moonless-down-%02ds" % second,
 			"1918-01-12 20:45 GMT, establishing, lamp down for %d s, exposure %.3f" %
 			[second, dome.environment.tonemap_exposure])
+	dome.show_pose("Slit")
+	await _save("c-hyades-slit-down-06s", "January, slit on the Hyades, lamp down for 6 s")
+	dome.show_pose("ArmLength")
+	await _save("desk-arm-length-down-06s", "January, desk and ledger at arm's length, lamp down for 6 s")
 	receipt.close()
 	if not failed:
 		print("CAPTURE done")

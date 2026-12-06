@@ -33,8 +33,8 @@ func _run() -> void:
 	_check(january_view.is_equal_approx(february_view), "both dates use the same establishing camera")
 	var arguments := OS.get_cmdline_user_args()
 	if not arguments.is_empty():
-		_round_four_stills(arguments[0])
-	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions, star sizing, establishing rays, shutters, lighting and exposure)" if failures == 0 else "%d failures" % failures))
+		_shell_stills(arguments[0])
+	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions, star sizing, establishing rays, shell, shutters, lighting and exposure)" if failures == 0 else "%d failures" % failures))
 	quit(int(failures != 0))
 
 
@@ -99,6 +99,7 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary) -> Trans
 			"moonlit room contains only the lamp and sky light")
 	else:
 		_establishing(dome)
+		_shell_counts(dome, wide)
 		_adaptation(dome, warm, cool)
 
 	var vertices: PackedVector3Array = stars.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -263,6 +264,76 @@ func _establishing(dome: Node3D) -> void:
 	_check(star_in_slit, "a catalogue star is visible through the slit inside the margin")
 
 
+func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
+	var mount := dome.get_node("Telescope")
+	var curb_radius: float = dome.CURB_RADIUS
+	var frame := camera.get_viewport().get_visible_rect()
+	var pool := camera.unproject_position(dome.get_node("Desk").to_global(Vector3(0.015, 0.815, 0.03)))
+	var above_pool := Rect2(pool.x - frame.size.x * 0.22, 0, frame.size.x * 0.44, pool.y - 220)
+	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
+	var cells := 0
+	if lattice != null:
+		# Each flat strap is a quad. Its two short-edge midpoints are crossings.
+		var faces := lattice.mesh.get_faces()
+		var rising := {}
+		var points := {}
+		for index in range(0, faces.size(), 6):
+			var a := (faces[index] + faces[index + 1]) * 0.5
+			var b := (faces[index + 2] + faces[index + 5]) * 0.5
+			var start := Vector3i((a * 1000.0).round())
+			var end := Vector3i((b * 1000.0).round())
+			if not rising.has(start):
+				rising[start] = []
+			rising[start].append(end)
+			points[start] = lattice.to_global(a)
+			points[end] = lattice.to_global(b)
+		for bottom: Vector3i in rising:
+			var sides: Array = rising[bottom]
+			if sides.size() != 2:
+				continue
+			for top: Vector3i in rising.get(sides[0], []):
+				if not rising.get(sides[1], []).has(top):
+					continue
+				var visibles := 0
+				for corner: Vector3i in [bottom, sides[0], top, sides[1]]:
+					visibles += int(_shell_point_visible(camera, mount, above_pool, points[corner]))
+				cells += int(visibles == 4)
+	var wall := dome.get_node("Room/OctagonalWalls") as MeshInstance3D
+	var arches := 0
+	var visible_arches := 0
+	for side in 8:
+		var outward := Vector3(sin(side * TAU / 8.0), 0, cos(side * TAU / 8.0))
+		var across := Vector3.UP.cross(outward)
+		var crown := Vector3.UP * 3.0
+		var shoulder := Vector3.UP * 2.63
+		var jamb := Vector3.UP * 1.45
+		if not is_equal_approx(_hit_distance(wall, crown, outward), curb_radius + 0.21):
+			continue
+		var round_head := true
+		for sign_x in [-1.0, 1.0]:
+			var x := across * float(sign_x)
+			round_head = round_head and is_equal_approx(_hit_distance(wall, shoulder + x * 0.83, outward), curb_radius + 0.21) \
+				and is_equal_approx(_hit_distance(wall, crown + x * 0.83, outward), curb_radius) \
+				and is_equal_approx(_hit_distance(wall, jamb + x * 1.25, outward), curb_radius)
+		if round_head:
+			arches += 1
+			var head := crown + outward * curb_radius
+			var left := shoulder + outward * curb_radius - across * 0.83
+			var right := shoulder + outward * curb_radius + across * 0.83
+			if _shell_point_visible(camera, mount, frame, head) and (
+				_shell_point_visible(camera, mount, frame, left) or _shell_point_visible(camera, mount, frame, right)):
+				visible_arches += 1
+	print("Frame A shell: %d complete diamond cells, %d visible arches of %d" % [cells, visible_arches, arches])
+	_check(cells >= 12, "at least 12 complete lattice cells project above the lamp pool in frame A")
+	_check(arches == 8 and visible_arches >= 2, "eight wall faces have round-headed arches, at least two visible in frame A")
+
+
+func _shell_point_visible(camera: Camera3D, mount: Node, frame: Rect2, point: Vector3) -> bool:
+	var eye := camera.global_position
+	return not camera.is_position_behind(point) and frame.has_point(camera.unproject_position(point)) \
+		and not _blocked(mount, eye, eye.direction_to(point), eye.distance_to(point))
+
+
 func _desk_sightline(dome: Node3D, eye: Vector3, point: Vector3) -> bool:
 	return not _blocked(dome, eye, eye.direction_to(point), eye.distance_to(point) - 0.001)
 
@@ -331,10 +402,10 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var room_bounce := dome.get_node("Desk/RoomBounce") as SpotLight3D
 	var upper := dome.get_node("UpperSkyLight") as SpotLight3D
 	var environment: Environment = dome.environment
-	var boards := dome.get_node("Roof/TimberBoards") as MeshInstance3D
+	var sheets := dome.get_node("Roof/ZincSheets") as MeshInstance3D
 	var roof_near := Vector3(0.73, 4.10, 3.62)
 	var roof_far := Vector3(-3.47, 4.66, 0.55)
-	_check(bounce != null and (bounce.light_cull_mask & boards.layers) != 0
+	_check(bounce != null and (bounce.light_cull_mask & sheets.layers) != 0
 		and bounce.global_position.distance_to(roof_near) < bounce.global_position.distance_to(roof_far)
 		and bounce.global_position.distance_to(roof_far) < bounce.omni_range,
 		"desk bounce reaches both sides of the roof, with a shorter path above the pool")
@@ -418,7 +489,7 @@ func _slit_irradiance(lights: Array[SpotLight3D], point: Vector3, normal: Vector
 	return total
 
 
-func _round_four_stills(directory: String) -> void:
+func _shell_stills(directory: String) -> void:
 	var receipt := directory.path_join("index.md")
 	var recorded := ""
 	for line in FileAccess.get_file_as_string(receipt).split("\n"):
@@ -442,34 +513,36 @@ func _round_four_stills(directory: String) -> void:
 	var on := _load_still(directory, "wide-a-moonless-on")
 	var down := _load_still(directory, "wide-b-moonless-down-06s")
 	var slit := _load_still(directory, "c-hyades-slit")
+	for label in ["c-hyades-slit-down-06s", "desk-arm-length", "desk-arm-length-down-06s"]:
+		_load_still(directory, label)
 	if on == null or down == null or slit == null:
 		return
-	for pin in [[Vector2i(520, 780), Vector3i(33, 22, 16)], [Vector2i(40, 780), Vector3i(8, 9, 13)]]:
-		var rgb := _median_rgb(on, pin[0])
-		var delta: Vector3i = (rgb - pin[1]).abs()
-		_check(delta.x <= 3 and delta.y <= 3 and delta.z <= 3,
-			"moonless frame A warm wall at %s is %s ± 3 RGB, got %s" % [pin[0], pin[1], rgb])
+	var page := _median_rgb(on, Vector2i(947, 986))
+	var far_roof := 0
+	for point in [Vector2i(360, 80), Vector2i(900, 260), Vector2i(1100, 325), Vector2i(1710, 210), Vector2i(1810, 35)]:
+		var rgb := _median_rgb(on, point)
+		_check(rgb.x >= rgb.z, "far roof %s is neutral to warm, got %s" % [point, rgb])
+		if point.x > 1700:
+			far_roof = maxi(far_roof, rgb.x)
 	for point in [Vector2i(909, 370), Vector2i(878, 400)]:
 		var rgb := _median_rgb(on, point)
-		_check(rgb.x >= 10 and rgb.x <= 22 and rgb.x - rgb.z >= 4,
-			"roof above the pool %s is warm red 10–22, got %s" % [point, rgb])
-	for point in [Vector2i(1710, 210), Vector2i(1810, 35)]:
-		var rgb := _median_rgb(on, point)
-		_check(rgb.x >= 4 and rgb.x <= 10, "far roof %s is red 4–10, got %s" % [point, rgb])
-	for point in [Vector2i(360, 80), Vector2i(900, 260), Vector2i(1100, 325)]:
-		var rgb := _median_rgb(on, point)
-		_check(maxi(rgb.x, maxi(rgb.y, rgb.z)) >= 3, "wide roof %s stays above black, got %s" % [point, rgb])
+		_check(page.x > rgb.x and rgb.x > far_roof and rgb.x > rgb.z,
+			"page %s is brighter than warm roof %s above the pool, which falls to %d" % [page, rgb, far_roof])
+	var wall_near := _median_rgb(on, Vector2i(440, 750))
+	var wall_far := _median_rgb(on, Vector2i(150, 430))
+	var desk := _median_rgb(on, Vector2i(1120, 990))
+	_check(page.x > desk.x and page.x > wall_near.x and wall_near.x > wall_near.z and wall_near.x > wall_far.x,
+		"page %s leads the pool %s and wall %s, which falls to %s" % [page, desk, wall_near, wall_far])
 	for point in [Vector2i(712, 540), Vector2i(1140, 540)]:
 		var rgb := _median_rgb(slit, point)
-		var level := maxi(rgb.x, maxi(rgb.y, rgb.z))
-		_check(level >= 4 and level <= 12, "slit rib %s is 4–12, got %s" % [point, rgb])
+		_check(rgb.x >= rgb.z, "iron beside the slit %s is neutral to warm, got %s" % [point, rgb])
 	for frame in [on, down]:
-		var sky_blue := _median_rgb(frame, Vector2i(650, 260)).z
-		for point in [Vector2i(1460, 800), Vector2i(1570, 1026)]:
-			_blue_share(frame, point, sky_blue, 0.55, 0.70)
-		# Sample the wall above the patch, clear of the telescope's silhouette.
-		for point in [Vector2i(1900, 800), Vector2i(1460, 492), Vector2i(1830, 1050)]:
-			_blue_share(frame, point, sky_blue, 0.25, 0.40)
+		var sky := _median_rgb(frame, Vector2i(650, 260))
+		var wall_patch := _median_rgb(frame, Vector2i(1460, 800))
+		var wall_edge := _median_rgb(frame, Vector2i(1900, 800))
+		_check(sky.z > sky.x and sky.z > wall_patch.z and wall_patch.z > wall_edge.z,
+			"cool sky %s leads its wall spill %s, which falls to %s" % [sky, wall_patch, wall_edge])
+		_blue_share(frame, Vector2i(1570, 1026), sky.z, 0.55, 0.70)
 		var tube := _median_rgb(frame, Vector2i(1114, 174))
 		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
 			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
