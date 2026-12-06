@@ -31,6 +31,9 @@ func _run() -> void:
 	var january_view := _exercise(scene, false, JANUARY)
 	var february_view := _exercise(scene, true, FEBRUARY)
 	_check(january_view.is_equal_approx(february_view), "both dates use the same establishing camera")
+	var arguments := OS.get_cmdline_user_args()
+	if not arguments.is_empty():
+		_round_four_stills(arguments[0])
 	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions, star sizing, establishing rays, shutters, lighting and exposure)" if failures == 0 else "%d failures" % failures))
 	quit(int(failures != 0))
 
@@ -328,6 +331,20 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var room_bounce := dome.get_node("Desk/RoomBounce") as SpotLight3D
 	var upper := dome.get_node("UpperSkyLight") as SpotLight3D
 	var environment: Environment = dome.environment
+	var boards := dome.get_node("Roof/TimberBoards") as MeshInstance3D
+	var roof_near := Vector3(0.73, 4.10, 3.62)
+	var roof_far := Vector3(-3.47, 4.66, 0.55)
+	_check(bounce != null and (bounce.light_cull_mask & boards.layers) != 0
+		and bounce.global_position.distance_to(roof_near) < bounce.global_position.distance_to(roof_far)
+		and bounce.global_position.distance_to(roof_far) < bounce.omni_range,
+		"desk bounce reaches both sides of the roof, with a shorter path above the pool")
+	var wall_patch := _slit_irradiance([cool, upper], Vector3(-3.01, 1.03, 2.45),
+		Vector3(1, 0, -1).normalized())
+	var wall_edge := _slit_irradiance([cool, upper], Vector3(-3.86, 1.11, 0.51), Vector3.RIGHT)
+	var floor_patch := _slit_irradiance([cool, upper], Vector3(-2.09, 0, 1.33), Vector3.UP)
+	var floor_edge := _slit_irradiance([cool, upper], Vector3(-2.84, 0, 0.61), Vector3.UP)
+	_check(wall_patch > wall_edge and floor_patch > floor_edge,
+		"open slit light peaks on the opposite wall and floor and falls toward the right edge")
 	var tint := room_bounce.light_color
 	_check(absf(tint.r - 1.0) <= 0.005 and absf(tint.g - 0.70) <= 0.005 and absf(tint.b - 0.16) <= 0.005
 		and tint.r > tint.g and tint.g > tint.b,
@@ -390,7 +407,76 @@ func _wall_bounce(light: SpotLight3D, point: Vector3) -> float:
 	var rim := clampf((1.0 - direction.dot(-light.global_basis.z)) / (1.0 - cone), 0.0, 1.0)
 	var distance := light.global_position.distance_to(point)
 	var range_weight := maxf(1.0 - (distance / light.spot_range) ** 4.0, 0.0)
-	return (1.0 - rim ** light.spot_angle_attenuation) * range_weight ** 2.0 / distance ** light.spot_attenuation
+	return (1.0 - rim ** (1.0 / light.spot_angle_attenuation)) * range_weight ** 2.0 / distance ** light.spot_attenuation
+
+
+func _slit_irradiance(lights: Array[SpotLight3D], point: Vector3, normal: Vector3) -> float:
+	var total := 0.0
+	for light in lights:
+		var incidence := normal.dot(point.direction_to(light.global_position))
+		total += _wall_bounce(light, point) * light.light_energy * maxf(incidence, 0.0)
+	return total
+
+
+func _round_four_stills(directory: String) -> void:
+	var on := _load_still(directory, "wide-a-moonless-on")
+	var down := _load_still(directory, "wide-b-moonless-down-06s")
+	var slit := _load_still(directory, "c-hyades-slit")
+	if on == null or down == null or slit == null:
+		return
+	for point in [Vector2i(909, 370), Vector2i(878, 400)]:
+		var rgb := _median_rgb(on, point)
+		_check(rgb.x >= 10 and rgb.x <= 22 and rgb.x - rgb.z >= 4,
+			"roof above the pool %s is warm red 10–22, got %s" % [point, rgb])
+	for point in [Vector2i(1710, 210), Vector2i(1810, 35)]:
+		var rgb := _median_rgb(on, point)
+		_check(rgb.x >= 4 and rgb.x <= 10, "far roof %s is red 4–10, got %s" % [point, rgb])
+	for point in [Vector2i(360, 80), Vector2i(900, 260), Vector2i(1100, 325)]:
+		var rgb := _median_rgb(on, point)
+		_check(maxi(rgb.x, maxi(rgb.y, rgb.z)) >= 3, "wide roof %s stays above black, got %s" % [point, rgb])
+	for point in [Vector2i(712, 540), Vector2i(1140, 540)]:
+		var rgb := _median_rgb(slit, point)
+		var level := maxi(rgb.x, maxi(rgb.y, rgb.z))
+		_check(level >= 4 and level <= 12, "slit rib %s is 4–12, got %s" % [point, rgb])
+	for frame in [on, down]:
+		var sky_blue := _median_rgb(frame, Vector2i(650, 260)).z
+		for point in [Vector2i(1460, 800), Vector2i(1570, 1026)]:
+			_blue_share(frame, point, sky_blue, 0.55, 0.70)
+		# Sample the wall above the patch, clear of the telescope's silhouette.
+		for point in [Vector2i(1900, 800), Vector2i(1460, 492), Vector2i(1830, 1050)]:
+			_blue_share(frame, point, sky_blue, 0.25, 0.40)
+		var tube := _median_rgb(frame, Vector2i(1114, 174))
+		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
+			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
+
+
+func _load_still(directory: String, label: String) -> Image:
+	var still := Image.load_from_file(directory.path_join(label + ".png"))
+	var native := still != null and still.get_size() == Vector2i(1920, 1080)
+	_check(native, "%s is a native 1920×1080 still" % label)
+	return still if native else null
+
+
+func _median_rgb(frame: Image, point: Vector2i) -> Vector3i:
+	var red := PackedInt32Array()
+	var green := PackedInt32Array()
+	var blue := PackedInt32Array()
+	for y in range(point.y - 5, point.y + 6):
+		for x in range(point.x - 5, point.x + 6):
+			var pixel := frame.get_pixel(x, y)
+			red.append(pixel.r8)
+			green.append(pixel.g8)
+			blue.append(pixel.b8)
+	red.sort()
+	green.sort()
+	blue.sort()
+	return Vector3i(red[60], green[60], blue[60])
+
+
+func _blue_share(frame: Image, point: Vector2i, sky: int, low: float, high: float) -> void:
+	var share := float(_median_rgb(frame, point).z) / sky
+	_check(share >= low and share <= high,
+		"blue at %s is %.0f–%.0f%% of sky blue, got %.1f%%" % [point, low * 100, high * 100, share * 100])
 
 
 func _slit_shadow(dome: Node3D, light: SpotLight3D) -> void:
