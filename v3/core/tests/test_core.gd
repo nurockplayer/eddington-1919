@@ -2,6 +2,7 @@ extends SceneTree
 
 const FIXTURE := "res://v3/core/tests/fixture.glb"
 const COMPARATOR := "res://slice3d/scenes/comparator.tscn"
+const TALL := "res://v3/core/tests/stage_tall.tscn"
 var checks := 0
 var failures := 0
 
@@ -79,6 +80,8 @@ func _run() -> void:
 		_expect(camera.position.distance_to(stage.bounds.get_center()) > 0.5
 			and camera.position.distance_to(stage.bounds.get_center()) < 0.7,
 			"small fixture detail pose must be at arm's length")
+		_check_floor(stage, viewport, "small fixture")
+		stage.pose(stage.Shot.DETAIL)
 
 	var lights: Array[Node] = stage.find_children("*", "Light3D", true, false)
 	var working := stage.get_node("WorkingLight") as SpotLight3D
@@ -109,13 +112,61 @@ func _run() -> void:
 		"the stage uses bench tone mapping with no screen-space lighting effects")
 	_expect(stage.load_model(COMPARATOR) == OK and stage.has_node(
 		"Turntable/Placement/Comparator/Drum/ScaleBand"), "the stage loads the bench comparator scene")
+	_check_floor(stage, viewport, "comparator")
 	_check_embedded_cameras(stage, viewport)
 	stage.free()
+	_check_tall_stage(stage_scene, viewport)
 	_check_large_light_range(stage_scene, viewport)
 	_check_rotated_wheel_ground(stage_scene, viewport)
 	_check_large_model_clip_planes(stage_scene, viewport)
 	print("cinema core: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_floor(stage: Node3D, viewport: SubViewport, label: String) -> void:
+	var camera := stage.get_node("Camera") as Camera3D
+	var ground := stage.get_node("Ground") as MeshInstance3D
+	var size := viewport.get_visible_rect().size
+	var floor_rect := ground.mesh.get_aabb()
+	for shot: int in [stage.Shot.WIDE, stage.Shot.DETAIL, stage.Shot.THREE_QUARTER]:
+		stage.pose(shot)
+		var covered := true
+		for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0), Vector2(0, size.y), size]:
+			var ray := camera.project_ray_normal(corner)
+			var hit: Variant = Plane(Vector3.UP, ground.global_position.y).intersects_ray(camera.global_position, ray)
+			if hit == null:
+				covered = false
+				continue
+			var local := ground.to_local(hit)
+			var depth := -camera.to_local(hit).z
+			covered = covered and absf(local.x) <= floor_rect.size.x * 0.5 \
+				and absf(local.z) <= floor_rect.size.z * 0.5 and depth >= camera.near and depth <= camera.far
+		_expect(covered, "%s floor must cover all four frame corners in pose %d" % [label, shot])
+
+
+func _check_tall_stage(stage_scene: PackedScene, viewport: SubViewport) -> void:
+	var stage = stage_scene.instantiate()
+	viewport.add_child(stage)
+	_expect(stage.load_model(TALL) == OK and stage.bounds.size.y >= 2.0, "load the tall stand-in")
+	var key := stage.get_node("WorkingLight") as SpotLight3D
+	var bounce := stage.get_node("Bounce") as OmniLight3D
+	_expect(key.spot_range > 0.67 and key.light_energy > 2.0 * 1.95,
+		"the wide key must scale both reach and energy with the bounds")
+	_expect(bounce.omni_range > 0.47 and bounce.light_energy > 0.21,
+		"the wide bounce must scale both reach and energy with the bounds")
+	var placed: Node3D = stage.get_node("Turntable/Placement/TallHero")
+	_expect(is_zero_approx(placed.get_node("stage_ground").global_position.y)
+		and placed.get_node("Pit").global_position.y < 0.0, "declared ground seats the model with the pit below")
+	_check_floor(stage, viewport, "tall stand-in")
+	stage.pose(stage.Shot.DETAIL)
+	var camera := stage.get_node("Camera") as Camera3D
+	var focus: Vector3 = placed.get_node("eyepiece_focus").global_position
+	var eye := camera.global_position - focus
+	_expect(is_equal_approx(eye.length(), 0.6) and eye.x > 0.5 and
+		(-camera.global_basis.z).is_equal_approx(-eye.normalized()), "detail aims at the named eyepiece from its authored side")
+	_expect(is_equal_approx(key.light_energy, 1.95) and is_equal_approx(bounce.light_energy, 0.21),
+		"marked detail uses the unscaled bench light strengths")
+	stage.free()
 
 
 func _check_embedded_cameras(stage: Node3D, viewport: SubViewport) -> void:
