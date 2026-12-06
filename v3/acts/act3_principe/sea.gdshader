@@ -42,6 +42,7 @@ void fragment() {
 	vec3 water = sky_fill * (vec3(0.29, 0.41, 0.52) + ripple);
 	vec3 reflection = horizon_fill * west * (0.40 + ripple);
 	vec3 sea = mix(water, reflection, grazing);
+	vec3 shadow_sea = vec3(0.0);
 	if (horizon_shadow.x > 0.0) {
 		vec3 haze = totality_bank(sight, horizon_twilight);
 		vec3 twilight_water = horizon_twilight * (vec3(0.29, 0.41, 0.52) + ripple);
@@ -54,14 +55,14 @@ void fragment() {
 			vec3 amber = vec3(0.34, 0.135, 0.024) * 0.62;
 			dark_water += amber * horizon_openings(azimuth) * reach * (0.07 + 0.86 * glint);
 		}
-		vec3 shadow_sea = mix(dark_water, haze, 1.0 - smoothstep(0.006, 0.011, -sight.y));
+		shadow_sea = mix(dark_water, haze, 1.0 - smoothstep(0.006, 0.011, -sight.y));
 		// Keep the settled shadow's rounding independent of the daylight blend.
 		shadow_sea *= horizon_shadow.y;
 		sea = horizon_shadow.x < 1.0 ? mix(sea, shadow_sea, horizon_shadow.x) : shadow_sea;
 	}
 	if (horizon_closure > 0.0) {
 		float bank = 1.0 - smoothstep(0.010, 0.034, -sight.y);
-		sea = paint_horizon(sea, sight, edge_width, bank);
+		sea = paint_horizon(sea, sight, edge_width, bank, shadow_sea);
 	}
 	ALBEDO = sea;
 }

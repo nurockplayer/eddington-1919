@@ -8,6 +8,7 @@ uniform vec3 sky_horizon;
 uniform float daylight;
 uniform bool totality;
 uniform float corona_scale = 1.0;
+uniform float corona_visibility = 0.0;
 uniform vec2 arrival_sky_gain = vec2(1.0);
 uniform float diamond;
 uniform vec3 sun_direction;
@@ -61,6 +62,7 @@ void sky() {
 	if (arrival_sky_gain.x != 1.0) {
 		sky_light *= mix(1.0, arrival_sky_gain.x, smoothstep(0.15, 0.30, altitude));
 	}
+	vec3 night_bank = sky_light;
 	float solar_distance = distance(dir, sun_direction);
 	if (horizon_shadow.x < 1.0) {
 		vec3 air = mix(sky_zenith, sky_horizon, exp(-altitude * 24.0));
@@ -70,7 +72,7 @@ void sky() {
 	}
 	if (horizon_closure > 0.0) {
 		float bank = 1.0 - smoothstep(0.048, 0.24, altitude);
-		sky_light = paint_horizon(sky_light, dir, edge_width, bank);
+		sky_light = paint_horizon(sky_light, dir, edge_width, bank, night_bank);
 	}
 	COLOR = sky_light;
 
@@ -95,6 +97,12 @@ void sky() {
 					COLOR = mix(sky_light, sky_light * 0.42, moon) + corona(point, r) * limb;
 				}
 			} else {
+				if (corona_visibility > 0.0) {
+					float moon = 1.0 - smoothstep(moon_radius - aa, moon_radius + aa, moon_r);
+					float limb = smoothstep(0.0, 0.20, moon_r - moon_radius);
+					COLOR = mix(sky_light, sky_light * 0.42, moon * corona_visibility)
+						+ corona(point, r) * limb * corona_visibility * horizon_shadow.y;
+				}
 				float sun_edge = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
 				float fringe = min(sun_edge, smoothstep(moon_radius - aa, moon_radius + aa, moon_r));
 				// Subtract coincident edge coverage so a hairline stays a crescent.
