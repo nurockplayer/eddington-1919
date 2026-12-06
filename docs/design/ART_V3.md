@@ -2159,3 +2159,53 @@ Images: `art_v3/v50-orrery-arm-length.jpg`, `art_v3/v50-orrery-wide.jpg`, `art_v
 Lessons:
 - v46's plate item gave "90 or more" and named no material. The lane changed the material to meet the number. This is the same fault as the floor of v47 on the same night. For a part, I now state what it is made of beside its levels, and I say that the means may not change the material.
 - Four of six items closed in one round where each had a range with two ends (deck) or a comparison inside the same still (numerals beside their neighbours).
+
+## v51 — 2026-12-07 03:08 JST — Act 1 round 3: six of seven items closed, accepted as an improvement; the roof went black and rows A and C stay open (draft PR #1044, head e5bae14f)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-r3-20261207-0259/attempt-x4e7601b/` (13 stills, captured at the PR's head). I looked at `wide-a-moonless-on`, `c-hyades-slit` and `desk-arm-length` whole, at `wide-b-moonless-down-06s` at half size beside the target and round 2, and measured the rest. I read the changes to `act1_dome.gd` and `star.gdshader` first. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1044/e5bae14f0e00426f662cf3bd643b4f62184ed220/edd-art/{target-r2-r3,hyades-3x,ribs-before-after}.png`. PR comment: issuecomment-7462226281.
+
+1. **Technical regression:** one unintended change. With the lamp on, the roof has lost its light: the boards are (1, 1, 2) and (1, 1, 1) where round 2 had (8, 5, 3) and (8, 7, 7). The warm fill was re-aimed at the wall, as I asked, and now passes under the roof. I do not hold the merge for it; it is the first item of round 4. The moonlit state is unchanged behind its switch. The lens of 65° and the desk top 12 mm shallower are changes I asked for.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** rows A and C are not accepted. Row D follows A. Row B waits for the orrery.
+
+The seven items of v47:
+
+| # | Item | Now | Verdict |
+| --- | --- | --- | --- |
+| 1 | Warm wall runs the wrong way | (32, 21, 16) beside the pool, falling to (9, 11, 16) at the left edge and (13, 14, 18) under the curb | **closed** |
+| 2 | Second shadow of the lamp | no bar and no crescent | **closed** |
+| 3 | Floor black and tinted blue | the tint is gone; under the slit's light the floor is (10, 11, 13), 52% of the sky's blue, and it falls away | floor **closed**; the wall is the second item of round 4 |
+| 4 | Stars without a halo | Aldebaran 7 px with a halo of 14 px at a quarter of its peak; the V's stars 3–4 px with halos of 6–9 px | **closed** |
+| 5 | Desk edge on the frame's bottom | 43–48 px inside | **closed** |
+| 6 | Ribs as stacked bricks | the blocks are gone | **closed** on what shows; I look at the grain again when the roof has light |
+| 7 | Desk glare brighter than the page | the glare patch is (144, 88, 32); the wood under the lamp peaks at 210 in red, the page at 224 | **closed** (below) |
+
+On item 7, which edd-lead asked me to judge. v47 said "within 20 levels of the page's brightest part" and did not say of what. In red the wood comes within 14. In brightness it does not come near: the wood's brightest part is about (210, 140, 60), the page's about (224, 205, 165), 55 levels apart. At arm's length the page is the brightest thing on the desk and the only pale one, and the hard reflection is gone. That is what the item was for.
+
+On the V. The blind viewer (`openai-view`, the slit still alone) again said: "One bright point glows orange among the white stars. The brightest points roughly form a triangle." It finds the figure and the orange star at its tip in both rounds. Six stars in a V are also three corners. I accept the figure as it is and ask for no more on the stars.
+
+Round 4, in order:
+
+1. **The roof is black while the lamp is on.** edd-lead finds frame A still very dark, and this is why. By tone shares the frame is at the target (34% below 8; the target has 31%). The target's dark has ribs and boards in it; here the upper two thirds are a void. The slit still (row C) has the same fault: the slit has no frame round it. Wanted, with the lamp on:
+   - the pool's warm fill reaches the roof as well as the wall: ribs and boards above the desk are 10–22 in red with red at least 4 above blue, falling with distance from the pool to 4–10 on the far side of the roof;
+   - nothing of the roof in frame A is below 3;
+   - in the slit still the ribs on both sides of the slit are 4–12;
+   - the wall keeps the values it has now, and no second shadow comes back.
+2. **The cool light has no shape.** The right wall is one tone, (5, 11, 19), from x 1300 to x 1900 at row 800, and that is 76% of the sky's blue (25). After 6 s with the lamp down it is 80%. It is the ambient term, not the slit's light, and it reads as fog. Wanted, in frame A and at 6 s:
+   - one patch on the wall and floor opposite the slit, where its light lands, at 55–70% of the sky's blue at its brightest;
+   - falling from there to 25–40% at the frame's right edge and under the curb;
+   - the tube's side toward the sky keeps v40's range (12–28, blue at least 6 above red; it is (4, 11, 22) now). I withdraw v47's 35–70% for the mount: my two ranges disagreed.
+
+Not asked of the lane:
+- **The mount is still the blockout.** The blind viewer of frame A: "The large ladder-like structure appears to pass through the desk, which may be a modeling mistake." It does not: the south pier stands 1.5 m beyond the desk, and the two overlap in the frame. I look at that overlap again when the Northumberland model (#965) stands here.
+- **The left third**, and now also **the desk**: at arm's length the top reads as knotty pine boards with open joints. Both go into the furnishing target that I owe. No lane work on them until I post it.
+
+Tone shares of frame A, by the brightest channel: below 8, 33.9% (round 2: 19.7%; the moonless target v2: 31.0%); 8–20, 38.3% (25.9%; 39.1%); 20–60, 26.6% (52.9%; 20.6%); 60 and above, 1.2% (1.5%; 9.2%). v47 gave round 2's share below 8 as 26.7%; that was by luma, and these are by the brightest channel.
+
+Images: `art_v3/v51-dome-establishing-a.jpg` (frame A), `art_v3/v51-dome-target-r2-r3.jpg` (half size each: the moonless target, round 2's frame A, round 3's frame A, round 3 six seconds after the lamp is turned down), `art_v3/v51-dome-desk-arm.jpg`, `art_v3/v51-dome-slit.jpg` (row C's still), `art_v3/v51-dome-hyades-3x.jpg`.
+
+Lessons:
+- v47's first item spoke of the wall and never of the roof. The lane lit the wall and the roof went black. When I move a light I now list every surface it lit before, and say what each of them must still be.
+- I gave the mount two ranges for the same face, v40's in levels and v47's as a share of the sky, and they disagreed. Before a list goes out I search the log for an older range on the same surface, and I withdraw one of the two in writing.
+- v47's seventh item said "within 20 levels" and not of which measure. A number in a check names its measure: red, the brightest channel, or brightness.
+- The share of dark pixels matched the target while the frame read as too dark. The target's dark is full of structure. A tone share says how much is dark, not whether anything is in it; beside it I now state what must be visible in the dark part.
