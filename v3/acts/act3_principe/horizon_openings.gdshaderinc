@@ -25,6 +25,7 @@ vec3 horizon_bank(vec2 p, float form) {
 	float cloud = smoothstep(-0.0025, 0.0045, base);
 	float scud = smoothstep(0.58, 0.85, rag) * smoothstep(-0.009, 0.010, p.y);
 	cloud += (1.0 - cloud) * scud;
+	cloud = mix(cloud, 1.0, smoothstep(0.016, 0.023, p.y));
 
 	// Clearances in the rain field are broad. The curtains lean and billow
 	// through the slit as they descend, so the light has no fixed vertical edge.
