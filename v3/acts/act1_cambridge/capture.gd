@@ -31,6 +31,10 @@ func _capture() -> void:
 	TranslationServer.set_locale(Settings.language)
 	receipt.store_line("# Act 1 Cambridge dome")
 	receipt.store_line("")
+	var arguments := OS.get_cmdline_user_args()
+	if not arguments.is_empty():
+		receipt.store_line("Commit: `%s`" % arguments[0])
+		receipt.store_line("")
 	receipt.store_line("Command: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"))
 	receipt.store_line("")
 	receipt.store_line("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
@@ -57,6 +61,10 @@ func _capture() -> void:
 	dome.show_pose("Slit")
 	await _save("c-hyades-slit", "January, slit on the Hyades, lamp on")
 	dome.show_pose("Establishing")
+	for second in range(0, dome.OPEN_SECONDS + 1, 2):
+		animator.seek(second, true)
+		await _save("d-opening-%02ds" % second,
+			"January, establishing, lamp on, shutters opening at %d s" % second)
 	var adaptation: Tween = dome.dim_lamp()
 	adaptation.pause()
 	for second in [0, 2, 4, 6]:
