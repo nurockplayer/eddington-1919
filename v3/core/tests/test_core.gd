@@ -138,6 +138,8 @@ func _check_large_light_range(stage_scene: PackedScene, viewport: SubViewport) -
 	var cube := MeshInstance3D.new()
 	cube.mesh = box
 	var stage = _stage_mesh(stage_scene, viewport, cube)
+	if stage == null:
+		return
 	_expect(stage.bounds.size.is_equal_approx(box.size), "load the 4 m cube")
 	var light := stage.get_node("WorkingLight") as SpotLight3D
 	var farthest := 0.0
@@ -159,6 +161,8 @@ func _check_rotated_wheel_ground(stage_scene: PackedScene, viewport: SubViewport
 	wheel.mesh = cylinder
 	wheel.basis = Basis(Vector3.BACK, PI / 4) * Basis(Vector3.RIGHT, PI / 2)
 	var stage = _stage_mesh(stage_scene, viewport, wheel)
+	if stage == null:
+		return
 	var placed := stage.get_node("Turntable/Placement").find_children(
 		"*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var lowest := INF
@@ -174,6 +178,8 @@ func _check_large_model_clip_planes(stage_scene: PackedScene, viewport: SubViewp
 	var dome_bounds := MeshInstance3D.new()
 	dome_bounds.mesh = box
 	var stage = _stage_mesh(stage_scene, viewport, dome_bounds)
+	if stage == null:
+		return
 	stage.pose(stage.Shot.THREE_QUARTER)
 	var camera := stage.get_node("Camera") as Camera3D
 	var framed := true
@@ -192,11 +198,16 @@ func _stage_mesh(stage_scene: PackedScene, viewport: SubViewport, mesh: MeshInst
 	if result == OK:
 		result = document.write_to_filesystem(state, path)
 	mesh.free()
-	assert(result == OK, "export the test mesh: %s" % error_string(result))
+	_expect(result == OK, "export the test mesh: %s" % error_string(result))
+	if result != OK:
+		return null
 
 	var stage = stage_scene.instantiate()
 	viewport.add_child(stage)
 	result = stage.load_model(path)
 	DirAccess.remove_absolute(path)
-	assert(result == OK, "load the test mesh: %s" % error_string(result))
+	_expect(result == OK, "load the test mesh: %s" % error_string(result))
+	if result != OK:
+		stage.free()
+		return null
 	return stage

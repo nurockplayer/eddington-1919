@@ -70,6 +70,8 @@ func load_model(path: String) -> Error:
 	# Preserve descendants and transforms when a model carries its own lighting or camera.
 	for kind: String in ["Light3D", "Camera3D"]:
 		for embedded: Node3D in _placement.find_children("*", kind, true, false):
+			if embedded is Camera3D and embedded.get_viewport() != _camera.get_viewport():
+				continue
 			var anchor := Node3D.new()
 			anchor.transform = embedded.transform
 			embedded.replace_by(anchor)
