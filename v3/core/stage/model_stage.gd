@@ -8,13 +8,22 @@ const ARM_LENGTH := 0.60
 const FRONT := Vector3(0.0, 0.38, 1.0)
 const DETAIL := Vector3(0.22, 0.43, 0.896)
 const THREE_QUARTER := Vector3(0.82, 0.48, 1.0)
+const KEY_DIRECTION := Vector3(-0.46, 0.86, -0.25)
+const BOUNCE_POSITION := Vector3(0.225, 0.275, -0.065)
+# Lamp dimensions measured in the accepted bench stage, in metres.
+const BENCH_DIAGONAL := 0.517
+const BENCH_KEY_HEIGHT := 0.543
+const BENCH_KEY_SIZE := 0.062
 
 @onready var _camera: Camera3D = $Camera
 @onready var _key: SpotLight3D = $WorkingLight
 @onready var _bounce: OmniLight3D = $Bounce
+@onready var _ground: MeshInstance3D = $Ground
+@onready var _room_probe: ReflectionProbe = $RoomProbe
 @onready var _turntable: Node3D = $Turntable
 @onready var _placement: Node3D = $Turntable/Placement
 var bounds: AABB
+var focus_markers: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -45,6 +54,7 @@ func load_model(path: String) -> Error:
 	_placement.position = Vector3.ZERO
 	for previous: Node in _placement.get_children():
 		previous.free()
+	focus_markers.clear()
 	_placement.add_child(model)
 	var meshes := _placement.find_children("*", "MeshInstance3D", true, false)
 	if meshes.is_empty():
@@ -57,20 +67,36 @@ func load_model(path: String) -> Error:
 	for instance: MeshInstance3D in meshes:
 		var transform_to_stage := stage_inverse * instance.global_transform
 		for surface: int in range(instance.mesh.get_surface_count()):
+			var material := instance.get_active_material(surface)
+			if material is BaseMaterial3D and material.metallic > 0.0:
+				# Authored shader reflections keep their own lighting.
+				instance.layers |= _room_probe.reflection_mask
 			for vertex: Vector3 in instance.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
 				var point := transform_to_stage * vertex
 				lowest = lowest.min(point)
 				highest = highest.max(point)
+	for node: Node3D in _placement.find_children("*", "Node3D", true, false):
+		if node.name == &"stage_ground":
+			lowest.y = (stage_inverse * node.global_position).y
+		elif node is Marker3D or (node.get_class() == "Node3D" and String(node.name).ends_with("_focus")):
+			# Marker3D exports as an ordinary named transform in glTF.
+			focus_markers.append(node)
 	bounds = AABB(lowest, highest - lowest)
 	var center := bounds.get_center()
 	var shift := Vector3(-center.x, -bounds.position.y, -center.z)
 	_placement.position = shift
 	bounds.position += shift
+	var room_size := maxf(2.0, 2.0 * bounds.size.length())
+	_room_probe.position = bounds.get_center()
+	_room_probe.size = Vector3.ONE * room_size
+	_room_probe.max_distance = room_size
+	$RoomProbe/Surround.scale = Vector3.ONE * room_size
 
 	# Preserve descendants and transforms when a model carries its own lighting or camera.
 	for kind: String in ["Light3D", "Camera3D"]:
 		for embedded: Node3D in _placement.find_children("*", kind, true, false):
 			if embedded is Camera3D and embedded.get_viewport() != _camera.get_viewport():
+				embedded.cull_mask &= ~_room_probe.cull_mask
 				continue
 			var anchor := Node3D.new()
 			anchor.transform = embedded.transform
@@ -78,7 +104,6 @@ func load_model(path: String) -> Error:
 			anchor.name = embedded.name
 			embedded.free()
 
-	_fit_light_pool()
 	pose(Shot.WIDE)
 	return OK
 
@@ -87,8 +112,8 @@ func _fit_light_pool() -> void:
 	var center := bounds.get_center()
 	var diagonal := bounds.size.length()
 	var light_distance := maxf(0.38, diagonal * 0.95)
-	_key.position = center + Vector3(-0.46, 0.86, -0.25).normalized() * light_distance
-	_key.look_at(to_global(center * 0.5))
+	_key.position = center + KEY_DIRECTION.normalized() * light_distance
+	_key.look_at(to_global(center * 0.5), global_basis.y)
 	# Project the rotating bounds' farthest top edge along the key's rays to the floor.
 	var height := _key.position.y
 	var radius := Vector2(bounds.size.x, bounds.size.z).length() * 0.5
@@ -96,30 +121,90 @@ func _fit_light_pool() -> void:
 		* height / (height - bounds.size.y)
 	_key.spot_range = maxf(Cinema.WORKING_RANGE, Vector2(height, throw).length() * 1.05)
 	var scale_to_model := maxf(1.0, diagonal / 0.50)
-	_bounce.position = Vector3(0.225, 0.275, -0.065) * scale_to_model
+	_bounce.position = BOUNCE_POSITION * scale_to_model
 	_bounce.omni_range = Cinema.BOUNCE_RANGE * scale_to_model
+	_set_light_scale(maxf(1.0, height / BENCH_KEY_HEIGHT), maxf(1.0, diagonal / BENCH_DIAGONAL))
 
 
-func pose(shot: Shot) -> void:
+func _set_light_scale(key_scale: float, bounce_scale: float) -> void:
+	# Match Godot's distance^(-attenuation) falloff for a proportionally larger pool.
+	_key.light_energy = Cinema.WORKING_STRENGTH * pow(key_scale, _key.spot_attenuation)
+	_key.light_size = BENCH_KEY_SIZE * key_scale
+	_bounce.light_energy = 0.21 * pow(bounce_scale, _bounce.omni_attenuation)
+
+
+func pose(shot: Shot, focus_index := 0) -> void:
 	var direction := FRONT
 	match shot:
 		Shot.DETAIL: direction = DETAIL
 		Shot.THREE_QUARTER: direction = THREE_QUARTER
 	direction = direction.normalized()
 	var radius := bounds.size.length() * 0.5
+	var target := bounds.get_center()
+	var marked_detail := shot == Shot.DETAIL and not focus_markers.is_empty()
 	_camera.fov = 30.0 if shot == Shot.THREE_QUARTER else 35.0
-	# A sphere around the bounds keeps the whole model in frame through a full revolution.
-	var distance := maxf(0.80, radius / sin(deg_to_rad(_camera.fov * 0.4)))
-	if shot == Shot.DETAIL:
+	var distance := 0.0
+	if marked_detail:
+		var marker := focus_markers[focus_index]
+		target = to_local(marker.global_position)
+		var axes := (global_basis.inverse() * marker.global_basis).orthonormalized()
+		var heading := Vector3(axes.z.x, 0, axes.z.z)
+		if heading.is_zero_approx():
+			heading = Vector3(-axes.x.z, 0, axes.x.x)
+		var yaw := Basis.looking_at(-heading.normalized())
+		# Keep the authored side and enough elevation for the entire shot to see the floor.
+		var pitch := clampf(asin(axes.z.y), deg_to_rad(23.0), deg_to_rad(80.0))
+		direction = yaw.z * cos(pitch) + Vector3.UP * sin(pitch)
+		distance = float(marker.get_meta(&"stage_distance", ARM_LENGTH))
+		_camera.fov = 38.0
+		_key.position = target + yaw * KEY_DIRECTION.normalized() * 0.49
+		_key.look_at(to_global(target - Vector3.UP * 0.124), global_basis.y)
+		_key.spot_range = 1.092
+		_bounce.position = target + yaw * Vector3(0.232, 0.160, -0.067)
+		_bounce.omni_range = 0.485
+		_set_light_scale(1.0, 1.0)
+	elif shot == Shot.DETAIL:
 		distance = ARM_LENGTH + bounds.size.dot(direction.abs()) * 0.5
 		var diameter := rad_to_deg(2.0 * asin(minf(radius / distance, 1.0)))
 		_camera.fov = clampf(diameter * 1.23, 10.0, 38.0)
-	var target := bounds.get_center()
+	else:
+		distance = _framing_distance(direction)
+	if not marked_detail:
+		_fit_light_pool()
 	_camera.position = target + direction * distance
-	_camera.look_at(to_global(target))
-	# Include the full rotating bounds and keep some floor behind the model in view.
-	_camera.near = maxf(0.001, (distance - radius) * 0.5)
+	_camera.look_at(to_global(target), global_basis.y)
+	_camera.near = 0.02 if marked_detail else maxf(0.001, (distance - radius) * 0.5)
 	_camera.far = distance + radius + maxf(5.0, distance * 2.0)
+	_fit_floor()
+
+
+func _framing_distance(direction: Vector3) -> float:
+	var frame := _camera.get_viewport().get_visible_rect().size
+	var view := Basis.looking_at(-direction)
+	var slope := tan(deg_to_rad(_camera.fov * 0.5)) / 1.12
+	var radius := Vector2(bounds.size.x, bounds.size.z).length() * 0.5
+	var distance := 0.80
+	# Keep the cylinder swept by the rotating bounds inside the side, top and bottom planes.
+	for axis: Vector3 in [view.x * frame.y / frame.x, view.y, -view.y]:
+		var limit := direction + axis / slope
+		var extent := radius * Vector2(limit.x, limit.z).length() + bounds.size.y * 0.5 * absf(limit.y)
+		distance = maxf(distance, extent)
+	return distance
+
+
+func _fit_floor() -> void:
+	var frame := _camera.get_viewport().get_visible_rect().size
+	var inverse := global_basis.inverse()
+	var half := (_ground.mesh as PlaneMesh).size * 0.5
+	var floor_scale := 1.0
+	for corner: Vector2 in [Vector2.ZERO, Vector2(frame.x, 0), Vector2(0, frame.y), frame]:
+		var ray := inverse * _camera.project_ray_normal(corner)
+		var hit := _camera.position - ray * (_camera.position.y / ray.y)
+		var depth := -_camera.to_local(to_global(hit)).z
+		_camera.far = maxf(_camera.far, depth * 1.02)
+		_camera.near = minf(_camera.near, depth * 0.98)
+		floor_scale = maxf(floor_scale, 1.02 * maxf(absf(hit.x) / half.x, absf(hit.z) / half.y))
+	_ground.scale = Vector3(floor_scale, 1.0, floor_scale)
 
 
 func turntable(turns: float) -> void:

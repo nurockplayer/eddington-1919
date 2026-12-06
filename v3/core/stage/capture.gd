@@ -66,6 +66,10 @@ func _run() -> void:
 		"| File | Pose | Pixels | Time (JST) |", "| --- | --- | --- | --- |"]
 
 	print("CAPTURE draw expected")
+	# Let the one-shot room probe finish filtering before any still is saved.
+	for frame: int in range(16):
+		await process_frame
+		await RenderingServer.frame_post_draw
 	var names := ["wide", "arm_length", "three_quarter"]
 	var arm_readouts: PackedStringArray
 	for index: int in range(names.size()):
@@ -77,6 +81,14 @@ func _run() -> void:
 			print("CAPTURE first frame saved")
 		if index == stage.Shot.DETAIL:
 			arm_readouts = _measure_arm_length(image, stage, args[0])
+			if not stage.focus_markers.is_empty():
+				arm_readouts.append("- Primary focus: `%s`." % stage.focus_markers[0].name)
+
+	for index: int in range(1, stage.focus_markers.size()):
+		stage.pose(stage.Shot.DETAIL, index)
+		var focus_name: StringName = stage.focus_markers[index].name
+		if await _save("arm_length_%02d_%s.png" % [index, focus_name], "arm's length · %s" % focus_name) == null:
+			return
 
 	stage.pose(stage.Shot.WIDE)
 	for index: int in range(FRAME_COUNT):
