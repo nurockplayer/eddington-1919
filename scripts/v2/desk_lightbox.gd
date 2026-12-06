@@ -299,6 +299,9 @@ func _grid_strokes(plate: Rect2) -> PackedVector2Array:
 
 
 func _preview_strokes() -> Dictionary:
+	# Before layout, the stars and the solar center can collapse to one point.
+	if size.x == 0.0 or size.y == 0.0:
+		return {}
 	var sun := _plate_point(SUN_CENTER)
 	var radius := _solar_radius()
 	var grid := PackedVector2Array()
@@ -354,6 +357,8 @@ func _append_outside_disc(strokes: PackedVector2Array, start: Vector2, end: Vect
 
 func _draw_deflection(grid_ink: Color) -> void:
 	var strokes := _preview_strokes()
+	if strokes.is_empty():
+		return
 	draw_multiline(strokes.grid, grid_ink, 1.0)
 	draw_multiline(strokes.limb, P.INK_SOFT, 1.5, true)
 	draw_multiline(strokes.engraving, PENCIL, 1.0, true)
