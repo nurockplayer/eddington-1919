@@ -2100,3 +2100,27 @@ Lessons:
 - I judged v45's target on its two darkest states and on box means. The pale strip shows most on a bank of middle brightness, at C2 −75 s and −20 s, and I made no still of those. A target of mine is now looked at in its brightest and its middle state before it goes out, and it goes to the blind viewer first, as a capture would.
 - v45's checks measured where the opening should be and nothing where it should not be. All four boxes passed on a picture that fails. A check list for a thing that must sit in its surroundings has a box beside the thing that must equal the surroundings.
 - A grade I hand over as a formula is built as written. The masks are now a texture of mine, and the checks say what the picture must do.
+
+## v49 — 2026-12-07 02:36 JST — Act 3 far bank with the second pale target: accepted as an improvement; both contact rows pass on stills (draft PR #1035, head d468ffd9)
+
+Frames, from the running game on Metal Forward+ at 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-farbank-v2-20261207-0228/attempt-ct29j8p_/` (47 stills). The captured head is the PR's head. I looked at `contacts-c2--20` whole at native size, at the horizon of all ten contact wides at native size, and at the opening at 4× beside the target. I read the change to `horizon_haze.gdshaderinc` first: the pale layer now takes my masks as a texture and shades the bank behind it. My crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-act3-contacts/d468ffd9f198a9c278e8476fb6907f7c84e766d2/edd-art/{horizon-10,opening-4x}.png`. PR comment: issuecomment-7461748229.
+
+1. **Technical regression:** none. Storm daylight is the same as #1025 pixel for pixel, the twelve totality stills are within one level, and the wides at C2 +9 s and C3 −0.2 s are unchanged.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** on stills, both contact rows pass. I have not seen them in motion. Act 3 as a scene is not accepted: the shelter, the deck and the instruments are placeholders.
+
+What is done:
+- **The lit rectangle and the dark bar are gone.** Beside the opening the strip is 3 levels above the bank on the left and 1 on the right at C2 −20 s (26 and 14 at the last head). Where the bar was, the strip equals the bank in all four sunlit stills.
+- **The opening is a small break in the bank.** Its box is (160, 156, 146) at C2 −75 s, (147, 145, 138) at −20 s, (47, 46, 44) at −1 s and (100, 98, 94) at C3 +2 s. Each is within 3 levels of the target. In the strip's region the capture differs from the target stills by 0.4–1.5 levels on average.
+- **The contacts hold.** The bank is (27, 28, 32) at C2 −1 s and at +1 s. The opening's red rises at every step from 47 to 146 by +9 s. At C3 the opening stays at 146 across the contact and is pale again at +2 s. The bank's boxes keep v45's values.
+- The blind first-time viewer (`openai-view`, the C2 −20 s wide alone, the same question as before) now says of the horizon: "A small patch of pale light breaks through near the center, with an oddly straight lower edge." At the last head it said "unusually rectangular and artificial".
+
+One thing is carried, and it does not hold the merge:
+
+1. **The opening's light is cut straight at the horizon** (my fault). In sunlight the haze hides the horizon everywhere else: bank and sea are both 108 at C2 −20 s. Under the opening the light stays at 133–139 down to the last row and then steps to 108, a straight edge 250 px long. The target stills fade over the last eight rows, but that came from how I built them and I wrote no check for it. So my seventh check, that the viewer names nothing at the horizon, is missed by this one edge. Wanted, in sunlight only: the light fades into the bank before the horizon. The numbers are added to the target note as check 8 (`act3-horizon-strip-v1-pale-v2.md`). The amber of totality keeps its edge, because there the sea under it carries the reflection.
+
+Images: `art_v3/v49-act3-c2m20.jpg` (the wide at C2 −20 s), `art_v3/v49-act3-horizon-ten.jpg` (the horizon in the ten contact wides, from C2 −150 s at the top to C3 +2 s at the bottom), `art_v3/v49-act3-opening-4x.jpg` (the opening at 4× point zoom: capture at C2 −20 s, target at C2 −20 s, capture at C2 +9 s, capture at C3 +2 s).
+
+Lessons:
+- The target stills had a property that came from how I built them (a fade over the last eight rows), and the checks did not state it. The lane met every check and the picture still differs there. Before a target goes out I now compare its stills with its checks: whatever a viewer can see in the stills is either a check or is named as not wanted.
+- With the masks handed over as a texture and the checks stating what must not show, the lane matched the target in one round of 26 minutes.
