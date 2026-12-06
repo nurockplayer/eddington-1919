@@ -111,10 +111,10 @@ func _run() -> void:
 	var room: Environment = stage.get_node("WorldEnvironment").environment
 	_expect(stage.load_model(BRASS_PROOF) == OK and stage_camera.environment == room
 		and room.background_mode == Environment.BG_SKY
-		and room.ambient_light_source == Environment.AMBIENT_SOURCE_BG
+		and room.ambient_light_source == Environment.AMBIENT_SOURCE_DISABLED
 		and room.reflected_light_source == Environment.REFLECTION_SOURCE_BG
 		and room.tonemap_mode == Environment.TONE_MAPPER_AGX,
-		"standard stage metals use the AgX room sky as the camera environment")
+		"the AgX room sky provides reflections with diffuse ambient lighting disabled")
 	_expect(night.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and is_equal_approx(night.tonemap_exposure, 1.0)
 		and not night.ssao_enabled and not night.ssil_enabled and not night.ssr_enabled,

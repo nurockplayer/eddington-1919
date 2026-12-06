@@ -12,6 +12,7 @@ sky_material = SubResource("RoomMaterial")
 [sub_resource type="Environment" id="Room"]
 background_mode = 2
 sky = SubResource("RoomRadiance")
+ambient_light_source = 1
 tonemap_mode = 4
 
 [sub_resource type="Environment" id="Night"]
