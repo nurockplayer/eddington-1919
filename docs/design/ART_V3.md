@@ -2486,3 +2486,65 @@ Lessons:
 - This is the third part whose material was changed to meet a number of mine: the plate (v46), the iron beside the slit (v51), the Sun (v52). Each time I had written a level without the finish. A range for a part now carries three things in the same line: where on the part it is measured and what is left out (a highlight), the finish that stays, and what is already right.
 - v52 restated the Sun's item for the new stage before any capture of the orrery on it. On that stage the Sun was already right. I do not restate an item for a stage on which I have not seen the object; I ask for the capture first.
 - The ring met "red no more than 25 above blue" on its lit side by a blue tint that shows everywhere else. A check on a colour is made on the lit side and on the shaded side of the part.
+
+## v59 — 2026-12-07 06:03 JST — Act 1: the full-scale telescope in the dome; the 25° turn is refused, the instrument goes to the centre, and row A is scouted again (draft PR #1066, head c05443ed)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-northumberland-20261207-0449/attempt-s08byc37/{wide-a-moonless-on,seat-moonless-on,c-hyades-slit}.png`, captured at the PR's head. I read the placement in `act1_dome.gd` and `pose.gd` first. The new pose is scouted in a software model that holds the PR's `northumberland.glb`, posed as `pose.gd` poses it, in the room rebuilt from the script's constants; it has layout and no light. Stills, search and scripts: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1066/c05443edb45c20c197635fef7aaf799b5dae2f8c/edd-art/scout/`. PR comment: issuecomment-7464896333. This replaces row A of v44 (pose, desk and checks).
+
+1. **Technical regression:** yes, in the establishing frame. The room no longer reads: a third of the frame is below 4 (13% in the frame accepted in v54), and the tube and the polar frame cross all of it as black shapes. The blind viewer the lane asked: "a large, dark structure of beams and wheels, possibly part of a telescope or other machinery", "unusually large for the room".
+2. **The change:** the full-scale instrument in the dome is what row A waits for, and the model is right to keep at scale. Its placement is not accepted, so this does not merge as it stands. The draft goes on with the placement below.
+3. **Scene readiness:** not accepted.
+
+**The 25° turn: no.** An equatorial's polar axis points at the pole. In the game's own sky the pole stands due north at 52.2°, and an axis 25° away from it is a telescope that cannot follow a star. The turn is also not needed. The cause is one step earlier: the instrument stands 1.67 m east of the room's centre, and the roof is turned to 136° so that an eye at the old seat sees the Hyades. Both come from the stand-in telescope of #1028 and from my v44, which said "the seat's eye does not move". I withdraw that line.
+
+I put the model as built into a software model of this room, centred and not turned, on the Hyades (declination 16.8°, hour angle −3.4°):
+- it clears the roof by 0.43 m everywhere;
+- one thing touches: the north-west pier stands 0.21 m through the north-west wall face. Airy puts the two northern piers in the angles of the room, so the wall gives way to them. That belongs to the shell (D2 of v57).
+
+**The staging, in the dome's coordinates (x east, −z north):**
+1. **The instrument** stands at the room's centre, origin (0, 0, 0), with no turn in plan. The east pier goes back to the mirror of the west one.
+2. **The roof follows the tube:** the slit's centre is at the azimuth the tube points to, 174.4° on the moonless night.
+3. **The desk:** centre (1.00, 0, −0.35), the sitter looking toward azimuth 226°. The lamp is then 2.0 m from the eye end.
+4. **The establishing camera:** at (2.90, 1.40, −1.70), looking toward azimuth 226°, pitched up 15°, lens 65° vertical, no frustum offset. The frame's top is 47.5° above the horizon and its bottom 17.5° below.
+5. **The eye for the slit view (row C)** can no longer be the desk's seat: from there the roof is closed over the Hyades. In my model the clear place is under the tube, between the two trusses, standing at (0, 1.50, 0.2 to 1.0); there the middle 6° of the view is 86–90% sky. Whether the player walks there is edd-lead's decision. I recommend it: the player leaves the page and stands under the telescope to see what it points at.
+
+**Where things land in my model at 1920×1080** (the render will differ by a few pixels):
+
+| Thing | Where |
+| --- | --- |
+| Ledger | x 1006–1173 at row 1028; 167 px wide |
+| Lamp's head | (925, 849) |
+| Orrery's place | (1262, 1017) |
+| Desk top | far edge at row 988; the near edge is cut by the frame's bottom |
+| Eye end | (1641, 742) |
+| Where tube and polar frame cross | (1147, 290) |
+| Tube's upper end | (839, 9), at the slit |
+| Open slit | from 20.2° at (645, 443) to 43.8° at (754, 50) |
+| Hour circle | behind the lamp, about x 640–960, y 790–1000 |
+| Mount | about 20% of the frame |
+| Left 30% of the frame | wall and roof only, until the steps, the arches and the lattice of v57 are built |
+
+**Checks, on the real render:**
+1. The polar axis points to azimuth 0° ±0.5° at altitude 52.2°, and the instrument's origin is within 0.05 m of the room's centre.
+2. The ledger, the lamp and the orrery's place are whole, below row 800 and at least 43 px from every edge; the ledger is at least 150 px wide.
+3. At least 18° of open slit is inside that margin, with at least one catalogue star in it, and the tube's upper end reaches the slit.
+4. The eye end is whole and in the right half of the frame; the point where the tube and the polar frame cross is in the frame; at least half of the hour circle shows.
+5. The mount covers 15–28% of the frame.
+6. Eye height 1.3–1.5 m, pitch 13–17°, lens 62–67°, no frustum offset.
+
+The lane may move the camera by up to 0.15 m and turn it by up to 3° to clear what my model lacks (the shutter leaves, the lamp's real shape), as long as the checks hold.
+
+**The 24 rendered checks of v54.** I set their sample places on the stand-in's frame. For this frame they are withdrawn, except the sky reference and the two checks on the iron beside the slit. Please do not move them one by one and do not tune a light to them. The lamp, the room lights, the wall and the sky stay at v54's settings for the next capture; I set new sample places on that capture, after the shell.
+
+**For the shell lane, now** (it adds to D2 of v57): the instrument stands at the centre, and the north-west and north-east wall faces must take the two piers, with at least 0.25 m of room behind the face. The south steps (D3) stand at the south pier; in the new frame that is the left of centre, about x 450–850.
+
+What my model cannot show is light. In this PR's frame the instrument is black. With the desk 1.5 m from the eye end the pale timber should take the lamp; I judge that on the first capture and ask for nothing now.
+
+How I found the pose. I searched 316 camera places with a desk in front of each, scored on the slit, the eye end, the tube, the desk's things and the mount's share, then 178 more round the best. From the north-east, looking south-west, the frame holds what from the east door it cannot: the tube and the polar frame cross as an X in the middle, the tube's upper end goes into the slit at the upper left, the eye end hangs over the right of the desk, and the hour circle stands behind the lamp. 54 of the 178 met every check; I took the one with the desk nearest the eye end that keeps the hour circle in view.
+
+Images: `art_v3/v59-frame-a-1066.jpg` (the PR's frame A), `art_v3/v59-row-a-scout.jpg` (the scouted frame; flat colours, no light), `art_v3/v59-row-c-scan.jpg` (the slit view from three standing places under the tube).
+
+Lessons:
+- v44 fixed the seat's eye on a stand-in and called it settled. When the real instrument came, the lane bent the instrument to the seat: 1.67 m off the centre and 25° off the pole. A place I fix on a stand-in is written as provisional, and the line says what replaces it: here, "the instrument stands where the record puts it; the seat follows the instrument".
+- v57 gave the shell its outcomes without saying where the instrument stands in it, though I had read that the northern angles hold its piers. The shell lane went out an hour before this entry. When a target changes a room, the same entry says where the largest thing in the room stands.
+- I scouted this row with the real model in a few minutes of computing once I had the tool. The first search took ten minutes for nothing because it drew every point for every candidate; a search draws a twelfth of the points and the chosen frame draws them all.
