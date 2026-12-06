@@ -47,3 +47,9 @@ float horizon_light(float a) {
 	float scattered = (a - 0.565) / 0.135;
 	return 0.20 + 0.58 * exp(-main_light * main_light) + 0.11 * exp(-scattered * scattered);
 }
+
+// SunshineClouds samples the weak light scattered from the slit into the nearer deck.
+float horizon_openings(float azimuth) {
+	vec2 foot = vec2(azimuth, 0.001);
+	return 0.10 * horizon_light(azimuth) * horizon_bank(foot, horizon_cloud_form(foot)).x;
+}
