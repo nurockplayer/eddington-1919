@@ -585,7 +585,7 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		Vector3(-4.12160, 0.57667, 1.00133), Vector3(-4.12160, 0.61814, 0.69623)])
 	var wall_highlights := _sample_pixels(camera, [
 		Vector3(3.91160, 2.37230, 1.49579), Vector3(1.85813, 1.99211, 3.67367),
-		Vector3(-2.52194, 0.64254, 3.30686), Vector3(-2.16126, 1.93081, 3.62357)])
+		Vector3(-2.52194, 0.64254, 3.30686), Vector3(-1.92785, 2.12088, 3.60398)])
 	for frame in [on, down]:
 		var paper := _median_rgb(frame, page_point)
 		_check(paper.x > _median_rgb(frame, Vector2i(1120, 990)).x,
