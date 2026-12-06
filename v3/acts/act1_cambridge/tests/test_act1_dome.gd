@@ -137,7 +137,8 @@ func _establishing(dome: Node3D) -> void:
 	print("Establishing eye %.2f m, pitch %.2f°, vertical FOV %.2f°" % [eye.y, pitch, fov])
 	_check(absf(eye.y - 1.37) <= 0.005 and absf(pitch - 13.99) <= 0.05,
 		"establishing eye is pinned to 1.37 m and 13.99° pitch")
-	_check(fov >= 60.0 and fov <= 65.01, "establishing lens is within the 60–65° clearance")
+	_check(camera.keep_aspect == Camera3D.KEEP_HEIGHT and camera.fov >= 60.0 and camera.fov <= 65.0,
+		"establishing lens is within the 60–65° vertical clearance")
 	_check(eye.distance_to(Vector3(2.65, 1.40, -1.70)) <= 0.15
 		and rad_to_deg(forward.angle_to(_direction(Vector2(12, 206)))) <= 3.0,
 		"establishing pose is within the scout's clearance allowance")
@@ -307,7 +308,11 @@ func _star_pixels(stars: MeshInstance3D, wide: Camera3D, slit: Camera3D, ids: Pa
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	for id in [20889, 21421]:
 		var first := ids.find(id) * 6
-		var diameter := Vector2(7.5, 10.0) if id == 20889 else Vector2(12.5, 17.5)
+		var core_bounds := Vector2(3.0, 4.0) if id == 20889 else Vector2(5.0, 7.0)
+		var core := sizes[first].x
+		_check(core >= core_bounds.x and core <= core_bounds.y,
+			"HIP %d star core spans %.1f px" % [id, core])
+		var diameter := core_bounds * 2.5
 		for camera: Camera3D in [wide, slit]:
 			var clip := camera.get_camera_projection() * Vector4(0, 0, -120, 1)
 			var viewport_width: float = camera.get_viewport().get_visible_rect().size.x
@@ -325,7 +330,8 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var environment: Environment = dome.environment
 	_check(dome.find_children("*", "Light3D", true, false).size() == 5
 		and bounce != null and bounce.light_color.r > bounce.light_color.b and bounce.light_energy > 0.0
-		and room_bounce.light_color == bounce.light_color and room_bounce.light_energy > 0.0
+		and room_bounce.light_color.r > room_bounce.light_color.b and room_bounce.light_energy > 0.0
+		and room_bounce.position.is_equal_approx(bounce.position)
 		and upper.light_energy > 0.0,
 		"one warm practical and its diffuse bounce, with cool light from both slit panels")
 	_check(key.shadow_enabled and not bounce.shadow_enabled and not room_bounce.shadow_enabled,
