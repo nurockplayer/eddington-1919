@@ -2857,3 +2857,33 @@ Lessons:
 - "Red wanted" is half a colour. I wrote the two-ended rule for ranges and for red over blue, and then gave one channel. A tone is given as red and as red over blue, or as all three channels.
 - Before writing this I tried a second grain number on the still and it failed to separate the smeared breech top from the target. That check, made before sending, is what kept a fourth faulty number out. It stays a habit: a measure is tried on the frame I am judging and on the target before it goes into a list.
 - I opened the maps themselves this round and saw at once that they are drawn streaks. I had not opened them at v65, when they were small soft derivatives already. For a surface I look at the map as well as the render.
+
+## v68 — 2026-12-07 08:11 JST — the Príncipe rig, fourth stage round: real oak at real scale, accepted as an improvement; the edges and the joint still to come (draft PR #955, head 1132504d)
+
+Frames, from the stage on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v67-20261207-0802/attempt-l5p7lwaj/arm_length_00_plate_carrier_focus.png` and the lane's three 2× comparisons, captured at the PR's head. My crops and samples: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v67-20261207-0802/attempt-l5p7lwaj/edd-art/{pair-target,two}.png`, `m.py`. PR comment: issuecomment-7466796239.
+
+1. **Technical regression:** none. Only the plate end's boards and their maps changed; the wide still is as before (void 0.5%).
+2. **The change: accepted as an improvement.** Items 1 and 2 of v67 are closed. The wood is real oak at its real scale: fine lines with pores, sharp at 1.5×, no streak. My samples agree with the lane's: red in range, and red over blue 2.37 on the breech top, 3.34 on the holder's panel, 3.28 on the slide.
+3. **Hero readiness:** not accepted. Item 3 of v67 is open, and edd-lead has already sent it back to the lane; I agree with that brief. The same viewer question as the last three rounds: "styled to look old or lightly used, with some scuffs along the lower frame, but most surfaces are clean and evenly finished ... the edges are unusually sharp." It no longer says stretched or repeated.
+
+What I read, with edd-lead: no edge is paler at a hand's corner, no inside corner holds grime, no track is rubbed on the holder or the slide, there is no patch by the pull, and the top board still reads as a slab laid on the box.
+
+**Four things to fold into the round that is already running.** None is a new gate.
+
+- **The joint: no dovetail is required.** This head already seats the cap and the bottom board in rebates cut in the cheeks. That is an honest joint and I accept it. It does not show. Wanted: a dark line of grime where the cap meets each cheek, and end grain that reads on the cap's two ends. The target's finger joints do not bind (v65), and I would not invent a joint the record does not give.
+- **The panel and the slide lean red.** I gave red and red over blue at v67 and left green free. Red over green is 1.83 on the panel and 1.88 on the slide; the target has 1.69 and 1.68, and the box, which is right, has 1.51. Beside the box they read as a second, redder wood. When they are touched for wear: red over green 1.6–1.8 on both, with red and red over blue staying where they are.
+- **The slide's figure.** It carries a broad wavy figure, which is edd-lead's "veneer". Wanted: a straight-grained part of the scan, grain along the slide's travel, and the rubbed tracks along its top and bottom edges, where it runs in its guides.
+- **The iron reads brown.** The carrier's seat and guides are (66, 42, 23), red over blue 2.85; the target's black iron is (54, 37, 27), 1.98. Wanted on the seat's front face: red 45–60, red over blue 1.7–2.3. The chips stay.
+
+The holder's frame is in edd-lead's brief already: it is the one old map left, red over blue 4.97 where the target has 3.37.
+
+One fact for edd-lead: the model file grew from 6.4 MB to 15.1 MB with the six 2K maps. I do not ask for less; it is yours to weigh.
+
+**The gate stays the picture:** the plate-carrier still beside the target and the bench's frame B, with the viewer's words.
+
+Images: `art_v3/v68-rig-plate-end-render-vs-target.jpg` (left: this head; right: the target of v65), `art_v3/v68-rig-top-board-and-slide.jpg` (the top board and the slide at 1.5×).
+
+Lessons:
+- v67 named the cause it could see (drawn maps, too few texels across the grain) beside the outcome, and left the means open. The lane fixed it in one round with a real scan laid in millimetres. Where I can see the cause in the files, I name it.
+- v67's own lesson said "red and red over blue, or all three channels", and its list then gave two. Green moved. A wood's tone is three numbers: red, red over blue, red over green.
+- edd-lead judged this head before I did and sent item 3 back within minutes; my verdict then only had to add. For a round whose list is unchanged, that is the right order, and I keep my additions to what the brief does not hold.
