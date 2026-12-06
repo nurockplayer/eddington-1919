@@ -109,12 +109,13 @@ func _run() -> void:
 		and is_equal_approx(fill.light_energy, 0.35) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
 	var room: Environment = stage.get_node("WorldEnvironment").environment
+	var ground := stage.get_node("Ground") as MeshInstance3D
 	_expect(stage.load_model(BRASS_PROOF) == OK and stage_camera.environment == room
 		and room.background_mode == Environment.BG_SKY
-		and room.ambient_light_source == Environment.AMBIENT_SOURCE_DISABLED
 		and room.reflected_light_source == Environment.REFLECTION_SOURCE_BG
-		and room.tonemap_mode == Environment.TONE_MAPPER_AGX,
-		"the AgX room sky provides reflections with diffuse ambient lighting disabled")
+		and room.tonemap_mode == Environment.TONE_MAPPER_AGX
+		and (ground.get_active_material(0) as BaseMaterial3D).disable_ambient_light,
+		"the room sky lights the brass without adding ambient fill to the stage floor")
 	_expect(night.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and is_equal_approx(night.tonemap_exposure, 1.0)
 		and not night.ssao_enabled and not night.ssil_enabled and not night.ssr_enabled,

@@ -89,6 +89,18 @@ func load_model(path: String) -> Error:
 	bounds.position += shift
 	# Forward+ uses the active camera environment for the stage sky lighting.
 	_camera.environment = _room if has_standard_metal else _night
+	if has_standard_metal:
+		# Keep the stage lamps as the light source for standard non-metal surfaces.
+		for instance: MeshInstance3D in meshes:
+			for surface: int in range(instance.mesh.get_surface_count()):
+				var material := instance.get_active_material(surface) as BaseMaterial3D
+				if material != null and material.metallic == 0.0 and not material.disable_ambient_light:
+					var stage_material := material.duplicate() as BaseMaterial3D
+					stage_material.disable_ambient_light = true
+					if instance.material_override != null:
+						instance.material_override = stage_material
+					else:
+						instance.set_surface_override_material(surface, stage_material)
 
 	# Preserve descendants and transforms when a model carries its own lighting or camera.
 	for kind: String in ["Light3D", "Camera3D"]:
