@@ -269,40 +269,27 @@ func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 	var mount := dome.get_node("Telescope")
 	var curb_radius: float = dome.CURB_RADIUS
 	var frame := camera.get_viewport().get_visible_rect()
-	var pool := camera.unproject_position(dome.get_node("Desk").to_global(Vector3(0.015, 0.815, 0.03)))
-	var above_pool := Rect2(pool.x - frame.size.x * 0.22, 0, frame.size.x * 0.44, pool.y - 220)
-	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
-	var cells := 0
-	if lattice != null:
-		# Each flat strap is a quad. Its two short-edge midpoints are crossings.
-		var faces := lattice.mesh.get_faces()
-		var rising := {}
-		var points := {}
-		for index in range(0, faces.size(), 6):
-			var a := (faces[index] + faces[index + 1]) * 0.5
-			var b := (faces[index + 2] + faces[index + 5]) * 0.5
-			var start := Vector3i((a * 1000.0).round())
-			var end := Vector3i((b * 1000.0).round())
-			if not rising.has(start):
-				rising[start] = []
-			rising[start].append(end)
-			points[start] = lattice.to_global(a)
-			points[end] = lattice.to_global(b)
-		for bottom: Vector3i in rising:
-			var sides: Array = rising[bottom]
-			if sides.size() != 2:
-				continue
-			for top: Vector3i in rising.get(sides[0], []):
-				if not rising.get(sides[1], []).has(top):
-					continue
-				var visibles := 0
-				for corner: Vector3i in [bottom, sides[0], top, sides[1]]:
-					visibles += int(_shell_point_visible(camera, mount, above_pool, points[corner]))
-				cells += int(visibles == 4)
+	var cells := _lattice_cells(dome, camera)
+	var zinc := dome.get_node("Roof/ZincSheets") as MeshInstance3D
+	var zinc_pose := zinc.global_transform
+	# Move the sheets along the sight rays while keeping their projected outline.
+	zinc.global_transform = Transform3D(zinc_pose.basis.scaled(Vector3.ONE * 0.9),
+		camera.global_position.lerp(zinc_pose.origin, 0.9))
+	var covered_cells := _lattice_cells(dome, camera)
+	zinc.global_transform = zinc_pose
+	_check(covered_cells < 12, "zinc sheets in front of the straps leave fewer than 12 visible diamonds (got %d)" % covered_cells)
 	_check(mount.position.length() <= 0.05, "telescope origin is within 0.05 m of room centre")
 	var steps := dome.get_node_or_null("Room/SouthSteps") as Node3D
-	_check(steps != null, "railed south steps and clock box stand beside the south pier")
+	_check(_south_step_meshes(steps), "railed south steps and clock box stand beside the south pier")
 	if steps != null:
+		for part: Node in steps.get_children():
+			if part.name == &"Platform":
+				continue
+			var index := part.get_index()
+			steps.remove_child(part)
+			_check(not _south_step_meshes(steps), "south steps reject missing mesh %s (child %d)" % [part.name, index])
+			steps.add_child(part)
+			steps.move_child(part, index)
 		var pier := dome.get_node("Telescope/SouthPier") as MeshInstance3D
 		var step_x := camera.unproject_position(steps.global_position).x
 		print("South steps: frame A x=%.0f" % step_x)
@@ -348,6 +335,69 @@ func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 	print("Frame A shell: %d complete diamond cells, %d visible arches of %d" % [cells, visible_arches, arches])
 	_check(cells >= 12, "at least 12 complete lattice cells project above the lamp pool in frame A")
 	_check(arches == 8 and visible_arches >= 2, "eight wall faces have round-headed arches, at least two visible in frame A")
+
+
+func _south_step_meshes(steps: Node3D) -> bool:
+	if steps == null:
+		return false
+	var clock := steps.get_node_or_null("ClockBox") as MeshInstance3D
+	if clock == null or clock.mesh == null:
+		return false
+	var treads := 0
+	var railing := 0
+	for part: MeshInstance3D in steps.find_children("*", "MeshInstance3D", false, false):
+		if part.name in [&"ClockBox", &"Platform"]:
+			continue
+		var box := part.mesh as BoxMesh
+		if box == null:
+			continue
+		# Treads span the steps along local X. Rail beams use local Y for length.
+		if box.size.x > 0.7:
+			treads += 1
+		else:
+			railing += 1
+	return treads >= 5 and railing >= 13
+
+
+func _lattice_cells(dome: Node3D, camera: Camera3D) -> int:
+	var mount := dome.get_node("Telescope")
+	var zinc := dome.get_node("Roof/ZincSheets") as MeshInstance3D
+	var eye := camera.global_position
+	var frame := camera.get_viewport().get_visible_rect()
+	var pool := camera.unproject_position(dome.get_node("Desk").to_global(Vector3(0.015, 0.815, 0.03)))
+	var above_pool := Rect2(pool.x - frame.size.x * 0.22, 0, frame.size.x * 0.44, pool.y - 220)
+	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
+	var cells := 0
+	if lattice != null:
+		# Each flat strap is a quad. Its two short-edge midpoints are crossings.
+		var faces := lattice.mesh.get_faces()
+		var rising := {}
+		var points := {}
+		for index in range(0, faces.size(), 6):
+			var a := (faces[index] + faces[index + 1]) * 0.5
+			var b := (faces[index + 2] + faces[index + 5]) * 0.5
+			var start := Vector3i((a * 1000.0).round())
+			var end := Vector3i((b * 1000.0).round())
+			if not rising.has(start):
+				rising[start] = []
+			rising[start].append(end)
+			points[start] = lattice.to_global(a)
+			points[end] = lattice.to_global(b)
+		for bottom: Vector3i in rising:
+			var sides: Array = rising[bottom]
+			if sides.size() != 2:
+				continue
+			for top: Vector3i in rising.get(sides[0], []):
+				if not rising.get(sides[1], []).has(top):
+					continue
+				var visibles := 0
+				for corner: Vector3i in [bottom, sides[0], top, sides[1]]:
+					var point: Vector3 = points[corner]
+					if _shell_point_visible(camera, mount, above_pool, point) \
+							and _hit_distance(zinc, eye, eye.direction_to(point)) >= eye.distance_to(point):
+						visibles += 1
+				cells += int(visibles == 4)
+	return cells
 
 
 func _shell_point_visible(camera: Camera3D, mount: Node, frame: Rect2, point: Vector3) -> bool:
@@ -537,15 +587,29 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		_check(false, "capture receipt %s has no Commit field" % receipt)
 		return
 	var output: Array = []
+	var project_root := ProjectSettings.globalize_path("res://")
 	var status := OS.execute("git",
-		["-C", ProjectSettings.globalize_path("res://"), "rev-parse", "HEAD"], output, true)
+		["-C", project_root, "rev-parse", "HEAD"], output, true)
 	if status != 0:
 		_check(false, "cannot resolve tested Git HEAD: %s" % output)
 		return
 	var head: String = output[0].strip_edges()
 	if recorded != head:
-		_check(false, "capture receipt commit %s differs from tested HEAD %s" % [recorded, head])
-		return
+		if recorded.length() != head.length() or not recorded.is_valid_hex_number():
+			_check(false, "capture receipt %s has an invalid commit ID: %s" % [receipt, recorded])
+			return
+		# Include shared scene resources and the launcher that selects the renderer.
+		output.clear()
+		status = OS.execute("git", ["-C", project_root, "diff", "--quiet", "--no-ext-diff",
+			"--no-renames", recorded, head, "--", "v3/acts/act1_cambridge", "project.godot",
+			"slice3d", "scripts", "assets", "locale", "tools/windowed_capture.py",
+			":(exclude,glob)**/tests/**"], output, true)
+		if status == 1:
+			_check(false, "dome product files differ between capture commit %s and tested HEAD %s" % [recorded, head])
+			return
+		if status != 0:
+			_check(false, "cannot compare capture commit %s with tested HEAD %s: %s" % [recorded, head, output])
+			return
 
 	var on := _load_still(directory, "wide-a-moonless-on")
 	var down := _load_still(directory, "wide-b-moonless-down-06s")
