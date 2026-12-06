@@ -336,7 +336,7 @@ func _check_horizon_pixels(wide: Camera3D, frame: Image, sea: Camera3D, outlook:
 		edge.append(profiles[column].z)
 	var contrast := bright / dark
 	var periodicity := _edge_periodicity(edge)
-	var weather := _horizon_weather(sea, outlook)
+	var weather := _horizon_weather(sea, outlook, _overhead_column_means(wide, frame))
 	var summary := ("Horizon lit %.1f%% in %d openings, peak %d/255, shortest end fade %.1f%%. "
 		+ "Longest opening luma ratio %.2f, strongest edge harmonic %.2f. "
 		+ "Bank / overhead column variance %.2f / %.2f. Near glint fragments %d; distant excess %.1f/255.") % [
@@ -397,14 +397,29 @@ func _edge_periodicity(edge: PackedFloat32Array) -> float:
 	return strongest
 
 
-func _horizon_weather(camera: Camera3D, frame: Image) -> Vector4:
-	var columns: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+func _overhead_column_means(camera: Camera3D, frame: Image) -> PackedFloat32Array:
+	# The sea camera ends at 11° elevation. Sample the deck in the wide camera
+	# on the open left side, above the horizon bank and below the solar aureole.
+	var means := PackedFloat32Array()
+	var bottom := sin(deg_to_rad(21.0))
+	var top := sin(deg_to_rad(33.0))
+	for x in range(0, int(SIZE.x * 0.40), 4):
+		var column := Vector2.ZERO
+		for y in range(0, SIZE.y, 2):
+			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			if altitude > bottom and altitude < top:
+				column += Vector2(frame.get_pixel(x, y).get_luminance() * 255.0, 1.0)
+		means.append(column.x / column.y)
+	return means
+
+
+func _horizon_weather(camera: Camera3D, frame: Image, overhead: PackedFloat32Array) -> Vector4:
+	var columns: Array[PackedFloat32Array] = [PackedFloat32Array(), overhead]
 	var glints := PackedVector4Array()
 	var brightest := 0
 	var distant := 0.0
 	for x in range(0, SIZE.x, 4):
 		var bank := Vector2.ZERO
-		var overhead := Vector2.ZERO
 		var red := Vector3.ZERO
 		var far_red := 0.0
 		var base_red := 0.0
@@ -414,8 +429,6 @@ func _horizon_weather(camera: Camera3D, frame: Image) -> Vector4:
 			var pixel := frame.get_pixel(x, y)
 			if altitude > 0.022 and altitude < 0.056:
 				bank += Vector2(pixel.get_luminance() * 255.0, 1.0)
-			elif altitude > 0.082 and altitude < 0.146:
-				overhead += Vector2(pixel.get_luminance() * 255.0, 1.0)
 			elif altitude < -0.013 and altitude >= -0.034:
 				var band := clampi(int((-altitude - 0.013) / 0.007), 0, 2)
 				red[band] = maxf(red[band], pixel.r8)
@@ -426,7 +439,6 @@ func _horizon_weather(camera: Camera3D, frame: Image) -> Vector4:
 			elif altitude >= -0.010 and altitude < 0.018:
 				slit = maxi(slit, pixel.r8 - pixel.b8)
 		columns[0].append(bank.x / bank.y)
-		columns[1].append(overhead.x / overhead.y)
 		brightest = maxi(brightest, slit)
 		glints.append(Vector4(red.x - base_red, red.y - base_red, red.z - base_red, slit))
 		distant = maxf(distant, far_red - base_red)
