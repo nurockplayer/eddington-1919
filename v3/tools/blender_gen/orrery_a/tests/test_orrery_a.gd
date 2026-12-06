@@ -15,10 +15,11 @@ func _fail(message: String) -> void:
 
 
 func _check_model() -> void:
-	if _is_polished_sun(Vector3(228, 227, 194), 55.0):
-		_fail("The washed-out Sun highlight fixture should fail")
-		return
-	print("PASS: washed-out Sun highlight fixture rejected")
+	for washed_out: Vector3 in [Vector3(228, 227, 194), Vector3(236, 220, 194)]:
+		if _is_polished_sun(washed_out, 55.0):
+			_fail("The washed-out Sun highlight fixture %s should fail" % washed_out)
+			return
+		print("PASS: washed-out Sun highlight fixture %s rejected" % washed_out)
 
 	if not _check_deck_albedo():
 		return
@@ -179,9 +180,9 @@ func _check_stage_still(path: String) -> bool:
 
 
 func _is_polished_sun(highlight: Vector3, body_red: float) -> bool:
-	# The polished Sun at de239ad has a bright cap and a darker gilt body.
+	# The accepted 4db7601a arm's-length still has a warm cap and darker gilt body.
 	var highlight_delta := (highlight - Vector3(229, 204, 171)).abs()
-	return highlight_delta[highlight_delta.max_axis_index()] <= 25.0 \
+	return highlight_delta[highlight_delta.max_axis_index()] <= 12.0 \
 			and highlight.x - highlight.y >= 15.0 and body_red <= 70.0
 
 
