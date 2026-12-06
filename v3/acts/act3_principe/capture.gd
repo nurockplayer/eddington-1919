@@ -80,7 +80,9 @@ func _run() -> void:
 			for frame in [-1, 0, 1]:
 				await _still("contacts-sea-c3-%+d" % frame, "C3 +1 s %+d frames, thin, sea outlook" % frame,
 					act.c3 + 1.0 + frame / 60.0)
-			_finish(0 if await _check_transparent_pale_mask() else 1)
+			var transparent := await _check_transparent_pale_mask()
+			var proportional := await _check_partial_pale_mask()
+			_finish(0 if transparent and proportional else 1)
 			return
 		_finish()
 		return
@@ -314,6 +316,58 @@ func _check_transparent_pale_mask() -> bool:
 		material.set_shader_parameter("horizon_pale_masks", masks)
 	var passed := frames[0].get_data() == frames[1].get_data()
 	var summary := "%s · Transparent pale mask leaves the rendered pixels unchanged." % ("PASS" if passed else "FAIL")
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return passed
+
+
+func _check_partial_pale_mask() -> bool:
+	# Evaluate the shared sky/sea function in display RGB, before the scene's tonemapping.
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+#include "res://v3/acts/act3_principe/horizon_haze.gdshaderinc"
+
+void fragment() {
+	float angle = (1.0 - UV.y) * radians(3.8) - 0.010;
+	vec3 sight = vec3(0.0, sin(angle), cos(angle));
+	vec3 bank = horizon_linear(vec3(0.10));
+	COLOR = vec4(horizon_srgb(paint_horizon(bank, sight, 0.001, 0.0)), 1.0);
+}
+"""
+	var alpha_bytes := [0, 64, 128, 255]
+	var texels := Image.create_empty(1, alpha_bytes.size(), false, Image.FORMAT_RGBA8)
+	for row in alpha_bytes.size():
+		texels.set_pixel(0, row, Color8(255, 255, 0, alpha_bytes[row]))
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("horizon_pale_masks", ImageTexture.create_from_image(texels))
+	material.set_shader_parameter("horizon_closure", 1.0)
+	material.set_shader_parameter("horizon_exposure", 1.0)
+	material.set_shader_parameter("horizon_opening_tint", Vector3(0.85, 0.85, 0.85))
+	var probe := SubViewport.new()
+	probe.size = Vector2i(2, alpha_bytes.size())
+	probe.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var rect := ColorRect.new()
+	rect.size = Vector2(probe.size)
+	rect.material = material
+	probe.add_child(rect)
+	root.add_child(probe)
+	await RenderingServer.frame_post_draw
+	var image := probe.get_texture().get_image()
+	probe.free()
+	var max_error := 0.0
+	var samples := PackedStringArray()
+	for row in alpha_bytes.size():
+		var expected := lerpf(0.10, 0.85, alpha_bytes[row] / 255.0)
+		var pixel := image.get_pixel(0, row)
+		max_error = maxf(max_error, maxf(absf(pixel.r - expected),
+			maxf(absf(pixel.g - expected), absf(pixel.b - expected))))
+		samples.append("%d/255 → %.3f" % [alpha_bytes[row], pixel.r])
+	var passed := max_error <= 2.0 / 255.0
+	var summary := "%s · Partial pale mask is proportional to alpha (max RGB error %.2f/255, limit 2/255; %s)." % [
+		"PASS" if passed else "FAIL", max_error * 255.0, ", ".join(samples)]
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)
