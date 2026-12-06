@@ -23,11 +23,14 @@ FAST_RECOVERY = {
         ({601: 18.9575, 602: 19.088}, None),
         ({601: 18.9575, 602: 19.088, 604: 19.048, 605: 18.878},
          "c2-motion/0605.png (drawdown 0.170"),
+        ({601: 18.9575, 602: 19.088, 603: 18.967, 604: 19.088, 605: 18.918},
+         "c2-motion/0605.png (drawdown 0.170"),
         ({607: 18.911}, "c2-motion/0607.png (drawdown 0.170"),
         ({606: 18.851}, "c2-motion/0606.png (drawdown 0.180"),
         (FAST_RECOVERY, "c2-motion/0665.png (drawdown 0.000, frame rise 0.048, last second rise 3.015)"),
     ],
-    ids=("accepted", "rebound", "near-flat-descent", "post-trough-drawdown", "new-minimum-dip", "early-drawdown", "fast-recovery"),
+    ids=("accepted", "rebound", "near-flat-descent", "post-trough-drawdown",
+         "second-rebound-drawdown", "new-minimum-dip", "early-drawdown", "fast-recovery"),
 )
 def test_c2_motion(monkeypatch, changes, expected_failure):
     # Sky-box means from the accepted #1056 capture, rounded to 0.001.
