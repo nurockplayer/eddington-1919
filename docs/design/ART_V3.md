@@ -2209,3 +2209,80 @@ Lessons:
 - I gave the mount two ranges for the same face, v40's in levels and v47's as a share of the sky, and they disagreed. Before a list goes out I search the log for an older range on the same surface, and I withdraw one of the two in writing.
 - v47's seventh item said "within 20 levels" and not of which measure. A number in a check names its measure: red, the brightest channel, or brightness.
 - The share of dark pixels matched the target while the frame read as too dark. The target's dark is full of structure. A tone share says how much is dark, not whether anything is in it; beside it I now state what must be visible in the dark part.
+
+## v52 — 2026-12-07 03:48 JST — the hero stage, round 2: four of five items pass, accepted as an improvement; marker stills are not lit yet (draft PR #1041, frames at 7c7f91a7 and ac6c4e3b)
+
+Frames, from the stage on Metal Forward+ at 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-stage-r2-20261207-floor-final/{comparator,brass}/` (captured at 7c7f91a7) and the tall stand-in in `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-stage-r2-20261207-floor/tall/attempt-gz7seh8t/` (captured at ac6c4e3b). I looked at the brass proof at arm's length and the comparator's wide still whole at native size, at the stand-in's four stills at half size, and measured the rest and every fourth turntable frame. I read the changes to `model_stage.gd`, `model_stage.tscn` and `room_radiance.gdshader` first. The PR's head moved to c8296de3 after the capture; that commit adds one line to a test. My crops: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-stage-r2-20261207-floor-final/edd-art/{tall-4,ball-3x}.png`. PR comment: issuecomment-7462808372.
+
+1. **Technical regression:** none. The comparator's arm's-length still is the same as v42's reference byte for byte. Its wide and three-quarter stills are framed anew, as S2 asked, and the comparator in them looks as accepted.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Stage readiness:** four of the five items pass. The stage can take the orrery now. For the telescope and the rig it can take the wide, three-quarter and turntable stills; their gate stills are marker stills, and those are not lit yet (S3).
+
+| # | v46 asked | Now | Verdict |
+| --- | --- | --- | --- |
+| S1 | the light grows with the model | ground beside the 2.4 m stand-in is (156, 130, 101); the comparator's is (146, 121, 93) | **pass** |
+| S2 | the ground fills the frame | no void in any still, nor in the turntable frames of all three fixtures | **pass** |
+| S3 | arm's length at a marker, under the bench's lamp | the camera goes to each marker at its distance; the marked face is unlit | **framing passes, light fails** |
+| S4 | a model with parts below its ground does not float | the stand-in stands on the floor with its pit below it | **pass** |
+| S5 | standard metals have something to reflect | the 5 cm ball: lit side (160, 125, 69), body (49, 33, 10), far side (32, 20, 5), no pixel at 0 | **pass** |
+
+On S3. In both marker stills of the stand-in the marked face is one flat blue-grey: the brightest pixel is 48 in the first and 71 in the second. The key is placed 0.49 m from the marker, up, to the left and 0.12 m behind it, as it stands behind the comparator on the bench. On the bench the camera looks down on tops, and tops are lit from behind. A marker on an upright face has the key behind the face. The eye end of a telescope, a plate carrier and an hour circle are such faces. Wanted, shown on the stand-in:
+- in each marker still the face the marker looks out from is lit by the key: its brightest quarter is 150–215, with red at least 20 above blue, and the light falls by at least 30 levels across the face;
+- the key keeps the bench's distance (0.49 m, give or take 0.05) and stays above the marker; the bounce stays on the other side;
+- the comparator, which has no marker, is untouched.
+
+On S5. The lit side is within 25 of the lever's ball, (171, 139, 97), in red and green and 28 below it in blue; I accept that. The far side is at the low end of the 30–70 I gave. The ball reads as polished brass in a dim room, darker in its body than the bench's painted brass. That changes what I measure a hero's brass against: from here on it is this ball on this stage, not the bench's parts. For #951 I restate v46's first item so: Sun ball lit side within 25 of (160, 125, 69), body 35–70 in red and warm, posts 30 or more in red and no part of the brass at 0; the ring's item (red no more than 25 above blue) is unchanged.
+
+The stand-in's stills are from ac6c4e3b, two commits before the head. Those commits change how the stage treats standard metals and the floor under them; the stand-in has no metal. The comparator and the ball are from the head.
+
+Order I suggest: recapture the orrery now. Fix S3's light, then capture the telescope and the rig once their models carry the markers.
+
+How the metals got their light: a model with a standard metal surface is rendered with a small procedural room for its sky (dim walls, one broad return overhead, one softer on the side wall), and that room lights nothing but the metals. A model without one, the comparator, keeps the bench's dark environment and is unchanged to the byte.
+
+Images: `art_v3/v52-stage-brass-proof.jpg` (the comparator with the 5 cm brass ball, arm's length), `art_v3/v52-stage-ball-3x.jpg` (the ball at 3× point zoom), `art_v3/v52-stage-comparator-wide.jpg`, `art_v3/v52-stage-tall-four.jpg` (the 2.4 m stand-in at half size: wide, three-quarter, and its two marker stills, both unlit).
+
+Lessons:
+- S3 said "under the bench's lamp" and gave the lamp's distance. It did not say which face the lamp must light. The lane put the lamp where it stands on the bench, behind and above, and an upright face got none of it. For a light I state the face it lights and from which side, as v47 did for a fill.
+- S5 gave 30–70 for the ball's far side and the lane landed on 32. The number was met and the ball is darker than the brass I had been comparing heroes with. When a reference changes, the items that leaned on the old one are restated in the same entry; I did that for #951 above.
+- The stand-in's stills are two commits older than the head. I accepted them because those commits cannot touch a model without metal, and I say so in the verdict. A capture older than the head is named with its commit and the reason it still counts.
+
+## v53 — 2026-12-07 03:52 JST — Act 3: the opening's lower edge is closed; second contact is a cut in motion and its row does not pass (draft PR #1050, head 37c1aadf)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-edge-ingress-20261207-0340/attempt-9tacjf_v/` (49 stills, captured at the PR's head) and `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act3-edge-ingress-20261207-0340/contacts-c2-motion.mp4` (C2 −10 s to +10 s, 1201 frames at 60 fps). I looked at `contacts-c2--20` whole, at the opening in the five sunlit stills at 3× beside #1035's capture (d468ffd9), at one frame per second of the clip, at frames 599 and 600 side by side, and at six stills of the close view; I measured every frame of the clip. I read the change to `horizon_haze.gdshaderinc` first. My crops and the per-frame measurements: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-act3-edge/37c1aadf512d0a1a14643d2a1f9371a26a981863/edd-art/{edge-3x,pop-599-600,sheet9,glance6}.png` and `mot.json`. PR comment: issuecomment-7462867279.
+
+1. **Technical regression:** none. The 14 protected stills are the same as main byte for byte. The cut at second contact described below is on main already: the wide stills at −1 s, +1 s, +3 s and +9 s have the same sky on main and here.
+2. **The change: accepted.** It may merge. Check 8 is closed.
+3. **Scene readiness:** the row for second contact does not pass in motion. Third contact has no clip yet and stays judged on stills only.
+
+Check 8, the opening's lower edge. In #1035's capture the pale opening ended on a straight line: 40 levels in one row at C2 −20 s (152 to 113), 36 at C3 +0.2 s. Here it falls to the bank over 13 rows (176, 182, 180, 173, 165, 151, 139, 132, 125, 120, 118, 115, 112, 108) and no step is above 14. At 3× no line is left in any of the five sunlit stills. The opening's brightest part came down with it, 198 to 182 at −20 s; I accept that. The blind viewer (`openai-view`, the C2 −20 s wide still, told nothing) again names nothing at the horizon: "a faint glow near the horizon". It names the grey panel at the upper right and the black shape at the lower right as unfinished; both are the blockout.
+
+The clip, C2 −10 s to +10 s. I looked at one frame per second, at the two frames either side of C2, and measured all 1201.
+
+What works: the light falls evenly for ten seconds (the frame's mean brightness 78 to 18, never rising by more than a trace). The bank and the opening do not move at C2 (band mean 29.02 and 29.05 in the two frames). After C2 the opening turns amber smoothly, (54, 47, 43) at +1 s to (146, 90, 57) at +9 s.
+
+**What fails: second contact is a cut.** Between the last frame before C2 and the frame at C2, 1/60 s:
+- the sky goes from (20, 19, 19) to (9, 8, 12), half its brightness;
+- the grey lit clouds are gone and a different, clean sky is there; the cloud bank's top changes shape;
+- the corona is there whole, with its halo; one frame earlier the Sun is a point;
+- the foreground panel goes from olive (30, 29, 24) to maroon (11, 5, 5).
+
+The frame's mean changes by 7.65 in that one frame; no other frame of the clip changes by more than 0.7. Then, for nine seconds, the sky grows lighter, from 9 to 32. Totality ends up lighter than the last second before it (the sky is 31 at −1 s, 20 one frame before C2, 10 at C2, 16 at +1 s, 22 at +3 s, 32 at +9 s). A viewer sees it get dark, blink, and then get light again while the Sun is covered.
+
+The stills of v48 and v49 held these same numbers and I did not put them in a row. That is mine.
+
+Wanted, for a new item on the visual backlog (the sky box is x 800–1100, y 150–350 of the wide frame):
+1. **No cut.** From C2 −2 s to C2 +2 s no frame differs from the one before it by more than 1.0 in the frame's mean, nor by more than 1.5 in the sky box, nor by more than 2 in any channel on the foreground panel.
+2. **The sky's lowest point is at C2 and it is the level the fall already reaches:** 17–23 in the sky box, within 0.25 s of C2. It is 10 now.
+3. **After C2 the sky rises to totality's accepted level and no further:** from that lowest point to 32 at +9 s, never falling, never faster than 3 levels in a second. The +9 s stills stay as they are, byte for byte.
+4. **The sky changes character over time, not in a frame:** the grey lit clouds give way to totality's sky over 1.5–3 s, centred on C2; the foreground's light turns from olive to maroon over the same span.
+5. **The corona grows out of the last point of the Sun:** at C2 its halo is no more than a third of the radius it has at +2 s, and it reaches full size between +1.5 s and +3 s.
+6. The checks carry a clip of C2 −2 s to +2 s and measure item 1 on every frame of it.
+
+Third contact needs the same clip (C3 −5 s to +5 s) before I can judge it in motion.
+
+Images: `art_v3/v53-contacts-edge-3x.jpg` (the opening at 3×: C2 −20 s in #1035's capture and here, then C3 +0.2 s in #1035's capture and here), `art_v3/v53-contacts-c2-two-frames.jpg` (the frame before C2 and the frame at C2, half size each), `art_v3/v53-contacts-c2-sheet.jpg` (the clip at −6 s, −3 s, −1 s; the frame before C2, the frame at C2, +1 s; +3 s, +6 s, +10 s), `art_v3/v53-contacts-c2-glance.jpg` (the close view at −2 s, −1 s, C2, +1 s, +2 s, +4 s).
+
+Lessons:
+- A contact is an event in time and I accepted it on stills (v49). Those stills were samples of one sequence, and their sky values, 31, 16, 22, 32, already showed the dip. When stills are samples of a sequence I write their values in a row, in order of time, before I judge any of them.
+- The stills nearest the event were one second either side of it. A row about a moment needs the frame before it and the frame at it, and the checks at that moment measure the whole frame. The lane's check at C2 measured the opening's edge only, because that is all I had asked about.
+- Measuring the change from each frame to the next found the cut in one pass, before I had looked at a single frame. I do that for every clip first, and then look where the numbers point.
