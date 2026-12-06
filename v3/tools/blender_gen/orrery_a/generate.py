@@ -362,7 +362,7 @@ def main():
         bright = finish("Polished brass and gilt", (0.82, 0.49, 0.19), 1, 0.235, textures)
         silver = finish("Polished silver plate", (0.72, 0.70, 0.67), 1, 0.24, textures)
         blue = finish("Heat-blued steel", (0.065, 0.128, 0.251), 0.94, 0.30, textures)
-        wood = finish("Polished dark hardwood", tuple((channel / 255) ** 2.2 for channel in (61, 50, 43)),
+        wood = finish("Polished dark hardwood", tuple((channel / 255) ** 2.2 for channel in (60, 50, 44)),
                       0, 0.32, textures, "wood")
         dial = finish("Burin-cut silver dial", (0.71, 0.69, 0.65), 0.94, 0.32, textures, "dial", (2048, 128))
         plaque = finish("Burin-cut brass plate", (0.67, 0.38, 0.135), 0.25, 0.33, textures, "plaque", (768, 192))

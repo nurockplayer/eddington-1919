@@ -11,7 +11,7 @@ varying flat float projected_diameter;
 void vertex() {
 	// The dial is centred on the mesh origin and is 0.510 m across.
 	projected_diameter = 0.510 * length(MODELVIEW_MATRIX[0].xyz)
-			* PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y / (-2.0 * MODELVIEW_MATRIX[3].z);
+			* abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y / (-2.0 * MODELVIEW_MATRIX[3].z);
 }
 
 void fragment() {
