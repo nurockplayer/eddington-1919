@@ -82,11 +82,11 @@ def board_block(name, size, at, mat, parent, grain, strip, bevel):
     return board
 
 
-def scan_faces(board, size, density, faces, end_grain=()):
-    """Lay the matching 2K colour, normal and roughness atlases in millimetres."""
+def scan_faces(board, size, density, faces):
+    """Lay the registered scan atlases in millimetres using their shared UVs."""
     uv = board.data.uv_layers.active.data
     for face in board.data.polygons:
-        normal = 1 if face.index in end_grain else max(range(3), key=lambda axis: abs(face.normal[axis]))
+        normal = max(range(3), key=lambda axis: abs(face.normal[axis]))
         u, v, x, y = faces[normal]
         for loop in face.loop_indices:
             point = board.data.vertices[board.data.loops[loop].vertex_index].co
@@ -153,40 +153,23 @@ def barrel(root):
 
 def breech(tube):
     housing = pivot('wooden_breech', parent=tube)
-    # Two tails on each end of the cap fit matching sockets through the cheeks.
-    cap_edge = [(.128, .1145), (.128, .120), (.151, .117), (.151, .129), (.128, .126),
-                (.128, .137), (.151, .134), (.151, .146), (.128, .143), (.128, .148)]
-    left_edge = [(-y, z) for y, z in cap_edge]
     for y in (-.140, .140):
-        outline = [(-.012, -.148), (.026, -.148), (.026, .148)]
-        outline += [(side - .140, z) for side, z in reversed(cap_edge)]
-        outline += [(-.026, .1145), (-.026, -.1145), (-.012, -.1145)]
+        # The cap and bottom board seat in the cheek's stopped rebates.
+        outline = [(-.012, -.148), (.026, -.148), (.026, .148), (-.012, .148),
+                   (-.012, .1145), (-.026, .1145), (-.026, -.1145), (-.012, -.1145)]
         if y < 0:
             outline = [(-u, v) for u, v in reversed(outline)]
-        cheek = prism('Through-dovetailed breech cheek', outline, .206, (.144, y, 0),
-                      breech_oak, housing, .0012)
+        cheek = prism('Rebated breech cheek', outline, .206, (.144, y, 0), breech_oak, housing, .002)
         for vertex in cheek.data.vertices:
             x, side, height = vertex.co.z, vertex.co.x, vertex.co.y
             vertex.co = (x, side, height)
         cheek.data.update()
         scan_faces(cheek, (.206, .052, .296), 4000,
-                   ((2, 1, 12, 1420 if y < 0 else 1644), (0, 2, 1052, 12), (0, 1, 1204, 1678)))
-    cap_outline = [(y - .0005, z - .139) for y, z in cap_edge]
-    cap_outline += [(.128, .0245), (-.128, .0245)]
-    cap_outline += [(y + .0005, z - .139) for y, z in reversed(left_edge)]
-    cap = prism('Through-dovetailed breech cap', cap_outline, .206, (.144, 0, .139),
-                breech_oak, housing, .0012)
-    for vertex in cap.data.vertices:
-        y, z, x = vertex.co
-        vertex.co = (x, y, z)
-    cap.data.update()
-    shoulders = {face.index for face in cap.data.polygons if face.normal.y and face.normal.z}
-    scan_faces(cap, (.206, .304, .049), 4000,
-               ((1, 2, 12, 1208), (0, 2, 1204, 1450), (1, 0, -84, 12)), shoulders)
-    floor = block('Seated breech bottom board', (.206, .256, .049), (.144, 0, -.139),
-                  breech_oak, housing, .0022)
-    scan_faces(floor, (.206, .256, .049), 4000,
-               ((1, 2, 12, 856), (0, 2, 1204, 1450), (1, 0, 12, 12)))
+                   ((2, 1, 12, 1280 if y < 0 else 1504), (0, 2, 1052, 12), (0, 1, 12, 1730)))
+    for z in (-.139, .139):
+        size = (.206, .256, .049)
+        board = block('Seated breech board', size, (.144, 0, z), breech_oak, housing, .0022)
+        scan_faces(board, size, 4000, ((1, 2, 12, 856), (0, 2, 12, 1068), (1, 0, 12, 12)))
     for y in (-.102, .102):
         for x in (-.021, .027):
             board_block('Vertical carrier guide', (.008, .012, .208), (x, y, .004),
@@ -234,7 +217,8 @@ def breech(tube):
     dark = pivot('dark_slide', (.017, -.080, 0), carrier)
     size = (.004, .174, .169)
     blade = block('Opaque oak withdrawal blade', size, (0, 0, 0), panel_oak, dark, .001)
-    scan_faces(blade, size, 6000, ((2, 1, 1024, 12), (2, 0, 1024, 44), (0, 1, 1056, 12)))
+    # The blade withdraws along Y. The long figure and the tracks both run that way.
+    scan_faces(blade, size, 6000, ((1, 2, 984, 12), (0, 2, 1020, 12), (1, 0, 984, 44)))
     board_block('Oiled oak slide grip', (.018, .023, .178), (0, -.088, 0), frame_oak, dark,
                 2, .69, .001)
     for z in (-.064, .064):
