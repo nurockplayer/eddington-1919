@@ -109,12 +109,27 @@ func _run() -> void:
 		"the stage uses bench tone mapping with no screen-space lighting effects")
 	_expect(stage.load_model(COMPARATOR) == OK and stage.has_node(
 		"Turntable/Placement/Comparator/Drum/ScaleBand"), "the stage loads the bench comparator scene")
+	_check_embedded_cameras(stage, viewport)
 	stage.free()
 	_check_large_light_range(stage_scene, viewport)
 	_check_rotated_wheel_ground(stage_scene, viewport)
 	_check_large_model_clip_planes(stage_scene, viewport)
 	print("cinema core: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_embedded_cameras(stage: Node3D, viewport: SubViewport) -> void:
+	var result: Error = stage.load_model("res://v3/core/tests/viewport_camera.tscn")
+	_expect(result == OK, "load the model with an embedded mirror viewport")
+	if result != OK:
+		return
+	var model := stage.get_node("Turntable/Placement/ViewportCameraModel")
+	_expect(not model.get_node("MainCamera") is Camera3D
+		and viewport.get_camera_3d() == stage.get_node("Camera"), "only the stage camera drives its viewport")
+	var mirror := model.get_node("Mirror") as SubViewport
+	var camera := mirror.get_node("MirrorCamera") as Camera3D
+	_expect(camera != null and mirror.get_camera_3d() == camera,
+		"the model's mirror camera still drives its own viewport")
 
 
 func _check_large_light_range(stage_scene: PackedScene, viewport: SubViewport) -> void:
