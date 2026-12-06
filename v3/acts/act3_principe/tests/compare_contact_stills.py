@@ -126,10 +126,19 @@ def main():
         checks[f"4 · {time} bank boxes within 8 RGB levels"] = all(
             within(actual, goal, 8) for actual, goal in zip(means[time][1:], target)
         )
-    opening, left, right, _ = means["c3-+0.2"]
-    checks["C3+0.2 opening at least 20 luma levels above both banks"] = (
-        luma(opening) - max(luma(left), luma(right)) >= 20
-    )
+    for egress in ("+0.2", "+2.0"):
+        opening, left, right, _ = means[f"c3-{egress}"]
+        contrast = luma(opening) - max(luma(left), luma(right))
+        checks[f"C3{egress} opening at least 20 luma levels above both banks"] = contrast >= 20
+
+    # Well below the horizon strip, the sea outlook samples open water.
+    sea_box = (820, 590, 280, 80)
+    before, centre, after = [
+        mean(rgb(attempt / f"contacts-sea-c3-{frame:+d}.png"), sea_box) for frame in (-1, 0, 1)
+    ]
+    sea_jump = max(abs(level - other) for adjacent in (before, after) for level, other in zip(centre, adjacent))
+    lines += ["", f"C3+1 sea RGB, one frame apart: {levels(before)} → {levels(centre)} → {levels(after)}."]
+    checks[f"C3+1 sea jump at most 3 RGB levels per frame (measured {sea_jump:.2f})"] = sea_jump <= 3
     checks["C2−1 to C2+1 bank change at most 10 RGB levels"] = all(
         abs(before - after) <= 10
         for first, second in zip(means["c2--1"][1:3], means["c2-+1"][1:3])

@@ -46,9 +46,15 @@ jobs:
       - name: Install the virtual display and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth ffmpeg libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends xvfb xauth ffmpeg libgl1-mesa-dri mesa-vulkan-drivers
       - name: Check the Príncipe route loudness
         run: xvfb-run -a python3 -I tools/v2_audio/loudness_gate.py
+      - name: Check the Príncipe pale-mask blend
+        run: |
+          timeout --kill-after=10 120 xvfb-run -a -s "-screen 0 1280x720x24" \
+            godot --path . --rendering-driver vulkan --audio-driver Dummy \
+              --resolution 1280x720 --fixed-fps 60 --always-on-top \
+              --script v3/acts/act3_principe/tests/test_act3_sky.gd -- pale-mask
       - name: Run all suites
         run: ./tools/all_suites.sh
       - name: Verify checkpoint and display settings across relaunches
