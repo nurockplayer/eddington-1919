@@ -430,6 +430,8 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	_check(sheet_paint.get_shader_parameter("lamp_level") == 1.0 and sheet_paint.shader.code.contains(
 		"\n\t\tEMISSION = ALBEDO * vec3(1.0, 0.75, 0.45) * falloff * lamp_level;\n"),
 		"the zinc shader emits the reflected lamp pool across the lining")
+	_check(_roof_falloff_reaches_both_sides(sheet_paint.shader.code),
+		"reflected lamp light reaches both roof sides and falls away from the pool")
 	var wall_patch := _slit_irradiance([cool, upper], Vector3(-3.01, 1.03, 2.45),
 		Vector3(1, 0, -1).normalized())
 	var wall_edge := _slit_irradiance([cool, upper], Vector3(-3.86, 1.11, 0.51), Vector3.RIGHT)
@@ -493,6 +495,18 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 		and exposure >= 2.0 and exposure <= pow(2.0, 1.5), "adaptation settles by 4–6 s at +1–1.5 stops")
 	_check(intermediate[0] < intermediate[1] and intermediate[1] < intermediate[2]
 		and intermediate[2] < intermediate[3], "exposure progresses across the 0/2/4/6 s capture points")
+
+
+func _roof_falloff_reaches_both_sides(shader_code: String) -> bool:
+	var falloff := shader_code.get_slice("\n\t\tEMISSION", 0).get_slice("float falloff = ", 1)
+	var expression := Expression.new()
+	var formula := falloff.strip_edges().trim_suffix(";").replace("mix(", "lerpf(")
+	if expression.parse(formula, ["distance_from_lamp"]) != OK:
+		return false
+	# Distances in plan for the near and far roof regions sampled in Frame A.
+	var near: Variant = expression.execute([2.0], null, false)
+	var far: Variant = expression.execute([5.73], null, false)
+	return near is float and far is float and near > far and far > 0.0
 
 
 func _wall_bounce(light: SpotLight3D, point: Vector3) -> float:
@@ -585,6 +599,9 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		var delta: Vector3i = (wash - warm_rgb[index]).abs()
 		_check(delta.x <= 3 and delta.y <= 3 and delta.z <= 3,
 			"warm wall at %s is %s ± 3 RGB, got %s" % [sample, warm_rgb[index], wash])
+	var lamp_side_green := _median_rgb(on, Vector2i(520, 780)).y
+	# The accepted lining and framing read 27 here, two levels above round four's cap.
+	_check(lamp_side_green <= 27, "lamp-side wall at (520, 780) has green at most 27, got %d" % lamp_side_green)
 	var cool_pool := _sample_pixels(camera, [
 		Vector3(-3.03085, 1.01967, 2.79795), Vector3(-3.41799, 0.82598, 2.41081)])
 	var cool_edge := _sample_pixels(camera, [
