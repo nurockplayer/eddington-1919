@@ -442,7 +442,8 @@ func _round_four_stills(directory: String) -> void:
 		var sky_blue := _median_rgb(frame, Vector2i(650, 260)).z
 		for point in [Vector2i(1460, 800), Vector2i(1570, 1026)]:
 			_blue_share(frame, point, sky_blue, 0.55, 0.70)
-		for point in [Vector2i(1900, 800), Vector2i(1680, 505), Vector2i(1830, 1050)]:
+		# Sample the wall above the patch, clear of the telescope's silhouette.
+		for point in [Vector2i(1900, 800), Vector2i(1460, 492), Vector2i(1830, 1050)]:
 			_blue_share(frame, point, sky_blue, 0.25, 0.40)
 		var tube := _median_rgb(frame, Vector2i(1114, 174))
 		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,

@@ -13,9 +13,9 @@ const DESK_EYE := Vector3(2.0, 1.36, -0.40)
 const DESK_AZIMUTH := 205.0
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
-const ROOM_BOUNCE_ENERGY := 0.37
+const ROOM_BOUNCE_ENERGY := 0.365
 const LAMP_DOWN := 0.16
-const SKY_ENERGIES := [1.245, 0.97]
+const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
 const DESK_BOUNCE_LAYER := 1 << 3
 
@@ -32,7 +32,7 @@ var opening_progress := 0.0:
 			shutters[index].basis = Basis(hinge_axes[index], deg_to_rad(105.0) * opened)
 			if not moonlit:
 				sky_lights[index].light_energy = SKY_ENERGIES[index] * opened
-		environment.ambient_light_energy = 0.035 + progress * 0.072 if moonlit else lerpf(0.012, 0.016, progress)
+		environment.ambient_light_energy = 0.035 + progress * 0.072 if moonlit else lerpf(0.012, 0.0143, progress)
 
 var shutters: Array[Node3D] = []
 var hinge_axes: Array[Vector3] = []
@@ -127,19 +127,19 @@ func _build_sky_light() -> void:
 			+ Vector3.LEFT * SLIT_WIDTH * 0.5 + Vector3.FORWARD * 0.18)
 		sky.light_color = Color(0.52, 0.70, 1.0)
 		sky.light_specular = 0.0
-		# The lower opening reaches across the room. The upper one falls more steeply
-		# onto the floor and preserves the soft sky fill beside the lamp.
-		sky.spot_range = 8.56 if segment == 0 else 21.0
-		sky.spot_angle = 41.7 if segment == 0 else 36.5
-		sky.spot_angle_attenuation = 1.0 if segment == 0 else 1.03
-		sky.spot_attenuation = 1.0
+		# Center the lower opening on the floor so the pool falls away before the curb.
+		# The upper opening keeps the sky fill beside the lamp.
+		sky.spot_range = 8.95 if segment == 0 else 10.35
+		sky.spot_angle = 39.5 if segment == 0 else 45.65
+		sky.spot_angle_attenuation = 6.25 if segment == 0 else 0.674
+		sky.spot_attenuation = 0.90 if segment == 0 else 1.07
 		sky.light_size = 0.30
 		sky.shadow_enabled = true
 		sky.shadow_caster_mask = SLIT_SHADOW_LAYER
 		sky.shadow_bias = 0.025
 		sky.shadow_normal_bias = 0.12
 		add_child(sky)
-		var target := Vector3(-1.66, 0.58, 2.62) if segment == 0 else Vector3(1.30, 1.17, 0.75)
+		var target := Vector3(-1.82, 0.68, 1.52) if segment == 0 else Vector3(1.36, 1.25, 1.70)
 		sky.look_at(to_global(target))
 		sky_lights.append(sky)
 
