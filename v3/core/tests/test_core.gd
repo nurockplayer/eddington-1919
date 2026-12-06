@@ -2,6 +2,7 @@ extends SceneTree
 
 const FIXTURE := "res://v3/core/tests/fixture.glb"
 const COMPARATOR := "res://slice3d/scenes/comparator.tscn"
+const BRASS_PROOF := "res://v3/core/stage/brass_proof.tscn"
 const TALL := "res://v3/core/tests/stage_tall.tscn"
 var checks := 0
 var failures := 0
@@ -63,6 +64,8 @@ func _run() -> void:
 	var stage_scene := load("res://v3/core/stage/model_stage.tscn") as PackedScene
 	var stage = stage_scene.instantiate()
 	viewport.add_child(stage)
+	var stage_camera := stage.get_node("Camera") as Camera3D
+	var night := stage_camera.environment
 	var error: Error = stage.load_model(FIXTURE)
 	_expect(error == OK, "the stage must load the GLB from its source file")
 	if error == OK:
@@ -105,16 +108,20 @@ func _run() -> void:
 		and fill.light_color.b > fill.light_color.r
 		and is_equal_approx(fill.light_energy, 0.35) and not fill.shadow_enabled,
 		"sky fill must be cool and faint")
-	var night: Environment = stage.get_node("Camera").environment
-	var probe := stage.get_node_or_null("RoomProbe") as ReflectionProbe
-	_expect(probe != null and probe.ambient_mode == ReflectionProbe.AMBIENT_DISABLED and probe.cull_mask == 0,
-		"the stage probe reflects only the room sky and contributes no ambient light")
+	var room: Environment = stage.get_node("WorldEnvironment").environment
+	_expect(stage.load_model(BRASS_PROOF) == OK and stage_camera.environment == room
+		and room.background_mode == Environment.BG_SKY
+		and room.ambient_light_source == Environment.AMBIENT_SOURCE_BG
+		and room.reflected_light_source == Environment.REFLECTION_SOURCE_BG
+		and room.tonemap_mode == Environment.TONE_MAPPER_AGX,
+		"standard stage metals use the AgX room sky as the camera environment")
 	_expect(night.tonemap_mode == Environment.TONE_MAPPER_AGX
 		and is_equal_approx(night.tonemap_exposure, 1.0)
 		and not night.ssao_enabled and not night.ssil_enabled and not night.ssr_enabled,
 		"the stage uses bench tone mapping with no screen-space lighting effects")
 	_expect(stage.load_model(COMPARATOR) == OK and stage.has_node(
 		"Turntable/Placement/Comparator/Drum/ScaleBand"), "the stage loads the bench comparator scene")
+	_expect(stage_camera.environment == night, "the comparator restores the bench camera environment")
 	_check_floor(stage, viewport, "comparator")
 	_check_embedded_cameras(stage, viewport)
 	stage.free()
