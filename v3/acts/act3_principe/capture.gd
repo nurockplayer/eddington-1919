@@ -80,6 +80,8 @@ func _run() -> void:
 			for frame in [-1, 0, 1]:
 				await _still("contacts-sea-c3-%+d" % frame, "C3 +1 s %+d frames, thin, sea outlook" % frame,
 					act.c3 + 1.0 + frame / 60.0)
+			_finish(0 if await _check_transparent_pale_mask() else 1)
+			return
 		_finish()
 		return
 	var totality_wide := await _still("totality-wide", "Mid-totality, thin", mid)
@@ -292,6 +294,30 @@ func _draw_picture() -> Image:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return viewport.get_texture().get_image()
+
+
+func _check_transparent_pale_mask() -> bool:
+	var sky: ShaderMaterial = act.sky_material
+	var sea: ShaderMaterial = act.get_node("Stage/Atlantic").material_override
+	var masks: Texture2D = sky.get_shader_parameter("horizon_pale_masks")
+	var frames: Array[Image] = []
+	act.seek(act.c3 + 2.0)
+	# A mask with zero alpha cannot change the bank even if its opening and shade channels are active.
+	for channels in [Color(0.0, 1.0, 0.0, 0.0), Color(0.5, 0.0, 0.0, 0.0)]:
+		var texel := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+		texel.fill(channels)
+		var texture := ImageTexture.create_from_image(texel)
+		for material in [sky, sea]:
+			material.set_shader_parameter("horizon_pale_masks", texture)
+		frames.append(await _draw_picture())
+	for material in [sky, sea]:
+		material.set_shader_parameter("horizon_pale_masks", masks)
+	var passed := frames[0].get_data() == frames[1].get_data()
+	var summary := "%s · Transparent pale mask leaves the rendered pixels unchanged." % ("PASS" if passed else "FAIL")
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return passed
 
 
 func _contact_glint_delta(seconds: float) -> Vector2:
