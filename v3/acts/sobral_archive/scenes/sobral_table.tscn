@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://v3/acts/sobral_archive/sobral_archive_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://v3/acts/sobral_archive/assets/archive_furniture.glb" id="2"]
+[ext_resource type="PackedScene" path="res://v3/acts/sobral_archive/assets/cortie_case.glb" id="3"]
+[ext_resource type="PackedScene" path="res://v3/acts/sobral_archive/assets/astrograph_case.glb" id="4"]
+[ext_resource type="PackedScene" path="res://v3/acts/sobral_archive/assets/loupe.glb" id="5"]
+[ext_resource type="PackedScene" path="res://v3/acts/sobral_archive/assets/register.glb" id="6"]
+[ext_resource type="PackedScene" path="res://v3/acts/sobral_archive/assets/weight.glb" id="7"]
+[ext_resource type="Shader" path="res://v3/acts/sobral_archive/defocus_plate.gdshader" id="8"]
+[ext_resource type="FontFile" path="res://v3/acts/sobral_archive/assets/MFBOldstyle-Regular.otf" id="9"]
+
+[sub_resource type="Environment" id="ArchiveEnvironment"]
+background_mode = 1
+background_color = Color(0.07, 0.073, 0.078, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.70, 0.76, 0.83, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+
+[sub_resource type="BoxShape3D" id="CortieBounds"]
+size = Vector3(0.59, 0.264, 0.425)
+
+[sub_resource type="BoxShape3D" id="AstrographBounds"]
+size = Vector3(0.66, 0.264, 0.455)
+
+[sub_resource type="BoxShape3D" id="LightboxBounds"]
+size = Vector3(0.66, 0.13, 0.63)
+
+[sub_resource type="BoxShape3D" id="LoupeHandleBounds"]
+size = Vector3(0.22, 0.065, 0.083)
+
+[sub_resource type="BoxShape3D" id="RegisterBounds"]
+size = Vector3(1.09, 0.058, 0.245)
+
+[sub_resource type="BoxShape3D" id="WeightBounds"]
+size = Vector3(0.12, 0.074, 0.10)
+
+[sub_resource type="BoxShape3D" id="FileBounds"]
+size = Vector3(0.57, 0.066, 0.10)
+
+[sub_resource type="QuadMesh" id="Plate"]
+size = Vector2(0.525, 0.525)
+
+[sub_resource type="ShaderMaterial" id="Emulsion"]
+resource_local_to_scene = true
+shader = ExtResource("8")
+
+[sub_resource type="StandardMaterial3D" id="CardStock"]
+albedo_color = Color(0.69, 0.59, 0.43, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="InstructionsCard"]
+material = SubResource("CardStock")
+size = Vector3(1.02, 0.006, 0.245)
+
+[sub_resource type="StandardMaterial3D" id="StampBrass"]
+albedo_color = Color(0.60, 0.45, 0.23, 1)
+metallic = 0.56
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="FileStamp"]
+material = SubResource("StampBrass")
+size = Vector3(0.51, 0.010, 0.057)
+
+[node name="SobralArchive" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Seat" type="Camera3D" parent="."]
+position = Vector3(0, 1.32, 1.66)
+rotation_degrees = Vector3(-39, 0, 0)
+fov = 46.0
+current = true
+
+[node name="Room" type="WorldEnvironment" parent="."]
+environment = SubResource("ArchiveEnvironment")
+
+[node name="CoolFill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -38, 0)
+light_color = Color(0.71, 0.81, 0.92, 1)
+light_energy = 0.52
+shadow_enabled = true
+
+[node name="BenchLamp" type="SpotLight3D" parent="."]
+position = Vector3(-0.16, 0.403, -0.695)
+rotation_degrees = Vector3(-117, 0, 0)
+light_color = Color(1, 0.81, 0.55, 1)
+light_energy = 3.7
+spot_range = 2.1
+spot_angle = 61.0
+shadow_enabled = true
+
+[node name="Furniture" parent="." instance=ExtResource("2")]
+
+[node name="Cortie" type="StaticBody3D" parent="."]
+position = Vector3(-0.951, 0, -0.437)
+
+[node name="Case" parent="Cortie" instance=ExtResource("3")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Cortie"]
+position = Vector3(0, 0.132, 0)
+shape = SubResource("CortieBounds")
+
+[node name="Astrograph" type="StaticBody3D" parent="."]
+position = Vector3(-0.274, 0, -0.424)
+
+[node name="Case" parent="Astrograph" instance=ExtResource("4")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Astrograph"]
+position = Vector3(0, 0.132, 0)
+shape = SubResource("AstrographBounds")
+
+[node name="Lightbox" type="StaticBody3D" parent="."]
+position = Vector3(0.70, 0, -0.36)
+
+[node name="Loupe" parent="Lightbox" instance=ExtResource("5")]
+
+[node name="Negative" type="MeshInstance3D" parent="Lightbox"]
+position = Vector3(0, 0.083, 0)
+rotation_degrees = Vector3(-90, 0, 0)
+cast_shadow = 0
+material_override = SubResource("Emulsion")
+mesh = SubResource("Plate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Lightbox"]
+position = Vector3(0, 0.065, 0)
+shape = SubResource("LightboxBounds")
+
+[node name="HandleCollision" type="CollisionShape3D" parent="Lightbox"]
+position = Vector3(0.392, 0.107, 0)
+shape = SubResource("LoupeHandleBounds")
+
+[node name="Exposure" type="Label3D" parent="Lightbox"]
+position = Vector3(0, 0.007, -0.353)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00062
+modulate = Color(0.95, 0.87, 0.69, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 48
+
+[node name="FocusNote" type="Label3D" parent="Lightbox"]
+position = Vector3(0, 0.006, 0.337)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00057
+modulate = Color(0.95, 0.87, 0.69, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 45
+
+[node name="Register" type="StaticBody3D" parent="."]
+position = Vector3(-0.682, 0, 0.257)
+
+[node name="Rail" parent="Register" instance=ExtResource("6")]
+
+[node name="Weight" type="StaticBody3D" parent="Register"]
+
+[node name="Prop" parent="Register/Weight" instance=ExtResource("7")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Register/Weight"]
+position = Vector3(0, 0.088, 0.052)
+shape = SubResource("WeightBounds")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Register"]
+position = Vector3(0, 0.029, 0)
+shape = SubResource("RegisterBounds")
+
+[node name="InstructionsCard" type="MeshInstance3D" parent="."]
+position = Vector3(-0.682, 0.003, 0.531)
+mesh = SubResource("InstructionsCard")
+
+[node name="Instructions" type="Label3D" parent="InstructionsCard"]
+position = Vector3(0, 0.004, 0)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00063
+modulate = Color(0.15, 0.11, 0.08, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 44
+text = "SOBRAL · PLATE ARCHIVE\nChoose a crate [1 / 2] · Blink at the loupe [Space]\nSlide the brass weight [← / →]\nSimulated negatives · Star shifts enlarged"
+
+[node name="History" type="Label3D" parent="."]
+position = Vector3(0.231, 0.059, 0.356)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00063
+modulate = Color(0.13, 0.09, 0.07, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 47
+text = "CAMBRIDGE · OCTOBER 1919\nSobral, Brazil · 29 May 1919\n\n4-in Cortie   1.98″ ± 0.12″ (P.E.)\n13-in Astrograph   0.93″\n\nGreenwich traced May’s blur to\nuneven heating of the mirror.\nJuly’s sharp images leave the\nMay plate scale uncertain.\n1920 report: also 1.52″ at another scale."
+
+[node name="Calculation" type="Label3D" parent="."]
+position = Vector3(0.849, 0.059, 0.223)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00067
+modulate = Color(0.12, 0.085, 0.061, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 52
+
+[node name="ModelNote" type="Label3D" parent="."]
+position = Vector3(0.849, 0.059, 0.353)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00060
+modulate = Color(0.17, 0.12, 0.077, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 46
+text = "WEIGHTING EXERCISE\nAssumed astrograph P.E. 0.12″\nThe model omits May’s scale uncertainty."
+
+[node name="Stance" type="Label3D" parent="."]
+position = Vector3(0.849, 0.059, 0.478)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00061
+modulate = Color(0.17, 0.12, 0.077, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 47
+
+[node name="File" type="StaticBody3D" parent="."]
+position = Vector3(0.849, 0.058, 0.587)
+
+[node name="StampBody" type="MeshInstance3D" parent="File"]
+mesh = SubResource("FileStamp")
+
+[node name="Stamp" type="Label3D" parent="File"]
+position = Vector3(0, 0.006, 0)
+rotation_degrees = Vector3(-90, 0, 0)
+pixel_size = 0.00049
+modulate = Color(0.095, 0.07, 0.046, 1)
+outline_size = 0
+font = ExtResource("9")
+font_size = 44
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="File"]
+shape = SubResource("FileBounds")
