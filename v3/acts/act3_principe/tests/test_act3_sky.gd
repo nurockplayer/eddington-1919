@@ -60,7 +60,9 @@ func _run() -> void:
 	_check_reference()
 	_check_volumetric_clouds()
 	_check_corona_rays()
-	if not stills.is_empty():
+	if stills.size() == 2 and stills[0] == "v36":
+		_check_horizon_stills(stills[1])
+	elif not stills.is_empty():
 		_check_ray_stills(stills[0])
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
@@ -209,6 +211,16 @@ func _check_ray_stills(directory: String) -> void:
 		var score := _corona_ray_contrast(camera, frame)
 		print("%s fine-ray contrast (8-bit luma RMS): %.3f" % [filename, score])
 		_check(score >= MIN_RAY_CONTRAST, "%s must retain visible corona rays" % filename)
+
+
+func _check_horizon_stills(directory: String) -> void:
+	var wide := Image.load_from_file(directory.path_join("totality-wide.png"))
+	var sea := Image.load_from_file(directory.path_join("totality-sea.png"))
+	if wide == null or sea == null or wide.get_size() != SIZE or sea.get_size() != SIZE:
+		_check(false, "Expected both %s horizon stills in %s" % [SIZE, directory])
+		return
+	_check(_check_horizon_pixels(act.get_node("Stage/Wide"), wide,
+		act.get_node("Stage/SeaGlance"), sea), "Rendered horizon meets the v36 pixel checks")
 
 
 func _direct_light() -> float:

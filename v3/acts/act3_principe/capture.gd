@@ -60,13 +60,22 @@ func _run() -> void:
 	var glance: Camera3D = act.get_node("Stage/Contact")
 	var totality_wide := await _still("totality-wide", "Mid-totality, thin", mid)
 	print("CAPTURE first frame saved")
+	var sea: Camera3D = act.get_node("Stage/SeaGlance")
+	if OS.get_cmdline_user_args().has("v36"):
+		sea.make_current()
+		var outlook := await _still("totality-sea", "Mid-totality, sea outlook at 30°", mid)
+		var band_pass := _check_horizon_pixels(wide, totality_wide, sea, outlook)
+		if not band_pass:
+			printerr("Rendered horizon pixels did not meet the v36 band checks")
+		_finish(0 if band_pass else 1)
+		return
 	glance.make_current()
 	await _still("totality-glance", "Mid-totality, thin", mid)
 	var late: float = act.c3 * 0.91
 	if OS.get_cmdline_user_args().has("v34"):
 		wide.make_current()
 		await _still("totality-late-wide", "Last third of totality, thinning cloud", late)
-		act.get_node("Stage/SeaGlance").make_current()
+		sea.make_current()
 		await _still("totality-sea", "Mid-totality, sea outlook at 30°", mid)
 		_finish()
 		return
@@ -141,7 +150,10 @@ func _run() -> void:
 	receipt.append(summary)
 	var mid_luma := _cloud_luma(wide, totality_wide, sky_only, cloudless)
 	var ninth_luma := _cloud_luma(wide, ninth_wide, ninth_sky, ninth_clear)
-	if not _check_totality_pixels(_band_runs(wide, totality_wide), mid_luma, ninth_luma, aureoles):
+	sea.make_current()
+	var outlook := await _picture(mid)
+	if not _check_totality_pixels(mid_luma, ninth_luma, aureoles) \
+			or not _check_horizon_pixels(wide, totality_wide, sea, outlook):
 		quit(1)
 		return
 
@@ -180,7 +192,7 @@ func _run() -> void:
 	_finish()
 
 
-func _finish() -> void:
+func _finish(exit_code: int = 0) -> void:
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
 	if status == OK:
@@ -192,7 +204,7 @@ func _finish() -> void:
 		quit(1)
 		return
 	print("CAPTURE done")
-	quit()
+	quit(exit_code)
 
 
 func _picture(seconds: float) -> Image:
@@ -263,30 +275,181 @@ func _wide_metrics(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> 
 	return Vector3(float(cloud_pixels) / sky_pixels, roundf(band_peak * 255.0), band_height)
 
 
-func _band_runs(camera: Camera3D, frame: Image) -> PackedInt32Array:
-	var runs := PackedInt32Array()
-	var bright_columns := 0
-	var run_peak := 0
+func _check_horizon_pixels(wide: Camera3D, frame: Image, sea: Camera3D, outlook: Image) -> bool:
+	# Rectify by ray elevation so perspective curvature does not count as cloud structure.
+	var profiles := PackedVector3Array()
+	var peak := 0
 	for x in range(0, SIZE.x, 4):
-		var peak := 0
+		var chroma := 0.0
+		var luma := 0.0
+		var samples := PackedVector2Array()
 		for y in range(0, SIZE.y, 2):
-			var ray := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5))
-			if ray.y < -0.025 or ray.y > 0.0524:
+			var altitude := wide.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			if altitude < -0.010 or altitude > 0.040:
 				continue
 			var pixel := frame.get_pixel(x, y)
-			if pixel.r >= 0.24 and pixel.r - pixel.b >= 0.12:
+			var amber := (pixel.r - pixel.b) * 255.0
+			chroma = maxf(chroma, amber)
+			luma = maxf(luma, pixel.get_luminance())
+			if amber >= 15.0:
 				peak = maxi(peak, pixel.r8)
-		if peak > 0:
-			bright_columns += 1
-			run_peak = maxi(run_peak, peak)
-		elif run_peak > 0:
-			runs.append(run_peak)
-			run_peak = 0
-	if run_peak > 0:
-		runs.append(run_peak)
-	runs.sort()
-	runs.append(bright_columns * 4)
-	return runs
+			samples.append(Vector2(altitude, amber))
+		var top := 0.0
+		for i in range(1, samples.size()):
+			if samples[i].y >= 0.5 * chroma and samples[i - 1].y < 0.5 * chroma:
+				top = lerpf(samples[i - 1].x, samples[i].x,
+					inverse_lerp(samples[i - 1].y, samples[i].y, 0.5 * chroma))
+				break
+		profiles.append(Vector3(chroma, luma, top))
+
+	var runs: Array[Vector2i] = []
+	var longest := Vector2i.ZERO
+	var lit := 0
+	var start := 0
+	for column in range(profiles.size() + 1):
+		if column < profiles.size() and profiles[column].x >= 31.0:
+			continue
+		var length := column - start
+		if length >= 3:
+			var run := Vector2i(start, column)
+			runs.append(run)
+			lit += length
+			if length > longest.y - longest.x:
+				longest = run
+		start = column + 1
+	var width := float(lit) / profiles.size()
+	var fade := 1.0
+	var short_lengths := PackedInt32Array()
+	for run in runs:
+		if run != longest:
+			short_lengths.append(run.y - run.x)
+		var inset := (run.y - run.x) / 4
+		fade = minf(fade, _horizon_fade(profiles, run.x + inset, -1))
+		fade = minf(fade, _horizon_fade(profiles, run.y - 1 - inset, 1))
+	var dark := INF
+	var bright := 0.0
+	var edge := PackedFloat32Array()
+	var trim := (longest.y - longest.x) / 8
+	for column in range(longest.x + trim, longest.y - trim):
+		dark = minf(dark, profiles[column].y)
+		bright = maxf(bright, profiles[column].y)
+		edge.append(profiles[column].z)
+	var contrast := bright / dark
+	var periodicity := _edge_periodicity(edge)
+	var weather := _horizon_weather(sea, outlook)
+	var summary := ("Horizon lit %.1f%% in %d openings, peak %d/255, shortest end fade %.1f%%. "
+		+ "Longest opening luma ratio %.2f, strongest edge harmonic %.2f. "
+		+ "Bank / overhead column variance %.2f / %.2f. Near glint fragments %d; distant excess %.1f/255.") % [
+			width * 100.0, runs.size(), peak, fade * 100.0, contrast, periodicity,
+			weather.x, weather.y, int(weather.z), weather.w]
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	var spacing_ok := runs.size() == 2 or (runs.size() == 3 \
+		and absi((runs[1].x - runs[0].y) - (runs[2].x - runs[1].y)) >= 8)
+	var size_ok := true
+	for length in short_lengths:
+		size_ok = size_ok and length <= 0.60 * (longest.y - longest.x)
+	return (width >= 0.35 and width <= 0.50 and runs.size() in [2, 3] and peak <= 235
+		and spacing_ok and size_ok and fade >= 0.03 and contrast >= 1.4 and periodicity <= 0.40
+		and weather.x <= weather.y and weather.z >= 3 and weather.w < 4.0)
+
+
+func _horizon_fade(profiles: PackedVector3Array, column: int, step: int) -> float:
+	var shoulder := profiles[column].x
+	var inside := column
+	while column >= 0 and column < profiles.size():
+		var chroma := profiles[column].x
+		if chroma >= 0.75 * shoulder:
+			inside = column
+		if chroma <= maxf(6.0, 0.10 * shoulder):
+			return float(absi(column - inside)) / profiles.size()
+		column += step
+	return 0.0
+
+
+func _edge_periodicity(edge: PackedFloat32Array) -> float:
+	if edge.size() < 4:
+		return 1.0
+	# Remove the broad slope and look between the integer frequency bins as well.
+	var detail := PackedFloat32Array()
+	var mean := 0.0
+	for i in range(edge.size()):
+		var start := maxi(0, i - 10)
+		var end := mini(edge.size(), i + 11)
+		var local := 0.0
+		for j in range(start, end):
+			local += edge[j]
+		var residual := edge[i] - local / (end - start)
+		detail.append(residual)
+		mean += residual / edge.size()
+	var energy := 0.0
+	for value in detail:
+		energy += (value - mean) ** 2
+	if energy / edge.size() < 0.00000025:
+		return 1.0
+	var strongest := 0.0
+	for quarter in range(8, 2 * edge.size()):
+		var amplitude := Vector2.ZERO
+		for i in range(edge.size()):
+			amplitude += (detail[i] - mean) * Vector2.from_angle(TAU * 0.25 * quarter * i / edge.size())
+		strongest = maxf(strongest, 2.0 * amplitude.length_squared() / (energy * edge.size()))
+	return strongest
+
+
+func _horizon_weather(camera: Camera3D, frame: Image) -> Vector4:
+	var columns: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+	var glints := PackedVector4Array()
+	var brightest := 0
+	var distant := 0.0
+	for x in range(0, SIZE.x, 4):
+		var bank := Vector2.ZERO
+		var overhead := Vector2.ZERO
+		var red := Vector3.ZERO
+		var far_red := 0.0
+		var base_red := 0.0
+		var slit := 0
+		for y in range(0, SIZE.y, 2):
+			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			var pixel := frame.get_pixel(x, y)
+			if altitude > 0.022 and altitude < 0.056:
+				bank += Vector2(pixel.get_luminance() * 255.0, 1.0)
+			elif altitude > 0.082 and altitude < 0.146:
+				overhead += Vector2(pixel.get_luminance() * 255.0, 1.0)
+			elif altitude < -0.013 and altitude >= -0.034:
+				var band := clampi(int((-altitude - 0.013) / 0.007), 0, 2)
+				red[band] = maxf(red[band], pixel.r8)
+			elif altitude < -0.046 and altitude > -0.085:
+				far_red = maxf(far_red, pixel.r8)
+			elif altitude < -0.085 and altitude > -0.104:
+				base_red = maxf(base_red, pixel.r8)
+			elif altitude >= -0.010 and altitude < 0.018:
+				slit = maxi(slit, pixel.r8 - pixel.b8)
+		columns[0].append(bank.x / bank.y)
+		columns[1].append(overhead.x / overhead.y)
+		brightest = maxi(brightest, slit)
+		glints.append(Vector4(red.x - base_red, red.y - base_red, red.z - base_red, slit))
+		distant = maxf(distant, far_red - base_red)
+	var fragments := 0
+	for i in range(3):
+		var length := 0
+		var count := 0
+		for sample in glints:
+			if sample.w >= 0.48 * brightest and sample[i] >= 4.0:
+				length += 1
+			else:
+				if length >= 2:
+					count += 1
+				length = 0
+		fragments = maxi(fragments, count + int(length >= 2))
+	var variance := Vector2.ZERO
+	for i in range(columns.size()):
+		var mean := 0.0
+		for value in columns[i]:
+			mean += value / columns[i].size()
+		for value in columns[i]:
+			variance[i] += (value - mean) ** 2 / columns[i].size()
+	return Vector4(variance.x, variance.y, fragments, distant)
 
 
 func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:
@@ -397,22 +560,14 @@ func _check_cloud_seek(label: String, crops: Array[Image], repeat: Image) -> boo
 	return true
 
 
-func _check_totality_pixels(band: PackedInt32Array, mid: Vector2, ninth: Vector2,
-		aureoles: Array[Vector2]) -> bool:
-	var lit_width := band[band.size() - 1]
-	band.resize(band.size() - 1)
+func _check_totality_pixels(mid: Vector2, ninth: Vector2, aureoles: Array[Vector2]) -> bool:
 	var thin := aureoles[0]
 	var thick := aureoles[1]
-	var summary := ("Band lit width: %.1f%%, run peaks %s/255. Wide cloud luma minimum / 90th percentile: "
+	var summary := ("Wide cloud luma minimum / 90th percentile: "
 		+ "mid %.1f / %.1f, C2 +9 s %.1f / %.1f. Glance aureole peak luma / effective radius: "
 		+ "thin %.1f / %.1f px, thick %.1f / %.1f px.") % [
-			100.0 * lit_width / SIZE.x, str(band), mid.x, mid.y, ninth.x, ninth.y,
-			thin.x, thin.y, thick.x, thick.y]
+			mid.x, mid.y, ninth.x, ninth.y, thin.x, thin.y, thick.x, thick.y]
 	print("CAPTURE ", summary)
-	if lit_width * 3 > SIZE.x * 2 or band.size() < 2 or band.size() > 4 \
-			or band[-1] > 235 or band[0] * 2 > band[-1]:
-		printerr("Totality horizon is outside the lit width, run count or peak limits")
-		return false
 	for luma in [mid, ninth]:
 		if luma.x < 12.0 or luma.y < 35.0 or luma.y > 50.0:
 			printerr("Totality wide cloud luma is outside the twilight limits")
