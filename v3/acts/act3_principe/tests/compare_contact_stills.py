@@ -19,6 +19,10 @@ def levels(color):
     return " / ".join(f"{level:.1f}" for level in color)
 
 
+def luma(color):
+    return sum(level * weight for level, weight in zip(color, (0.2126, 0.7152, 0.0722)))
+
+
 def within(actual, target, tolerance):
     return all(abs(level - goal) <= tolerance for level, goal in zip(actual, target))
 
@@ -70,6 +74,10 @@ def main():
         checks[f"4 · {time} bank boxes within 8 RGB levels"] = all(
             within(actual, goal, 8) for actual, goal in zip(means[time][1:], target)
         )
+    opening, left, right, _ = means["c3-+0.2"]
+    checks["C3+0.2 opening at least 20 luma levels above both banks"] = (
+        luma(opening) - max(luma(left), luma(right)) >= 20
+    )
     checks["C2−1 to C2+1 bank change at most 10 RGB levels"] = all(
         abs(before - after) <= 10
         for first, second in zip(means["c2--1"][1:3], means["c2-+1"][1:3])
@@ -80,7 +88,7 @@ def main():
         all(a < b for a, b in zip(reds, reds[1:])) and abs(reds[-1] - 146) <= 8
     )
 
-    lines += ["", "Storm daylight must match exactly. Totality may differ by one level per channel.",
+    lines += ["", "The sea outlook may differ by one level per channel. All other frames must match exactly.",
               "", "| Accepted #1025 frame | Changed pixels | Maximum RGB delta |",
               "| --- | ---: | ---: |"]
     accepted = ["storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
@@ -91,7 +99,8 @@ def main():
         maximum = ImageChops.lighter(ImageChops.lighter(*delta.split()[:2]), delta.getchannel("B"))
         changed = maximum.width * maximum.height - maximum.histogram()[0]
         max_delta = maximum.getextrema()[1]
-        limit = 0 if name == "storm-daylight-wide" else 1
+        # The lead accepted a one-level render delta in the sea outlook after the shared horizon change.
+        limit = 1 if name == "totality-sea" else 0
         lines.append(f"| {name} | {changed:,} | {max_delta} |")
         checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
 
