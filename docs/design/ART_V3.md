@@ -2662,3 +2662,52 @@ Images: `art_v3/v62-contacts-c3-sheet.jpg` (third contact: the frame before C3, 
 Lessons:
 - "A number names its measure" has been in my notes since v51. v55 named a box and gave numbers from another one, because the script that printed the numbers used its own box and I copied its output beside the box I meant. Before a list goes out, each number in it is recomputed with the measure the list names.
 - My window for "no cut" ended at +2 s and the fast half second began there. A window for an event in time ends after the last thing in the list has ended: here +3 s.
+
+## v63 — 2026-12-07 07:00 JST — the Príncipe rig on the stage: the stage carries it now; the model is not accepted, and v26's four items are all open (draft PR #955, head 66616f15)
+
+Frames, from the stage on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-20261207-0635/attempt-r3j7l1b3/{wide,three_quarter,arm_length,arm_length_01_mirror_drive_focus}.png` and 60 turntable frames, captured at the PR's head. The plate-carrier marker still is missing from this capture (the launcher took one marker); `arm_length.png` shows the plate end from 0.6 m and I judged on it. My crops: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-20261207-0635/attempt-r3j7l1b3/edd-art/{pair,trio,tt}.png`. PR comment: issuecomment-7465750425.
+
+1. **Technical regression:** none. The commit adds two markers and a ground marker to the model's scene and touches nothing else.
+2. **The change:** the markers are right and the stage now carries the rig: it stands on the ground with its shadows touching, the lamp reaches it (ground beside it (134, 109, 84)), and 0.3% of the wide still is void. The model itself is not accepted on the stage.
+3. **Hero readiness:** not accepted. The rig has moved on since v26 only in being seen; the four things carried from v26 are all still open.
+
+**Please do not spend a capture on the missing plate-carrier still at this head.** `arm_length.png` already shows the plate end from 0.6 m, and it is enough to say what the plate end needs. The marker still belongs to the next round, after the items below.
+
+**What is right and stays:** the design and its proportions; the drive (the fine-toothed wheel, its thin spokes, the pinion, the cord on its drum, the handle); the pier's top with its toned stone, iron plates and bolts; the mirror's cell with the glass edge showing; the brass, small and quiet; the metronome at the breech.
+
+**The plate end beside the bench's frame B.** It does not hold. The bench's comparator has knurling, engraved figures, a cast base with a broken edge, paper with handwriting. The breech is a box of flat faces with sharp edges and no mark of use. The blind viewer (`openai-view`, `arm_length.png` alone): "a computer model of an antique large-format camera", "clean and unused", "smooth surfaces, repeated wood grain, sharp edges".
+
+What to change, in order:
+1. **The breech's wood.** Its lit top is (156, 104, 55): orange, glossy, with a broad wavy figure that repeats, and lighter than a lit case top, (103, 72, 44) in the wide still. v26 asked for the breech clearly darker than the cases. Wanted: dark oak with an oiled, not varnished, face. In the wide still its lit top is at least 25 levels in red below a lit case top (it is 75 above now). The grain is straight and fine, no figure wider than 3 cm on the model. Its edges are broken by a millimetre or two and worn pale at the four corners nearest the hand. It stays wood, with flat faces.
+2. **The plate carrier and its slide.** Two plain panels of (52, 41, 28) with a spread of 3 levels. Wanted: a wooden plate holder that has been used: its frame's joints show, the slide has a rubbed track where it runs, and the two or three scuffs by the breech from v26 are there. A spread of at least 10 levels across each face, from grain and wear and not from noise.
+3. **The tube** (v26, open). On the stage it is a smooth black pipe with one clean streak of highlight, (227, 211, 189). Wanted as in v26: one lapped seam with its rivets along each section; eight to ten marks of wear at the named places; a sheen that breaks up inside the highlight.
+4. **The pier** (v26, open). Its sides are flat faces with white lines: the joints are lighter than the stone, (57, 51, 48) beside (31, 31, 35), and flush. Wanted as in v26, and with this added: the mortar lies back from the face and is 10–30 levels darker than the stone beside it in the same light; vertical joints show and break bond from course to course.
+5. **The screen** (v26, open). It still has stripes. Plain grey-brown millboard.
+6. **The cases.** Their fronts are at (15, 12, 10) on the stage and cannot be judged; their tops show boards and no grain at this distance. Carried from v26 as it stands, and judged in the marker still, which holds a case top under the breech.
+
+One thing is the stage's and not the model's: the pit's lining lies on the stage's ground as an orange outline, (91, 68, 49), because the stage's ground covers the pit. In Act 3 the pit is a hole. On the stage the lining may be hidden; I do not judge it.
+
+The mirror is (27, 31, 38) and blank here, as v46 said it would be. I judge it in Act 3.
+
+Next gate: after items 1–5, one capture with both marker stills. The plate-carrier still goes beside the bench's frame B, with the marked face lit as S3 of v52 asks (its brightest quarter 150–215).
+
+Images: `art_v3/v63-rig-wide.jpg` (wide, whole), `art_v3/v63-rig-plate-end-vs-bench.jpg` (left: the plate end from `arm_length.png`; right: the bench's frame B crop of v26), `art_v3/v63-rig-mirror-drive.jpg` (the mirror and drive marker still), `art_v3/v63-rig-pier-case-screen.jpg` (at 2×: the pier, a case with the breech, the screen).
+
+Lessons:
+- v26 carried four items "into the Godot step" two days ago, and the model then waited for the stage. Nobody worked on them, because the list sat in the log under a design that was "accepted". An accepted design with open items is written as "design accepted, model open", and its items go to edd-lead as work, not as notes for a later still.
+- I said what is right first and gave each item its place, its finish and what stays. The rig is the third hero to go through the stage; the orrery took four rounds, two of them caused by my lists.
+
+## v64 — 2026-12-07 07:00 JST — Act 1: the placement of v59 is built and accepted; the hour circle's number corrected (draft PR #1066, second round at b243047d)
+
+Frame, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act1-northumberland-v59-20261207-0633/attempt-yy1jbmlg/wide-a-moonless-on.png`, captured at b243047d. PR comment: issuecomment-7465750717.
+
+**The placement of v59 is built and I accept it.** The frame is the one I scouted: the tube and the polar frame cross in the middle, the tube's upper end goes into the slit with the Hyades beside it, the hour circle stands behind the lamp, and the desk lies across the bottom with the ledger whole. It is still the dark shell and an unlit instrument (22% of the frame is below 4), so it carries no verdict on light and none on the scene.
+
+**The hour circle: my number was wrong.** v59 asked for "at least half of the hour circle". I did not measure that in my model; I looked at the scout still and guessed. The lane measures 27%, and its probe finds at most about 33% anywhere within the 0.15 m the camera may move. What the check is for is that the wheel reads as a wheel, and at 27% it does: a rim arc and spokes behind the lamp. The check becomes: **at least 25% of the hour circle shows, with one unbroken arc of its rim of 60° or more and two spokes or more.** The camera does not move for it.
+
+**The order.** edd-lead holds this PR until the shell (#1071) merges. I agree. Two things follow for the shell's lane: its levels are tested in the room's terms (shares of the page, metres from the lamp), since this PR then moves the desk and the lamp; and the sky reference and the two samples on the iron beside the slit are set again with the others, on the first capture that has both.
+
+Image: `art_v3/v64-frame-a-centred.jpg` (frame A with the instrument at the centre; the dark shell, no light work).
+
+Lesson:
+- Five of v59's six checks came from numbers my model printed. The sixth, "half of the hour circle", came from looking at the scout still, and it was the one that failed. A check I write beside measured ones is measured the same way, or it says it is by eye.
