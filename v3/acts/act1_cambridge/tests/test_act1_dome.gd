@@ -328,9 +328,13 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var room_bounce := dome.get_node("Desk/RoomBounce") as SpotLight3D
 	var upper := dome.get_node("UpperSkyLight") as SpotLight3D
 	var environment: Environment = dome.environment
+	var tint := room_bounce.light_color
+	_check(absf(tint.r - 1.0) <= 0.005 and absf(tint.g - 0.70) <= 0.005 and absf(tint.b - 0.16) <= 0.005
+		and tint.r > tint.g and tint.g > tint.b,
+		"RoomBounce matches the accepted warm tint (1.0, 0.70, 0.16) within 0.005 per channel")
 	_check(dome.find_children("*", "Light3D", true, false).size() == 5
 		and bounce != null and bounce.light_color.r > bounce.light_color.b and bounce.light_energy > 0.0
-		and room_bounce.light_color.r > room_bounce.light_color.b and room_bounce.light_energy > 0.0
+		and room_bounce.light_energy > 0.0
 		and room_bounce.position.is_equal_approx(bounce.position)
 		and upper.light_energy > 0.0,
 		"one warm practical and its diffuse bounce, with cool light from both slit panels")
@@ -341,6 +345,9 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var curb := _wall_bounce(room_bounce, Vector3(1.95, 3.50, 3.58))
 	_check(near > far and near > curb,
 		"warm wall bounce falls away from the pool-side wall toward the frame edge and curb")
+	for mesh: MeshInstance3D in dome.get_node("Telescope").find_children("*", "MeshInstance3D", true, false):
+		_check(mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+			"telescope mesh %s casts shadows from the slit lights" % mesh.name)
 	for source: SpotLight3D in [cool, upper]:
 		_slit_shadow(dome, source)
 	_check(environment.ambient_light_energy <= 0.09 / 3.0 + 0.00001, "moonless ambient at most one third")
