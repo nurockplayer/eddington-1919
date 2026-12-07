@@ -3519,3 +3519,42 @@ Lessons:
 - v81 asked for ties "6 px wide or more" and a hem "at least 6 px tall", three paragraphs above a lesson about one-ended ranges. The ties came back as bands of 11–19 px. Writing the lesson again does not work. From this entry on, before a verdict goes out I search its text for "or more", "or less", "at least", "at most", "no more than", "under" and "above", and each hit gets its other end or a sentence saying the open end is acceptable.
 - v81 asked for a new part by name, in a paragraph about order, without looking at where it would stand in the protected cameras. It now crosses the horizon in the hero frame. v14 has the same lesson for a lid. Before I ask for a part, I work out where it lands in every protected still and say what it may cover.
 - The viewer took the roof for a sail and so found its flatness a fault. An answer is read together with what the viewer thought it was looking at. The lane reported the row as not met and stopped tuning, which let me decide it in one look.
+
+## v83 — 2026-12-07 18:33 JST — Act 3 set, step 3, bench, case and ground: accepted as an improvement, may merge; the bench is grey and the ground is dry and red at totality (draft PR #1132, head b12e641d)
+
+Frames judged, whole and at native 1920×1080 (Metal, thin cloud): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-set-bench-20261207-1814/r2/beauty/attempt-j9_ulfqd/{plate-changing-daylight,plate-changing-totality,storm-daylight-wide,totality-wide}.png`; (a) is the plate-changing pose at C2 −150 s and (b) is the same pose at C2 +151 s. Compared with main, from #1128 at 4debb4f1: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-set-timber-20261207-1724/binding/beauty/attempt-wanmbt1e/`. The lane's table: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1132/b12e641d5d93c0ac3d93823ab0eb74dd75ad32fa/index.md`. My crops, scripts and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-set-bench-20261207-1814/edd-art/`. The captured head is the PR's head.
+
+1. **Technical regression:** none. The rig's rows are the same as at #1128. Outside the old and new masks as drawn, the pixels that differ from #1128 all lie within 5 px of the post's and the eave's outline, which is what an opaque post does to the sky beside it. edd-lead has accepted the four pixels at 5 px on the gate, and I agree. The mask launcher's exit 1 is edd-lead's.
+2. **The change: accepted as an improvement.** It may merge. The three items of v82 are met. **Step 3 is not finished:** the bench does not meet the deal rows, and the ground is dry and turns dark red at totality.
+3. **Scene readiness:** not accepted.
+
+What is done from v82, by my measure, storm daylight / totality in the wides and (a) / (b) in the close stills:
+- **The posts read as pine.** Close: (60, 48, 40), R/B 1.50, at 50% of the sea / R/B 1.24 at 46%. Wide: the corner post's R/B is 1.07–1.20 beside an eave at 1.26, and 0.77–0.85 beside 0.98. The lashing where the eave meets it is four turns of cord.
+- **The ties are cord**, two or three turns each.
+- **The laps curve with the sheet.** The roof's shading is kept (tiles depart from a flat gradient by 5.14 / 2.45) and nothing in the roof is black.
+- **The viewer on `storm-daylight-wide`:** "the underside of a large canvas canopy or awning, with seams between fabric panels. Wooden beams along its edge, lashed with rope, appear to support it, along with the vertical wooden post." It still finds the sheet "unusually flat and rigid, with no visible sag". That stays the small item it was in v82.
+- **The ground has a material.** It was a flat colour on two planes.
+
+What is open in step 3, in order:
+
+1. **The bench is grey and does not meet the deal rows.** edd-lead asked: yes, the planks at the lower left are the new bench's top, and no, they do not pass.
+   - (a): (74, 66, 59), R/G 1.12, R/B 1.25. (b): (34, 32, 34), R/G 1.07, R/B 0.99. The rows for deal are R/G 1.1–1.4 and R/B 1.4–2.0 / 1.2–1.8. The case top beside it is R/B 1.67 / 1.40. The lane's table gave the bench's level and left its colour out.
+   - It is also lighter than the hero's main face in both stills: 67.0 against the holder panel's 65.3 in (a), and 32.5–33.6 against 30.7 in (b). At #1128 it was 62.2 and 29.8–30.3.
+   - It reads as weathered decking. Both viewers said so: "wooden decking in the foreground", and "a plank-topped platform, with a wooden deck alongside it".
+   - Wanted: the bench in the deal rows above at both stills, and its top at 60–90% of the holder panel's level in both stills. A damp board is darker and warmer than a dry one; it is not greyer.
+2. **The ground outside turns dark red at totality.** In (b) it is (8, 6, 6) far and (14, 11, 9) near, R/B 1.45 and 1.59, under a sky that makes the sea R/B 0.59 and the canvas 0.95. A tenth of it is at luma 4 or below, and the frame's share of such pixels went from 2.6% to 4.6%. The ground under the wall is R/B 1.37; the ground at the lower right is 0.95 and is right. Wanted in (b): every part of the ground at R/B 0.8–1.15, the ground outside at 20–40% of the sea, and the share of the ground outside at luma 4 or below between 0 and 2%.
+3. **The ground reads as dry.** edd-lead read it so, and the viewer, asked whether it is wet or dry: "dark and rough, like soil or gravel, and appears dry". The storm has just passed over this clearing. Wanted in (a): the same question gets wet or damp. What carries wet earth from 1.7 m is standing water and sheen, so: two to four patches of standing water in the ground outside, each 40–160 px across, each mirroring the sky at 70–100% of the sea's level, with soft edges; and the frame's share lighter than the sea stays inside its limits of v79.
+4. **The ground ends at the sea in one ruled line**, from (0, 100) to (380, 0) in (a). It is inherited from the blockout, and with a material on the ground it now shows as the edge of a slab. Wanted: the line broken by the ground's own relief or by growth along it; its longest straight run is 120 px, and any shorter run is acceptable.
+
+For scene readiness, not for this step:
+
+- **The walls, with an open question.** The walls' pixels are the same as at #1128. Asked about the place, the viewer this time called them "a large curved gray structure whose smooth, paneled surface could be metal". At v81 the open question got "resembling canvas or a paneled wall"; only the narrow question ("what are the walls made of") got fabric. The seams read as panel joints and the fan of folds as ribs. From here the walls' test is the open question: it names cloth, canvas or a tent. The fan of folds, a small item since v81, is the first thing to change for it.
+- **The eye in (b)** went to the tube first and the housing second this time, and the viewer called the image "unusually dark". Across four rounds it has gone to the box twice and the tube twice on the same rig. I draw nothing from it yet.
+- The post in the hero frames stays on the list for the Owner's eye.
+
+Images: `art_v3/v83-act3-bench-ground-close-and-wide-half-size.jpg` (at half size: (a) and (b) above, `storm-daylight-wide` and `totality-wide` below), `art_v3/v83-act3-bench-planks-1x.jpg` (the bench's top at native size, (a) left and (b) right), `art_v3/v83-act3-outside-ground-1x.jpg` (the ground outside and its edge at the sea at native size, (a) left and (b) right), `art_v3/v83-act3-post-lashing-ties-2x.jpg` (the corner post's lashing and four ties in `storm-daylight-wide`, 2× point zoom).
+
+Lessons:
+- The deal rows name two parts, the trestle and the case top. A third deal part arrived and nobody measured its colour, though v77 already says a class rule lists every member. When a brief adds a part, I say which material's rows it joins, in the verdict that asks for it.
+- I accepted the walls in v81 on the answer to a narrow question that told the viewer there were walls to name. My own open question was undecided then and says metal now, on the same pixels. A row's viewer question is the open one, fixed in advance and asked the same way every round.
+- v82 said every new part gets its level in each still. The ground kept its level and turned red at totality. A new surface gets its colour in each still as well, and for one outside the shelter I say which light it is under.
