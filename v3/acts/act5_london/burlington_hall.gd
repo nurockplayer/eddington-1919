@@ -66,15 +66,22 @@ func _show_caption(key: String, _act: EpicEventBus.Act) -> void:
 
 
 func _seat_slide() -> void:
+	_action.hide()
 	if GameSettings.reduced_motion:
 		_show_slide_change(CHANGE_SECONDS)
+		_finish_seating()
 	else:
 		slide_change = create_tween()
-		slide_change.tween_method(_show_slide_change, 0.0, CHANGE_SECONDS, CHANGE_SECONDS)
+		slide_change.tween_method(_show_slide_change, 0.0, SEATING_SECONDS, SEATING_SECONDS)
+		slide_change.tween_callback(_finish_seating)
+		slide_change.tween_method(_show_slide_change, SEATING_SECONDS, CHANGE_SECONDS,
+			CHANGE_SECONDS - SEATING_SECONDS)
+
+
+func _finish_seating() -> void:
 	_results.text = _words.board % FIGURES
 	if deflection_arcsec != null:
 		_results.text += "\n" + (_words.reading % deflection_arcsec)
-	_action.hide()
 	_caption.offset_top = -250.0
 	_bus.caption_requested.emit("comparison", EpicEventBus.Act.LONDON)
 	_bus.complete_act(EpicEventBus.Act.LONDON, {})

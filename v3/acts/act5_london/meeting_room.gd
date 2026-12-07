@@ -20,14 +20,13 @@ const SLIDE_WIDTH := 0.08255 # Two 3¼-inch glass panes and a paper binding.
 const SLIDE_HELD := Vector3(0.184, 0.009, -0.066)
 const SLIDE_SEATED := Vector3(0.0, 0.0, -0.084)
 const PINCH := Vector3(SLIDE_WIDTH * 0.5 - 0.002, 0.003, 0.012)
+const SEATING_SECONDS := 1.70
 const CHANGE_SECONDS := 2.85
 const SCREEN_ENERGY := 0.62
 
 var meter_points: Dictionary[String, Vector3] = {}
 var _finishes: Dictionary[String, StandardMaterial3D]
 var _projection: ShaderMaterial
-var _screen_light: OmniLight3D
-var _beam: MeshInstance3D
 var _slide: Node3D
 var _hand: Node3D
 
@@ -203,10 +202,10 @@ func _build_platform() -> void:
 	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	meter_points["screen field"] = SCREEN + Vector3(1.12, 0.96, 0.0)
 	# Approximate the screen's broad return into the room with one cool source.
-	_screen_light = _light(self, SCREEN + Vector3(0.57, -0.10, 0.42),
+	var screen_light := _light(self, SCREEN + Vector3(0.57, -0.10, 0.42),
 		Color("#adc5e7"), SCREEN_ENERGY, 16.0, 0.82)
-	_screen_light.shadow_enabled = true
-	_screen_light.light_specular = 0.24
+	screen_light.shadow_enabled = true
+	screen_light.light_specular = 0.24
 
 
 func _framed_portrait(at: Vector3, size: Vector2, yaw: float) -> void:
@@ -292,10 +291,10 @@ func _build_lantern() -> void:
 	beam_finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam_finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	beam_finish.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_beam = _cylinder(self, (aperture + SCREEN) * 0.5, 0.108, 0.010,
+	var beam := _cylinder(self, (aperture + SCREEN) * 0.5, 0.108, 0.010,
 		aperture.distance_to(SCREEN), beam_finish)
-	_beam.quaternion = Quaternion(Vector3.UP, (SCREEN - aperture).normalized())
-	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.quaternion = Quaternion(Vector3.UP, (SCREEN - aperture).normalized())
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_slide(lantern: Node3D) -> void:
@@ -333,19 +332,14 @@ func _build_slide(lantern: Node3D) -> void:
 
 
 func _show_slide_change(seconds: float) -> void:
-	var seating := smoothstep(0.0, 1.70, seconds)
+	var seating := smoothstep(0.0, SEATING_SECONDS, seconds)
 	var release := smoothstep(1.88, CHANGE_SECONDS, seconds)
 	_slide.position = SLIDE_HELD.lerp(SLIDE_SEATED, seating)
 	_slide.rotation.y = (1.0 - seating) * -0.12
 	_slide.rotation.z = (1.0 - seating) * -0.12
 	_hand.position = _slide.position + _slide.basis * PINCH + Vector3(0.21, -0.23, 0.14) * release
 	_hand.visible = seconds < CHANGE_SECONDS
-	var projection := maxf(1.0 - smoothstep(0.59, 0.90, seconds), smoothstep(1.70, 2.22, seconds))
-	_projection.set_shader_parameter("projection", projection)
-	_screen_light.light_energy = SCREEN_ENERGY * projection
-	_beam.visible = projection > 0.0
-	var beam_finish := _beam.material_override as StandardMaterial3D
-	beam_finish.albedo_color.a = 0.014 * projection
+	_projection.set_shader_parameter("projection", 1.0 if seconds >= SEATING_SECONDS else 0.0)
 
 
 func _light(parent: Node3D, at: Vector3, color: Color, energy: float, reach: float,
