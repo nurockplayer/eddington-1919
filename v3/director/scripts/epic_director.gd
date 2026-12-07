@@ -112,14 +112,14 @@ func enter_act(index: int) -> void:
 		var scene: PackedScene = load(act.scene)
 		active_scene = scene.instantiate()
 		_act_next.disabled = false
-		var voyage_action: Button
+		var act_action: Button
 		if act.id == "act4_darkroom":
 			var optics := active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison")
 			optics.connect("comparison_measured",
 				func(_reference: int, _difference: int, reading: float) -> void: record_deflection(reading))
 		elif act.id == "act2_voyage":
 			_act_next.disabled = state.unlocked_act == index
-			voyage_action = active_scene.get_node("HUD/Controls/ChartAction")
+			act_action = active_scene.get_node("HUD/Controls/ChartAction")
 			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
 			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
 				if state.unlocked_act == index:
@@ -127,16 +127,29 @@ func enter_act(index: int) -> void:
 				_act_title.focus_next = NodePath()
 				_act_next.disabled = false
 				_act_next.grab_focus())
+		elif act.id == "act5_london":
+			_act_next.disabled = true
+			active_scene.set("deflection_arcsec", state.deflection_arcsec)
+			act_action = active_scene.get_node("HUD/BoardAction")
+			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
+			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
+				state.complete_journey()
+				_act_title.focus_next = NodePath()
+				_act_next.disabled = false
+				_act_next.grab_focus())
 		add_child(active_scene)
-		if voyage_action:
-			# Explicit Tab links cross the director and voyage canvas layers.
-			_act_title.focus_next = voyage_action.get_path()
-			voyage_action.focus_previous = _act_title.get_path()
-			voyage_action.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
+		if act_action:
+			# Explicit Tab links cross the director and act canvas layers.
+			_act_title.focus_next = act_action.get_path()
+			act_action.focus_previous = _act_title.get_path()
+			act_action.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
 		await _fade(0.0)
 		phase = Phase.ACT
 		_act_actions.show()
-		_act_actions.grab_focus()
+		if act.id == "act5_london":
+			act_action.grab_focus()
+		else:
+			_act_actions.grab_focus()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -145,7 +158,8 @@ func advance() -> void:
 		return
 	var next := current_act + 1
 	if next == acts.size():
-		await show_title()
+		if phase == Phase.PREVIEW or not _act_next.disabled:
+			await show_title()
 		return
 	if next > state.unlocked_act:
 		state.unlock_act(next)
