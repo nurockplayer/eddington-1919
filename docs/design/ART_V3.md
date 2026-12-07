@@ -3558,3 +3558,59 @@ Lessons:
 - The deal rows name two parts, the trestle and the case top. A third deal part arrived and nobody measured its colour, though v77 already says a class rule lists every member. When a brief adds a part, I say which material's rows it joins, in the verdict that asks for it.
 - I accepted the walls in v81 on the answer to a narrow question that told the viewer there were walls to name. My own open question was undecided then and says metal now, on the same pixels. A row's viewer question is the open one, fixed in advance and asked the same way every round.
 - v82 said every new part gets its level in each still. The ground kept its level and turned red at totality. A new surface gets its colour in each still as well, and for one outside the shelter I say which light it is under.
+
+## v84 — 2026-12-08 05:06 JST — the Act 2 target: draft C is the act's wide frame and draft B its close view; A is not taken
+
+Drafts, three 1920 × 1080 boards made by Codex with the built-in image generator (prompts and provenance in the README beside them): `/Volumes/KIOXIA/eddington-1919-cache/v3-art/act2-target-drafts-20261208-0458/{a-seated-porthole,b-divider-close,c-deck-door}.png`. My measures, the Moon table and the blind viewer's answers: `…/act2-target-drafts-20261208-0458/edd-art/`. These are generated pictures, so there is no technical gate and nothing here is a verdict on a build.
+
+**Decision. C is the target for the act's wide frame. B is the target for the tool at arm's length. A is not taken.** edd-lead leaned the same way. This entry is round 1 of 2 for Act 2: it is the whole list, and I add nothing to it later.
+
+**The act's light** (this replaces the Act 2 row of v22's table, which said "sea twilight in the porthole"): the warm light is the chart lamp, and the cool light is the moonlit sea and sky in the open deck door.
+
+### C, the wide: what to take
+
+- **The plan in three depths.** The chart and the dividers are at arm's length under the lamp. The cabin runs 2–5 m behind them, with a trunk, a coat on a hook and a shelf. The door stands open on a deck rail, the sea and the Moon. The blind viewer, told nothing, said: "a ship's cabin … using a pair of dividers to measure or compare distances on a star chart … my eye goes first to the brightly lit hand and chart, then to the moon and ocean framed by the door."
+- **The light falls off and stops.** The wall is 49 beside the lamp and 30 beyond the coat; the ceiling is 19 and the trunk 14. The Moon's light ends on the door leaf, the sill and a patch of floor boards. The warm, bright part of the frame is 14% of it and the cool part 8%. In A the cool part is 2%.
+- **The materials.** Boards and riveted steel under cream paint, a dark varnished table with a raised edge held by brass screws, a brass lamp whose shade is dark outside and lit inside, a wool cuff. The painted boards come from a scanned painted-wood material; v35's cabin failed on drawn grain.
+- **The two predictions as pencil on the chart.** A small drawing of the Sun's edge with two arrows, "Newtonian 0.87″" and "Einstein 1.75″". This is the act's statement of the question, and it replaces the glowing instrument that v35 turned down. No instrument that emits light.
+
+### C: what not to take
+
+1. **The shoulder.** C looks over a dark shoulder. In play the camera is the player's eyes (v22, rule 6): seated at the table, with only the forearm and the hand in the frame.
+2. **The Moon and the sky are invented.** The drafts show a full Moon. The sky is the true one for the night (v22, rule 2). My choice is the night the ship sailed, 8 March 1919, at about midnight: the Moon is half lit (48–49%; first quarter fell at 03:14 UT on the 9th) and is going down in the west. Aldebaran is 8–9° below it, and the Moon is 8–9° from the place among those stars where the Sun will stand on 29 May (RA 4h 26m, Dec +21° 42′). So on the first night out the Moon sets into the sea beside the stars the expedition is sailing to photograph. Wanted, from the seat: that Moon inside the door at its true size for the camera's field of view, with Aldebaran between it and the sea, and the Hyades as far as the simulation's catalogue lets them show beside a half Moon. By my table that is near 00:45 UT on the 9th (Moon 12° up, Aldebaran 5°); the hour is the lane's, to whatever puts them in the door. With a ship heading south, west is to starboard, so the door is on the starboard side. Two things I have not checked and the fact lane should, before the sky is fixed: the sailing date (8 March from Liverpool, Madeira on the 14th, from my memory of the 1920 report) and the ship's place that night (I assumed the Irish Sea, 53° N 4.5° W). If the night changes, the Moon changes with it; the table for all six nights is in my folder, and any true night is acceptable.
+3. **The chart shows the wrong sky.** C's chart runs from 14h to 18h and A's from 11h to 15h; both are dense with dots and joined lines, and the titles ("STAR CHART EPOCH 1910.0", "THE BRITISH ASTRONOMICAL ASSOCIATION CHART OF THE STARS") are the generator's. Wanted: the eclipse field, RA 4h 05m–4h 50m and Dec +14° to +28°, with the Sun's disc for 29 May drawn among the stars, dots sized by brightness from the catalogue, and no lines joining stars. The words on the chart are edd-lead's; the printed ones are engraved capitals with serifs and the written ones are in the hand of the bench's ledger (v14).
+4. **What the dividers measure.** A shift of 1.75″ cannot be seen on any chart, and the viewer said so unasked ("the divider's wide span also shouldn't be taken as a direct depiction of a tiny 1.75-arcsecond shift"). The frame has to say what the tool is for: one point on the drawn Sun and the other on a star, which is the star's distance from the Sun. How that becomes play is edd-lead's.
+5. **The sea does not move the room.** C's horizon reads level in the door. Wanted: the horizon 2–5° off the door frame in the still, and moving in play, since the far depth moves (v22, rule 1). A's porthole already shows this.
+
+Not checked, and not a gate: whether a deck cabin on the Anselm had a riveted steel door like C's or a wooden one. Either is acceptable.
+
+### B, the close view
+
+Take: the dividers (two flat steel legs, a brass hinge head with its screw, needle points that touch the paper and throw shadows), the hand and the cuff, the paper with its worn edge, and the lamp's fall across the sheet, 195 beside the lamp and 148 at the far side.
+
+Do not take:
+- **The porthole.** The built cabin has one opening, C's door. In this view the cool light arrives from the door's side as an edge on the table's raised rim.
+- **The even wall.** edd-lead asked whether a third light fills the walls of A and B. The wall's colour is the lamp's (R/B 1.4–1.7), but its level is 43–52 from one side of the frame to the other, with a spread of 3–4 levels, and that is brighter than the sea in the porthole (42–48). It is a fill. Wanted in the build: two lights and no fill; the walls take what the paper and the table throw back, and fall with distance as they do in C.
+
+### A
+
+Not taken. The world outside is 2% of the frame, the warm part is 22%, and the desk is dressed with four brass things of one tone. Its tilted horizon is the one thing to carry over.
+
+### What I judge Act 2 on
+
+Three stills from the running game at native size, from the seat: the wide toward the door, beside C; the chart with the dividers down, beside B; and the door alone at 2×, for the Moon, the stars and the sea. Stills do not show the roll; one 10 s clip of the wide, or stills at 1 s steps, shows it.
+
+In round 2 I hold the act for five things only, because each breaks the reading of the frame:
+- a wall or a floor lit by nothing, or by a fill;
+- a sea that does not read as water at night (v35: "a range of snow mountains");
+- lettering in a modern face, or generated;
+- a Moon or stars that are not the true ones for the night;
+- a tool that does not read as dividers at arm's length.
+
+Everything else is accepted as an improvement or goes on the finish list.
+
+Images: `art_v3/v84-target-act2-wide-c.jpg` (C, the wide), `art_v3/v84-target-act2-close-b.jpg` (B, the close view), `art_v3/v84-act2-draft-a-not-taken-half-size.jpg` (A, at half size).
+
+Lessons:
+- v22 gave Act 2 one line in a table and no target, and the first cabin (v35) was built with nothing to stand beside. A target frame with its list costs one entry; the act that had none cost a PR.
+- Working out the true sky for the date before judging the picture gave the act its image: the Moon beside the eclipse's stars on the night of sailing. For Acts 4 and 5 I look up what was true on the day before I look at any draft.
