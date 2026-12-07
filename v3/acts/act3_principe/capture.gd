@@ -4,12 +4,16 @@ const Act := preload("res://v3/acts/act3_principe/act3.tscn")
 const SIZE := Vector2i(1920, 1080)
 const RAY_SECTORS := 72
 const MIN_RAY_CONTRAST := 1.0
+const STAND_INS := ["Tube", "Metronome", "CarrierStack"]
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
 var viewport: SubViewport
 var act: Node3D
 var receipt := PackedStringArray()
 var settings := ConfigFile.new()
+var foreground_pass := false
+var eclipse_centres := PackedStringArray()
+var rig_wide_mirror_pixels := 0
 
 
 func _initialize() -> void:
@@ -31,14 +35,23 @@ func _run() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	var args := OS.get_cmdline_user_args()
+	var set_light_mask := args.has("set-light-mask")
+	foreground_pass = args.has("foreground-mask") or set_light_mask
+	var stand_ins_hidden := args.has("stand-ins-hidden")
+	if stand_ins_hidden:
+		for part in STAND_INS:
+			act.get_node("Stage/" + part).hide()
 	var clouds = act.cloud_deck.effect
-	if not act.cloud_deck.effect.enabled:
+	if foreground_pass:
+		_prepare_foreground_pass(set_light_mask)
+	elif not clouds.enabled:
 		await act.cloud_deck.textures_ready
 	# The first callback initializes the pipelines. The next one allocates and draws the cloud buffers.
 	await RenderingServer.frame_post_draw
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
-	if cloud_size != SIZE / 4 or storm.get_size() != SIZE:
+	if (not foreground_pass and cloud_size != SIZE / 4) or storm.get_size() != SIZE:
 		printerr("Expected %s quarter-resolution play cloud pixels, got %s" % [SIZE / 4, cloud_size])
 		quit(1)
 		return
@@ -50,6 +63,8 @@ func _run() -> void:
 	receipt.append("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	receipt.append("")
 	receipt.append("Play cloud raymarch: %s. Stills: %s." % [cloud_size, SIZE])
+	if stand_ins_hidden:
+		receipt.append("Full-color reveal reference with the tube, breech, metronome and carrier stand-ins hidden.")
 	receipt.append("")
 	receipt.append("| Still | State | Locale | Text scale | Reduced motion | Size | Time |")
 	receipt.append("| --- | --- | --- | --- | --- | --- | --- |")
@@ -58,7 +73,14 @@ func _run() -> void:
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
 	var glance: Camera3D = act.get_node("Stage/Contact")
-	var args := OS.get_cmdline_user_args()
+	var plate_light := args.has("plate-light")
+	var rig_pass := true
+	if args.has("rig-gate") or plate_light:
+		rig_pass = await _rig_stills(mid, plate_light)
+		if not rig_pass and (not plate_light or not args.has("contact-gate")):
+			_finish(1)
+			return
+		wide.make_current()
 	if args.has("scene-gate") or args.has("contact-gate"):
 		await _scene_gate(storm, wide, glance, mid)
 		if args.has("contact-gate"):
@@ -80,9 +102,18 @@ func _run() -> void:
 			for frame in [-1, 0, 1]:
 				await _still("contacts-sea-c3-%+d" % frame, "C3 +1 s %+d frames, thin, sea outlook" % frame,
 					act.c3 + 1.0 + frame / 60.0)
+			if foreground_pass:
+				var status := FileAccess.open(output.path_join("eclipse-centres.txt"), FileAccess.WRITE)
+				if status == null:
+					printerr("Could not write foreground-pass eclipse centres")
+					quit(1)
+					return
+				status.store_string("\n".join(eclipse_centres) + "\n")
+				_finish()
+				return
 			var transparent := await _check_transparent_pale_mask()
 			var proportional := await _check_partial_pale_mask()
-			_finish(0 if transparent and proportional else 1)
+			_finish(0 if transparent and proportional and rig_pass else 1)
 			return
 		_finish()
 		return
@@ -220,9 +251,129 @@ func _run() -> void:
 	_finish()
 
 
+func _prepare_foreground_pass(mark_set: bool) -> void:
+	act.get_node("WorldEnvironment").compositor = null
+	act.environment.background_mode = Environment.BG_COLOR
+	act.environment.background_color = Color.BLACK
+	act.environment.glow_enabled = false
+	var stage := act.get_node("Stage")
+	stage.get_node("Atlantic").hide()
+	stage.get_node("ShelterReflections").hide()
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var red := StandardMaterial3D.new()
+	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	red.albedo_color = Color.RED
+	var magenta := red.duplicate() as StandardMaterial3D
+	magenta.albedo_color = Color.MAGENTA
+	var cloth_mask := (magenta if mark_set else white).duplicate() as StandardMaterial3D
+	cloth_mask.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var roof_mask := cloth_mask.duplicate() as StandardMaterial3D
+	roof_mask.albedo_color = Color(1.0, 0.5, 1.0)
+	var opening_layer: int = stage.get_node("SeaOpening").light_cull_mask if mark_set else 0
+	var paths := ["PrincipeRig"] if stage.has_node("PrincipeRig") else STAND_INS
+	var replaced := []
+	for path in paths:
+		replaced.append(stage.get_node(path))
+	for mesh in stage.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = white
+		if mesh.get_parent() == stage and mesh.name.begins_with("Canvas"):
+			var roof: bool = mesh.name.begins_with("Canvas roof") or mesh.name.begins_with("Canvas eave") \
+				or mesh.name.begins_with("Canvas opening")
+			mesh.material_override = roof_mask if mark_set and roof else cloth_mask
+		elif mesh.get_parent() == stage and (mesh.layers & opening_layer) != 0:
+			# Red marks the comparator footprint. Blue distinguishes set from rig in the receipt.
+			mesh.material_override = magenta
+		for part: Node in replaced:
+			if part == mesh or part.is_ancestor_of(mesh):
+				mesh.material_override = red
+				break
+
+
+func _rig_stills(mid: float, plate_light: bool) -> bool:
+	var rig := act.get_node("Stage/PrincipeRig") as Node3D
+	var camera := Camera3D.new()
+	camera.far = 24000.0
+	camera.near = 0.02
+	rig.add_child(camera)
+	camera.make_current()
+	camera.position = Vector3(-0.420, 1.660, 0.620)
+	camera.look_at(rig.to_global(Vector3(0.230, 1.250, 0.200)))
+	camera.fov = 38.5
+	if plate_light:
+		await _still("plate-changing-daylight", "C2 −150 s, thin, reconstructed breech eye", -150.0)
+		print("CAPTURE first frame saved")
+	var totality := await _picture(mid)
+	var panel := _crop_luma(totality, Rect2i(290, 600, 180, 280))
+	var canvas := _crop_luma(totality, Rect2i(1600, 400, 300, 200))
+	_save_still(totality, "plate-changing-totality" if plate_light else "plate-changing",
+		"C2 +151 s, thin, reconstructed breech eye, canvas %.2f / panel %.2f luma" % [canvas, panel])
+	if plate_light:
+		var probe: ReflectionProbe = act.get_node("Stage/ShelterReflections")
+		var intensity := probe.intensity
+		probe.intensity = 0.0
+		await _still("plate-changing-totality-probe-off", "C2 +151 s, thin, shelter reflections off", mid)
+		await _still("plate-changing-daylight-probe-off", "C2 −150 s, thin, shelter reflections off", -150.0)
+		probe.intensity = intensity
+		if canvas > panel:
+			printerr("Totality canvas luma %.2f exceeds holder panel luma %.2f" % [canvas, panel])
+			return false
+		return true
+	print("CAPTURE first frame saved")
+	camera.position = Vector3(1.25, 2.25, 4.75)
+	camera.look_at(rig.to_global(Vector3(2.0, 0.85, 0.0)))
+	camera.fov = 40.0
+	await _still("rig-wide", "C2 +151 s, thin, shelter and complete instrument", mid)
+	var reflection: Image = rig.reflection_view.get_texture().get_image()
+	if reflection == null or reflection.get_size() != Vector2i(768, 768):
+		printerr("The live mirror did not produce its 768×768 render")
+		return false
+	var low := 1.0
+	var high := 0.0
+	for y in range(64, 704, 32):
+		for x in range(64, 704, 32):
+			var luma := reflection.get_pixel(x, y).get_luminance()
+			low = minf(low, luma)
+			high = maxf(high, luma)
+	if high <= low:
+		printerr("The wide did not yield a non-flat live mirror reflection")
+		return false
+	rig_wide_mirror_pixels = await _saved_mirror_pixels(rig.mirror)
+	if rig_wide_mirror_pixels == 0:
+		printerr("rig-wide.png has no visible mirror-surface pixels")
+		return false
+	reflection.convert(Image.FORMAT_RGBA8)
+	_save_still(reflection, "rig-mirror-buffer", "Live coelostat reflection in the rig wide")
+	return true
+
+
+func _saved_mirror_pixels(mirror: MeshInstance3D) -> int:
+	var saved := Image.load_from_file(output.path_join("rig-wide.png"))
+	var original := mirror.material_override
+	var marker := StandardMaterial3D.new()
+	marker.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.disable_fog = true
+	marker.albedo_color = Color.GREEN
+	mirror.material_override = marker
+	var foreground := await _draw_picture()
+	mirror.material_override = original
+	mirror.hide()
+	var without_mirror := await _draw_picture()
+	mirror.show()
+	var pixels := 0
+	for y in SIZE.y:
+		for x in SIZE.x:
+			var color := foreground.get_pixel(x, y)
+			if color.g > 0.0 and color.r == 0.0 and color.b == 0.0 \
+					and saved.get_pixel(x, y) != without_mirror.get_pixel(x, y):
+				pixels += 1
+	return pixels
+
+
 func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> void:
 	_save_still(storm, "storm-daylight-wide", "Storm daylight, C2 −150 s, thin preset")
-	print("CAPTURE first frame saved")
+	if not OS.get_cmdline_user_args().has("rig-gate") and not OS.get_cmdline_user_args().has("plate-light"):
+		print("CAPTURE first frame saved")
 	await _still("totality-wide", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
 	glance.make_current()
 	await _still("totality-glance", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
@@ -287,6 +438,9 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 
 
 func _finish(exit_code: int = 0) -> void:
+	if rig_wide_mirror_pixels > 0:
+		receipt.append("")
+		receipt.append("rig-wide.png · %d visible mirror-surface pixels verified against the mirror foreground pass." % rig_wide_mirror_pixels)
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
 	if status == OK:
@@ -686,6 +840,14 @@ func _frame_luma(picture: Image) -> float:
 	return sum / (SIZE.x * SIZE.y / 64.0)
 
 
+func _crop_luma(picture: Image, box: Rect2i) -> float:
+	var sum := 0.0
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			sum += picture.get_pixel(x, y).get_luminance()
+	return 255.0 * sum / box.get_area()
+
+
 func _sun_crop(picture: Image) -> Image:
 	return picture.get_region(Rect2i(_sun_centre() - Vector2i(48, 48), Vector2i(96, 96)))
 
@@ -703,6 +865,9 @@ func _still(name: String, state: String, seconds: float) -> Image:
 
 
 func _save_still(picture: Image, name: String, state: String) -> void:
+	if foreground_pass and viewport.get_camera_3d().name != &"SeaGlance":
+		var centre := _sun_centre()
+		eclipse_centres.append("%s %d %d" % [name, centre.x, centre.y])
 	var path := output.path_join(name + ".png")
 	var status := picture.save_png(path)
 	if status != OK:

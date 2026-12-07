@@ -6,6 +6,7 @@ uniform float horizon_closure;
 uniform float horizon_strip_opacity;
 uniform float horizon_egress_grade;
 uniform float horizon_egress_edge;
+uniform bool horizon_returning;
 uniform vec3 horizon_bank_tint;
 uniform vec3 horizon_opening_tint;
 uniform float horizon_exposure;
@@ -34,7 +35,7 @@ vec3 paint_horizon(vec3 air, vec3 sight, float edge_width, float bank_weight, ve
 	float grade = max(totality_opacity, horizon_egress_grade);
 	vec3 bank = mix(air, horizon_bank_tint / horizon_exposure, bank_weight * horizon_closure * (1.0 - grade));
 	if (returning) {
-		vec3 returning_bank = mix(horizon_bank_tint / horizon_exposure, night_bank, horizon_egress_grade);
+		vec3 returning_bank = mix(horizon_bank_tint / horizon_exposure, night_bank, horizon_shadow.x);
 		bank = mix(air, returning_bank, bank_weight);
 	}
 	// The apparent sea horizon is depressed below horizontal from the bluff.

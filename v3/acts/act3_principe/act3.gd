@@ -12,7 +12,6 @@ const C2_CROSSOVER := 1.25
 const CORONA_ARRIVAL := 2.5
 const C3_CROSSOVER := 2.5
 const STAGE_AZIMUTH := 319.0
-const TUBE_AZIMUTH := 68.0
 
 @export var playing := true
 @export_enum("Thinnest", "Thin", "Thick") var cloud_state := 1
@@ -21,6 +20,7 @@ var c3: float
 var sky_material := ShaderMaterial.new()
 var environment := Environment.new()
 var cloud_deck := CLOUD_DECK.new()
+var mirror_cloud_deck := CLOUD_DECK.new()
 
 var _data: Dictionary
 var _c2_gmt: float
@@ -31,6 +31,8 @@ var _moon_at_c3: Vector2
 
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
+@onready var _rig = $Stage/PrincipeRig
+@onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
 
 
 func _ready() -> void:
@@ -40,7 +42,6 @@ func _ready() -> void:
 	c3 = float(contacts["c3"]) - _c2_gmt
 	_latitude = deg_to_rad(_data["latitude_deg"])
 	$Stage.rotation.y = -deg_to_rad(STAGE_AZIMUTH)
-	$Stage/Tube.rotation.y = -deg_to_rad(TUBE_AZIMUTH - STAGE_AZIMUTH)
 
 	sky_material.shader = SKY_SHADER
 	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
@@ -72,6 +73,54 @@ func _ready() -> void:
 	environment.glow_intensity = 0.38
 	$WorldEnvironment.environment = environment
 	cloud_deck.install($WorldEnvironment)
+	var interior_layer := _sea_opening.light_cull_mask
+	for light: DirectionalLight3D in [_sun, $CoronaFill, $HorizonRim]:
+		light.light_cull_mask &= ~interior_layer
+	for mesh: MeshInstance3D in _rig.find_children("*", "MeshInstance3D", true, false):
+		# Preserve the mirror cell's separate visibility in the reflected camera.
+		if mesh.layers == 1:
+			mesh.layers |= interior_layer
+	var interior_materials := {}
+	var fitting_materials := {}
+	for part_name in ["painted_steel_tube", "wooden_breech", "plate_carrier",
+			"rear_packing_case", "metronome_case"]:
+		var part: Node3D = _rig.find_child(part_name, true, false)
+		var receives_probe: bool = part_name in ["wooden_breech", "plate_carrier"]
+		var materials := fitting_materials if receives_probe else interior_materials
+		for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+			mesh.layers = interior_layer
+			for surface in range(mesh.mesh.get_surface_count()):
+				var original := mesh.get_active_material(surface) as StandardMaterial3D
+				var slide_oak := mesh.name == &"Drawn blade and grip" \
+					and original.resource_name == "Oiled carrier and slide oak"
+				var key: Variant = &"dark_slide_oak" if slide_oak else original
+				if not materials.has(key):
+					var material := original.duplicate() as StandardMaterial3D
+					material.disable_ambient_light = not receives_probe
+					# Forward+ uses diffuse ambient to occlude probe specular by default.
+					material.disable_specular_occlusion = receives_probe
+					match original.resource_name:
+						"Oiled breech oak":
+							material.albedo_color *= Color(1.10, 0.99, 0.64)
+							material.metallic_specular = 0.12
+						"Oiled carrier and slide oak":
+							material.albedo_color *= Color(1.0, 0.83, 0.57)
+							if slide_oak:
+								material.albedo_color *= Color(0.73, 0.73, 0.73)
+							material.metallic_specular = 0.12
+						"Damp sawn pine":
+							material.albedo_color *= Color(0.785, 0.71, 0.57)
+							material.roughness = 0.78
+							material.metallic_specular = 0.15
+						"Dark hardwood":
+							material.albedo_color *= Color(1.0, 0.96, 0.81)
+						"Lacquered brass", "Handle-worn brass", "Tarnished brass between knurls":
+							if receives_probe:
+								material.albedo_color *= Color(1.11, 0.94, 0.64)
+					materials[key] = material
+				mesh.set_surface_override_material(surface, materials[key])
+	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
+	mirror_cloud_deck.install(_rig.reflected_camera)
 	seek(START)
 
 
@@ -82,12 +131,13 @@ func _process(delta: float) -> void:
 
 func seek(seconds: float) -> void:
 	_clock = clampf(seconds, START, c3 + 30.0)
+	_rig.set_clock_elapsed(_clock - c3 * 0.5)
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3
 	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
-	var light_return := smoothstep(c3, c3 + 2.0, _clock)
-	var sky_return := (0.12 * smoothstep(c3, c3 + 1.75, _clock)
-		+ 0.88 * smoothstep(c3 + 1.85, c3 + C3_CROSSOVER, _clock))
+	var return_time := pow(clampf((_clock - c3) / C3_CROSSOVER, 0.0, 1.0), 1.3)
+	# Quintic easing leaves the return with zero slope at both ends.
+	var light_return := return_time ** 3 * (10.0 + return_time * (-15.0 + 6.0 * return_time))
 	var diamond := 0.0
 	var ray := 0.0
 	var daylight := 0.0
@@ -106,7 +156,7 @@ func seek(seconds: float) -> void:
 		ray = smoothstep(-120.0, -88.0, _clock) * (0.20 + 0.25 * smoothstep(-88.0, C2, _clock))
 		ray *= daylight
 	elif _clock >= c3:
-		daylight = lerpf(0.38, 0.68, smoothstep(c3, c3 + 30.0, _clock))
+		daylight = lerpf(0.38, 0.68, smoothstep(c3 + C3_CROSSOVER, c3 + 30.0, _clock))
 		diamond = 1.0 - smoothstep(c3, c3 + 1.25, _clock)
 	ray += 0.38 * diamond
 
@@ -132,7 +182,6 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("corona_scale", corona_scale)
 	sky_material.set_shader_parameter("corona_visibility",
 		1.0 - smoothstep(c3 + 0.75, c3 + C3_CROSSOVER, _clock) if returning else 0.0)
-	sky_material.set_shader_parameter("egress_sky_shadow", 1.0 - sky_return if returning else 0.0)
 	sky_material.set_shader_parameter("sun_direction", sun)
 	sky_material.set_shader_parameter("celestial_east", east)
 	sky_material.set_shader_parameter("celestial_north", north)
@@ -171,21 +220,19 @@ func seek(seconds: float) -> void:
 	elif returning:
 		# Cross over in exposed light so changing the iris cannot flash the scene.
 		var display_exposure := lerpf(shadow_exposure, exposure, light_return)
-		var foreground_return := (0.40 * smoothstep(c3, c3 + C3_CROSSOVER, _clock)
-			+ 0.60 * smoothstep(c3 + 1.95, c3 + C3_CROSSOVER, _clock))
 		environment.tonemap_exposure = display_exposure
 		cloud_day_gain = exposure / display_exposure
 		environment.ambient_light_energy = lerpf(0.010 * shadow_exposure, 0.72 * daylight * exposure,
-			foreground_return) / display_exposure
-		environment.ambient_light_color = Color("#a2b9ed").lerp(Color("#c7d8ed"), foreground_return)
-		rim_light = 0.018 * shadow_exposure * (1.0 - foreground_return) / display_exposure
-		corona_light = 0.048 * (1.0 - weather.x) * shadow_exposure * (1.0 - foreground_return) / display_exposure
+			light_return) / display_exposure
+		environment.ambient_light_color = Color("#a2b9ed").lerp(Color("#c7d8ed"), light_return)
+		rim_light = 0.018 * shadow_exposure * (1.0 - light_return) / display_exposure
+		corona_light = 0.048 * (1.0 - weather.x) * shadow_exposure * (1.0 - light_return) / display_exposure
 		# Egress packs the upper and lower cloud-shadow weights in red and green.
-		cloud_horizon = Vector3(0.34 * 0.62 * (1.0 - sky_return), 1.0 - light_return, 0.0)
+		cloud_horizon = Vector3(0.34 * 0.62, 1.0, 0.0) * (1.0 - light_return)
 		cloud_daylight = daylight * light_return
-		ray *= lerpf(0.025, 1.0, foreground_return) * cloud_day_gain
+		ray *= lerpf(0.025, 1.0, light_return) * cloud_day_gain
 		diamond *= cloud_day_gain
-	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return)
+	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return, returning)
 	var day_gain := cloud_day_gain if _clock < C2 or returning else 1.0
 	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, day_gain))
 	sky_material.set_shader_parameter("diamond", diamond)
@@ -195,16 +242,26 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = corona_light
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = rim_light
+	# Turn the same opening toward the working faces as the sky dims.
+	var opening_twilight := smoothstep(-C2_CROSSOVER, C2_CROSSOVER, _clock) * (1.0 - light_return)
+	_sea_opening.basis = Basis(Vector3.BACK, deg_to_rad(-29.0 * opening_twilight)) \
+		* Basis(Vector3.UP, -PI / 2.0)
+	_sea_opening.light_color = environment.ambient_light_color
+	_sea_opening.light_specular = 0.045
+	_sea_opening.light_energy = (3.9 * environment.ambient_light_energy + 10.6 * rim_light) \
+		* lerpf(4.75, 3.275, opening_twilight) \
+		* (1.0 - lerpf(0.30, 0.22, opening_twilight) * (weather.x - 0.91))
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
-	cloud_deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
-		Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
-		cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL, returning)
+	for deck in [cloud_deck, mirror_cloud_deck]:
+		deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
+			Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
+			cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL, returning)
 
 
 func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,
-		shadow_exposure: float, light_return: float) -> void:
+		shadow_exposure: float, light_return: float, returning: bool) -> void:
 	var closure := clampf((_clock - START) / (-20.0 - START), 0.0, 1.0)
 	var egress := smoothstep(c3, c3 + 2.0, _clock)
 	var strip_opacity := adaptation if totality else 0.0
@@ -229,6 +286,7 @@ func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptati
 		material.set_shader_parameter("horizon_strip_opacity", strip_opacity)
 		material.set_shader_parameter("horizon_egress_grade", egress_grade)
 		material.set_shader_parameter("horizon_egress_edge", egress_edge)
+		material.set_shader_parameter("horizon_returning", returning)
 		material.set_shader_parameter("horizon_bank_tint", Vector3(bank.r, bank.g, bank.b))
 		material.set_shader_parameter("horizon_opening_tint", Vector3(opening.r, opening.g, opening.b))
 		material.set_shader_parameter("horizon_exposure", exposure)

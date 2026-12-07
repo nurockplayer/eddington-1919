@@ -75,6 +75,7 @@ func _run() -> void:
 	_check_contact_horizon(sea_material)
 	_check_c2_arrival()
 	_check_c3_return()
+	_check_shelter_sky()
 
 	_check_reference()
 	_check_volumetric_clouds()
@@ -83,9 +84,109 @@ func _run() -> void:
 		_check_horizon_stills(stills[1], stills[2])
 	elif not stills.is_empty():
 		_check_ray_stills(stills[0])
+	if stills.is_empty():
+		_prepare_foreground_pass(false)
+		for part in act.get_node("Stage").find_children("Canvas*", "MeshInstance3D", false, false):
+			_check(part.material_override.cull_mode == BaseMaterial3D.CULL_DISABLED,
+				"%s stays visible from inside the plain foreground mask" % part.name)
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_shelter_sky() -> void:
+	var opening := act.get_node_or_null("Stage/SeaOpening") as AreaLight3D
+	var reflected_sky := act.get_node_or_null("Stage/ShelterReflections") as ReflectionProbe
+	_check(opening != null and reflected_sky != null, "The rig receives light and reflections from the shelter opening")
+	if opening == null or reflected_sky == null:
+		return
+	_check(reflected_sky.reflection_mask == opening.light_cull_mask,
+		"Shelter reflections use exactly the opening's receiver layers")
+	_check(reflected_sky.ambient_mode == ReflectionProbe.AMBIENT_COLOR
+		and reflected_sky.ambient_color_energy == 0.0,
+		"The shelter probe replaces flat ambient with zero diffuse light")
+	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
+	var rig_mesh := tube.find_child("Tube and rivets", true, false) as MeshInstance3D
+	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
+	var cloth := canvas.get_active_material(0) as StandardMaterial3D
+	_check(canvas.mesh is ArrayMesh and cloth.normal_enabled and cloth.normal_texture != null
+		and cloth.roughness_texture != null,
+		"The roof is a fitted panel with the linen weave")
+	var linen_import := ConfigFile.new()
+	var imported := linen_import.load(cloth.albedo_texture.resource_path + ".import")
+	_check(imported == OK and linen_import.get_value("params", "mipmaps/generate", false)
+		and cloth.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
+		"The repeating roof linen uses anisotropic mipmap filtering")
+	var corner_post := act.get_node("Stage/Corner post") as MeshInstance3D
+	var pine := corner_post.get_active_material(0) as StandardMaterial3D
+	_check(pine.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+		and pine.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY,
+		"The corner post writes depth in the ordinary opaque pass")
+	var passage := act.get_node_or_null("Stage/Canvas passage binding") as MeshInstance3D
+	var binding := passage.get_active_material(0) as StandardMaterial3D if passage != null else null
+	_check(passage != null and passage.mesh is ArrayMesh and binding != null
+		and binding.backlight_enabled and binding.normal_enabled
+		and binding.normal_texture == cloth.normal_texture
+		and binding.normal_scale == cloth.normal_scale
+		and binding.roughness_texture == cloth.roughness_texture
+		and binding.roughness_texture_channel == cloth.roughness_texture_channel
+		and binding.roughness == cloth.roughness,
+		"The fitted tube passage binding matches the roof's linen maps and strengths")
+	_check(binding != null and binding.cull_mode == BaseMaterial3D.CULL_DISABLED,
+		"The fitted tube passage binding is visible from both sides")
+	var tube_axis: Vector3 = tube.global_basis.x.normalized()
+	var wall := act.get_node("Stage") as Node3D
+	for panel: MeshInstance3D in wall.find_children("Canvas*", "MeshInstance3D", false, false):
+		var faces := panel.mesh.get_faces()
+		for offset in [Vector3.ZERO, Vector3.UP * 0.12, Vector3.DOWN * 0.12,
+				tube_axis.cross(Vector3.UP) * 0.12, tube_axis.cross(Vector3.DOWN) * 0.12]:
+			var start: Vector3 = panel.to_local(tube.global_position + offset)
+			var direction := panel.global_basis.inverse() * tube_axis
+			var blocked := false
+			for index in range(0, faces.size(), 3):
+				if Geometry3D.ray_intersects_triangle(start, direction, faces[index],
+						faces[index + 1], faces[index + 2]) != null:
+					blocked = true
+					break
+			_check(not blocked, "%s clears the astrograph passage" % panel.name)
+	_check(act.get_node_or_null("Stage/BreechOpening") == null, "SeaOpening is the only interior light")
+	var fittings := [
+		tube.find_child("Breech housing and focusing fittings", true, false),
+		tube.find_child("Plate cartridge", true, false), tube.find_child("Drawn blade and grip", true, false)]
+	var interior := [rig_mesh, canvas, passage, act.get_node("Stage/Damp bench"),
+		act.get_node_or_null("Stage/Damp clearing under roof")] + fittings
+	for part in interior:
+		_check(part != null and (part.layers & opening.light_cull_mask) != 0,
+			"%s receives the shared opening light" % part)
+		if part == null:
+			continue
+		_check((part.layers & reflected_sky.reflection_mask) != 0,
+			"%s receives shelter reflections" % part.name)
+		for light_name in ["Sun", "CoronaFill", "HorizonRim"]:
+			_check((part.layers & act.get_node(light_name).light_cull_mask) == 0,
+				"%s stays outside %s receivers" % [part.name, light_name])
+		if part in fittings:
+			for surface in range(part.mesh.get_surface_count()):
+				var material := part.get_active_material(surface) as BaseMaterial3D
+				_check(not material.disable_ambient_light and material.disable_specular_occlusion,
+					"%s surface %d keeps probe specular with zero diffuse ambient" % [part.name, surface])
+		else:
+			_check(part.get_active_material(0).disable_ambient_light,
+				"%s stays outside flat ambient" % part.name)
+	_check((act.get_node("Stage/Damp clearing").layers & opening.light_cull_mask) == 0,
+		"The clearing outside the roof stays outside the opening light")
+	act.seek(-150.0)
+	var daylight_energy := opening.light_energy
+	act.seek(151.0)
+	_check(daylight_energy > opening.light_energy and opening.light_energy > 0.0,
+		"The opening dims through totality while still supplying skylight")
+	var probe_core := AABB(-reflected_sky.size / 2.0, reflected_sky.size).grow(-reflected_sky.blend_distance)
+	for part: MeshInstance3D in fittings:
+		var to_probe := reflected_sky.global_transform.affine_inverse() * part.global_transform
+		_check(probe_core.encloses(to_probe * part.get_aabb()),
+			"%s stays inside the probe's full ambient override at C2+151 s" % part.name)
+	act.seek(act.c3 + 30.0)
+	_check(opening.light_energy > daylight_energy * 0.5, "Opening light returns after totality")
 
 
 func _check_c2_arrival() -> void:
@@ -281,23 +382,26 @@ func _check_reference() -> void:
 	var prominence: float = act.sky_material.get_shader_parameter("prominence_pa")
 	_check(rad_to_deg(prominence) >= 110.0 and rad_to_deg(prominence) <= 115.0,
 		"Prominence root at PA 110–115°")
-	_check(act.find_child("Metronome", true, false) != null, "Metronome in the set")
-	_check(act.find_child("CarrierStack", true, false) != null, "Plate carriers in the set")
 	_check(act.find_child("Filament", true, false) == null, "No lamp")
-	var tube := act.find_child("Tube", true, false) as Node3D
-	if tube != null:
-		var tube_axis := -tube.global_basis.z
-		var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
-		_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
-			"Glance reads about 130° to the left of the tube in plan")
-		_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
+	var rig := act.get_node_or_null("Stage/PrincipeRig") as Node3D
+	_check(rig != null, "The Príncipe rig stands in the act")
+	if rig != null:
+		_check(rig.find_child("metronome_case", true, false) != null, "Metronome on the rig")
+		var tube := rig.find_child("astrograph", true, false) as Node3D
+		_check(tube != null, "Breech seat has an astrograph")
+		if tube != null:
+			var tube_axis := tube.global_basis.x.slide(Vector3.UP)
+			var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
+			_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
+				"Glance reads about 130° to the left of the tube in plan")
+			_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
 		var wide := act.get_node("Stage/Wide") as Camera3D
-		var breech := act.find_child("Breech", true, false) as Node3D
-		_check(wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
+		var breech := rig.find_child("wooden_breech", true, false) as Node3D
+		var carrier := rig.find_child("plate_carrier", true, false) as Node3D
+		_check(breech != null and wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
+		_check(carrier != null and wide.is_position_in_frustum(carrier.global_position), "Carrier in wide frame")
 		_check(wide.is_position_in_frustum(wide.global_position + sun * 100.0),
 			"Veiled Sun in wide frame")
-	else:
-		_check(false, "Breech seat has a tube")
 
 	_check(act.has_method("plate_star_directions"), "W and X have independent plate fields")
 	if act.has_method("plate_star_directions"):
