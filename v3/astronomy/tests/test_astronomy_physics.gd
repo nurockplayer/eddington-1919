@@ -6,11 +6,24 @@ const READINGS_PATH := "res://v3/astronomy/data/eclipse_plate_readings.json"
 const INSTRUMENTS := ["principe", "sobral_4_inch", "sobral_13_inch"]
 const TRIALS := 64
 
+
+class ScriptErrorLogger extends Logger:
+	var saw_script_error := false
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String,
+			_rationale: String, _editor_notify: bool, error_type: int,
+			_script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == Logger.ERROR_TYPE_SCRIPT:
+			saw_script_error = true
+
+
 var _checks := 0
 var _failures := 0
 
 
 func _initialize() -> void:
+	var logger := ScriptErrorLogger.new()
+	OS.add_logger(logger)
 	if not ResourceLoader.exists(CATALOGUE_PATH) or not ResourceLoader.exists(PHYSICS_PATH):
 		printerr("FAIL: expected astronomy catalogue and physics scripts")
 		quit(1)
@@ -20,6 +33,10 @@ func _initialize() -> void:
 	_test_catalogue(catalogue, physics)
 	_test_mercury(physics)
 	_test_reduction(physics)
+	if logger.saw_script_error:
+		printerr("FAIL: GDScript runtime error during astronomy physics checks")
+		quit(1)
+		return
 	print("Astronomy physics: %d/%d checks passed (%d Monte Carlo trials)" % [
 		_checks - _failures, _checks, TRIALS])
 	quit(0 if _failures == 0 else 1)
@@ -111,6 +128,11 @@ func _test_reduction(physics: GDScript) -> void:
 	_check(no_astro.combined.limb_arcsec > half_astro.combined.limb_arcsec
 		and half_astro.combined.limb_arcsec > nominal.combined.limb_arcsec,
 		"published estimates move toward lower astrograph value as its weight rises")
+	# Inverse-variance weights relative to Principe are 1, (0.30 / 0.12)^2 = 6.25,
+	# and 0.5 * (0.30 / 0.30)^2 = 0.5 after downweighting the astrograph.
+	# (1.61 + 6.25 * 1.98 + 0.5 * 0.93) / (1 + 6.25 + 0.5) = 14.45 / 7.75.
+	_near(half_astro.combined.limb_arcsec, 14.45 / 7.75, 1e-10,
+		"combined estimate at half astrograph weight")
 	var expected := [Vector2(1.61, 0.30), Vector2(1.98, 0.12), Vector2(0.93, 0.30)]
 	var sums := [0.0, 0.0, 0.0]
 	var squared_errors := [0.0, 0.0, 0.0]
