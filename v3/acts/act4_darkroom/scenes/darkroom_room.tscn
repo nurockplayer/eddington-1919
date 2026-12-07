@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://slice3d/scenes/bench.tscn" id="1_bench"]
-[ext_resource type="Script" path="res://v3/acts/act4_darkroom/darkroom_room.gd" id="2_room"]
+[ext_resource type="Script" path="res://v3/acts/act4_darkroom/darkroom_bench.gd" id="2_bench_input"]
 
 [sub_resource type="StandardMaterial3D" id="Plaster"]
 albedo_color = Color(0.32, 0.33, 0.35, 1)
@@ -35,7 +35,10 @@ material = SubResource("Rain")
 size = Vector3(0.004, 0.12, 0.002)
 
 [node name="DarkroomRoom" type="Node3D"]
-script = ExtResource("2_room")
+
+[node name="BenchFocus" type="Control" parent="."]
+focus_mode = 2
+mouse_filter = 2
 
 [node name="Room" type="Node3D" parent="."]
 
@@ -150,6 +153,7 @@ shadow_enabled = true
 [node name="BenchMount" type="Node3D" parent="."]
 
 [node name="Bench" parent="BenchMount" instance=ExtResource("1_bench")]
+script = ExtResource("2_bench_input")
 bench_camera_position = Vector3(0.1, 0.53, 1.13)
 bench_camera_rotation = Vector3(-17, 0, 0)
 bench_camera_fov = 40.0

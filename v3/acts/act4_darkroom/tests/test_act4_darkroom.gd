@@ -28,6 +28,22 @@ func _run() -> void:
 	_expect(director.phase == director.Phase.ACT and not director.get_node("%PreviewCard").visible,
 		"Act IV opens as a playable scene through the director")
 	if director.active_scene != null:
+		var bench_focus := root.gui_get_focus_owner()
+		_press(KEY_TAB, true)
+		var reached_title: bool = root.gui_get_focus_owner() == director._act_title
+		_expect(reached_title, "Shift+Tab reaches Return to Title before measuring")
+		if reached_title:
+			_press(KEY_TAB)
+			_expect(root.gui_get_focus_owner() == bench_focus, "Tab returns focus to the bench")
+			_press(KEY_UP)
+			_expect(root.gui_get_focus_owner() == director._act_title, "Up reaches Return to Title from the bench")
+			_press(KEY_ENTER)
+			while director.phase == director.Phase.INTERLUDE:
+				await process_frame
+			_expect(director.phase == director.Phase.TITLE, "Enter returns to the title before measuring")
+			if director.phase == director.Phase.TITLE:
+				await director.enter_act(ACT4)
+
 		var bench: Node = director.active_scene.get_node("BenchMount/Bench")
 		var optics := bench.get_node("Rig/Camera3D/OpticalComparison")
 		_expect(bench.scene_file_path == BENCH and optics.scene_file_path == OPTICS,
@@ -79,10 +95,11 @@ func _turn_to(instrument: Node, steps: int) -> void:
 		_press(key)
 
 
-func _press(key: Key) -> void:
+func _press(key: Key, shift := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.physical_keycode = key
+	event.shift_pressed = shift
 	event.pressed = true
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()

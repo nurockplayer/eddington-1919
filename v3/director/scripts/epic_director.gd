@@ -113,8 +113,10 @@ func enter_act(index: int) -> void:
 		active_scene = scene.instantiate()
 		_act_next.disabled = false
 		var act_action: Button
+		var bench_focus: Control
 		if act.id == "act4_darkroom":
 			_act_next.disabled = state.unlocked_act == index
+			bench_focus = active_scene.get_node_or_null("BenchFocus") as Control
 			var optics := active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison")
 			optics.connect("comparison_measured",
 				func(_reference: int, _difference: int, reading: float) -> void:
@@ -149,13 +151,19 @@ func enter_act(index: int) -> void:
 			_act_title.focus_next = act_action.get_path()
 			act_action.focus_previous = _act_title.get_path()
 			act_action.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
+		if bench_focus:
+			_act_title.focus_next = bench_focus.get_path()
+			bench_focus.focus_previous = _act_title.get_path()
+			bench_focus.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
+			bench_focus.focus_neighbor_top = _act_title.get_path()
+			bench_focus.focus_neighbor_bottom = _act_title.get_path()
 		await _fade(0.0)
 		phase = Phase.ACT
 		_act_actions.show()
 		if act.id == "act5_london":
 			act_action.grab_focus()
 		else:
-			_act_actions.grab_focus()
+			(bench_focus if bench_focus else _act_actions).grab_focus()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
