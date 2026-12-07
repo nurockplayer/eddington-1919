@@ -65,7 +65,7 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 	var roof := cloth.duplicate() as StandardMaterial3D
 	# The two faces of the thin sheet shade each other at grazing angles.
 	roof.disable_receive_shadows = true
-	_cloth_patch("Canvas roof", Vector2i(64, 64), roof, _roof_point)
+	_cloth_patch("Canvas roof", Vector2i(64, 64), roof, _roof_point, false, _roof_grade)
 	var hem := roof.duplicate() as StandardMaterial3D
 	hem.albedo_color = Color("#3b3227")
 	for edge: float in [0.0, 1.0]:
@@ -73,7 +73,7 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 			func(u: float, v: float) -> Vector3:
 				var point := _roof_point(u, edge + (1.0 - 2.0 * edge) * v * 0.018)
 				point.y -= 0.007 * sin(PI * v) + 0.003
-				return point)
+				return point, false, _roof_grade)
 	_cloth_patch("Canvas opening hem", Vector2i(8, 64), hem,
 		func(u: float, v: float) -> Vector3:
 			var point := _roof_point(u * 0.026, v)
@@ -97,21 +97,24 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 				return _wall_point(at.x, at.y), true,
 			func(point: Vector3, _v: float) -> float:
 				return 1.0 - 0.32 * _passage_crease(point.z, point.y).y)
+	var thread := cloth.duplicate() as StandardMaterial3D
+	thread.albedo_color = Color("#41362a")
 	for join: float in [0.51, 0.71]:
-		_cloth_patch("Canvas wall seam", Vector2i(192, 8), cloth,
+		_cloth_patch("Canvas wall seam", Vector2i(272, 8), thread,
 			func(u: float, v: float) -> Vector3:
-				var point := _wall_point(lerpf(ROOF_Z.x, ROOF_Z.y, u), join + v * 0.012)
+				var z := lerpf(ROOF_Z.x, ROOF_Z.y, u)
+				var sag := (0.019 + 0.020 * sin(PI * u)) * sin(3.0 * PI * u)
+				var point := _wall_point(z, join - sag + v * 0.012)
 				point.x -= 0.003 + 0.002 * sin(PI * v)
 				return point, true,
-			func(_point: Vector3, v: float) -> float:
-				return lerpf(0.59, 1.0, smoothstep(0.30, 0.66, v)))
+			func(point: Vector3, v: float) -> float:
+				var stitch := smoothstep(0.10, 0.24, absf(fposmod(point.z, 0.043) / 0.043 - 0.5))
+				return lerpf(0.42, lerpf(0.93, 0.70, stitch), smoothstep(0.28, 0.68, v)))
 
 	var center := Vector2(PASSAGE_Z.x + PASSAGE_Z.y, PASSAGE_Y.x + PASSAGE_Y.y) / 2.0
 	var half_size := Vector2(PASSAGE_Z.y - PASSAGE_Z.x, PASSAGE_Y.y - PASSAGE_Y.x) / 2.0
 	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-	var binding := cloth.duplicate() as StandardMaterial3D
-	binding.albedo_color = Color("#393026")
-	_cloth_patch("Canvas passage binding", Vector2i(64, 8), binding,
+	_cloth_patch("Canvas passage binding", Vector2i(64, 8), thread,
 		func(u: float, v: float) -> Vector3:
 			var side := mini(int(u * 4.0), 3)
 			var square: Vector2 = corners[side].lerp(corners[(side + 1) % 4], u * 4.0 - side)
@@ -123,7 +126,7 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 			point.x -= 0.005 + 0.009 * sin(PI * v)
 			return point, true,
 		func(_point: Vector3, v: float) -> float:
-			return lerpf(0.96, 0.50, smoothstep(0.08, 0.36, v)))
+			return lerpf(0.86, 0.41, smoothstep(0.08, 0.36, v)))
 	for height: float in [0.72, 0.91, 1.10, 1.29, 1.48, 1.67, 1.86, 2.05]:
 		_cloth_patch("Canvas post tie", Vector2i(24, 2), hem,
 			func(u: float, v: float) -> Vector3:
@@ -137,6 +140,11 @@ func _roof_point(u: float, v: float) -> Vector3:
 	var fold := 0.007 * sin(TAU * v * 3.0) * sin(PI * u) * sin(PI * v)
 	return Vector3(lerpf(ROOF_X.x, ROOF_X.y, u), 2.46 - 0.21 * u - sag + fold,
 		lerpf(ROOF_Z.x, ROOF_Z.y, v))
+
+
+func _roof_grade(point: Vector3, _v: float) -> float:
+	var u := inverse_lerp(ROOF_X.x, ROOF_X.y, point.x)
+	return lerpf(1.0, 0.69, smoothstep(0.05, 0.48, u))
 
 
 func _wall_point(z: float, y: float) -> Vector3:
