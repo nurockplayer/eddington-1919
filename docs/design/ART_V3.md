@@ -3246,3 +3246,64 @@ Images: `art_v3/v76-act3-plate-end-stage-daylight-totality.jpg` (the plate end a
 Lessons:
 - v75 gave six checks, all of them levels, and left colour "by eye". All six passed on a picture whose wood is grey. v66 gave colour without a level and v75 gave level without colour. A check on a lit material states both, with both ends.
 - v75's sentence asked for direction on every face, and its check measured direction on the tube alone. The breech, which is the part being judged, was not in the table. Every outcome I write in a sentence gets its check on the part the round is about.
+
+## v77 — 2026-12-07 14:27 JST — the Act 3 rig's colour in the opening's light: accepted as an improvement; the finish gate at (a) is given for the panel, the breech and the brass; the slide and the scene's light are open (draft PR #1112, head 5482dfbf)
+
+Frames judged, whole and at native 1920×1080 (Metal, thin cloud, the plate-changing pose): `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1112/5482dfbfac57570e1f7550e8ac418e7f476d44b6/attempt-3bjr3rrv/{plate-changing-daylight,plate-changing-totality}.png`; (a) is C2 −150 s and (b) is C2 +151 s. Compared with the same two stills at c5c86575: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-rig-opening-GVwRXY/attempt-luc1nago/`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1112/5482dfbfac57570e1f7550e8ac418e7f476d44b6/index.md`. My crops, scripts and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1112/5482dfbfac57570e1f7550e8ac418e7f476d44b6/edd-art/`. The captured head is the PR's head.
+
+1. **Technical regression:** none. The protected stills are edd-lead's gate (119/119, no pixel changed outside the masks). By my own comparison with c5c86575 the canvas boxes are unchanged, and the tube's flank differs in 0.8% of its pixels.
+2. **The change: accepted as an improvement.** It may merge. Every check of v75 and v76 is met by my measure, and the canvas condition is met.
+3. **Scene readiness:** the Act 3 scene is not accepted; everything behind the rig is still blockout. **The finish gate at (a) is given for the holder panel, the breech and the brass, for items 2 to 5 of v74.** Item 1 of v74 (the cheek top's colour) and everything on the slide wait for the scene's own light (second item below).
+
+What I measure, (a) / (b):
+
+| Part | (a) RGB, R/G, R/B | (b) RGB, R/G, R/B | Wanted R/G; R/B |
+| --- | --- | --- | --- |
+| Holder panel | (88, 65, 43), 1.35, 2.05 | (51, 38, 32), 1.36, 1.59 | 1.25–1.6 / 1.1–1.5; 1.7–2.6 / 1.3–2.3 |
+| Breech top | (53, 39, 22), 1.36, 2.41 | (30, 23, 21), 1.31, 1.41 | the same |
+| Breech side | (35, 26, 20), 1.36, 1.70 | (13, 8, 8), 1.48, 1.61 | the same |
+| Brass pull | R/B 2.28 | R/B 1.66 | R/B 1.6–2.6 / 1.3–2.4 |
+| Brass knob | R/B 2.59 | R/B 2.25 | the same |
+
+- Breech, luma of top / front / side: 40.3 / 37.5 / 27.1 in (a), the darkest 33% below the lightest; 24.5 / 21.8 / 9.2 in (b), 62% below (wanted 30–70%). The breech now has a lit top and a shadow side in both.
+- Holder panel luma 68.4 / 39.9 (wanted 45–75 / 25–40). Canvas in (b): 33.8, below the panel. The condition of v75 is met.
+- Frame at luma 4 or less: 0.05% / 0.87%. The tube is as it was (flank R/B 0.74 / 0.49).
+- Three values sit on the end of their range: the breech side's R/B in (a) (1.70, floor 1.7), the knob's in (a) (2.59, ceiling 2.6) and the panel's luma in (b) (39.9, ceiling 40). They pass.
+
+The blind viewer on (a), told nothing: "Box, rear panel and support cradle: made to look like wood"; "dark metal, with brass-colored knobs and handles"; "older, lightly used"; "It clearly looks like a computer model … some textures look flat or repetitive, and the lighting is somewhat artificial. Some parts also seem to meet awkwardly, especially around the rear plate holder and the far end of the tube". At c5c86575 it called the wood "dark-stained". On (b), asked what a hand would take first: "the small handle on the wooden plate holder". Both stills read.
+
+edd-lead's three doubts:
+- **The square speckle on the tube's flank is not a shadow.** The same pixels were there at c5c86575, before the shadow settings changed. It is the wear map of the model, the item v76 added to #1100's list. Wanted, unchanged: no square edge can be seen at this distance.
+- **The shadow beside the metronome** is now soft. Where it meets the metronome's top it shows four or five straight steps over about 30 × 60 px. At native size it reads as a soft shadow and I ask for no more. The dotted pattern inside the holder's opening is gone too.
+- **The trestle and the case are still grey, and so is the slide.** This is the second item below.
+
+What is still wrong, in order:
+
+1. **The slide is a grey sheet between two brown woods.** Slide (60, 58, 62), R/B 0.97 in (a); (32, 28, 36), R/B 0.89 in (b). Its cleat is the same. Both are within one level of c5c86575. On the stage the slide was red wood, R/B 3.24. It is the part the hand pulls, and in (a) it reads as zinc.
+2. **The colour came back through a second light on two parts, and the grey coat is still on the rest** (my fault, see the lessons). The new light reaches the breech housing and the plate holder only. In daylight its colour is (1.0, 0.86, 0.39); the opening's own light is the sky's, about (0.78, 0.85, 0.93). What that does in the frame:
+   - Wood the new light does not reach is where it was: trestle (73, 65, 57), R/B 1.27 in (a) and 1.17 in (b); case top R/B 1.13 and 0.93; the slide as above.
+   - The blackened iron of the holder's frame was blue-grey at c5c86575, (24, 30, 40), R/B 0.61, the same family as the tube. The same pixels are now olive, (30, 32, 30), R/B 1.01, with yellow chips on the edges, and the tube beside them is still R/B 0.74. One iron has two colours in one frame.
+   - The cheek's top strip is yellow-olive, (45, 36, 19), R/G 1.28.
+
+   I accept this light as a stand-in, because (a) and (b) are better pictures with it than without it. It is not the scene's light, and it is not extended to more parts: the slide is not to be given a light of its own.
+
+   Wanted with the set round, in this pose, (a) / (b). The way there is the lane's.
+   - One light from the open side, in the sky's colour, lights everything under the roof. No surface is lit in a colour the opening does not have.
+   - Every wood in the frame holds a wood's colour. Holder panel, slide, cleat, breech top, front and side: R/G 1.25–1.6 / 1.1–1.5 and R/B 1.7–2.6 / 1.3–2.3. Trestle and case top (deal, paler and less red): R/G 1.1–1.4 in both and R/B 1.4–2.0 / 1.2–1.8.
+   - The slide is darker than the holder panel: 55–85% of the panel's luma in both.
+   - Blackened iron is one colour wherever it is: the holder's iron frame has an R/B within 0.25 of the tube flank's in both.
+   - Brass, the breech's faces, the luma ranges of v75 and the canvas condition: as they pass now.
+3. **The viewer says for the second time that parts meet awkwardly at the plate holder** (the first was v74). In (a) the holder stands at an angle in its iron frame in front of the breech's opening, and I cannot tell from the frame what carries that iron frame from the breech. This goes to the finish round as a question to the lane: what holds the frame, and does the frame show it? The far end of the tube, which the viewer also names, passes through a blockout wall and belongs to the set.
+
+How items 2 to 5 of v74 stand in (a), by eye at native size:
+- Scratches and dents: the pale worn line along the top's front edge and its corner reads, and so do the chips on the iron foot rail. The faces of the panel, the breech and the cap front show none. Open.
+- Dirt as a soft band, and the pores as relief: not seen. The grain reads as a print under a soft highlight. Open.
+- Edge rolls: the top's front edge has one and it catches the light. The slide's tracks cannot be seen. Open for the tracks.
+
+Order from here. In both frames the largest thing wrong is the set: flat grey and brown planes fill half the frame behind the rig, and the light, the reflections and every colour on the rig depend on what stands there. My direction is that the set (the canvas shelter, the bench and the ground) is the next Act 3 round, and that round replaces the stand-in light. The finish items are work on the model and can run beside it; they are judged at (a) after the set round, so that nothing is tuned twice. Scheduling is edd-lead's.
+
+Images: `art_v3/v77-act3-plate-end-before-daylight-totality.jpg` (the plate end at native size: (a) at c5c86575, (a) at this head, (b) at this head), `art_v3/v77-act3-holder-iron-frame-before-after-2x.jpg` (the holder in its iron frame in (a) at 2× point zoom: c5c86575, this head; the slide is the grey sheet at the right edge).
+
+Lessons:
+- v76 described the fault as a coat over wood, brass and iron, and then wrote its check on four parts. The round re-lit the two meshes those parts are on, the numbers passed, and the slide, the trestle and the case stayed grey. When a fault lies on a whole class of surfaces, the check lists every member of the class in the frame.
+- A colour check can be met by tinting the light. Beside the parts that must change I now name one that must not: a material whose colour was right (here the blackened iron) keeps its colour.
