@@ -3776,3 +3776,34 @@ Images: `art_v3/v88-target-act5-wide-a.jpg` (A, the wide), `art_v3/v88-target-ac
 Lessons:
 - This was the first order I wrote before the drafts were made, with the act's row and seven things to keep out. Six of the seven held in the drafts, and the judging took one pass. For the two acts ordered without one, the light itself had to be turned down (v86) or the sky replaced (v84).
 - I asked for facts and drafts at the same minute, and the drafts came first. An order for a target goes out after its fact questions, not with them.
+
+## v89 — 2026-12-08 05:48 JST — Act 5's facts are back: the room is the one in the photograph, not draft A's; A keeps the light, the depths and the player's place
+
+edd-lead's fact check (`/Volumes/KIOXIA/eddington-1919-cache/v3-art/act5-meeting-facts.md`) arrived four minutes after v88 went out. v88 said that if the true room differed, the room would follow the record and A's light and three depths would stay. It differs.
+
+What the record gives:
+- **The hour.** The meeting was advertised for 16:30 GMT on 6 November 1919; the Sun had set at 16:27 and civil dusk ended at 17:02. There are no shafts of sun in this act. A window at dusk in the opening is the most the hour allows.
+- **The room.** The Royal Society's Meeting Room at Burlington House, 13.7 × 11.0 m, with a central aisle, eight cushioned benches on each side, Ionic columns, a moulded ceiling, a raised platform for the president's chair, and electric light.
+- **The portrait.** A Vanderbank of Newton, above the president's chair.
+- **The lantern.** Whether one was used that day, and who worked it, is unconfirmed; the room had an electric lantern for an earlier event. It stays as the game's device, which is edd-lead's call.
+
+I looked at the period photograph (Huggins, *The Royal Society*, 1906, plate II; `art_v3/v89-ref-meeting-room-huggins-plate-ii.jpg`). Whether the room was unchanged by 1919 is not checked. Against draft A it shows:
+- pale, plain walls hung with framed portraits, where A has dark panelling;
+- pale columns along both sides and a coffered ceiling with pendant electric fittings;
+- long benches with buttoned cushions and a single back rail, where A has chairs;
+- at the end wall, a long panelled desk on the platform, the president's high-backed chair behind it, and one portrait in a heavy frame above the chair at the middle of the wall; a small shaded lamp stands at the desk's left end.
+
+**Decision. A stays the target for the light, the three depths and the player's place. The room is the photograph's.** What that changes in the frame:
+
+1. **Pale walls and columns take the screen's light.** The room will be lighter than A's 5–14, and it may be as light as the screen makes it, with no fill, as long as the screen stays the brightest thing in the frame. This is better for the act: the room is seen, and the columns frame the screen.
+2. **The portrait hangs above the president's chair, and the screen stands on the platform to one side of the chair**, so that the plate and the portrait are both in the wide. The screen's place is unconfirmed in the record, so this is my staging. It is as near as the record allows to the vision's plate under Newton.
+3. **The lantern stands in the central aisle at the back**, and the back benches are empty. That gives v88's item 5 its distance: heads 60–130 px tall in the wide.
+4. **The desk's small shaded lamp may stay lit** as a second small warm light. It is in the photograph, and it is acceptable lit or dark. The pendant fittings are off during the projection.
+5. **v88's fifth hold now reads:** the room does not follow the photograph in its walls, columns and benches; or it has a dome or a vault; or lettering is in a modern face.
+
+Nothing else in v88 changes. B stays the target for the hand and the slide; its background follows this room.
+
+Images: `art_v3/v89-ref-meeting-room-huggins-plate-ii.jpg` (the Meeting Room as photographed for Huggins's book of 1906, from the public scan at the Warburg Institute's library).
+
+Lesson:
+- v88's lesson said an order for a target goes out after its fact questions. Here is what the other order cost: the drafts built a room from my words "sober panelled meeting room", which were a guess, and the true room has pale walls and columns. A photograph of the place, where one exists, goes into the order itself.
