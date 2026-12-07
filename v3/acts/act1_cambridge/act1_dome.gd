@@ -3,6 +3,10 @@ extends Node3D
 const NightSky := preload("night_sky.gd")
 const LAMP := preload("res://slice3d/scenes/lamp.tscn")
 const SHELL_FINISH := preload("shell_finish.gdshader")
+const NORTHUMBERLAND := preload("res://v3/assets/models/northumberland.glb")
+const NorthumberlandPose := preload("res://v3/tools/blender_gen/northumberland/pose.gd")
+const HYADES := Vector2(54.5, 174.4)
+const MOONLIT_HYADES := Vector2(53.6, 197.1)
 const SLIT_WIDTH := 29.0 * 0.0254
 const CURB_RADIUS := (25.0 * 12.0 + 8.0) * 0.0254 * 0.5
 const CURB_Y := 3.55
@@ -10,11 +14,11 @@ const BELT_Y := 6.60
 const BELT_RADIUS := 2.92
 const CROWN := Vector3(0.0, 7.70, -0.30)
 const OPEN_SECONDS := 10
-const DESK_EYE := Vector3(2.0, 1.36, -0.40)
-const DESK_AZIMUTH := 205.0
+const DESK_AZIMUTH := 226.0
+const LEDGER_Z := -0.023
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
-const ROOM_BOUNCE_ENERGY := 0.365
+const ROOM_BOUNCE_ENERGY := 0.16
 const LAMP_DOWN := 0.16
 const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
@@ -44,7 +48,7 @@ var sky_lights: Array[SpotLight3D] = []
 var environment: Environment
 var stars: MeshInstance3D
 var roof: Node3D
-var roof_paints: Array[ShaderMaterial] = []
+var shell_paints: Array[ShaderMaterial] = []
 var timber := _finish(Color.WHITE)
 var iron := _finish(Color(0.19, 0.20, 0.20), 0.34)
 var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
@@ -59,8 +63,7 @@ func _ready() -> void:
 	timber.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	timber.uv1_triplanar = true
 	timber.uv1_scale = Vector3.ONE * 0.5
-	# Rotate the roof for each sky as seen from the same off-centre observer.
-	var dome_azimuth := 162.0 if moonlit else 136.0
+	var hyades := MOONLIT_HYADES if moonlit else HYADES
 	var sky := WorldEnvironment.new()
 	environment = NightSky.environment(moonlit)
 	if not moonlit:
@@ -72,10 +75,10 @@ func _ready() -> void:
 	stars = NightSky.star_field(moonlit)
 	add_child(stars)
 	_build_room()
-	_build_roof(dome_azimuth)
+	_build_roof(hyades.y)
 	_build_telescope()
 	_build_desk()
-	for paint in roof_paints:
+	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_position", get_node("Desk/Lamp/Shade/Key").global_position)
 	_build_sky_light()
 	_build_cameras()
@@ -104,10 +107,10 @@ func dim_lamp() -> Tween:
 		mesh.material_override = finish
 	if moonlit:
 		return null
-	for paint in roof_paints:
+	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_level", LAMP_DOWN)
 	(get_node("Desk/Bounce") as OmniLight3D).light_energy = BOUNCE_ENERGY * LAMP_DOWN
-	(get_node("Desk/RoomBounce") as SpotLight3D).light_energy = ROOM_BOUNCE_ENERGY * LAMP_DOWN
+	(get_node("Desk/RoomBounce") as OmniLight3D).light_energy = ROOM_BOUNCE_ENERGY * LAMP_DOWN
 	var adaptation := create_tween()
 	adaptation.tween_method(func(stops: float) -> void: environment.tonemap_exposure = pow(2.0, stops),
 		0.0, 1.25, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -165,6 +168,11 @@ func _build_room() -> void:
 	wash.shader = SHELL_FINISH
 	wash.set_shader_parameter("limewash", true)
 	wash.set_shader_parameter("moonless", not moonlit)
+	var ledge := SurfaceTool.new()
+	ledge.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ledge.set_smooth_group(-1)
+	ledge.set_color(Color.WHITE)
+	var soffit_y := CURB_Y - 0.22
 	var collar := SurfaceTool.new()
 	collar.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in 8:
@@ -172,19 +180,40 @@ func _build_room() -> void:
 		var a := _round(angle - PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
 		var b := _round(angle + PI / 8.0, CURB_RADIUS / cos(PI / 8.0), 0.0)
 		var recess := 0.53 if side == 3 or side == 5 else 0.21
-		var face := _arched_face(recess, 1.12 if side == 3 or side == 5 else 1.08, [0.74, 1.0, 0.56, 1.0, 1.0, 1.0, 0.79, 0.91][side])
-		wall.append_from(face, 0, Transform3D(Basis(Vector3.UP, angle), _round(angle, CURB_RADIUS, 0)))
+		var face := _arched_face(recess, 1.12 if side == 3 or side == 5 else 1.08)
+		var frame := Transform3D(Basis(Vector3.UP, angle), _round(angle, CURB_RADIUS, 0))
+		wall.append_from(face, 0, frame)
+		var inverse := frame.affine_inverse()
 		for step in 7:
 			var start := lerpf(angle - PI / 8.0, angle + PI / 8.0, step / 7.0)
 			var end := start + TAU / 56.0
 			var inner_a := _round(start, CURB_RADIUS - 0.055, CURB_Y)
 			var inner_b := _round(end, CURB_RADIUS - 0.055, CURB_Y)
-			_quad(collar, inner_a, inner_b,
-				_round(end, CURB_RADIUS / cos(end - angle), CURB_Y),
-				_round(start, CURB_RADIUS / cos(start - angle), CURB_Y))
+			var curb_a := _round(start, CURB_RADIUS, soffit_y)
+			var curb_b := _round(end, CURB_RADIUS, soffit_y)
+			var outer_a := _round(start, CURB_RADIUS / cos(start - angle), soffit_y)
+			var outer_b := _round(end, CURB_RADIUS / cos(end - angle), soffit_y)
+			var rim_a := curb_a + Vector3.UP * (CURB_Y - soffit_y)
+			var rim_b := curb_b + Vector3.UP * (CURB_Y - soffit_y)
+			# Expose the underside of the round curb on the flat wall heads.
+			_quad(ledge, curb_b, curb_a, outer_a, outer_b, [
+				Vector2((inverse * curb_b).x, 0), Vector2((inverse * curb_a).x, 0),
+				Vector2((inverse * outer_a).x, 0.32), Vector2((inverse * outer_b).x, 0.32)])
+			_quad(ledge, curb_b, rim_b, rim_a, curb_a, [
+				Vector2((inverse * curb_b).x, 0), Vector2((inverse * curb_b).x, 0.22),
+				Vector2((inverse * curb_a).x, 0.22), Vector2((inverse * curb_a).x, 0)])
+			_quad(collar, inner_b, inner_a, rim_a, rim_b)
 			_quad(collar, inner_b, inner_a, inner_a - Vector3.UP * 0.12, inner_b - Vector3.UP * 0.12)
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
-	_mesh(room, wall, wash, "OctagonalWalls").layers |= WALL_LAYER
+	# Keep the face normals so each fold meets along a sharp line.
+	var walls := MeshInstance3D.new()
+	walls.name = "OctagonalWalls"
+	walls.mesh = wall.commit()
+	walls.material_override = wash
+	walls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	walls.layers |= WALL_LAYER
+	room.add_child(walls)
+	_mesh(room, ledge, wash, "MasonryLedge").layers |= WALL_LAYER
 	_mesh(room, collar, timber, "WallCurb")
 	for plank in 38:
 		var x := (plank + 0.5) * (CURB_RADIUS * 2.0 / 38.0) - CURB_RADIUS
@@ -196,7 +225,7 @@ func _build_room() -> void:
 func _build_south_steps(room: Node3D) -> void:
 	var steps := Node3D.new()
 	steps.name = "SouthSteps"
-	steps.position = Vector3(1.55, 0, 2.85)
+	steps.position = Vector3(1.39, 0, 2.85)
 	room.add_child(steps)
 	var wood := _finish(Color(0.52, 0.42, 0.30))
 	var clock := _finish(Color(0.28, 0.27, 0.25), 0.35)
@@ -222,9 +251,10 @@ func _build_south_steps(room: Node3D) -> void:
 		part.layers |= WALL_LAYER
 
 
-func _arched_face(recess: float, radius: float, wash_level: float) -> ArrayMesh:
+func _arched_face(recess: float, radius: float) -> ArrayMesh:
 	var wall := SurfaceTool.new()
 	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wall.set_smooth_group(-1)
 	var half_face := CURB_RADIUS * tan(PI / 8.0)
 	var spring := 2.11
 	var reveal := PackedVector3Array([Vector3(-radius, 0, 0)])
@@ -232,7 +262,7 @@ func _arched_face(recess: float, radius: float, wash_level: float) -> ArrayMesh:
 		var angle := PI * (1.0 - segment / 20.0)
 		reveal.append(Vector3(radius * cos(angle), spring + radius * sin(angle), 0))
 	reveal.append(Vector3(radius, 0, 0))
-	wall.set_color(Color(wash_level, wash_level, wash_level))
+	wall.set_color(Color.WHITE)
 	_wall_quad(wall, Vector3(-half_face, 0, 0), reveal[0],
 		Vector3(-radius, CURB_Y, 0), Vector3(-half_face, CURB_Y, 0))
 	_wall_quad(wall, reveal[-1], Vector3(half_face, 0, 0),
@@ -242,20 +272,20 @@ func _arched_face(recess: float, radius: float, wash_level: float) -> ArrayMesh:
 		var a := reveal[index]
 		var b := reveal[index + 1]
 		if index > 0 and index < reveal.size() - 2:
-			wall.set_color(Color(wash_level, wash_level, wash_level))
+			wall.set_color(Color.WHITE)
 			_wall_quad(wall, a, b, Vector3(b.x, CURB_Y, 0), Vector3(a.x, CURB_Y, 0))
 		var back_a := Vector3(a.x * 0.95, a.y - maxf(a.y - spring, 0) * 0.05, recess)
 		var back_b := Vector3(b.x * 0.95, b.y - maxf(b.y - spring, 0) * 0.05, recess)
-		var reveal_wash := wash_level * 0.34
-		wall.set_color(Color(reveal_wash, reveal_wash, reveal_wash))
+		wall.set_color(Color(0.34, 0.34, 0.34))
 		_wall_quad(wall, b, a, back_a, back_b)
-		wall.set_color(Color(wash_level, wash_level, wash_level))
+		wall.set_color(Color.WHITE)
 		for point: Vector3 in [center, back_b, back_a]:
 			wall.set_uv(Vector2(point.x, point.y))
 			wall.add_vertex(point)
 	for point: Vector3 in [center, Vector3(-radius * 0.95, 0, recess), Vector3(radius * 0.95, 0, recess)]:
 		wall.set_uv(Vector2(point.x, point.y))
 		wall.add_vertex(point)
+	wall.generate_normals()
 	return wall.commit()
 
 
@@ -364,7 +394,7 @@ func _lining_paint(coverage: float) -> ShaderMaterial:
 	paint.shader = SHELL_FINISH
 	paint.set_shader_parameter("coverage", coverage)
 	paint.set_shader_parameter("lamp_level", 0.0 if moonlit else 1.0)
-	roof_paints.append(paint)
+	shell_paints.append(paint)
 	return paint
 
 
@@ -380,34 +410,14 @@ func _roof_section(fraction: float) -> PackedVector3Array:
 
 
 func _build_telescope() -> void:
-	var scope := Node3D.new()
+	var scope := NORTHUMBERLAND.instantiate() as Node3D
 	scope.name = "Telescope"
 	add_child(scope)
-	var grey := _finish(Color(0.30, 0.31, 0.32))
-	var pier := _finish(Color(0.24, 0.24, 0.24))
-	# Airy's English mount carries the tube between a high north bearing and a low south pier.
-	var south := Vector3(0, 0.43, 2.89)
-	var north := south + NightSky.direction(Vector2(52.2145, 0)) * 6.90
-	_box(scope, Vector3(0, 0.20, south.z), Vector3(2.34, 0.40, 0.87), pier, "SouthPier")
-	for side in [-1.0, 1.0]:
-		var foot := Vector3(side * 1.93, 0.02, -2.45)
-		_beam(scope, foot, north + Vector3.RIGHT * side * 0.19, 0.19, 0.30, grey)
-		_beam(scope, south + Vector3.RIGHT * side * 1.06,
-			north + Vector3.RIGHT * side * 0.19, 0.25, 0.29, grey)
-	for fraction in [0.0, 0.18, 0.36, 0.72, 0.89, 1.0]:
-		var pivot := south.lerp(north, fraction)
-		var span := Vector3.RIGHT * lerpf(1.06, 0.19, fraction)
-		_beam(scope, pivot - span, pivot + span, 0.17, 0.20, grey)
-	var center := south.lerp(north, 0.54)
-	_beam(scope, center + Vector3.LEFT * 0.67, center + Vector3.RIGHT * 0.67, 0.22, 0.22, grey)
-	var axis := NightSky.direction(Vector2(47.0, 171.0))
-	# Airy gives nearly 19 ft for the square tapered wooden tube and 19 ft 6 in focal length.
-	var tube := _beam(scope, center - axis * 2.89, center + axis * 2.89, 0.343, 0.343, grey)
-	tube.name = "SquareTube"
-	for end in [-1.0, 1.0]:
-		_beam(scope, center + axis * (end * 2.81), center + axis * (end * 2.90), 0.36, 0.36, iron)
+	var bearing := NightSky.direction(MOONLIT_HYADES if moonlit else HYADES)
+	var equatorial := Basis(Vector3.RIGHT, deg_to_rad(37.8)) * bearing
+	NorthumberlandPose.apply(scope, asin(equatorial.y), atan2(-equatorial.x, equatorial.z))
 	if not moonlit:
-		for member: MeshInstance3D in scope.get_children():
+		for member: MeshInstance3D in scope.find_children("*", "MeshInstance3D", true, false):
 			member.layers |= SLIT_SHADOW_LAYER
 
 
@@ -415,7 +425,7 @@ func _build_desk() -> void:
 	var desk := Node3D.new()
 	desk.name = "Desk"
 	desk.rotation.y = deg_to_rad(180.0 - DESK_AZIMUTH)
-	desk.position = Vector3(1.68, 0, 0.28)
+	desk.position = Vector3(1.00, 0, -0.35)
 	add_child(desk)
 	var oak := _finish(Color.WHITE)
 	oak.albedo_texture = preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg")
@@ -428,14 +438,16 @@ func _build_desk() -> void:
 	if not moonlit:
 		oak.albedo_color = Color(0.70, 0.85, 0.92)
 		oak.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	_box(desk, Vector3(0, 0.755, 0), Vector3(1.55, 0.075, 0.74 if moonlit else 0.728), oak, "Top")
-	_box(desk, Vector3(0, 0.661, 0), Vector3(1.46, 0.13, 0.64), timber)
+	# Keep the rear edge and desk origin fixed while clearing the frame at the near edge.
+	var lift := Vector3.UP * 0.020
+	_box(desk, Vector3(0, 0.755, 0.10) + lift, Vector3(1.55, 0.075, 0.540 if moonlit else 0.528), oak, "Top")
+	_box(desk, Vector3(0, 0.661, 0.10) + lift, Vector3(1.46, 0.13, 0.44), timber)
 	for x in [-0.68, 0.68]:
-		for z in [-0.275, 0.275]:
-			_box(desk, Vector3(x, 0.34, z), Vector3(0.075, 0.68, 0.075), timber)
+		for z in [-0.075, 0.275]:
+			_box(desk, Vector3(x, 0.35, z), Vector3(0.075, 0.70, 0.075), timber)
 	var slot := Marker3D.new()
 	slot.name = "OrrerySlot"
-	slot.position = Vector3(-0.40, 0.793, 0.035)
+	slot.position = Vector3(-0.40, 0.793, 0.100) + lift
 	desk.add_child(slot)
 	if orrery_path.is_empty():
 		for x in [-1.0, 1.0]:
@@ -450,13 +462,14 @@ func _build_desk() -> void:
 	paper.texture_filter = timber.texture_filter
 	if not moonlit:
 		paper.metallic_specular = 0.16
-	_box(desk, Vector3(0.045, 0.798, -0.088), Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
+	_box(desk, Vector3(0.045, 0.798, LEDGER_Z) + lift, Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
 	for x in [-0.047, 0.137]:
-		_box(desk, Vector3(x, 0.807, -0.088), Vector3(0.178, 0.010, 0.252), paper, "LedgerPage")
-	_beam(desk, Vector3(0.069, 0.818, -0.132), Vector3(0.163, 0.818, -0.051), 0.008, 0.008, iron)
+		_box(desk, Vector3(x, 0.807, LEDGER_Z) + lift, Vector3(0.178, 0.010, 0.252), paper, "LedgerPage")
+	_beam(desk, Vector3(0.069, 0.818, LEDGER_Z - 0.044) + lift,
+		Vector3(0.163, 0.818, LEDGER_Z + 0.037) + lift, 0.008, 0.008, iron)
 	var lamp := LAMP.instantiate() as Node3D
 	lamp.get_node("EnamelFill").free()
-	lamp.position = Vector3(0.48, 0.793, 0.09)
+	lamp.position = Vector3(0.48, 0.793, 0.09) + lift
 	lamp.rotation.y = PI
 	desk.add_child(lamp)
 	var key := lamp.get_node("Shade/Key") as SpotLight3D
@@ -465,47 +478,50 @@ func _build_desk() -> void:
 	key.light_energy = 3.1 if moonlit else LAMP_ENERGY
 	key.spot_range = 2.45
 	key.spot_angle = 53.0
-	key.look_at(desk.to_global(Vector3(0.015, 0.77, 0.03)))
+	key.look_at(desk.to_global(Vector3(0.015, 0.77, 0.03) + lift))
 	if not moonlit:
 		var bounce := OmniLight3D.new()
 		bounce.name = "Bounce"
-		bounce.position = Vector3(0.015, 0.90, 0.03)
+		bounce.position = Vector3(0.015, 0.90, 0.03) + lift
 		bounce.light_color = Color(1.0, 0.85, 0.69)
 		bounce.light_energy = BOUNCE_ENERGY
 		bounce.light_specular = 0.0
 		# The lining shader models the broad reflection from the same pool.
-		bounce.light_cull_mask = DESK_BOUNCE_LAYER | SLIT_RIM_LAYER
+		bounce.light_cull_mask = DESK_BOUNCE_LAYER | SLIT_RIM_LAYER | SLIT_SHADOW_LAYER
 		for mesh: MeshInstance3D in desk.find_children("*", "MeshInstance3D", true, false):
 			mesh.layers |= DESK_BOUNCE_LAYER
 		bounce.omni_range = 10.0
 		bounce.omni_attenuation = 1.15
 		desk.add_child(bounce)
-		var wash := SpotLight3D.new()
+		var wash := OmniLight3D.new()
 		wash.name = "RoomBounce"
 		wash.position = bounce.position
-		wash.light_color = Color(1.0, 0.70, 0.16)
+		wash.light_color = Color(1.0, 0.84, 0.64)
 		wash.light_energy = ROOM_BOUNCE_ENERGY
 		wash.light_specular = 0.0
 		wash.light_cull_mask = WALL_LAYER
-		wash.spot_range = 7.0
-		wash.spot_angle = 60.0
+		wash.shadow_enabled = true
+		wash.shadow_caster_mask = WALL_LAYER | SLIT_SHADOW_LAYER
+		wash.omni_range = 10.0
+		wash.omni_attenuation = 0.65
 		desk.add_child(wash)
-		wash.look_at(to_global(Vector3(1.20, 1.05, 3.45)))
 
 
 func _build_cameras() -> void:
 	var cameras := Node3D.new()
 	cameras.name = "Cameras"
 	add_child(cameras)
-	var eye := DESK_EYE
 	var desk := get_node("Desk") as Node3D
-	var standing := Vector3(2.72, 1.37, -1.825)
+	var standing := Vector3(2.90, 1.40, -1.70)
 	_camera(cameras, "Establishing", standing,
-		standing + NightSky.direction(Vector2(13.99, 203.75)), 62.5 if moonlit else 65.0)
+		standing + NightSky.direction(Vector2(15.0, 226.0)), 65.0)
 	_camera(cameras, "ArmLength", desk.to_global(Vector3(0.05, 1.19, -0.58)),
 		desk.to_global(Vector3(0.05, 0.81, -0.10)), 52)
-	var hyades := Vector2(53.6, 197.1) if moonlit else Vector2(54.5, 174.4)
-	_camera(cameras, "Slit", eye, eye + NightSky.direction(hyades), 21)
+	var eye := desk.to_global(Vector3(0.05, 1.36, -0.75))
+	_camera(cameras, "Seat", eye, eye + NightSky.direction(Vector2(45.0, DESK_AZIMUTH)), 69.0)
+	var hyades := MOONLIT_HYADES if moonlit else HYADES
+	var slit_eye := Vector3(0, 1.50, 0.60)
+	_camera(cameras, "Slit", slit_eye, slit_eye + NightSky.direction(hyades), 21)
 
 
 func _build_animation() -> void:
