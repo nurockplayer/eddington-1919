@@ -24,6 +24,7 @@ func _run() -> void:
 	var captions: Array[String] = []
 	for locale: String in SaveState.LOCALES:
 		director.set_locale(locale)
+		director.set_reduced_motion(locale == "en")
 		await director.enter_act(4)
 		var hall: Node = director.active_scene
 		_expect(director.phase == director.Phase.ACT and hall != null and hall.scene_file_path == HALL
@@ -34,13 +35,20 @@ func _run() -> void:
 		var board := hall.get_node("Board/Results") as Label3D
 		var action := hall.get_node("HUD/BoardAction") as Button
 		var caption := hall.get_node("HUD/Caption") as Label
+		var slide := hall.get_node_or_null("Lantern/Slide") as Node3D
 		_expect(not caption.text.is_empty() and caption.text not in captions, "localized caption in " + locale)
 		captions.append(caption.text)
 		if locale == "en":
 			_expect(director._act_next.disabled and not director.state.journey_completed
 				and board.text.is_empty(), "the board must be set before the journey completes")
+			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
 		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
 		_press_accept()
+		if locale == "en":
+			var screen := hall.get_node_or_null("Projection") as MeshInstance3D
+			_expect(slide != null and is_zero_approx(slide.position.x) and screen != null
+				and is_equal_approx(screen.material_override.get_shader_parameter("projection"), 1.0),
+				"reduced motion seats the slide and restores the projection immediately")
 		_expect("0.87″" in board.text and "1.75″" in board.text
 			and "1.98″ ± 0.12″" in board.text and "1.61″ ± 0.30″" in board.text,
 			"board displays the published predictions and measurements")

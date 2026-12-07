@@ -4,9 +4,12 @@
 [ext_resource type="Script" path="res://v3/bridge/scripts/epic_event_bus.gd" id="2"]
 
 [sub_resource type="Environment" id="HallEnvironment"]
-ambient_light_source = 3
-ambient_light_color = Color(0.65, 0.69, 0.78, 1)
-ambient_light_energy = 0.3
+background_mode = 1
+background_color = Color(0.004, 0.004, 0.005, 1)
+ambient_light_source = 1
+ambient_light_energy = 0.0
+ambient_light_sky_contribution = 0.0
+reflected_light_source = 1
 
 [node name="BurlingtonHall" type="Node3D"]
 script = ExtResource("1")
@@ -18,33 +21,14 @@ script = ExtResource("2")
 environment = SubResource("HallEnvironment")
 
 [node name="Seat" type="Camera3D" parent="."]
-position = Vector3(0, 2.4, 6.4)
+position = Vector3(0.14, 1.64, 6.24)
 current = true
-fov = 44.0
-
-[node name="LecternLamp" type="OmniLight3D" parent="."]
-position = Vector3(-2.35, 1.76, -2.9)
-light_color = Color(1, 0.67, 0.36, 1)
-light_energy = 1.7
-omni_range = 2.6
-
-[node name="HighWindowLight" type="SpotLight3D" parent="."]
-position = Vector3(0, 4.7, -4.75)
-rotation_degrees = Vector3(-30, 180, 0)
-light_color = Color(0.49, 0.68, 1, 1)
-light_energy = 3.0
-shadow_enabled = true
-spot_range = 14.0
-spot_angle = 44.0
+fov = 46.0
 
 [node name="Board" type="Node3D" parent="."]
-position = Vector3(0.38, 2.04, -4.46)
+visible = false
 
 [node name="Results" type="Label3D" parent="Board"]
-position = Vector3(0, 0, 0.06)
-pixel_size = 0.009
-font_size = 30
-outline_size = 0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
