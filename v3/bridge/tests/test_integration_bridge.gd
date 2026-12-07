@@ -82,10 +82,12 @@ func _test_five_acts() -> void:
 	modules.prefers_reduced_motion = true
 	bus.bind_settings_case(modules)
 	_check(modules.reduced_motion == true, "saved reduced motion reaches camera rig")
-	modules.settings_changed.emit({"text_scale": 1.1, "reduced_motion": false})
-	_check(modules.reduced_motion == false, "changed reduced motion reaches camera rig")
+	modules.settings_changed.emit({"reduced_motion": false})
+	_check(modules.reduced_motion == false, "disabling reduced motion reaches camera rig")
+	modules.settings_changed.emit({"text_scale": 1.1, "reduced_motion": true})
+	_check(modules.reduced_motion == true, "enabling reduced motion reaches camera rig")
 	_check(bus.context.locale == "ja" and bus.context.volumes.master == 0.5, "settings case initializes preferences")
-	_check(not prefs.back().reduced_motion and modules.locale == "ja" and modules.text_scale == 1.1,
+	_check(prefs.back().reduced_motion and modules.locale == "ja" and modules.text_scale == 1.1,
 		"settings events reach caption adapter")
 	var payloads := [
 		{"cambridge_bet": "newton", "tribunal_stance": "quaker_conscience_first"},
