@@ -3307,3 +3307,51 @@ Images: `art_v3/v77-act3-plate-end-before-daylight-totality.jpg` (the plate end 
 Lessons:
 - v76 described the fault as a coat over wood, brass and iron, and then wrote its check on four parts. The round re-lit the two meshes those parts are on, the numbers passed, and the slide, the trestle and the case stayed grey. When a fault lies on a whole class of surfaces, the check lists every member of the class in the frame.
 - A colour check can be met by tinting the light. Beside the parts that must change I now name one that must not: a material whose colour was right (here the blackened iron) keeps its colour.
+
+## v78 — 2026-12-07 15:06 JST — Act 3 set, step 1, one opening light under the shelter: a regression in the wide stills, not accepted as an improvement, does not merge as it is (draft PR #1116, head d2001545)
+
+Frames judged, whole and at native 1920×1080 (Metal, thin cloud): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-probe-20261207-1457/beauty/attempt-_g4wwql9/{plate-changing-daylight,plate-changing-totality,plate-changing-daylight-probe-off,plate-changing-totality-probe-off,totality-wide,storm-daylight-wide,c2-wide-+9,cloud-wide-clear,totality-late-wide}.png`; (a) is the plate-changing pose at C2 −150 s and (b) is the same pose at C2 +151 s. Compared with the same stills on main, from #1112 at 5482dfbf: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1112/5482dfbfac57570e1f7550e8ac418e7f476d44b6/attempt-3bjr3rrv/`. The lane's measurements: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-probe-20261207-1457/measurements.md`. My crops, scripts and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-probe-20261207-1457/edd-art/`. The captured head is the PR's head.
+
+1. **Technical regression: yes.**
+   - **The protected wide stills.** In `totality-wide` the roof's underside goes from (37, 26, 23), luma 28, to (63, 68, 76), luma 67.5. The sky beside it is 32.8 and the sea 40.3. `c2-wide-+9`, `cloud-wide-clear` and `totality-late-wide` show the same; 26% of each frame's pixels change, and the frame's mean luma rises from 34.5 to 41.1. The comparator passes because this PR adds the whole set (507,545 px) to the approved footprint. I do not pass it: in the act's main frame a flat pale slab, twice as light as the totality sky, now sits beside the corona.
+   - **The capture's own gate fails.** In (b) the canvas is 121.8 and the holder panel 25.0, and the launcher exits 1. This is the canvas condition of v75.
+   - The receipt counts 2 changed pixels outside the masks in `totality-sea`; edd-lead's message says 0. That gate is edd-lead's.
+2. **The change: not accepted as an improvement. It does not merge as it is.** The direction is the one v77 asked for and it is right: the stand-in light is gone, one light from the opening reaches the rig and the set, and the holder's iron frame is one colour with the tube again (R/B 0.68 against the flank's 0.74 in (a); 0.38 against 0.49 in (b)). The frames are worse than main in everything v76 and v77 measured.
+3. **Scene readiness:** not accepted.
+
+Main (5482dfbf) against this head:
+
+| Check | Wanted (a) / (b) | Main (a) / (b) | This head (a) / (b) |
+| --- | --- | --- | --- |
+| Holder panel R/B | 1.7–2.6 / 1.3–2.3 | 2.05 / 1.59 | 0.99 / 0.74 |
+| Breech top R/B | the same | 2.41 / 1.41 | 0.89 / 0.63 |
+| Brass pull R/B | 1.6–2.6 / 1.3–2.4 | 2.28 / 1.66 | 1.12 / 0.85 |
+| Breech, darkest face below lightest | 30–70% | 33% / 62% | 7% / 8% |
+| Canvas luma against holder panel in (b) | no lighter | 33.8 / 39.9 | 121.8 / 25.0 |
+| Slide R/B | 1.7–2.6 / 1.3–2.3 | 0.97 / 0.89 | 0.96 / 0.72 |
+| Holder panel luma | 45–75 / 25–40 | 68.4 / 39.9 | 57.9 / 25.0 |
+
+The tube, the brass highlight (203 / 102) and the share of the frame at luma 4 or less (0.05% / 0.39%) pass as before.
+
+What I see:
+- **The wood is grey again.** Holder panel (60, 57, 60) in (a) and (24, 25, 33) in (b); the breech is charcoal, and its top, front and side are within 8% of each other. This is the picture of c5c86575, the one v76 turned down. edd-lead read the wood as no longer washed flat; by these numbers and by eye it is as flat as it was then.
+- **The grey coat is not the reflections.** With the reflections off, the panel in (a) is (56, 53, 57), R/B 0.98. The coat comes with the opening's light itself. The stand-in of #1112 hid it on two parts and never removed it; v77 said so and asked for the scene's light to replace it. This step took the stand-in away and left the coat.
+- **The canvas is lighter than the sky that lights it.** Canvas wall (229, 232, 217), luma 231, in (a), where the sea through the opening is 100. In (b) it is 122, the sea 38. A surface lit by the sky cannot be lighter than that sky. About a fifth of each frame is now above the sea's luma, and all of it is flat wall.
+- The blind viewer on (b), asked where the eye goes first: "the long dark tube, which leads diagonally toward the bright circular rim at the far end". It calls the frame, the tube, the handles and the fasteners "dark-painted metal, with some brass-colored fittings". On (a) it says "dark-stained wood", "the tube has blocky patches" and "the way the tube enters the wall also look[s] a little unfinished". The eye goes to the wall and away from the plate end.
+
+**The knob's face at 2.96 against a threshold of 3:** acceptable, and I ask for nothing on it. Four hundredths of a level cannot be seen, and the pull (+6.4) and the knob (+3.7) already show that the reflections reach the fittings. The test does not say whether the brass reads as brass. In (b) the pull is (25, 26, 30), R/B 0.85, and the viewer calls the handles dark-painted metal. The R/B rows above decide that.
+
+What this step needs before it merges. The way there is the lane's.
+
+1. **Under the one light every material holds its colour.** Every row of the table above passes at both stills, together with the wood and iron checks of v77 (slide, cleat, trestle, case top, the slide's luma against the panel's, the iron frame against the tube). No part gets a light of its own.
+2. **Nothing lit by the opening is lighter than the sky seen through it.** While the canvas is flat boxes, the condition of v75 stands as written: in (b) the canvas is no lighter than the holder panel. In addition, in (a) the canvas wall is 50–85% of the luma of the sea in the upper-left corner of the same frame (it is 231% now).
+3. **The wide stills keep their sky.** In `totality-wide`, `c2-wide-+9`, `cloud-wide-clear`, `cloud-wide-thin`, `cloud-wide-thick`, `c3-wide--0.2` and `totality-late-wide` the roof's underside is 60–100% of the luma of the sky beside it (box (200, 300)–(800, 600)); on main it is 85%, and here 206%. In `storm-daylight-wide` it is 70–112, no lighter than on main (133 now). No edge of the roof is lighter than its middle.
+
+For step 2, so the lane has it now: when the fitted canvas replaces the boxes (cloth with weave, seams and folds), the condition of v75 ends as it said it would, and this takes its place: the canvas wall facing the opening is 60–90% of the luma of the sea or sky seen through the opening in the same frame, at both stills, and the holder panel stays inside its range.
+
+Images: `art_v3/v78-act3-plate-end-main-daylight-totality.jpg` (the plate end at native size: (a) on main, (a) at this head, (b) at this head), `art_v3/v78-act3-totality-close-and-wide-main-vs-1116-half-size.jpg` (at half size: (b) on main and at this head above, `totality-wide` on main and at this head below).
+
+Lessons:
+- v77 accepted a stand-in light and asked that the next round replace it. The next step removed it before anything stood in its place, and main's frames would have gone back two rounds. When I accept a stand-in, I write that it stays until its replacement passes the same checks in the same capture.
+- The protected stills protect pixels outside a mask, and a PR can widen the mask. For every PR that changes the mask I look at the protected wides themselves and measure what changed inside it.
+- v75 wrote luma ranges for the rig without a ceiling for the surfaces around it. The light was raised until the dark oak met its range, and the pale canvas under the same light went to white. A level for a dark hero surface comes with a ceiling for the palest surface under the same light, tied to the sky in the frame.
