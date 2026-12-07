@@ -112,6 +112,16 @@ func _check_shelter_sky() -> void:
 	_check(canvas.mesh is ArrayMesh and cloth.normal_enabled and cloth.normal_texture != null
 		and cloth.roughness_texture != null,
 		"The roof is a fitted panel with the linen weave")
+	var linen_import := ConfigFile.new()
+	var imported := linen_import.load(cloth.albedo_texture.resource_path + ".import")
+	_check(imported == OK and linen_import.get_value("params", "mipmaps/generate", false)
+		and cloth.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
+		"The repeating roof linen uses anisotropic mipmap filtering")
+	var corner_post := act.get_node("Stage/Corner post") as MeshInstance3D
+	var pine := corner_post.get_active_material(0) as StandardMaterial3D
+	_check(pine.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+		and pine.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY,
+		"The corner post writes depth in the ordinary opaque pass")
 	var passage := act.get_node_or_null("Stage/Canvas passage binding") as MeshInstance3D
 	var binding := passage.get_active_material(0) as StandardMaterial3D if passage != null else null
 	_check(passage != null and passage.mesh is ArrayMesh and binding != null
