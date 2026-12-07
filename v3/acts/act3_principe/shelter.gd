@@ -15,11 +15,11 @@ var _sea_material := ShaderMaterial.new()
 func _ready() -> void:
 	var timber := _material("#694e3b", 0.83)
 	timber.disable_ambient_light = true
-	var frame := _material("#372e25", 0.83)
+	var frame := _material("#322a22", 0.83)
 	frame.disable_ambient_light = true
 	_fit_canvas(frame)
 
-	_box("Damp bench", Vector3(0.42, 0.96, -1.35), Vector3(0.91, 0.10, 0.72), timber)
+	_box("Damp bench", Vector3(0.42, 0.96, -1.35), Vector3(0.91, 0.10, 0.72), frame)
 	for x: float in [0.04, 0.81]:
 		_box("Bench leg", Vector3(x, 0.45, -1.40), Vector3(0.11, 0.93, 0.14), timber)
 
