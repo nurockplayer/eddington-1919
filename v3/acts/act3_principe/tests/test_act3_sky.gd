@@ -122,6 +122,8 @@ func _check_shelter_sky() -> void:
 		and binding.roughness_texture_channel == cloth.roughness_texture_channel
 		and binding.roughness == cloth.roughness,
 		"The fitted tube passage binding matches the roof's linen maps and strengths")
+	_check(binding != null and binding.cull_mode == BaseMaterial3D.CULL_DISABLED,
+		"The fitted tube passage binding is visible from both sides")
 	var tube_axis: Vector3 = tube.global_basis.x.normalized()
 	var wall := act.get_node("Stage") as Node3D
 	for panel: MeshInstance3D in wall.find_children("Canvas*", "MeshInstance3D", false, false):
