@@ -1,0 +1,90 @@
+extends SceneTree
+
+const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
+const SaveState := preload("res://v3/director/scripts/save_state.gd")
+const CABIN := "res://v3/acts/act2_voyage/scenes/voyage_cabin.tscn"
+
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var path := "user://voyage_test_%d.cfg" % OS.get_process_id()
+	var director := TITLE.instantiate()
+	director.save_path = path
+	director.fade_seconds = 0.01
+	director.card_seconds = 0.01
+	root.add_child(director)
+	director.state.unlock_act(1)
+	director.set_reduced_motion(true)
+	await director.enter_act(1)
+
+	var voyage: Node = director.active_scene
+	_expect(director.current_act == 1 and director.phase == director.Phase.ACT
+		and voyage != null and voyage.scene_file_path == CABIN, "title director loads Act 2")
+	_expect(not director.get_node("%PreviewCard").visible, "Act 2 does not show a preview")
+	if voyage != null:
+		_expect(voyage.roll_amplitude == 0.0 and voyage.get_node("Cabin").rotation.z == 0.0,
+			"saved reduced motion starts the cabin level")
+		director.set_reduced_motion(false)
+		await process_frame
+		await process_frame
+		_expect(voyage.roll_amplitude > 0.0 and voyage.get_node("Cabin").rotation.z != 0.0,
+			"turning reduced motion off starts the roll")
+		director.set_reduced_motion(true)
+		await process_frame
+		await process_frame
+		_expect(voyage.roll_amplitude == 0.0 and voyage.get_node("Cabin").rotation.z == 0.0,
+			"turning reduced motion on levels the cabin")
+		_expect(director._act_next.disabled, "Act 3 Continue waits for the comparison")
+
+		var button := voyage.get_node("HUD/Controls/ChartAction") as Button
+		var caption := voyage.get_node("HUD/Controls/Caption") as Label
+		_press(&"ui_focus_next")
+		_press(&"ui_focus_next")
+		var chart_focused := root.gui_get_focus_owner() == button
+		_expect(chart_focused, "Tab reaches the chart from the director's initial focus")
+		if chart_focused:
+			_press(&"ui_accept")
+		_expect("0.87″" in caption.text and director.state.unlocked_act == 1,
+			"setting the dividers shows Newton's prediction and leaves Act 3 locked")
+		if chart_focused:
+			_press(&"ui_accept")
+		_expect(director.state.unlocked_act == 2 and not director._act_next.disabled,
+			"finishing the comparison with the keyboard unlocks and offers Act 3")
+		_expect(SaveState.new(path).unlocked_act == 2, "a fresh save reader sees Act 3 unlocked")
+
+		for locale: String in SaveState.LOCALES:
+			director.set_locale(locale)
+			await process_frame
+			await process_frame
+			var scientist: String = {"en": "Einstein", "ja": "アインシュタイン",
+				"zh_TW": "愛因斯坦", "ko": "아인슈타인"}[locale]
+			_expect(scientist in caption.text and "0.87″" in caption.text and "1.75″" in caption.text,
+				"comparison caption includes both predictions in " + locale)
+
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
+	print("Act 2 voyage: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed else 0)
+
+
+func _press(action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func _expect(condition: bool, description: String) -> void:
+	if condition:
+		_passed += 1
+	else:
+		_failed += 1
+		printerr("FAIL: " + description)
