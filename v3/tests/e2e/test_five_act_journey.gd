@@ -33,7 +33,14 @@ func _run() -> void:
 	_director.get_node("%Begin").pressed.emit()
 	await _settle()
 	_expect_act(0)
-	# Acts I and III have no completion gate: Continue is open from the start.
+	_expect(_director._act_next.disabled and _director.state.unlocked_act == 0,
+		"Act I Continue waits for the dome observation")
+	_press_action(&"ui_accept")
+	_press_action(&"ui_accept")
+	var shutter := _director.active_scene.get_node("ShutterAnimation") as AnimationPlayer
+	await shutter.animation_finished
+	_press_action(&"ui_accept")
+	_after_completion(1, "Act I")
 	await _continue_to(1, "Act I")
 
 	# Act II: Tab to the chart, set the dividers, then finish the comparison.
@@ -49,8 +56,15 @@ func _run() -> void:
 	_after_completion(2, "Act II")
 	await _continue_to(2, "Act II")
 
-	# Act III: Continue is open on arrival.
+	# Act III: watch the eclipse through third contact.
 	_expect_act(2)
+	_expect(_director._act_next.disabled and _director.state.unlocked_act == 2,
+		"Act III Continue waits for the end of totality")
+	var eclipse: Node = _director.active_scene
+	Engine.time_scale = 120.0
+	await create_timer(eclipse.c3 - eclipse.START + 2.0).timeout
+	Engine.time_scale = 1.0
+	_after_completion(3, "Act III")
 	await _continue_to(3, "Act III")
 
 	# Act IV: the real bench interaction.
