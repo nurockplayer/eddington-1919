@@ -79,6 +79,9 @@ static func violations(paths: PackedStringArray) -> PackedStringArray:
 		"res://assets/fonts/OFL.txt",
 		"res://assets/fonts/LXGWWenKaiTC-OFL.txt",
 		"res://assets/fonts/NotoSerifTC-Variable-OFL.txt",
+		"res://addons/SunshineClouds2/LICENSE",
+		"res://slice3d/assets/ledger/IMFellEnglish-OFL.txt",
+		"res://slice3d/assets/ledger/PinyonScript-OFL.txt",
 	]:
 		if not paths.has(required):
 			errors.append("Release PCK lacks " + required)
