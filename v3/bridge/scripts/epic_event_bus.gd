@@ -49,11 +49,12 @@ func bind_cinema(captions: Node, soundscape: Node, camera: Node) -> void:
 	act_entered.connect(Callable(soundscape, &"play_act"))
 	audio_cue_requested.connect(Callable(soundscape, &"cue").unbind(1))
 	camera_pose_requested.connect(Callable(camera, &"transition_to"))
-	var sync_captions := func(prefs: Dictionary) -> void:
+	var sync_cinema_settings := func(prefs: Dictionary) -> void:
 		captions.call(&"set_locale", prefs.locale)
 		captions.call(&"set_text_scale", prefs.text_scale)
-	settings_updated.connect(sync_captions)
-	sync_captions.call(context.preferences())
+		camera.reduced_motion = prefs.reduced_motion
+	settings_updated.connect(sync_cinema_settings)
+	sync_cinema_settings.call(context.preferences())
 
 
 func bind_journal(journal: Node) -> void:
