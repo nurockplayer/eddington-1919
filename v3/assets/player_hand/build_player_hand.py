@@ -14,8 +14,8 @@ DIGITS = ("thumb", "index", "middle", "ring", "pinky")
 # Each tuple gives spread at the base, then flexion at the three joints.
 POSES = {
     "Rest": [(4, -9, 0, 0), (2, 3, 7, 0), (-1, 6, 9, 3), (-3, 10, 12, 3), (-4, 14, 14, 3)],
-    "Dividers": [(-28, -6, 2, 6), (7, 24, 46, 19), (-1, 50, 66, 37),
-                 (-5, 56, 71, 34), (-7, 61, 72, 36)],
+    "Dividers": [(-20, -6, 2, 6), (2, 24, 44, 20), (0, 30, 43, 20),
+                 (-5, 47, 57, 27), (-7, 53, 60, 30)],
     "Slide": [(-33, -7, 4, 9), (9, 33, 51, 20), (-4, 48, 62, 30),
               (-6, 57, 68, 35), (-8, 62, 72, 38)],
 }
@@ -138,7 +138,8 @@ def hand():
             point.co = vertex.co
         bpy.data.meshes.remove(posed_mesh)
         contact = bpy.data.objects.new(name + "Contact", None)
-        contact.location = (tips[0] + tips[1]) * 0.5
+        fingers = (tips[1] + tips[2]) * 0.5 if name == "Dividers" else tips[1]
+        contact.location = (tips[0] + fingers) * 0.5
         bpy.context.collection.objects.link(contact)
         print(name, "thumb/index (mm)", [tuple(round(c * 1000, 1) for c in p) for p in tips[:2]])
 
@@ -187,5 +188,6 @@ garment("CoatSleeve", [
     (-0.275, -0.041, 0.052, 0.041, 0.0040), (-0.333, -0.054, 0.055, 0.044, 0.0037),
     (-0.409, -0.070, 0.057, 0.047, 0.0027), (-0.479, -0.082, 0.061, 0.049, 0.0026),
     (-0.525, -0.092, 0.063, 0.051, 0.0027),
+    (-0.760, -0.120, 0.063, 0.051, 0.0027),
 ])
 bpy.ops.export_scene.gltf(filepath=str(OUTPUT / "player_hand.glb"), export_format="GLB")

@@ -231,7 +231,7 @@ func _build_chart(finishes: Dictionary, additional_stars: Array) -> void:
 	_grip = PlayerHand.instantiate() as Node3D
 	_cabin.add_child(_grip)
 	_grip.set_pose(&"Dividers")
-	_grip.basis = Basis.looking_at(Vector3(0.79, 0.19, -0.58), Vector3.UP)
+	_grip.basis = Basis.looking_at(Vector3(0.79, 0.19, -0.58), Vector3.UP) * Basis(Vector3.BACK, deg_to_rad(-45.0))
 	_place_dividers(_sun_limb + Vector3.UP * 0.025, _reference_star + Vector3.UP * 0.025)
 
 
@@ -261,7 +261,7 @@ func _sky_direction(azimuth: float, altitude: float) -> Vector3:
 func _place_dividers(first: Vector3, second: Vector3) -> void:
 	var hinge := (first + second) * 0.5 + Vector3(0, 0.182, -0.043)
 	_divider_hinge.position = hinge
-	_grip.position = hinge + Vector3(-0.005, 0.006, 0.024) - _grip.basis * _grip.contact
+	_grip.position = hinge + Vector3(0.0, 0.003, 0.009) - _grip.basis * _grip.contact
 	var tips := [first, second]
 	for index in range(_legs.size()):
 		var arm := _legs[index]

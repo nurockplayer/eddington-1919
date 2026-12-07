@@ -173,9 +173,13 @@ func _build_spare_plate() -> void:
 
 func _build_arm() -> void:
 	var hand := PlayerHand.instantiate() as Node3D
-	hand.position = Vector3(0.242, 0.047, 0.167)
-	hand.basis = Basis.looking_at(Vector3(-0.32, 0.015, -0.95), Vector3.UP)
+	hand.position = Vector3(0.242, 0.028, 0.167)
+	hand.basis = Basis.looking_at(Vector3(-0.35, 0.065, -0.94), Vector3.UP)
 	add_child(hand)
+	# The palm rests on the desk as the forearm approaches it from the right.
+	var forearm := Basis.looking_at(Vector3(-0.63, -0.18, -0.78), Vector3.UP)
+	hand.get_node("Model/ShirtCuff").basis = hand.basis.inverse() * forearm
+	hand.get_node("Model/CoatSleeve").basis = hand.basis.inverse() * forearm
 	for part: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
 		part.layers = ROOM_LAYER | 1
 

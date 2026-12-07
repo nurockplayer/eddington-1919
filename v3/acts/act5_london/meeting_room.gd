@@ -29,7 +29,7 @@ var _finishes: Dictionary[String, StandardMaterial3D]
 var _projection: ShaderMaterial
 var _slide: Node3D
 var _hand: Node3D
-var _grip_basis := Basis.looking_at(Vector3(-0.68, 0.59, -0.43), Vector3(0.0, 0.55, 1.0))
+var _grip_basis := Basis.looking_at(Vector3(-0.86, 0.15, -0.49), Vector3(0.0, 0.55, 1.0))
 
 
 func _build_hall() -> void:
@@ -321,7 +321,7 @@ func _show_slide_change(seconds: float) -> void:
 	_slide.rotation.z = (1.0 - seating) * -0.12
 	_hand.basis = _slide.basis * _grip_basis
 	_hand.position = (_slide.position + _slide.basis * PINCH - _hand.basis * _hand.contact
-		+ Vector3(0.21, -0.23, 0.14) * release)
+		+ Vector3(0.32, -0.13, 0.20) * release)
 	_hand.visible = seconds < CHANGE_SECONDS
 	_projection.set_shader_parameter("projection", 1.0 if seconds >= SEATING_SECONDS else 0.0)
 
