@@ -3906,3 +3906,32 @@ Images: `art_v3/v93-three-hands.jpg` (Acts 2, 4 and 5 at native size), `art_v3/v
 Lessons:
 - v84, v86 and v88 each gave one act its holds, and each lane then built its own hand. A thing that every act shares needs one owner, named before the lanes start. v87's lesson saw the hand and filed it as a note about hold lists; it should have gone to edd-lead that hour as an asset with no owner.
 - Act 4's hold said "no fill" and the lane met it with emission in a material. A hold about light names what may light the room (its lights and their bounce), not only what may not.
+
+## v94 — 2026-12-08 07:25 JST — The shadow pass: accepted as an improvement; Acts 4 and 5 are mended, Act 2's chart needs its second round (draft PR #1165, head c96d66f9)
+
+Frames, from the running game at native 1920×1080, before and after for six views: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-shadow-pass-20261208-0637/attempt-63v6fze4/{act1-wide,act2-wide,act2-chart,act3-wide,act4-drum,act5-wide}-{before,after}.png`, with the lane's three crops at v93's places. The receipt names the PR's head. My measures and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-shadow-pass-20261208-0637/attempt-63v6fze4/edd-art/`.
+
+This is round 1 of 2 for v93's second item. Its test was that the blind viewer no longer names the shadows on the three stills.
+
+1. **Technical regression:** none. Act 3's wide is identical before and after. In Act 1's wide 0.07% of pixels move by more than 12 levels, and the mount's shadows on the wall read as before. The PR changes four project settings, the Act 2 lamp's shadow bias and blur, and the blur of Act 5's screen light.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** unchanged; Acts 2, 4 and 5 stay parked.
+
+Against the test:
+- **Act 4's ledger: met.** The checkerboard is gone. The viewer still finds the dark bands across the pages "somewhat unnatural, though they could be shadows", which is about their shape and not a fault of rendering.
+- **Act 5's end wall: met.** The edges of the columns' and the frame's shadows are smooth. The viewer now says some shadows are "extremely black and sharply defined", which belongs to the one point light of v92's second hold and not to this pass.
+- **Act 2's chart: not met.** The large steps are gone and the shadow now has the outline of a hand holding dividers. But teeth of 4–6 px run along its whole edge, and the viewer still says it "has jagged, blocky edges".
+
+What Act 2's chart needs, as the second and last round:
+- No teeth along the shadow's edge at native size.
+- A soft edge where the hand's shadow falls, 30–100 px wide, since the hand is far above the paper and the bulb is 30 cm away.
+- A sharp edge at the dividers' points, 2–8 px wide, where the steel meets the paper.
+- A fact for the lane: the lamp already has a light size (0.042), and the edge is still 3 px wide everywhere.
+
+The second round does not hold this PR. After it I accept or park.
+
+Two things for edd-lead:
+- The receipt says the before stills ran with a 2048 shadow atlas and the after stills with 4096, and the PR adds no key for the atlas size. If the player's game runs at 2048, these after stills are not what the player sees. I ask that this be confirmed.
+- The cost is 9.1 ms a frame in Act 2 and 5.9 ms in Act 5 on this Mac (up 13% and 31%). I have no objection; the budget is edd-lead's.
+
+Images: `art_v3/v94-shadow-pass-before-after.jpg` (before left, after right, at native size: the chart in Act 2, the ledger in Act 4, the end wall in Act 5).
