@@ -102,6 +102,16 @@ func _check_shelter_sky() -> void:
 		"Opening light reaches the rig while preserving the protected canvas")
 	_check(reflected_sky.reflection_mask == opening.light_cull_mask,
 		"Shelter reflections are confined to the same rig surfaces")
+	var breech_opening := act.get_node_or_null("Stage/BreechOpening") as AreaLight3D
+	_check(breech_opening != null, "The breech receives a narrower part of the sea opening")
+	if breech_opening != null:
+		var breech := tube.find_child("Breech housing and focusing fittings", true, false) as MeshInstance3D
+		var carrier := tube.find_child("Plate cartridge", true, false) as MeshInstance3D
+		for part in [breech, carrier]:
+			_check((part.layers & breech_opening.light_cull_mask) != 0 and (part.layers & opening.light_cull_mask) == 0,
+				"%s receives the narrow opening light" % part.name)
+		_check(((rig_mesh.layers | canvas.layers) & breech_opening.light_cull_mask) == 0,
+			"The narrow opening light leaves the tube and protected canvas alone")
 	act.seek(-150.0)
 	var daylight_energy := opening.light_energy
 	act.seek(151.0)

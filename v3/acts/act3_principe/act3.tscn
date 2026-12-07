@@ -32,6 +32,19 @@ area_normalize_energy = false
 area_attenuation = 0.0
 light_cull_mask = 262144
 shadow_enabled = true
+shadow_blur = 0.28
+shadow_opacity = 0.78
+
+[node name="BreechOpening" type="AreaLight3D" parent="Stage"]
+position = Vector3(-0.24, 2.17, -1.0)
+rotation = Vector3(0, -1.5707963, 0)
+area_size = Vector2(1, 0.58)
+area_normalize_energy = false
+area_attenuation = 0.0
+light_specular = 0.18
+light_cull_mask = 131072
+shadow_enabled = true
+shadow_blur = 0.16
 
 [node name="ShelterReflections" type="ReflectionProbe" parent="Stage"]
 position = Vector3(0.9, 1.35, -0.45)
