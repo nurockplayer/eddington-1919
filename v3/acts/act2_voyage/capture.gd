@@ -2,12 +2,14 @@ extends SceneTree
 
 const VOYAGE := preload("scenes/voyage_cabin.tscn")
 const SIZE := Vector2i(1920, 1080)
-const REGIONS := {
-	"Wall by lamp": Vector3(-0.799, 1.26, -0.68),
-	"Wall beyond coat": Vector3(1.633, 1.34, -2.107),
-	"Ceiling": Vector3(0.96, 2.154, -1.55),
-	"Sea through door": Vector3(2.31, 1.30, -2.08),
+const WIDE_REGIONS := {
+	"Shade inside": Vector3(-0.530, 1.519, -0.349),
+	"Paper under the lamp": Vector3(-0.328, 0.947, -0.137),
+	"Wall left of the coat": Vector3(0.982, 1.35, -2.109),
+	"Wall right of the door": Vector3(2.978, 1.12, -1.22),
 }
+const DOOR_DECK := Vector3(2.74, -0.010, -2.61)
+const SEA_RAY := Vector3(0.577, -0.076, -0.813)
 
 var viewport := SubViewport.new()
 var output := OS.get_environment("EDD_CAPTURE_DIR")
@@ -48,17 +50,42 @@ func _capture() -> void:
 	await create_timer(1.2).timeout
 	var wide := await _save("wide", "Seat facing the weather door, roll at 0 s")
 	print("CAPTURE first frame saved")
-	_read_luminance(wide, camera, cabin)
+	var luma := PackedStringArray([
+		"# Act 2 seat frame luminance", "",
+		"Mean Rec. 709 luma of rendered sRGB pixels, 0–255. R/B uses mean sRGB channels.", "",
+		"| Surface | Frame | Patch centre (x, y) | Width (px) | Mean luma | R/B |",
+		"| --- | --- | ---: | ---: | ---: | ---: |",
+	])
+	for label: String in WIDE_REGIONS:
+		luma.append(_measure_patch(wide, camera, label, "wide",
+			cabin.to_global(WIDE_REGIONS[label]), 4))
 	_comparison(wide, reference_dir.path_join("c-deck-door.png"), "wide-beside-c", "Wide beside target C")
 
-	camera.look_at(cabin.to_global(Vector3(-0.25, 1.06, 0.10)), cabin.global_basis.y)
-	camera.fov = 36.0
+	var chart_action := voyage.get_node("HUD/Controls/ChartAction") as Button
+	chart_action.pressed.emit()
+	camera.look_at(cabin.to_global(Vector3(-0.14, 1.085, 0.01)), cabin.global_basis.y)
+	camera.fov = 46.0
 	var chart := await _save("chart-dividers-down", "Seat looking down at the chart and dividers")
 	_comparison(chart, reference_dir.path_join("b-divider-close.png"), "chart-beside-b", "Chart beside target B")
 
-	camera.look_at(cabin.to_global(Vector3(2.29, 1.126, -2.107)), cabin.global_basis.y)
+	camera.look_at(cabin.to_global(Vector3(2.32, 1.31, -2.107)), cabin.global_basis.y)
 	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(wide_fov) * 0.5) * 0.5))
-	await _save("door-2x", "Seat aimed at the weather door, double the wide focal length")
+	var door := await _save("door-2x", "Seat aimed at the weather door, double the wide focal length")
+	luma.append(_measure_patch(door, camera, "Deck below the rail", "door-2x",
+		cabin.to_global(DOOR_DECK), 7))
+	luma.append(_measure_patch(door, camera, "Sea", "door-2x",
+		camera.global_position + SEA_RAY * 50.0, 7))
+	var sky_material: ShaderMaterial = voyage.get_node("NightSea").material_override
+	var moon: Vector3 = sky_material.get_shader_parameter("moon_direction")
+	var unlit: Vector3 = -sky_material.get_shader_parameter("moon_sunward")
+	var moon_radius: float = sky_material.get_shader_parameter("moon_radius")
+	luma.append(_measure_patch(door, camera, "Moon unlit half", "door-2x",
+		camera.global_position + (moon + unlit * moon_radius * 0.52) * 50.0, 1))
+	luma.append(_measure_patch(door, camera, "Sky beside Moon", "door-2x",
+		camera.global_position + (moon + unlit * moon_radius * 1.50) * 50.0, 1))
+	var luma_path := output.path_join("luminance.md")
+	_write(luma_path, "\n".join(luma) + "\n")
+	_record(luma_path, "Seat frame luminance samples", "8 patches")
 
 	camera.transform = seat
 	camera.fov = wide_fov
@@ -68,7 +95,7 @@ func _capture() -> void:
 			[second, rad_to_deg(cabin.rotation.z)])
 
 	var receipt := "\n".join([
-		"# Act 2 cabin, look step 1", "", "Commit `%s`" % head, "",
+		"# Act 2 cabin, look step 2", "", "Commit `%s`" % head, "",
 		"Launcher `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"), "",
 		"Godot `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"), "", "",
 	]) + "\n".join(rows) + "\n"
@@ -105,26 +132,21 @@ func _save_image(image: Image, label: String, state: String) -> void:
 	_record(path, state, "%d×%d" % [image.get_width(), image.get_height()])
 
 
-func _read_luminance(image: Image, camera: Camera3D, cabin: Node3D) -> void:
-	var path := output.path_join("wide-luminance.md")
-	var lines := PackedStringArray([
-		"# Wide frame luminance", "",
-		"Mean Rec. 709 luma of the rendered sRGB pixel values, 0–255. Each patch is 21×21 pixels.", "",
-		"| Surface | Patch centre (x, y) | Mean luma |",
-		"| --- | ---: | ---: |",
-	])
-	for label: String in REGIONS:
-		var centre := Vector2i(camera.unproject_position(cabin.to_global(REGIONS[label])).round())
-		assert(Rect2i(Vector2i.ZERO, SIZE).encloses(Rect2i(centre - Vector2i(10, 10),
-			Vector2i(21, 21))), "Luma patch outside the wide: " + label)
-		var total := 0.0
-		for y in range(centre.y - 10, centre.y + 11):
-			for x in range(centre.x - 10, centre.x + 11):
-				var rgb := image.get_pixel(x, y)
-				total += (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) * 255.0
-		lines.append("| %s | %s | %.1f |" % [label, centre, total / 441.0])
-	_write(path, "\n".join(lines) + "\n")
-	_record(path, "Wide frame luma samples", "4 patches of 21×21 px")
+func _measure_patch(image: Image, camera: Camera3D, label: String, frame: String,
+		point: Vector3, half_width: int) -> String:
+	var centre := Vector2i(camera.unproject_position(point).round())
+	var width := 2 * half_width + 1
+	var corner := centre - Vector2i(half_width, half_width)
+	assert(Rect2i(Vector2i.ZERO, SIZE).encloses(Rect2i(corner, Vector2i(width, width))),
+		"Luma patch outside the frame: " + label)
+	var rgb := Vector3.ZERO
+	for y in range(corner.y, corner.y + width):
+		for x in range(corner.x, corner.x + width):
+			var pixel := image.get_pixel(x, y)
+			rgb += Vector3(pixel.r, pixel.g, pixel.b)
+	var luma := rgb.dot(Vector3(0.2126, 0.7152, 0.0722)) * 255.0 / (width * width)
+	var red_blue := "%.2f" % (rgb.x / rgb.z) if rgb.z > 0.0 else "—"
+	return "| %s | %s | %s | %d | %.1f | %s |" % [label, frame, centre, width, luma, red_blue]
 
 
 func _record(path: String, state: String, dimensions: String) -> void:
