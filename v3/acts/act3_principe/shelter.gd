@@ -36,7 +36,7 @@ func _ready() -> void:
 	_fit_canvas()
 	_fit_bench()
 
-	var earth := _material("#bdb8ba", 1.0)
+	var earth := _material("#f1ede3", 1.0)
 	earth.albedo_texture = MUD_DIFFUSE
 	earth.normal_enabled = true
 	earth.normal_texture = MUD_NORMAL
@@ -133,7 +133,7 @@ func _fit_canvas() -> void:
 				var lap_shade := lerpf(0.53, lerpf(0.98, 0.78, stitch), smoothstep(0.25, 0.68, v))
 				return lap_shade * _roof_grade(point, v)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var binding_cord := roof_hem.duplicate() as StandardMaterial3D
-	binding_cord.albedo_color = Color("#30271e")
+	binding_cord.albedo_color = Color("#211c17")
 	binding_cord.vertex_color_use_as_albedo = false
 	_fit_frame(binding_cord)
 	roof.albedo_color = Color("#393025")
@@ -208,7 +208,9 @@ func _fit_canvas() -> void:
 
 
 func _roof_point(u: float, v: float) -> Vector3:
-	var sag := 0.068 * sin(PI * u) * sin(PI * v)
+	# The cloth drops between the rafter and eave, then takes up at the inner rafter.
+	var sag_depth := lerpf(0.145, 0.038, smoothstep(0.49, 0.75, u))
+	var sag := sag_depth * sin(PI * u) * sin(PI * v)
 	var fold := 0.008 * sin(TAU * (v * 3.0 + 0.20 * u)) * sin(PI * u) * sin(PI * v)
 	var gather := 0.018 * _eave_gather(u) * (1.0 - smoothstep(0.0, 0.20, v))
 	return Vector3(lerpf(ROOF_X.x, ROOF_X.y, u), 2.46 - 0.21 * u - sag + fold - gather,
@@ -247,7 +249,7 @@ func _fit_frame(binding: StandardMaterial3D) -> void:
 	_frame_member("Post", Vector3(2.39, 0.0, -1.47), Vector3(2.39, 2.28, -1.47),
 		Vector2(0.08, 0.08), pine)
 	var corner_pine := pine.duplicate() as StandardMaterial3D
-	corner_pine.albedo_color = Color("#645958")
+	corner_pine.albedo_color = Color("#5b5963")
 	_frame_member("Corner post", Vector3(-0.141, 0.0, -1.492), Vector3(-0.141, 2.401, -1.492),
 		Vector2(0.075, 0.072), corner_pine).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -368,7 +370,7 @@ func _cut_clearing(earth: Material) -> void:
 
 	var interior_earth := earth.duplicate() as StandardMaterial3D
 	interior_earth.disable_ambient_light = true
-	interior_earth.albedo_color = Color("#777b82")
+	interior_earth.albedo_color = Color("#a3999a")
 	# The sheltered floor covers the clearing up to the drip line.
 	var floor_tiles := [[Vector3(-0.195, -0.009, -1.525), Vector3(2.435, -0.009, -1.525),
 		Vector3(2.435, -0.009, 1.225), Vector3(-0.195, -0.009, 1.225)]]
@@ -396,7 +398,8 @@ func _add_ground(label: String, tiles: Array, material: Material, layers: int,
 					var radius := uv.distance_to(pit_center)
 					point.y -= 0.018 * relief * smoothstep(0.24, 0.52, radius) \
 						* (1.0 - smoothstep(0.65, 1.7, radius))
-				surface.set_uv(uv / 1.3)
+				var warp := Vector2(0.13 * sin(0.87 * uv.y), 0.16 * sin(1.05 * uv.x))
+				surface.set_uv((uv + warp) / 1.3)
 				surface.add_vertex(point)
 		for z in range(STEPS):
 			for x in range(STEPS):
