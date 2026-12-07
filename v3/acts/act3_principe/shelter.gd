@@ -95,7 +95,7 @@ func _fit_canvas() -> void:
 		_cloth_patch("Canvas roof lap seam", Vector2i(64, 8), lap,
 			func(u: float, v: float) -> Vector3:
 				var width := lerpf(0.0048, 0.0022, u)
-				var across := join + 0.009 * sin(TAU * u + 4.0 * join) + width * v
+				var across := join + 0.003 * sin(TAU * u + 4.0 * join) + width * v
 				var point := _roof_point(across, lerpf(0.044, 0.956, u))
 				point.y -= 0.003 + 0.003 * sin(PI * v)
 				return point, false,
@@ -181,8 +181,8 @@ func _fit_canvas() -> void:
 
 
 func _roof_point(u: float, v: float) -> Vector3:
-	var sag := 0.058 * sin(PI * u) * sin(PI * v)
-	var fold := 0.012 * sin(TAU * (v * 3.0 + 0.20 * u)) * sin(PI * u) * sin(PI * v)
+	var sag := 0.038 * sin(PI * u) * sin(PI * v)
+	var fold := 0.008 * sin(TAU * (v * 3.0 + 0.20 * u)) * sin(PI * u) * sin(PI * v)
 	var gather := 0.018 * _eave_gather(u) * (1.0 - smoothstep(0.0, 0.20, v))
 	return Vector3(lerpf(ROOF_X.x, ROOF_X.y, u), 2.46 - 0.21 * u - sag + fold - gather,
 		lerpf(ROOF_Z.x, ROOF_Z.y, v))
@@ -205,7 +205,7 @@ func _fit_frame(hem: StandardMaterial3D) -> void:
 	pine.metallic_specular = 0.0
 
 	var eave_pine := pine.duplicate() as StandardMaterial3D
-	eave_pine.albedo_color = Color("#565059")
+	eave_pine.albedo_color = Color("#605960")
 	var eave_center := Vector3(1.12, 2.305, -1.50)
 	var eave_half_span := Vector3(1.31, 0.0, 0.0).rotated(Vector3.BACK, atan2(-0.21, ROOF_X.y - ROOF_X.x))
 	_frame_member("Eave", eave_center - eave_half_span, eave_center + eave_half_span,
@@ -258,7 +258,7 @@ func _roof_grade(point: Vector3, _v: float) -> float:
 	var tension := sin(PI * u) * smoothstep(0.02, 0.16, v) * (1.0 - smoothstep(0.70, 1.0, v))
 	var grade := lerpf(1.0, 0.60, smoothstep(0.05, 0.48, u))
 	var edge := 1.0 - smoothstep(0.01, 0.19, v)
-	return grade * (1.0 - edge * (0.14 + 0.06 * _eave_gather(u)) + 0.33 * tension * fold)
+	return grade * (1.0 - edge * (0.14 + 0.06 * _eave_gather(u)) + 0.25 * tension * fold)
 
 
 func _wall_point(z: float, y: float) -> Vector3:
