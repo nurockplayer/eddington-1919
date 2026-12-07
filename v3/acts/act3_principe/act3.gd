@@ -243,6 +243,8 @@ func seek(seconds: float) -> void:
 	$HorizonRim.light_energy = rim_light
 	# At totality the low rim lights the working faces through the same aperture.
 	var opening_twilight := smoothstep(-C2_CROSSOVER, C2_CROSSOVER, _clock) * (1.0 - light_return)
+	# Keep the tilted rectangle in front of the cloth return at the open side.
+	_sea_opening.position.x = lerpf(-0.28, -0.50, opening_twilight)
 	_sea_opening.basis = Basis(Vector3.BACK, deg_to_rad(-42.0 * opening_twilight)) \
 		* Basis(Vector3.UP, -PI / 2.0)
 	_sea_opening.light_color = environment.ambient_light_color

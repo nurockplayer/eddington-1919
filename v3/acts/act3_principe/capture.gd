@@ -266,6 +266,10 @@ func _prepare_foreground_pass(mark_set: bool) -> void:
 	red.albedo_color = Color.RED
 	var magenta := red.duplicate() as StandardMaterial3D
 	magenta.albedo_color = Color.MAGENTA
+	var cloth_mask := magenta.duplicate() as StandardMaterial3D
+	cloth_mask.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var roof_mask := cloth_mask.duplicate() as StandardMaterial3D
+	roof_mask.albedo_color = Color(1.0, 0.5, 1.0)
 	var opening_layer: int = stage.get_node("SeaOpening").light_cull_mask if mark_set else 0
 	var paths := ["PrincipeRig"] if stage.has_node("PrincipeRig") else STAND_INS
 	var replaced := []
@@ -276,6 +280,9 @@ func _prepare_foreground_pass(mark_set: bool) -> void:
 		if mesh.get_parent() == stage and (mesh.layers & opening_layer) != 0:
 			# Red marks the comparator footprint. Blue distinguishes set from rig in the receipt.
 			mesh.material_override = magenta
+			if mesh.name.begins_with("Canvas"):
+				mesh.material_override = cloth_mask if mesh.name.begins_with("Canvas wall") \
+					or mesh.name == "Canvas passage binding" else roof_mask
 		for part: Node in replaced:
 			if part == mesh or part.is_ancestor_of(mesh):
 				mesh.material_override = red
