@@ -111,10 +111,18 @@ func enter_act(index: int) -> void:
 		_card.hide()
 		var scene: PackedScene = load(act.scene)
 		active_scene = scene.instantiate()
+		_act_next.disabled = false
 		if act.id == "act4_darkroom":
 			var optics := active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison")
 			optics.connect("comparison_measured",
 				func(_reference: int, _difference: int, reading: float) -> void: record_deflection(reading))
+		elif act.id == "act2_voyage":
+			_act_next.disabled = state.unlocked_act == index
+			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
+			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
+				if state.unlocked_act == index:
+					state.unlock_act(index + 1)
+				_act_next.disabled = false)
 		add_child(active_scene)
 		await _fade(0.0)
 		phase = Phase.ACT
