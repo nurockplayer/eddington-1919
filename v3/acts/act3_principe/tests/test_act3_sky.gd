@@ -109,11 +109,16 @@ func _check_shelter_sky() -> void:
 	var rig_mesh := tube.find_child("Tube and rivets", true, false) as MeshInstance3D
 	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
 	var cloth := canvas.get_active_material(0) as StandardMaterial3D
-	_check(canvas.mesh is ArrayMesh and cloth.normal_enabled and cloth.normal_texture != null,
+	_check(canvas.mesh is ArrayMesh and cloth.normal_enabled and cloth.normal_texture != null
+		and cloth.roughness_texture != null,
 		"The roof is a fitted panel with the linen weave")
 	var passage := act.get_node_or_null("Stage/Canvas passage binding") as MeshInstance3D
-	_check(passage != null and passage.mesh is ArrayMesh and passage.get_active_material(0).backlight_enabled,
-		"The tube passage has a fitted canvas binding")
+	var binding := passage.get_active_material(0) as StandardMaterial3D if passage != null else null
+	_check(passage != null and passage.mesh is ArrayMesh and binding != null
+		and binding.backlight_enabled and binding.normal_enabled
+		and binding.normal_texture == cloth.normal_texture
+		and binding.roughness_texture == cloth.roughness_texture,
+		"The fitted tube passage binding uses the roof's linen maps")
 	var tube_axis: Vector3 = tube.global_basis.x.normalized()
 	var wall := act.get_node("Stage") as Node3D
 	for panel: MeshInstance3D in wall.find_children("Canvas*", "MeshInstance3D", false, false):
