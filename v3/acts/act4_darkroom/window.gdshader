@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, fog_disabled;
 
 varying vec3 pane_ray;
+uniform float rain_time = 0.0;
 
 void vertex() {
 	pane_ray = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX;
@@ -29,7 +30,7 @@ float rivulets(vec2 uv, float columns, float slope) {
 	vec2 p = vec2((uv.x + slope * uv.y) * columns, uv.y * 3.2);
 	float column = floor(p.x);
 	float seed = hash(vec2(column, columns));
-	float travel = p.y - TIME * mix(0.35, 1.0, seed) + 9.0 * seed;
+	float travel = p.y - rain_time * mix(0.35, 1.0, seed) + 9.0 * seed;
 	float tail = 1.0 - fract(travel);
 	float run = smoothstep(0.0, 0.02, tail) * (1.0 - smoothstep(0.03, 0.27, tail));
 	float drip = abs(fract(p.x) - mix(0.28, 0.70, seed));
