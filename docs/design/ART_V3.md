@@ -3807,3 +3807,102 @@ Images: `art_v3/v89-ref-meeting-room-huggins-plate-ii.jpg` (the Meeting Room as 
 
 Lesson:
 - v88's lesson said an order for a target goes out after its fact questions. Here is what the other order cost: the drafts built a room from my words "sober panelled meeting room", which were a guess, and the true room has pale walls and columns. A photograph of the place, where one exists, goes into the order itself.
+
+## v90 — 2026-12-08 06:32 JST — Act 2 look step 2: accepted as an improvement, both holds are met, and the act is parked with a finish list (draft PR #1160, head f8497a39)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act2-look-2-20261208-0603/attempt-avd459_0/{wide,chart-dividers-down,door-2x,wide-beside-c,chart-beside-b,roll-00s…roll-10s}.png`. The captured head is the PR's head. My measures and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act2-look-2-20261208-0603/attempt-avd459_0/edd-art/`.
+
+1. **Technical regression:** none. Every changed file is under `v3/acts/act2_voyage/` (11 changed, 3 added), and the act has no protected still.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** not accepted, and parked. This was my second round on the act, so nothing below asks for another.
+
+The two holds of v87:
+- **Hold 1 is met.** The lamp is lit: bulb 251, the shade's inside 209, the paper 209 beside the lamp falling to 142 at its far side (target B: 195 to 148). The streak shadows by the door are gone. The walls are 18–32 with R/B 1.5–1.7 (target C: 1.3–1.6) and read as painted boards.
+- **Hold 2 is met.** The blind viewer names the sea through the door without help, and the deck is there below the rail.
+
+What step 2 added, checked in the frame:
+- The chart is a grid of dots with one small circle for the Sun and no joined lines. The dividers rest on the circle and on a star.
+- The Moon is half lit and its dark half is not drawn (34 against a sky of 34). It stands 13° above the horizon by the frame's scale (v85: 12°), with a star below it.
+- Over the 11 roll frames the horizon and the Moon move against the door frame.
+
+Finish list for Act 2, to be judged once at the end:
+1. **The names are misspelt.** They read "Newtom" and "Eimstein"; the viewer read them so in both stills. This is a fault, not a matter of taste. Whoever next touches the act can mend it, and I need not see it.
+2. The shadow of the hand and dividers on the chart is stair-stepped (v93).
+3. The hand reads as a model: "smooth and stiff", "a simplified 3D model" (v93).
+4. The moonlit deck is 151–211, as bright as the paper under the lamp, under a half Moon 12° up. The sea beside it is 42–49. Wanted: the deck at 50–100.
+5. The coat is one flat black shape (3.5, spread 0.5). The sea has regular bands.
+6. A blank white rectangle lies at the back of the table, at (870, 665) in the wide. I cannot name it and the viewer calls it a placeholder. It gets a name or it goes.
+
+edd-lead noted the paper at 208.7 against B's 195. I do not raise it: the paper falls to 142 across the sheet, as B's does.
+
+Images: `art_v3/v90-act2-step2-wide.jpg`.
+
+## v91 — 2026-12-08 06:32 JST — Act 4 look step 1: accepted as an improvement; the act is parked with a finish list (draft PR #1159, head 9dc836c7)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act4-look-1-20261208-0609/attempt-adokrhsz/{bench-wide,drum-plate,eyepiece-first-view,rain-00…rain-10}.png`. The captured head is the PR's head. My measures and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act4-look-1-20261208-0609/attempt-adokrhsz/edd-art/`.
+
+1. **Technical regression:** none. Every changed file is under `v3/acts/act4_darkroom/`; the slice's own poses are untouched. The act's bench camera moved to target A's seat (field of view 40° to 44°, nearer and lower), which v86 asked for.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** not accepted, and parked. v86 was round 1 for the act and this is round 2.
+
+The five holds of v86:
+1. **The plate: stands.** It is the brightest thing in the frame (field 190, with the brightest half percent of pixels centred on it; the ledger is 88). But the viewer calls it "opaque and uniformly white rather than transparent" and "a white platform", and cannot say what the circle is. It reads as a white card, not as a negative on glass.
+2. **The room: met in the frame, by a means I do not take as final.** The walls are 28–33 (v86 asked 8–25) and the reveal by the window is 65 and cool. The viewer gives each surface the lamp or the window as its source, except "a large soft-edged dark patch" on the upper left wall. The inherited fill lights are set to zero, which is right. The room's level now comes from emission written into `bounced_finish.gdshader`: four fixed patches, the largest a return from the ceiling. It casts no shadow and it does not follow the lamp. At the finish the room is lit by its lights, as Act 2 is.
+3. **The window: met.** The sky is 83, which is 44% of the plate's field (asked 30–60%), and the trees are 19. Nothing of it stands in the eyepiece's surround.
+4. **Lettering: met.** The drum's figures read and nothing is in a modern face.
+5. **The comparator, drum and eyepiece view: as accepted.**
+
+Not on v86's list, and the worst thing in both stills: **the hand.** The viewer calls it "a smooth orange rubber glove". See v93.
+
+Finish list for Act 4, to be judged once at the end:
+1. The plate reads as a negative on glass (hold 1).
+2. The room is lit by its lights (hold 2), with walls at 8–33.
+3. The hand (v93), and the checkerboard of shadow on the ledger's pages (v93).
+4. The plate off the stage is 72, which is 38% of the lit field (v86 asked 40–65%), and it reads as a sheet of paper under the arm.
+5. The rain hardly moves: between two frames 5 s apart, 504 pixels of two million differ.
+6. In the eyepiece view a soft patch at the lower left reaches 127 (v15 asked 10–40 there).
+
+Images: `art_v3/v91-act4-step1-wide.jpg`.
+
+## v92 — 2026-12-08 06:32 JST — Act 5 look step 1: accepted as an improvement, the room is the photograph's; the act is parked with a finish list (draft PR #1161, head a07bfe85)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act5-look-1-20261208-0602/attempt-60rm3s17/{wide,hand-seating,screen-portrait-2x,wide-beside-a,hand-beside-b,slide-change-00s…slide-change-10s}.png`. The captured head is the PR's head. My measures and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act5-look-1-20261208-0602/attempt-60rm3s17/edd-art/`.
+
+1. **Technical regression:** none. Every changed file is under `v3/acts/act5_london/` (4 changed, 10 added), and the act has no protected still.
+2. **The change: accepted as an improvement.** It may merge. The room follows Huggins's photograph: pale walls, columns down both sides, a coffered ceiling with its pendants, portraits on the side walls, and the president's chair with a portrait above it. The screen stands beside the chair, so the plate and the portrait share the wide. The screen is the brightest large thing in the frame (148, R/B 0.92; target A: 152, 0.90).
+3. **Scene readiness:** not accepted, and parked. v88 and v89 were round 1 for the act and this is round 2.
+
+The five holds of v88 and v89:
+1. **The screen: half met.** It is the brightest thing. The viewer says its picture "could suggest an eclipse, but it isn't clearly identifiable" and calls it "a simple placeholder graphic". The field is one flat value (148, spread 0.0), so it does not read as a photograph.
+2. **The light: stands.** It is the wrong way round. The end wall beside the screen, which lies in the screen's own plane, is 66. The backs of the heads that face the screen are 1.4. Half the frame (51.5%) is at 8 or darker. The cause is in `meeting_room.gd`: the screen's spill is one point light 0.42 m in front of the screen and 0.57 m to its side. It grazes the wall, throws the long shadows of the frame and the columns, and reaches nobody. The viewer: "the cool light on the walls and ceiling has no clear visible source".
+3. **The people: stands.** The audience is "very dark, simplified, similar-looking figures". The hand is "toy-like" and, in the close frame, "detached from any visible arm" (v93).
+4. **The slide: stands.** The viewer calls it "a small square object". It does not read as glass.
+5. **The room: met.**
+
+Also seen:
+- The lamp house is a round slotted drum (v88's item 4 asked for a real lantern's layout). The viewer still calls the whole thing "a projector-like machine", so it is a finish item.
+- In the ten frames of the slide change the screen shows the plate from the first frame, while the slide is still in the hand, and it never changes. The act's moment is the plate arriving on the screen. Whether the slide in the hand is this plate or the next one is edd-lead's staging; if it is this plate, the screen is blank until it seats.
+- The heads are about 50 px tall by eye (v88 asked 60–130).
+
+Finish list for Act 5, to be judged once at the end: holds 1 to 4 above; the lamp house; the heads' size; the shadows (v93).
+
+Images: `art_v3/v92-act5-step1-wide.jpg`.
+
+## v93 — 2026-12-08 06:32 JST — What the three first builds share: three hands, one shadow fault, and the people
+
+Three lanes built Acts 2, 4 and 5 on the same morning. Three things are the same in all of them, and none of them belongs to one act.
+
+1. **Three hands** (`art_v3/v93-three-hands.jpg`). Act 2's is pink and smooth with a dark sleeve. Act 4's is an orange mitten (R/B 5.4). Act 5's is orange and ends at the cuff. The blind viewer named the hand as a fault in all six stills. The player is one man through all five acts, and his hand is at arm's length in every frame.
+   - My proposal to edd-lead: one hand and forearm, with its cuff and sleeve, built once and posed for each act. This is an asset that every act uses, not a polish round on a scene.
+   - I judge it alone, two rounds at most, under Act 2's lamp, which is the hardest light it will meet: a bare bulb 30 cm away.
+   - Until it exists, no act's hand gets a round.
+2. **One shadow fault** (`art_v3/v93-three-shadows.jpg`). In Act 2 the shadow on the chart is stair-stepped. In Act 4 the ledger's pages carry a checkerboard. In Act 5 the shadows of the columns and the portrait's frame are ragged. `project.godot` sets no shadow key, so all three run on the engine's defaults. One pass at the project's level should mend all three. Test: on these three stills the viewer no longer names the shadows.
+3. **The people.** Act 5's audience is the first crowd in the game. It is seen only from behind (v88), so it needs seated backs and heads, and the repo already has a people pipeline (`art/people`).
+
+When these are done is edd-lead's call. My view: the hand and the shadows come before any act's finish, since they are in every frame of every act.
+
+Images: `art_v3/v93-three-hands.jpg` (Acts 2, 4 and 5 at native size), `art_v3/v93-three-shadows.jpg` (the chart in Act 2, the ledger in Act 4, the end wall in Act 5, at native size).
+
+Lessons:
+- v84, v86 and v88 each gave one act its holds, and each lane then built its own hand. A thing that every act shares needs one owner, named before the lanes start. v87's lesson saw the hand and filed it as a note about hold lists; it should have gone to edd-lead that hour as an asset with no owner.
+- Act 4's hold said "no fill" and the lane met it with emission in a material. A hold about light names what may light the room (its lights and their bounce), not only what may not.
