@@ -3197,3 +3197,52 @@ Images: `art_v3/v75-act3-plate-changing-captured-and-x4.jpg` (left: the plate-ch
 Lessons:
 - v72 found the instrument's metal black in the dome and I gave levels for it without reading why. The cause was two lines in the act's sky file, and the same two lines are in this act. When a material that passed on the stage fails in a scene, I compare the scene's light settings with the stage's before I write a number.
 - v74 sent the rig's finish "to the scene at the plate-changing pose" without my having seen that pose lit. I named a place to judge before knowing it could be judged there. The first thing I ask of a scene is one still of the hero in it, before any list is moved to it.
+
+## v76 — 2026-12-07 12:52 JST — the rig in the Act 3 scene, light round: it reads in daylight and at totality; the wood and the brass have gone grey and the breech has no lit side (draft PR #1108, head c5c86575)
+
+Frames, from the running scene on Metal at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-rig-opening-GVwRXY/attempt-luc1nago/{plate-changing-daylight,plate-changing-totality}.png`, captured at the PR's head. My pairs, scripts and the viewer's answer: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-rig-opening-GVwRXY/edd-art/`. PR comment: issuecomment-7471192946.
+
+1. **Technical regression:** none in the protected stills (119 of 119 by the receipt; that gate is edd-lead's). At this pose two faults show, listed below: dotted shadows and square blocks on the tube.
+2. **The change: accepted as an improvement. It may merge when edd-lead's gate says so.** The rig reads in both stills, the tube has a form, and the black is gone (31% of the frame at luma 4 or below, now 0.4% and 1.0%). All six checks of v75 pass by the lane's measure; mine agree on the panel (54.2 and 26.5) and on the black share. The viewer, shown (b) alone, names "handles or adjustment knobs near the back" as what a hand would take. (b) passes for reading.
+3. **The finish gate at (a): not given, and the wood's colour is not right in this light.** edd-lead read it the same way. v74's list waits one more round; nothing in it can be judged while the wood is grey.
+
+**The wood has lost its colour, and so has the brass.**
+
+| | Stage, bench lamp | e5e34926, totality, flat air only | Now (a) daylight | Now (b) totality |
+| --- | --- | --- | --- | --- |
+| Holder panel | (102, 61, 32), red over blue 3.19 | (16, 7, 6), 2.7 | (56, 53, 56), 0.99 | (29, 25, 32), 0.93 |
+| Breech top | (85, 56, 35), 2.43 | (6, 3, 2) | (42, 44, 49), 0.86 | (19, 19, 27), 0.69 |
+| Brass pull | bench brass (170, 119, 57), 3.0 | (12, 6, 5) | (47, 46, 45), 1.05 | (25, 22, 25), 0.98 |
+
+The light is not the cause. Its colour in daylight is (0.78, 0.85, 0.93), which takes red over blue from 3.19 to about 2.7 and no further. And one round ago, in this scene and from this pose, the same panel was red-brown at 2.7. Something added with the light lays a grey-blue coat over wood, brass and iron alike, about as bright as the parts' own colour or brighter.
+
+**The breech has no lit side.** Its top, its front and its side stand at right angles, and their luma is 43.8, 43.7 and 43.3 in daylight and 19.7, 19.8 and 18.1 at totality. v75 asked that a face turned to the opening be lit and a face turned away not be. I wrote the check for that on the tube only, so it passed.
+
+The viewer on (a), my standing question: "dark-stained wood"; "surfaces are very uniform, some textures appear blocky, and the lighting and edges are simplified".
+
+**Wanted, with v75's luma ranges unchanged:**
+
+| | (a) daylight | (b) totality | now (a) / (b) |
+| --- | --- | --- | --- |
+| Holder panel and breech faces, red over green | 1.25–1.6 | 1.1–1.5 | 1.05 / 1.17; breech 0.96 / 0.98 |
+| Holder panel and breech faces, red over blue | 1.7–2.6 | 1.3–2.3 | 0.99 / 0.93; breech 0.86 / 0.69 |
+| Brass pull and knob, red over blue | 1.6–2.6 | 1.3–2.4 | pull 1.05 / 0.98; knob 1.39 / 1.17 |
+| Breech top, front and side: the darkest below the lightest by | 30–70% | 30–70% | 1% / 8% |
+
+The sky's reflection on varnish is welcome as a soft patch on the part of a face that mirrors the opening. It is not an even coat. By eye: beside the stage still this must read as the same oak in another light (`v76-act3-plate-end-stage-daylight-totality.jpg`).
+
+**The tube is accepted as it reads**: blackened steel, blue-grey from the sky, with a soft sheen. It keeps its colour.
+
+Smaller, at this pose:
+- **Square blocks on the tube.** Its wear shows as stepped squares 10 to 20 px across (`v76-act3-tube-blocks-and-dotted-shadow-2x.jpg`, left). It is the model's map, seen close for the first time. It joins issue #1100's list. Wanted: no square edge at this distance.
+- **Dotted shadows.** On the trestle beside the metronome and inside the holder's dark opening the shadow is a pattern of dots (same image, right). Wanted: a smooth edge.
+
+**Two more things:**
+- **v75's condition on the canvas is not met.** Until the canvas is built it is to be no lighter than the holder panel in (b); it is 33.8 against 26.5. The condition stands as written and joins the next round's checks beside the colour and the breech's faces: it is measured on the next capture of (b), and on every capture from this pose for as long as the canvas is blockout. The panel's range of 25–40 has room to meet it; whether the panel comes up or the planes come down is for the lane and edd-lead to choose.
+- The opening's light reaches the rig only (the floor and the canvas beside it are unchanged). That is right for this round, because the set is blockout and its pixels are held. When the set is built, the same light lights everything under the roof, or the rig and the set will stand in two lights.
+
+Images: `art_v3/v76-act3-plate-end-stage-daylight-totality.jpg` (the plate end at native size: on the stage at aa9db6c8, in the scene in daylight, in the scene at totality), `art_v3/v76-act3-tube-blocks-and-dotted-shadow-2x.jpg` (2× point zoom: the tube's wear, and the shadow on the trestle).
+
+Lessons:
+- v75 gave six checks, all of them levels, and left colour "by eye". All six passed on a picture whose wood is grey. v66 gave colour without a level and v75 gave level without colour. A check on a lit material states both, with both ends.
+- v75's sentence asked for direction on every face, and its check measured direction on the tube alone. The breech, which is the part being judged, was not in the table. Every outcome I write in a sentence gets its check on the part the round is about.
