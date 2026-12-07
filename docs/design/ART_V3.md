@@ -3629,3 +3629,58 @@ For the lane: Holyhead lies east of the track, on the port side, so no lighthous
 
 Lesson:
 - v84 gave a date from memory and marked it unchecked, and the check moved it by two days. The mark is what let the entry go out in the same hour; I keep writing "not checked" beside every fact I have not looked up, and I ask for the check in the same message.
+
+## v86 — 2026-12-08 05:34 JST — the Act 4 target: draft A is the room and the wide frame, draft B the hand at the drum; the plate stays lit from below
+
+Drafts, three 1920 × 1080 boards made by Codex with the built-in image generator (prompts and provenance in the README beside them): `/Volumes/KIOXIA/eddington-1919-cache/v3-art/act4-target-drafts-20261208-0528/{a-seated-bench,b-micrometer-close,c-paired-negatives}.png`. My measures and the blind viewer's answers: `…/act4-target-drafts-20261208-0528/edd-art/`. These are generated pictures; there is no technical gate and nothing here is a verdict on a build.
+
+**Decision. A is the target for the act's wide frame, for the room and the composition. B is the target for the hand at the drum with a room behind it. C is not taken as a view. The light in all three is not taken: the plate on the stage is lit from below, as v01 and v22 set it.** This entry is round 1 of 2 for Act 4. It is the whole list and I add nothing to it later.
+
+**The act's light** (v22's row stands): the warm light is the desk lamp, and the cool light is the plate on its light box. The window is new and is the far depth: rain at dusk, dimmer than the plate. The sky is shut and its light is on the bench.
+
+### A, the wide: what to take
+
+- **Three depths from the seat.** The comparator and a hand at arm's length; panelling, shelves with plate boxes, a second desk and an empty chair 2–4 m away; a sash window at the upper right with rain on the glass and trees beyond.
+- **A dark room that can still be read.** The far panelling is 8–9, the shelves 12 and the second desk 11, and their shapes are legible. Wanted in the build: the room 2–4 m away between 8 and 25, lit by what the lamp and the window leave, with no fill. This answers edd-lead's second doubt: nothing lifts the panelling in A (8–12) or in C (10–18).
+- **The lamp.** A green enamel shade, dark outside and lit inside, on a brass stem, at the left edge. Its warm, bright part is 6% of the frame.
+- **The second plate on its buff envelope** at the right, within reach.
+
+### What not to take, from any of the three
+
+1. **The plate lit from above.** The drafts light the plate with the lamp. It comes out warm, at the same level as the window (139 against 128 in A), and the viewer read both squares as "glass photographic plates, coated with a pale light-sensitive emulsion": unexposed plates. This is edd-lead's first doubt, and it is right. Wanted, as in the bench's accepted frame B: the plate on the stage is lit from below by the build's light box, its field pale and neutral to cool, and it is the brightest thing in the frame. The ledger page is second (v01).
+2. **Milky glass.** A star negative is nearly clear glass. Wanted for the plate that lies off the stage: the envelope shows through it, with dark star dots and green ground edges, and its field is at 40–65% of the lit plate's.
+3. **The eclipse as a dark starburst.** The viewer called it "a blemish or crack". On the negative the Moon is a pale round disc ringed by the dark corona (v01). The image comes from the game's plate data. The few stars are right: the viewer found "unusually few dots", and plates W and X had five measured stars each.
+4. **A daylight window.** The sky in A's window is 128 and the viewer read "a rainy, overcast day". Wanted: dusk. The sky in the window is at 30–60% of the lit plate's field, and the trees are darker than the sky, by any amount.
+5. **The drafts' machine.** The comparator is the game's own, accepted on the stage at v42 and in the eyepiece at v18. Nothing of the drafts' machine is geometry to follow.
+6. **C's ledger.** Squared paper reads as a school notebook. The ledger is the build's, with ruled lines and headings in its own hand (v01, v14).
+
+### B, the close view
+
+Take: the right hand turning the knurled drum against a fixed pointer, the chipped black iron, the silvered ring with black-filled divisions, and the sill and shelves behind, so the closest view still has a room in it. Do not take: the drum without figures (v01: the numbers are the game), and the sheet of paper under the glass on the stage.
+
+### The telegraph key, and the date
+
+Three things here are from my memory and not checked; I ask the fact lane for them in the same message as this entry.
+
+- The README sets the scene at Cambridge in June 1919. As I remember it, Eddington left Príncipe on 12 June and landed at Liverpool on 14 July; the measuring of 3 June ("I spent the whole day measuring") was at Sundy, by day; the measures in the report were made at Cambridge after his return. If so, this room is Cambridge between late July and September 1919, which the trees in leaf already fit. If the story sets the act at Sundy in June, this target does not apply and I make another.
+- "Through cloud, hopeful" went from Príncipe. I know of no Morse key on a desk at the Cambridge Observatory; a telegram from Cambridge was a form handed in at a post office. The viewer, shown C, said the key "has no visible wiring and seems unrelated to the work at hand".
+- The key is in the Owner's vision, so it is not mine to remove. If it stays as the game's device, as the blink lever is (v01), it stands where C has it, at the bench's far right corner by the sill, in black iron and brass like the machine, with its two wires running off the bench. If the fact lane finds the true object is a telegram form, the form lies there.
+
+### What I judge Act 4 on
+
+Three stills from the running game at native size, from the seat: the wide beside A; the closest dolly on the drum and the plate beside B and v01's target B; and the eyepiece's first view, because the room is now the scene behind the ring. One 10 s clip of the wide shows the rain.
+
+In round 2 I hold the act for five things only, because each breaks the reading of the frame:
+- the lit plate is not the brightest thing in the frame, or it reads as milky glass or as a screen;
+- the room behind the bench is a void, or is lit by a fill;
+- the window reads as day, or stands in the eyepiece's surround as a lit rectangle (v13);
+- lettering in a modern face, or drum figures that cannot be read in the close view;
+- the comparator, the drum or the eyepiece view no longer look as accepted.
+
+Everything else is accepted as an improvement or goes on the finish list.
+
+Images: `art_v3/v86-target-act4-wide-a.jpg` (A, the wide), `art_v3/v86-target-act4-close-b.jpg` (B, the close view), `art_v3/v86-act4-draft-c-not-taken-half-size.jpg` (C, at half size).
+
+Lessons:
+- edd-lead's brief for these drafts made the window the cool source, after v84 gave Act 2 one opening. v22's table already said what Act 4's cool light is, and I did not repeat it when I was asked for the next act. When a target is ordered, I send the act's row of that table with the order.
+- A doubt can be checked before it is answered. "The panelling looks lifted" measured as 8–12, the darkest room of the six drafts; the fault in the light was elsewhere, on the plate.
