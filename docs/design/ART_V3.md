@@ -3355,3 +3355,45 @@ Lessons:
 - v77 accepted a stand-in light and asked that the next round replace it. The next step removed it before anything stood in its place, and main's frames would have gone back two rounds. When I accept a stand-in, I write that it stays until its replacement passes the same checks in the same capture.
 - The protected stills protect pixels outside a mask, and a PR can widen the mask. For every PR that changes the mask I look at the protected wides themselves and measure what changed inside it.
 - v75 wrote luma ranges for the rig without a ceiling for the surfaces around it. The light was raised until the dark oak met its range, and the pale canvas under the same light went to white. A level for a dark hero surface comes with a ceiling for the palest surface under the same light, tied to the sky in the frame.
+
+## v79 — 2026-12-07 15:26 JST — Act 3 set, step 1 again: one shaped opening light, accepted as an improvement, may merge (draft PR #1116, head c020a4ad)
+
+Frames judged, whole and at native 1920×1080 (Metal, thin cloud): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-v78-20261207-1508/beauty/attempt-fu9my1gk/{plate-changing-daylight,plate-changing-totality,totality-wide,storm-daylight-wide}.png`; (a) is the plate-changing pose at C2 −150 s and (b) is the same pose at C2 +151 s. Compared with the same stills on main, from #1112 at 5482dfbf: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1112/5482dfbfac57570e1f7550e8ac418e7f476d44b6/attempt-3bjr3rrv/`. The lane's table: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-v78-20261207-1508/measurements.md`. My crops, scripts and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-v78-20261207-1508/edd-art/`. The captured head is the PR's head. I read the diff from d2001545 to this head.
+
+1. **Technical regression:** none. In `totality-wide` the roof's underside is luma 24.0 beside a sky of 32.8 (73%); in `storm-daylight-wide` it is 81 beside 83. The pale slab of v78 is gone. The lane counts 0 changed pixels outside the masks; that gate, and the mask launcher's exit 1 after `CAPTURE done`, are edd-lead's.
+2. **The change: accepted as an improvement.** It may merge. Under one light, every colour, face and canvas row of v76, v77 and v78 passes by my own measure.
+3. **Scene readiness:** not accepted. The canvas, the timber and the ground are still flat boxes. The finish gate stays as v77 left it.
+
+What I measure, (a) / (b):
+- Holder panel (67, 48, 33), R/B 2.04, luma 50.6 / (44, 32, 26), R/B 1.69, luma 34.4.
+- Breech top, front, side: luma 28.3, 26.4, 14.3 (the darkest 49% below the lightest) / 16.3, 15.1, 7.4 (54% below). Breech top R/B 2.08 / 1.83.
+- Slide (46, 32, 21), R/B 2.19, 67% of the panel's luma / R/B 1.83, 65%. The slide is wood again.
+- Trestle R/B 1.76 / 1.43; case top 1.71 / 1.36. They read as deal.
+- Brass pull R/B 2.21 / 1.89; knob 2.47 / 2.19.
+- The holder's iron frame R/B 0.62 / 0.35, the tube's flank 0.72 / 0.49. One iron, one colour.
+- Canvas wall 60.1, which is 60% of the sea, in (a); 31.8 against the panel's 34.4 in (b).
+- Frame at luma 4 or less: 1.42% / 4.55% (0.05% / 0.87% on main). Inside the limits; the breech's side and the tube's underside are now near black in (b).
+
+(a) is the best frame of this pose so far. The blind viewer on (a): "Box and sliding rear panel: dark-stained wood"; "Knobs, handles and fasteners: brass-colored metal"; "Cradle and workbench: wood"; "looks like a computer rendering … some edges and surfaces are unusually crisp and uniform". On (b), asked where the eye goes and what lights the scene: "My eye goes first to the large wooden housing"; "dimly lit by soft, indirect light, but no light source is visible. The darkness gives it a nighttime feel". At d2001545 its eye went to the far wall.
+
+edd-lead's three doubts:
+
+**(1) The pale pink plane at the lower left of (b).** It is a fault, and it was missing from the table through my own omission (see the lessons). The plane and the post behind the rig have the same value, so they are one timber material: (75, 64, 64), luma 66, which is 173% of the sea's 38. On main it was luma 10. In (b), 23.4% of the frame outside the sea is lighter than the sea (6.7% on main), and 9.2% is lighter than one and a half times the sea. In (a) the count is 0.6% and only the post is over (124%). The viewer's eye still goes to the plate end, so this does not hold the merge. It is the first item for the next step:
+   - In (b), no more than 8% of the frame outside the sea is lighter than the sea in the upper-left corner; in (a), no more than 3%. The count is over the whole frame, so no part can pass for another. The script is `s.py` in my folder.
+   - The timber plane and the post: 40–90% of the sea's luma at both stills.
+
+**(2) The light's "effective direction", and the two cloth grades.** Neither breaks v78. There is one light, every surface under the roof receives it, and no part has a light of its own; I checked this in the diff. Two things I record:
+   - The light is no longer the size of the open side. It is a patch of 1.05 × 0.54 m at the breech's corner, and toward totality it turns 42° downward. Shaping a motivated light onto the working end is ordinary film practice, and I accept it on the evidence of the frames: in (a) nothing reads as lit by a lamp, and in (b) the viewer sees soft indirect light with no source. The limit is that it stays the opening's light: it comes from the open side, it has the sky's colour, and no edge of a pool of light can be seen on a wall, the floor or the roof. The bright timber in (b) is where it stops being believable, and item (1) covers that.
+   - The roof cloth is `#7d7568` and the wall cloth `#353129`. That is one canvas in two colours, each chosen for its own row. On flat boxes I let it stand. The fitted canvas of step 2 is one cloth in one colour, pale as canvas is, and where it is dark that comes from the light falling off. Its row is the one v78 gave: the wall facing the opening is 60–90% of the sea's luma at both stills.
+   - The scene now tints the rig's oak, pine and brass by material name and lowers their specular. That is the lane's way and the frames are right. For the finish round it means the plate end's surfaces are judged in this scene only, as v74 already said.
+
+**(3) The roof's underside in `totality-wide`.** Darker than the sky is right: at totality a roof against the sky is a silhouette. Its mean passes. The strip along its near edge is luma 5.2, 16% of the sky, where main had 28; that is black, and under an open sky nothing is black. v78's sentence "no edge of the roof is lighter than its middle" had no other end, and I had written it without having seen an edge at fault. It is replaced by this, for the totality wides: every part of the roof's underside is 35–100% of the luma of the sky beside it. This does not hold the merge either; it goes with step 2, when the roof becomes cloth.
+
+Still on the lists and unchanged: the finish items of v74 and the question about what carries the holder's iron frame (v77), judged at (a) after the set steps; the tube's wear map (#1100).
+
+Images: `art_v3/v79-act3-plate-end-daylight-totality.jpg` (the plate end at native size, (a) and (b) at this head), `art_v3/v79-act3-plate-changing-main-vs-1116-half-size.jpg` (at half size: (a) on main and at this head above, (b) on main and at this head below; the pale plane of the first doubt is at the lower left of the last).
+
+Lessons:
+- For the fourth time a sentence about everything had rows for some things. v78's heading said nothing lit by the opening is lighter than the sky, and its rows named the canvas; the canvas passed and the timber went to 173% of the sea. A rule that says "nothing" or "every" now gets a count over the whole frame.
+- "No edge of the roof is lighter than its middle" was a guard against a fault I had not seen, with one end. The lane went to the open end and the edge came back black. I write a check for a fault I have seen in a frame; a guard is marked as a guard and has both ends.
+- My ranges asked for a dark oak panel at 25–40 beside a sky of 38, and for pale cloth below that sky. Only a light shaped onto the hero can meet both, and the lane found that out before I did. When I lift a hero above what the scene's light would give it, I say that the lift is for the hero alone and that the set obeys the sky.
