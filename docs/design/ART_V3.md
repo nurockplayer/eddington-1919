@@ -3959,3 +3959,27 @@ Test for the second round: on the same three stills the viewer does not name the
 Seen and not asked for: the skin's colour differs between acts (R/B 1.8 in Act 2, 3.6 in Act 4, 3.2 in Act 5). That is each act's lamp, and it belongs to the acts.
 
 Images: `art_v3/v95-one-hand-three-acts.jpg` (Acts 2, 4 and 5 at native size; compare `v93-three-hands.jpg`), `art_v3/v95-sleeves.jpg` (the sleeve at the frame's edge in Acts 4, 5 and 2, at native size), `art_v3/v95-hand-under-lamp.jpg` (the lane's four views of the hand 30 cm from Act 2's lamp).
+
+## v96 — 2026-12-08 07:54 JST — The shared hand, second round: accepted; Act 2's arm goes on that act's finish list (draft PR #1168, head b8223cfa)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-player-hand-round2-b8223cfa/attempt-ik72swyn/{act2-chart-close,act4-desk-close,act5-hand-seating,act2-lamp-turntable}.png`. The receipt names the PR's head. The viewer's answers and my crop: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-player-hand-round2-b8223cfa/attempt-ik72swyn/edd-art/`. #1165 and #1166 are still open, so Act 2's stepped shadow and misspelt names are in these stills and are not judged here.
+
+This was round 2 of 2 for v93's first item. It closes the item.
+
+1. **Technical regression:** none in these stills. Every changed file is under `v3/assets/player_hand/` or in the three acts' folders.
+2. **The change: accepted.** It may merge.
+3. **Scene readiness:** unchanged; Acts 2, 4 and 5 stay parked.
+
+Against v95's three placements and its test:
+- **Act 5: met.** The sleeve leaves the frame at the lower right and no open end is in view. The viewer no longer says the arm is detached. edd-lead reports that a test now checks the sleeve's opening against the viewport through each act's motion.
+- **Act 4: met.** The arm comes in from the lower right at a slant and the palm lies on the bench. The viewer names nothing about the hand or the arm.
+- **Act 2: half met.** The fingers now pinch the head of the dividers. The viewer still says "the sleeve and arm look unusually long and rigid, with a fairly abrupt join at the cuff". From this seat the arm crosses a third of the frame from the left edge, and the hand is small against the dividers.
+
+**The shared hand is accepted as the game's hand.** Acts 1 and 3 take the same asset when they need one.
+
+Parked on Act 2's finish list, with v90's items: the arm reads long and rigid from the seat's look down at the chart.
+
+Images: `art_v3/v96-hand-round-2.jpg` (Acts 2, 4 and 5 at native size; compare `v95-one-hand-three-acts.jpg`).
+
+Lesson:
+- v93 named one owner for the hand at 06:33 and the item closed at 07:55, in two rounds, with a test the viewer could fail. The three acts' own hands would have taken a round each and still been three hands.
