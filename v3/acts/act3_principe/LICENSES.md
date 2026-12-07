@@ -5,6 +5,7 @@
 | Sky, eclipse, canvas shelter, rig, metronome, bench and rainforest geometry | Original procedural art for this act | CC0-1.0 | 2026-12-04 JST |
 | Rough Linen 2K normal and roughness | [Poly Haven Rough Linen](https://polyhaven.com/a/rough_linen), colormass (photography), Rico Cilliers (processing) | CC0-1.0 | 2026-12-07 JST |
 | Canvas seams, passage binding, folds, ties and roof hems | Original procedural geometry for this act, [shelter.gd](shelter.gd) | CC0-1.0 | 2026-12-07 JST |
+| Shelter frame pine diffuse | [Poly Haven Stained Pine](https://polyhaven.com/a/stained_pine), Jenelle van Heerden (scan), Dario Barresi (processing). Rotated from the rig's bare-pine derivative for lengthwise grain. | CC0-1.0 | 2026-12-07 JST |
 | Contact times and site coordinates | Dyson, Eddington and Davidson, [expedition report, §§27–29](https://zenodo.org/records/1432106/files/article.pdf#page=24) | Public-domain measurements | 1920 |
 | Solar altitude and azimuth, angular radius and lunar track | Fred Espenak, [NASA GSFC Besselian elements](https://eclipse.gsfc.nasa.gov/SEbeselm/SEbeselm1901/SE1919May29Tbeselm.html) | Public-domain data | 2026-12-04 JST |
 | W/X plate stars and offsets | Dyson, Eddington and Davidson, [expedition report, Table I, Diagram 1 and §35](https://w.astro.berkeley.edu/~kalas/labs/documents/dyson1920.pdf), reconstructed in the Act 3 fact sheet | Public-domain measurements | 1920 |
