@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[sub_resource type="BoxMesh" id="Upright"]
+size = Vector3(0.65, 2.4, 0.65)
+
+[sub_resource type="BoxMesh" id="Pit"]
+size = Vector3(0.25, 0.6, 0.25)
+
+[node name="TallHero" type="Node3D"]
+
+[node name="Upright" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.2, 0)
+mesh = SubResource("Upright")
+
+[node name="Pit" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.3, 0)
+mesh = SubResource("Pit")
+
+[node name="stage_ground" type="Marker3D" parent="."]
+
+[node name="eyepiece_focus" type="Marker3D" parent="."]
+position = Vector3(0.325, 1.8, 0.12)
+rotation = Vector3(0, 1.5707963, 0)
+
+[node name="hour_circle_focus" type="Marker3D" parent="."]
+position = Vector3(-0.18, 1.1, 0.325)
