@@ -64,15 +64,28 @@ def test_c2_motion(monkeypatch, changes, expected_failure):
         assert expected_failure in failures[0]
 
 
-def test_protected_still_detects_a_shortened_storm_daylight_roof():
+def test_protected_still_detects_a_shortened_roof_beside_removed_hardware():
     before = Image.new("RGB", (3, 1), (96, 88, 72))
     after = before.copy()
     after.putpixel((0, 0), (160, 172, 188))
+    after.putpixel((1, 0), (160, 172, 188))
     old_mask = Image.new("RGB", (3, 1), "white")
+    old_mask.putpixel((1, 0), (255, 0, 0))
     new_mask = old_mask.copy()
     new_mask.putpixel((0, 0), (0, 0, 0))
+    new_mask.putpixel((1, 0), (0, 0, 0))
 
-    assert checker.protected_changes(before, after, old_mask, new_mask, 0) == (0, 1, 1, 116)
+    assert checker.protected_changes(before, after, old_mask, new_mask, 0) == (0, 1, 1, 1, 116, 0)
+
+
+@pytest.mark.parametrize("clear_color", [(0, 0, 0), (13, 15, 20)])
+def test_protected_still_rejects_clear_color_revealed_by_removed_hardware(clear_color):
+    before = Image.new("RGB", (1, 1), (96, 88, 72))
+    after = Image.new("RGB", (1, 1), clear_color)
+    old_mask = Image.new("RGB", (1, 1), "red")
+    new_mask = Image.new("RGB", (1, 1))
+
+    assert checker.protected_changes(before, after, old_mask, new_mask, 0) == (0, 1, 0, 0, 0, 1)
 
 
 def test_protected_still_respects_the_sea_allowance_outside_the_new_rig():
@@ -85,7 +98,7 @@ def test_protected_still_respects_the_sea_allowance_outside_the_new_rig():
     old_mask.putpixel((0, 0), (255, 255, 255))
     new_mask.putpixel((1, 0), (255, 0, 0))
 
-    assert checker.protected_changes(before, after, old_mask, new_mask, 1) == (1, 2, 3, 80)
+    assert checker.protected_changes(before, after, old_mask, new_mask, 1) == (1, 0, 3, 2, 80, 0)
 
 
 def test_protected_still_detects_recoloring_of_unchanged_foreground():
@@ -93,7 +106,7 @@ def test_protected_still_detects_recoloring_of_unchanged_foreground():
     after = Image.new("RGB", (1, 1), (80, 0, 0))
     mask = Image.new("RGB", (1, 1), "white")
 
-    assert checker.protected_changes(before, after, mask, mask, 0) == (0, 1, 1, 80)
+    assert checker.protected_changes(before, after, mask, mask, 0) == (0, 0, 1, 1, 80, 0)
 
 
 def test_protected_still_masks_overlapping_replacement_geometry():
@@ -102,4 +115,4 @@ def test_protected_still_masks_overlapping_replacement_geometry():
     mask = Image.new("RGB", (2, 1), "white")
     mask.putpixel((1, 0), (255, 0, 0))
 
-    assert checker.protected_changes(before, after, mask, mask, 0) == (1, 1, 1, 80)
+    assert checker.protected_changes(before, after, mask, mask, 0) == (1, 0, 1, 1, 80, 0)

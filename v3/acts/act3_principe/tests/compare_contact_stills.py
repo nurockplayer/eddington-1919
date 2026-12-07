@@ -6,6 +6,10 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 
+# The foreground pass clears to black. project.godot sets the viewport default to RGB8 (13, 15, 20).
+CLEAR_COLORS = ((0, 0, 0), (13, 15, 20))
+
+
 def rgb(path):
     return Image.open(path).convert("RGB")
 
@@ -36,13 +40,22 @@ def protected_changes(before, after, old_mask, new_mask, limit):
         raise ValueError("Protected stills and their foreground passes must have matching dimensions")
     red, green, blue = ImageChops.difference(before, after).split()
     delta = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    old_red, old_green, _ = old_mask.split()
     new_red, new_green, _ = new_mask.split()
-    # Exempt only replacement hardware visible in the new frame.
-    foreground = occupied(ImageChops.subtract(new_red, new_green))
-    inside = ImageChops.multiply(delta, foreground).histogram()
-    outside = ImageChops.multiply(delta, ImageChops.invert(foreground))
+    # Red identifies hardware in each pass. White scenery remains protected.
+    installed = occupied(ImageChops.subtract(new_red, new_green))
+    removed = ImageChops.subtract(occupied(ImageChops.subtract(old_red, old_green)), installed)
+    revealed_clear = 0
+    for color in CLEAR_COLORS:
+        red, green, blue = ImageChops.difference(after, Image.new("RGB", after.size, color)).split()
+        distance = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        revealed_clear += distance.histogram(mask=removed)[0]
+    inside_installed = delta.histogram(mask=installed)
+    inside_removed = delta.histogram(mask=removed)
+    outside = ImageChops.multiply(delta, ImageChops.invert(ImageChops.lighter(installed, removed)))
     counts = outside.histogram()
-    return sum(inside[1:]), sum(counts[limit + 1:]), sum(counts[1:]), outside.getextrema()[1]
+    return (sum(inside_installed[1:]), sum(inside_removed[1:]), sum(counts[1:]),
+            sum(counts[limit + 1:]), outside.getextrema()[1], revealed_clear)
 
 
 def foreground_mask(directory, name):
@@ -287,9 +300,9 @@ def main():
         all(a < b for a, b in zip(reds, reds[1:])) and abs(reds[-1] - 146) <= 8
     )
 
-    lines += ["", "The sea outlook may differ by one level per channel.",
-              "", "| Protected still | Changed inside mask | Changed outside mask | Outside over limit | Max outside RGB delta |",
-              "| --- | ---: | ---: | ---: | ---: |"]
+    lines += ["", "The sea outlook may differ by one level per channel. Overlap counts in the new-rig column.",
+              "", "| Protected still | Inside new rig | Inside removed hardware only | Outside both | Outside over limit | Max outside RGB delta | Clear pixels revealed |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     accepted = ["storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea"]
     accepted += [f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick")]
@@ -300,13 +313,17 @@ def main():
         else:
             old_mask = new_mask = Image.new("RGB", before.size)
         limit = 1 if name == "totality-sea" else 0
-        inside, excessive, outside, max_delta = protected_changes(before, after, old_mask, new_mask, limit)
-        changed = max(inside + outside, 1)
+        installed, removed, outside, excessive, max_delta, clear = protected_changes(
+            before, after, old_mask, new_mask, limit
+        )
+        changed = max(installed + removed + outside, 1)
         lines.append(
-            f"| {name} | {inside:,} ({inside / changed:.2%}) | {outside:,} ({outside / changed:.2%}) "
-            f"| {excessive:,} | {max_delta} |"
+            f"| {name} | {installed:,} ({installed / changed:.2%}) | {removed:,} ({removed / changed:.2%}) "
+            f"| {outside:,} ({outside / changed:.2%}) | {excessive:,} | {max_delta} | {clear:,} |"
         )
         checks[f"6 · {name} outside foreground maximum channel delta ≤ {limit}"] = excessive == 0
+        if args.foreground_masks:
+            checks[f"{name} reveals no clear-color pixels where old hardware was removed"] = clear == 0
     if args.foreground_masks:
         check_foreground_visibility(*args.foreground_masks, checks)
 
