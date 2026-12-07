@@ -44,12 +44,18 @@ func _run() -> void:
 
 		var button := voyage.get_node("HUD/Controls/ChartAction") as Button
 		var caption := voyage.get_node("HUD/Controls/Caption") as Label
-		_press(button)
+		_press(&"ui_focus_next")
+		_press(&"ui_focus_next")
+		var chart_focused := root.gui_get_focus_owner() == button
+		_expect(chart_focused, "Tab reaches the chart from the director's initial focus")
+		if chart_focused:
+			_press(&"ui_accept")
 		_expect("0.87″" in caption.text and director.state.unlocked_act == 1,
 			"setting the dividers shows Newton's prediction and leaves Act 3 locked")
-		_press(button)
+		if chart_focused:
+			_press(&"ui_accept")
 		_expect(director.state.unlocked_act == 2 and not director._act_next.disabled,
-			"finishing the comparison unlocks and offers Act 3")
+			"finishing the comparison with the keyboard unlocks and offers Act 3")
 		_expect(SaveState.new(path).unlocked_act == 2, "a fresh save reader sees Act 3 unlocked")
 
 		for locale: String in SaveState.LOCALES:
@@ -67,10 +73,9 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 
-func _press(button: Button) -> void:
-	button.grab_focus()
+func _press(action: StringName) -> void:
 	var event := InputEventAction.new()
-	event.action = &"ui_accept"
+	event.action = action
 	event.pressed = true
 	root.push_input(event)
 	event.pressed = false
