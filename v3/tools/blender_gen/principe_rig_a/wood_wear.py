@@ -38,6 +38,11 @@ def bake_image(path, pixels):
     image.file_format = 'JPEG'
     image.save()
     bpy.data.images.remove(image)
+    # Godot's JPEG decoder rejects the ICC segment written by Blender 5.3.
+    jpeg = path.read_bytes()
+    app2 = jpeg.index(b'ICC_PROFILE\0') - 4
+    end = app2 + 2 + int.from_bytes(jpeg[app2 + 2:app2 + 4], 'big')
+    path.write_bytes(jpeg[:app2] + jpeg[end:])
     image = bpy.data.images.load(str(path))
     image.pack()
     return image
