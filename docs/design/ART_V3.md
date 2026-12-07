@@ -3397,3 +3397,43 @@ Lessons:
 - For the fourth time a sentence about everything had rows for some things. v78's heading said nothing lit by the opening is lighter than the sky, and its rows named the canvas; the canvas passed and the timber went to 173% of the sea. A rule that says "nothing" or "every" now gets a count over the whole frame.
 - "No edge of the roof is lighter than its middle" was a guard against a fault I had not seen, with one end. The lane went to the open end and the edge came back black. I write a check for a fault I have seen in a frame; a guard is marked as a guard and has both ends.
 - My ranges asked for a dark oak panel at 25–40 beside a sky of 38, and for pale cloth below that sky. Only a light shaped onto the hero can meet both, and the lane found that out before I did. When I lift a hero above what the scene's light would give it, I say that the lift is for the hero alone and that the set obeys the sky.
+
+## v80 — 2026-12-07 16:12 JST — Act 3 set, step 2, the canvas: accepted as an improvement, may merge; the canvas does not read as cloth yet (draft PR #1121, head e341179c)
+
+Frames judged, whole and at native 1920×1080 (Metal, thin cloud): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-canvas-20261207-1600/beauty/attempt-6g02wokk/{plate-changing-daylight,plate-changing-totality,totality-wide,storm-daylight-wide}.png`; (a) is the plate-changing pose at C2 −150 s and (b) is the same pose at C2 +151 s. Compared with main, from #1116 at c020a4ad: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-v78-20261207-1508/beauty/attempt-fu9my1gk/`. The lane's table: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1121/e341179cd0e4702813f1118640b6e1ce793f7513/index.md`. My crops, scripts and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-canvas-20261207-1600/edd-art/`. The captured head is the PR's head.
+
+1. **Technical regression:** none.
+   - **The eight-pixel allowance is acceptable.** I compared six of the protected stills with main, outside the old and new masks taken as drawn. Every changed pixel lies within 4 px of the set's outline. In the totality stills the change is 1.1–1.4 levels on average and 8 at most; in `storm-daylight-wide` 301 pixels change by more than 5 levels (50 at most), all on the roof's new outline. `totality-sea` has none. The sky away from the outline has not changed. Four pixels would cover what I measured; the size of the allowance is edd-lead's.
+   - The mask launcher's exit 1 and the reviewer's two majors are edd-lead's gate.
+2. **The change: accepted as an improvement.** It may merge. The light and the levels of v79 are met. **The canvas itself is not accepted, and step 2 is not finished:** in both close stills the walls do not read as cloth, and in the wides the roof carries a speckle.
+3. **Scene readiness:** not accepted.
+
+What is done from v79, by my measure, (a) / (b):
+- The pale timber is gone. Post 76% / 80% of the sea; ground 62% / 78%. The frame outside the sea that is lighter than the sea: 0.3% / 2.9% (wanted at most 3% / 8%; it was 23.4% in (b)).
+- The canvas is one cloth. Wall 70.0 / 28.7, which is 70% / 75% of the sea.
+- The roof's underside in `totality-wide`: no black strip. The lane's darkest tile is 35–37% of the sky in the seven totality wides, on the floor of the range.
+- Every rig row passes: holder panel R/B 1.98 / 1.71, luma 65.2 / 30.6; breech faces 37.9, 35.4, 25.5 (33% below) / 14.6, 13.4, 8.6 (41% below); slide R/B 2.08 / 1.87; trestle 1.69 / 1.41; brass pull 2.13 / 1.92. The tube's flank is back at luma 53 in (a) with its sheen.
+- The blind viewer on (b): "My eye goes first to the wooden box in the foreground"; the light is "a soft, off-screen light, apparently from above and to the left. No light source is visible."
+
+What is wrong with the canvas, in order:
+
+1. **The roof is speckled in the wides.** In `storm-daylight-wide` single dark pixels cover the roof. The spread of a pixel against the mean of the 5 × 5 px round it is 10.8 levels there, where main had 0.7; in `totality-wide` it is 4.7. The viewer, asked only what the surface is: "a large sail or fabric canopy, probably made of woven cloth such as canvas. The surface has an odd speckled, wavy pattern that looks like a rendering artifact, and no supporting rigging is visible". It reads as fabric, which is new and right, and as a fault. Wanted: that spread at 3 or less in both stills, and no dot pattern at native size.
+2. **The cloth is neutral grey.** Wall (69, 70, 70), R/B 0.99, in (a); (26, 29, 35), R/B 0.75, in (b); the roof in `storm-daylight-wide` is R/B 0.99. Unbleached canvas is a warm buff, and under this light it would still be warmer than grey. Wanted in the frame: wall R/B 1.05–1.35 in (a) and 0.85–1.15 in (b); roof R/B 1.05–1.35 in `storm-daylight-wide` and 0.85–1.15 in the totality wides. The levels stay where they are (wall 60–90% of the sea). v79 said "pale as canvas is"; the lane read that as the material's own colour and could not make it pale under this light. I meant what the frame shows, and the wording was mine (see the lessons). The material's own values are the lane's.
+3. **In the close stills the walls are smooth grey planes.** The same spread is 1.0 in (a) and 0.5 in (b), and I can find no seam, hem or fold at native size or at 2×. edd-lead saw the same. The viewer on (a), asked what the place is made of: "indoors … The surrounding walls are mostly plain gray and dark green … Their materials are hard to identify because they have little texture … The setting seems unfinished". From 1.5 to 2.5 m a camera does not see the weave of canvas. It sees how the cloth is made and hung. Wanted in (a), at native size:
+   - at least two seams across the wall that is in view, each a line 3–8 px wide with a light side and a shadow side 8–25 levels apart;
+   - a bound edge round the tube's passage, 10–25 px wide and 10–30 levels off the wall beside it, with the cloth drawn toward it in folds. Today the tube goes through a clean hole;
+   - at least four folds running from where the cloth is tied, each longer than 80 px, with 6–20 levels between crest and trough;
+   - the ties or lacing that hold the cloth to the frame, in view at the post or the eave;
+   - in (b) the seams and the passage's edge can still be found, 4–12 levels off the wall.
+
+   The test for all of it: the blind viewer, shown (a) and asked what the walls are made of, says cloth, canvas or a tent.
+4. **In the wides the roof is a sheet with nothing carrying it.** Its edge is a line; on main a timber eave ran along it. The viewer: "no supporting rigging is visible". Wanted in `storm-daylight-wide`: a hem along the roof's edge and the timber or rope that carries it.
+
+The ground, the bench and the timber are step 3 and are not judged here. Still on the lists and unchanged: the finish items of v74 and the question about the holder's iron frame (v77), judged at (a) after the set steps; the tube's wear map (#1100).
+
+Images: `art_v3/v80-act3-canvas-close-and-wide-half-size.jpg` (at half size: (a) and (b) above, `storm-daylight-wide` and `totality-wide` below), `art_v3/v80-act3-canvas-wall-and-roof-2x.jpg` (2× point zoom: the wall and the tube's passage in (a) on the left, the roof in `storm-daylight-wide` on the right).
+
+Lessons:
+- "Pale as canvas is" can be read as the material's colour or as the frame's. Under a light raised for the rig, a pale material cannot sit below the sky, so the lane painted the cloth charcoal and the frame came out neutral grey. I specify what the frame shows, as a colour ratio and a level, and leave the material's values to the lane.
+- Step 2's brief from me had a level for the canvas and nothing on how it would be known as canvas. A level is not a material. For a new surface I say at what distance it is seen and which features carry it at that distance, and I name the viewer's question in advance.
+- For the first time I measured the pixels a comparator had excused, and it took one script. I do that for every allowance before I answer whether it is acceptable.
