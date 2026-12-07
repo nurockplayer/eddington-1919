@@ -33,7 +33,6 @@ var _moon_at_c3: Vector2
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 @onready var _rig = $Stage/PrincipeRig
 @onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
-@onready var _shelter_reflections: ReflectionProbe = $Stage/ShelterReflections
 
 
 func _ready() -> void:
@@ -203,11 +202,8 @@ func seek(seconds: float) -> void:
 	$HorizonRim.light_energy = rim_light
 	# Transfer the same ingress and egress light curve to the sky visible through the opening.
 	_sea_opening.light_color = environment.ambient_light_color
-	_sea_opening.light_energy = (3.7 * environment.ambient_light_energy + 7.8 * rim_light) \
+	_sea_opening.light_energy = (3.9 * environment.ambient_light_energy + 10.6 * rim_light) \
 		* (1.0 - 0.30 * (weather.x - 0.91))
-	# Keep only a little diffuse bounce in the probe volume so the opening sets the contrast.
-	_shelter_reflections.ambient_color = environment.ambient_light_color
-	_shelter_reflections.ambient_color_energy = 0.16 * environment.ambient_light_energy
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
