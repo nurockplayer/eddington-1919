@@ -278,6 +278,8 @@ func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 	var covered_cells := _lattice_cells(dome, camera)
 	zinc.global_transform = zinc_pose
 	_check(covered_cells < 12, "zinc sheets in front of the straps leave fewer than 12 visible diamonds (got %d)" % covered_cells)
+	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
+	_check(lattice != null and lattice.visible, "roof lattice is visible")
 	_check(mount.position.length() <= 0.05, "telescope origin is within 0.05 m of room centre")
 	var steps := dome.get_node_or_null("Room/SouthSteps") as Node3D
 	_check(_south_step_meshes(steps), "railed south steps and clock box stand beside the south pier")
@@ -290,6 +292,8 @@ func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 			_check(not _south_step_meshes(steps), "south steps reject missing mesh %s (child %d)" % [part.name, index])
 			steps.add_child(part)
 			steps.move_child(part, index)
+		var platform := steps.get_node_or_null("Platform") as MeshInstance3D
+		_check(platform != null and platform.mesh != null, "south steps include the landing platform mesh")
 		var pier := dome.get_node("Telescope/SouthPier") as MeshInstance3D
 		var step_x := camera.unproject_position(steps.global_position).x
 		print("South steps: frame A x=%.0f" % step_x)
