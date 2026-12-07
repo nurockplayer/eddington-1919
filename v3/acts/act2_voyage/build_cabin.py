@@ -92,7 +92,7 @@ def rivet(x, y, z, mat="CreamSteel"):
 
 def shell():
     box("Cabin sole", "Deck", (1.09, -0.065, -0.63), (3.90, 0.13, 3.53))
-    box("Deck outside", "Deck", (2.41, -0.080, -3.03), (2.31, 0.14, 1.63))
+    box("Deck outside", "Deck", (2.90, -0.080, -3.03), (3.32, 0.14, 1.63))
     box("Ceiling", "Paint", (1.09, 2.22, -0.48), (3.94, 0.13, 3.68))
     for x in [-0.87, 3.05]:
         box("Side panelling", "Paint", (x, 1.09, -0.49), (0.14, 2.18, 3.6))
@@ -155,11 +155,11 @@ def weather_door():
     rod("Weather latch", "Brass", leaf(-0.74, 0.97, -0.043), leaf(-0.74, 0.97, -0.108), 0.019)
     rod("Latch handle", "Brass", leaf(-0.79, 0.97, -0.108), leaf(-0.59, 0.97, -0.108), 0.013)
 
-    box("Rail kick plate", "Steel", (2.43, 0.26, -3.79), (2.40, 0.52, 0.065))
-    for x in [1.32, 2.03, 2.76, 3.57]:
+    box("Rail kick plate", "Steel", (3.09, 0.26, -3.79), (3.72, 0.52, 0.065))
+    for x in [1.32, 2.03, 2.76, 3.57, 4.34]:
         box("Stanchion", "CreamSteel", (x, 0.44, -3.749), (0.043, 0.88, 0.046))
     for y, radius in [(0.68, 0.017), (0.91, 0.026)]:
-        rod("Deck rail", "Steel", (1.23, y, -3.78), (3.63, y, -3.78), radius)
+        rod("Deck rail", "Steel", (1.23, y, -3.78), (4.95, y, -3.78), radius)
 
 
 def furniture():
@@ -189,7 +189,7 @@ def furniture():
     box("Logbook fore edge", "Paper", (0.218, 0.965, -0.444), (0.245, 0.039, 0.04), 0.006)
     sheet()
 
-    x, z = 1.21, -1.58
+    x, z = 1.48, -1.49
     box("Sea chest", "Varnish", (x, 0.205, z), (0.65, 0.38, 0.73), 0.009)
     box("Sea chest lid", "Varnish", (x, 0.422, z), (0.671, 0.062, 0.751), 0.011)
     for side in [x-0.26, x+0.26]:

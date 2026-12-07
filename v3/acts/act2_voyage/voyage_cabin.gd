@@ -114,7 +114,7 @@ func _cabin_finishes() -> Dictionary:
 	filament.emission_enabled = true
 	filament.emission = Color("#ffd79b")
 	filament.emission_energy_multiplier = 2.5
-	var varnish := _finish(Color("#7f6554"), 0.57, 0.0,
+	var varnish := _finish(Color("#514a48"), 0.57, 0.0,
 		preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg"),
 		preload("res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg"),
 		preload("res://slice3d/assets/wood/wood_table_large_rough_2k.jpg"))
@@ -123,7 +123,8 @@ func _cabin_finishes() -> Dictionary:
 	varnish.clearcoat_roughness = 0.35
 	var wool := _finish(Color("#4b4c4c"), 0.88, 0.0, wool_diffuse, wool_normal)
 	wool.uv1_scale = Vector3(3, 3, 1)
-	var skin := _finish(Color("#b18069"), 0.57)
+	var skin := _finish(Color("#b18069"), 0.68)
+	skin.metallic_specular = 0.26
 	skin.subsurf_scatter_enabled = true
 	skin.subsurf_scatter_skin_mode = true
 	skin.subsurf_scatter_strength = 0.14
@@ -175,6 +176,8 @@ func _apply_finishes(model: Node3D, materials: Dictionary,
 			mesh.set_surface_override_material(index, materials[finish_name])
 			if finish_name == "Filament":
 				mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			if finish_name in ["Filament", "Paper"]:
+				# The nearly flat page receives the dividers' shadows without self-shadowing.
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -216,7 +219,7 @@ func _disc(at: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
-	mesh.height = 0.004
+	mesh.height = 0.0008
 	return _primitive(mesh, at, color)
 
 

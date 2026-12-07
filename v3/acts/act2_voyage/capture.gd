@@ -51,8 +51,8 @@ func _capture() -> void:
 	_read_luminance(wide, camera, cabin)
 	_comparison(wide, reference_dir.path_join("c-deck-door.png"), "wide-beside-c", "Wide beside target C")
 
-	camera.look_at(cabin.to_global(Vector3(-0.22, 1.052, 0.09)), cabin.global_basis.y)
-	camera.fov = 46.0
+	camera.look_at(cabin.to_global(Vector3(-0.25, 1.06, 0.10)), cabin.global_basis.y)
+	camera.fov = 36.0
 	var chart := await _save("chart-dividers-down", "Seat looking down at the chart and dividers")
 	_comparison(chart, reference_dir.path_join("b-divider-close.png"), "chart-beside-b", "Chart beside target B")
 

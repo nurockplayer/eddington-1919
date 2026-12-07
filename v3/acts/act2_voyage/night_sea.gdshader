@@ -48,8 +48,8 @@ void fragment() {
 		vec3 water = mix(vec3(0.0027, 0.0055, 0.012), vec3(0.014, 0.025, 0.049), fresnel);
 		water *= mix(0.48, 1.25, smoothstep(-0.28, 0.29, reflected.y));
 		float alignment = max(dot(reflected, moon), 0.0);
-		float glint = 0.25 * pow(alignment, 87.0) + 0.37 * pow(alignment, 550.0);
-		glint *= (1.0 - smoothstep(145.0, 700.0, distance_out));
+		float glint = 0.15 * pow(alignment, 87.0) + 0.23 * pow(alignment, 550.0);
+		glint *= (1.0 - smoothstep(100.0, 290.0, distance_out));
 		water += vec3(0.37, 0.53, 0.81) * glint;
 		water = mix(water, vec3(0.008, 0.015, 0.031), smoothstep(140.0, 1700.0, distance_out));
 		color = mix(water, sky, smoothstep(-0.0007, 0.0009, ray.y));
