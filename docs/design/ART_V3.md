@@ -3715,3 +3715,64 @@ Images: `art_v3/v87-act2-look1-wide.jpg`, `art_v3/v87-act2-look1-door-2x.jpg`, `
 
 Lesson:
 - v84's five holds were written from what the target drafts and v35's cabin got wrong. A first build gets other things wrong: the hand that is in every frame, and the colour of the paint. I keep to the five here. For Act 5, whose list is not yet written, the holds include the things at arm's length in every frame and the colour of the largest surface.
+
+## v88 — 2026-12-08 05:45 JST — the Act 5 target: draft A is the wide frame and draft B the hand with the slide; no faces; Act 4's facts are back
+
+Drafts, three 1920 × 1080 boards made by Codex with the built-in image generator to my order of 05:37 JST (`/Volumes/KIOXIA/eddington-1919-cache/v3-art/act5-target-order-edd-art-20261208-0537.md`): `/Volumes/KIOXIA/eddington-1919-cache/v3-art/act5-target-drafts-20261208-0541/{a-rear-wide,b-slide-carrier,c-front-reverse}.png`. My measures and the blind viewer's answers: `…/act5-target-drafts-20261208-0541/edd-art/`. These are generated pictures; there is no technical gate and nothing here is a verdict on a build.
+
+**Decision. A is the target for the act's wide frame and B for the hand seating the slide. C is not taken, and the act needs no faces: the audience is seen from behind.** edd-lead leaned the same way on all three. This entry is round 1 of 2 for Act 5. It is the whole list and I add nothing to it later.
+
+**The act's light** (v22's row): the warm light is the lantern's lamp, seen as the leak at its vents; the cool light is the plate on the screen. In A the screen's field is 152 at R/B 0.90 and fills 8% of the frame, and the warm, bright part is 0.7%.
+
+The fact lane's answers on the hour, the room, the slides and the portrait are not back. Four things below depend on them and are marked.
+
+### A, the wide: what to take
+
+- **The screen carries the room.** The viewer, told nothing: "a dark, wood-paneled lecture room … a photographic negative of a total solar eclipse: the Moon's disk is pale, the solar corona around it is dark, and the small dark dots may represent stars." The eye went to the disc on the screen first and to the lantern and the hand second.
+- **Three depths.** The lantern and the hand with the slide at arm's length; rows of people from behind, with chair backs between them and the lantern; the screen and, to its right, a portrait in a gilt frame.
+- **Two lights and no fill.** The panelling is 5–14 and its panels can still be read at the left; the heads are rimmed by the screen at 17–31; the portrait's face is 11 against a coat of 6, which is the "barely seen" I asked for. edd-lead's third doubt does not hold on the numbers.
+- **The lantern's metals**: black japanned iron, brass lens tube, warm leak at the vents.
+
+### What not to take
+
+1. **The slide as a blank pane.** The viewer: "the held glass plate also looks nearly blank, so its connection to the projected image isn't clear." This is edd-lead's second doubt, and it is right. A lantern slide is two squares of glass 3¼ inches across, bound round the edges with black paper, with a mask. Wanted: that object, with the plate's picture small inside it, the pale disc and its dark ring visible in the hand.
+2. **The picture on the screen as drawn.** It is a generator's eclipse. Wanted: the game's own plate, the one the player measured in Act 4, with the Moon's disc one fifth of the plate's side. The lit image on the cloth is square, as the plate and the slide are; A's is three by two. This settles edd-lead's first doubt.
+3. **The flame.** The viewer saw a lantern "apparently lit by a flame". An oil flame does not light a screen across a room. Wanted: a glow at the vents and no flame.
+4. **The drafts' lantern as geometry.** In B the lens tube does not lie in line with the slide. The build's lantern follows a real one: lamp house, condenser, slide stage and lens in one line, aimed at the screen.
+5. **Heads at arm's length.** A's nearest two heads are about 230 px tall, close enough to need a face's worth of modelling from behind. Wanted: one or two empty rows of chairs between the lantern and the nearest person, and heads 60–130 px tall in the wide.
+6. **C, and faces.** C lights four rows evenly at 35–51 where they should fall away from the screen, and its faces read as cast actors. The act is staged from behind the room.
+
+### What depends on the fact lane
+
+- **The hour.** I compute sunset in London on 6 November 1919 at 16:27 GMT and the end of civil dusk at 17:03. If the meeting began in daylight, the vision's shafts of sun belong to the opening, before the blinds are drawn, and not to these frames.
+- **The room.** A is a sober panelled room with chairs. If the true room differs (its size, benches, a table for the chair), the room follows the record and A's light and three depths stay.
+- **Whether slides were shown, and who worked the lantern.** If none were shown, the lantern is the game's device, as the blink lever is, and that is edd-lead's call.
+- **The portrait.** A puts it to the right of the screen. Its place and its painting follow the record.
+
+### What I judge Act 5 on
+
+Three stills from the running game at native size, from the player's standing place: the wide beside A; the hand seating the slide beside B; the screen and the portrait alone at 2×. One 10 s clip of a slide change shows the screen going dark and the next plate arriving.
+
+In round 2 I hold the act for five things only. After v87 the list covers what is at arm's length in every frame and the largest surface:
+- the screen is not the brightest thing in the frame, or a first-time viewer does not name its picture as a negative of an eclipse;
+- a surface lit by nothing, or by a fill;
+- the hand, or any person, that a first-time viewer calls a model;
+- the slide in the hand does not read as glass with the picture in it;
+- the room: panelling that does not read as dark wood, a hall with a dome or a vault, or lettering in a modern face.
+
+Everything else is accepted as an improvement or goes on the finish list.
+
+### Act 4's facts are back
+
+edd-lead's fact check (`/Volumes/KIOXIA/eddington-1919-cache/v3-art/act4-room-facts.md`) confirms what v86 gave from memory, and edd-lead has decided on it:
+
+- **Act 4 is the Cambridge Observatory in late August 1919.** Plate W was measured there on 22–23 August on Hinks's measuring machine. Plate X was measured by day at Sundy in early June and is not in this act. v86's target stands. For the window: sunset at Cambridge on 22 August was 19:12 GMT and civil dusk ended at 19:50.
+- **The Morse key goes.** No record puts one on a desk at the Observatory; "Through cloud, hopeful" was a cable from Príncipe. A telegram form or a delivered telegram lies in the key's place by the sill.
+- **The light box stays.** How the plates were lit at either site is unconfirmed, so v86's light holds.
+- One fact I leave with edd-lead and do not turn into a request: on the real machine the two plates lay emulsion to emulsion. The game's device since v14 is one plate on the stage and a blink.
+
+Images: `art_v3/v88-target-act5-wide-a.jpg` (A, the wide), `art_v3/v88-target-act5-close-b.jpg` (B, the close view), `art_v3/v88-act5-draft-c-not-taken-half-size.jpg` (C, at half size).
+
+Lessons:
+- This was the first order I wrote before the drafts were made, with the act's row and seven things to keep out. Six of the seven held in the drafts, and the judging took one pass. For the two acts ordered without one, the light itself had to be turned down (v86) or the sky replaced (v84).
+- I asked for facts and drafts at the same minute, and the drafts came first. An order for a target goes out after its fact questions, not with them.
