@@ -3142,3 +3142,58 @@ Images: `art_v3/v74-rig-plate-end-vs-target.jpg` (left: this head; right: the ta
 Lessons:
 - v73's edge number came from a profile with rows 8 px apart, on a feature 1 to 2 px wide. It read the target at half its real value, and the lane's own table, sent back with the round, showed it. Before a number goes out for a thin feature, I follow the feature itself along its length, and I say how it was measured so the lane can measure the same way.
 - Seven rounds went to one end of one instrument under the stage's light. The stage is for judging a model's form, scale and materials once; a surface is finished in the scene it is seen in. After two stage rounds on a surface, the next round is in the scene.
+
+## v75 — 2026-12-07 12:17 JST — the rig in the Act 3 scene, an early look: the plate end is black for want of light under the roof, in daylight as at totality; no lamp; two stills from the one pose (draft PR #1108, head e5e34926)
+
+Frames, from the running scene on Metal at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-rig-fu1-20261207-1155-F8Fgol/attempt-0a5ajd02/{plate-changing,rig-wide,storm-daylight-wide,totality-wide}.png`, captured at the PR's head. My preview and scripts: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-rig-fu1-20261207-1155-F8Fgol/edd-art/`. PR comment: issuecomment-7470647935. edd-lead asked what light or pose makes the plate end judgeable in the scene; this is not a verdict on the PR, whose gate of 14 protected stills is edd-lead's. PR #1105 merged as judged in v74.
+
+**My call: no lantern, no added rim, and no other pose. The plate end is judged from this pose in two stills, one in daylight and one at totality. What is missing is light under the roof, in every state of the act, and that is the next round.**
+
+1. **No lamp.** v23 stands: the record has a metronome and spoken calls, and no lamp. A rim light with no source is the same thing by another name.
+2. **The pose stays.** The eye is 0.88 m from its aim, at arm's length, looking down the tube from behind the breech. Eddington changed plates through totality and looked up twice, so this is the view the player has for most of the act's five minutes. It is a capture camera today; when the game has its own plate-changing view, the capture uses that one.
+3. **Two stills from this pose, thin cloud:**
+   - **(a) C2 −150 s, daylight.** The finish is judged here: v74's five items, beside the target and bench frame B, with the viewer on my standing question. The player loads the first carrier in this light.
+   - **(b) C2 +151 s, totality.** Judged for reading only: can the hand find the slide's handle, the carrier's edge and the pulls. Scratches, pores and dirt bands are daylight items and are not looked for here.
+
+**Why the plate end is black. It is not because totality is dark.**
+
+| At this head | Sky | Rig |
+| --- | --- | --- |
+| Storm daylight, wide (C2 −150 s) | luma 100 | the rig's corner in the frame: 17 |
+| Totality, wide | 32 | 1.5 |
+| Totality, plate-changing | sea in the corner: 38 | holder panel 8.9, tube 1 to 4, brass pull 7 with a peak of 49; 31% of the frame at 4 or below |
+
+The rig is as dark against the sky at noon as at totality. I read the scene's light: the air under the roof is one flat colour with no direction (`AMBIENT_SOURCE_COLOR`, sky contribution 0), and reflections are off (`REFLECTION_SOURCE_DISABLED`). The three directional lights are stopped by the roof, which is right. So nothing under the roof has a lit side, and brass, the blackened tube and varnish have nothing to mirror. The hero stage, where this rig was judged for seven rounds, has reflections on.
+
+**Act 1's sky has the same two settings** (`night_sky.gd`). v72's open item, the instrument's metal being black in the dome, very likely has this cause. One answer may serve both acts.
+
+Multiplying the whole frame by 4 shows the surface is all there (`v75-act3-plate-changing-captured-and-x4.jpg`): grain, edges, pulls and the amber glint on the screws. It also turns the sea to daylight (38 to 150). So the answer is not exposure.
+
+**Wanted: the open side is the lamp.** The shelter is open to the sea. From that side comes a broad soft light with the sky's colour and the sky's level at each moment of the act, and it has a direction: a face turned to the opening is lit, a face turned away is not. At totality the amber of the horizon comes in low from the same side (it is there now as a glint on the brass, and it stays). Polished and blackened surfaces mirror the sky and the opening. The means are the lane's. No light may start where there is no opening.
+
+Checks at the plate-changing pose, as luma:
+
+| | (a) daylight | (b) totality | now, at totality |
+| --- | --- | --- | --- |
+| Holder panel | 45–75 | 25–40 | 8.9 |
+| Tube, the flank toward the opening | 30–60 | 10–25 | 1 to 4 |
+| Tube, underside | no more than half the flank | no more than half the flank | 1 to 4 |
+| Brass pull, its highlight | 170–235 | 70–130 | 49 |
+| Frame at luma 4 or below | under 5% | under 10% | 31% |
+| Sea in the frame's upper left corner | as the wide's sea at that moment, within 3 | 35–41 | 38 |
+
+The last row keeps the lift out of the exposure. The 14 protected stills keep their sky.
+
+The stage's colour ratios do not apply here: the stage has a warm lamp, and this is overcast daylight and then twilight. I judge the colour by eye in these two stills.
+
+For (b), the viewer is shown the still alone and asked what the object is and what a hand would take hold of first. The answer should name a handle, a slide or a drawer.
+
+**The set comes next, and it is not this round.** At this pose the canvas is about a third of the frame: flat planes at luma 34, lighter than anything on the rig. The PR says the shelter, the bench and the clearing are blockout. The plate end's finish can be judged on the rig alone once the light is there; the scene's row cannot pass with those planes. Until the canvas is built, it is no lighter than the holder panel in (b).
+
+Not judged in this look: the rig-wide still (the pier and coelostat read, small), the mirror's picture, and the 14 protected stills, which are edd-lead's gate.
+
+Images: `art_v3/v75-act3-plate-changing-captured-and-x4.jpg` (left: the plate-changing still as captured; right: the same multiplied by 4, my preview; both at half size), `art_v3/v75-act3-rig-wide.jpg` (the shelter and the whole instrument at totality, half size).
+
+Lessons:
+- v72 found the instrument's metal black in the dome and I gave levels for it without reading why. The cause was two lines in the act's sky file, and the same two lines are in this act. When a material that passed on the stage fails in a scene, I compare the scene's light settings with the stage's before I write a number.
+- v74 sent the rig's finish "to the scene at the plate-changing pose" without my having seen that pose lit. I named a place to judge before knowing it could be judged there. The first thing I ask of a scene is one still of the hero in it, before any list is moved to it.
