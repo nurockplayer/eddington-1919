@@ -5,6 +5,8 @@ const SEA := preload("res://v3/acts/act3_principe/sea.gdshader")
 const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
 const LINEN_NORMAL := preload("res://v3/acts/act3_principe/rough-linen-normal.png")
 const LINEN_ROUGHNESS := preload("res://v3/acts/act3_principe/rough-linen-roughness.jpg")
+const ROOF_LINEN := preload("res://v3/acts/act3_principe/roof-linen-diffuse.jpg")
+const PINE := preload("res://v3/acts/act3_principe/frame-pine.jpg")
 const ROOF_X := Vector2(-0.195, 2.435)
 const ROOF_Z := Vector2(-1.525, 1.225)
 const CLOTH_REPEAT := 0.30
@@ -31,7 +33,7 @@ func _ready() -> void:
 	timber.disable_ambient_light = true
 	var frame := _material("#302821", 0.83)
 	frame.disable_ambient_light = true
-	_fit_canvas(frame)
+	_fit_canvas()
 
 	_box("Damp bench", Vector3(0.42, 0.96, -1.35), Vector3(0.91, 0.10, 0.72), frame)
 	for x: float in [0.04, 0.81]:
@@ -52,7 +54,7 @@ func _ready() -> void:
 	add_child(water)
 
 
-func _fit_canvas(frame: StandardMaterial3D) -> void:
+func _fit_canvas() -> void:
 	var cloth := _material("#342c22", 0.96)
 	cloth.disable_ambient_light = true
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -71,23 +73,41 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 	# The two faces of the thin sheet shade each other at grazing angles.
 	roof.disable_receive_shadows = true
 	_cloth_patch("Canvas roof", Vector2i(64, 64), roof, _roof_point, false, _roof_grade)
+	var roof_hem := roof.duplicate() as StandardMaterial3D
+	roof_hem.albedo_color = Color("#241f18")
+	for edge: float in [0.0, 1.0]:
+		_cloth_patch("Canvas eave hem", Vector2i(64, 8), roof_hem,
+			func(u: float, v: float) -> Vector3:
+				var width := 0.039 + 0.015 * _eave_gather(u)
+				var point := _roof_point(u, edge + (1.0 - 2.0 * edge) * v * width)
+				point.y -= 0.007 * sin(PI * v) + 0.003
+				return point, false, _roof_grade).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for edge: float in [0.0, 1.0]:
+		_cloth_patch("Canvas opening hem", Vector2i(8, 64), roof_hem,
+			func(u: float, v: float) -> Vector3:
+				var point := _roof_point(edge + (1.0 - 2.0 * edge) * u * 0.014, v)
+				point.y -= 0.006 * sin(PI * u) + 0.003
+				return point, false, _roof_grade).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var lap := roof.duplicate() as StandardMaterial3D
+	lap.albedo_color = Color("#3b3227")
+	for join: float in [0.251, 0.457]:
+		_cloth_patch("Canvas roof lap seam", Vector2i(64, 8), lap,
+			func(u: float, v: float) -> Vector3:
+				var width := lerpf(0.0048, 0.0022, u)
+				var across := join + 0.003 * sin(TAU * u + 4.0 * join) + width * v
+				var point := _roof_point(across, lerpf(0.044, 0.956, u))
+				point.y -= 0.003 + 0.003 * sin(PI * v)
+				return point, false,
+			func(point: Vector3, v: float) -> float:
+				var stitch := smoothstep(0.10, 0.24, absf(fposmod(point.z, 0.043) / 0.043 - 0.5))
+				var lap_shade := lerpf(0.53, lerpf(0.98, 0.78, stitch), smoothstep(0.25, 0.68, v))
+				return lap_shade * _roof_grade(point, v)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fit_frame(roof_hem)
 	var hem := roof.duplicate() as StandardMaterial3D
 	hem.albedo_color = Color("#3b3227")
-	for edge: float in [0.0, 1.0]:
-		_cloth_patch("Canvas eave hem", Vector2i(64, 8), hem,
-			func(u: float, v: float) -> Vector3:
-				var point := _roof_point(u, edge + (1.0 - 2.0 * edge) * v * 0.018)
-				point.y -= 0.007 * sin(PI * v) + 0.003
-				return point, false, _roof_grade)
-	_cloth_patch("Canvas opening hem", Vector2i(8, 64), hem,
-		func(u: float, v: float) -> Vector3:
-			var point := _roof_point(u * 0.026, v)
-			point.y -= 0.007 * sin(PI * u) + 0.003
-			return point)
-	_box("Eave", Vector3(1.12, 2.305, -1.50), Vector3(2.62, 0.076, 0.066), frame)
-	$Eave.rotation.z = atan2(-0.21, ROOF_X.y - ROOF_X.x)
-	_box("Rafter", Vector3(-0.17, 2.48, -0.15), Vector3(0.052, 0.048, 2.74), frame)
-	_box("Post", Vector3(2.39, 1.14, -1.47), Vector3(0.08, 2.28, 0.08), frame)
+	roof.albedo_color = Color("#393025")
+	roof.albedo_texture = ROOF_LINEN
 
 	var panels := [
 		Rect2(WALL_START, 0.18, ROOF_Z.y - WALL_START, 0.67),
@@ -161,15 +181,84 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 
 
 func _roof_point(u: float, v: float) -> Vector3:
-	var sag := 0.031 * sin(PI * u) * sin(PI * v)
-	var fold := 0.007 * sin(TAU * v * 3.0) * sin(PI * u) * sin(PI * v)
-	return Vector3(lerpf(ROOF_X.x, ROOF_X.y, u), 2.46 - 0.21 * u - sag + fold,
+	var sag := 0.038 * sin(PI * u) * sin(PI * v)
+	var fold := 0.008 * sin(TAU * (v * 3.0 + 0.20 * u)) * sin(PI * u) * sin(PI * v)
+	var gather := 0.018 * _eave_gather(u) * (1.0 - smoothstep(0.0, 0.20, v))
+	return Vector3(lerpf(ROOF_X.x, ROOF_X.y, u), 2.46 - 0.21 * u - sag + fold - gather,
 		lerpf(ROOF_Z.x, ROOF_Z.y, v))
+
+
+func _eave_gather(u: float) -> float:
+	var x := lerpf(ROOF_X.x, ROOF_X.y, u)
+	return pow(sin(PI * (x - 0.13) / 0.35), 2.0)
+
+
+func _fit_frame(hem: StandardMaterial3D) -> void:
+	var pine := _material("#536175", 0.90)
+	pine.albedo_texture = PINE
+	pine.uv1_triplanar = true
+	pine.uv1_scale = Vector3(2.7, 1.0, 2.7)
+	pine.disable_ambient_light = true
+	pine.disable_receive_shadows = true
+	pine.backlight_enabled = true
+	pine.backlight = Color.WHITE
+	pine.metallic_specular = 0.0
+
+	var eave_pine := pine.duplicate() as StandardMaterial3D
+	eave_pine.albedo_color = Color("#605960")
+	var eave_center := Vector3(1.12, 2.305, -1.50)
+	var eave_half_span := Vector3(1.31, 0.0, 0.0).rotated(Vector3.BACK, atan2(-0.21, ROOF_X.y - ROOF_X.x))
+	_frame_member("Eave", eave_center - eave_half_span, eave_center + eave_half_span,
+		Vector2(0.076, 0.066), eave_pine)
+	var edge_pine := pine.duplicate() as StandardMaterial3D
+	edge_pine.albedo_color = Color("#8c8486")
+	_frame_member("Rafter", Vector3(-0.17, 2.48, -1.52), Vector3(-0.17, 2.48, 1.22),
+		Vector2(0.052, 0.048), edge_pine)
+	_frame_member("Inner rafter", Vector3(1.78, 2.252, -1.467), Vector3(1.78, 2.252, 1.208),
+		Vector2(0.049, 0.034), eave_pine).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_frame_member("Post", Vector3(2.39, 0.0, -1.47), Vector3(2.39, 2.28, -1.47),
+		Vector2(0.08, 0.08), pine)
+	var corner_pine := pine.duplicate() as StandardMaterial3D
+	# Draw the opaque-looking post after the cloud pass. The new silhouette must not
+	# alter the quarter-resolution cloud depth sampled by surrounding sky pixels.
+	corner_pine.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	corner_pine.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	_frame_member("Corner post", Vector3(-0.141, 0.0, -1.492), Vector3(-0.141, 2.401, -1.492),
+		Vector2(0.075, 0.072), corner_pine).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var binding := hem.duplicate() as StandardMaterial3D
+	binding.albedo_color = Color("#28221a")
+	for index in range(7):
+		var x := 0.13 + 0.35 * index
+		var y := lerpf(2.409, 2.201, inverse_lerp(-0.184, 2.424, x))
+		_cloth_patch("Canvas eave tie", Vector2i(24, 2), binding,
+			func(u: float, v: float) -> Vector3:
+				var turn := TAU * u
+				var rise := cos(turn)
+				var around := sin(turn)
+				return Vector3(x + (v - 0.5) * 0.023 + 0.005 * around,
+					y + 0.047 * signf(rise) * sqrt(absf(rise)),
+					-1.50 + 0.042 * signf(around) * sqrt(absf(around))),
+			false).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _frame_member(label: String, start: Vector3, finish: Vector3, section: Vector2,
+		pine: StandardMaterial3D) -> MeshInstance3D:
+	var length := finish - start
+	var member := _box(label, (start + finish) * 0.5, Vector3(section.x, length.length(), section.y), pine)
+	member.quaternion = Quaternion(Vector3.UP, length.normalized())
+	return member
 
 
 func _roof_grade(point: Vector3, _v: float) -> float:
 	var u := inverse_lerp(ROOF_X.x, ROOF_X.y, point.x)
-	return lerpf(1.0, 0.69, smoothstep(0.05, 0.48, u))
+	var v := inverse_lerp(ROOF_Z.x, ROOF_Z.y, point.z)
+	# Broad fold shading follows the tension in the sheet at a scale the wides can resolve.
+	var fold := sin(TAU * (2.65 * v + 0.32 * u + 0.19 * u * u))
+	var tension := sin(PI * u) * smoothstep(0.02, 0.16, v) * (1.0 - smoothstep(0.70, 1.0, v))
+	var grade := lerpf(1.0, 0.60, smoothstep(0.05, 0.48, u))
+	var edge := 1.0 - smoothstep(0.01, 0.25, v)
+	return grade * (1.0 - edge * (0.14 + 0.17 * _eave_gather(u)) + 0.25 * tension * fold)
 
 
 func _wall_point(z: float, y: float) -> Vector3:
@@ -195,7 +284,7 @@ func _wall_crease(z: float, y: float) -> Vector2:
 
 
 func _cloth_patch(label: String, steps: Vector2i, cloth: StandardMaterial3D,
-		point_at: Callable, wall_uv: bool = false, shade_at: Callable = Callable()) -> void:
+		point_at: Callable, wall_uv: bool = false, shade_at: Callable = Callable()) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for y in range(steps.y + 1):
@@ -222,6 +311,7 @@ func _cloth_patch(label: String, steps: Vector2i, cloth: StandardMaterial3D,
 	panel.mesh = surface.commit()
 	panel.material_override = cloth
 	add_child(panel, true)
+	return panel
 
 
 func _cut_clearing(earth: Material) -> void:
@@ -277,7 +367,7 @@ func _material(hex: String, roughness: float) -> StandardMaterial3D:
 	return material
 
 
-func _box(label: String, at: Vector3, size: Vector3, material: StandardMaterial3D) -> void:
+func _box(label: String, at: Vector3, size: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
 	var shape := BoxMesh.new()
 	shape.size = size
 	var mesh := MeshInstance3D.new()
@@ -287,3 +377,4 @@ func _box(label: String, at: Vector3, size: Vector3, material: StandardMaterial3
 	mesh.material_override = material
 	mesh.layers = _interior_layer
 	add_child(mesh)
+	return mesh
