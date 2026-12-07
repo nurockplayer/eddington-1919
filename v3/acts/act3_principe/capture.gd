@@ -301,10 +301,11 @@ func _rig_stills(mid: float, plate_light: bool) -> bool:
 		"C2 +151 s, thin, reconstructed breech eye, canvas %.2f / panel %.2f luma" % [canvas, panel])
 	if plate_light:
 		var probe: ReflectionProbe = act.get_node("Stage/ShelterReflections")
-		probe.hide()
-		await _still("plate-changing-totality-probe-off", "C2 +151 s, thin, shelter probe off", mid)
-		await _still("plate-changing-daylight-probe-off", "C2 −150 s, thin, shelter probe off", -150.0)
-		probe.show()
+		var intensity := probe.intensity
+		probe.intensity = 0.0
+		await _still("plate-changing-totality-probe-off", "C2 +151 s, thin, shelter reflections off", mid)
+		await _still("plate-changing-daylight-probe-off", "C2 −150 s, thin, shelter reflections off", -150.0)
+		probe.intensity = intensity
 		if canvas > panel:
 			printerr("Totality canvas luma %.2f exceeds holder panel luma %.2f" % [canvas, panel])
 			return false

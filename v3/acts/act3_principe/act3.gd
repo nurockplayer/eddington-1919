@@ -86,6 +86,9 @@ func _ready() -> void:
 		var part: Node3D = _rig.find_child(part_name, true, false)
 		for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
 			mesh.layers = interior_layer
+			# The probe replaces flat ambient here. The material flag would skip its specular too.
+			if part_name in ["wooden_breech", "plate_carrier"]:
+				continue
 			for surface in range(mesh.mesh.get_surface_count()):
 				var original := mesh.get_active_material(surface) as StandardMaterial3D
 				if not interior_materials.has(original):
