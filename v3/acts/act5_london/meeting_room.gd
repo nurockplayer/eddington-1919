@@ -3,7 +3,7 @@ extends Node3D
 const NEGATIVE := preload("assets/eclipse_negative.png")
 const PORTRAIT := preload("assets/anonymous_portrait.jpg")
 const PROJECTION_SHADER := preload("screen.gdshader")
-const GRIP := preload("res://v3/acts/act2_voyage/assets/grip.glb")
+const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
 const METAL_NORMAL := preload("res://v3/acts/act2_voyage/assets/metal_nor_gl.jpg")
 const METAL_ROUGHNESS := preload("res://v3/acts/act2_voyage/assets/metal_rough.jpg")
 const WOOL_DIFFUSE := preload("res://v3/acts/act2_voyage/assets/wool_diffuse.jpg")
@@ -19,7 +19,7 @@ const WIDE_AIM := Vector3(-0.78, 1.87, -5.74)
 const SLIDE_WIDTH := 0.08255 # Two 3¼-inch glass panes and a paper binding.
 const SLIDE_HELD := Vector3(0.184, 0.009, -0.066)
 const SLIDE_SEATED := Vector3(0.0, 0.0, -0.084)
-const PINCH := Vector3(SLIDE_WIDTH * 0.5 - 0.002, 0.003, 0.012)
+const PINCH := Vector3(SLIDE_WIDTH * 0.5 - 0.002, 0.003, 0)
 const SEATING_SECONDS := 1.70
 const CHANGE_SECONDS := 2.85
 const SCREEN_ENERGY := 0.62
@@ -29,6 +29,7 @@ var _finishes: Dictionary[String, StandardMaterial3D]
 var _projection: ShaderMaterial
 var _slide: Node3D
 var _hand: Node3D
+var _grip_basis := Basis.looking_at(Vector3(-0.68, 0.59, -0.43), Vector3(0.0, 0.55, 1.0))
 
 
 func _build_hall() -> void:
@@ -53,21 +54,12 @@ func _build_finishes() -> void:
 		"gilt": _finish(Color("#8a7451"), 0.67, 0.28, null, METAL_NORMAL),
 		"shade": _finish(Color("#8c897d"), 0.59),
 		"paper": _finish(Color("#282827"), 0.84),
-		"wool": _finish(Color("#565653"), 0.93, 0.0, WOOL_DIFFUSE, WOOL_NORMAL),
-		"lining": _finish(Color("#cfc3ac"), 0.87, 0.0, WOOL_DIFFUSE, WOOL_NORMAL),
-		"skin": _finish(Color("#b7866d"), 0.64),
-		"nail": _finish(Color("#b48f7d"), 0.45),
 		"portrait": _finish(Color.WHITE, 0.94, 0.0, PORTRAIT),
 		"cloth": _finish(Color("#a0a2a0"), 1.0),
 	}
 	_finishes.timber.uv1_scale = Vector3(3, 1, 1)
 	_finishes.rail.clearcoat_enabled = true
 	_finishes.rail.clearcoat = 0.19
-	_finishes.wool.uv1_scale = Vector3(3, 3, 1)
-	_finishes.skin.metallic_specular = 0.25
-	_finishes.skin.subsurf_scatter_enabled = true
-	_finishes.skin.subsurf_scatter_skin_mode = true
-	_finishes.skin.subsurf_scatter_strength = 0.13
 
 
 func _build_room() -> void:
@@ -316,19 +308,9 @@ func _build_slide(lantern: Node3D) -> void:
 	var image := _finish(Color("#aaa9a0"), 0.31, 0.0, NEGATIVE)
 	_quad(_slide, Vector3.ZERO, Vector2(0.060, 0.060), image)
 
-	_hand = GRIP.instantiate()
-	_hand.name = "Hand"
+	_hand = PlayerHand.instantiate() as Node3D
 	lantern.add_child(_hand)
-	_hand.rotation.z = deg_to_rad(-49.0)
-	_hand.scale.x = -1.0
-	var hand_finishes := {"Skin": _finishes.skin, "Nail": _finishes.nail,
-		"Wool": _finishes.wool, "Lining": _finishes.lining}
-	for part: MeshInstance3D in _hand.find_children("*", "MeshInstance3D", true, false):
-		var surface := part.mesh.surface_get_material(0).resource_name
-		if surface in hand_finishes:
-			part.material_override = hand_finishes[surface]
-		else:
-			part.hide()
+	_hand.set_pose(&"Slide")
 
 
 func _show_slide_change(seconds: float) -> void:
@@ -337,7 +319,9 @@ func _show_slide_change(seconds: float) -> void:
 	_slide.position = SLIDE_HELD.lerp(SLIDE_SEATED, seating)
 	_slide.rotation.y = (1.0 - seating) * -0.12
 	_slide.rotation.z = (1.0 - seating) * -0.12
-	_hand.position = _slide.position + _slide.basis * PINCH + Vector3(0.21, -0.23, 0.14) * release
+	_hand.basis = _slide.basis * _grip_basis
+	_hand.position = (_slide.position + _slide.basis * PINCH - _hand.basis * _hand.contact
+		+ Vector3(0.21, -0.23, 0.14) * release)
 	_hand.visible = seconds < CHANGE_SECONDS
 	_projection.set_shader_parameter("projection", 1.0 if seconds >= SEATING_SECONDS else 0.0)
 

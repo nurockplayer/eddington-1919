@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cwal8dcn3cpqs"
-path="res://.godot/imported/resting_hand.glb-ffb2af13ff281a004fad2ef92189b832.scn"
+uid="uid://cnxjgcg2g4cat"
+path="res://.godot/imported/player_hand.glb-293f3f04ef314714cd26512c18dd3006.scn"
 
 [deps]
 
-source_file="res://v3/acts/act4_darkroom/assets/resting_hand.glb"
-dest_files=["res://.godot/imported/resting_hand.glb-ffb2af13ff281a004fad2ef92189b832.scn"]
+source_file="res://v3/assets/player_hand/player_hand.glb"
+dest_files=["res://.godot/imported/player_hand.glb-293f3f04ef314714cd26512c18dd3006.scn"]
 
 [params]
 

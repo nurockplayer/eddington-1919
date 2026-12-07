@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://diku8amy4qbid"
-path="res://.godot/imported/grip.glb-7d9a24d3ebe09e5fc4eda05be81a68ff.scn"
+uid="uid://bvkfiw4lskfay"
+path="res://.godot/imported/divider_hinge.glb-22c73e3d07f7ffc1ee0a91bb94df73c0.scn"
 
 [deps]
 
-source_file="res://v3/acts/act2_voyage/assets/grip.glb"
-dest_files=["res://.godot/imported/grip.glb-7d9a24d3ebe09e5fc4eda05be81a68ff.scn"]
+source_file="res://v3/acts/act2_voyage/assets/divider_hinge.glb"
+dest_files=["res://.godot/imported/divider_hinge.glb-22c73e3d07f7ffc1ee0a91bb94df73c0.scn"]
 
 [params]
 

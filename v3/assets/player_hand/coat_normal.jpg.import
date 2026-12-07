@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8y7uwhd5wvol"
-path="res://.godot/imported/poly_wool_herringbone_nor_gl_1k.jpg-88180532679b9337ca3a31deb66e9b20.ctex"
+uid="uid://b4k1ly77qw5gk"
+path="res://.godot/imported/coat_normal.jpg-ae66d962ff0d005fb812335b28048f8a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://v3/acts/act4_darkroom/assets/poly_wool_herringbone_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/poly_wool_herringbone_nor_gl_1k.jpg-88180532679b9337ca3a31deb66e9b20.ctex"]
+source_file="res://v3/assets/player_hand/coat_normal.jpg"
+dest_files=["res://.godot/imported/coat_normal.jpg-ae66d962ff0d005fb812335b28048f8a.ctex"]
 
 [params]
 

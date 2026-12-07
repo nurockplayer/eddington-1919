@@ -1,7 +1,8 @@
 extends Node3D
 
 const Catalogue := preload("res://v3/astronomy/star_catalogue.gd")
-const GripScene := preload("assets/grip.glb")
+const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
+const DividerHinge := preload("assets/divider_hinge.glb")
 const DividerLeg := preload("assets/divider_leg.glb")
 const ROLL_RADIANS := PI / 60.0
 const FIELD_PATH := "res://v3/acts/act2_voyage/field_1919.json"
@@ -42,6 +43,7 @@ var _sun_limb: Vector3
 var _reference_star: Vector3
 var _legs: Array[Node3D] = []
 var _grip: Node3D
+var _divider_hinge: Node3D
 
 @onready var _bus: EpicEventBus = $EpicEventBus
 @onready var _cabin: Node3D = $Cabin
@@ -135,11 +137,6 @@ func _cabin_finishes() -> Dictionary:
 	varnish.clearcoat_roughness = 0.35
 	var wool := _finish(Color("#606365"), 0.88, 0.0, wool_diffuse, wool_normal)
 	wool.uv1_scale = Vector3(3, 3, 1)
-	var skin := _finish(Color("#ba8a77"), 0.68)
-	skin.metallic_specular = 0.19
-	skin.subsurf_scatter_enabled = true
-	skin.subsurf_scatter_skin_mode = true
-	skin.subsurf_scatter_strength = 0.14
 	return {
 		"Paint": _finish(Color("#dedad7"), 0.75, 0.0, preload("assets/paint_diffuse.jpg"),
 			preload("assets/paint_nor_gl.jpg"), preload("assets/paint_rough.jpg")),
@@ -154,10 +151,7 @@ func _cabin_finishes() -> Dictionary:
 		"Reflector": reflector,
 		"Filament": filament,
 		"Wool": wool,
-		"Lining": _finish(Color("#d6cbb6"), 0.88, 0.0, wool_diffuse, wool_normal),
 		"Paper": paper,
-		"Skin": skin,
-		"Nail": _finish(Color("#bb9587"), 0.38),
 	}
 
 
@@ -231,9 +225,13 @@ func _build_chart(finishes: Dictionary, additional_stars: Array) -> void:
 		_cabin.add_child(leg)
 		_apply_finishes(leg, finishes, GeometryInstance3D.GI_MODE_DYNAMIC)
 		_legs.append(leg)
-	_grip = GripScene.instantiate() as Node3D
+	_divider_hinge = DividerHinge.instantiate() as Node3D
+	_cabin.add_child(_divider_hinge)
+	_apply_finishes(_divider_hinge, finishes, GeometryInstance3D.GI_MODE_DYNAMIC)
+	_grip = PlayerHand.instantiate() as Node3D
 	_cabin.add_child(_grip)
-	_apply_finishes(_grip, finishes, GeometryInstance3D.GI_MODE_DYNAMIC)
+	_grip.set_pose(&"Dividers")
+	_grip.basis = Basis.looking_at(Vector3(0.79, 0.19, -0.58), Vector3.UP)
 	_place_dividers(_sun_limb + Vector3.UP * 0.025, _reference_star + Vector3.UP * 0.025)
 
 
@@ -262,7 +260,8 @@ func _sky_direction(azimuth: float, altitude: float) -> Vector3:
 
 func _place_dividers(first: Vector3, second: Vector3) -> void:
 	var hinge := (first + second) * 0.5 + Vector3(0, 0.182, -0.043)
-	_grip.position = hinge
+	_divider_hinge.position = hinge
+	_grip.position = hinge + Vector3(-0.005, 0.006, 0.024) - _grip.basis * _grip.contact
 	var tips := [first, second]
 	for index in range(_legs.size()):
 		var arm := _legs[index]
