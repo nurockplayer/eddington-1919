@@ -266,7 +266,7 @@ func _prepare_foreground_pass(mark_set: bool) -> void:
 	red.albedo_color = Color.RED
 	var magenta := red.duplicate() as StandardMaterial3D
 	magenta.albedo_color = Color.MAGENTA
-	var cloth_mask := magenta.duplicate() as StandardMaterial3D
+	var cloth_mask := (magenta if mark_set else white).duplicate() as StandardMaterial3D
 	cloth_mask.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var roof_mask := cloth_mask.duplicate() as StandardMaterial3D
 	roof_mask.albedo_color = Color(1.0, 0.5, 1.0)
@@ -277,12 +277,13 @@ func _prepare_foreground_pass(mark_set: bool) -> void:
 		replaced.append(stage.get_node(path))
 	for mesh in stage.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = white
-		if mesh.get_parent() == stage and (mesh.layers & opening_layer) != 0:
+		if mesh.get_parent() == stage and mesh.name.begins_with("Canvas"):
+			var roof: bool = mesh.name.begins_with("Canvas roof") or mesh.name.begins_with("Canvas eave") \
+				or mesh.name.begins_with("Canvas opening")
+			mesh.material_override = roof_mask if mark_set and roof else cloth_mask
+		elif mesh.get_parent() == stage and (mesh.layers & opening_layer) != 0:
 			# Red marks the comparator footprint. Blue distinguishes set from rig in the receipt.
 			mesh.material_override = magenta
-			if mesh.name.begins_with("Canvas"):
-				mesh.material_override = cloth_mask if mesh.name.begins_with("Canvas wall") \
-					or mesh.name == "Canvas passage binding" else roof_mask
 		for part: Node in replaced:
 			if part == mesh or part.is_ancestor_of(mesh):
 				mesh.material_override = red

@@ -84,6 +84,11 @@ func _run() -> void:
 		_check_horizon_stills(stills[1], stills[2])
 	elif not stills.is_empty():
 		_check_ray_stills(stills[0])
+	if stills.is_empty():
+		_prepare_foreground_pass(false)
+		for part in act.get_node("Stage").find_children("Canvas*", "MeshInstance3D", false, false):
+			_check(part.material_override.cull_mode == BaseMaterial3D.CULL_DISABLED,
+				"%s stays visible from inside the plain foreground mask" % part.name)
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -107,13 +112,28 @@ func _check_shelter_sky() -> void:
 	_check(canvas.mesh is ArrayMesh and cloth.normal_enabled and cloth.normal_texture != null,
 		"The roof is a fitted panel with the linen weave")
 	var passage := act.get_node_or_null("Stage/Canvas passage binding") as MeshInstance3D
-	_check(passage != null and passage.get_active_material(0) == cloth,
-		"The tube passage is bound in the same cloth as the roof")
+	_check(passage != null and passage.mesh is ArrayMesh and passage.get_active_material(0).backlight_enabled,
+		"The tube passage has a fitted canvas binding")
+	var tube_axis: Vector3 = tube.global_basis.x.normalized()
+	var wall := act.get_node("Stage") as Node3D
+	for panel: MeshInstance3D in wall.find_children("Canvas*", "MeshInstance3D", false, false):
+		var faces := panel.mesh.get_faces()
+		for offset in [Vector3.ZERO, Vector3.UP * 0.12, Vector3.DOWN * 0.12,
+				tube_axis.cross(Vector3.UP) * 0.12, tube_axis.cross(Vector3.DOWN) * 0.12]:
+			var start: Vector3 = panel.to_local(tube.global_position + offset)
+			var direction := panel.global_basis.inverse() * tube_axis
+			var blocked := false
+			for index in range(0, faces.size(), 3):
+				if Geometry3D.ray_intersects_triangle(start, direction, faces[index],
+						faces[index + 1], faces[index + 2]) != null:
+					blocked = true
+					break
+			_check(not blocked, "%s clears the astrograph passage" % panel.name)
 	_check(act.get_node_or_null("Stage/BreechOpening") == null, "SeaOpening is the only interior light")
 	var fittings := [
 		tube.find_child("Breech housing and focusing fittings", true, false),
 		tube.find_child("Plate cartridge", true, false), tube.find_child("Drawn blade and grip", true, false)]
-	var interior := [rig_mesh, canvas, act.get_node("Stage/Damp bench"),
+	var interior := [rig_mesh, canvas, passage, act.get_node("Stage/Damp bench"),
 		act.get_node_or_null("Stage/Damp clearing under roof")] + fittings
 	for part in interior:
 		_check(part != null and (part.layers & opening.light_cull_mask) != 0,
