@@ -4,6 +4,7 @@
 | --- | --- | --- | --- |
 | Sky, eclipse, canvas shelter, rig, metronome, bench and rainforest geometry | Original procedural art for this act | CC0-1.0 | 2026-12-04 JST |
 | Rough Linen 2K normal and roughness | [Poly Haven Rough Linen](https://polyhaven.com/a/rough_linen), colormass (photography), Rico Cilliers (processing) | CC0-1.0 | 2026-12-07 JST |
+| Roof linen 1K diffuse | [Poly Haven Rough Linen](https://polyhaven.com/a/rough_linen), colormass (photography), Rico Cilliers (processing). Neutralised and filtered for the wide roof. | CC0-1.0 | 2026-12-07 JST |
 | Canvas seams, passage binding, folds, ties and roof hems | Original procedural geometry for this act, [shelter.gd](shelter.gd) | CC0-1.0 | 2026-12-07 JST |
 | Shelter frame pine diffuse | [Poly Haven Stained Pine](https://polyhaven.com/a/stained_pine), Jenelle van Heerden (scan), Dario Barresi (processing). Rotated from the rig's bare-pine derivative for lengthwise grain. | CC0-1.0 | 2026-12-07 JST |
 | Contact times and site coordinates | Dyson, Eddington and Davidson, [expedition report, §§27–29](https://zenodo.org/records/1432106/files/article.pdf#page=24) | Public-domain measurements | 1920 |
