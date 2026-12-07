@@ -143,7 +143,7 @@ func _cabin_finishes() -> Dictionary:
 	return {
 		"Paint": _finish(Color("#dedad7"), 0.75, 0.0, preload("assets/paint_diffuse.jpg"),
 			preload("assets/paint_nor_gl.jpg"), preload("assets/paint_rough.jpg")),
-		"Deck": _finish(Color("#a79788"), 0.62, 0.0, preload("assets/deck_diffuse.jpg"),
+		"Deck": _finish(Color("#a79788"), 0.78, 0.0, preload("assets/deck_diffuse.jpg"),
 			preload("assets/deck_nor_gl.jpg"), preload("assets/deck_rough.jpg")),
 		"Varnish": varnish,
 		"Steel": _finish(Color("#66717e"), 0.62, 0.40, null, steel_normal, steel_roughness),
@@ -222,7 +222,7 @@ func _build_chart(finishes: Dictionary, additional_stars: Array) -> void:
 
 	var note := PlaneMesh.new()
 	note.size = Vector2(0.32, 0.10)
-	var pencil := _ink(note, Vector3(0.252, CHART_Y, 0.08), Color.WHITE)
+	var pencil := _ink(note, Vector3(0.287, CHART_Y, 0.08), Color.WHITE)
 	pencil.albedo_texture = preload("assets/pencil_predictions.svg")
 	pencil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
@@ -291,8 +291,8 @@ func _star_dot(at: Vector3, magnitude: float) -> void:
 
 func _rule(from: Vector3, to: Vector3) -> void:
 	var line := BoxMesh.new()
-	line.size = (to - from).abs() + Vector3(0.00045, 0.0001, 0.00045)
-	_ink(line, (from + to) * 0.5, Color("#a2967e"))
+	line.size = (to - from).abs() + Vector3(0.0009, 0.0001, 0.0009)
+	_ink(line, (from + to) * 0.5, Color("#b6aa93"))
 
 
 func _ink(mesh: PrimitiveMesh, at: Vector3, color: Color) -> StandardMaterial3D:

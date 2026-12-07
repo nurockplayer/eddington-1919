@@ -8,7 +8,7 @@ const WIDE_REGIONS := {
 	"Wall left of the coat": Vector3(0.982, 1.35, -2.109),
 	"Wall right of the door": Vector3(2.978, 1.12, -1.22),
 }
-const DOOR_DECK := Vector3(2.74, -0.010, -2.61)
+const DOOR_DECK := Vector3(3.35, -0.010, -3.55)
 const SEA_RAY := Vector3(0.577, -0.076, -0.813)
 
 var viewport := SubViewport.new()
@@ -63,12 +63,12 @@ func _capture() -> void:
 
 	var chart_action := voyage.get_node("HUD/Controls/ChartAction") as Button
 	chart_action.pressed.emit()
-	camera.look_at(cabin.to_global(Vector3(-0.14, 1.085, 0.01)), cabin.global_basis.y)
-	camera.fov = 46.0
+	camera.look_at(cabin.to_global(Vector3(-0.03, 1.085, 0.01)), cabin.global_basis.y)
+	camera.fov = 45.0
 	var chart := await _save("chart-dividers-down", "Seat looking down at the chart and dividers")
 	_comparison(chart, reference_dir.path_join("b-divider-close.png"), "chart-beside-b", "Chart beside target B")
 
-	camera.look_at(cabin.to_global(Vector3(2.32, 1.31, -2.107)), cabin.global_basis.y)
+	camera.look_at(cabin.to_global(Vector3(2.32, 1.45, -2.107)), cabin.global_basis.y)
 	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(wide_fov) * 0.5) * 0.5))
 	var door := await _save("door-2x", "Seat aimed at the weather door, double the wide focal length")
 	luma.append(_measure_patch(door, camera, "Deck below the rail", "door-2x",
@@ -79,10 +79,12 @@ func _capture() -> void:
 	var moon: Vector3 = sky_material.get_shader_parameter("moon_direction")
 	var unlit: Vector3 = -sky_material.get_shader_parameter("moon_sunward")
 	var moon_radius: float = sky_material.get_shader_parameter("moon_radius")
+	var dark_ray := (moon + unlit * moon_radius * 0.52).normalized()
+	var sky_ray := dark_ray.rotated(Vector3.UP, moon_radius * 1.65 * signf(unlit.dot(Vector3.UP.cross(moon))))
 	luma.append(_measure_patch(door, camera, "Moon unlit half", "door-2x",
-		camera.global_position + (moon + unlit * moon_radius * 0.52) * 50.0, 1))
+		camera.global_position + dark_ray * 50.0, 1))
 	luma.append(_measure_patch(door, camera, "Sky beside Moon", "door-2x",
-		camera.global_position + (moon + unlit * moon_radius * 1.50) * 50.0, 1))
+		camera.global_position + sky_ray * 50.0, 1))
 	var luma_path := output.path_join("luminance.md")
 	_write(luma_path, "\n".join(luma) + "\n")
 	_record(luma_path, "Seat frame luminance samples", "8 patches")

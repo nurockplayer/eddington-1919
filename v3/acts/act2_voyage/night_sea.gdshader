@@ -13,6 +13,14 @@ void vertex() {
 	world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+float wave_noise(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 corners = fract(sin(dot(cell, vec2(127.1, 311.7)) + vec4(0.0, 127.1, 311.7, 438.8)) * 43758.5453);
+	return mix(mix(corners.x, corners.y, f.x), mix(corners.z, corners.w, f.x), f.y);
+}
+
 vec2 swell(vec2 p, vec2 direction, float rate, float speed, float slope) {
 	vec2 across = vec2(direction.y, -direction.x);
 	float phase = dot(p, direction) * rate - wave_time * speed;
@@ -33,7 +41,7 @@ void fragment() {
 			vec4 star = stars[i];
 			vec3 offset = (ray - star.xyz) / pixel;
 			float profile = max(1.0 - dot(offset, offset) * 0.52, 0.0);
-			sky += vec3(0.105, 0.111, 0.119) * pow(0.42, star.w) * profile * profile;
+			sky += vec3(0.17, 0.18, 0.19) * pow(0.42, star.w) * profile * profile;
 		}
 	}
 
@@ -52,9 +60,11 @@ void fragment() {
 	if (ray.y < 0.001) {
 		float distance_out = min((CAMERA_POSITION_WORLD.y + 2.7) / max(-ray.y, 0.0004), 4500.0);
 		vec2 p = CAMERA_POSITION_WORLD.xz + ray.xz * distance_out;
-		vec2 slopes = swell(p, vec2(0.46, -0.89), 0.56, 1.78, 0.155)
-		            + swell(p, vec2(0.18, -0.98), 1.36, 2.53, 0.095);
-		slopes += swell(p, vec2(0.69, -0.72), 3.81, 4.24, 0.039)
+		vec2 warp = vec2(wave_noise(p * 0.14), wave_noise(p * 0.19 + 37.0)) - 0.5;
+		vec2 warped = p + warp * vec2(4.1, 4.8);
+		vec2 slopes = swell(warped, vec2(0.46, -0.89), 0.56, 1.78, 0.155)
+		            + swell(warped, vec2(0.18, -0.98), 1.36, 2.53, 0.095);
+		slopes += swell(warped, vec2(0.69, -0.72), 3.81, 4.24, 0.039)
 		        * (1.0 - smoothstep(23.0, 90.0, distance_out));
 		slopes *= 1.0 - smoothstep(85.0, 265.0, distance_out);
 		vec3 normal = normalize(vec3(-slopes.x, 1.0, -slopes.y));
@@ -63,7 +73,8 @@ void fragment() {
 		vec3 water = mix(vec3(0.0024, 0.0052, 0.011), vec3(0.012, 0.021, 0.039), fresnel);
 		water *= mix(0.54, 1.22, smoothstep(-0.24, 0.34, reflected.y));
 		float alignment = max(dot(reflected, moon_direction), 0.0);
-		float glint = (0.105 * pow(alignment, 102.0) + 0.11 * pow(alignment, 380.0));
+		float glint = (0.065 * pow(alignment, 102.0) + 0.080 * pow(alignment, 380.0));
+		glint *= mix(0.32, 1.0, wave_noise(p * vec2(0.41, 0.22)));
 		water += vec3(0.43, 0.57, 0.79) * glint * (1.0 - smoothstep(88.0, 285.0, distance_out));
 		water = mix(water, vec3(0.008, 0.014, 0.029), smoothstep(110.0, 1200.0, distance_out));
 		color = mix(water, sky, smoothstep(-0.001, 0.001, ray.y));
