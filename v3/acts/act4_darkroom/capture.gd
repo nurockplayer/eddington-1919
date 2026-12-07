@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	print("CAPTURE staging")
 	Settings.load_settings()
-	TranslationServer.set_locale(Settings.language)
+	TranslationServer.set_locale("en")
 	receipt = FileAccess.open(output.path_join("index.md"), FileAccess.WRITE)
 	receipt.store_line("# Act IV · Cambridge Observatory, late August 1919")
 	receipt.store_line("\nCommit `%s`" % OS.get_cmdline_user_args()[0])
