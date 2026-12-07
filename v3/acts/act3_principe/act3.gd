@@ -109,7 +109,8 @@ func _ready() -> void:
 								material.albedo_color *= Color(0.73, 0.73, 0.73)
 							material.metallic_specular = 0.12
 						"Damp sawn pine":
-							material.albedo_color *= Color(0.75, 0.69, 0.555)
+							material.albedo_color *= Color(0.785, 0.71, 0.57)
+							material.roughness = 0.78
 							material.metallic_specular = 0.15
 						"Dark hardwood":
 							material.albedo_color *= Color(1.0, 0.96, 0.81)
