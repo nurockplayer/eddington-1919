@@ -3074,3 +3074,35 @@ Lessons:
 - v71 gave metres I had worked out from the desk's centre without saying so, and they were up to 0.8 m off. A distance I estimate is marked as an estimate, with what it was measured from.
 - Two samples had passed for several rounds because the wrong thing under them happened to be dark. A sample is confirmed by what it lands on, and the receipt should say what that is.
 - The cool-wall numbers were shares of the sky's blue, and I wrote in v60 that they did not depend on the wall's paint. They did depend on where the lamp reaches, and I had not said so. A level states the light it belongs to.
+
+## v73 — 2026-12-07 10:52 JST — the Príncipe rig, plate end: wear now follows the form; the holder is close, the breech is next (draft PR #1103 for issue #1100, head 196336a7)
+
+Frames, from the stage on Metal at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1100/attempt-7uj6xmbh/arm_length_00_plate_carrier_focus.png`, captured at the PR's head. My pairs, the viewer's answer and my measure: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1100/attempt-7uj6xmbh/edd-art/`. PR comment: issuecomment-7469284155. PR #955 merged at 10:05 JST with the rig as judged in v70; this is its follow-up.
+
+1. **Technical regression:** none. The model file is 10.0 MB (8.1 MB before); the panel's and slide's maps are back at 2K and the pores are back with them.
+2. **The change: accepted as an improvement over 8be64e86. It may merge.** The way has changed and it is the right way: each board now has its own faces in the map, with dirt worked out from the parts beside it and wear from its own edges. The holder shows what that buys.
+3. **Hero readiness:** not accepted. The holder is close; the breech has not had the same treatment yet. The viewer still says "lightly used ... the wood and brass look relatively clean", and that surfaces are "unusually smooth and regular".
+
+**Closed from v70's list:**
+- item 3 on the holder panel: it is darker toward its edges and lighter in a rubbed patch under the pull. For the record, the spread of tone across it after the lamp's falloff is taken out is 21 (6 at 8be64e86, 17 on the target);
+- item 1 on the holder: a dark line at the panel's edge and at the frame's joints;
+- item 5: the panel's pores;
+- item 6: rails, stiles, the holder's top and the grip carry the real scan, and the combed streaks are gone;
+- item 8: the pulls are brass, (116, 87, 56) and (111, 75, 40) against the target's (110, 79, 51) and (86, 56, 30).
+
+Tone holds on all four patches (breech top 82 / 1.51 / 2.41, panel 101 / 1.67 / 3.21, slide 67 / 1.70 / 3.23, iron seat 53 / 1.86).
+
+**Open, in this order:**
+
+1. **End grain is the brightest and most orange wood in the picture.** The top of the right cheek is (83, 47, 22), red over blue 3.76; the long-grain face of the same board beside it is darker and browner, and the target's cheek top is (64, 44, 33), 1.92. The rings are drawn as wide wavy bands about 10 px apart and read as rippled figure. End grain drinks oil. Wanted on the cap's two ends and the cheeks' tops: darker than the long-grain face beside it, red over blue within 0.5 of that face, and rings that are fine and close.
+2. **The breech has not had what the holder got.** The cap is still one even board set on two even cheeks. Wanted on the cap and cheeks: a dark, uneven line where the cap meets each cheek and where the breech meets the iron; faces darker toward those seams; and the rubbed, lighter top near the cap's front edge.
+3. **The worn edge does not show yet.** On the target the cap's front top edge is 40 to 53 of red above the face below it; here it is 12 to 22. Wanted where hands go (the cap's front edge and its two front corners, the holder frame's outer edges, the grip's edges): 30 to 50 of red above the face beside it, broken along its length. Edges that nothing touches stay dark.
+4. **The holder's top face is the lightest wood,** (126, 86, 58) against the target's (82, 55, 40). Wanted: red 75 to 100.
+5. Smaller, by eye: the slide's two tracks do not read at native size; the panel and the slide carry a broad soft sheen where the target is dull; and the edge rolls are still wide and even (v70, item 9).
+
+**Gate, unchanged:** the plate-carrier still beside the target and beside bench frame B, looked at by me, and the viewer says used and does not say the wood is clean.
+
+Images: `art_v3/v73-rig-plate-end-vs-target.jpg` (left: this head; right: the target; native size), `art_v3/v73-rig-holder-three.jpg` (the holder at 8be64e86, at this head and in the target, native size), `art_v3/v73-rig-cap-end-2x.jpg` (the cap's end and the cheek's top, this head and the target, 2×).
+
+Lesson:
+- v70 named the cause I saw in the files (wear drawn into shared maps) beside the outcomes, and left the means open. The lane changed its way in one round and the holder moved further than in the four rounds before. That is the form to keep: outcome, cause as read, means open.
