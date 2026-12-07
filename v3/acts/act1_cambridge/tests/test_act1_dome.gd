@@ -583,6 +583,9 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var wall_shader: Shader = wall.material_override.shader
 	var wash_fragment := wall_shader.code.get_slice("if (limewash) {", 1).get_slice("} else {", 0)
 	_check(not wash_fragment.contains("EMISSION"), "limewash uses scene lights without painted emission")
+	var tint := room_bounce.light_color
+	_check(absf(tint.r - 1.0) <= 0.005 and absf(tint.g - 0.84) <= 0.005 and absf(tint.b - 0.64) <= 0.005,
+		"RoomBounce matches the captured warm tint (1.0, 0.84, 0.64) within 0.005 per channel")
 	_check(dome.find_children("*", "Light3D", true, false).size() == 5
 		and bounce != null and bounce.light_color.r > bounce.light_color.b and bounce.light_energy > 0.0
 		and room_bounce.light_energy > 0.0
