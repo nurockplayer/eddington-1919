@@ -64,7 +64,18 @@ def test_c2_motion(monkeypatch, changes, expected_failure):
         assert expected_failure in failures[0]
 
 
-def test_protected_still_masks_added_and_removed_foreground_only():
+def test_protected_still_detects_a_shortened_storm_daylight_roof():
+    before = Image.new("RGB", (3, 1), (96, 88, 72))
+    after = before.copy()
+    after.putpixel((0, 0), (160, 172, 188))
+    old_mask = Image.new("RGB", (3, 1), "white")
+    new_mask = old_mask.copy()
+    new_mask.putpixel((0, 0), (0, 0, 0))
+
+    assert checker.protected_changes(before, after, old_mask, new_mask, 0) == (0, 1, 1, 116)
+
+
+def test_protected_still_respects_the_sea_allowance_outside_the_new_rig():
     before = Image.new("RGB", (4, 1))
     after = before.copy()
     for x, level in enumerate((80, 90, 1, 2)):
@@ -72,9 +83,9 @@ def test_protected_still_masks_added_and_removed_foreground_only():
     old_mask = Image.new("RGB", (4, 1))
     new_mask = old_mask.copy()
     old_mask.putpixel((0, 0), (255, 255, 255))
-    new_mask.putpixel((1, 0), (255, 255, 255))
+    new_mask.putpixel((1, 0), (255, 0, 0))
 
-    assert checker.protected_changes(before, after, old_mask, new_mask, 1) == (2, 1, 2, 2)
+    assert checker.protected_changes(before, after, old_mask, new_mask, 1) == (1, 2, 3, 80)
 
 
 def test_protected_still_detects_recoloring_of_unchanged_foreground():

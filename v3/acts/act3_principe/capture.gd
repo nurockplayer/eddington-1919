@@ -12,6 +12,7 @@ var receipt := PackedStringArray()
 var settings := ConfigFile.new()
 var foreground_pass := false
 var eclipse_centres := PackedStringArray()
+var rig_wide_mirror_pixels := 0
 
 
 func _initialize() -> void:
@@ -288,12 +289,39 @@ func _rig_stills(mid: float) -> bool:
 			var luma := reflection.get_pixel(x, y).get_luminance()
 			low = minf(low, luma)
 			high = maxf(high, luma)
-	if high <= low or not camera.is_position_in_frustum(rig.mirror.global_position):
-		printerr("The wide did not yield a visible, non-flat live mirror reflection")
+	if high <= low:
+		printerr("The wide did not yield a non-flat live mirror reflection")
+		return false
+	rig_wide_mirror_pixels = await _saved_mirror_pixels(rig.mirror)
+	if rig_wide_mirror_pixels == 0:
+		printerr("rig-wide.png has no visible mirror-surface pixels")
 		return false
 	reflection.convert(Image.FORMAT_RGBA8)
 	_save_still(reflection, "rig-mirror-buffer", "Live coelostat reflection in the rig wide")
 	return true
+
+
+func _saved_mirror_pixels(mirror: MeshInstance3D) -> int:
+	var saved := Image.load_from_file(output.path_join("rig-wide.png"))
+	var original := mirror.material_override
+	var marker := StandardMaterial3D.new()
+	marker.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.disable_fog = true
+	marker.albedo_color = Color.GREEN
+	mirror.material_override = marker
+	var foreground := await _draw_picture()
+	mirror.material_override = original
+	mirror.hide()
+	var without_mirror := await _draw_picture()
+	mirror.show()
+	var pixels := 0
+	for y in SIZE.y:
+		for x in SIZE.x:
+			var color := foreground.get_pixel(x, y)
+			if color.g > 0.0 and color.r == 0.0 and color.b == 0.0 \
+					and saved.get_pixel(x, y) != without_mirror.get_pixel(x, y):
+				pixels += 1
+	return pixels
 
 
 func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> void:
@@ -364,6 +392,9 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 
 
 func _finish(exit_code: int = 0) -> void:
+	if rig_wide_mirror_pixels > 0:
+		receipt.append("")
+		receipt.append("rig-wide.png · %d visible mirror-surface pixels verified against the mirror foreground pass." % rig_wide_mirror_pixels)
 	var index: String = OS.get_cmdline_user_args()[0]
 	var status := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
 	if status == OK:

@@ -36,14 +36,9 @@ def protected_changes(before, after, old_mask, new_mask, limit):
         raise ValueError("Protected stills and their foreground passes must have matching dimensions")
     red, green, blue = ImageChops.difference(before, after).split()
     delta = ImageChops.lighter(ImageChops.lighter(red, green), blue)
-    old_red, old_green, _ = old_mask.split()
     new_red, new_green, _ = new_mask.split()
-    silhouette_change = ImageChops.difference(occupied(old_red), occupied(new_red))
-    # Red marks replacement hardware. White scenery shared by both passes stays protected.
-    replacement = ImageChops.lighter(
-        ImageChops.subtract(old_red, old_green), ImageChops.subtract(new_red, new_green)
-    )
-    foreground = ImageChops.lighter(silhouette_change, occupied(replacement))
+    # Exempt only replacement hardware visible in the new frame.
+    foreground = occupied(ImageChops.subtract(new_red, new_green))
     inside = ImageChops.multiply(delta, foreground).histogram()
     outside = ImageChops.multiply(delta, ImageChops.invert(foreground))
     counts = outside.histogram()
