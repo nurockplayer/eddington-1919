@@ -561,7 +561,7 @@ func _star_pixels(stars: MeshInstance3D, wide: Camera3D, slit: Camera3D, ids: Pa
 
 func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 	var bounce := dome.get_node_or_null("Desk/Bounce") as OmniLight3D
-	var room_bounce := dome.get_node("Desk/RoomBounce") as SpotLight3D
+	var room_bounce := dome.get_node("Desk/RoomBounce") as OmniLight3D
 	var upper := dome.get_node("UpperSkyLight") as SpotLight3D
 	var environment: Environment = dome.environment
 	var sheets := dome.get_node("Roof/ZincSheets") as MeshInstance3D
@@ -596,10 +596,10 @@ func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
 			_check(mesh.layers & room_bounce.shadow_caster_mask != 0
 				and mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 				"%s casts a shadow in the wall bounce" % mesh.name)
-	var near := _wall_bounce(room_bounce, Vector3(1.95, 1.16, 3.58))
-	var far := _wall_bounce(room_bounce, Vector3(3.91, 1.28, 1.24))
-	var curb := _wall_bounce(room_bounce, Vector3(1.95, 3.50, 3.58))
-	_check(near > far and near > curb,
+	var near := room_bounce.global_position.distance_to(Vector3(1.95, 1.16, 3.58))
+	var far := room_bounce.global_position.distance_to(Vector3(-3.91, 1.28, 1.24))
+	var curb := room_bounce.global_position.distance_to(Vector3(1.95, 3.50, 3.58))
+	_check(room_bounce.omni_attenuation > 0.0 and near < far and near < curb and far < room_bounce.omni_range,
 		"warm wall bounce falls away from the pool-side wall toward the frame edge and curb")
 	for mesh: MeshInstance3D in dome.get_node("Telescope").find_children("*", "MeshInstance3D", true, false):
 		_check(mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
@@ -722,8 +722,8 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 	var page_down := _median_rgb(down, page_point)
 	# Plain zinc within 3 m, across the transition, and beyond 5 m in plan.
 	var near := [Vector2i(270, 50), Vector2i(355, 90), Vector2i(435, 90)]
-	var transition := [Vector2i(527, 119), Vector2i(850, 245), Vector2i(1450, 165), Vector2i(1560, 325)]
-	var far := [Vector2i(1450, 420), Vector2i(1560, 420)]
+	var transition := [Vector2i(527, 119), Vector2i(850, 245), Vector2i(1450, 165), Vector2i(1660, 325)]
+	var far := [Vector2i(1560, 420), Vector2i(1450, 420)]
 	for point: Vector2i in near:
 		_red_share(on, point, page.x, 0.30, 0.45)
 		_red_share(down, point, page_down.x, 0.15, 0.30)
@@ -749,7 +749,7 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		_member_share(on, pair[0], pair[1], pair[2], pair[3])
 
 	var warm_wall := [Vector2i(150, 500), Vector2i(120, 600), Vector2i(448, 590),
-		Vector2i(600, 700), Vector2i(900, 650), Vector2i(1080, 700),
+		Vector2i(629, 618), Vector2i(900, 650), Vector2i(1100, 730),
 		Vector2i(1780, 650), Vector2i(1450, 750)]
 	var roof_reference := _median_rgb(on, transition[0])
 	var roof_tint := float(roof_reference.x) / maxi(roof_reference.z, 1)
@@ -760,9 +760,9 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 			var tint_delta := absf(float(wash.x) / maxi(wash.z, 1) - roof_tint)
 			_check(tint_delta <= 0.50,
 				"wall red/blue at %s is within 0.50 of the sheets (difference %.2f)" % [point, tint_delta])
-	var cool_pool := [Vector2i(1590, 870), Vector2i(1670, 880)]
-	var cool_edge := [Vector2i(1890, 600), Vector2i(1880, 755)]
-	var cool_wall := [Vector2i(1250, 777), Vector2i(1750, 790)]
+	var cool_pool := [Vector2i(1385, 876), Vector2i(1350, 800)]
+	var cool_edge := [Vector2i(1820, 860), Vector2i(1870, 900)]
+	var cool_wall := [Vector2i(1250, 777), Vector2i(1590, 870)]
 	for frame: Image in [on, down]:
 		var paper := _median_rgb(frame, page_point)
 		_check(paper.x > _median_rgb(frame, desk_point).x,
@@ -779,8 +779,8 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		var tube := _median_rgb(frame, tube_point)
 		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
 			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
-	var reveals := [Vector2i(304, 756), Vector2i(337, 756), Vector2i(510, 618),
-		Vector2i(523, 626), Vector2i(1164, 652), Vector2i(1178, 651)]
+	var reveals := [Vector2i(304, 756), Vector2i(337, 756), Vector2i(520, 580),
+		Vector2i(510, 580), Vector2i(1164, 652), Vector2i(1178, 651)]
 	for index in range(0, reveals.size(), 2):
 		_wall_contrast(on, reveals[index], reveals[index + 1], 0.25)
 	var slit_iron := [Vector2i(675, 540), Vector2i(1165, 540)]

@@ -18,7 +18,7 @@ const DESK_AZIMUTH := 226.0
 const LEDGER_Z := -0.023
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
-const ROOM_BOUNCE_ENERGY := 0.65
+const ROOM_BOUNCE_ENERGY := 0.26
 const LAMP_DOWN := 0.16
 const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
@@ -110,7 +110,7 @@ func dim_lamp() -> Tween:
 	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_level", LAMP_DOWN)
 	(get_node("Desk/Bounce") as OmniLight3D).light_energy = BOUNCE_ENERGY * LAMP_DOWN
-	(get_node("Desk/RoomBounce") as SpotLight3D).light_energy = ROOM_BOUNCE_ENERGY * LAMP_DOWN
+	(get_node("Desk/RoomBounce") as OmniLight3D).light_energy = ROOM_BOUNCE_ENERGY * LAMP_DOWN
 	var adaptation := create_tween()
 	adaptation.tween_method(func(stops: float) -> void: environment.tonemap_exposure = pow(2.0, stops),
 		0.0, 1.25, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -493,7 +493,7 @@ func _build_desk() -> void:
 		bounce.omni_range = 10.0
 		bounce.omni_attenuation = 1.15
 		desk.add_child(bounce)
-		var wash := SpotLight3D.new()
+		var wash := OmniLight3D.new()
 		wash.name = "RoomBounce"
 		wash.position = bounce.position
 		wash.light_color = Color(1.0, 0.84, 0.72)
@@ -502,10 +502,9 @@ func _build_desk() -> void:
 		wash.light_cull_mask = WALL_LAYER
 		wash.shadow_enabled = true
 		wash.shadow_caster_mask = WALL_LAYER | SLIT_SHADOW_LAYER
-		wash.spot_range = 7.0
-		wash.spot_angle = 70.0
+		wash.omni_range = 10.0
+		wash.omni_attenuation = 0.65
 		desk.add_child(wash)
-		wash.look_at(to_global(Vector3(0.35, 1.05, 3.45)))
 
 
 func _build_cameras() -> void:
