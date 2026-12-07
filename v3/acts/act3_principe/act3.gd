@@ -91,13 +91,33 @@ func _ready() -> void:
 			mesh.layers = interior_layer
 			for surface in range(mesh.mesh.get_surface_count()):
 				var original := mesh.get_active_material(surface) as StandardMaterial3D
-				if not materials.has(original):
+				var slide_oak := mesh.name == &"Drawn blade and grip" \
+					and original.resource_name == "Oiled carrier and slide oak"
+				var key: Variant = &"dark_slide_oak" if slide_oak else original
+				if not materials.has(key):
 					var material := original.duplicate() as StandardMaterial3D
 					material.disable_ambient_light = not receives_probe
 					# Forward+ uses diffuse ambient to occlude probe specular by default.
 					material.disable_specular_occlusion = receives_probe
-					materials[original] = material
-				mesh.set_surface_override_material(surface, materials[original])
+					match original.resource_name:
+						"Oiled breech oak":
+							material.albedo_color *= Color(1.10, 0.99, 0.64)
+							material.metallic_specular = 0.12
+						"Oiled carrier and slide oak":
+							material.albedo_color *= Color(1.0, 0.83, 0.57)
+							if slide_oak:
+								material.albedo_color *= Color(0.73, 0.73, 0.73)
+							material.metallic_specular = 0.12
+						"Damp sawn pine":
+							material.albedo_color *= Color(1.0, 0.92, 0.74)
+							material.metallic_specular = 0.15
+						"Dark hardwood":
+							material.albedo_color *= Color(1.0, 0.96, 0.81)
+						"Lacquered brass", "Handle-worn brass", "Tarnished brass between knurls":
+							if receives_probe:
+								material.albedo_color *= Color(1.11, 0.94, 0.64)
+					materials[key] = material
+				mesh.set_surface_override_material(surface, materials[key])
 	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
 	mirror_cloud_deck.install(_rig.reflected_camera)
 	seek(START)
@@ -221,9 +241,14 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = corona_light
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = rim_light
-	# Transfer the same ingress and egress light curve to the sky visible through the opening.
+	# At totality the low rim lights the working faces through the same aperture.
+	var opening_twilight := smoothstep(-C2_CROSSOVER, C2_CROSSOVER, _clock) * (1.0 - light_return)
+	_sea_opening.basis = Basis(Vector3.BACK, deg_to_rad(-42.0 * opening_twilight)) \
+		* Basis(Vector3.UP, -PI / 2.0)
 	_sea_opening.light_color = environment.ambient_light_color
+	_sea_opening.light_specular = lerpf(0.085, 0.045, opening_twilight)
 	_sea_opening.light_energy = (3.9 * environment.ambient_light_energy + 10.6 * rim_light) \
+		* lerpf(3.5, 3.9, opening_twilight) \
 		* (1.0 - 0.30 * (weather.x - 0.91))
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))

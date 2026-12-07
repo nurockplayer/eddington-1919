@@ -258,6 +258,7 @@ func _prepare_foreground_pass(mark_set: bool) -> void:
 	act.environment.glow_enabled = false
 	var stage := act.get_node("Stage")
 	stage.get_node("Atlantic").hide()
+	stage.get_node("ShelterReflections").hide()
 	var white := StandardMaterial3D.new()
 	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var red := StandardMaterial3D.new()

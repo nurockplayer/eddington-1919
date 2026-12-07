@@ -9,10 +9,13 @@ var _sea_material := ShaderMaterial.new()
 
 func _ready() -> void:
 	var timber := _material("#694e3b", 0.83)
-	var canvas := _material("#a99d83", 0.96)
+	var canvas := _material("#353129", 0.96)
 	timber.disable_ambient_light = true
 	canvas.disable_ambient_light = true
-	_box("Canvas roof", Vector3(1.12, 2.48, -0.15), Vector3(2.63, 0.04, 2.75), canvas)
+	canvas.metallic_specular = 0.0
+	var roof_canvas := canvas.duplicate() as StandardMaterial3D
+	roof_canvas.albedo_color = Color("#7d7568")
+	_box("Canvas roof", Vector3(1.12, 2.48, -0.15), Vector3(2.63, 0.04, 2.75), roof_canvas)
 	# Leave a passage through the canvas side for the tube.
 	_box("Canvas side upper", Vector3(2.41, 1.925, -0.15), Vector3(0.03, 1.07, 2.75), canvas)
 	_box("Canvas side lower", Vector3(2.41, 0.515, -0.15), Vector3(0.03, 0.67, 2.75), canvas)
@@ -43,36 +46,25 @@ func _ready() -> void:
 
 func _cut_clearing(earth: Material) -> void:
 	var pit := $PrincipeRig.find_child("weight_pit", true, false) as Node3D
-	# Split at the roof drip line. The pit is in the eastern, exterior strip.
-	var roof_left := -0.195
-	var roof_right := 2.435
-	var roof_front := -1.525
-	var roof_back := 1.225
-	var east := [Vector3(roof_right, -0.01, -7), Vector3(18, -0.01, -7),
-		Vector3(18, -0.01, 17), Vector3(roof_right, -0.01, 17)]
+	# Keep the clearing's original outer triangles. The sea view sees their distant silhouette.
+	var outside := [Vector3(-18, -0.01, -7), Vector3(18, -0.01, -7),
+		Vector3(18, -0.01, 17), Vector3(-18, -0.01, 17)]
 	var inside: Array[Vector3] = []
 	for corner: Vector3 in [Vector3(-0.1405, -0.01, -0.1145), Vector3(0.1405, -0.01, -0.1145),
 			Vector3(0.1405, -0.01, 0.1145), Vector3(-0.1405, -0.01, 0.1145)]:
 		inside.append(to_local(pit.to_global(corner)))
-	var tiles := [
-		_ground_quad(-18, roof_left, -7, 17),
-		_ground_quad(roof_left, roof_right, -7, roof_front),
-		_ground_quad(roof_left, roof_right, roof_back, 17),
-	]
+	var tiles := []
 	for i in range(4):
 		var next := (i + 1) % 4
-		tiles.append([east[i], east[next], inside[next], inside[i]])
+		tiles.append([outside[i], outside[next], inside[next], inside[i]])
 	_add_ground("Damp clearing", tiles, earth, 1)
 
 	var interior_earth := earth.duplicate() as StandardMaterial3D
 	interior_earth.disable_ambient_light = true
-	var floor_tiles := [_ground_quad(roof_left, roof_right, roof_front, roof_back)]
+	# The sheltered floor covers the clearing up to the drip line, with a 1 mm separation.
+	var floor_tiles := [[Vector3(-0.195, -0.009, -1.525), Vector3(2.435, -0.009, -1.525),
+		Vector3(2.435, -0.009, 1.225), Vector3(-0.195, -0.009, 1.225)]]
 	_add_ground("Damp clearing under roof", floor_tiles, interior_earth, _interior_layer)
-
-
-func _ground_quad(left: float, right: float, front: float, back: float) -> Array[Vector3]:
-	return [Vector3(left, -0.01, front), Vector3(right, -0.01, front),
-		Vector3(right, -0.01, back), Vector3(left, -0.01, back)]
 
 
 func _add_ground(label: String, tiles: Array, material: Material, layers: int) -> void:
