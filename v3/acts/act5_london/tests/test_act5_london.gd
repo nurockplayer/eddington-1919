@@ -36,6 +36,8 @@ func _run() -> void:
 		var action := hall.get_node("HUD/BoardAction") as Button
 		var caption := hall.get_node("HUD/Caption") as Label
 		var slide := hall.get_node_or_null("Lantern/Slide") as Node3D
+		var screen := hall.get_node("Projection") as MeshInstance3D
+		var projection := screen.material_override as ShaderMaterial
 		_expect(not caption.text.is_empty() and caption.text not in captions, "localized caption in " + locale)
 		captions.append(caption.text)
 		if locale == "en":
@@ -43,9 +45,21 @@ func _run() -> void:
 				and board.text.is_empty(), "the board must be set before the journey completes")
 			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
 		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
+		_expect(is_zero_approx(projection.get_shader_parameter("projection")),
+			"the lit screen shows only the blank field with the slide in hand")
 		_press_accept()
+		if locale != "en":
+			var change: Tween = hall.slide_change
+			change.pause()
+			change.custom_step(1.0)
+			_expect(slide.position.x > 0.0 and director._act_next.disabled
+				and is_zero_approx(projection.get_shader_parameter("projection")),
+				"the screen stays blank and Continue stays locked as the slide moves")
+			change.custom_step(0.71)
+			_expect(is_zero_approx(slide.position.x)
+				and is_equal_approx(projection.get_shader_parameter("projection"), 1.0),
+				"the plate appears as the slide seats")
 		if locale == "en":
-			var screen := hall.get_node_or_null("Projection") as MeshInstance3D
 			_expect(slide != null and is_zero_approx(slide.position.x) and screen != null
 				and is_equal_approx(screen.material_override.get_shader_parameter("projection"), 1.0),
 				"reduced motion seats the slide and restores the projection immediately")

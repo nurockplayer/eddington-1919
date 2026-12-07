@@ -70,7 +70,7 @@ func _capture() -> void:
 
 	camera.transform = seat
 	camera.fov = wide_fov
-	_write_image(wide, "slide-change-00s", "Slide change 0 s, before the screen goes dark")
+	_write_image(wide, "slide-change-00s", "Slide change 0 s, blank lantern field with slide in hand")
 	hall.slide_change.custom_step(0.44)
 	for second in range(1, 11):
 		if second > 1 and second <= 3:

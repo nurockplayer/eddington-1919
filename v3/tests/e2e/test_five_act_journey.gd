@@ -92,6 +92,12 @@ func _run() -> void:
 	_expect(not _director.state.journey_completed and _director._act_next.disabled and board.text.is_empty(),
 		"Act V waits for the board")
 	_press_action(&"ui_accept")
+	_expect(_director._act_next.disabled and board.text.is_empty(),
+		"Act V Continue stays locked while the slide travels to the carrier")
+	var waited := 0
+	while board.text.is_empty() and waited < 600:
+		await process_frame
+		waited += 1
 	var lines := board.text.split("\n")
 	_expect("1.75″" in lines[lines.size() - 1],
 		"the board shows the Act IV reading on its last line")
