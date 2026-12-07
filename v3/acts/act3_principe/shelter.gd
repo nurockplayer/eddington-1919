@@ -214,8 +214,8 @@ func _fit_frame(hem: StandardMaterial3D) -> void:
 	edge_pine.albedo_color = Color("#8c8486")
 	_frame_member("Rafter", Vector3(-0.17, 2.48, -1.52), Vector3(-0.17, 2.48, 1.22),
 		Vector2(0.052, 0.048), edge_pine)
-	_frame_member("Inner rafter", Vector3(1.78, 2.252, -1.492), Vector3(1.78, 2.252, 1.208),
-		Vector2(0.049, 0.050), pine).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_frame_member("Inner rafter", Vector3(1.78, 2.252, -1.467), Vector3(1.78, 2.252, 1.208),
+		Vector2(0.049, 0.034), eave_pine).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_frame_member("Post", Vector3(2.39, 0.0, -1.47), Vector3(2.39, 2.28, -1.47),
 		Vector2(0.08, 0.08), pine)
 	var corner_pine := pine.duplicate() as StandardMaterial3D
@@ -227,7 +227,7 @@ func _fit_frame(hem: StandardMaterial3D) -> void:
 		Vector2(0.075, 0.072), corner_pine).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var binding := hem.duplicate() as StandardMaterial3D
-	binding.albedo_color = Color("#221c16")
+	binding.albedo_color = Color("#28221a")
 	for index in range(7):
 		var x := 0.13 + 0.35 * index
 		var y := lerpf(2.409, 2.201, inverse_lerp(-0.184, 2.424, x))
@@ -257,8 +257,8 @@ func _roof_grade(point: Vector3, _v: float) -> float:
 	var fold := sin(TAU * (2.65 * v + 0.32 * u + 0.19 * u * u))
 	var tension := sin(PI * u) * smoothstep(0.02, 0.16, v) * (1.0 - smoothstep(0.70, 1.0, v))
 	var grade := lerpf(1.0, 0.60, smoothstep(0.05, 0.48, u))
-	var edge := 1.0 - smoothstep(0.01, 0.19, v)
-	return grade * (1.0 - edge * (0.14 + 0.06 * _eave_gather(u)) + 0.25 * tension * fold)
+	var edge := 1.0 - smoothstep(0.01, 0.25, v)
+	return grade * (1.0 - edge * (0.14 + 0.17 * _eave_gather(u)) + 0.25 * tension * fold)
 
 
 func _wall_point(z: float, y: float) -> Vector3:
