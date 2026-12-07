@@ -5,6 +5,8 @@ const SIZE := Vector2i(1920, 1080)
 const RAY_SECTORS := 72
 const MIN_RAY_CONTRAST := 1.0
 const STAND_INS := ["Tube", "Metronome", "CarrierStack"]
+# Brass slide pull in the fixed 1920×1080 plate-changing pose used for #1132.
+const BRASS_PULL := Rect2i(345, 560, 67, 25)
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
 var viewport: SubViewport
@@ -275,7 +277,10 @@ func _prepare_foreground_pass(mark_set: bool) -> void:
 	var replaced := []
 	for path in paths:
 		replaced.append(stage.get_node(path))
-	for mesh in stage.find_children("*", "MeshInstance3D", true, false):
+	for mesh: MeshInstance3D in stage.find_children("*", "MeshInstance3D", true, false):
+		# Hidden surface overrides can leave stale material RIDs on teardown (Godot #85817).
+		for surface in range(mesh.get_surface_override_material_count()):
+			mesh.set_surface_override_material(surface, null)
 		mesh.material_override = white
 		if mesh.get_parent() == stage and mesh.name.begins_with("Canvas"):
 			var roof: bool = mesh.name.begins_with("Canvas roof") or mesh.name.begins_with("Canvas eave") \
@@ -312,13 +317,18 @@ func _rig_stills(mid: float, plate_light: bool) -> bool:
 		var probe: ReflectionProbe = act.get_node("Stage/ShelterReflections")
 		var intensity := probe.intensity
 		probe.intensity = 0.0
-		await _still("plate-changing-totality-probe-off", "C2 +151 s, thin, shelter reflections off", mid)
+		var probe_off := await _still("plate-changing-totality-probe-off", "C2 +151 s, thin, shelter reflections off", mid)
 		await _still("plate-changing-daylight-probe-off", "C2 −150 s, thin, shelter reflections off", -150.0)
 		probe.intensity = intensity
+		var pull_delta := _crop_luma(totality, BRASS_PULL) - _crop_luma(probe_off, BRASS_PULL)
+		var summary := "Totality brass pull mean luma gain with probe: %.3f/255 (minimum 3/255)." % pull_delta
+		print("CAPTURE ", summary)
+		receipt.append("")
+		receipt.append(summary)
 		if canvas > panel:
 			printerr("Totality canvas luma %.2f exceeds holder panel luma %.2f" % [canvas, panel])
 			return false
-		return true
+		return pull_delta >= 3.0
 	print("CAPTURE first frame saved")
 	camera.position = Vector3(1.25, 2.25, 4.75)
 	camera.look_at(rig.to_global(Vector3(2.0, 0.85, 0.0)))

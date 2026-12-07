@@ -89,6 +89,10 @@ func _run() -> void:
 		for part in act.get_node("Stage").find_children("Canvas*", "MeshInstance3D", false, false):
 			_check(part.material_override.cull_mode == BaseMaterial3D.CULL_DISABLED,
 				"%s stays visible from inside the plain foreground mask" % part.name)
+		var cartridge := act.get_node("Stage/PrincipeRig").find_child("Plate cartridge", true, false) as MeshInstance3D
+		for surface in range(cartridge.mesh.get_surface_count()):
+			_check(cartridge.get_surface_override_material(surface) == null,
+				"The foreground mask clears the cartridge's hidden surface override %d before teardown" % surface)
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -105,7 +109,8 @@ func _check_shelter_sky() -> void:
 	_check(reflected_sky.ambient_mode == ReflectionProbe.AMBIENT_COLOR
 		and reflected_sky.ambient_color_energy == 0.0,
 		"The shelter probe replaces flat ambient with zero diffuse light")
-	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
+	var rig := act.get_node("Stage/PrincipeRig")
+	var tube := rig.find_child("astrograph", true, false)
 	var rig_mesh := tube.find_child("Tube and rivets", true, false) as MeshInstance3D
 	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
 	var cloth := canvas.get_active_material(0) as StandardMaterial3D
@@ -137,6 +142,8 @@ func _check_shelter_sky() -> void:
 	var tube_axis: Vector3 = tube.global_basis.x.normalized()
 	var wall := act.get_node("Stage") as Node3D
 	for panel: MeshInstance3D in wall.find_children("Canvas*", "MeshInstance3D", false, false):
+		_check((panel.layers & opening.light_cull_mask) != 0,
+			"%s receives the shared opening light" % panel.name)
 		var faces := panel.mesh.get_faces()
 		for offset in [Vector3.ZERO, Vector3.UP * 0.12, Vector3.DOWN * 0.12,
 				tube_axis.cross(Vector3.UP) * 0.12, tube_axis.cross(Vector3.DOWN) * 0.12]:
@@ -153,8 +160,10 @@ func _check_shelter_sky() -> void:
 	var fittings := [
 		tube.find_child("Breech housing and focusing fittings", true, false),
 		tube.find_child("Plate cartridge", true, false), tube.find_child("Drawn blade and grip", true, false)]
-	var interior := [rig_mesh, canvas, passage, act.get_node("Stage/Damp bench"),
-		act.get_node_or_null("Stage/Damp clearing under roof")] + fittings
+	var interior := [rig_mesh, canvas, passage, corner_post, wall.get_node("Damp bench"),
+		wall.get_node("Damp clearing under roof")] + fittings
+	for name in ["rear_packing_case", "metronome_case"]:
+		interior.append_array(rig.find_child(name, true, false).find_children("*", "MeshInstance3D", true, false))
 	for part in interior:
 		_check(part != null and (part.layers & opening.light_cull_mask) != 0,
 			"%s receives the shared opening light" % part)
@@ -173,8 +182,12 @@ func _check_shelter_sky() -> void:
 		else:
 			_check(part.get_active_material(0).disable_ambient_light,
 				"%s stays outside flat ambient" % part.name)
-	_check((act.get_node("Stage/Damp clearing").layers & opening.light_cull_mask) == 0,
-		"The clearing outside the roof stays outside the opening light")
+	var mirror_cell := rig.find_child("mirror_cell", true, false)
+	var excluded := [wall.get_node("Damp clearing"), wall.get_node("Atlantic")]
+	excluded.append_array(mirror_cell.find_children("*", "MeshInstance3D", false, false))
+	for part: MeshInstance3D in excluded:
+		_check((part.layers & opening.light_cull_mask) == 0,
+			"%s stays outside the opening light" % part.name)
 	act.seek(-150.0)
 	var daylight_energy := opening.light_energy
 	act.seek(151.0)
