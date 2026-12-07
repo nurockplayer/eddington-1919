@@ -18,7 +18,7 @@ const DESK_AZIMUTH := 226.0
 const LEDGER_Z := -0.023
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
-const ROOM_BOUNCE_ENERGY := 0.14
+const ROOM_BOUNCE_ENERGY := 0.16
 const LAMP_DOWN := 0.16
 const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
@@ -496,7 +496,7 @@ func _build_desk() -> void:
 		var wash := OmniLight3D.new()
 		wash.name = "RoomBounce"
 		wash.position = bounce.position
-		wash.light_color = Color(1.0, 0.84, 0.72)
+		wash.light_color = Color(1.0, 0.84, 0.64)
 		wash.light_energy = ROOM_BOUNCE_ENERGY
 		wash.light_specular = 0.0
 		wash.light_cull_mask = WALL_LAYER
