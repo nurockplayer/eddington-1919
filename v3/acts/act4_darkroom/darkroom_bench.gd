@@ -68,3 +68,15 @@ func _input(event: InputEvent) -> void:
 			or event is InputEventJoypadButton and event.button_index in [
 				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
 		get_viewport().set_input_as_handled()
+
+
+# Plate W opens lying on the light box, so its pickup sits inside the stage's
+# own pickup. Until the plate is lifted the stage takes no clicks.
+func _pick(pixel: Vector2) -> Area3D:
+	var origin := _camera.project_ray_origin(pixel)
+	var ray := PhysicsRayQueryParameters3D.create(origin, origin + _camera.project_ray_normal(pixel) * 5.0)
+	ray.collide_with_areas = true
+	ray.collide_with_bodies = false
+	if not _lifted:
+		ray.exclude = [_stage_pick.get_rid()]
+	return _camera.get_world_3d().direct_space_state.intersect_ray(ray).get("collider")

@@ -52,6 +52,12 @@ func _run() -> void:
 		_expect(director._act_next.disabled and director.state.unlocked_act == ACT4,
 			"Act V is locked before the measurement")
 
+		var plate_pick: Area3D = bench._plate_pick
+		var plate_shape := plate_pick.get_child(0) as Node3D
+		await physics_frame
+		await physics_frame
+		var plate_pixel: Vector2 = bench._camera.unproject_position(plate_shape.global_position)
+		_expect(bench._pick(plate_pixel) == plate_pick, "a mouse click on the plate resting on the light box picks the plate")
 		var instrument := bench.get_node("Attachments/ComparatorBase/Comparator")
 		await _use_prop(0.6) # Pick up the eclipse plate.
 		await _use_prop(1.4) # Seat the plate and move to the drum.
