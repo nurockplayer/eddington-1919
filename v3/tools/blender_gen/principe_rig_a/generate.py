@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from geometry import beam, block, mesh, orient, pivot, prism, ring, shaft
 from materials import material
+from wood_wear import Board, bake_boards
 
 X = Vector((1, 0, 0))
 Y = Vector((0, 1, 0))
@@ -82,18 +83,6 @@ def board_block(name, size, at, mat, parent, grain, strip, bevel):
     return board
 
 
-def scan_faces(board, size, density, faces):
-    """Lay the registered scan atlases in millimetres using their shared UVs."""
-    uv = board.data.uv_layers.active.data
-    for face in board.data.polygons:
-        normal = max(range(3), key=lambda axis: abs(face.normal[axis]))
-        u, v, x, y = faces[normal]
-        for loop in face.loop_indices:
-            point = board.data.vertices[board.data.loops[loop].vertex_index].co
-            uv[loop].uv = ((x + (point[u] + size[u] / 2) * density) / 2048,
-                           1 - (y + (point[v] + size[v] / 2) * density) / 2048)
-
-
 def tube_wear(name, x, angle, length, width, radius, parent):
     outline = [(-.5, -.09), (-.33, -.48), (.12, -.35), (.5, -.12),
                (.31, .25), (-.14, .47), (-.45, .24)]
@@ -153,29 +142,32 @@ def barrel(root):
 
 def breech(tube):
     housing = pivot('wooden_breech', parent=tube)
+    breech_boards = []
     for y in (-.140, .140):
         # The cap and bottom board seat in the cheek's stopped rebates.
         outline = [(-.012, -.148), (.026, -.148), (.026, .148), (-.012, .148),
                    (-.012, .1145), (-.026, .1145), (-.026, -.1145), (-.012, -.1145)]
         if y < 0:
             outline = [(-u, v) for u, v in reversed(outline)]
-        cheek = prism('Rebated breech cheek', outline, .206, (.144, y, 0), breech_oak, housing, .002)
+        cheek = prism('Rebated breech cheek', outline, .206, (.144, y, 0), oak, housing, .0007)
         for vertex in cheek.data.vertices:
             x, side, height = vertex.co.z, vertex.co.x, vertex.co.y
             vertex.co = (x, side, height)
         cheek.data.update()
-        scan_faces(cheek, (.206, .052, .296), 4000,
-                   ((2, 1, 12, 1280 if y < 0 else 1504), (0, 2, 1052, 12), (0, 1, 12, 1730)))
+        breech_boards.append(Board(cheek, 'cheek', 2, (
+            (2, 1, 12, 1280 if y < 0 else 1504), (0, 2, 1052, 12), (0, 1, 12, 1730))))
     for z in (-.139, .139):
         size = (.206, .256, .049)
-        board = block('Seated breech board', size, (.144, 0, z), breech_oak, housing, .0022)
-        scan_faces(board, size, 4000, ((1, 2, 12, 856), (0, 2, 12, 1068), (1, 0, 12, 12)))
+        board = block('Seated breech board', size, (.144, 0, z), oak, housing, .00065)
+        breech_boards.append(Board(board, 'cap' if z > 0 else 'sill', 1,
+                                   ((1, 2, 12, 856), (0, 2, 12, 1068), (1, 0, 12, 12))))
+    guides = []
     for y in (-.102, .102):
         for x in (-.021, .027):
-            board_block('Vertical carrier guide', (.008, .012, .208), (x, y, .004),
-                        guide_iron, housing, 2, .5, .0007)
-    board_block('Carrier seat', (.068, .224, .016), (.005, 0, -.101),
-                guide_iron, housing, 1, .5, .002)
+            guides.append(board_block('Vertical carrier guide', (.008, .012, .208), (x, y, .004),
+                                      guide_iron, housing, 2, .5, .0007))
+    guides.append(board_block('Carrier seat', (.068, .224, .016), (.005, 0, -.101),
+                              guide_iron, housing, 1, .5, .002))
     for y, z in ((-.124, -.117), (.124, -.117), (.124, .117)):
         shaft('Register screw sleeve', (.041, y, z), (-.027, y, z), .0075, iron, housing)
         fittings('Register screw', (-.029, y, z), -X, housing, .007, True)
@@ -191,41 +183,48 @@ def breech(tube):
         fittings('Focus lock', (.060, y, .081), axis, housing, .0045, True)
 
     carrier = pivot('plate_carrier', parent=tube)
+    carrier_boards = []
     glass = block('glass_plate', (.16, .16, .0025), (0, 0, 0), glass_mat, carrier, .0005)
     orient(glass, X)
     for y in (-.087, .087):
-        block('Dark slide rebate', (.028, .012, .186), (0, y, 0), dark_oak, carrier)
+        rebate = block('Dark slide rebate', (.028, .012, .186), (0, y, 0), oak, carrier, .00055)
+        carrier_boards.append(Board(rebate, 'rebate', 2))
     for z in (-.087, .087):
-        board_block('Carrier end rail', (.028, .162, .012), (0, 0, z), frame_oak, carrier,
-                    1, .69 if z < 0 else .24, .001)
+        rail = block('Carrier end rail', (.028, .162, .012), (0, 0, z), oak, carrier, .00055)
+        carrier_boards.append(Board(rail, 'rail', 1))
     size = (.003, .145, .148)
-    panel = block('Oak back panel', size, (-.0145, 0, 0), panel_oak, carrier, .0008)
-    scan_faces(panel, size, 6000, ((1, 2, 12, 12), (0, 2, 44, 12), (1, 0, 12, 44)))
+    panel = block('Oak back panel', size, (-.0145, 0, 0), oak, carrier, .0004)
+    carrier_boards.append(Board(panel, 'panel', 1, ((1, 2, 12, 12), (2, 0, 12, 44), (1, 0, 12, 44))))
     for y in (-.080, .080):
-        board_block('Holder stile', (.004, .012, .174), (-.015, y, 0), frame_oak, carrier,
-                    2, .24 if y < 0 else .69, .0007)
+        stile = block('Holder stile', (.004, .012, .174), (-.015, y, 0), oak, carrier, .00045)
+        carrier_boards.append(Board(stile, 'rail', 2))
     for z in (-.081, .081):
-        board_block('Holder rail', (.004, .147, .012), (-.015, 0, z), frame_oak, carrier,
-                    1, .69 if z < 0 else .24, .0007)
-    block('Back panel brass grip', (.004, .038, .006), (-.019, .010, .062), handled_brass, carrier, .0006)
+        rail = block('Holder rail', (.004, .147, .012), (-.015, 0, z), oak, carrier, .00045)
+        carrier_boards.append(Board(rail, 'rail', 1))
+    pull = block('Back panel brass grip', (.004, .038, .006), (-.019, .010, .062), brass, carrier, .0006)
     for y in (-.004, .024):
         fittings('Grip pin', (-.021, y, .062), -X, carrier, .0015, True)
-    beam('Carrier lifting bail', (-.005, -.025, .100), (-.005, .025, .100), .004, .005, handled_brass, carrier, .0006)
+    beam('Carrier lifting bail', (-.005, -.025, .100), (-.005, .025, .100), .004, .005, brass, carrier, .0006)
+    feet = []
     for y in (-.025, .025):
-        beam('Bail foot', (-.005, y, .092), (-.005, y, .100), .006, .005, iron, carrier, .0005)
+        feet.append(beam('Bail foot', (-.005, y, .092), (-.005, y, .100), .006, .005, brass_recess, carrier, .0005))
 
     dark = pivot('dark_slide', (.017, -.080, 0), carrier)
     size = (.004, .174, .169)
-    blade = block('Opaque oak withdrawal blade', size, (0, 0, 0), panel_oak, dark, .001)
+    blade = block('Opaque oak withdrawal blade', size, (0, 0, 0), oak, dark, .00055)
     # The blade withdraws along Y. The long figure and the tracks both run that way.
-    scan_faces(blade, size, 6000, ((1, 2, 984, 12), (0, 2, 1020, 12), (1, 0, 984, 44)))
-    board_block('Oiled oak slide grip', (.018, .023, .178), (0, -.088, 0), frame_oak, dark,
-                2, .69, .001)
+    carrier_boards.append(Board(blade, 'blade', 1, ((1, 2, 984, 12), (2, 0, 984, 44), (1, 0, 984, 44))))
+    grip = block('Oiled oak slide grip', (.018, .023, .178), (0, -.088, 0), oak, dark, .00055)
+    carrier_boards.append(Board(grip, 'grip', 2))
     for z in (-.064, .064):
         fittings('Slide grip rivet', (-.010, -.088, z), -X, dark, .004, True)
-    for a, b in zip([(.0, -.093, -.035), (.0, -.116, -.021), (.0, -.124, .021)],
-                    [(.0, -.116, -.021), (.0, -.124, .021), (.0, -.093, .035)]):
-        beam('Leather pull loop', a, b, .010, .003, leather, dark, .001)
+    for a, b, metal in (((.0, -.093, -.035), (.0, -.116, -.021), brass_recess),
+                        ((.0, -.116, -.021), (.0, -.124, .021), brass),
+                        ((.0, -.124, .021), (.0, -.093, .035), brass_recess)):
+        beam('Brass slide pull', a, b, .010, .003, metal, dark, .00065)
+    wood = [board.obj for board in breech_boards + carrier_boards]
+    bake_boards('Oiled breech oak', breech_boards, wood + guides, 'breech_oak')
+    bake_boards('Oiled carrier and slide oak', carrier_boards, wood + guides + feet + [pull], 'plate_oak')
     finish_assembly(housing, 'Breech housing and focusing fittings')
     finish_assembly(carrier, 'Plate cartridge')
     finish_assembly(dark, 'Drawn blade and grip')
@@ -504,11 +503,6 @@ if __name__ == '__main__':
     bpy.context.scene.unit_settings.system = 'METRIC'
     pine = material('Damp sawn pine', (.24, .17, .10), 0, .65, albedo='pine')
     oak = material('Dark hardwood', (.11, .074, .041), 0, .53, albedo='oak')
-    breech_oak = material('Scanned oiled breech oak', (.04, .03, .025), 0, .86,
-                          albedo='breech_oak', roughness='breech_oak_rough', normal='breech_oak_normal')
-    panel_oak = material('Scanned holder and slide oak', (.08, .048, .04), 0, .86,
-                          albedo='plate_oak', roughness='plate_oak_rough', normal='plate_oak_normal')
-    frame_oak = material('Oiled holder frame oak', (.08, .048, .027), 0, .86, albedo='holder_frame_oak')
     dark_oak = material('Ebonised hardwood', (.049, .031, .020), 0, .57, albedo='ebonised_oak')
     paint = material('Smooth black painted sheet steel', (.019, .021, .023), .15, .41,
                      roughness='paint_roughness')
@@ -530,7 +524,6 @@ if __name__ == '__main__':
     card = material('Grey-brown cardboard', (.18, .15, .11), 0, .82, albedo='cardboard')
     black = material('Matt shutter and optical stop', (.021, .023, .024), .08, .61)
     hemp = material('Hemp cord', (.225, .159, .080), 0, .75)
-    leather = material('Leather pull tab', (.085, .050, .027), 0, .62)
     silver = material('Silvered flat glass', (.94, .95, .97), 1, .018)
     glass_edge = material('Glass edge', (.145, .226, .212), .22, .20)
     optical = material('Objective glass', (.073, .123, .139), .35, .12)

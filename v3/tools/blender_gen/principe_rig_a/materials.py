@@ -21,7 +21,8 @@ def material(name, color, metal, rough, *, albedo=None, roughness=None, normal=N
 
     def scan(file, data=False):
         image = nodes.new('ShaderNodeTexImage')
-        image.image = bpy.data.images.load(str(SCANS / (file + '.jpg')), check_existing=True)
+        image.image = (bpy.data.images.load(str(SCANS / (file + '.jpg')), check_existing=True)
+                       if isinstance(file, str) else file)
         if data:
             image.image.colorspace_settings.name = 'Non-Color'
         return image.outputs['Color']
