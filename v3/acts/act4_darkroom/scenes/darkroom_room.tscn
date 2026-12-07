@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://slice3d/scenes/bench.tscn" id="1"]
+[ext_resource type="Script" path="res://v3/acts/act4_darkroom/scenes/architecture.gd" id="2"]
+[ext_resource type="PackedScene" path="res://v3/acts/act4_darkroom/scenes/telegraph_key.tscn" id="3"]
+[ext_resource type="Shader" path="res://v3/acts/act4_darkroom/scenes/rain_window.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://v3/acts/act4_darkroom/assets/painted_plaster_wall_diff_2k.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://v3/acts/act4_darkroom/assets/painted_plaster_wall_nor_gl_2k.jpg" id="6"]
+[ext_resource type="Texture2D" path="res://v3/acts/act4_darkroom/assets/painted_plaster_wall_rough_2k.jpg" id="7"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_diff_2k.jpg" id="8"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg" id="9"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/wood/wood_table_large_rough_2k.jpg" id="10"]
+
+[sub_resource type="StandardMaterial3D" id="Plaster"]
+albedo_color = Color(0.56, 0.54, 0.50, 1)
+albedo_texture = ExtResource("5")
+roughness = 0.93
+roughness_texture = ExtResource("7")
+normal_enabled = true
+normal_scale = 0.43
+normal_texture = ExtResource("6")
+
+[sub_resource type="StandardMaterial3D" id="Timber"]
+albedo_color = Color(0.36, 0.30, 0.24, 1)
+albedo_texture = ExtResource("8")
+roughness = 0.79
+roughness_texture = ExtResource("10")
+normal_enabled = true
+normal_scale = 0.46
+normal_texture = ExtResource("9")
+
+[sub_resource type="StandardMaterial3D" id="AmberGlass"]
+albedo_color = Color(0.17, 0.107, 0.056, 1)
+roughness = 0.23
+clearcoat_enabled = true
+clearcoat_roughness = 0.16
+
+[sub_resource type="StandardMaterial3D" id="GreenGlass"]
+albedo_color = Color(0.074, 0.14, 0.121, 1)
+roughness = 0.23
+clearcoat_enabled = true
+clearcoat_roughness = 0.17
+
+[sub_resource type="StandardMaterial3D" id="Cork"]
+albedo_color = Color(0.26, 0.21, 0.15, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Enamel"]
+albedo_color = Color(0.25, 0.25, 0.22, 1)
+roughness = 0.39
+
+[sub_resource type="ShaderMaterial" id="Rain"]
+shader = ExtResource("4")
+
+[sub_resource type="QuadMesh" id="Glass"]
+size = Vector2(1.24, 1.54)
+
+[sub_resource type="Environment" id="DarkroomNight"]
+background_mode = 1
+background_color = Color(0.008, 0.012, 0.022, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.38, 0.46, 0.62, 1)
+ambient_light_energy = 0.17
+reflected_light_source = 1
+tonemap_mode = 4
+glow_enabled = false
+
+[node name="DarkroomRoom" type="Node3D"]
+
+[node name="Architecture" type="Node3D" parent="."]
+script = ExtResource("2")
+plaster = SubResource("Plaster")
+timber = SubResource("Timber")
+amber_glass = SubResource("AmberGlass")
+green_glass = SubResource("GreenGlass")
+cork = SubResource("Cork")
+enamel = SubResource("Enamel")
+
+[node name="Walls" type="Node3D" parent="Architecture"]
+
+[node name="Floor" type="Node3D" parent="Architecture"]
+
+[node name="Ceiling" type="Node3D" parent="Architecture"]
+
+[node name="BenchFrame" type="Node3D" parent="Architecture"]
+
+[node name="Window" type="Node3D" parent="Architecture"]
+position = Vector3(-1.24, 1.8, -2.25)
+
+[node name="RainGlass" type="MeshInstance3D" parent="Architecture/Window"]
+position = Vector3(0, 0, -0.09)
+cast_shadow = 0
+material_override = SubResource("Rain")
+mesh = SubResource("Glass")
+
+[node name="StormLight" type="SpotLight3D" parent="Architecture/Window"]
+position = Vector3(0, 0.39, -0.33)
+rotation_degrees = Vector3(-25, 163, 0)
+light_color = Color(0.57, 0.73, 1, 1)
+light_energy = 0.92
+light_specular = 0.35
+shadow_enabled = true
+shadow_bias = 0.025
+spot_range = 5.1
+spot_angle = 59.0
+spot_attenuation = 0.88
+spot_angle_attenuation = 0.6
+
+[node name="DevelopingRoom" type="Node3D" parent="Architecture"]
+position = Vector3(0.96, 0, -2.25)
+
+[node name="Door" type="Node3D" parent="Architecture/DevelopingRoom"]
+position = Vector3(-0.46, 0, 0.043)
+rotation_degrees = Vector3(0, 33, 0)
+
+[node name="Safelight" type="OmniLight3D" parent="Architecture/DevelopingRoom"]
+position = Vector3(0.31, 1.29, -0.70)
+light_color = Color(1, 0.24, 0.12, 1)
+light_energy = 0.68
+light_specular = 0.15
+light_cull_mask = 32
+omni_range = 0.82
+
+[node name="Shelves" type="Node3D" parent="Architecture"]
+position = Vector3(1.88, 0.65, -2)
+
+[node name="BenchMount" type="Marker3D" parent="."]
+position = Vector3(0, 0.77, 0)
+
+[node name="Bench" parent="BenchMount" instance=ExtResource("1")]
+bench_camera_position = Vector3(0.045, 0.59, 1.22)
+bench_camera_rotation = Vector3(-8.5, 0, 0)
+bench_camera_fov = 56.0
+lamp_pool_range = 1.03
+lamp_pool_angle = 63.0
+
+[node name="WorldEnvironment" parent="BenchMount/Bench" index="0"]
+environment = SubResource("DarkroomNight")
+
+[node name="WallBacking" parent="BenchMount/Bench" index="1"]
+visible = false
+
+[node name="Telegraph" parent="BenchMount" instance=ExtResource("3")]
+position = Vector3(0.48, 0, -0.085)
+
+[editable path="BenchMount/Bench"]
