@@ -3,6 +3,13 @@ extends "res://slice3d/scripts/bench_flow.gd"
 @onready var _bench_focus: Control = $"../../BenchFocus"
 
 
+func _enter_tree() -> void:
+	# Set the shade before the lamp builds the gooseneck up to its socket.
+	$Lamp.position.x = -0.64
+	$Lamp.scale = Vector3.ONE * 0.97
+	$Lamp/Shade.rotation_degrees = Vector3(6.0, 0.0, 15.0)
+
+
 func _ready() -> void:
 	super._ready()
 	# Plate W opens resting on the light box. The original pickup, reseat and
@@ -20,7 +27,13 @@ func _ready() -> void:
 	$ComparatorBounce.light_energy = 0.0
 	$PlateBox/BenchBounce.light_energy = 0.0
 	$Lamp/EnamelFill.light_energy = 0.0
-	$Lamp/Shade/Key.spot_range = 1.03
+	$Lamp/Shade/Key.spot_range = 1.70
+	var enamel := ShaderMaterial.new()
+	enamel.shader = preload("res://v3/acts/act4_darkroom/bounced_finish.gdshader")
+	enamel.set_shader_parameter("wood", false)
+	enamel.set_shader_parameter("enamel", true)
+	enamel.set_shader_parameter("finish", Color(0.18, 0.47, 0.28, 1.0))
+	$Lamp/Shade/EnamelBell.material_override = enamel
 	var liner := $Lamp/Shade/OpalLiner as MeshInstance3D
 	var liner_finish := liner.material_override.duplicate() as ShaderMaterial
 	liner_finish.set_shader_parameter("emission_scale", 0.31)

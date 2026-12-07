@@ -2,6 +2,7 @@ extends Node3D
 ## Cambridge Observatory, late August 1919. The worktop of the bench is y = 0.
 
 const Slab := preload("res://slice3d/scripts/bevelled_slab.gd")
+const BOUNCE := preload("res://v3/acts/act4_darkroom/bounced_finish.gdshader")
 const WOOD := preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg")
 const WOOD_NORMAL := preload("res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg")
 const WOOD_ROUGH := preload("res://slice3d/assets/wood/wood_table_large_rough_2k.jpg")
@@ -15,16 +16,17 @@ const ENVELOPE := Vector3(0.32, 0.001, 0.142)
 const FLOOR := -0.79
 const ROOM_LAYER := 32
 
-var oak := _finish(Color(0.63, 0.48, 0.36), WOOD, WOOD_NORMAL, WOOD_ROUGH)
-var moulding := _finish(Color(0.46, 0.34, 0.25), WOOD, WOOD_NORMAL, WOOD_ROUGH)
-var boxwood := _finish(Color(0.83, 0.65, 0.48), WOOD, WOOD_NORMAL, WOOD_ROUGH)
+var oak := _room_finish(Color(0.66, 0.59, 0.51))
+var moulding := _room_finish(Color(0.56, 0.49, 0.41))
+var boxwood := _room_finish(Color(0.72, 0.65, 0.56))
+var plaster := _room_finish(Color(0.55, 0.52, 0.47), false)
 var painted_wood := _finish(Color(0.55, 0.54, 0.49), WOOD, WOOD_NORMAL, WOOD_ROUGH)
-var plaster := _finish(Color(0.31, 0.29, 0.26))
+var sill_wood := _finish(Color(0.46, 0.34, 0.25), WOOD, WOOD_NORMAL, WOOD_ROUGH)
 var buff := _finish(Color(0.87, 0.75, 0.57), PAPER, null, PAPER_ROUGH)
 
 
 func _ready() -> void:
-	for wood in [oak, moulding, boxwood, painted_wood]:
+	for wood in [painted_wood, sill_wood]:
 		wood.uv1_triplanar = true
 		wood.uv1_scale = Vector3(1.2, 0.65, 1.5)
 		wood.metallic_specular = 0.25
@@ -33,7 +35,7 @@ func _ready() -> void:
 	_build_sash()
 	_build_furniture()
 	_build_spare_plate()
-	_build_cuff()
+	_build_arm()
 
 
 func _build_shell() -> void:
@@ -82,7 +84,7 @@ func _build_sash() -> void:
 		_box(WINDOW + Vector3(0, y, 0.049), Vector3(1.145, 0.055, 0.083), painted_wood, 0.006)
 	for y: float in [-0.26, 0.25]:
 		_box(WINDOW + Vector3(0, y, 0.057), Vector3(0.023, 0.49, 0.043), painted_wood, 0.004)
-	_box(WINDOW + Vector3(0, -0.545, 0.088), Vector3(1.33, 0.064, 0.28), moulding, 0.008)
+	_box(WINDOW + Vector3(0, -0.545, 0.088), Vector3(1.33, 0.064, 0.28), sill_wood, 0.008)
 
 	var form := _box(WINDOW + Vector3(0.46, -0.511, 0.173),
 		Vector3(0.181, 0.0015, 0.113), buff, 0.0005)
@@ -170,14 +172,19 @@ func _build_spare_plate() -> void:
 	sleeve.add_child(glass)
 
 
-func _build_cuff() -> void:
-	var wool := _finish(Color(0.31, 0.27, 0.23), WOOL, WOOL_NORMAL)
-	wool.uv1_scale = Vector3(1.0, 0.65, 1.0)
-	var cuff := _finish(Color(0.54, 0.48, 0.39), WOOL, WOOL_NORMAL)
-	var wrist := Vector3(0.156, 0.01, 0.134)
-	var elbow := Vector3(0.374, -0.104, 0.561)
-	_sleeve(elbow, wrist.lerp(elbow, 0.10), 0.070, 0.042, wool)
-	_sleeve(wrist.lerp(elbow, 0.126), wrist, 0.042, 0.037, cuff)
+func _build_arm() -> void:
+	var wool := _finish(Color(0.43, 0.46, 0.48), WOOL, WOOL_NORMAL)
+	wool.uv1_scale = Vector3(1.4, 1.35, 1.0)
+	var cuff := _finish(Color(0.77, 0.73, 0.64), WOOL, WOOL_NORMAL)
+	var wrist := Vector3(0.242, 0.036, 0.168)
+	var elbow := Vector3(0.403, -0.035, 0.57)
+	_sleeve(elbow, wrist.lerp(elbow, 0.085), 0.054, 0.034, wool)
+	_sleeve(wrist.lerp(elbow, 0.128), wrist, 0.034, 0.029, cuff)
+
+	var hand := preload("res://v3/acts/act4_darkroom/assets/resting_hand.glb").instantiate() as Node3D
+	hand.position = wrist
+	hand.rotation_degrees.y = 10.0
+	add_child(hand)
 
 
 func _sleeve(from: Vector3, to: Vector3, base: float, rim: float, cloth: Material) -> void:
@@ -194,7 +201,7 @@ func _sleeve(from: Vector3, to: Vector3, base: float, rim: float, cloth: Materia
 	garment.position = from.lerp(to, 0.5)
 	var axis := from.direction_to(to)
 	var across := axis.cross(Vector3.UP).normalized()
-	garment.basis = Basis(across, axis, across.cross(axis) * 0.84)
+	garment.basis = Basis(across, axis, across.cross(axis) * 0.70)
 	add_child(garment)
 
 
@@ -234,4 +241,13 @@ func _finish(color: Color, scan: Texture2D = null, normal: Texture2D = null,
 	material.roughness = 0.82
 	material.roughness_texture = roughness
 	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	return material
+
+
+func _room_finish(color: Color, wood := true) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = BOUNCE
+	material.set_shader_parameter("finish", color)
+	material.set_shader_parameter("grain", WOOD)
+	material.set_shader_parameter("wood", wood)
 	return material
