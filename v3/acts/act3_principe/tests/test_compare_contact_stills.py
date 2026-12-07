@@ -62,3 +62,16 @@ def test_c2_motion(monkeypatch, changes, expected_failure):
     else:
         assert len(failures) == 1
         assert expected_failure in failures[0]
+
+
+def test_protected_still_masks_added_and_removed_foreground_only():
+    before = Image.new("RGB", (4, 1))
+    after = before.copy()
+    for x, level in enumerate((80, 90, 1, 2)):
+        after.putpixel((x, 0), (level, 0, 0))
+    old_mask = Image.new("L", (4, 1))
+    new_mask = old_mask.copy()
+    old_mask.putpixel((0, 0), 255)
+    new_mask.putpixel((1, 0), 255)
+
+    assert checker.protected_changes(before, after, old_mask, new_mask, 1) == (2, 1, 2, 2)

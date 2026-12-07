@@ -12,7 +12,6 @@ const C2_CROSSOVER := 1.25
 const CORONA_ARRIVAL := 2.5
 const C3_CROSSOVER := 2.5
 const STAGE_AZIMUTH := 319.0
-const TUBE_AZIMUTH := 68.0
 
 @export var playing := true
 @export_enum("Thinnest", "Thin", "Thick") var cloud_state := 1
@@ -21,6 +20,7 @@ var c3: float
 var sky_material := ShaderMaterial.new()
 var environment := Environment.new()
 var cloud_deck := CLOUD_DECK.new()
+var mirror_cloud_deck := CLOUD_DECK.new()
 
 var _data: Dictionary
 var _c2_gmt: float
@@ -31,6 +31,7 @@ var _moon_at_c3: Vector2
 
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
+@onready var _rig = $Stage/PrincipeRig
 
 
 func _ready() -> void:
@@ -40,7 +41,6 @@ func _ready() -> void:
 	c3 = float(contacts["c3"]) - _c2_gmt
 	_latitude = deg_to_rad(_data["latitude_deg"])
 	$Stage.rotation.y = -deg_to_rad(STAGE_AZIMUTH)
-	$Stage/Tube.rotation.y = -deg_to_rad(TUBE_AZIMUTH - STAGE_AZIMUTH)
 
 	sky_material.shader = SKY_SHADER
 	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
@@ -72,6 +72,8 @@ func _ready() -> void:
 	environment.glow_intensity = 0.38
 	$WorldEnvironment.environment = environment
 	cloud_deck.install($WorldEnvironment)
+	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
+	mirror_cloud_deck.install(_rig.reflected_camera)
 	seek(START)
 
 
@@ -82,6 +84,7 @@ func _process(delta: float) -> void:
 
 func seek(seconds: float) -> void:
 	_clock = clampf(seconds, START, c3 + 30.0)
+	_rig.set_clock_elapsed(_clock - c3 * 0.5)
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3
 	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
@@ -195,9 +198,10 @@ func seek(seconds: float) -> void:
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
-	cloud_deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
-		Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
-		cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL, returning)
+	for deck in [cloud_deck, mirror_cloud_deck]:
+		deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
+			Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
+			cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL, returning)
 
 
 func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,

@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://v3/acts/act3_principe/act3.gd" id="1"]
 [ext_resource type="Script" path="res://v3/acts/act3_principe/shelter.gd" id="2"]
+[ext_resource type="PackedScene" path="res://v3/assets/models/principe_rig_a.tscn" id="3"]
 
 [node name="PrincipeSky" type="Node3D"]
 script = ExtResource("1")
@@ -23,8 +24,9 @@ light_energy = 0.0
 [node name="Stage" type="Node3D" parent="."]
 script = ExtResource("2")
 
-[node name="Tube" type="Node3D" parent="Stage"]
-position = Vector3(0.55, 1.23, -1.07)
+[node name="PrincipeRig" parent="Stage" instance=ExtResource("3")]
+position = Vector3(0.55, 0, -1.07)
+rotation = Vector3(0, -0.33772121, 0)
 
 [node name="Wide" type="Camera3D" parent="Stage"]
 position = Vector3(-0.04, 1.44, 0.90)

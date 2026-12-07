@@ -10,6 +10,8 @@ var viewport: SubViewport
 var act: Node3D
 var receipt := PackedStringArray()
 var settings := ConfigFile.new()
+var foreground_pass := false
+var eclipse_centres := PackedStringArray()
 
 
 func _initialize() -> void:
@@ -31,14 +33,18 @@ func _run() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	var args := OS.get_cmdline_user_args()
+	foreground_pass = args.has("foreground-mask")
 	var clouds = act.cloud_deck.effect
-	if not act.cloud_deck.effect.enabled:
+	if foreground_pass:
+		_prepare_foreground_pass()
+	elif not clouds.enabled:
 		await act.cloud_deck.textures_ready
 	# The first callback initializes the pipelines. The next one allocates and draws the cloud buffers.
 	await RenderingServer.frame_post_draw
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
-	if cloud_size != SIZE / 4 or storm.get_size() != SIZE:
+	if (not foreground_pass and cloud_size != SIZE / 4) or storm.get_size() != SIZE:
 		printerr("Expected %s quarter-resolution play cloud pixels, got %s" % [SIZE / 4, cloud_size])
 		quit(1)
 		return
@@ -58,7 +64,11 @@ func _run() -> void:
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
 	var glance: Camera3D = act.get_node("Stage/Contact")
-	var args := OS.get_cmdline_user_args()
+	if args.has("rig-gate"):
+		if not await _rig_stills(mid):
+			quit(1)
+			return
+		wide.make_current()
 	if args.has("scene-gate") or args.has("contact-gate"):
 		await _scene_gate(storm, wide, glance, mid)
 		if args.has("contact-gate"):
@@ -80,6 +90,15 @@ func _run() -> void:
 			for frame in [-1, 0, 1]:
 				await _still("contacts-sea-c3-%+d" % frame, "C3 +1 s %+d frames, thin, sea outlook" % frame,
 					act.c3 + 1.0 + frame / 60.0)
+			if foreground_pass:
+				var status := FileAccess.open(output.path_join("eclipse-centres.txt"), FileAccess.WRITE)
+				if status == null:
+					printerr("Could not write foreground-pass eclipse centres")
+					quit(1)
+					return
+				status.store_string("\n".join(eclipse_centres) + "\n")
+				_finish()
+				return
 			var transparent := await _check_transparent_pale_mask()
 			var proportional := await _check_partial_pale_mask()
 			_finish(0 if transparent and proportional else 1)
@@ -220,9 +239,57 @@ func _run() -> void:
 	_finish()
 
 
+func _prepare_foreground_pass() -> void:
+	act.get_node("WorldEnvironment").compositor = null
+	act.environment.background_mode = Environment.BG_COLOR
+	act.environment.background_color = Color.BLACK
+	act.environment.glow_enabled = false
+	act.get_node("Stage/Atlantic").hide()
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for mesh in act.get_node("Stage").find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = white
+
+
+func _rig_stills(mid: float) -> bool:
+	var rig := act.get_node("Stage/PrincipeRig") as Node3D
+	var camera := Camera3D.new()
+	camera.far = 24000.0
+	camera.near = 0.02
+	rig.add_child(camera)
+	camera.make_current()
+	camera.position = Vector3(-0.420, 1.660, 0.620)
+	camera.look_at(rig.to_global(Vector3(0.230, 1.250, 0.200)))
+	camera.fov = 38.5
+	await _still("plate-changing", "C2 +151 s, thin, reconstructed breech eye", mid)
+	print("CAPTURE first frame saved")
+	camera.position = Vector3(1.25, 2.25, 4.75)
+	camera.look_at(rig.to_global(Vector3(2.0, 0.85, 0.0)))
+	camera.fov = 40.0
+	await _still("rig-wide", "C2 +151 s, thin, shelter and complete instrument", mid)
+	var reflection: Image = rig.reflection_view.get_texture().get_image()
+	if reflection == null or reflection.get_size() != Vector2i(768, 768):
+		printerr("The live mirror did not produce its 768×768 render")
+		return false
+	var low := 1.0
+	var high := 0.0
+	for y in range(64, 704, 32):
+		for x in range(64, 704, 32):
+			var luma := reflection.get_pixel(x, y).get_luminance()
+			low = minf(low, luma)
+			high = maxf(high, luma)
+	if high <= low or not camera.is_position_in_frustum(rig.mirror.global_position):
+		printerr("The wide did not yield a visible, non-flat live mirror reflection")
+		return false
+	reflection.convert(Image.FORMAT_RGBA8)
+	_save_still(reflection, "rig-mirror-buffer", "Live coelostat reflection in the rig wide")
+	return true
+
+
 func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> void:
 	_save_still(storm, "storm-daylight-wide", "Storm daylight, C2 −150 s, thin preset")
-	print("CAPTURE first frame saved")
+	if not OS.get_cmdline_user_args().has("rig-gate"):
+		print("CAPTURE first frame saved")
 	await _still("totality-wide", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
 	glance.make_current()
 	await _still("totality-glance", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
@@ -703,6 +770,9 @@ func _still(name: String, state: String, seconds: float) -> Image:
 
 
 func _save_still(picture: Image, name: String, state: String) -> void:
+	if foreground_pass and viewport.get_camera_3d().name != &"SeaGlance":
+		var centre := _sun_centre()
+		eclipse_centres.append("%s %d %d" % [name, centre.x, centre.y])
 	var path := output.path_join(name + ".png")
 	var status := picture.save_png(path)
 	if status != OK:

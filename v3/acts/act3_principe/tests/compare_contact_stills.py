@@ -1,7 +1,7 @@
 """Measure the v2 contact wides and compare the accepted #1025 frames."""
 
+import argparse
 from pathlib import Path
-import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 
@@ -25,6 +25,47 @@ def luma(color):
 
 def within(actual, target, tolerance):
     return all(abs(level - goal) <= tolerance for level, goal in zip(actual, target))
+
+
+def protected_changes(before, after, old_mask, new_mask, limit):
+    if not before.size == after.size == old_mask.size == new_mask.size:
+        raise ValueError("Protected stills and their foreground passes must have matching dimensions")
+    red, green, blue = ImageChops.difference(before, after).split()
+    delta = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    foreground = ImageChops.lighter(old_mask, new_mask)
+    inside = ImageChops.multiply(delta, foreground).histogram()
+    outside = ImageChops.multiply(delta, ImageChops.invert(foreground))
+    counts = outside.histogram()
+    return sum(inside[1:]), sum(counts[limit + 1:]), sum(counts[1:]), outside.getextrema()[1]
+
+
+def foreground_mask(directory, name):
+    return rgb(directory / f"{name}.png").convert("L").point(lambda value: 255 if value else 0)
+
+
+def check_foreground_visibility(old, new, checks):
+    centres = {
+        name: (int(x), int(y))
+        for name, x, y in (line.split() for line in (new / "eclipse-centres.txt").read_text().splitlines())
+    }
+    wide_regions = (
+        (320, 830, 1200, 910),  # Opening, lid, seam and peak region.
+        (60, 850, 220, 909), (1150, 850, 1300, 902),  # Bank flanks.
+        (60, 700, 220, 730), (800, 150, 1100, 350),  # Under deck and contact sky.
+    )
+    for frame in sorted(new.glob("*.png")):
+        name = frame.stem
+        added = ImageChops.subtract(foreground_mask(new, name), foreground_mask(old, name))
+        if name not in centres:
+            checks[f"{name} retains the sea outlook"] = added.getbbox() is None
+            continue
+        x, y = centres[name]
+        regions = [(x - 48, y - 48, x + 49, y + 49)]
+        if name.startswith("contacts-") or name == "totality-wide":
+            regions.extend(wide_regions)
+        checks[f"{name} retains visible eclipse and contact samples"] = all(
+            added.crop(region).getbbox() is None for region in regions
+        )
 
 
 def check_c2_motion(attempt, checks, lines):
@@ -144,12 +185,18 @@ def check_c3_motion(attempt, checks, lines):
 
 
 def main():
-    attempt, baseline, receipt = map(Path, sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("attempt", type=Path)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("receipt", type=Path)
+    parser.add_argument("--foreground-masks", nargs=2, type=Path, metavar=("BEFORE", "AFTER"))
+    args = parser.parse_args()
+    attempt, baseline, receipt = args.attempt, args.baseline, args.receipt
     boxes = [(820, 884, 60, 14), (60, 860, 160, 30), (1150, 860, 150, 30), (60, 700, 160, 30)]
     lines = [
         "## Contact sky measurements",
         "",
-        f"Baseline #1025 at 8b27718f · `{baseline}`",
+        f"Baseline · `{baseline}`",
         "",
         "| Wide | Opening RGB | Left bank RGB | Right bank RGB | Under deck RGB |",
         "| --- | --- | --- | --- | --- |",
@@ -234,21 +281,28 @@ def main():
         all(a < b for a, b in zip(reds, reds[1:])) and abs(reds[-1] - 146) <= 8
     )
 
-    lines += ["", "The sea outlook may differ by one level per channel. All other frames must match exactly.",
-              "", "| Accepted #1025 frame | Changed pixels | Maximum RGB delta |",
-              "| --- | ---: | ---: |"]
+    lines += ["", "The sea outlook may differ by one level per channel.",
+              "", "| Protected still | Changed inside mask | Changed outside mask | Outside over limit | Max outside RGB delta |",
+              "| --- | ---: | ---: | ---: | ---: |"]
     accepted = ["storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea"]
     accepted += [f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick")]
     for name in accepted:
-        delta = ImageChops.difference(rgb(attempt / f"{name}.png"), rgb(baseline / f"{name}.png"))
-        maximum = ImageChops.lighter(ImageChops.lighter(*delta.split()[:2]), delta.getchannel("B"))
-        changed = maximum.width * maximum.height - maximum.histogram()[0]
-        max_delta = maximum.getextrema()[1]
-        # The lead accepted a one-level render delta in the sea outlook after the shared horizon change.
+        before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{name}.png")
+        if args.foreground_masks:
+            old_mask, new_mask = (foreground_mask(path, name) for path in args.foreground_masks)
+        else:
+            old_mask = new_mask = Image.new("L", before.size)
         limit = 1 if name == "totality-sea" else 0
-        lines.append(f"| {name} | {changed:,} | {max_delta} |")
-        checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
+        inside, excessive, outside, max_delta = protected_changes(before, after, old_mask, new_mask, limit)
+        changed = max(inside + outside, 1)
+        lines.append(
+            f"| {name} | {inside:,} ({inside / changed:.2%}) | {outside:,} ({outside / changed:.2%}) "
+            f"| {excessive:,} | {max_delta} |"
+        )
+        checks[f"6 · {name} outside foreground maximum channel delta ≤ {limit}"] = excessive == 0
+    if args.foreground_masks:
+        check_foreground_visibility(*args.foreground_masks, checks)
 
     indices = (attempt / "index.md", receipt)
     for contact, check_motion in (("C2", check_c2_motion), ("C3", check_c3_motion)):
@@ -274,4 +328,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
