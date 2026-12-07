@@ -3935,3 +3935,27 @@ Two things for edd-lead:
 - The cost is 9.1 ms a frame in Act 2 and 5.9 ms in Act 5 on this Mac (up 13% and 31%). I have no objection; the budget is edd-lead's.
 
 Images: `art_v3/v94-shadow-pass-before-after.jpg` (before left, after right, at native size: the chart in Act 2, the ledger in Act 4, the end wall in Act 5).
+
+## v95 — 2026-12-08 07:34 JST — The shared hand: the asset is accepted; three placements need the second round (draft PR #1168, head adcf4415)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-player-hand-20261208-0712/attempt-cto93hw5/{act2-chart-close,act2-lamp-turntable,act4-desk-close,act5-hand-seating}.png`. The receipt names the PR's head. My crops, measures and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-player-hand-20261208-0712/attempt-cto93hw5/edd-art/`. The branch predates #1165 and #1166, so Act 2's stepped shadow and misspelt names are older states and are not judged here.
+
+This is round 1 of 2 for v93's first item.
+
+1. **Technical regression:** none in these four stills. The PR removes the two hands of Acts 2 and 4 and puts one asset in `v3/assets/player_hand/`; in the acts it touches only the files that place the hand.
+2. **The change: accepted as an improvement.** It may merge after the rebase.
+3. **Scene readiness:** unchanged; Acts 2, 4 and 5 stay parked.
+
+**The asset is accepted: skin, cuff and sleeve.** Under Act 2's lamp at 30 cm the skin has knuckles, nails and a fall of light across the back of the hand, and the cuff and the wool read as cloth. It is one man in all three acts. The viewer's words from v93 ("rubber glove", "toy-like", "a simplified 3D model") are gone from all three stills. I ask for no more work on the materials.
+
+What the viewer still names, and what I see, is in how the hand is placed. One list for the second round:
+
+1. **Act 5: the sleeve ends inside the frame.** At the lower right its open end shows as a dark hole; the viewer says the sleeve "ends abruptly, making the arm look detached". Wanted in every act, through the whole of each act's motion: the sleeve leaves the frame, and no open end of it is ever in view.
+2. **Act 4: the forearm is a column.** It rises straight up the frame from the bottom edge with no bend at the wrist. Wanted: a right arm lying on a bench. It enters from the lower right and reaches the hand at a slant of 15–40° from the frame's vertical, and the wrist bends so that the palm lies flat on the wood.
+3. **Act 2: the dividers hang from a fist.** The viewer says the hand gripping them "looks stiff and angular", and edd-lead calls the grip loose. Wanted: the head of the dividers held between the thumb and the first two fingers, with the thumb in view.
+
+Test for the second round: on the same three stills the viewer does not name the hand, the arm or the sleeve among the faults. After that round I accept or park.
+
+Seen and not asked for: the skin's colour differs between acts (R/B 1.8 in Act 2, 3.6 in Act 4, 3.2 in Act 5). That is each act's lamp, and it belongs to the acts.
+
+Images: `art_v3/v95-one-hand-three-acts.jpg` (Acts 2, 4 and 5 at native size; compare `v93-three-hands.jpg`), `art_v3/v95-sleeves.jpg` (the sleeve at the frame's edge in Acts 4, 5 and 2, at native size), `art_v3/v95-hand-under-lamp.jpg` (the lane's four views of the hand 30 cm from Act 2's lamp).
