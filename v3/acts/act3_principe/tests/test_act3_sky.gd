@@ -95,28 +95,50 @@ func _check_shelter_sky() -> void:
 	_check(opening != null and reflected_sky != null, "The rig receives light and reflections from the shelter opening")
 	if opening == null or reflected_sky == null:
 		return
-	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
-	var rig_mesh := tube.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
-	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
-	_check((opening.light_cull_mask & rig_mesh.layers) != 0 and (opening.light_cull_mask & canvas.layers) == 0,
-		"Opening light reaches the rig while preserving the protected canvas")
 	_check(reflected_sky.reflection_mask == opening.light_cull_mask,
-		"Shelter reflections are confined to the same rig surfaces")
-	var breech_opening := act.get_node_or_null("Stage/BreechOpening") as AreaLight3D
-	_check(breech_opening != null, "The breech receives a narrower part of the sea opening")
-	if breech_opening != null:
-		var breech := tube.find_child("Breech housing and focusing fittings", true, false) as MeshInstance3D
-		var carrier := tube.find_child("Plate cartridge", true, false) as MeshInstance3D
-		for part in [breech, carrier]:
-			_check((part.layers & breech_opening.light_cull_mask) != 0 and (part.layers & opening.light_cull_mask) == 0,
-				"%s receives the narrow opening light" % part.name)
-		_check(((rig_mesh.layers | canvas.layers) & breech_opening.light_cull_mask) == 0,
-			"The narrow opening light leaves the tube and protected canvas alone")
+		"Shelter reflections use exactly the opening's receiver layers")
+	_check(reflected_sky.ambient_mode == ReflectionProbe.AMBIENT_COLOR
+		and reflected_sky.ambient_color_energy == 0.0,
+		"The shelter probe replaces flat ambient with zero diffuse light")
+	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
+	var rig_mesh := tube.find_child("Tube and rivets", true, false) as MeshInstance3D
+	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
+	_check(act.get_node_or_null("Stage/BreechOpening") == null, "SeaOpening is the only interior light")
+	var fittings := [
+		tube.find_child("Breech housing and focusing fittings", true, false),
+		tube.find_child("Plate cartridge", true, false), tube.find_child("Drawn blade and grip", true, false)]
+	var interior := [rig_mesh, canvas, act.get_node("Stage/Damp bench"),
+		act.get_node_or_null("Stage/Damp clearing under roof")] + fittings
+	for part in interior:
+		_check(part != null and (part.layers & opening.light_cull_mask) != 0,
+			"%s receives the shared opening light" % part)
+		if part == null:
+			continue
+		_check((part.layers & reflected_sky.reflection_mask) != 0,
+			"%s receives shelter reflections" % part.name)
+		for light_name in ["Sun", "CoronaFill", "HorizonRim"]:
+			_check((part.layers & act.get_node(light_name).light_cull_mask) == 0,
+				"%s stays outside %s receivers" % [part.name, light_name])
+		if part in fittings:
+			for surface in range(part.mesh.get_surface_count()):
+				var material := part.get_active_material(surface) as BaseMaterial3D
+				_check(not material.disable_ambient_light and material.disable_specular_occlusion,
+					"%s surface %d keeps probe specular with zero diffuse ambient" % [part.name, surface])
+		else:
+			_check(part.get_active_material(0).disable_ambient_light,
+				"%s stays outside flat ambient" % part.name)
+	_check((act.get_node("Stage/Damp clearing").layers & opening.light_cull_mask) == 0,
+		"The clearing outside the roof stays outside the opening light")
 	act.seek(-150.0)
 	var daylight_energy := opening.light_energy
 	act.seek(151.0)
 	_check(daylight_energy > opening.light_energy and opening.light_energy > 0.0,
 		"The opening dims through totality while still supplying skylight")
+	var probe_core := AABB(-reflected_sky.size / 2.0, reflected_sky.size).grow(-reflected_sky.blend_distance)
+	for part: MeshInstance3D in fittings:
+		var to_probe := reflected_sky.global_transform.affine_inverse() * part.global_transform
+		_check(probe_core.encloses(to_probe * part.get_aabb()),
+			"%s stays inside the probe's full ambient override at C2+151 s" % part.name)
 	act.seek(act.c3 + 30.0)
 	_check(opening.light_energy > daylight_energy * 0.5, "Opening light returns after totality")
 
