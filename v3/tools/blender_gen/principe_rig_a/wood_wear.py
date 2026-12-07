@@ -207,7 +207,7 @@ def bake_boards(name, boards, contact, stem, flange):
         if board.kind == 'rebate':
             albedo *= .64
         if board.kind == 'holder_top' and face.normal.z > .5:
-            albedo *= .71
+            albedo *= .57
         if board.grain not in (u, v):
             ring = np.hypot(xyz[u] - lo[u] - offset[u] + .037,
                             xyz[v] - lo[v] - offset[v] + .012)
@@ -215,16 +215,21 @@ def bake_boards(name, boards, contact, stem, flange):
                 ring += .00016*variation(xyz, .022)
                 frequency = min(8200, 2.7*ppm)
                 rings = 1 + .054*np.sin(frequency*ring)
-                albedo = rings[:, :, None] * np.array((.157, .136, .126))
+                albedo = rings[:, :, None] * np.array((.121, .111, .090))
             else:
                 ring += .0014*variation(xyz, .028)
                 rings = .37 + .07*np.sin(2700*ring) + .03*np.sin(5400*ring)
                 albedo = rings[:, :, None] * np.array((.64, .43, .29))
             normal = (.5, .5, 1.)
-        colored = albedo * tone[:, :, None] + polish[:, :, None] * (.24, .18, .122)
+        wear_color = (.14, .105, .071) if board.kind == 'cap' else (.24, .18, .122)
+        colored = albedo * tone[:, :, None] + polish[:, :, None] * wear_color
         atlases[0, y:y+h, x:x+w, :3] = np.clip(colored, 0, 1)
         atlases[1, y:y+h, x:x+w, :3] = normal
         finish_map = roughness + .07*dirt[:, :, None] - .12*polish[:, :, None] - .05*rub[:, :, None]
+        if board.kind == 'cap':
+            rim = falloff(xyz[0] - (lo[0] + offset[0]), .004)
+            rim *= falloff(hi[2] + offset[2] - xyz[2], .004)
+            finish_map += (.92 - finish_map) * (.75*rim[:, :, None])
         if board.kind in ('panel', 'blade'):
             finish_map = .78 + .22*finish_map
         atlases[2, y:y+h, x:x+w, :3] = np.clip(finish_map, 0, 1)
