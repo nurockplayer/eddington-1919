@@ -75,6 +75,7 @@ func _run() -> void:
 	_check_contact_horizon(sea_material)
 	_check_c2_arrival()
 	_check_c3_return()
+	_check_shelter_sky()
 
 	_check_reference()
 	_check_volumetric_clouds()
@@ -86,6 +87,28 @@ func _run() -> void:
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_shelter_sky() -> void:
+	var opening := act.get_node_or_null("Stage/SeaOpening") as AreaLight3D
+	var reflected_sky := act.get_node_or_null("Stage/ShelterReflections") as ReflectionProbe
+	_check(opening != null and reflected_sky != null, "The rig receives light and reflections from the shelter opening")
+	if opening == null or reflected_sky == null:
+		return
+	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
+	var rig_mesh := tube.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
+	_check((opening.light_cull_mask & rig_mesh.layers) != 0 and (opening.light_cull_mask & canvas.layers) == 0,
+		"Opening light reaches the rig while preserving the protected canvas")
+	_check(reflected_sky.reflection_mask == opening.light_cull_mask,
+		"Shelter reflections are confined to the same rig surfaces")
+	act.seek(-150.0)
+	var daylight_energy := opening.light_energy
+	act.seek(151.0)
+	_check(daylight_energy > opening.light_energy and opening.light_energy > 0.0,
+		"The opening dims through totality while still supplying skylight")
+	act.seek(act.c3 + 30.0)
+	_check(opening.light_energy > daylight_energy * 0.5, "Opening light returns after totality")
 
 
 func _check_c2_arrival() -> void:
@@ -281,23 +304,26 @@ func _check_reference() -> void:
 	var prominence: float = act.sky_material.get_shader_parameter("prominence_pa")
 	_check(rad_to_deg(prominence) >= 110.0 and rad_to_deg(prominence) <= 115.0,
 		"Prominence root at PA 110–115°")
-	_check(act.find_child("Metronome", true, false) != null, "Metronome in the set")
-	_check(act.find_child("CarrierStack", true, false) != null, "Plate carriers in the set")
 	_check(act.find_child("Filament", true, false) == null, "No lamp")
-	var tube := act.find_child("Tube", true, false) as Node3D
-	if tube != null:
-		var tube_axis := -tube.global_basis.z
-		var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
-		_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
-			"Glance reads about 130° to the left of the tube in plan")
-		_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
+	var rig := act.get_node_or_null("Stage/PrincipeRig") as Node3D
+	_check(rig != null, "The Príncipe rig stands in the act")
+	if rig != null:
+		_check(rig.find_child("metronome_case", true, false) != null, "Metronome on the rig")
+		var tube := rig.find_child("astrograph", true, false) as Node3D
+		_check(tube != null, "Breech seat has an astrograph")
+		if tube != null:
+			var tube_axis := tube.global_basis.x.slide(Vector3.UP)
+			var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
+			_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
+				"Glance reads about 130° to the left of the tube in plan")
+			_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
 		var wide := act.get_node("Stage/Wide") as Camera3D
-		var breech := act.find_child("Breech", true, false) as Node3D
-		_check(wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
+		var breech := rig.find_child("wooden_breech", true, false) as Node3D
+		var carrier := rig.find_child("plate_carrier", true, false) as Node3D
+		_check(breech != null and wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
+		_check(carrier != null and wide.is_position_in_frustum(carrier.global_position), "Carrier in wide frame")
 		_check(wide.is_position_in_frustum(wide.global_position + sun * 100.0),
 			"Veiled Sun in wide frame")
-	else:
-		_check(false, "Breech seat has a tube")
 
 	_check(act.has_method("plate_star_directions"), "W and X have independent plate fields")
 	if act.has_method("plate_star_directions"):

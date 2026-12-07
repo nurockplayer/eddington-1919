@@ -19,7 +19,7 @@ var effect := EFFECT.new()
 var _has_render_device := RenderingServer.get_rendering_device() != null
 
 
-func install(world: WorldEnvironment) -> void:
+func install(target: Node) -> void:
 	effect.enabled = false
 	effect.compute_shader = SETTLED_COMPUTE
 	effect.accumulation_decay = 0.0
@@ -56,7 +56,7 @@ func install(world: WorldEnvironment) -> void:
 	effect.small_scale_noise = SMALL
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [effect]
-	world.compositor = compositor
+	target.compositor = compositor
 
 	if not _has_render_device:
 		return

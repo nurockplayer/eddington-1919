@@ -1,9 +1,13 @@
 """Measure the v2 contact wides and compare the accepted #1025 frames."""
 
+import argparse
 from pathlib import Path
-import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
+
+
+# The foreground pass clears to black. project.godot sets the viewport default to RGB8 (13, 15, 20).
+CLEAR_COLORS = ((0, 0, 0), (13, 15, 20))
 
 
 def rgb(path):
@@ -25,6 +29,66 @@ def luma(color):
 
 def within(actual, target, tolerance):
     return all(abs(level - goal) <= tolerance for level, goal in zip(actual, target))
+
+
+def occupied(channel):
+    return channel.point(lambda value: 255 if value else 0)
+
+
+def max_channel_delta(first, second):
+    red, green, blue = ImageChops.difference(first, second).split()
+    return ImageChops.lighter(ImageChops.lighter(red, green), blue)
+
+
+def protected_changes(before, after, old_mask, new_mask, revealed_reference, limit):
+    if not before.size == after.size == old_mask.size == new_mask.size == revealed_reference.size:
+        raise ValueError("Protected stills, foreground passes and reveal reference must have matching dimensions")
+    delta = max_channel_delta(before, after)
+    old_red, old_green, _ = old_mask.split()
+    new_red, new_green, _ = new_mask.split()
+    # Red identifies hardware in each pass. White scenery remains protected.
+    installed = occupied(ImageChops.subtract(new_red, new_green))
+    removed = ImageChops.subtract(occupied(ImageChops.subtract(old_red, old_green)), installed)
+    revealed_clear = 0
+    for color in CLEAR_COLORS:
+        distance = max_channel_delta(after, Image.new("RGB", after.size, color))
+        revealed_clear += distance.histogram(mask=removed)[0]
+    revealed_delta = max_channel_delta(after, revealed_reference).histogram(mask=removed)
+    inside_installed = delta.histogram(mask=installed)
+    inside_removed = delta.histogram(mask=removed)
+    outside = ImageChops.multiply(delta, ImageChops.invert(ImageChops.lighter(installed, removed)))
+    counts = outside.histogram()
+    return (sum(inside_installed[1:]), sum(inside_removed[1:]), sum(counts[1:]),
+            sum(counts[limit + 1:]), outside.getextrema()[1], revealed_clear, sum(revealed_delta[limit + 1:]))
+
+
+def foreground_mask(directory, name):
+    return occupied(rgb(directory / f"{name}.png").getchannel("R"))
+
+
+def check_foreground_visibility(old, new, checks):
+    centres = {
+        name: (int(x), int(y))
+        for name, x, y in (line.split() for line in (new / "eclipse-centres.txt").read_text().splitlines())
+    }
+    wide_regions = (
+        (320, 830, 1200, 910),  # Opening, lid, seam and peak region.
+        (60, 850, 220, 909), (1150, 850, 1300, 902),  # Bank flanks.
+        (60, 700, 220, 730), (800, 150, 1100, 350),  # Under deck and contact sky.
+    )
+    for frame in sorted(new.glob("*.png")):
+        name = frame.stem
+        added = ImageChops.subtract(foreground_mask(new, name), foreground_mask(old, name))
+        if name not in centres:
+            checks[f"{name} retains the sea outlook"] = added.getbbox() is None
+            continue
+        x, y = centres[name]
+        regions = [(x - 48, y - 48, x + 49, y + 49)]
+        if name.startswith("contacts-") or name == "totality-wide":
+            regions.extend(wide_regions)
+        checks[f"{name} retains visible eclipse and contact samples"] = all(
+            added.crop(region).getbbox() is None for region in regions
+        )
 
 
 def check_c2_motion(attempt, checks, lines):
@@ -144,12 +208,18 @@ def check_c3_motion(attempt, checks, lines):
 
 
 def main():
-    attempt, baseline, receipt = map(Path, sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("attempt", type=Path)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("receipt", type=Path)
+    parser.add_argument("--foreground-masks", nargs=3, type=Path, metavar=("BEFORE", "AFTER", "REVEAL_REFERENCE"))
+    args = parser.parse_args()
+    attempt, baseline, receipt = args.attempt, args.baseline, args.receipt
     boxes = [(820, 884, 60, 14), (60, 860, 160, 30), (1150, 860, 150, 30), (60, 700, 160, 30)]
     lines = [
         "## Contact sky measurements",
         "",
-        f"Baseline #1025 at 8b27718f · `{baseline}`",
+        f"Baseline · `{baseline}`",
         "",
         "| Wide | Opening RGB | Left bank RGB | Right bank RGB | Under deck RGB |",
         "| --- | --- | --- | --- | --- |",
@@ -234,21 +304,34 @@ def main():
         all(a < b for a, b in zip(reds, reds[1:])) and abs(reds[-1] - 146) <= 8
     )
 
-    lines += ["", "The sea outlook may differ by one level per channel. All other frames must match exactly.",
-              "", "| Accepted #1025 frame | Changed pixels | Maximum RGB delta |",
-              "| --- | ---: | ---: |"]
+    lines += ["", "The sea outlook may differ by one level per channel. Overlap counts in the new-rig column.",
+              "", "| Protected still | Inside new rig | Inside removed hardware only | Outside both | Outside over limit | Max outside RGB delta | Clear pixels revealed | Reveal mismatches |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     accepted = ["storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea"]
     accepted += [f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick")]
     for name in accepted:
-        delta = ImageChops.difference(rgb(attempt / f"{name}.png"), rgb(baseline / f"{name}.png"))
-        maximum = ImageChops.lighter(ImageChops.lighter(*delta.split()[:2]), delta.getchannel("B"))
-        changed = maximum.width * maximum.height - maximum.histogram()[0]
-        max_delta = maximum.getextrema()[1]
-        # The lead accepted a one-level render delta in the sea outlook after the shared horizon change.
+        before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{name}.png")
+        if args.foreground_masks:
+            old_mask, new_mask, revealed_reference = (rgb(path / f"{name}.png") for path in args.foreground_masks)
+        else:
+            old_mask = new_mask = Image.new("RGB", before.size)
+            revealed_reference = before
         limit = 1 if name == "totality-sea" else 0
-        lines.append(f"| {name} | {changed:,} | {max_delta} |")
-        checks[f"6 · {name} maximum channel delta ≤ {limit}"] = max_delta <= limit
+        installed, removed, outside, excessive, max_delta, clear, reveal_mismatches = protected_changes(
+            before, after, old_mask, new_mask, revealed_reference, limit
+        )
+        changed = max(installed + removed + outside, 1)
+        lines.append(
+            f"| {name} | {installed:,} ({installed / changed:.2%}) | {removed:,} ({removed / changed:.2%}) "
+            f"| {outside:,} ({outside / changed:.2%}) | {excessive:,} | {max_delta} | {clear:,} | {reveal_mismatches:,} |"
+        )
+        checks[f"6 · {name} outside foreground maximum channel delta ≤ {limit}"] = excessive == 0
+        if args.foreground_masks:
+            checks[f"{name} reveals no clear-color pixels where old hardware was removed"] = clear == 0
+            checks[f"{name} matches main scenery behind removed hardware"] = reveal_mismatches == 0
+    if args.foreground_masks:
+        check_foreground_visibility(*args.foreground_masks[:2], checks)
 
     indices = (attempt / "index.md", receipt)
     for contact, check_motion in (("C2", check_c2_motion), ("C3", check_c3_motion)):
@@ -274,4 +357,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
