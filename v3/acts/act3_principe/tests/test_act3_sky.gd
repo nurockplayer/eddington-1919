@@ -121,8 +121,9 @@ func _check_shelter_sky() -> void:
 				"%s stays outside %s receivers" % [part.name, light_name])
 		if part in fittings:
 			for surface in range(part.mesh.get_surface_count()):
-				_check(not part.get_active_material(surface).disable_ambient_light,
-					"%s surface %d can sample the shelter probe" % [part.name, surface])
+				var material := part.get_active_material(surface) as BaseMaterial3D
+				_check(not material.disable_ambient_light and material.disable_specular_occlusion,
+					"%s surface %d keeps probe specular with zero diffuse ambient" % [part.name, surface])
 		else:
 			_check(part.get_active_material(0).disable_ambient_light,
 				"%s stays outside flat ambient" % part.name)

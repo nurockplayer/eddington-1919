@@ -81,21 +81,23 @@ func _ready() -> void:
 		if mesh.layers == 1:
 			mesh.layers |= interior_layer
 	var interior_materials := {}
+	var fitting_materials := {}
 	for part_name in ["painted_steel_tube", "wooden_breech", "plate_carrier",
 			"rear_packing_case", "metronome_case"]:
 		var part: Node3D = _rig.find_child(part_name, true, false)
+		var receives_probe: bool = part_name in ["wooden_breech", "plate_carrier"]
+		var materials := fitting_materials if receives_probe else interior_materials
 		for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
 			mesh.layers = interior_layer
-			# The probe replaces flat ambient here. The material flag would skip its specular too.
-			if part_name in ["wooden_breech", "plate_carrier"]:
-				continue
 			for surface in range(mesh.mesh.get_surface_count()):
 				var original := mesh.get_active_material(surface) as StandardMaterial3D
-				if not interior_materials.has(original):
+				if not materials.has(original):
 					var material := original.duplicate() as StandardMaterial3D
-					material.disable_ambient_light = true
-					interior_materials[original] = material
-				mesh.set_surface_override_material(surface, interior_materials[original])
+					material.disable_ambient_light = not receives_probe
+					# Forward+ uses diffuse ambient to occlude probe specular by default.
+					material.disable_specular_occlusion = receives_probe
+					materials[original] = material
+				mesh.set_surface_override_material(surface, materials[original])
 	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
 	mirror_cloud_deck.install(_rig.reflected_camera)
 	seek(START)
