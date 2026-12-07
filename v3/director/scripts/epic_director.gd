@@ -114,9 +114,15 @@ func enter_act(index: int) -> void:
 		_act_next.disabled = false
 		var act_action: Button
 		if act.id == "act4_darkroom":
+			_act_next.disabled = state.unlocked_act == index
 			var optics := active_scene.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison")
 			optics.connect("comparison_measured",
-				func(_reference: int, _difference: int, reading: float) -> void: record_deflection(reading))
+				func(_reference: int, _difference: int, reading: float) -> void:
+					record_deflection(reading)
+					if state.unlocked_act == index:
+						state.unlock_act(index + 1)
+					_act_next.disabled = false
+					_act_next.grab_focus())
 		elif act.id == "act2_voyage":
 			_act_next.disabled = state.unlocked_act == index
 			act_action = active_scene.get_node("HUD/Controls/ChartAction")
