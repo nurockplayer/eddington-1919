@@ -21,7 +21,7 @@ script = ExtResource("2")
 environment = SubResource("HallEnvironment")
 
 [node name="Seat" type="Camera3D" parent="."]
-position = Vector3(0.14, 1.64, 6.24)
+position = Vector3(0.31, 1.64, 6.24)
 current = true
 fov = 46.0
 

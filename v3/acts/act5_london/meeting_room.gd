@@ -17,7 +17,7 @@ const SCREEN_SIDE := 3.62
 const PORTRAIT_CENTER := Vector3(0.0, 3.21, -6.70)
 const WIDE_AIM := Vector3(-0.78, 1.87, -5.74)
 const SLIDE_WIDTH := 0.08255 # Two 3¼-inch glass panes and a paper binding.
-const SLIDE_HELD := Vector3(0.144, 0.009, -0.066)
+const SLIDE_HELD := Vector3(0.184, 0.009, -0.066)
 const SLIDE_SEATED := Vector3(0.0, 0.0, -0.084)
 const PINCH := Vector3(SLIDE_WIDTH * 0.5 - 0.002, 0.003, 0.012)
 const CHANGE_SECONDS := 2.85
@@ -119,7 +119,7 @@ func _build_room() -> void:
 					if row == 5 and side > 0 and place == 0:
 						meter_points["nearest head"] = rim
 	meter_points["wall"] = Vector3(2.63, 3.15, -6.753)
-	meter_points["column"] = Vector3(-4.65, 2.48, -1.225)
+	meter_points["column"] = Vector3(-4.557, 2.48, -1.40)
 
 
 func _column(x: float, z: float) -> void:
@@ -162,7 +162,7 @@ func _spectator(at: Vector3, rng: RandomNumberGenerator, suit: Material, hair: M
 		Vector3(0.087, 0.100, 0.088), hair)
 	crown.rotation.z = rng.randf_range(-0.13, 0.13)
 	_oval(self, at + Vector3(0.005, 1.262 + height, 0.037), Vector3(0.072, 0.084, 0.061), hair)
-	return at + Vector3(-0.068, 1.333 + height, 0.061)
+	return at + Vector3(-0.088, 1.333 + height, 0.036)
 
 
 func _build_platform() -> void:
@@ -267,7 +267,8 @@ func _build_lantern() -> void:
 			Vector3(0.024, 0.08, 0.012), _finishes.iron)
 		wall.rotation.y = angle + TAU / 32.0
 		wall.position = vent_center + Vector3(sin(wall.rotation.y), 0.0, cos(wall.rotation.y)) * 0.099
-	_light(lantern, Vector3(0.116, 0.113, 0.184), Color("#ffc281"), 0.24, 0.66, 0.72)
+	var vent_light := _light(lantern, Vector3(0.116, 0.113, 0.184), Color("#ffc281"), 0.24, 0.66, 0.72)
+	vent_light.light_specular = 0.26
 	meter_points["vent glow"] = lantern.to_global(vent_center + Vector3(0.0, 0.0, 0.094))
 
 	# The condenser, open sideways carrier and tapered lens housings share -Z.
@@ -319,7 +320,7 @@ func _build_slide(lantern: Node3D) -> void:
 	_hand = GRIP.instantiate()
 	_hand.name = "Hand"
 	lantern.add_child(_hand)
-	_hand.rotation.z = deg_to_rad(-39.0)
+	_hand.rotation.z = deg_to_rad(-49.0)
 	_hand.scale.x = -1.0
 	var hand_finishes := {"Skin": _finishes.skin, "Nail": _finishes.nail,
 		"Wool": _finishes.wool, "Lining": _finishes.lining}

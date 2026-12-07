@@ -62,8 +62,8 @@ func _capture() -> void:
 	action.pressed.emit()
 	hall.slide_change.pause()
 	hall.slide_change.custom_step(0.56)
-	camera.position = Vector3(0.20, 1.58, 5.99)
-	camera.look_at(Vector3(-0.03, 1.46, 5.22))
+	camera.position = Vector3(0.49, 1.58, 5.99)
+	camera.look_at(Vector3(0.015, 1.46, 5.22))
 	camera.fov = 50.0
 	var close := await _save("hand-seating", "Standing lean toward the slide as it enters the carrier at 0.56 s")
 	_pair(close, args[3], "hand-beside-b", "Hand seating the slide beside target B")
