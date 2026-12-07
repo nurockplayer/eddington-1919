@@ -284,9 +284,13 @@ func _rig_stills(mid: float, plate_light: bool) -> bool:
 	if plate_light:
 		await _still("plate-changing-daylight", "C2 −150 s, thin, reconstructed breech eye", -150.0)
 		print("CAPTURE first frame saved")
-		await _still("plate-changing-totality", "C2 +151 s, thin, reconstructed breech eye", mid)
+	var totality := await _picture(mid)
+	var panel := _crop_luma(totality, Rect2i(290, 600, 180, 280))
+	var canvas := _crop_luma(totality, Rect2i(1600, 400, 300, 200))
+	_save_still(totality, "plate-changing-totality" if plate_light else "plate-changing",
+		"C2 +151 s, thin, reconstructed breech eye, canvas %.2f / panel %.2f luma" % [canvas, panel])
+	if plate_light:
 		return true
-	await _still("plate-changing", "C2 +151 s, thin, reconstructed breech eye", mid)
 	print("CAPTURE first frame saved")
 	camera.position = Vector3(1.25, 2.25, 4.75)
 	camera.look_at(rig.to_global(Vector3(2.0, 0.85, 0.0)))
@@ -806,6 +810,14 @@ func _frame_luma(picture: Image) -> float:
 		for x in range(0, SIZE.x, 8):
 			sum += picture.get_pixel(x, y).get_luminance()
 	return sum / (SIZE.x * SIZE.y / 64.0)
+
+
+func _crop_luma(picture: Image, box: Rect2i) -> float:
+	var sum := 0.0
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			sum += picture.get_pixel(x, y).get_luminance()
+	return 255.0 * sum / box.get_area()
 
 
 func _sun_crop(picture: Image) -> Image:

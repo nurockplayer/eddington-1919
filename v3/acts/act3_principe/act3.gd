@@ -212,7 +212,7 @@ func seek(seconds: float) -> void:
 	_sea_opening.light_energy = (3.9 * environment.ambient_light_energy + 10.6 * rim_light) \
 		* (1.0 - 0.30 * (weather.x - 0.91))
 	# The breech sees the narrower, less specular edge of the same sea opening.
-	_breech_opening.light_color = Color(1.0, 0.86, 0.58).lerp(Color(0.94, 0.89, 0.85), opening_twilight)
+	_breech_opening.light_color = Color(1.0, 0.86, 0.47).lerp(Color(0.94, 0.90, 0.85), opening_twilight)
 	_breech_opening.light_energy = _sea_opening.light_energy * lerpf(2.8, 3.65, opening_twilight)
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
