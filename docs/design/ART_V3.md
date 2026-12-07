@@ -3237,8 +3237,8 @@ Smaller, at this pose:
 - **Square blocks on the tube.** Its wear shows as stepped squares 10 to 20 px across (`v76-act3-tube-blocks-and-dotted-shadow-2x.jpg`, left). It is the model's map, seen close for the first time. It joins issue #1100's list. Wanted: no square edge at this distance.
 - **Dotted shadows.** On the trestle beside the metronome and inside the holder's dark opening the shadow is a pattern of dots (same image, right). Wanted: a smooth edge.
 
-**Two things of mine:**
-- v75 said that until the canvas is built it is no lighter than the holder panel in (b). It is 33.8 against 26.5. I withdraw the condition: the canvas's pixels are held by the protected stills, and the canvas belongs to the set's round.
+**Two more things:**
+- **v75's condition on the canvas is not met, and it stays open.** Until the canvas is built it is to be no lighter than the holder panel in (b); it is 33.8 against 26.5. Today it could be met only by raising the panel toward the top of its range, and I do not want the panel raised for the sake of a blockout plane. The canvas's own level is the set's round, where its pixels in the protected stills change with it. The condition holds neither this merge nor (b)'s result for reading; it is checked again on the first capture of the built canvas.
 - The opening's light reaches the rig only (the floor and the canvas beside it are unchanged). That is right for this round, because the set is blockout and its pixels are held. When the set is built, the same light lights everything under the roof, or the rig and the set will stand in two lights.
 
 Images: `art_v3/v76-act3-plate-end-stage-daylight-totality.jpg` (the plate end at native size: on the stage at aa9db6c8, in the scene in daylight, in the scene at totality), `art_v3/v76-act3-tube-blocks-and-dotted-shadow-2x.jpg` (2× point zoom: the tube's wear, and the shadow on the trestle).
