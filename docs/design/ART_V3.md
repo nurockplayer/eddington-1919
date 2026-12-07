@@ -2918,3 +2918,105 @@ Images: `art_v3/v69-contacts-c3-pace-sheet.jpg` (C3, +0.5 s, +1 s; +1.5 s, +2 s,
 
 Lesson:
 - v62's corrected list named one box, gave the value at v62 beside each wanted value, and ended its window after the last event. The lane met it in one round and its numbers and mine agree to within the difference of our two measures. When the two measures differ (luma against a channel mean), I say which is mine in the table.
+
+## v70 — 2026-12-07 09:56 JST — the Príncipe rig, plate end: tone closed on all four parts; the wood still does not look used, and I name the cause (draft PR #955, head 8be64e86)
+
+Frames, from the stage on Metal at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v68-wear/attempt-a3rk4zqs/arm_length_00_plate_carrier_focus.png`, captured at the PR's head, beside the painted target of v65. My pairs, the viewer's two answers and my measure: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-955m-v68-wear/attempt-a3rk4zqs/edd-art/`. PR comment: issuecomment-7468404525. Between v68 and this entry I looked at 7b162a35 (fu5) and issued no verdict, since edd-lead had already resumed the lane.
+
+1. **Technical regression:** one, small. The holder panel lost its pores when its maps went from 2K to 1K (6 to 3 texels a millimetre): at native size it now reads as smooth laminate, where at 1132504d it read as oak. The model file is back to 8.1 MB from 16.3 MB, which was asked for; the panel paid for it.
+2. **The change: accepted as an improvement over 1132504d. It may merge.** Tone is closed on all four parts, the slide's grain runs along its travel, the iron is iron again, and the made-up dovetail is gone.
+3. **Hero readiness:** not accepted. Item 3 of v67 (the wood looks used) is open. This is the fourth round on it and the look has not come nearer; below I name what I think the cause is, so the next round changes the way and not only the amounts.
+
+Closed in this round (plate-carrier still, my patches):
+
+| Part | Red | R/G | R/B | Wanted |
+| --- | --- | --- | --- | --- |
+| Breech top | 87 | 1.52 | 2.39 | red 70–95, R/B 1.7–2.7 |
+| Holder panel | 101 | 1.67 | 3.23 | red 85–115, R/G 1.6–1.8, R/B 2.5–3.5 |
+| Slide | 68 | 1.68 | 3.21 | red 55–80, R/G 1.6–1.8, R/B 2.4–3.4 |
+| Iron seat, front face | 55 | 1.39 | 1.90 | red 45–60, R/B 1.7–2.3 |
+
+Two things edd-lead raised that I do not ask for:
+- **No dovetails and no screw heads are required.** The target's finger joints and screws were never binding (v65), and v68 asked for the honest rebate. The rebate is right.
+- **The slide's grain is right as built** (along its travel). The target shows it upright; on this point the target does not bind.
+
+**What is seen, beside the target at native size.** Every board is one even tone from edge to edge. No joint has a dark line: the cap sits on the cheeks like a block set down a minute ago, the panel meets its frame without a shadow, rails meet stiles without a seam. Edges are soft, even rolls with an even highlight. fu5 had many straw-yellow scratches of one size; this round took nearly all of them away and put nothing in their place: one scratch on the cap's corner, one scuff under the panel's pull. The blind viewer, asked my standing question, says of this still "lightly used ... though the wood is generally clean", and that the edges and surfaces are "unusually crisp and regular"; of the target it says "used, with scratches, scuffs and worn edges".
+
+**The cause, as I read the files.** The wear is drawn into the scan atlases, and the atlases are shared: the slide shares its maps with the holder panel, the two cap ends share one tile, both breech boards use the same crop. A mark drawn for one board then shows on every board that uses those texels, so marks have to stay few and faint, and they cannot follow this model's own edges and corners. Four rounds of changing how many marks there are have gone from none to too many to none. What the target has is not marks. It is three things that follow the form.
+
+**Wanted next round, in this order. All of it on the plate end's wood only.**
+
+1. **Dirt where two parts meet.** A dark line, clearly darker than both neighbours, along every joint and inside corner: cap to each cheek, panel to its frame, rail to stile, grip to slide, wood to the iron seat. Uneven in width along its length.
+2. **Pale, broken edges where hands and plates go.** The cap's front edge and its two front corners, the holder frame's outer edges, the top of the holder beside the pull, the slide grip's edges. Paler than the face beside them, broken along their length, never a continuous stripe. Edges that nothing touches stay dark.
+3. **Faces that are uneven in tone.** Each large face darker toward its edges and inside corners and lighter where it is rubbed: a patch under the panel's pull, the slide's two tracks along its top and bottom edges, the cap's top near its front edge. Change is gradual, over centimetres.
+4. **Few scratches, and none paler than the worn edges.** They are the last and least thing.
+
+The means is the lane's. One way that fits the cause: give the plate end's wood its own second set of coordinates with one mask map made from the model itself (how deep a corner is, how sharp an edge is, plus slow unevenness), laid over the scans. Then the scans stay shared and the wear does not.
+
+Smaller, same round if they fit:
+
+5. **The panel's pores back.** At this still the panel needs the density it had at 1132504d, or the pores another way. The model's size against this is edd-lead's call; my vote is the panel, since the player's hand goes to it.
+6. **The holder's rails and stiles, its top and the slide's grip still carry the drawn streak map of v65** (combed parallel lines). They want the scan the panel has.
+7. **The cap's end and the top of each cheek show a fine regular weave** at native size and read as cloth. Wanted: end grain that reads as wood, or plain dark.
+8. **The three pulls are one flat tan**, (132, 95, 56) and (125, 82, 42), and read as painted card beside the screws. By eye: wanted the screws' brass, darker in the recesses and where the bar meets its posts.
+9. **Edges are too soft.** By eye: the roll on the panel's edge and on the frame is about 6 px wide in this still; the target's is 1–2 px with a dark gap beside it.
+
+**Gate, unchanged:** the plate-carrier still beside the target and beside bench frame B, looked at by me, and the viewer's words: it says used, and it does not say the wood is clean. No number stands in for items 1–4. For the record, a measure I tried (spread of tone across the panel after taking out the lamp's falloff: 6 here, 17 on the target) also read 31 on the breech top at fu5, where the scratches were wrong; so it is a description and not a test.
+
+**Merging:** my advice to edd-lead is to merge #955 now as the improvement it is, so the rig can go into the Act 3 scene, and to carry items 1–9 as a follow-up on the plate end alone. The pier, the cases and the mirror are waiting on that scene.
+
+Images: `art_v3/v70-rig-plate-end-vs-target.jpg` (left: this head; right: the target; native size), `art_v3/v70-rig-panel-four-heads.jpg` (the holder panel at 1132504d, 7b162a35, 8be64e86 and in the target, 160%), `art_v3/v70-rig-cap-end-2x.jpg` (the cap's end and the cheek, this head and the target, 2×).
+
+Lessons:
+- Four rounds asked for wear by naming marks (pale corners, tracks, a patch) and each came back with a different count of marks. The lists were not wrong; they described the result and left out that the target's wear follows the form. When a look does not come nearer in two rounds, I stop adjusting the list and look in the files for why the lane cannot reach it.
+- v68 reported the model file's growth as a bare fact. It went into the next brief as a limit, and the panel's maps paid for it. When I report a cost, I say in the same line what it may not cost.
+
+## v71 — 2026-12-07 10:01 JST — Act 1, frame A with the centred instrument: the wall's light is a regression; the framing and the round curb stay, and the octagon goes to the backlog (draft PR #1066, head 5be277b8)
+
+Frame, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1066/5be277b8da8128c42c2128f9238c08bcf478f3f9/wide-a-moonless-on.png`, captured at the PR's head. My samples and crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1066/5be277b8da8128c42c2128f9238c08bcf478f3f9/edd-art/`. PR comment: issuecomment-7468483059. The lane had stopped on a decision: keep the framing and change the curb, or reopen the framing; and whether the declination cradle may move.
+
+1. **Technical regression: yes, the wall's light.** The limewash round met my colour line of v66 by taking the lamp off the wall and painting light onto it. The south wall, 4.3 m from the lamp, is now 43% of the page; v60 set 10–20% at that distance, and the frame accepted in v66 had it. 12.4% of the frame is above 60 (0.6% in v66's frame). The brightest large area is an empty wall at the frame's left edge, and the brick under the wash is gone.
+2. **The change:** the centred instrument at full scale, in the pose of v59, is what this PR is for and it stays as accepted in v64. The PR stays in draft for the wall.
+3. **Scene readiness:** not accepted.
+
+**The decision asked for: neither (a) nor (b).**
+- **The framing stays.** It was scouted in v59 and accepted in v64. (b) is refused.
+- **The curb stays a circle.** The roof turns on it, and Airy's record has it round. An eight-sided curb is refused.
+- **The octagon no longer holds this PR.** v66's first item stays open and goes to the visual backlog. The viewer's word ("eight-sided") is not a gate for #1066. With the lamp near the room's centre every face takes the same light, so a corner can show only as a line; and from this frame the two lines that tell an eight-sided room, the floor line and the wall head, are in the dark and under the curb's shadow. Each try at forcing it has cost the wall: per-face greys in v60's round, a drawn dark band at each corner and a shoulder now. Please take out the drawn corner band (it reads as a pole standing at x 435) and the shoulder of 5be277b8 (it shows as a pale slab beside that corner). The real corners in the masonry stay.
+
+**The cradle and the sightline: neither moves.** At its middle the tube lies in its cradle; that is what the cradle is. The check at +0.00 m asks to see the tube through the part that holds it. v59's check 4 was "the point where the tube and the polar frame cross is in the frame". Wanted wording: at +0.00 m the first thing the ray meets is the tube or its cradle; −2.00 m and +2.45 m stay as they are. I checked this against the present frame: the log names the cradle as what is met at +0.00 m, and the other two lines do not fail.
+
+**The wall's light. What changed, as I read the diff:** the wash went from (0.68, 0.65, 0.59) to (0.83, 0.81, 0.76); the brick's share in the mix from 8–38% to 2–7%; the lamp's own light on the wall is multiplied by (0.20, 0.27, 1.50), which all but removes it; and a painted term by plan distance from the lamp replaces it. My samples on frame A, as shares of the page's red (the lit half of the page is (179, 144, 95)):
+
+| Place | Metres from the lamp | Now | Wanted (v60, item 6) |
+| --- | --- | --- | --- |
+| South face, plain wash (120, 600) | 4.3 | (77, 66, 53), 43% | 10–20% |
+| South face, inside the arch (150, 500) | 4.3 | (76, 65, 53), 42% | 10–20% |
+| Face behind the steps (448, 590) | 4.6 | (68, 59, 49), 38% | 10–20% |
+| South-west face right of the corner (900, 650) | 4.9 | (46, 43, 42), 26% | 10–20% |
+| West face (1080, 700) | 4.9 | (26, 19, 15), 15% | 10–20% |
+| Inside the second arch (600, 700) | 4.6 | (21, 11, 5), 12%, red over blue 4.5 | within 0.5 of the sheets' red over blue |
+
+**Wanted, together, on the walls in view (all are 4 to 5 m from the lamp):**
+1. Level 10–20% of the page's red at desk height, on every face, falling away from the lamp. No wall is the brightest large area of the frame.
+2. Where a wall is above 10% of the page, its red over blue is within 0.5 of the roof sheets' in the same still (the sheets are 1.67–1.77 here). This is v66's line and it stays; it is met on the faces now and missed inside the second arch.
+3. The brick courses under the wash can be counted at native size on the face nearest the lamp. v60 listed the brick pattern under what stays.
+4. The wall takes the lamp's real light, so the steps and the mount shade it. A painted term may add to that light; it does not replace it.
+
+How is the lane's. What I can see: the wall was red in v66 because up to 38% of brick red came through the wash. Keeping the brick as a pattern of light and dark, and taking its red out, would have moved the colour without touching the light.
+
+**The roof is right and stays:** 16–33% of the page from the far side to above the lamp, red over blue 1.67–1.77 against the page's 1.88, and the lattice reads.
+
+**The suite's failures are mostly not failures of the frame.**
+- Its page reference is not on the page: the log divides by 125, and the lit page is 179. Every "share of the page" in the log is 1.43 times too high.
+- Its sample places are from the old pose. v59 withdrew them for this frame and v60 gave the regions in the room's terms so that they survive a new pose. The lane places new samples by those terms (plan distance from the lamp, clear of posts, hoops and joints), lists each in the receipt with its pixel and its metres, and I confirm them on that capture.
+- The four lines that pin a wall colour to ±3 are from the stand-in's frame. They are withdrawn for this pose and are not pinned again until frame A is accepted.
+
+**Not judged here, and why:** the hour circle's check, the steps' share of the frame and the roof behind the instrument all read against the wall, so I set them on the capture that has the wall's light back. The seat's still and the lamp-down stills were not looked at in this round.
+
+Images: `art_v3/v71-act1-frame-a.jpg` (frame A at this head), `art_v3/v71-act1-wall-light-before-after.jpg` (left: the shell's frame A accepted in v66, old pose and stand-in; right: this head; both half size), `art_v3/v71-act1-wall-left-1x.jpg` (the south wall, the corner and the wall head at native size).
+
+Lessons:
+- v66 gave the wall a colour relation with both ends and did not say again that v60's levels held. The suite's samples for those levels were on the old pose, so nothing held them, and the colour was met by changing the light. A colour line goes out with the level it must be met at, in the same sentence.
+- Three rounds asked a first-time viewer to say "eight-sided" of a room whose lamp lights every face alike and whose floor line and wall head are dark in the frame. Before I make a viewer's word the test of a form, I check that the frame shows the lines that word depends on.
+- The lane's question offered two ways, and both moved something already accepted. A decision put to me as a choice of two is read first for what each one undoes.
