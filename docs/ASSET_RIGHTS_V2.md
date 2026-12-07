@@ -118,8 +118,8 @@ in the linked act, slice, or add-on licence record.
 
 | Shipped path | Source | Author / production credit | Licence or release rights | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
-| `addons/SunshineClouds2/NoiseTextures/bluenoise_Dither.png` | [SunshineClouds2 upstream revision](../addons/SunshineClouds2/UPSTREAM.md) | Bonkahe / SunshineClouds2 contributors | [MIT](../addons/SunshineClouds2/LICENSE) | Covered | No |
-| `addons/SunshineClouds2/NoiseTextures/curl_noise_varied.tga` | [SunshineClouds2 upstream revision](../addons/SunshineClouds2/UPSTREAM.md) | Bonkahe / SunshineClouds2 contributors | [MIT](../addons/SunshineClouds2/LICENSE) | Covered | No |
+| `addons/SunshineClouds2/NoiseTextures/bluenoise_Dither.png` | [SunshineClouds2 upstream revision](../addons/SunshineClouds2/UPSTREAM.md) | David House (Bonkahe) | [MIT](../addons/SunshineClouds2/LICENSE) | Covered | No |
+| `addons/SunshineClouds2/NoiseTextures/curl_noise_varied.tga` | [SunshineClouds2 upstream revision](../addons/SunshineClouds2/UPSTREAM.md) | David House (Bonkahe) | [MIT](../addons/SunshineClouds2/LICENSE) | Covered | No |
 | `slice3d/assets/foley/detent.wav` | [Original synthesized darkroom foley](PROVENANCE.md#slice-3d-foley) | Eddington 1919 project | Original | Covered | No |
 | `slice3d/assets/foley/drum.wav` | [Original synthesized darkroom foley](PROVENANCE.md#slice-3-d-foley) | Eddington 1919 project | Original | Covered | No |
 | `slice3d/assets/foley/glass.wav` | [Original synthesized darkroom foley](PROVENANCE.md#slice-3-d-foley) | Eddington 1919 project | Original | Covered | No |
@@ -127,8 +127,8 @@ in the linked act, slice, or add-on licence record.
 | `slice3d/assets/ledger/PinyonScript-Regular.ttf` | [Google Fonts upstream](https://github.com/google/fonts/blob/0b47e1b08b50836ad94e35c361000614cc7b1aa6/ofl/pinyonscript/PinyonScript-Regular.ttf) | Nicole Fally and The Pinyon Project Authors | [SIL OFL 1.1](../slice3d/assets/ledger/PinyonScript-OFL.txt) | Covered | No |
 | `slice3d/assets/ledger/paper001_color.jpg` | [Paper 001](https://ambientcg.com/view?id=Paper001) | ambientCG | [CC0 1.0](https://docs.ambientcg.com/license/) | Covered | No |
 | `slice3d/assets/ledger/paper001_roughness.jpg` | [Paper 001](https://ambientcg.com/view?id=Paper001) | ambientCG | [CC0 1.0](https://docs.ambientcg.com/license/) | Covered | No |
-| `slice3d/assets/plates/oxford.png` | Original procedural plate, [plate renderer](../scripts/plate_render.gd) | Eddington 1919 contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Covered | No |
-| `slice3d/assets/plates/principe.png` | Original procedural plate, [plate renderer](../scripts/plate_render.gd) | Eddington 1919 contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Covered | No |
+| `slice3d/assets/plates/oxford.png` | [Procedural bench plate generator](../slice3d/tools/generate_plates.gd) | Eddington 1919 contributors | Original | Covered | No |
+| `slice3d/assets/plates/principe.png` | [Procedural bench plate generator](../slice3d/tools/generate_plates.gd) | Eddington 1919 contributors | Original | Covered | No |
 | `slice3d/assets/wood/wood_table_large_diff_2k.jpg` | [Wood Table Large](https://polyhaven.com/a/wood_table_large) | Dimitrios Savva / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg` | [Wood Table Large](https://polyhaven.com/a/wood_table_large) | Dimitrios Savva / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `slice3d/assets/wood/wood_table_large_rough_2k.jpg` | [Wood Table Large](https://polyhaven.com/a/wood_table_large) | Dimitrios Savva / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
