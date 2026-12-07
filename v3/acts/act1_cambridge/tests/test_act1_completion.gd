@@ -30,11 +30,19 @@ func _run() -> void:
 		await process_frame
 	_check(director.phase == director.Phase.TITLE, "Return to Title works before completing Act I")
 	await director.enter_act(0)
+	var dome: Node = director.active_scene
+	var shutter := dome.get_node("ShutterAnimation") as AnimationPlayer
 	_press(KEY_ENTER)
-	_check(root.get_camera_3d().name == &"ArmLength" and director._act_next.disabled,
-		"Examining the desk keeps Continue disabled")
 	_press(KEY_ENTER)
-	_check(root.get_camera_3d().name == &"Slit" and not director._act_next.disabled
+	_check(dome.opening_progress < 0.5 and director._act_next.disabled
+		and director.state.unlocked_act == 0,
+		"Entering the slit with the shutter closed keeps Act II locked")
+	await shutter.animation_finished
+	_check(dome.opening_progress == 1.0 and director._act_next.disabled,
+		"The shutter is fully open and Continue still waits for the observation")
+	if director._act_next.disabled:
+		_press(KEY_ENTER)
+	_check(dome.opening_progress == 1.0 and not director._act_next.disabled
 		and director.state.unlocked_act == 1 and SaveState.new(path).unlocked_act == 1,
 		"Observing the Hyades enables Continue and unlocks Act II in the save")
 

@@ -37,6 +37,9 @@ func _run() -> void:
 		"Act I Continue waits for the dome observation")
 	_press_action(&"ui_accept")
 	_press_action(&"ui_accept")
+	var shutter := _director.active_scene.get_node("ShutterAnimation") as AnimationPlayer
+	await shutter.animation_finished
+	_press_action(&"ui_accept")
 	_after_completion(1, "Act I")
 	await _continue_to(1, "Act I")
 

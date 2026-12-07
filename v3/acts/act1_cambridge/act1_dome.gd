@@ -95,14 +95,17 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_accept"):
 		return
-	match get_viewport().get_camera_3d().name:
-		&"Establishing":
-			show_pose("ArmLength")
-		&"ArmLength":
+	var pose := get_viewport().get_camera_3d().name
+	if pose == &"Establishing":
+		show_pose("ArmLength")
+	elif pose == &"ArmLength" or pose == &"Slit":
+		if pose == &"ArmLength":
 			show_pose("Slit")
+		if opening_progress >= 1.0:
+			set_process_unhandled_input(false)
 			_bus.complete_act(EpicEventBus.Act.CAMBRIDGE, {})
-		_:
-			return
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 
