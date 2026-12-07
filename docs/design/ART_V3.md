@@ -3478,3 +3478,44 @@ Lessons:
 - v80's speckle row said "3 or less". The lane went to 0.07 and the roof's fold shading went with it. I wrote the rule about one-ended ranges in v15 and broke it again. v80 also called the roof's reading as fabric "new and right" and gave no row to keep it. When a fault and a quality sit on one surface, the row against the fault goes out with a row that holds the quality.
 - In v80 the walls' item had sizes at the frame's scale and a viewer question, and it was met in one round. The roof's edge had two nouns ("a hem … and the timber or rope that carries it") and no sizes, and it came back as a 2 px hem over a black bar. Same list, same lane, same hour: the difference was my specification.
 - Under one light and no ambient, a new part that faces away from the opening arrives black. For every part I ask for, I give its level in each still it will appear in.
+
+## v82 — 2026-12-07 18:06 JST — Act 3 set, step 2c, the shelter's timber and roof: accepted, may merge, step 2 closed; the posts read as iron and the ties as tape (draft PR #1128, head 4debb4f1)
+
+Frames judged, whole and at native 1920×1080 (Metal, thin cloud): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-set-timber-20261207-1724/binding/beauty/attempt-wanmbt1e/{storm-daylight-wide,totality-wide,totality-sea,plate-changing-daylight,plate-changing-totality}.png`, and at reduced size `c2-wide--1`, `c3-wide-+0.2`, `contacts-c2-at`, `totality-glance` and `cloud-glance-clear` from the same folder; (a) is the plate-changing pose at C2 −150 s and (b) is the same pose at C2 +151 s. Compared with main, from #1124 at 574375f5: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-canvas-2-20261207-1634/beauty/attempt-8wp1226n/`. The lane's table: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1128/4debb4f13dd90491f42bd1f577f54c770cc6b96d/index.md`. My crops, scripts and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-set-timber-20261207-1724/edd-art/`. The captured head is the PR's head.
+
+1. **Technical regression:** none. Outside the old and new masks as drawn, 34 pixels or fewer per still differ from #1124, all within 2 px of the set's outline and by 3 levels at most. The rig's rows are the same as at #1124. The corner post now stands in the protected wides and in `totality-sea`; it is inside the new set mask, it is intended, and I judge it under the change. The mask launcher's exit 1 is edd-lead's gate.
+2. **The change: accepted as an improvement.** It may merge. The roof and the eave are accepted, and with them step 2 is closed. Two things about the timber and the ties stay open and can go with step 3.
+3. **Scene readiness:** not accepted.
+
+What is done from v81, by my measure, storm daylight / totality:
+- **The black bar is gone.** Pixels at luma 4 or below in the roof's part of the frame: 0 and 0 (8,604 and 10,496 at #1124). The eave is 33–50 and 7–17, inside the ranges asked.
+- **The eave reads as wood.** (50, 43, 39), R/B 1.27, with grain. The viewer named "a wooden spar" without being asked.
+- **The roof has its shading back.** 40 px tiles depart from a flat gradient by 5.68 and 2.52 (1.95 and 0.87 at #1124). The lane's pixel spread is 2.05 and 0.93, and I see no dot pattern at native size.
+- **Two laps, a hem and ties** are there at whole-frame size. The hem's lower edge dips between the ties.
+- **The roof no longer floats.** The viewer on `totality-wide`: "a roof or canopy overhang, supported by a vertical post".
+
+**The viewer's answer on the roof.** The lane reports this row as not met. I count the daylight half as met. My question of v80 on `storm-daylight-wide` got: "a sail, made of panels of canvas or similar fabric attached to a wooden spar. It looks unusually flat and rigid—almost like a roof—rather than billowing". It names the cloth and the spar. The fault it finds is that a sail should billow, and this is a roof. At totality it says "dark panels or boards with framing and a gutter". I ask for nothing there, as with the walls in v81: the cloth is established in daylight.
+
+What is open, in order:
+
+1. **The corner post and the post are blue-black and read as iron.** edd-lead read it the same way.
+   - In `storm-daylight-wide` the corner post is (30, 34, 36), R/B 0.84, beside a sky of R/B 0.82 and an eave of 1.27. In `totality-wide` it is R/B 0.54 beside a sky of 0.60 and an eave of 0.98.
+   - In the close stills the post behind the lacing is (52, 53, 54), R/B 0.96, in (a) and R/B 0.68 in (b). It stands beside the holder's iron frame and has its colour.
+   - Wanted: one timber. In the wides the corner post's R/B is within 0.15 of the eave's in the same still. In (a) the post's R/B is 1.3–1.9 and in (b) 1.1–1.7, and it stays at 40–90% of the sea. The corner post's level stays where it is, 20–45 in storm daylight and 7–18 at totality. Where the eave meets the corner post in `storm-daylight-wide`, a lashing of the same cord as the ties can be seen at native size, 15–40 px tall and 10–25 levels lighter than the post.
+2. **The ties read as tape** (my fault, see the lessons). Each is one flat pale band 11–19 px wide, 21–28 levels lighter than the timber; edd-lead read staples or hooks. At totality they are the palest marks under the roof. Wanted: cord. Each tie is 2–4 turns, each turn 2–4 px wide, the group 6–12 px wide, 10–25 levels lighter than the timber in storm daylight and 4–10 at totality.
+3. Small, and it holds nothing: **the laps are ruler-straight.** The roof sags 38 mm over a span of 2.6 m, so the sheet is a plane, and edd-lead's "ceiling panel" comes from that. Wanted in `storm-daylight-wide`: each lap departs from a straight line by 4–12 px at its middle, as the consequence of sag in the sheet and not of a drawn wobble.
+
+**The post in the hero frames.** It is there because v81 asked for "the post at its corner", and I asked without looking at where it would land (see the lessons). I have now looked at it in seven stills. The corona is clear of it in all of them. In the wides it is 35 px wide at x 1005–1040 and crosses the horizon at the right end of the glow's bright part. In `totality-sea` it stands at the right edge, x 1760–1870. The viewer on `totality-wide` looked first at the eclipse and second at the glow; asked whether anything gets in the way, it said the "post interrupts the horizon". I keep the post. It carries the roof, it continues the roof's edge down to the ground, and the two make a doorway round the sky. In a timber colour it will sit as a silhouette. It is the one thing in this PR that changes how the hero frames are composed, so it goes on the list for the Owner's eye, as a reaction and not as a choice.
+
+For edd-lead, on the gate: the corner post is drawn as a transparent material after the clouds so that the comparator reads 0 px. I would not shape parts to the comparator. A new outline may change pixels inside the 4 px allowance, and v80 accepted that. The decision is yours.
+
+Closed from v81: the viewer's eye in (b) is back on "the wooden housing and its fittings". The fan of folds below the passage is unchanged and stays a small item.
+
+**Order.** Step 2 is closed. Items 1–3 can go with step 3 (the bench, the case and the ground), where the rest of the timber is done.
+
+Images: `art_v3/v82-act3-timber-close-and-wide-half-size.jpg` (at half size: (a) and (b) above, `storm-daylight-wide` and `totality-wide` below), `art_v3/v82-act3-roof-storm-daylight-1x.jpg` (the roof in `storm-daylight-wide` at native size), `art_v3/v82-act3-eave-ties-2x.jpg` (the eave, the hem and four ties, 2× point zoom), `art_v3/v82-act3-corner-post-horizon-2x.jpg` (the corner post across the horizon in `totality-wide`, 2× point zoom).
+
+Lessons:
+- v81 asked for ties "6 px wide or more" and a hem "at least 6 px tall", three paragraphs above a lesson about one-ended ranges. The ties came back as bands of 11–19 px. Writing the lesson again does not work. From this entry on, before a verdict goes out I search its text for "or more", "or less", "at least", "at most", "no more than", "under" and "above", and each hit gets its other end or a sentence saying the open end is acceptable.
+- v81 asked for a new part by name, in a paragraph about order, without looking at where it would stand in the protected cameras. It now crosses the horizon in the hero frame. v14 has the same lesson for a lid. Before I ask for a part, I work out where it lands in every protected still and say what it may cover.
+- The viewer took the roof for a sail and so found its flatness a fault. An answer is read together with what the viewer thought it was looking at. The lane reported the row as not met and stopped tuning, which let me decide it in one look.
