@@ -4,6 +4,7 @@ const Act := preload("res://v3/acts/act3_principe/act3.tscn")
 const SIZE := Vector2i(1920, 1080)
 const RAY_SECTORS := 72
 const MIN_RAY_CONTRAST := 1.0
+const STAND_INS := ["Tube", "Metronome", "CarrierStack"]
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
 var viewport: SubViewport
@@ -36,6 +37,10 @@ func _run() -> void:
 	viewport.add_child(act)
 	var args := OS.get_cmdline_user_args()
 	foreground_pass = args.has("foreground-mask")
+	var stand_ins_hidden := args.has("stand-ins-hidden")
+	if stand_ins_hidden:
+		for part in STAND_INS:
+			act.get_node("Stage/" + part).hide()
 	var clouds = act.cloud_deck.effect
 	if foreground_pass:
 		_prepare_foreground_pass()
@@ -57,6 +62,8 @@ func _run() -> void:
 	receipt.append("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	receipt.append("")
 	receipt.append("Play cloud raymarch: %s. Stills: %s." % [cloud_size, SIZE])
+	if stand_ins_hidden:
+		receipt.append("Full-color reveal reference with the tube, breech, metronome and carrier stand-ins hidden.")
 	receipt.append("")
 	receipt.append("| Still | State | Locale | Text scale | Reduced motion | Size | Time |")
 	receipt.append("| --- | --- | --- | --- | --- | --- | --- |")
@@ -252,8 +259,10 @@ func _prepare_foreground_pass() -> void:
 	var red := StandardMaterial3D.new()
 	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	red.albedo_color = Color.RED
-	var replaced := [stage.get_node("PrincipeRig")] if stage.has_node("PrincipeRig") else [
-		stage.get_node("Tube"), stage.get_node("Metronome"), stage.get_node("CarrierStack")]
+	var paths := ["PrincipeRig"] if stage.has_node("PrincipeRig") else STAND_INS
+	var replaced := []
+	for path in paths:
+		replaced.append(stage.get_node(path))
 	for mesh in stage.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = white
 		for part: Node in replaced:

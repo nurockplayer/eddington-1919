@@ -35,11 +35,15 @@ def occupied(channel):
     return channel.point(lambda value: 255 if value else 0)
 
 
-def protected_changes(before, after, old_mask, new_mask, limit):
-    if not before.size == after.size == old_mask.size == new_mask.size:
-        raise ValueError("Protected stills and their foreground passes must have matching dimensions")
-    red, green, blue = ImageChops.difference(before, after).split()
-    delta = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+def max_channel_delta(first, second):
+    red, green, blue = ImageChops.difference(first, second).split()
+    return ImageChops.lighter(ImageChops.lighter(red, green), blue)
+
+
+def protected_changes(before, after, old_mask, new_mask, revealed_reference, limit):
+    if not before.size == after.size == old_mask.size == new_mask.size == revealed_reference.size:
+        raise ValueError("Protected stills, foreground passes and reveal reference must have matching dimensions")
+    delta = max_channel_delta(before, after)
     old_red, old_green, _ = old_mask.split()
     new_red, new_green, _ = new_mask.split()
     # Red identifies hardware in each pass. White scenery remains protected.
@@ -47,15 +51,15 @@ def protected_changes(before, after, old_mask, new_mask, limit):
     removed = ImageChops.subtract(occupied(ImageChops.subtract(old_red, old_green)), installed)
     revealed_clear = 0
     for color in CLEAR_COLORS:
-        red, green, blue = ImageChops.difference(after, Image.new("RGB", after.size, color)).split()
-        distance = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        distance = max_channel_delta(after, Image.new("RGB", after.size, color))
         revealed_clear += distance.histogram(mask=removed)[0]
+    revealed_delta = max_channel_delta(after, revealed_reference).histogram(mask=removed)
     inside_installed = delta.histogram(mask=installed)
     inside_removed = delta.histogram(mask=removed)
     outside = ImageChops.multiply(delta, ImageChops.invert(ImageChops.lighter(installed, removed)))
     counts = outside.histogram()
     return (sum(inside_installed[1:]), sum(inside_removed[1:]), sum(counts[1:]),
-            sum(counts[limit + 1:]), outside.getextrema()[1], revealed_clear)
+            sum(counts[limit + 1:]), outside.getextrema()[1], revealed_clear, sum(revealed_delta[limit + 1:]))
 
 
 def foreground_mask(directory, name):
@@ -208,7 +212,7 @@ def main():
     parser.add_argument("attempt", type=Path)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("receipt", type=Path)
-    parser.add_argument("--foreground-masks", nargs=2, type=Path, metavar=("BEFORE", "AFTER"))
+    parser.add_argument("--foreground-masks", nargs=3, type=Path, metavar=("BEFORE", "AFTER", "REVEAL_REFERENCE"))
     args = parser.parse_args()
     attempt, baseline, receipt = args.attempt, args.baseline, args.receipt
     boxes = [(820, 884, 60, 14), (60, 860, 160, 30), (1150, 860, 150, 30), (60, 700, 160, 30)]
@@ -301,31 +305,33 @@ def main():
     )
 
     lines += ["", "The sea outlook may differ by one level per channel. Overlap counts in the new-rig column.",
-              "", "| Protected still | Inside new rig | Inside removed hardware only | Outside both | Outside over limit | Max outside RGB delta | Clear pixels revealed |",
-              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+              "", "| Protected still | Inside new rig | Inside removed hardware only | Outside both | Outside over limit | Max outside RGB delta | Clear pixels revealed | Reveal mismatches |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     accepted = ["storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea"]
     accepted += [f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick")]
     for name in accepted:
         before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{name}.png")
         if args.foreground_masks:
-            old_mask, new_mask = (rgb(path / f"{name}.png") for path in args.foreground_masks)
+            old_mask, new_mask, revealed_reference = (rgb(path / f"{name}.png") for path in args.foreground_masks)
         else:
             old_mask = new_mask = Image.new("RGB", before.size)
+            revealed_reference = before
         limit = 1 if name == "totality-sea" else 0
-        installed, removed, outside, excessive, max_delta, clear = protected_changes(
-            before, after, old_mask, new_mask, limit
+        installed, removed, outside, excessive, max_delta, clear, reveal_mismatches = protected_changes(
+            before, after, old_mask, new_mask, revealed_reference, limit
         )
         changed = max(installed + removed + outside, 1)
         lines.append(
             f"| {name} | {installed:,} ({installed / changed:.2%}) | {removed:,} ({removed / changed:.2%}) "
-            f"| {outside:,} ({outside / changed:.2%}) | {excessive:,} | {max_delta} | {clear:,} |"
+            f"| {outside:,} ({outside / changed:.2%}) | {excessive:,} | {max_delta} | {clear:,} | {reveal_mismatches:,} |"
         )
         checks[f"6 · {name} outside foreground maximum channel delta ≤ {limit}"] = excessive == 0
         if args.foreground_masks:
             checks[f"{name} reveals no clear-color pixels where old hardware was removed"] = clear == 0
+            checks[f"{name} matches main scenery behind removed hardware"] = reveal_mismatches == 0
     if args.foreground_masks:
-        check_foreground_visibility(*args.foreground_masks, checks)
+        check_foreground_visibility(*args.foreground_masks[:2], checks)
 
     indices = (attempt / "index.md", receipt)
     for contact, check_motion in (("C2", check_c2_motion), ("C3", check_c3_motion)):
