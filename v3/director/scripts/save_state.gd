@@ -6,6 +6,7 @@ var locale := "en"
 var reduced_motion := false
 var deflection_arcsec: Variant = null
 var unlocked_act := 0
+var journey_completed := false
 
 var _preferences_path: String
 var _progress_path: String
@@ -29,6 +30,7 @@ func _init(path: String) -> void:
 	var progress := _load_config(_progress_path)
 	if progress != null:
 		unlocked_act = progress.get_value("expedition", "unlocked_act", 0)
+		journey_completed = progress.get_value("expedition", "journey_completed", false)
 		if progress.has_section_key("expedition", "deflection_arcsec"):
 			deflection_arcsec = progress.get_value("expedition", "deflection_arcsec")
 
@@ -46,6 +48,11 @@ func set_reduced_motion(value: bool) -> void:
 func record_deflection(arcsec: float) -> void:
 	deflection_arcsec = arcsec
 	_save_value(_progress_path, "expedition", "deflection_arcsec", arcsec)
+
+
+func complete_journey() -> void:
+	journey_completed = true
+	_save_value(_progress_path, "expedition", "journey_completed", true)
 
 
 func unlock_act(index: int) -> void:

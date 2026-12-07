@@ -1,0 +1,78 @@
+extends SceneTree
+
+const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
+const SaveState := preload("res://v3/director/scripts/save_state.gd")
+const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
+
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var path := "user://act5_london_test_%d.cfg" % OS.get_process_id()
+	var director := TITLE.instantiate()
+	director.save_path = path
+	director.fade_seconds = 0.01
+	director.card_seconds = 0.01
+	root.add_child(director)
+	director.state.unlock_act(4)
+
+	var captions: Array[String] = []
+	for locale: String in SaveState.LOCALES:
+		director.set_locale(locale)
+		await director.enter_act(4)
+		var hall: Node = director.active_scene
+		_expect(director.phase == director.Phase.ACT and hall != null and hall.scene_file_path == HALL
+			and not director.get_node("%PreviewCard").visible, "director mounts Burlington Hall in " + locale)
+		if hall == null:
+			break
+
+		var board := hall.get_node("Board/Results") as Label3D
+		var action := hall.get_node("HUD/BoardAction") as Button
+		var caption := hall.get_node("HUD/Caption") as Label
+		_expect(not caption.text.is_empty() and caption.text not in captions, "localized caption in " + locale)
+		captions.append(caption.text)
+		if locale == "en":
+			_expect(director._act_next.disabled and not director.state.journey_completed
+				and board.text.is_empty(), "the board must be set before the journey completes")
+		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
+		_press_accept()
+		_expect("0.87″" in board.text and "1.75″" in board.text
+			and "1.98″ ± 0.12″" in board.text and "1.61″ ± 0.30″" in board.text,
+			"board displays the published predictions and measurements")
+		_expect(("1.68″" in board.text) == (locale != "en"), "board includes the Act 4 reading when saved")
+		_expect(not director._act_next.disabled and SaveState.new(path).journey_completed
+			and director.state.unlocked_act == 4, "board saves journey completion and enables Continue")
+		_press_accept()
+		while director.phase == director.Phase.INTERLUDE:
+			await process_frame
+		_expect(director.phase == director.Phase.TITLE and director.active_scene == null,
+			"Continue returns the completed journey to the title")
+		if locale == "en":
+			director.record_deflection(1.68)
+
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
+	print("Act 5 London: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed else 0)
+
+
+func _press_accept() -> void:
+	var event := InputEventAction.new()
+	event.action = &"ui_accept"
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func _expect(condition: bool, description: String) -> void:
+	if condition:
+		_passed += 1
+	else:
+		_failed += 1
+		printerr("FAIL: " + description)
