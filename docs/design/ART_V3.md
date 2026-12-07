@@ -3437,3 +3437,44 @@ Lessons:
 - "Pale as canvas is" can be read as the material's colour or as the frame's. Under a light raised for the rig, a pale material cannot sit below the sky, so the lane painted the cloth charcoal and the frame came out neutral grey. I specify what the frame shows, as a colour ratio and a level, and leave the material's values to the lane.
 - Step 2's brief from me had a level for the canvas and nothing on how it would be known as canvas. A level is not a material. For a new surface I say at what distance it is seen and which features carry it at that distance, and I name the viewer's question in advance.
 - For the first time I measured the pixels a comparator had excused, and it took one script. I do that for every allowance before I answer whether it is acceptable.
+
+## v81 — 2026-12-07 17:01 JST — Act 3 set, step 2b, canvas construction: the walls are accepted, may merge; the roof in the wides reads as a board with a black edge (draft PR #1124, frames at 574375f5)
+
+Frames judged, whole and at native 1920×1080 (Metal, thin cloud): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-canvas-2-20261207-1634/beauty/attempt-8wp1226n/{plate-changing-daylight,plate-changing-totality,storm-daylight-wide,totality-wide}.png`; (a) is the plate-changing pose at C2 −150 s and (b) is the same pose at C2 +151 s. Compared with main, from #1121 at e341179c: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-canvas-20261207-1600/beauty/attempt-6g02wokk/`. The lane's table: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1124/574375f5d523a7faaafa074072301ee9812b6643/index.md`. My crops, scripts and the viewer's answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-canvas-2-20261207-1634/edd-art/`. The PR's head is 9c6db9c4; the one commit after the captured head changes a test file and no rendered pixel.
+
+1. **Technical regression:** none. Outside the old and new masks as drawn, every pixel that differs from #1121 lies within 3 px of the set's outline and differs by 6 levels at most. The rig's rows are the same as at #1121 to one decimal. The mask launcher's exit 1 is edd-lead's gate.
+2. **The change: accepted as an improvement.** It may merge. **The walls in the close stills are accepted for step 2.** The roof in the wides is not: it lost its speckle and with it everything that made it cloth, and its edge is now a black bar.
+3. **Scene readiness:** not accepted.
+
+What is done from v80, by my measure, (a) / (b):
+- **Colour and level.** Wall (73, 69, 61), R/B 1.21 / 0.95; 69% / 74% of the sea. Roof R/B 1.20 in `storm-daylight-wide` and 0.95 in `totality-wide`.
+- **Seams.** My cross-section at x = 1840: 7 px wide, 75 on the light side and 57 on the shadow side in (a), 30 and 22 in (b).
+- **The passage's bound edge, the folds below it and the lacing at the post** can all be found in (a) at native size without a crop. edd-lead read the same.
+- **The viewer.** The lane asked only what the walls are made of: "canvas or similar fabric". I asked my wider question of v80 about the place: "a curved gray-brown surface with seams and lacing, resembling canvas or a paneled wall, though its material is unclear". At #1121 the answer was "plain gray … little texture".
+- **Speckle.** 0.10 and 0.07 by the lane's measure. I see none at native size or at 2×.
+
+What is open, in order:
+
+1. **In the wides the roof now reads as a board** (my fault, see the lessons). The viewer on `storm-daylight-wide`, with the question of v80: "the underside of a large roof or platform, with a smooth gray surface and dark edging. The material isn't identifiable … it could be a rendered or untextured surface … it appears to be floating over the water, with no visible supports". At #1121 the same question got "a large sail or fabric canopy, probably made of woven cloth such as canvas", with the speckle named as a fault. The sag and the fold are still in the model. Their shading went out with the shadow that made the speckle: 40 px tiles across the roof depart from a flat gradient by 1.95 levels (spread) where #1121 had 5.10. edd-lead read it the same way. Wanted in `storm-daylight-wide`, at whole-frame size:
+   - the same viewer question gets cloth, canvas, an awning or a tent, and no fault;
+   - the pixel spread stays at 3 or less. Zero is acceptable there: at this distance broad shading carries the cloth, and weave does not;
+   - the tiles' departure from a flat gradient is 3.5–7 levels (`r.py` in my folder);
+   - at least one seam across the roof, built like the walls': 3–8 px wide, 8–25 levels from light side to shadow side, and 3–10 levels in the totality wides.
+2. **The roof's edge is a black bar.** It is new in this PR. A band 35–38 px tall runs along the whole lower edge. In `storm-daylight-wide` its median is 18–36, beside a roof at 82 and a sky at 83, and 8–10 px of it are pure black. In `totality-wide` its median is 5–9 beside a sky at 32.8, with 9–11 px at 0. A black line 2–3 px wide runs down the roof's left edge. Pixels at luma 4 or below in the roof's part of the frame: 8,604 and 10,496, where #1121 had 572 and 2,628. The hem above the bar is 2–3 px tall and cannot be seen at whole-frame size. Wanted:
+   - the eave and both edges of the roof: every part between 20 and 60 in `storm-daylight-wide` and between 5 and 20 in the totality wides. Timber is darker than the cloth and never black;
+   - the hem along the eave at least 6 px tall in `storm-daylight-wide`, 8–20 levels off the cloth above it;
+   - ties round the eave: at least four in view, each 6 px wide or more and 10–30 levels off the timber.
+3. Small, in the close stills; none of it holds a merge:
+   - The four folds below the passage are an even fan. They have one width and one depth and they meet at one corner, so they read as rays, and in (b) as a beam of light out of the passage. Wanted: folds of unequal length and depth (the longest at least 1.5 times the shortest), not meeting at one point.
+   - The viewer on (b) said the eye goes "to the long tube, which … leads toward the opening in the wall". At #1121 it went to the wooden box. This is one answer and I set no row on it. I ask again next round; if the eye goes to the passage again, the fan and the bound edge come down in (b).
+   - The viewer on (b) called the walls "dark paneled walls". I ask for nothing: the cloth is established in daylight.
+   - Inherited: a reddish piece of timber shows through the passage in (b), (29, 20, 19), the same pixels as at #1121. It goes with the timber.
+
+**Order.** The walls are closed for step 2. Items 1 and 2 belong with the shelter's timber: cloth over a frame is read through its frame (the eave it is tied to, the rafters under it, the post at its corner), and the viewer's "floating … no visible supports" is the same finding. I would judge the roof in the wides together with the timber step, on `storm-daylight-wide` and `totality-wide`. The order of steps is edd-lead's.
+
+Images: `art_v3/v81-act3-canvas-2b-close-and-wide-half-size.jpg` (at half size: (a) and (b) above, `storm-daylight-wide` and `totality-wide` below), `art_v3/v81-act3-canvas-wall-daylight-1x.jpg` (the wall, the passage and the lacing in (a) at native size), `art_v3/v81-act3-roof-storm-daylight-before-after-1x.jpg` (the roof in `storm-daylight-wide` at native size: #1121 on the left, this PR on the right), `art_v3/v81-act3-roof-edge-2x.jpg` (the roof's corner and edge in `storm-daylight-wide`, 2× point zoom).
+
+Lessons:
+- v80's speckle row said "3 or less". The lane went to 0.07 and the roof's fold shading went with it. I wrote the rule about one-ended ranges in v15 and broke it again. v80 also called the roof's reading as fabric "new and right" and gave no row to keep it. When a fault and a quality sit on one surface, the row against the fault goes out with a row that holds the quality.
+- In v80 the walls' item had sizes at the frame's scale and a viewer question, and it was met in one round. The roof's edge had two nouns ("a hem … and the timber or rope that carries it") and no sizes, and it came back as a 2 px hem over a black bar. Same list, same lane, same hour: the difference was my specification.
+- Under one light and no ambient, a new part that faces away from the opening arrives black. For every part I ask for, I give its level in each still it will appear in.
