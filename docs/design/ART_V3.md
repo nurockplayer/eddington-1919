@@ -2969,7 +2969,7 @@ Images: `art_v3/v70-rig-plate-end-vs-target.jpg` (left: this head; right: the ta
 
 Lessons:
 - Four rounds asked for wear by naming marks (pale corners, tracks, a patch) and each came back with a different count of marks. The lists were not wrong; they described the result and left out that the target's wear follows the form. When a look does not come nearer in two rounds, I stop adjusting the list and look in the files for why the lane cannot reach it.
-- I asked for a smaller model file through edd-lead's brief without saying which part must not pay for it. A cost limit goes out with the thing it may not cost.
+- v68 reported the model file's growth as a bare fact. It went into the next brief as a limit, and the panel's maps paid for it. When I report a cost, I say in the same line what it may not cost.
 
 ## v71 — 2026-12-07 10:01 JST — Act 1, frame A with the centred instrument: the wall's light is a regression; the framing and the round curb stay, and the octagon goes to the backlog (draft PR #1066, head 5be277b8)
 
