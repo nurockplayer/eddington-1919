@@ -1,7 +1,9 @@
 extends Node3D
 
 const Catalogue := preload("res://v3/astronomy/star_catalogue.gd")
-const ROLL_RADIANS := PI / 90.0
+const GripScene := preload("assets/grip.glb")
+const DividerLeg := preload("assets/divider_leg.glb")
+const ROLL_RADIANS := PI / 60.0
 const CHART_FOCAL_LENGTH_MM := 13000.0
 const CHART_Y := 0.947
 const DEFLECTIONS := [0.87, 1.75]
@@ -35,17 +37,20 @@ var _time := 0.0
 var _step := 0
 var _caption_key: String = CAPTION_KEYS[0]
 var _sun_radius := 0.0
-var _legs: Array[MeshInstance3D] = []
+var _legs: Array[Node3D] = []
+var _grip: Node3D
 
 @onready var _bus: EpicEventBus = $EpicEventBus
 @onready var _cabin: Node3D = $Cabin
+@onready var _sea: ShaderMaterial = $NightSea.material_override
 @onready var _caption: Label = $HUD/Controls/Caption
 @onready var _action: Button = $HUD/Controls/ChartAction
 
 
 func _ready() -> void:
-	_build_cabin()
-	_build_chart()
+	var finishes := _cabin_finishes()
+	_apply_finishes($Cabin/Fittings, finishes, GeometryInstance3D.GI_MODE_STATIC)
+	_build_chart(finishes)
 	GameSettings.track_font(_caption, 24)
 	GameSettings.track_font(_action, 22)
 	V2Palette.bind_caption(_caption, V2Palette.serif_font,
@@ -62,7 +67,12 @@ func _process(delta: float) -> void:
 	# The standalone director reads the shared Settings Case preference.
 	_sync_settings()
 	_time += delta
-	_cabin.rotation.z = sin(_time * TAU / 11.0) * roll_amplitude
+	show_roll_at(_time)
+
+
+func show_roll_at(seconds: float) -> void:
+	_cabin.rotation.z = -cos(seconds * TAU / 11.0) * roll_amplitude
+	_sea.set_shader_parameter("wave_time", 0.0 if roll_amplitude == 0.0 else seconds)
 
 
 func _sync_settings() -> void:
@@ -95,30 +105,80 @@ func _measure() -> void:
 		_bus.complete_act(EpicEventBus.Act.VOYAGE, {})
 
 
-func _build_cabin() -> void:
-	var hull := Color("#66656a")
-	_box(Vector3(0, -0.05, 0), Vector3(3.8, 0.1, 4.0), hull)
-	_box(Vector3(0, 2.48, 0), Vector3(3.8, 0.1, 4.0), hull)
-	for x in [-1.85, 1.85]:
-		_box(Vector3(x, 1.2, 0), Vector3(0.1, 2.4, 4.0), hull)
-	_box(Vector3(0, 1.2, -1.55), Vector3(3.7, 2.4, 0.1), hull)
+func _cabin_finishes() -> Dictionary:
+	var steel_normal := preload("assets/metal_nor_gl.jpg")
+	var steel_roughness := preload("assets/metal_rough.jpg")
+	var wool_normal := preload("assets/wool_nor_gl.jpg")
+	var wool_diffuse := preload("assets/wool_diffuse.jpg")
+	var filament := _finish(Color("#fff4de"), 0.6)
+	filament.emission_enabled = true
+	filament.emission = Color("#ffd79b")
+	filament.emission_energy_multiplier = 2.5
+	var varnish := _finish(Color("#7f6554"), 0.57, 0.0,
+		preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg"),
+		preload("res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg"),
+		preload("res://slice3d/assets/wood/wood_table_large_rough_2k.jpg"))
+	varnish.clearcoat_enabled = true
+	varnish.clearcoat = 0.30
+	varnish.clearcoat_roughness = 0.35
+	var wool := _finish(Color("#4b4c4c"), 0.88, 0.0, wool_diffuse, wool_normal)
+	wool.uv1_scale = Vector3(3, 3, 1)
+	var skin := _finish(Color("#b18069"), 0.57)
+	skin.subsurf_scatter_enabled = true
+	skin.subsurf_scatter_skin_mode = true
+	skin.subsurf_scatter_strength = 0.14
+	return {
+		"Paint": _finish(Color("#d8cbb3"), 0.75, 0.0, preload("assets/paint_diffuse.jpg"),
+			preload("assets/paint_nor_gl.jpg"), preload("assets/paint_rough.jpg")),
+		"Deck": _finish(Color("#89817a"), 0.62, 0.0, preload("assets/deck_diffuse.jpg"),
+			preload("assets/deck_nor_gl.jpg"), preload("assets/deck_rough.jpg")),
+		"Varnish": varnish,
+		"Steel": _finish(Color("#66717e"), 0.62, 0.40, null, steel_normal, steel_roughness),
+		"CreamSteel": _finish(Color("#aaa18d"), 0.65, 0.12, null, steel_normal, steel_roughness),
+		# The bench's lacquered brass colour, over a restrained scan for micro-surface detail.
+		"Brass": _finish(Color(0.745, 0.588, 0.333), 0.43, 0.72, null, steel_normal, steel_roughness),
+		"Shade": _finish(Color("#333633"), 0.62, 0.39, null, steel_normal, steel_roughness),
+		"Reflector": _finish(Color("#ebe0c5"), 0.53),
+		"Filament": filament,
+		"Wool": wool,
+		"Lining": _finish(Color("#d6cbb6"), 0.88, 0.0, wool_diffuse, wool_normal),
+		"Paper": _finish(Color("#e5d6b8"), 0.86, 0.0,
+			preload("res://slice3d/assets/ledger/paper001_color.jpg"), null,
+			preload("res://slice3d/assets/ledger/paper001_roughness.jpg")),
+		"Skin": skin,
+		"Nail": _finish(Color("#bb9587"), 0.38),
+	}
 
-	var sky := _disc(Vector3(0.78, 1.46, -1.484), 0.34, Color("#879dc8"))
-	sky.rotation.x = PI / 2.0
-	var twilight := sky.material_override as StandardMaterial3D
-	twilight.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	var wood := Color("#725946")
-	_box(Vector3(0, 0.89, 0), Vector3(1.65, 0.07, 1.12), wood)
-	for x in [-0.72, 0.72]:
-		for z in [-0.47, 0.47]:
-			_box(Vector3(x, 0.43, z), Vector3(0.08, 0.86, 0.08), wood)
-	_box(Vector3(-0.63, 1.10, 0.08), Vector3(0.04, 0.35, 0.04), Color("#655647"))
-	_box(Vector3(-0.63, 1.30, 0.08), Vector3(0.14, 0.06, 0.14), Color("#d4a260"))
+func _finish(color: Color, roughness: float, metalness := 0.0,
+		diffuse: Texture2D = null, normal: Texture2D = null,
+		roughness_map: Texture2D = null) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.albedo_texture = diffuse
+	material.roughness = roughness
+	material.roughness_texture = roughness_map
+	material.metallic = metalness
+	material.normal_enabled = normal != null
+	material.normal_texture = normal
+	material.normal_scale = 0.38
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return material
 
 
-func _build_chart() -> void:
-	_box(Vector3(0, CHART_Y - 0.010, 0), Vector3(1.04, 0.018, 0.82), Color("#d0c5aa"))
+func _apply_finishes(model: Node3D, materials: Dictionary,
+		gi_mode: GeometryInstance3D.GIMode) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.gi_mode = gi_mode
+		for index in range(mesh.mesh.get_surface_count()):
+			var finish_name := mesh.mesh.surface_get_material(index).resource_name
+			mesh.set_surface_override_material(index, materials[finish_name])
+			if finish_name == "Filament":
+				mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_chart(finishes: Dictionary) -> void:
 	var catalogue := Catalogue.load_catalogue()
 	var sun: Dictionary = catalogue.sun
 	_sun_radius = tan(deg_to_rad(sun.angular_radius_arcsec / 3600.0)) * CHART_FOCAL_LENGTH_MM * 0.001
@@ -128,13 +188,20 @@ func _build_chart() -> void:
 			sun.ra_deg, sun.dec_deg, CHART_FOCAL_LENGTH_MM) * 0.001
 		_disc(Vector3(point.x, CHART_Y, -point.y), 0.005, Color("#292d32"))
 
-	for leg in range(2):
-		_legs.append(_box(Vector3.ZERO, Vector3(0.014, 1.0, 0.014), Color("#a69677")))
-	_place_dividers(Vector3(-0.37, CHART_Y, 0.26), Vector3(-0.31, CHART_Y, 0.26))
+	for index in range(2):
+		var leg := DividerLeg.instantiate() as Node3D
+		_cabin.add_child(leg)
+		_apply_finishes(leg, finishes, GeometryInstance3D.GI_MODE_DYNAMIC)
+		_legs.append(leg)
+	_grip = GripScene.instantiate() as Node3D
+	_cabin.add_child(_grip)
+	_apply_finishes(_grip, finishes, GeometryInstance3D.GI_MODE_DYNAMIC)
+	_place_dividers(Vector3(-0.371, CHART_Y, 0.235), Vector3(-0.208, CHART_Y, 0.207))
 
 
 func _place_dividers(first: Vector3, second: Vector3) -> void:
-	var hinge := (first + second) * 0.5 + Vector3(0, 0.16, -0.08)
+	var hinge := (first + second) * 0.5 + Vector3(0, 0.182, -0.043)
+	_grip.position = hinge
 	var tips := [first, second]
 	for index in range(_legs.size()):
 		var arm := _legs[index]
@@ -153,12 +220,6 @@ func _disc(at: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	return _primitive(mesh, at, color)
 
 
-func _box(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return _primitive(mesh, at, color)
-
-
 func _primitive(mesh: PrimitiveMesh, at: Vector3, color: Color) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	var material := StandardMaterial3D.new()
@@ -166,5 +227,6 @@ func _primitive(mesh: PrimitiveMesh, at: Vector3, color: Color) -> MeshInstance3
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 	_cabin.add_child(instance)
 	return instance
