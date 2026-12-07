@@ -103,6 +103,12 @@ func _check_shelter_sky() -> void:
 	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
 	var rig_mesh := tube.find_child("Tube and rivets", true, false) as MeshInstance3D
 	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
+	var cloth := canvas.get_active_material(0) as StandardMaterial3D
+	_check(canvas.mesh is ArrayMesh and cloth.normal_enabled and cloth.normal_texture != null,
+		"The roof is a fitted panel with the linen weave")
+	var passage := act.get_node_or_null("Stage/Canvas passage binding") as MeshInstance3D
+	_check(passage != null and passage.get_active_material(0) == cloth,
+		"The tube passage is bound in the same cloth as the roof")
 	_check(act.get_node_or_null("Stage/BreechOpening") == null, "SeaOpening is the only interior light")
 	var fittings := [
 		tube.find_child("Breech housing and focusing fittings", true, false),

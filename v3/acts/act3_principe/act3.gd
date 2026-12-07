@@ -109,7 +109,7 @@ func _ready() -> void:
 								material.albedo_color *= Color(0.73, 0.73, 0.73)
 							material.metallic_specular = 0.12
 						"Damp sawn pine":
-							material.albedo_color *= Color(1.0, 0.92, 0.74)
+							material.albedo_color *= Color(0.75, 0.69, 0.555)
 							material.metallic_specular = 0.15
 						"Dark hardwood":
 							material.albedo_color *= Color(1.0, 0.96, 0.81)
@@ -241,15 +241,15 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = corona_light
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = rim_light
-	# At totality the low rim lights the working faces through the same aperture.
+	# Turn the same opening toward the working faces as the sky dims.
 	var opening_twilight := smoothstep(-C2_CROSSOVER, C2_CROSSOVER, _clock) * (1.0 - light_return)
-	_sea_opening.basis = Basis(Vector3.BACK, deg_to_rad(-42.0 * opening_twilight)) \
+	_sea_opening.basis = Basis(Vector3.BACK, deg_to_rad(-29.0 * opening_twilight)) \
 		* Basis(Vector3.UP, -PI / 2.0)
 	_sea_opening.light_color = environment.ambient_light_color
-	_sea_opening.light_specular = lerpf(0.085, 0.045, opening_twilight)
+	_sea_opening.light_specular = 0.045
 	_sea_opening.light_energy = (3.9 * environment.ambient_light_energy + 10.6 * rim_light) \
-		* lerpf(3.5, 3.9, opening_twilight) \
-		* (1.0 - 0.30 * (weather.x - 0.91))
+		* lerpf(4.75, 3.275, opening_twilight) \
+		* (1.0 - lerpf(0.30, 0.22, opening_twilight) * (weather.x - 0.91))
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()

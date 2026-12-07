@@ -3,29 +3,23 @@ extends Node3D
 const SEA := preload("res://v3/acts/act3_principe/sea.gdshader")
 
 const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
+const LINEN_NORMAL := preload("res://v3/acts/act3_principe/rough-linen-normal.png")
+const LINEN_ROUGHNESS := preload("res://v3/acts/act3_principe/rough-linen-roughness.jpg")
+const ROOF_X := Vector2(-0.195, 2.435)
+const ROOF_Z := Vector2(-1.525, 1.225)
+const CLOTH_REPEAT := 0.30
 
 var _sea_material := ShaderMaterial.new()
 @onready var _interior_layer: int = $SeaOpening.light_cull_mask
 
 func _ready() -> void:
 	var timber := _material("#694e3b", 0.83)
-	var canvas := _material("#353129", 0.96)
 	timber.disable_ambient_light = true
-	canvas.disable_ambient_light = true
-	canvas.metallic_specular = 0.0
-	var roof_canvas := canvas.duplicate() as StandardMaterial3D
-	roof_canvas.albedo_color = Color("#7d7568")
-	_box("Canvas roof", Vector3(1.12, 2.48, -0.15), Vector3(2.63, 0.04, 2.75), roof_canvas)
-	# Leave a passage through the canvas side for the tube.
-	_box("Canvas side upper", Vector3(2.41, 1.925, -0.15), Vector3(0.03, 1.07, 2.75), canvas)
-	_box("Canvas side lower", Vector3(2.41, 0.515, -0.15), Vector3(0.03, 0.67, 2.75), canvas)
-	_box("Canvas side forward", Vector3(2.41, 1.12, -1.1025), Vector3(0.03, 0.54, 0.845), canvas)
-	_box("Canvas side rear", Vector3(2.41, 1.12, 0.5275), Vector3(0.03, 0.54, 1.395), canvas)
-	_box("Eave", Vector3(1.12, 2.43, -1.51), Vector3(2.67, 0.07, 0.08), timber)
-	_box("Post", Vector3(2.39, 1.24, -1.47), Vector3(0.08, 2.48, 0.08), timber)
-	_box("Rafter", Vector3(-0.17, 2.43, -0.15), Vector3(0.06, 0.07, 2.74), timber)
+	var frame := _material("#302821", 0.83)
+	frame.disable_ambient_light = true
+	_fit_canvas(frame)
 
-	_box("Damp bench", Vector3(0.42, 0.96, -1.35), Vector3(0.91, 0.10, 0.72), timber)
+	_box("Damp bench", Vector3(0.42, 0.96, -1.35), Vector3(0.91, 0.10, 0.72), frame)
 	for x: float in [0.04, 0.81]:
 		_box("Bench leg", Vector3(x, 0.45, -1.40), Vector3(0.11, 0.93, 0.14), timber)
 
@@ -42,6 +36,113 @@ func _ready() -> void:
 	_sea_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
 	water.material_override = _sea_material
 	add_child(water)
+
+
+func _fit_canvas(frame: StandardMaterial3D) -> void:
+	var cloth := _material("#302c27", 0.96)
+	cloth.disable_ambient_light = true
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.metallic_specular = 0.0
+	cloth.normal_enabled = true
+	cloth.normal_texture = LINEN_NORMAL
+	cloth.normal_scale = 0.24
+	cloth.roughness_texture = LINEN_ROUGHNESS
+	# Woven fibres scatter light through the panel as well as reflecting it.
+	cloth.backlight_enabled = true
+	cloth.backlight = Color.WHITE
+
+	_cloth_patch("Canvas roof", Vector2i(64, 64), cloth, _roof_point)
+	for edge: float in [0.0, 1.0]:
+		_cloth_patch("Canvas eave fold", Vector2i(64, 8), cloth,
+			func(u: float, v: float) -> Vector3:
+				var point := _roof_point(u, edge + (1.0 - 2.0 * edge) * v * 0.022)
+				point.y -= 0.006 * sin(PI * v) + 0.001
+				return point)
+	_cloth_patch("Canvas opening fold", Vector2i(8, 64), cloth,
+		func(u: float, v: float) -> Vector3:
+			var point := _roof_point(u * 0.025, v)
+			point.y -= 0.006 * sin(PI * u) + 0.001
+			return point)
+	_box("Eave", Vector3(1.12, 2.39, -1.49), Vector3(2.64, 0.045, 0.065), frame)
+	$Eave.rotation.z = atan2(-0.21, ROOF_X.y - ROOF_X.x)
+	_box("Rafter", Vector3(-0.17, 2.48, -0.15), Vector3(0.052, 0.048, 2.74), frame)
+	_box("Post", Vector3(2.39, 1.14, -1.47), Vector3(0.08, 2.28, 0.08), frame)
+
+	var passage_z := Vector2(-0.68, -0.17)
+	var passage_y := Vector2(0.85, 1.39)
+	var panels := [
+		Rect2(ROOF_Z.x, 0.18, ROOF_Z.y - ROOF_Z.x, 0.67),
+		Rect2(ROOF_Z.x, 1.39, ROOF_Z.y - ROOF_Z.x, 0.86),
+		Rect2(ROOF_Z.x, 0.85, passage_z.x - ROOF_Z.x, 0.54),
+		Rect2(passage_z.y, 0.85, ROOF_Z.y - passage_z.y, 0.54),
+	]
+	for panel: Rect2 in panels:
+		_cloth_patch("Canvas wall panel", Vector2i(48, 20), cloth,
+			func(u: float, v: float) -> Vector3:
+				var at := panel.position + Vector2(u, v) * panel.size
+				return _wall_point(at.x, at.y), true)
+	for join: float in [0.85, 1.39]:
+		var away_from_opening := signf(join - 1.12)
+		_cloth_patch("Canvas wall seam", Vector2i(64, 8), cloth,
+			func(u: float, v: float) -> Vector3:
+				var point := _wall_point(lerpf(ROOF_Z.x, ROOF_Z.y, u),
+					join + (1.0 - v) * 0.024 * away_from_opening)
+				point.x -= 0.001 + 0.004 * sin(PI * v)
+				return point, true)
+
+	var center := Vector2(passage_z.x + passage_z.y, passage_y.x + passage_y.y) / 2.0
+	var half_size := Vector2(passage_z.y - passage_z.x, passage_y.y - passage_y.x) / 2.0
+	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	_cloth_patch("Canvas passage binding", Vector2i(64, 8), cloth,
+		func(u: float, v: float) -> Vector3:
+			var side := mini(int(u * 4.0), 3)
+			var square: Vector2 = corners[side].lerp(corners[(side + 1) % 4], u * 4.0 - side)
+			var round_edge := square / pow(pow(absf(square.x), 4) + pow(absf(square.y), 4), 0.25)
+			var at := center + square.lerp(round_edge * 0.96, v) * (half_size + Vector2(0.012, 0.012))
+			var point := _wall_point(at.x, at.y)
+			point.x -= 0.003 + 0.013 * sin(PI * v) + 0.012 * v
+			return point, true)
+
+
+func _roof_point(u: float, v: float) -> Vector3:
+	var sag := 0.031 * sin(PI * u) * sin(PI * v)
+	var fold := 0.007 * sin(TAU * v * 3.0) * sin(PI * u) * sin(PI * v)
+	return Vector3(lerpf(ROOF_X.x, ROOF_X.y, u), 2.46 - 0.21 * u - sag + fold,
+		lerpf(ROOF_Z.x, ROOF_Z.y, v))
+
+
+func _wall_point(z: float, y: float) -> Vector3:
+	var across := inverse_lerp(ROOF_Z.x, ROOF_Z.y, z)
+	var down := sin(PI * inverse_lerp(0.18, 2.25, y))
+	var tension := 0.016 * sin(PI * across) + 0.006 * sin(TAU * 4.0 * across)
+	return Vector3(2.41 - tension * down, y, z)
+
+
+func _cloth_patch(label: String, steps: Vector2i, cloth: StandardMaterial3D,
+		point_at: Callable, wall_uv: bool = false) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y in range(steps.y + 1):
+		for x in range(steps.x + 1):
+			var point: Vector3 = point_at.call(float(x) / steps.x, float(y) / steps.y)
+			var uv := Vector2(point.z, point.y) if wall_uv else Vector2(point.x, point.z)
+			surface.set_uv(uv / CLOTH_REPEAT)
+			surface.add_vertex(point)
+	var stride := steps.x + 1
+	for y in range(steps.y):
+		for x in range(steps.x):
+			var first := y * stride + x
+			for index: int in [first, first + 1, first + stride + 1,
+					first, first + stride + 1, first + stride]:
+				surface.add_index(index)
+	surface.generate_normals()
+	surface.generate_tangents()
+	var panel := MeshInstance3D.new()
+	panel.name = label
+	panel.layers = _interior_layer
+	panel.mesh = surface.commit()
+	panel.material_override = cloth
+	add_child(panel, true)
 
 
 func _cut_clearing(earth: Material) -> void:
@@ -61,6 +162,7 @@ func _cut_clearing(earth: Material) -> void:
 
 	var interior_earth := earth.duplicate() as StandardMaterial3D
 	interior_earth.disable_ambient_light = true
+	interior_earth.albedo_color = Color("#23251f")
 	# The sheltered floor covers the clearing up to the drip line, with a 1 mm separation.
 	var floor_tiles := [[Vector3(-0.195, -0.009, -1.525), Vector3(2.435, -0.009, -1.525),
 		Vector3(2.435, -0.009, 1.225), Vector3(-0.195, -0.009, 1.225)]]
