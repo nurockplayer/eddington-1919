@@ -36,14 +36,15 @@ func _run() -> void:
 	act.playing = false
 	viewport.add_child(act)
 	var args := OS.get_cmdline_user_args()
-	foreground_pass = args.has("foreground-mask")
+	var set_light_mask := args.has("set-light-mask")
+	foreground_pass = args.has("foreground-mask") or set_light_mask
 	var stand_ins_hidden := args.has("stand-ins-hidden")
 	if stand_ins_hidden:
 		for part in STAND_INS:
 			act.get_node("Stage/" + part).hide()
 	var clouds = act.cloud_deck.effect
 	if foreground_pass:
-		_prepare_foreground_pass()
+		_prepare_foreground_pass(set_light_mask)
 	elif not clouds.enabled:
 		await act.cloud_deck.textures_ready
 	# The first callback initializes the pipelines. The next one allocates and draws the cloud buffers.
@@ -72,9 +73,12 @@ func _run() -> void:
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
 	var glance: Camera3D = act.get_node("Stage/Contact")
-	if args.has("rig-gate") or args.has("plate-light"):
-		if not await _rig_stills(mid, args.has("plate-light")):
-			quit(1)
+	var plate_light := args.has("plate-light")
+	var rig_pass := true
+	if args.has("rig-gate") or plate_light:
+		rig_pass = await _rig_stills(mid, plate_light)
+		if not rig_pass and (not plate_light or not args.has("contact-gate")):
+			_finish(1)
 			return
 		wide.make_current()
 	if args.has("scene-gate") or args.has("contact-gate"):
@@ -109,7 +113,7 @@ func _run() -> void:
 				return
 			var transparent := await _check_transparent_pale_mask()
 			var proportional := await _check_partial_pale_mask()
-			_finish(0 if transparent and proportional else 1)
+			_finish(0 if transparent and proportional and rig_pass else 1)
 			return
 		_finish()
 		return
@@ -247,7 +251,7 @@ func _run() -> void:
 	_finish()
 
 
-func _prepare_foreground_pass() -> void:
+func _prepare_foreground_pass(mark_set: bool) -> void:
 	act.get_node("WorldEnvironment").compositor = null
 	act.environment.background_mode = Environment.BG_COLOR
 	act.environment.background_color = Color.BLACK
@@ -259,12 +263,18 @@ func _prepare_foreground_pass() -> void:
 	var red := StandardMaterial3D.new()
 	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	red.albedo_color = Color.RED
+	var magenta := red.duplicate() as StandardMaterial3D
+	magenta.albedo_color = Color.MAGENTA
+	var opening_layer: int = stage.get_node("SeaOpening").light_cull_mask if mark_set else 0
 	var paths := ["PrincipeRig"] if stage.has_node("PrincipeRig") else STAND_INS
 	var replaced := []
 	for path in paths:
 		replaced.append(stage.get_node(path))
 	for mesh in stage.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = white
+		if mesh.get_parent() == stage and (mesh.layers & opening_layer) != 0:
+			# Red marks the comparator footprint. Blue distinguishes set from rig in the receipt.
+			mesh.material_override = magenta
 		for part: Node in replaced:
 			if part == mesh or part.is_ancestor_of(mesh):
 				mesh.material_override = red
@@ -290,6 +300,14 @@ func _rig_stills(mid: float, plate_light: bool) -> bool:
 	_save_still(totality, "plate-changing-totality" if plate_light else "plate-changing",
 		"C2 +151 s, thin, reconstructed breech eye, canvas %.2f / panel %.2f luma" % [canvas, panel])
 	if plate_light:
+		var probe: ReflectionProbe = act.get_node("Stage/ShelterReflections")
+		probe.hide()
+		await _still("plate-changing-totality-probe-off", "C2 +151 s, thin, shelter probe off", mid)
+		await _still("plate-changing-daylight-probe-off", "C2 −150 s, thin, shelter probe off", -150.0)
+		probe.show()
+		if canvas > panel:
+			printerr("Totality canvas luma %.2f exceeds holder panel luma %.2f" % [canvas, panel])
+			return false
 		return true
 	print("CAPTURE first frame saved")
 	camera.position = Vector3(1.25, 2.25, 4.75)

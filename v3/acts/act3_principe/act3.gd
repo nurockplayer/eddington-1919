@@ -33,7 +33,6 @@ var _moon_at_c3: Vector2
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 @onready var _rig = $Stage/PrincipeRig
 @onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
-@onready var _breech_opening: AreaLight3D = $Stage/BreechOpening
 
 
 func _ready() -> void:
@@ -74,13 +73,26 @@ func _ready() -> void:
 	environment.glow_intensity = 0.38
 	$WorldEnvironment.environment = environment
 	cloud_deck.install($WorldEnvironment)
+	var interior_layer := _sea_opening.light_cull_mask
+	for light: DirectionalLight3D in [_sun, $CoronaFill, $HorizonRim]:
+		light.light_cull_mask &= ~interior_layer
 	for mesh: MeshInstance3D in _rig.find_children("*", "MeshInstance3D", true, false):
-		# Preserve the coelostat cell's separate visibility in the reflected camera.
+		# Preserve the mirror cell's separate visibility in the reflected camera.
 		if mesh.layers == 1:
-			if mesh.name in [&"Plate cartridge", &"Breech housing and focusing fittings"]:
-				mesh.layers |= _breech_opening.light_cull_mask
-			else:
-				mesh.layers |= _sea_opening.light_cull_mask
+			mesh.layers |= interior_layer
+	var interior_materials := {}
+	for part_name in ["painted_steel_tube", "wooden_breech", "plate_carrier",
+			"rear_packing_case", "metronome_case"]:
+		var part: Node3D = _rig.find_child(part_name, true, false)
+		for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+			mesh.layers = interior_layer
+			for surface in range(mesh.mesh.get_surface_count()):
+				var original := mesh.get_active_material(surface) as StandardMaterial3D
+				if not interior_materials.has(original):
+					var material := original.duplicate() as StandardMaterial3D
+					material.disable_ambient_light = true
+					interior_materials[original] = material
+				mesh.set_surface_override_material(surface, interior_materials[original])
 	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
 	mirror_cloud_deck.install(_rig.reflected_camera)
 	seek(START)
@@ -159,12 +171,10 @@ func seek(seconds: float) -> void:
 	var cloud_daylight := daylight
 	var cloud_day_gain := 1.0
 	var sky_gain := 1.0
-	var opening_twilight := 1.0 if totality else 0.0
 	if _clock > -C2_CROSSOVER and _clock < 9.0:
 		# Hold the far bank at its existing grade while the upper sky adapts.
 		var ingress := smoothstep(-C2_CROSSOVER, C2, _clock)
 		var crossover := smoothstep(-C2_CROSSOVER, C2_CROSSOVER, _clock)
-		opening_twilight = crossover
 		var display_exposure := lerpf(exposure, 1.95, ingress) if _clock < C2 \
 			else lerpf(1.95, 4.2, pow(adaptation, 0.80))
 		environment.tonemap_exposure = display_exposure
@@ -184,7 +194,6 @@ func seek(seconds: float) -> void:
 	elif returning:
 		# Cross over in exposed light so changing the iris cannot flash the scene.
 		var display_exposure := lerpf(shadow_exposure, exposure, light_return)
-		opening_twilight = 1.0 - light_return
 		environment.tonemap_exposure = display_exposure
 		cloud_day_gain = exposure / display_exposure
 		environment.ambient_light_energy = lerpf(0.010 * shadow_exposure, 0.72 * daylight * exposure,
@@ -211,9 +220,6 @@ func seek(seconds: float) -> void:
 	_sea_opening.light_color = environment.ambient_light_color
 	_sea_opening.light_energy = (3.9 * environment.ambient_light_energy + 10.6 * rim_light) \
 		* (1.0 - 0.30 * (weather.x - 0.91))
-	# The breech sees the narrower, less specular edge of the same sea opening.
-	_breech_opening.light_color = Color(1.0, 0.86, 0.394).lerp(Color(0.94, 0.90, 0.85), opening_twilight)
-	_breech_opening.light_energy = _sea_opening.light_energy * lerpf(2.8, 3.65, opening_twilight)
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()

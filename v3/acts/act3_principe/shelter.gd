@@ -5,12 +5,13 @@ const SEA := preload("res://v3/acts/act3_principe/sea.gdshader")
 const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
 
 var _sea_material := ShaderMaterial.new()
+@onready var _interior_layer: int = $SeaOpening.light_cull_mask
 
 func _ready() -> void:
 	var timber := _material("#694e3b", 0.83)
 	var canvas := _material("#a99d83", 0.96)
-	canvas.backlight_enabled = true
-	canvas.backlight = Color(0.64, 0.55, 0.41)
+	timber.disable_ambient_light = true
+	canvas.disable_ambient_light = true
 	_box("Canvas roof", Vector3(1.12, 2.48, -0.15), Vector3(2.63, 0.04, 2.75), canvas)
 	# Leave a passage through the canvas side for the tube.
 	_box("Canvas side upper", Vector3(2.41, 1.925, -0.15), Vector3(0.03, 1.07, 2.75), canvas)
@@ -42,24 +43,50 @@ func _ready() -> void:
 
 func _cut_clearing(earth: Material) -> void:
 	var pit := $PrincipeRig.find_child("weight_pit", true, false) as Node3D
-	var outside := [Vector3(-18, -0.01, -7), Vector3(18, -0.01, -7),
-		Vector3(18, -0.01, 17), Vector3(-18, -0.01, 17)]
+	# Split at the roof drip line. The pit is in the eastern, exterior strip.
+	var roof_left := -0.195
+	var roof_right := 2.435
+	var roof_front := -1.525
+	var roof_back := 1.225
+	var east := [Vector3(roof_right, -0.01, -7), Vector3(18, -0.01, -7),
+		Vector3(18, -0.01, 17), Vector3(roof_right, -0.01, 17)]
 	var inside: Array[Vector3] = []
-	# These are the inner edges of the timber lining.
 	for corner: Vector3 in [Vector3(-0.1405, -0.01, -0.1145), Vector3(0.1405, -0.01, -0.1145),
 			Vector3(0.1405, -0.01, 0.1145), Vector3(-0.1405, -0.01, 0.1145)]:
 		inside.append(to_local(pit.to_global(corner)))
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tiles := [
+		_ground_quad(-18, roof_left, -7, 17),
+		_ground_quad(roof_left, roof_right, -7, roof_front),
+		_ground_quad(roof_left, roof_right, roof_back, 17),
+	]
 	for i in range(4):
 		var next := (i + 1) % 4
-		for vertex: Vector3 in [outside[i], outside[next], inside[next], outside[i], inside[next], inside[i]]:
+		tiles.append([east[i], east[next], inside[next], inside[i]])
+	_add_ground("Damp clearing", tiles, earth, 1)
+
+	var interior_earth := earth.duplicate() as StandardMaterial3D
+	interior_earth.disable_ambient_light = true
+	var floor_tiles := [_ground_quad(roof_left, roof_right, roof_front, roof_back)]
+	_add_ground("Damp clearing under roof", floor_tiles, interior_earth, _interior_layer)
+
+
+func _ground_quad(left: float, right: float, front: float, back: float) -> Array[Vector3]:
+	return [Vector3(left, -0.01, front), Vector3(right, -0.01, front),
+		Vector3(right, -0.01, back), Vector3(left, -0.01, back)]
+
+
+func _add_ground(label: String, tiles: Array, material: Material, layers: int) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tile: Array in tiles:
+		for index in [0, 1, 2, 0, 2, 3]:
 			surface.set_normal(Vector3.UP)
-			surface.add_vertex(vertex)
+			surface.add_vertex(tile[index])
 	var clearing := MeshInstance3D.new()
-	clearing.name = "Damp clearing"
+	clearing.name = label
+	clearing.layers = layers
 	clearing.mesh = surface.commit()
-	clearing.material_override = earth
+	clearing.material_override = material
 	add_child(clearing)
 
 
@@ -85,4 +112,5 @@ func _box(label: String, at: Vector3, size: Vector3, material: StandardMaterial3
 	mesh.position = at
 	mesh.mesh = shape
 	mesh.material_override = material
+	mesh.layers = _interior_layer
 	add_child(mesh)

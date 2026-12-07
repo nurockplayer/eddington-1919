@@ -96,22 +96,27 @@ func _check_shelter_sky() -> void:
 	if opening == null or reflected_sky == null:
 		return
 	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
-	var rig_mesh := tube.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+	var rig_mesh := tube.find_child("Tube and rivets", true, false) as MeshInstance3D
 	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
-	_check((opening.light_cull_mask & rig_mesh.layers) != 0 and (opening.light_cull_mask & canvas.layers) == 0,
-		"Opening light reaches the rig while preserving the protected canvas")
-	_check(reflected_sky.reflection_mask == opening.light_cull_mask,
-		"Shelter reflections are confined to the same rig surfaces")
-	var breech_opening := act.get_node_or_null("Stage/BreechOpening") as AreaLight3D
-	_check(breech_opening != null, "The breech receives a narrower part of the sea opening")
-	if breech_opening != null:
-		var breech := tube.find_child("Breech housing and focusing fittings", true, false) as MeshInstance3D
-		var carrier := tube.find_child("Plate cartridge", true, false) as MeshInstance3D
-		for part in [breech, carrier]:
-			_check((part.layers & breech_opening.light_cull_mask) != 0 and (part.layers & opening.light_cull_mask) == 0,
-				"%s receives the narrow opening light" % part.name)
-		_check(((rig_mesh.layers | canvas.layers) & breech_opening.light_cull_mask) == 0,
-			"The narrow opening light leaves the tube and protected canvas alone")
+	_check(act.get_node_or_null("Stage/BreechOpening") == null, "SeaOpening is the only interior light")
+	var interior := [rig_mesh, canvas, act.get_node("Stage/Damp bench"),
+		act.get_node_or_null("Stage/Damp clearing under roof"),
+		tube.find_child("Breech housing and focusing fittings", true, false),
+		tube.find_child("Plate cartridge", true, false), tube.find_child("Drawn blade and grip", true, false)]
+	for part in interior:
+		_check(part != null and (part.layers & opening.light_cull_mask) != 0,
+			"%s receives the shared opening light" % part)
+		if part == null:
+			continue
+		_check((part.layers & reflected_sky.reflection_mask) != 0,
+			"%s receives shelter reflections" % part.name)
+		for light_name in ["Sun", "CoronaFill", "HorizonRim"]:
+			_check((part.layers & act.get_node(light_name).light_cull_mask) == 0,
+				"%s stays outside %s receivers" % [part.name, light_name])
+		_check(part.get_active_material(0).disable_ambient_light,
+			"%s stays outside flat ambient" % part.name)
+	_check((act.get_node("Stage/Damp clearing").layers & opening.light_cull_mask) == 0,
+		"The clearing outside the roof stays outside the opening light")
 	act.seek(-150.0)
 	var daylight_energy := opening.light_energy
 	act.seek(151.0)
