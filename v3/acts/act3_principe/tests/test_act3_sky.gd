@@ -75,6 +75,7 @@ func _run() -> void:
 	_check_contact_horizon(sea_material)
 	_check_c2_arrival()
 	_check_c3_return()
+	_check_shelter_sky()
 
 	_check_reference()
 	_check_volumetric_clouds()
@@ -86,6 +87,28 @@ func _run() -> void:
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_shelter_sky() -> void:
+	var opening := act.get_node_or_null("Stage/SeaOpening") as AreaLight3D
+	var reflected_sky := act.get_node_or_null("Stage/ShelterReflections") as ReflectionProbe
+	_check(opening != null and reflected_sky != null, "The rig receives light and reflections from the shelter opening")
+	if opening == null or reflected_sky == null:
+		return
+	var tube := act.get_node("Stage/PrincipeRig").find_child("astrograph", true, false)
+	var rig_mesh := tube.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+	var canvas := act.get_node("Stage/Canvas roof") as MeshInstance3D
+	_check((opening.light_cull_mask & rig_mesh.layers) != 0 and (opening.light_cull_mask & canvas.layers) == 0,
+		"Opening light reaches the rig while preserving the protected canvas")
+	_check(reflected_sky.reflection_mask == opening.light_cull_mask,
+		"Shelter reflections are confined to the same rig surfaces")
+	act.seek(-150.0)
+	var daylight_energy := opening.light_energy
+	act.seek(151.0)
+	_check(daylight_energy > opening.light_energy and opening.light_energy > 0.0,
+		"The opening dims through totality while still supplying skylight")
+	act.seek(act.c3 + 30.0)
+	_check(opening.light_energy > daylight_energy * 0.5, "Opening light returns after totality")
 
 
 func _check_c2_arrival() -> void:

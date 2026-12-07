@@ -32,6 +32,7 @@ var _moon_at_c3: Vector2
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 @onready var _rig = $Stage/PrincipeRig
+@onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
 
 
 func _ready() -> void:
@@ -72,6 +73,10 @@ func _ready() -> void:
 	environment.glow_intensity = 0.38
 	$WorldEnvironment.environment = environment
 	cloud_deck.install($WorldEnvironment)
+	for mesh: MeshInstance3D in _rig.find_children("*", "MeshInstance3D", true, false):
+		# Preserve the coelostat cell's separate visibility in the reflected camera.
+		if mesh.layers == 1:
+			mesh.layers |= _sea_opening.light_cull_mask
 	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
 	mirror_cloud_deck.install(_rig.reflected_camera)
 	seek(START)
@@ -195,6 +200,10 @@ func seek(seconds: float) -> void:
 	$CoronaFill.light_energy = corona_light
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
 	$HorizonRim.light_energy = rim_light
+	# Transfer the same ingress and egress light curve to the sky visible through the opening.
+	_sea_opening.light_color = environment.ambient_light_color
+	_sea_opening.light_energy = (2.5 * environment.ambient_light_energy + 3.6 * rim_light) \
+		* (1.0 - 0.30 * (weather.x - 0.91))
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()

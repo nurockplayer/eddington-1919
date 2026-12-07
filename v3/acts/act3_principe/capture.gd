@@ -72,8 +72,8 @@ func _run() -> void:
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
 	var glance: Camera3D = act.get_node("Stage/Contact")
-	if args.has("rig-gate"):
-		if not await _rig_stills(mid):
+	if args.has("rig-gate") or args.has("plate-light"):
+		if not await _rig_stills(mid, args.has("plate-light")):
 			quit(1)
 			return
 		wide.make_current()
@@ -271,7 +271,7 @@ func _prepare_foreground_pass() -> void:
 				break
 
 
-func _rig_stills(mid: float) -> bool:
+func _rig_stills(mid: float, plate_light: bool) -> bool:
 	var rig := act.get_node("Stage/PrincipeRig") as Node3D
 	var camera := Camera3D.new()
 	camera.far = 24000.0
@@ -281,6 +281,11 @@ func _rig_stills(mid: float) -> bool:
 	camera.position = Vector3(-0.420, 1.660, 0.620)
 	camera.look_at(rig.to_global(Vector3(0.230, 1.250, 0.200)))
 	camera.fov = 38.5
+	if plate_light:
+		await _still("plate-changing-daylight", "C2 −150 s, thin, reconstructed breech eye", -150.0)
+		print("CAPTURE first frame saved")
+		await _still("plate-changing-totality", "C2 +151 s, thin, reconstructed breech eye", mid)
+		return true
 	await _still("plate-changing", "C2 +151 s, thin, reconstructed breech eye", mid)
 	print("CAPTURE first frame saved")
 	camera.position = Vector3(1.25, 2.25, 4.75)
@@ -335,7 +340,7 @@ func _saved_mirror_pixels(mirror: MeshInstance3D) -> int:
 
 func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> void:
 	_save_still(storm, "storm-daylight-wide", "Storm daylight, C2 −150 s, thin preset")
-	if not OS.get_cmdline_user_args().has("rig-gate"):
+	if not OS.get_cmdline_user_args().has("rig-gate") and not OS.get_cmdline_user_args().has("plate-light"):
 		print("CAPTURE first frame saved")
 	await _still("totality-wide", "Mid-totality, C2 +%.1f s, thin" % mid, mid)
 	glance.make_current()
