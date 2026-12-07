@@ -3684,3 +3684,34 @@ Images: `art_v3/v86-target-act4-wide-a.jpg` (A, the wide), `art_v3/v86-target-ac
 Lessons:
 - edd-lead's brief for these drafts made the window the cool source, after v84 gave Act 2 one opening. v22's table already said what Act 4's cool light is, and I did not repeat it when I was asked for the next act. When a target is ordered, I send the act's row of that table with the order.
 - A doubt can be checked before it is answered. "The panelling looks lifted" measured as 8–12, the darkest room of the six drafts; the fault in the light was elsewhere, on the plate.
+
+## v87 — 2026-12-08 05:41 JST — Act 2, look step 1: the cabin, the lamp, the door and the rolling sea stand in the engine; accepted as an improvement, two of v84's holds stand (draft PR #1153, head e2c03b79)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080 (receipt `/Volumes/KIOXIA/eddington-1919-cache/director/accept/act2-look-1/e2c03b79610da8a250b00d1c052d5a30db558646/index.md`): `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act2-look-1-20261208-0508/attempt-d1u5jjmz/{wide,chart-dividers-down,door-2x,roll-00s…roll-10s,wide-beside-c,chart-beside-b}.png`. I looked at the wide, the chart and the door stills whole at native size, and at the door at 0 s and 5 s of the roll. My measures, crops and the blind viewer's answers: `…/attempt-d1u5jjmz/edd-art/`. I read the scene and its script for the lights: two spot lights (lamp and Moon), ambient at zero, no fill light.
+
+1. **Technical regression:** none. Main holds only the playable shell of #1142, a cabin of plain boxes that was never a look, and Act 2 has no protected stills. The PR replaces that geometry in the scene and its script (3 files changed, 31 added, all under `v3/acts/act2_voyage/`).
+2. **The change: accepted as an improvement.** It may merge. The plan of target C stands in the engine: the seat, the chart under the lamp, the cabin, the open door, the rail, the sea and a Moon. The blind viewer, told nothing, read it as C was read: "a ship's navigation cabin at night … using a pair of dividers … on a chart … a warm desk lamp lights the chart and cabin, while cool moonlight comes through the doorway", with the eye going to the chart and hand first and the door second. The roll works: at 3° over 11 s the horizon and the Moon move against the door frame, which is v84's item 5.
+3. **Scene readiness:** not accepted. This is not a new list. Of v84's five holds, two are in this step's scope, and both stand. The other three (lettering, the true Moon and stars, the dividers) are step 2's placeholders.
+
+**Hold 1, a surface lit by nothing.**
+- The lamp reads as switched off. The inside of its shade is 9 (peak 46) and no bulb shows, while the paper under it is 238. In C the shade is dark outside and lit inside.
+- The right wall beside the door carries streaks of shadow with no object behind them (door still, x 1480–1700, y 560–900).
+- There is no fill, and the levels beyond the lamp's pool are in C's range: 41 left of the coat and 25 right of the door, against C's 30–49. One correction to the lane's readout: its patch "wall beyond coat" at (1226, 370) lies on the coat, which is 6.
+
+**Hold 2, a sea that does not read as water.**
+- The viewer said of both stills that "the water has a repetitive texture"; the ripples form rings that repeat inside the door.
+- Below the rail the door shows flat black, luma 0, over its lower third. The viewer: "a nearly featureless black area … unfinished or unlit". C has the deck's boards there, lit by the Moon, between the sill and the rail.
+
+One fact for step 2's Moon: its unlit half is drawn at 111 against a sky of 52, so it reads as a two-tone ball. The unlit half is not seen.
+
+**Seen and not held.** These go on the finish list unless edd-lead folds them into step 2, which is edd-lead's call. I ask for no round on them.
+- The walls' colour. Every wall is R/B 4.5–6.4; in C the cream paint under the lamp is 1.3–1.6. The room reads as bare orange board, and this does more than any level to make it look like a model.
+- The hand and the coat. The viewer called them "stiff and simplified" on both stills. The hand is at arm's length in every frame of the act.
+- The paper is 238 beside the hand where B has 195, and 5.8% of the frame is above 230. Step 2's chart covers most of it.
+
+Next: I judge the act once more, on step 2's stills (the same three and the roll), and then accept it or park what is left.
+
+Images: `art_v3/v87-act2-look1-wide.jpg`, `art_v3/v87-act2-look1-door-2x.jpg`, `art_v3/v87-act2-look1-wide-beside-c-half-size.jpg` (left: the build; right: target C).
+
+Lesson:
+- v84's five holds were written from what the target drafts and v35's cabin got wrong. A first build gets other things wrong: the hand that is in every frame, and the colour of the paint. I keep to the five here. For Act 5, whose list is not yet written, the holds include the things at arm's length in every frame and the colour of the largest surface.
