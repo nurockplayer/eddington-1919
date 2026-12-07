@@ -286,16 +286,19 @@ func _check_reference() -> void:
 	_check(rig != null, "The Príncipe rig stands in the act")
 	if rig != null:
 		_check(rig.find_child("metronome_case", true, false) != null, "Metronome on the rig")
-		var tube_axis := rig.global_basis.x
-		var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
-		_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
-			"Glance reads about 130° to the left of the tube in plan")
-		_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
+		var tube := rig.find_child("astrograph", true, false) as Node3D
+		_check(tube != null, "Breech seat has an astrograph")
+		if tube != null:
+			var tube_axis := tube.global_basis.x.slide(Vector3.UP)
+			var horizontal_sun := Vector3(sun.x, 0.0, sun.z).normalized()
+			_check(absf(rad_to_deg(tube_axis.angle_to(horizontal_sun)) - 130.0) < 2.0,
+				"Glance reads about 130° to the left of the tube in plan")
+			_check(tube_axis.cross(horizontal_sun).y > 0.0, "Sun is left of the tube")
 		var wide := act.get_node("Stage/Wide") as Camera3D
 		var breech := rig.find_child("wooden_breech", true, false) as Node3D
 		var carrier := rig.find_child("plate_carrier", true, false) as Node3D
-		_check(wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
-		_check(wide.is_position_in_frustum(carrier.global_position), "Carrier in wide frame")
+		_check(breech != null and wide.is_position_in_frustum(breech.global_position), "Breech in wide frame")
+		_check(carrier != null and wide.is_position_in_frustum(carrier.global_position), "Carrier in wide frame")
 		_check(wide.is_position_in_frustum(wide.global_position + sun * 100.0),
 			"Veiled Sun in wide frame")
 

@@ -69,9 +69,26 @@ def test_protected_still_masks_added_and_removed_foreground_only():
     after = before.copy()
     for x, level in enumerate((80, 90, 1, 2)):
         after.putpixel((x, 0), (level, 0, 0))
-    old_mask = Image.new("L", (4, 1))
+    old_mask = Image.new("RGB", (4, 1))
     new_mask = old_mask.copy()
-    old_mask.putpixel((0, 0), 255)
-    new_mask.putpixel((1, 0), 255)
+    old_mask.putpixel((0, 0), (255, 255, 255))
+    new_mask.putpixel((1, 0), (255, 255, 255))
 
     assert checker.protected_changes(before, after, old_mask, new_mask, 1) == (2, 1, 2, 2)
+
+
+def test_protected_still_detects_recoloring_of_unchanged_foreground():
+    before = Image.new("RGB", (1, 1))
+    after = Image.new("RGB", (1, 1), (80, 0, 0))
+    mask = Image.new("RGB", (1, 1), "white")
+
+    assert checker.protected_changes(before, after, mask, mask, 0) == (0, 1, 1, 80)
+
+
+def test_protected_still_masks_overlapping_replacement_geometry():
+    before = Image.new("RGB", (2, 1))
+    after = Image.new("RGB", (2, 1), (80, 0, 0))
+    mask = Image.new("RGB", (2, 1), "white")
+    mask.putpixel((1, 0), (255, 0, 0))
+
+    assert checker.protected_changes(before, after, mask, mask, 0) == (1, 1, 1, 80)

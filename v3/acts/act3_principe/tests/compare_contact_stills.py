@@ -27,12 +27,23 @@ def within(actual, target, tolerance):
     return all(abs(level - goal) <= tolerance for level, goal in zip(actual, target))
 
 
+def occupied(channel):
+    return channel.point(lambda value: 255 if value else 0)
+
+
 def protected_changes(before, after, old_mask, new_mask, limit):
     if not before.size == after.size == old_mask.size == new_mask.size:
         raise ValueError("Protected stills and their foreground passes must have matching dimensions")
     red, green, blue = ImageChops.difference(before, after).split()
     delta = ImageChops.lighter(ImageChops.lighter(red, green), blue)
-    foreground = ImageChops.lighter(old_mask, new_mask)
+    old_red, old_green, _ = old_mask.split()
+    new_red, new_green, _ = new_mask.split()
+    silhouette_change = ImageChops.difference(occupied(old_red), occupied(new_red))
+    # Red marks replacement hardware. White scenery shared by both passes stays protected.
+    replacement = ImageChops.lighter(
+        ImageChops.subtract(old_red, old_green), ImageChops.subtract(new_red, new_green)
+    )
+    foreground = ImageChops.lighter(silhouette_change, occupied(replacement))
     inside = ImageChops.multiply(delta, foreground).histogram()
     outside = ImageChops.multiply(delta, ImageChops.invert(foreground))
     counts = outside.histogram()
@@ -40,7 +51,7 @@ def protected_changes(before, after, old_mask, new_mask, limit):
 
 
 def foreground_mask(directory, name):
-    return rgb(directory / f"{name}.png").convert("L").point(lambda value: 255 if value else 0)
+    return occupied(rgb(directory / f"{name}.png").getchannel("R"))
 
 
 def check_foreground_visibility(old, new, checks):
@@ -290,9 +301,9 @@ def main():
     for name in accepted:
         before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{name}.png")
         if args.foreground_masks:
-            old_mask, new_mask = (foreground_mask(path, name) for path in args.foreground_masks)
+            old_mask, new_mask = (rgb(path / f"{name}.png") for path in args.foreground_masks)
         else:
-            old_mask = new_mask = Image.new("L", before.size)
+            old_mask = new_mask = Image.new("RGB", before.size)
         limit = 1 if name == "totality-sea" else 0
         inside, excessive, outside, max_delta = protected_changes(before, after, old_mask, new_mask, limit)
         changed = max(inside + outside, 1)

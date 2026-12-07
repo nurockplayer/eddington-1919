@@ -244,11 +244,21 @@ func _prepare_foreground_pass() -> void:
 	act.environment.background_mode = Environment.BG_COLOR
 	act.environment.background_color = Color.BLACK
 	act.environment.glow_enabled = false
-	act.get_node("Stage/Atlantic").hide()
+	var stage := act.get_node("Stage")
+	stage.get_node("Atlantic").hide()
 	var white := StandardMaterial3D.new()
 	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for mesh in act.get_node("Stage").find_children("*", "MeshInstance3D", true, false):
+	var red := StandardMaterial3D.new()
+	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	red.albedo_color = Color.RED
+	var replaced := [stage.get_node("PrincipeRig")] if stage.has_node("PrincipeRig") else [
+		stage.get_node("Tube"), stage.get_node("Metronome"), stage.get_node("CarrierStack")]
+	for mesh in stage.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = white
+		for part: Node in replaced:
+			if part == mesh or part.is_ancestor_of(mesh):
+				mesh.material_override = red
+				break
 
 
 func _rig_stills(mid: float) -> bool:
