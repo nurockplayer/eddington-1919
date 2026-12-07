@@ -296,11 +296,13 @@ def sheet():
         for i in range(24):
             t = i / 24
             serration = 0.0017 * math.sin(i * 13.71)
-            vertices.append((x1+(x2-x1)*t+serration, 0.945+0.0014*math.sin(i*7.52),
+            vertices.append((x1+(x2-x1)*t+serration, 0.945,
                              z1+(z2-z1)*t+serration))
     faces = [(0, 1+(i+1)%96, 1+i) for i in range(96)]
     page = surface("Chart paper", "Paper", vertices, faces,
                    [(x+0.5, z+0.5) for x, _, z in vertices])
+    for face in page.data.polygons:
+        face.use_smooth = False
     page.modifiers.new("Edge thickness", "SOLIDIFY").thickness = 0.001
 
 
