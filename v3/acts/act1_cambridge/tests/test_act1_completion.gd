@@ -33,6 +33,8 @@ func _run() -> void:
 	var dome: Node = director.active_scene
 	var shutter := dome.get_node("ShutterAnimation") as AnimationPlayer
 	_press(KEY_ENTER)
+	_check(root.get_viewport().get_camera_3d() == dome.get_node("Cameras/ArmLength"),
+		"The first Enter reaches the desk camera")
 	_press(KEY_ENTER)
 	_check(dome.opening_progress < 0.5 and director._act_next.disabled
 		and director.state.unlocked_act == 0,
@@ -42,6 +44,8 @@ func _run() -> void:
 		"The shutter is fully open and Continue still waits for the observation")
 	if director._act_next.disabled:
 		_press(KEY_ENTER)
+	_check(root.get_viewport().get_camera_3d() == dome.get_node("Cameras/Slit"),
+		"Completing Act I leaves the Slit camera current")
 	_check(dome.opening_progress == 1.0 and not director._act_next.disabled
 		and director.state.unlocked_act == 1 and SaveState.new(path).unlocked_act == 1,
 		"Observing the Hyades enables Continue and unlocks Act II in the save")
