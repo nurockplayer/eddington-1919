@@ -18,7 +18,7 @@ const DESK_AZIMUTH := 226.0
 const LEDGER_Z := -0.023
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
-const ROOM_BOUNCE_ENERGY := 0.365
+const ROOM_BOUNCE_ENERGY := 0.65
 const LAMP_DOWN := 0.16
 const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
@@ -168,9 +168,6 @@ func _build_room() -> void:
 	wash.shader = SHELL_FINISH
 	wash.set_shader_parameter("limewash", true)
 	wash.set_shader_parameter("moonless", not moonlit)
-	wash.set_shader_parameter("wall_half_span", CURB_RADIUS * tan(PI / 8.0))
-	wash.set_shader_parameter("lamp_level", 0.0 if moonlit else 1.0)
-	shell_paints.append(wash)
 	var ledge := SurfaceTool.new()
 	ledge.begin(Mesh.PRIMITIVE_TRIANGLES)
 	ledge.set_smooth_group(-1)
@@ -207,16 +204,6 @@ func _build_room() -> void:
 				Vector2((inverse * curb_a).x, 0.22), Vector2((inverse * curb_a).x, 0)])
 			_quad(collar, inner_b, inner_a, rim_a, rim_b)
 			_quad(collar, inner_b, inner_a, inner_a - Vector3.UP * 0.12, inner_b - Vector3.UP * 0.12)
-		# A straight plaster shoulder follows the wall heads below the round curb.
-		var head := Vector3.UP * (soffit_y - 0.06)
-		var band_a := a * (1.0 - 0.16 / CURB_RADIUS) + head
-		var band_b := b * (1.0 - 0.16 / CURB_RADIUS) + head
-		var band_top := Vector3.UP * 0.18
-		var band_uvs: Array[Vector2] = [Vector2(1, 0), Vector2(1, 0.18), Vector2(-1, 0.18), Vector2(-1, 0)]
-		ledge.set_color(Color(0.40, 0.40, 0.40))
-		_quad(ledge, band_b, band_a, a + head, b + head, band_uvs)
-		_quad(ledge, band_b, band_b + band_top, band_a + band_top, band_a, band_uvs)
-		ledge.set_color(Color.WHITE)
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
 	# Keep the face normals so each fold meets along a sharp line.
 	var walls := MeshInstance3D.new()
@@ -509,14 +496,16 @@ func _build_desk() -> void:
 		var wash := SpotLight3D.new()
 		wash.name = "RoomBounce"
 		wash.position = bounce.position
-		wash.light_color = Color(1.0, 0.70, 0.16)
+		wash.light_color = Color(1.0, 0.84, 0.72)
 		wash.light_energy = ROOM_BOUNCE_ENERGY
 		wash.light_specular = 0.0
 		wash.light_cull_mask = WALL_LAYER
+		wash.shadow_enabled = true
+		wash.shadow_caster_mask = WALL_LAYER | SLIT_SHADOW_LAYER
 		wash.spot_range = 7.0
-		wash.spot_angle = 60.0
+		wash.spot_angle = 70.0
 		desk.add_child(wash)
-		wash.look_at(to_global(Vector3(1.20, 1.05, 3.45)))
+		wash.look_at(to_global(Vector3(0.35, 1.05, 3.45)))
 
 
 func _build_cameras() -> void:
