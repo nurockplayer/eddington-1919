@@ -15,7 +15,7 @@ var _sea_material := ShaderMaterial.new()
 func _ready() -> void:
 	var timber := _material("#694e3b", 0.83)
 	timber.disable_ambient_light = true
-	var frame := _material("#322a22", 0.83)
+	var frame := _material("#302821", 0.83)
 	frame.disable_ambient_light = true
 	_fit_canvas(frame)
 
@@ -39,7 +39,7 @@ func _ready() -> void:
 
 
 func _fit_canvas(frame: StandardMaterial3D) -> void:
-	var cloth := _material("#3e3932", 0.96)
+	var cloth := _material("#302c27", 0.96)
 	cloth.disable_ambient_light = true
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cloth.metallic_specular = 0.0
@@ -47,6 +47,9 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 	cloth.normal_texture = LINEN_NORMAL
 	cloth.normal_scale = 0.24
 	cloth.roughness_texture = LINEN_ROUGHNESS
+	# Woven fibres scatter light through the panel as well as reflecting it.
+	cloth.backlight_enabled = true
+	cloth.backlight = Color.WHITE
 
 	_cloth_patch("Canvas roof", Vector2i(64, 64), cloth, _roof_point)
 	for edge: float in [0.0, 1.0]:

@@ -450,6 +450,11 @@ func _finish(exit_code: int = 0) -> void:
 		printerr("Could not write Act 3 capture receipt: %s" % error_string(status))
 		quit(1)
 		return
+	if foreground_pass:
+		# Retire the mask materials while the rendering server can still flush a frame.
+		viewport.get_parent().queue_free()
+		await process_frame
+		await RenderingServer.frame_post_draw
 	print("CAPTURE done")
 	quit(exit_code)
 

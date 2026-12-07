@@ -25,9 +25,9 @@ light_energy = 0.0
 script = ExtResource("2")
 
 [node name="SeaOpening" type="AreaLight3D" parent="Stage"]
-position = Vector3(-0.28, 2.2, -1.09)
+position = Vector3(-0.59, 2.51, -1.01)
 rotation = Vector3(0, -1.5707963, 0)
-area_size = Vector2(1.05, 0.54)
+area_size = Vector2(1.92, 0.35)
 area_normalize_energy = false
 area_attenuation = 0.0
 light_cull_mask = 262144
@@ -40,7 +40,7 @@ position = Vector3(0.9, 1.35, -0.45)
 size = Vector3(3.1, 2.8, 3.6)
 blend_distance = 0.2
 box_projection = true
-intensity = 1.85
+intensity = 2.5
 max_distance = 25000.0
 ambient_color_energy = 0.0
 ambient_mode = 2
