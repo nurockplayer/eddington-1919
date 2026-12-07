@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -92,24 +92,24 @@ def rivet(x, y, z, mat="CreamSteel"):
 
 def shell():
     box("Cabin sole", "Deck", (1.09, -0.065, -0.63), (3.90, 0.13, 3.53))
-    box("Deck outside", "Deck", (2.90, -0.080, -3.03), (3.32, 0.14, 1.63))
-    box("Ceiling", "Paint", (1.09, 2.22, -0.48), (3.94, 0.13, 3.68))
+    box("Deck outside", "Deck", (3.07, -0.080, -3.34), (3.70, 0.14, 2.30))
+    box("Ceiling", "Paint", (1.09, 2.80, -0.48), (3.94, 0.13, 3.68))
     for x in [-0.87, 3.05]:
-        box("Side panelling", "Paint", (x, 1.09, -0.49), (0.14, 2.18, 3.6))
-    box("Aft panelling", "Paint", (1.1, 1.09, 1.30), (4.04, 2.18, 0.13))
-    box("Bulkhead", "Paint", (0.49, 1.09, -2.18), (2.72, 2.18, 0.14))
-    box("Starboard return", "CreamSteel", (2.94, 1.09, -2.18), (0.31, 2.18, 0.17))
-    box("Lintel above weather door", "CreamSteel", (2.32, 2.105, -2.18), (1.06, 0.15, 0.16))
+        box("Side panelling", "Paint", (x, 1.375, -0.49), (0.14, 2.75, 3.6))
+    box("Aft panelling", "Paint", (1.1, 1.375, 1.30), (4.04, 2.75, 0.13))
+    box("Bulkhead", "Paint", (0.49, 1.375, -2.18), (2.72, 2.75, 0.14))
+    box("Starboard return", "CreamSteel", (2.94, 1.375, -2.18), (0.31, 2.75, 0.17))
+    box("Lintel above weather door", "CreamSteel", (2.32, 2.74, -2.18), (1.06, 0.17, 0.16))
     for x in [-0.71, 0.21, 1.09, 1.76]:
-        box("Bulkhead upright", "CreamSteel", (x, 1.09, -2.088), (0.09, 2.18, 0.041))
-        for i in range(11):
+        box("Bulkhead upright", "CreamSteel", (x, 1.375, -2.088), (0.09, 2.75, 0.041))
+        for i in range(14):
             rivet(x, 0.13 + i * 0.191, -2.063)
-    for y in [0.13, 0.97, 2.03]:
+    for y in [0.13, 0.97, 2.61]:
         box("Bulkhead strap", "CreamSteel", (0.47, y, -2.09), (2.61, 0.077, 0.027))
         for i in range(14):
             rivet(-0.72 + i * 0.188, y, -2.070)
     for z in [-1.78, -0.95, 0.26]:
-        box("Deckhead beam", "CreamSteel", (1.09, 2.12, z), (3.88, 0.15, 0.10))
+        box("Deckhead beam", "CreamSteel", (1.09, 2.70, z), (3.88, 0.15, 0.10))
     for y in [0.18, 1.02]:
         box("Side wall stringer", "CreamSteel", (-0.778, y, -0.69), (0.05, 0.09, 2.77))
         for i in range(15):
@@ -118,6 +118,7 @@ def shell():
 
 
 def weather_door():
+    cabin_shell = set(bpy.context.scene.objects)
     for x in [1.829, 2.801]:
         box("Rounded door jamb", "Steel", (x, 1.04, -2.068), (0.115, 2.02, 0.15), 0.033)
         for i in range(12):
@@ -155,11 +156,17 @@ def weather_door():
     rod("Weather latch", "Brass", leaf(-0.74, 0.97, -0.043), leaf(-0.74, 0.97, -0.108), 0.019)
     rod("Latch handle", "Brass", leaf(-0.79, 0.97, -0.108), leaf(-0.59, 0.97, -0.108), 0.013)
 
-    box("Rail kick plate", "Steel", (3.09, 0.26, -3.79), (3.72, 0.52, 0.065))
+    # Keep the true Moon above the horizon and below the header throughout the roll.
+    bpy.context.view_layer.update()
+    door_height = Matrix.Diagonal((1, 1, 1.34, 1))
+    for obj in set(bpy.context.scene.objects) - cabin_shell:
+        obj.matrix_world = door_height @ obj.matrix_world
+
+    box("Rail kick plate", "Steel", (3.09, 0.08, -4.39), (3.72, 0.16, 0.065))
     for x in [1.32, 2.03, 2.76, 3.57, 4.34]:
-        box("Stanchion", "CreamSteel", (x, 0.44, -3.749), (0.043, 0.88, 0.046))
-    for y, radius in [(0.68, 0.017), (0.91, 0.026)]:
-        rod("Deck rail", "Steel", (1.23, y, -3.78), (4.95, y, -3.78), radius)
+        box("Stanchion", "CreamSteel", (x, 0.44, -4.349), (0.043, 0.88, 0.046))
+    for y, radius in [(0.45, 0.017), (0.91, 0.026)]:
+        rod("Deck rail", "Steel", (1.23, y, -4.38), (4.95, y, -4.38), radius)
 
 
 def furniture():
@@ -212,18 +219,25 @@ def lamp():
     x, y, z = -0.504, 1.409, -0.20
     rod("Lamp wall boss", "Brass", (-0.793, 1.44, z), (-0.766, 1.44, z), 0.092)
     tube("Swan-neck lamp arm", "Brass", [(-0.774, 1.44, z), (-0.724, 1.472, z),
-         (-0.687, 1.652, z), (-0.600, 1.692, z), (x, 1.647, z), (x, 1.576, z)], 0.017)
-    rod("Shade socket", "Brass", (x, 1.532, z), (x, 1.590, z), 0.027)
+         (-0.687, 1.652, z), (-0.600, 1.692, z), (x, 1.708, z), (x, 1.640, z)], 0.017)
+    rod("Shade socket", "Brass", (x, 1.604, z), (x, 1.658, z), 0.027)
     rings = [(y+0.006, 0.186), (y+0.027, 0.182), (y+0.060, 0.168),
              (y+0.097, 0.137), (y+0.127, 0.094), (y+0.143, 0.046),
              (y+0.145, 0.024)]
+    shade = []
     for mat, inset in [("Shade", 0), ("Reflector", 0.004)]:
         shade_profile = [(y0-inset, radius-inset) for y0, radius in rings]
-        revolve("Lamp " + mat.lower(), mat, x, z, shade_profile, inward=bool(inset))
-    revolve("Rolled brass lip", "Brass", x, z,
+        shade.append(revolve("Lamp " + mat.lower(), mat, x, z, shade_profile, inward=bool(inset)))
+    shade.append(revolve("Rolled brass lip", "Brass", x, z,
             [(y, 0.180), (y, 0.186), (y+0.004, 0.189), (y+0.010, 0.186),
-             (y+0.008, 0.181), (y, 0.180)])
-    oval("Lamp filament", "Filament", (x, 1.449, z), (0.013, 0.022, 0.013))
+             (y+0.008, 0.181), (y, 0.180)]))
+    bpy.context.view_layer.update()
+    brim = xyz((x, y, z))
+    tilt = Matrix.Rotation(-0.31, 4, "X")
+    aim = Matrix.Translation(brim + xyz((0, 0.076, 0))) @ tilt @ Matrix.Translation(-brim)
+    for obj in shade:
+        obj.matrix_world = aim @ obj.matrix_world
+    oval("Lamp filament", "Filament", (x, 1.502, z), (0.019, 0.024, 0.019))
 
 
 def surface(name, mat, vertices, faces, uvs):
@@ -255,6 +269,29 @@ def revolve(name, mat, x, z, profile, inward=False):
     return surface(name, mat, vertices, faces, uvs)
 
 
+def wool_sleeve(name, sections):
+    vertices, uv, faces = [], [], []
+    axis = (Vector(sections[-1][0]) - Vector(sections[0][0])).normalized()
+    across = axis.cross(Vector((0, 0, 1))).normalized()
+    around = axis.cross(across)
+    count = 24
+    for j, (center, width, depth) in enumerate(sections):
+        for i in range(count+1):
+            theta = i * math.tau / count
+            fold = 1 + 0.09*math.cos(5*theta + 0.58*j) + 0.04*math.sin(3*theta - 0.78*j)
+            vertex = (Vector(center) + fold * (across * width * math.cos(theta)
+                      + around * depth * math.sin(theta)))
+            vertices.append(vertex)
+            uv.append((i/count, j/(len(sections)-1)))
+    for j in range(len(sections)-1):
+        for i in range(count):
+            n = j*(count+1)+i
+            faces.append((n, n+1, n+count+2, n+count+1))
+    sleeve = surface(name, "Wool", vertices, faces, uv)
+    sleeve.modifiers.new("Sleeve drape", "SUBSURF").levels = 2
+    sleeve.modifiers.new("Sleeve lining thickness", "SOLIDIFY").thickness = 0.004
+
+
 def coat():
     # Pendulous folds narrow toward the hook. Keep the lapels and sleeves
     # separate from the body so that their seams take the lamp's grazing light.
@@ -278,9 +315,18 @@ def coat():
     body.modifiers.new("Soft garment folds", "SUBSURF").levels = 2
     body.modifiers.new("Turned cloth hem", "SOLIDIFY").thickness = 0.004
     for side in [-1, 1]:
-        obj = oval("Hanging sleeve", "Wool", (1.30 + side*0.158, 1.279, -1.855),
-                   (0.068, 0.259, 0.053))
-        obj.rotation_euler.y = side*0.19
+        def section(offset, y, z, width, depth):
+            return ((1.29 + side*offset, y, z), width, depth)
+
+        drop = 0.04 if side == 1 else 0.0
+        wool_sleeve("Hanging sleeve", [
+            section(0.095, 1.60, -1.928, 0.031, 0.026),
+            section(0.153, 1.51, -1.910, 0.068, 0.048),
+            section(0.203, 1.39, -1.887, 0.066, 0.044),
+            section(0.223, 1.23, -1.874, 0.051, 0.043),
+            section(0.220, 1.09-drop, -1.855, 0.057, 0.040),
+            section(0.216, 1.04-drop, -1.849, 0.047, 0.036),
+        ])
     tube("Left coat lapel", "Wool", [(1.239, 1.676, -1.903), (1.182, 1.539, -1.844),
          (1.235, 1.411, -1.818), (1.30, 1.233, -1.805)], 0.011)
     tube("Right coat lapel", "Wool", [(1.322, 1.676, -1.903), (1.400, 1.542, -1.847),
@@ -307,21 +353,20 @@ def sheet():
 
 
 def grip():
-    # Local origin is the knurled divider hinge. This pose follows the existing
-    # measurement marks. No part of the sleeve reaches the player's shoulder.
-    palm = oval("Palm", "Skin", (-0.105, 0.002, 0.042), (0.058, 0.035, 0.037))
+    # Local origin is the knurled divider hinge. Only the hand and forearm are visible.
+    palm = oval("Palm", "Skin", (-0.103, 0.006, 0.042), (0.057, 0.039, 0.038))
     palm.rotation_euler.z = 0.42
     skin = [palm, oval("Wrist", "Skin", (-0.158, -0.017, 0.072), (0.040, 0.030, 0.034))]
     for points, radii in [
-        ([(-0.111, 0.028, 0.016), (-0.068, 0.063, 0.007), (-0.026, 0.051, -0.005),
-          (-0.001, 0.027, 0.001), (0.003, 0.014, 0.008)], [0.014, 0.013, 0.011, 0.0095, 0.008]),
+        ([(-0.111, 0.028, 0.016), (-0.066, 0.056, 0.012), (-0.027, 0.046, 0.003),
+          (-0.005, 0.029, 0.004), (0.003, 0.014, 0.008)], [0.014, 0.013, 0.011, 0.0095, 0.008]),
         ([(-0.112, 0.015, 0.013), (-0.074, 0.036, -0.008), (-0.039, 0.018, -0.016),
           (-0.027, -0.008, -0.005)], [0.014, 0.013, 0.011, 0.009]),
         ([(-0.124, 0.001, 0.015), (-0.088, 0.008, -0.007), (-0.061, -0.011, -0.007),
           (-0.065, -0.030, 0.010)], [0.013, 0.012, 0.010, 0.0085]),
         ([(-0.133, -0.015, 0.016), (-0.111, -0.017, -0.004), (-0.092, -0.031, 0.006),
           (-0.091, -0.044, 0.023)], [0.011, 0.010, 0.009, 0.0075]),
-        ([(-0.123, -0.008, 0.065), (-0.073, -0.020, 0.069), (-0.036, -0.008, 0.040),
+        ([(-0.123, -0.008, 0.065), (-0.075, -0.013, 0.070), (-0.038, -0.004, 0.044),
           (-0.008, 0.003, 0.026)], [0.020, 0.017, 0.013, 0.010]),
     ]:
         for p, q, r, s in zip(points, points[1:], radii, radii[1:]):
@@ -341,7 +386,7 @@ def grip():
     bpy.ops.object.modifier_apply(modifier=remesh.name)
     smooth = palm.modifiers.new("Smooth skin", "SMOOTH")
     smooth.factor = 0.8
-    smooth.iterations = 8
+    smooth.iterations = 14
     for face in palm.data.polygons:
         face.use_smooth = True
         face.material_index = 0
@@ -350,7 +395,14 @@ def grip():
     rod("Hinge screw head", "Brass", (0, 0, 0.018), (0, 0, 0.024), 0.0105)
     slot = box("Screw slot", "Shade", (0, 0, 0.024), (0.016, 0.0013, 0.001), 0.0002)
     slot.rotation_euler.y = 0.38
-    rod("Wool forearm", "Wool", (-0.474, -0.125, 0.288), (-0.171, -0.022, 0.084), 0.067, 0.042)
+    wool_sleeve("Resting wool forearm", [
+        ((-0.495, -0.128, 0.295), 0.069, 0.062),
+        ((-0.388, -0.108, 0.244), 0.065, 0.061),
+        ((-0.319, -0.086, 0.203), 0.052, 0.055),
+        ((-0.269, -0.067, 0.166), 0.053, 0.050),
+        ((-0.224, -0.044, 0.122), 0.046, 0.049),
+        ((-0.177, -0.023, 0.085), 0.042, 0.040),
+    ])
     rod("Turned wool cuff", "Wool", (-0.204, -0.034, 0.107), (-0.167, -0.021, 0.081), 0.048, 0.041)
     rod("Shirt cuff", "Lining", (-0.173, -0.023, 0.087), (-0.159, -0.017, 0.074), 0.038, 0.035)
 

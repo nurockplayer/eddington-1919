@@ -20,9 +20,6 @@ sdfgi_cascades = 1
 sdfgi_min_cell_size = 0.095
 sdfgi_bounce_feedback = 0.40
 sdfgi_energy = 1.8
-ssil_enabled = true
-ssil_radius = 2.9
-ssil_intensity = 0.7
 
 [sub_resource type="ShaderMaterial" id="NightSea"]
 resource_local_to_scene = true
@@ -58,32 +55,30 @@ current = true
 [node name="Fittings" parent="Cabin" instance=ExtResource("3")]
 
 [node name="Lamp" type="SpotLight3D" parent="Cabin"]
-position = Vector3(-0.504, 1.438, -0.20)
-rotation_degrees = Vector3(-79.2, -132, 0)
-light_color = Color(1, 0.84, 0.66, 1)
-light_energy = 2.1
-light_indirect_energy = 3.2
-light_size = 0.048
+position = Vector3(-0.504, 1.450, -0.20)
+rotation_degrees = Vector3(-60, -123, 0)
+light_color = Color(1, 0.90, 0.80, 1)
+light_energy = 0.66
+light_indirect_energy = 6.9
+light_size = 0.042
 spot_range = 5.0
-spot_angle = 88.0
+spot_angle = 73.0
 spot_angle_attenuation = 0.84
 shadow_enabled = true
-shadow_bias = 0.032
-shadow_normal_bias = 0.12
-shadow_blur = 1.5
+shadow_bias = 0.048
+shadow_normal_bias = 0.34
+shadow_blur = 2.5
 
-[node name="Moonlight" type="SpotLight3D" parent="Cabin"]
-position = Vector3(2.98, 3.15, -4.46)
-rotation_degrees = Vector3(-40, 166, 0)
-light_color = Color(0.46, 0.62, 1, 1)
-light_energy = 12.0
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+light_color = Color(0.56, 0.70, 1, 1)
+light_energy = 0.16
 light_indirect_energy = 0.0
-spot_range = 6.2
-spot_angle = 18.0
-spot_angle_attenuation = 1.85
+light_angular_distance = 0.5357
 shadow_enabled = true
-shadow_bias = 0.03
-shadow_normal_bias = 0.10
+shadow_bias = 0.045
+shadow_normal_bias = 1.15
+directional_shadow_mode = 0
+directional_shadow_max_distance = 9.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

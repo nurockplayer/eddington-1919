@@ -52,8 +52,20 @@ func _run() -> void:
 			_press(&"ui_accept")
 		_expect("0.87″" in caption.text and director.state.unlocked_act == 1,
 			"setting the dividers shows Newton's prediction and leaves Act 3 locked")
+		var sun := Vector3(-0.1136, 0.947, -0.0348)
+		var ald := Vector3(-0.2282, 0.947, 0.2243)
+		var limb_contact: Vector3 = voyage._legs[0].transform * (Vector3.DOWN * 0.5)
+		var star_contact: Vector3 = voyage._legs[1].transform * (Vector3.DOWN * 0.5)
+		_expect(absf(limb_contact.distance_to(sun) - 0.0131) < 0.001
+			and absf(limb_contact.y - sun.y) < 0.001, "one divider point touches the eclipse Sun's limb")
+		_expect(star_contact.distance_to(ald) < 0.001, "the other divider point touches Aldebaran")
+		var chart_children: int = voyage.get_node("Cabin").get_child_count()
 		if chart_focused:
 			_press(&"ui_accept")
+		_expect((voyage._legs[0].transform * (Vector3.DOWN * 0.5)).is_equal_approx(limb_contact)
+			and (voyage._legs[1].transform * (Vector3.DOWN * 0.5)).is_equal_approx(star_contact)
+			and voyage.get_node("Cabin").get_child_count() == chart_children,
+			"comparing the predictions leaves the divider span and chart marks unchanged")
 		_expect(director.state.unlocked_act == 2 and not director._act_next.disabled,
 			"finishing the comparison with the keyboard unlocks and offers Act 3")
 		_expect(SaveState.new(path).unlocked_act == 2, "a fresh save reader sees Act 3 unlocked")
@@ -66,6 +78,16 @@ func _run() -> void:
 				"zh_TW": "愛因斯坦", "ko": "아인슈타인"}[locale]
 			_expect(scientist in caption.text and "0.87″" in caption.text and "1.75″" in caption.text,
 				"comparison caption includes both predictions in " + locale)
+		for index in range(3):
+			if root.gui_get_focus_owner() == director._act_title:
+				break
+			_press(&"ui_focus_next")
+		var title_focused: bool = root.gui_get_focus_owner() == director._act_title
+		if title_focused:
+			_press(&"ui_accept")
+			while director.phase == director.Phase.INTERLUDE:
+				await process_frame
+		_expect(title_focused and director.phase == director.Phase.TITLE, "keyboard returns to title from Act 2")
 
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
