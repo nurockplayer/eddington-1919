@@ -3,6 +3,7 @@ extends SceneTree
 const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
 const BENCH := "res://slice3d/scenes/bench.tscn"
 const OPTICS := "res://slice3d/scenes/eyepiece.tscn"
+const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
 const ACT4 := 3
 const ACT5 := 4
 const ECLIPSE_CENTER := 15
@@ -74,7 +75,10 @@ func _run() -> void:
 			_press(KEY_ENTER)
 			while director.phase == director.Phase.INTERLUDE:
 				await process_frame
-			_expect(director.current_act == ACT5, "Continue enters Act V")
+			_expect(director.current_act == ACT5 and director.phase == director.Phase.ACT
+				and not director.get_node("%PreviewCard").visible
+				and director.active_scene.scene_file_path == HALL,
+				"Continue opens the playable Burlington House scene")
 
 	director.free()
 	DirAccess.remove_absolute(progress_path)
