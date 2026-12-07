@@ -17,6 +17,9 @@ class Modules extends Node:
 	var is_open := false
 	var cover := Rect2()
 	var settings_open := false
+	var settings_camera: Camera3D
+	var prefers_reduced_motion := false
+	var reduced_motion: Variant
 	var journal_data: Dictionary
 	var locale := ""
 	var text_scale := 0.0
@@ -25,11 +28,13 @@ class Modules extends Node:
 
 	func open_journal() -> void: is_open = true
 	func close_journal() -> void: is_open = false
-	func open_case() -> void: settings_open = true
+	func open_case() -> void:
+		settings_open = true
+		settings_camera.make_current()
 	func close_case() -> void: settings_open = false
 	func update_expedition_data(data: Dictionary) -> void: journal_data = data
 	func get_preferences() -> Dictionary:
-		return {"locale": "ja", "volumes": {"Master": 0.5}}
+		return {"locale": "ja", "volumes": {"Master": 0.5}, "reduced_motion": prefers_reduced_motion}
 	func set_locale(value: String) -> void: locale = value
 	func set_text_scale(scale: float) -> void: text_scale = scale
 	func show_caption(key: String) -> void: effects.append(key)
@@ -74,10 +79,13 @@ func _test_five_acts() -> void:
 	bus.audio_cue_requested.connect(func(_cue: StringName, params: Dictionary) -> void: cues.append(params))
 	bus.bind_cinema(modules, modules, modules)
 	bus.bind_journal(modules)
+	modules.prefers_reduced_motion = true
 	bus.bind_settings_case(modules)
-	modules.settings_changed.emit({"text_scale": 1.1, "reduced_motion": true})
+	_check(modules.reduced_motion == true, "saved reduced motion reaches camera rig")
+	modules.settings_changed.emit({"text_scale": 1.1, "reduced_motion": false})
+	_check(modules.reduced_motion == false, "changed reduced motion reaches camera rig")
 	_check(bus.context.locale == "ja" and bus.context.volumes.master == 0.5, "settings case initializes preferences")
-	_check(prefs.back().reduced_motion and modules.locale == "ja" and modules.text_scale == 1.1,
+	_check(not prefs.back().reduced_motion and modules.locale == "ja" and modules.text_scale == 1.1,
 		"settings events reach caption adapter")
 	var payloads := [
 		{"cambridge_bet": "newton", "tribunal_stance": "quaker_conscience_first"},
@@ -98,7 +106,7 @@ func _test_five_acts() -> void:
 	_check(bus.context.cambridge_bet == "newton" and bus.context.tribunal_stance == "quaker_conscience_first",
 		"Act I choices persist through Act V")
 	_check(bus.context.madeira_allocation.principe_canisters == 1, "Act II payload")
-	_check(bus.context.exposed_plates == [PLATE] and modules.journal_data.plates == {16: 0.8}, "Act III reaches journal")
+	_check(bus.context.exposed_plates == [PLATE] and modules.journal_data.get("plates") == {16: 0.8}, "Act III reaches journal")
 	_check(bus.context.principe_reading.measurable_count == 1 and not bus.context.zero_reading_route, "Act IV reading")
 	_check(bus.context.kit_letter_opened and bus.context.sobral_astro_weight == 0.25
 		and bus.context.combined_deflection.methodology_stance == "partial_weight", "Act V letter, weighting, and measurement")
@@ -113,11 +121,16 @@ func _test_overlays() -> void:
 	var overlay := Overlay.new()
 	var modules := Modules.new()
 	var act := Modules.new()
+	var act_camera := Camera3D.new()
+	modules.settings_camera = Camera3D.new()
+	act.add_child(act_camera)
+	modules.add_child(modules.settings_camera)
 	var focus := Button.new()
 	var pauses: Array[bool] = []
 	modules.cover = Rect2(70, 30, 20, 20)
 	root.add_child(act)
 	root.add_child(modules)
+	act_camera.make_current()
 	root.add_child(focus)
 	root.add_child(overlay)
 	overlay.configure(modules, modules, func(paused: bool) -> void:
@@ -141,7 +154,9 @@ func _test_overlays() -> void:
 	_check(not modules.is_open and root.gui_get_focus_owner() == focus and pauses == [true, false],
 		"closing journal restores act input and its original focus")
 	_press(KEY_ESCAPE)
+	_check(root.get_camera_3d() == modules.settings_camera, "opening settings selects its camera")
 	_press(KEY_ESCAPE)
+	_check(root.get_camera_3d() == act_camera, "closing settings restores the act camera")
 	_check(not modules.settings_open and root.gui_get_focus_owner() == focus and pauses == [true, false, true, false],
 		"closing settings also restores act input and its original focus")
 	_press(KEY_RIGHT)

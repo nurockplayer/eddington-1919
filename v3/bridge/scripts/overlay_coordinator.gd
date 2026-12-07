@@ -10,6 +10,7 @@ var _journal: Node
 var _settings_case: Node
 var _pause_act_input: Callable
 var _act_focus: Control
+var _act_camera: Camera3D
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _show(target: Overlay) -> void:
 	match _active:
 		Overlay.NONE:
 			_act_focus = get_viewport().gui_get_focus_owner()
+			_act_camera = get_viewport().get_camera_3d()
 			if _act_focus:
 				_act_focus.release_focus()
 			_pause_act_input.call(true)
@@ -60,6 +62,8 @@ func _show(target: Overlay) -> void:
 			_journal.call(&"close_journal")
 		Overlay.SETTINGS:
 			_settings_case.call(&"close_case")
+			if _act_camera:
+				_act_camera.make_current()
 	_active = target
 	match _active:
 		Overlay.NONE:
@@ -67,6 +71,7 @@ func _show(target: Overlay) -> void:
 			if is_instance_valid(_act_focus) and _act_focus.is_visible_in_tree():
 				_act_focus.grab_focus()
 			_act_focus = null
+			_act_camera = null
 		Overlay.JOURNAL:
 			_journal.call(&"open_journal")
 		Overlay.SETTINGS:
