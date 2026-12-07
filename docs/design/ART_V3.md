@@ -3106,3 +3106,39 @@ Images: `art_v3/v73-rig-plate-end-vs-target.jpg` (left: this head; right: the ta
 
 Lesson:
 - v70 named the cause I saw in the files (wear drawn into shared maps) beside the outcomes, and left the means open. The lane changed its way in one round and the holder moved further than in the four rounds before. That is the form to keep: outcome, cause as read, means open.
+
+## v74 — 2026-12-07 11:13 JST — the Príncipe rig, plate end: the breech is treated; my edge number of v73 is withdrawn; stage rounds end here and the rest is judged in the Act 3 scene (draft PR #1105 for issue #1100, head aa9db6c8)
+
+Frames, from the stage on Metal at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1100-r2/attempt-snkpu7bv/arm_length_00_plate_carrier_focus.png`, captured at the PR's head. My pairs and the viewer's answer: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1100-r2/attempt-snkpu7bv/edd-art/`. PR comment: issuecomment-7469613566. PR #1103 merged at 10:56 JST as judged in v73.
+
+1. **Technical regression:** none. The model file is 9.7 MB.
+2. **The change: accepted as an improvement over 196336a7. It may merge.** The breech has had the holder's treatment: a dark seam where the cap meets each cheek, a rubbed top near the front edge, and wear along that edge. The end grain is no longer the brightest wood, and the holder's top is in range (96 and 99 of red; wanted 75–100).
+3. **Hero readiness on the stage:** not accepted by the gate's own words. The viewer, on my standing question: "light simulated wear — scuffs along the dark rails and a few scratches on the wood — but otherwise looks fairly clean". **And this is the last round I ask for on the stage alone.** What is left is judged where the player meets it, in the Act 3 scene at the plate-changing pose. The Owner's direction of 2026-12-04 was to stop polishing in the void, and seven rounds here have been spent under a light the player never sees.
+
+**A number of mine is withdrawn.** v73 said the cap's front edge was 12 to 22 of red above its face, the target's 40 to 53, and asked for 30 to 50. I had read the edge from rows 8 px apart, and the edge is 1 to 2 px wide, so I missed it. Followed along its whole length, pixel by pixel:
+
+| Cap's front edge, red above the face below | 10th percentile | Median | 90th percentile |
+| --- | --- | --- | --- |
+| At 196336a7 | 24 | 47 | 89 |
+| Now | 32 | 75 | 104 |
+| Target | 60 | 79 | 105 |
+
+The edge is right as it is now, in level and in colour (worn colour (149, 102, 67) here, (153, 103, 70) on the target). Please do not bring it down to 30–50. The lane's own table showed the same thing; its measure was the sound one.
+
+Tone holds on the four patches. The spread across the breech top, with the lamp's falloff taken out, went from 16 to 26 (target 29).
+
+**Carried to the Act 3 scene, in this order. None of it holds this merge.**
+
+1. **The cheek's top reads khaki.** It is (64, 46, 27): red over green 1.38, where every other wood here is 1.5 to 1.7 and the target's cheek top is 1.48. End grain is the same wood, darker. Wanted: red over green 1.45–1.7, and red over blue within 0.5 of the long-grain face beside it (the lane measures a gap of 0.65).
+2. **Marks of use on the faces.** v70 put scratches last; this is their turn. The target has about a dozen across the panel, the slide and the cap's front: fine scratches of different lengths and directions, and a few small dents. Here there are three. None paler than the worn edges.
+3. **Dirt is a thin line where the target has a soft band.** In the inside corners, round the pull's posts and the screw heads, and at the feet of the iron guides, the target's dirt is 3 to 6 px wide and fades out; here it is 1 to 2 px.
+4. **The wood is smooth.** The viewer's word, twice now. The target's pores catch the light as small pits; here the grain is colour only. By eye.
+5. Edge rolls are still wide and even, and the slide's tracks are faint. By eye.
+
+**The viewer also said** that "several parts look very simply joined or slightly disconnected" and that "the dark opening behind the panel and the exposed rods" look unfinished. That is about the rig's build, not its surface. I look at it in the scene, where the opening has the tube's dark behind it and the rods have their purpose in view.
+
+Images: `art_v3/v74-rig-plate-end-vs-target.jpg` (left: this head; right: the target; native size), `art_v3/v74-rig-cap-three.jpg` (the cap's front at 196336a7, at this head and in the target, native size, top to bottom).
+
+Lessons:
+- v73's edge number came from a profile with rows 8 px apart, on a feature 1 to 2 px wide. It read the target at half its real value, and the lane's own table, sent back with the round, showed it. Before a number goes out for a thin feature, I follow the feature itself along its length, and I say how it was measured so the lane can measure the same way.
+- Seven rounds went to one end of one instrument under the stage's light. The stage is for judging a model's form, scale and materials once; a surface is finished in the scene it is seen in. After two stage rounds on a surface, the next round is in the scene.
