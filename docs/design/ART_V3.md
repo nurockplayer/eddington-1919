@@ -3614,3 +3614,18 @@ Images: `art_v3/v84-target-act2-wide-c.jpg` (C, the wide), `art_v3/v84-target-ac
 Lessons:
 - v22 gave Act 2 one line in a table and no target, and the first cabin (v35) was built with nothing to stand beside. A target frame with its list costs one entry; the act that had none cost a PR.
 - Working out the true sky for the date before judging the picture gave the act its image: the Moon beside the eclipse's stars on the night of sailing. For Acts 4 and 5 I look up what was true on the day before I look at any draft.
+
+## v85 — 2026-12-08 05:19 JST — Act 2's night is fixed: the first night out, 9 March 1919 at about 00:45 UT; v84's Madeira date corrected
+
+edd-lead's fact check (`/Volumes/KIOXIA/eddington-1919-cache/v3-art/act2-sailing-facts.md`, sources: the 1920 report §26, Trinity EDDN/A/4 and Eddington's letter of 11 March from the ship) confirms that the parties sailed from Liverpool on the Anselm on 8 March 1919, and that Eddington saw Holyhead's lights at about 9 p.m. and the pilot was dropped. It corrects one thing in v84: the ship reached Madeira on 12 March, not the 14th as I wrote from memory. The voyage has four nights, not six. The ship's place at midnight is not recorded.
+
+**Decision: the first night stays.** The sky in the door is that of 9 March 1919 at about 00:45 UT, nearly four hours after Holyhead: a half Moon (49% lit) 12° above the sea in the west-north-west (azimuth 289°), Aldebaran 5° up and 9° below it, and the Moon 9° from the place where the Sun will stand on 29 May.
+
+Why the missing position does not matter: I computed the Moon for three places the ship could have been (off Holyhead at 53.3° N 4.7° W; three hours on at 13 knots, 52.7° N 5.2° W; St George's Channel at 52.0° N 6.0° W). The Moon's height differs by 0.3° between them and its place among the stars not at all. The simulation takes the middle one, marked as an estimate.
+
+Why no other night: on the three later nights the Moon is 22°, 36° and 49° from Aldebaran, and by the time it is low enough to stand in the door Aldebaran has set. Only the first night has the Moon going down beside the eclipse's stars.
+
+For the lane: Holyhead lies east of the track, on the port side, so no lighthouse stands in the starboard door. At 9 p.m., the one hour the record gives, the Moon was 44° up, too high for the door from the seat; that hour is not the scene's. The hour may move by up to 20 minutes either way to seat the Moon in the door. My table: `/Volumes/KIOXIA/eddington-1919-cache/v3-art/act2-target-drafts-20261208-0458/edd-art/night-choice.txt`.
+
+Lesson:
+- v84 gave a date from memory and marked it unchecked, and the check moved it by two days. The mark is what let the entry go out in the same hour; I keep writing "not checked" beside every fact I have not looked up, and I ask for the check in the same message.
