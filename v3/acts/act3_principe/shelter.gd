@@ -10,12 +10,17 @@ const ROOF_Z := Vector2(-1.525, 1.225)
 const CLOTH_REPEAT := 0.30
 const PASSAGE_Z := Vector2(-0.68, -0.17)
 const PASSAGE_Y := Vector2(0.85, 1.39)
-# Wall coordinates are (z, y). These creases run away from the bound opening.
-const PASSAGE_FOLDS := [
-	Vector4(-0.17, 0.90, 0.13, 0.26),
+const WALL_START := -1.39
+# Wall coordinates are (z, y). The folds fan out from the binding and the post lacing.
+const WALL_FOLDS := [
+	Vector4(-0.17, 0.90, 0.20, 0.32),
 	Vector4(-0.17, 0.99, 0.29, 0.53),
 	Vector4(-0.17, 1.09, 0.37, 0.79),
 	Vector4(-0.17, 1.19, 0.29, 1.12),
+	Vector4(WALL_START, 0.62, -1.02, 0.30),
+	Vector4(WALL_START, 0.80, -0.96, 0.63),
+	Vector4(WALL_START, 0.98, -0.78, 0.83),
+	Vector4(WALL_START, 1.16, -0.76, 1.03),
 ]
 
 var _sea_material := ShaderMaterial.new()
@@ -85,9 +90,9 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 	_box("Post", Vector3(2.39, 1.14, -1.47), Vector3(0.08, 2.28, 0.08), frame)
 
 	var panels := [
-		Rect2(ROOF_Z.x, 0.18, ROOF_Z.y - ROOF_Z.x, 0.67),
-		Rect2(ROOF_Z.x, 1.39, ROOF_Z.y - ROOF_Z.x, 0.86),
-		Rect2(ROOF_Z.x, PASSAGE_Y.x, PASSAGE_Z.x - ROOF_Z.x, PASSAGE_Y.y - PASSAGE_Y.x),
+		Rect2(WALL_START, 0.18, ROOF_Z.y - WALL_START, 0.67),
+		Rect2(WALL_START, 1.39, ROOF_Z.y - WALL_START, 0.86),
+		Rect2(WALL_START, PASSAGE_Y.x, PASSAGE_Z.x - WALL_START, PASSAGE_Y.y - PASSAGE_Y.x),
 		Rect2(PASSAGE_Z.y, PASSAGE_Y.x, ROOF_Z.y - PASSAGE_Z.y, PASSAGE_Y.y - PASSAGE_Y.x),
 	]
 	for panel: Rect2 in panels:
@@ -96,13 +101,13 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 				var at := panel.position + Vector2(u, v) * panel.size
 				return _wall_point(at.x, at.y), true,
 			func(point: Vector3, _v: float) -> float:
-				return 1.0 - 0.32 * _passage_crease(point.z, point.y).y)
+				return 1.0 - 0.36 * _wall_crease(point.z, point.y).y)
 	var thread := cloth.duplicate() as StandardMaterial3D
 	thread.albedo_color = Color("#41362a")
 	for join: float in [0.51, 0.71]:
 		_cloth_patch("Canvas wall seam", Vector2i(272, 8), thread,
 			func(u: float, v: float) -> Vector3:
-				var z := lerpf(ROOF_Z.x, ROOF_Z.y, u)
+				var z := lerpf(WALL_START, ROOF_Z.y, u)
 				var sag := (0.019 + 0.020 * sin(PI * u)) * sin(3.0 * PI * u)
 				var point := _wall_point(z, join - sag + v * 0.012)
 				point.x -= 0.003 + 0.002 * sin(PI * v)
@@ -127,12 +132,32 @@ func _fit_canvas(frame: StandardMaterial3D) -> void:
 			return point, true,
 		func(_point: Vector3, v: float) -> float:
 			return lerpf(0.86, 0.41, smoothstep(0.08, 0.36, v)))
-	for height: float in [0.72, 0.91, 1.10, 1.29, 1.48, 1.67, 1.86, 2.05]:
+	_cloth_patch("Canvas wall selvedge", Vector2i(8, 148), thread,
+		func(u: float, v: float) -> Vector3:
+			var point := _wall_point(WALL_START + u * 0.025, lerpf(0.18, 2.25, v))
+			point.x -= 0.003 + 0.006 * sin(PI * u)
+			return point, true,
+		func(_point: Vector3, _v: float) -> float:
+			return 0.83)
+	var cord := _material("#4a3a2e", 1.0)
+	cord.disable_ambient_light = true
+	cord.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cord.backlight_enabled = true
+	cord.backlight = Color.WHITE
+	for height: float in [0.26, 0.44, 0.62, 0.80, 0.98, 1.16, 1.34, 1.52, 1.70, 1.88, 2.06]:
 		_cloth_patch("Canvas post tie", Vector2i(24, 2), hem,
 			func(u: float, v: float) -> Vector3:
 				var angle := TAU * u
 				return Vector3(2.39 + 0.061 * cos(angle), height + 0.012 * sin(angle) + 0.012 * v,
 					-1.47 + 0.061 * sin(angle)), true)
+		for direction: float in [-1.0, 1.0]:
+			var eye := _wall_point(WALL_START + 0.013, height)
+			_cloth_patch("Canvas wall lacing", Vector2i(12, 8), cord,
+				func(u: float, v: float) -> Vector3:
+					var turn := TAU * v
+					return Vector3(lerpf(2.351, eye.x - 0.006, u) - 0.018 * sin(PI * u) + 0.005 * cos(turn),
+						height + direction * 0.082 * (1.0 - u) + 0.005 * sin(turn),
+						lerpf(-1.47, WALL_START + 0.013, u)), true)
 
 
 func _roof_point(u: float, v: float) -> Vector3:
@@ -151,14 +176,15 @@ func _wall_point(z: float, y: float) -> Vector3:
 	var across := inverse_lerp(ROOF_Z.x, ROOF_Z.y, z)
 	var down := sin(PI * inverse_lerp(0.18, 2.25, y))
 	var tension := 0.016 * sin(PI * across) + 0.006 * sin(TAU * 4.0 * across)
-	return Vector3(2.41 - tension * down - 0.004 * _passage_crease(z, y).x, y, z)
+	var post_gather := 0.012 * exp(-8.0 * (z - WALL_START)) * sin(TAU * (y - 0.62) / 0.18)
+	return Vector3(2.41 - tension * down - post_gather - 0.004 * _wall_crease(z, y).x, y, z)
 
 
-func _passage_crease(z: float, y: float) -> Vector2:
+func _wall_crease(z: float, y: float) -> Vector2:
 	var relief := Vector2.ZERO
-	for fold: Vector4 in PASSAGE_FOLDS:
+	for fold: Vector4 in WALL_FOLDS:
 		var progress := clampf(inverse_lerp(fold.x, fold.z, z), 0.0, 1.0)
-		var across := (y - lerpf(fold.y, fold.w, progress)) / 0.034
+		var across := (y - lerpf(fold.y, fold.w, progress)) / lerpf(0.042, 0.065, progress)
 		var strength := smoothstep(fold.x - 0.020, fold.x + 0.020, z) \
 			* (1.0 - smoothstep(0.68, 1.0, progress))
 		var crest := exp(-pow(across + 0.37, 2.0) * 4.0)
