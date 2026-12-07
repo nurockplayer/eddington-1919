@@ -83,7 +83,7 @@ def variation(p, wavelength):
             + .37*np.sin(9.5*x - 4.6*y + 3.2*z)) / 2.01
 
 
-def finish(board, xyz, points, obstacles):
+def finish(board, xyz, points, obstacles, flange):
     lo, hi = bounds(board.obj)
     front = .5 * (lo[0] + hi[0])
     kind = board.kind
@@ -96,28 +96,48 @@ def finish(board, xyz, points, obstacles):
         distance = np.sqrt((xyz[axis] - along)**2 + sum((xyz[i] - a[i])**2 for i in fixed))
         shoulder = np.minimum(shoulder, distance)
         at_front = 0 in fixed and a[0] <= front
-        on_track = axis == 1 and abs(a[2]) > .080
-        if ((kind in ('cap', 'cheek', 'rail', 'grip') and at_front)
-                or (kind == 'blade' and on_track)):
+        cap_edge = (axis == 1 and a[2] == hi[2]) or axis == 2
+        cheek_edge = axis == 2 and abs(a[1]) > .150
+        if at_front and (kind in ('rail', 'holder_top', 'grip')
+                         or (kind == 'cap' and cap_edge)
+                         or (kind == 'cheek' and cheek_edge)):
             touched = np.minimum(touched, distance)
 
     gap = np.full_like(shoulder, np.inf)
     for other_lo, other_hi in obstacles:
         delta = np.maximum(np.maximum(other_lo[:, None, None] - xyz, xyz - other_hi[:, None, None]), 0)
         gap = np.minimum(gap, np.sqrt(np.sum(delta * delta, axis=0)))
+    if flange:
+        x, radius, width = flange
+        radial = np.hypot(xyz[1], xyz[2])
+        radial_gap = np.maximum(np.maximum(radius - .039 - radial, radial - radius), 0)
+        axial_gap = np.maximum(np.abs(xyz[0] - x) - width / 2, 0)
+        gap = np.minimum(gap, np.hypot(axial_gap, radial_gap))
 
     coarse = variation(xyz, .055)
     fine = variation(xyz, .009)
     flecks = variation(xyz, .0017)
     dirt = falloff(gap, .0037 + .0013*fine + .0005*flecks)
-    edge = falloff(touched, .0015 + .00055*fine)
-    polish = edge * falloff(.46 - .48*fine - .26*flecks - .23*coarse, .62) * (1 - dirt)
+    if flange:
+        line = falloff(gap, .0045 + .0025*fine + .0011*flecks) * (.70 + .25*fine + .13*flecks)
+        shade = falloff(gap, .024 + .004*coarse)
+        dirt = .78*line + .22*shade
+    edge = falloff(touched, .0021 + .00055*fine)
+    polish = edge * np.clip(.62 + .92*fine + .35*flecks + .42*coarse, 0, 1) * (1 - dirt)
     rub = falloff(touched, .025) * (.56 + .44*coarse)
     if kind == 'panel':
         rub = falloff(np.hypot((xyz[1] - .010) * .72, xyz[2] - .047), .060)
+    if kind == 'cap':
+        rub = falloff(xyz[0] - lo[0], .035) * (.64 + .36*coarse)
+        rub *= falloff(hi[2] - xyz[2], .009)
     if kind == 'blade':
-        rub = falloff(.0845 - np.abs(xyz[2]), .019) * (.76 + .24*coarse)
+        # The guide bears just inboard of each long edge, parallel to slide travel.
+        track = np.abs(np.abs(xyz[2]) - (.079 + .0008*coarse))
+        rub = falloff(track, .009) * (.84 + .16*coarse)
+        polish = .32*falloff(track, .0032) * (.82 + .18*fine)
     tone = 1 + .23*coarse + .07*fine + .022*flecks + .16*rub - .20*falloff(shoulder, .024)
+    if kind == 'cap':
+        tone += .25*rub
     if kind == 'panel' and xyz[0, 0, 0] < front:
         # Two shallow scores below the pull, cut through the oil without exposing pale wood.
         y, z = xyz[1] - .010, xyz[2] - .040
@@ -128,7 +148,7 @@ def finish(board, xyz, points, obstacles):
     return tone, polish, dirt, rub
 
 
-def bake_boards(name, boards, contact, stem):
+def bake_boards(name, boards, contact, stem, flange):
     scans = [read_scan(stem + suffix) for suffix in ('', '_normal', '_rough')]
     surfaces = []
     for board in boards:
@@ -171,7 +191,7 @@ def bake_boards(name, boards, contact, stem):
         xyz[u] += a
         xyz[v] += b[:, None]
         obstacles = [box for obj in contact if obj != board.obj for box in contact_boxes(obj)]
-        tone, polish, dirt, rub = finish(board, xyz, points + offset, obstacles)
+        tone, polish, dirt, rub = finish(board, xyz, points + offset, obstacles, flange)
 
         source_ppm = 4000 if stem == 'breech_oak' else 6000
         x_px, y_px = sx + a*source_ppm, sy + b*source_ppm
@@ -186,18 +206,33 @@ def bake_boards(name, boards, contact, stem):
             albedo *= grade
         if board.kind == 'rebate':
             albedo *= .64
+        if board.kind == 'holder_top' and face.normal.z > .5:
+            albedo *= .57
         if board.grain not in (u, v):
             ring = np.hypot(xyz[u] - lo[u] - offset[u] + .037,
                             xyz[v] - lo[v] - offset[v] + .012)
-            ring += .0014*variation(xyz, .028)
-            albedo = (.37 + .07*np.sin(2700*ring) + .03*np.sin(5400*ring))[:, :, None]
-            albedo = albedo * np.array((.64, .43, .29))
+            if flange:
+                ring += .00016*variation(xyz, .022)
+                frequency = min(8200, 2.7*ppm)
+                rings = 1 + .054*np.sin(frequency*ring)
+                albedo = rings[:, :, None] * np.array((.121, .111, .090))
+            else:
+                ring += .0014*variation(xyz, .028)
+                rings = .37 + .07*np.sin(2700*ring) + .03*np.sin(5400*ring)
+                albedo = rings[:, :, None] * np.array((.64, .43, .29))
             normal = (.5, .5, 1.)
-        colored = albedo * tone[:, :, None] + polish[:, :, None] * (.115, .088, .059)
+        wear_color = (.14, .105, .071) if board.kind == 'cap' else (.24, .18, .122)
+        colored = albedo * tone[:, :, None] + polish[:, :, None] * wear_color
         atlases[0, y:y+h, x:x+w, :3] = np.clip(colored, 0, 1)
         atlases[1, y:y+h, x:x+w, :3] = normal
-        atlases[2, y:y+h, x:x+w, :3] = np.clip(
-            roughness + .07*dirt[:, :, None] - .18*polish[:, :, None] - .07*rub[:, :, None], 0, 1)
+        finish_map = roughness + .07*dirt[:, :, None] - .12*polish[:, :, None] - .05*rub[:, :, None]
+        if board.kind == 'cap':
+            rim = falloff(xyz[0] - (lo[0] + offset[0]), .004)
+            rim *= falloff(hi[2] + offset[2] - xyz[2], .004)
+            finish_map += (.92 - finish_map) * (.75*rim[:, :, None])
+        if board.kind in ('panel', 'blade'):
+            finish_map = .78 + .22*finish_map
+        atlases[2, y:y+h, x:x+w, :3] = np.clip(finish_map, 0, 1)
         uv = board.obj.data.uv_layers.active.data
         for loop, point in zip(face.loop_indices, points):
             uv[loop].uv = ((x + GUTTER + (point[u] - lo[u]) * ppm) / ATLAS,
