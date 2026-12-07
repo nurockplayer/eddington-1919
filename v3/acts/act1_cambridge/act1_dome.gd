@@ -207,6 +207,16 @@ func _build_room() -> void:
 				Vector2((inverse * curb_a).x, 0.22), Vector2((inverse * curb_a).x, 0)])
 			_quad(collar, inner_b, inner_a, rim_a, rim_b)
 			_quad(collar, inner_b, inner_a, inner_a - Vector3.UP * 0.12, inner_b - Vector3.UP * 0.12)
+		# A straight plaster shoulder follows the wall heads below the round curb.
+		var head := Vector3.UP * (soffit_y - 0.06)
+		var band_a := a * (1.0 - 0.16 / CURB_RADIUS) + head
+		var band_b := b * (1.0 - 0.16 / CURB_RADIUS) + head
+		var band_top := Vector3.UP * 0.18
+		var band_uvs: Array[Vector2] = [Vector2(1, 0), Vector2(1, 0.18), Vector2(-1, 0.18), Vector2(-1, 0)]
+		ledge.set_color(Color(0.40, 0.40, 0.40))
+		_quad(ledge, band_b, band_a, a + head, b + head, band_uvs)
+		_quad(ledge, band_b, band_b + band_top, band_a + band_top, band_a, band_uvs)
+		ledge.set_color(Color.WHITE)
 		_beam(room, a + Vector3.UP * 0.18, b + Vector3.UP * 0.18, 0.10, 0.15, timber)
 	# Keep the face normals so each fold meets along a sharp line.
 	var walls := MeshInstance3D.new()
