@@ -33,6 +33,7 @@ var _moon_at_c3: Vector2
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 @onready var _rig = $Stage/PrincipeRig
 @onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
+@onready var _bus: EpicEventBus = $EpicEventBus
 
 
 func _ready() -> void:
@@ -126,7 +127,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if playing and _clock < c3 + 30.0:
+		var before_third_contact := _clock < c3
 		seek(_clock + delta)
+		if before_third_contact and _clock >= c3:
+			_bus.complete_act(EpicEventBus.Act.PRINCIPE, {})
 
 
 func seek(seconds: float) -> void:

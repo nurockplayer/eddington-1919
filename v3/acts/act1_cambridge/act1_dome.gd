@@ -53,6 +53,8 @@ var timber := _finish(Color.WHITE)
 var iron := _finish(Color(0.19, 0.20, 0.20), 0.34)
 var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
 
+@onready var _bus: EpicEventBus = $EpicEventBus
+
 
 func _ready() -> void:
 	timber.albedo_texture = preload("assets/wooden_planks_diff_2k.jpg")
@@ -88,6 +90,20 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	stars.global_position = get_viewport().get_camera_3d().global_position
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_accept"):
+		return
+	match get_viewport().get_camera_3d().name:
+		&"Establishing":
+			show_pose("ArmLength")
+		&"ArmLength":
+			show_pose("Slit")
+			_bus.complete_act(EpicEventBus.Act.CAMBRIDGE, {})
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func show_pose(pose: String) -> void:

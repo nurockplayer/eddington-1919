@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://v3/acts/act1_cambridge/act1_dome.gd" id="1"]
+[ext_resource type="Script" path="res://v3/bridge/scripts/epic_event_bus.gd" id="2"]
 
 [node name="Act1Dome" type="Node3D"]
 script = ExtResource("1")
+
+[node name="EpicEventBus" type="Node" parent="."]
+script = ExtResource("2")

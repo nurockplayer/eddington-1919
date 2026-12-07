@@ -112,6 +112,7 @@ func enter_act(index: int) -> void:
 		var scene: PackedScene = load(act.scene)
 		active_scene = scene.instantiate()
 		_act_next.disabled = false
+		_act_actions.focus_mode = Control.FOCUS_ALL if act.id == "act1_cambridge" else Control.FOCUS_CLICK
 		var act_action: Button
 		var bench_focus: Control
 		if act.id == "act4_darkroom":
@@ -125,16 +126,6 @@ func enter_act(index: int) -> void:
 						state.unlock_act(index + 1)
 					_act_next.disabled = false
 					_act_next.grab_focus())
-		elif act.id == "act2_voyage":
-			_act_next.disabled = state.unlocked_act == index
-			act_action = active_scene.get_node("HUD/Controls/ChartAction")
-			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
-			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
-				if state.unlocked_act == index:
-					state.unlock_act(index + 1)
-				_act_title.focus_next = NodePath()
-				_act_next.disabled = false
-				_act_next.grab_focus())
 		elif act.id == "act5_london":
 			_act_next.disabled = true
 			active_scene.set("deflection_arcsec", state.deflection_arcsec)
@@ -142,6 +133,17 @@ func enter_act(index: int) -> void:
 			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
 			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
 				state.complete_journey()
+				_act_title.focus_next = NodePath()
+				_act_next.disabled = false
+				_act_next.grab_focus())
+		elif active_scene.has_node("EpicEventBus"):
+			_act_next.disabled = state.unlocked_act == index
+			if act.id == "act2_voyage":
+				act_action = active_scene.get_node("HUD/Controls/ChartAction")
+			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
+			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
+				if state.unlocked_act == index:
+					state.unlock_act(index + 1)
 				_act_title.focus_next = NodePath()
 				_act_next.disabled = false
 				_act_next.grab_focus())
@@ -170,10 +172,11 @@ func enter_act(index: int) -> void:
 func advance() -> void:
 	if phase != Phase.ACT and phase != Phase.PREVIEW:
 		return
+	if phase == Phase.ACT and _act_next.disabled:
+		return
 	var next := current_act + 1
 	if next == acts.size():
-		if phase == Phase.PREVIEW or not _act_next.disabled:
-			await show_title()
+		await show_title()
 		return
 	if next > state.unlocked_act:
 		state.unlock_act(next)
