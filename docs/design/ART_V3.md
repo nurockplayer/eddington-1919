@@ -3020,3 +3020,57 @@ Lessons:
 - v66 gave the wall a colour relation with both ends and did not say again that v60's levels held. The suite's samples for those levels were on the old pose, so nothing held them, and the colour was met by changing the light. A colour line goes out with the level it must be met at, in the same sentence.
 - Three rounds asked a first-time viewer to say "eight-sided" of a room whose lamp lights every face alike and whose floor line and wall head are dark in the frame. Before I make a viewer's word the test of a form, I check that the frame shows the lines that word depends on.
 - The lane's question offered two ways, and both moved something already accepted. A decision put to me as a choice of two is read first for what each one undoes.
+
+## v72 — 2026-12-07 10:28 JST — Act 1, frame A: the wall's light is repaired and the round is accepted as an improvement; hour circle and steps closed; the instrument's metal is black (draft PR #1066, frames at aa7bfcc2, head 89e9c3d3)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1066/aa7bfcc22afbfba1b3e0fce6ac64a2123553fd6c/{wide-a-moonless-on,seat-moonless-on,wide-b-moonless-down-06s}.png` and the three masks. My sample sheet, measures and crops: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1066/aa7bfcc22afbfba1b3e0fce6ac64a2123553fd6c/edd-art/`. PR comment: issuecomment-7468912234.
+
+1. **Technical regression:** none. v71's regression is repaired, and by the honest route: the wash is back at (0.68, 0.65, 0.59), the brick keeps its pattern and loses its red, the lamp's own light is on the wall again, and the painted light is gone.
+2. **The change: accepted as an improvement. It may merge.** The seven failing lines do not hold it: all seven are withdrawn for this pose, for the reasons below, and two measured lines take the place of the five.
+3. **Scene readiness:** not accepted. Open: the instrument's metal is black (new, below); the lamp-down stills are not judged in this round; the octagon stays in the backlog.
+
+**Frame A as it reads.** The page is the brightest thing, the pool is small, the walls are dim and warm with the brick courses showing, and the steps and the mount throw long shadows up the south wall with the sky's blue in them. That is the picture v57 was after. The viewer, shown the frame alone: "an astronomical observatory, containing a large telescope aimed toward an opening in the roof", "a domed ceiling made of panels supported by a crisscrossing framework of ribs", "heavy wooden beams supporting the telescope". v57's check 1 passes.
+
+**A correction to v71.** My metres there were measured from the desk's centre and are up to 0.8 m too long; the south face is 3.5 m from the lamp, not 4.3 m. The receipt's distances come from the scene and replace mine. v60 gave levels for 2–3 m and 4–5 m and nothing between or beyond. With the receipt's distances:
+
+| Wall, metres from the lamp in plan | Wanted, share of the page's red | Now |
+| --- | --- | --- |
+| 3 to 4 | 15–30% | 17.3%, 19.6%, 17.9% |
+| 4 to 5 | 10–20% (v60) | 16.8%, 17.9% |
+| more than 5 | 8–18% | 16.2%, 14.5%, 14.0% |
+
+The nearest face is the brightest and the farthest the dimmest. The roof: 31–32% within 3 m (v60: 30–45%), 13–17% beyond 5 m (12–22%), and 0.61% of the frame is above 60.
+
+**The sample places.** I looked at each of the 41 at 3×. Confirmed as they stand: the sky, Z1, Z3, T4, W1, W2, W7, W8, C1, C3, C4, C6, and the member and reveal pairs. To move:
+- **Ledger (1130, 1020)** is 4 px above the page's lower edge. Move it up by 8 px or more.
+- **Ledger (940, 1010)** is not on the ledger. It is the desk in the shadow of the lamp's foot. Rename it or drop it.
+- **Zinc Z2, T1, T2, T3, F1, F2** sit on a hoop or rafter or within 3 px of one. v60 asked for plain sheet. Each moves to at least 8 px clear.
+- **Wall W3, W5, W6** sit at a shadow's edge or 5 px from a pole. Each moves to at least 15 px clear of a shadow and of the mount.
+- **Slit iron (675, 540) and (1165, 540)** are no longer on the slit's iron: the first is on the curb, the second between two poles of the mount. They pass because both places are dark. They go back onto the iron frame beside the open slit.
+- **Tube (1080, 183)** is on the cradle's iron. Its check is withdrawn (below).
+
+One thing would have caught the last three kinds: the receipt names, for every sample, the part its pixel lands on. Please add that column.
+
+**The seven failing lines.**
+- **Five cool-wall lines, lamp on.** At all five places the wall is lit by the lamp: 15–17% of the page's red, red over blue 1.3–1.9. They are warm walls and they meet the warm levels. The cool numbers of v51, v54 and v60 (item 7) were set in the old pose, where the lamp did not reach those faces. For this pose, lamp on, they are withdrawn. In their place, measured on this frame:
+  - in the core of the lamp's shadow on the wall, at two places the lane picks, blue is above red and is 15–75% of the sky's blue (now 20% at (520, 580) and 68% at (510, 580));
+  - no wall sample's blue is above the sky's blue (the highest now is 88%, at (1250, 777)).
+
+  The lamp-down numbers of v60 (item 9) stand, and the suite passes them.
+- **Two tube lines.** v59 withdrew this check for this frame, and its pixel is on the cradle. It leaves the suite for this pose.
+
+**The three I owed.**
+- **The hour circle (v59, check 4): closed, with this wording.** By the masks at least 22% of it shows (25.6% now; 27.2% at b243047d), and a first-time viewer asked what stands between the steps and the lamp names a wheel or circle of the mounting. The viewer: "a large dark wheel or circular part of the telescope's mounting mechanism". The 22% has one end on purpose; more is welcome.
+- **The steps (v57, check 4): closed, with this wording.** Their bounding box is 5–10% of the frame (6.9% now: x 360–690, y 645–1080), wholly left of x 768, and the rail's top is below the curb. v57's 8–15% was written against the target before this pose was scouted.
+- **The roof behind the instrument: accepted by eye, no number.** The roof takes the page's and the desk's returned light, which is broad and soft; a mount lit that way throws no clear shadow on a roof four metres up. The mount reads as a dark shape against the pale sheets, which is right.
+
+Also measured: the mount covers 17.2% of the frame (v59, check 5: 15–28%). The seat's still was looked at at native size; its pose stays as built and no row waits on it.
+
+**New, for the next round; it does not hold this merge: the instrument's metal is black.** In frame A the visible hour circle has a mean of (0.1, 0.1, 0) and no pixel above 6; 93% of the eye end and all of the objective's cell are at 3 or below; the cradle is (4, 4, 3). The timber beside them is lit: the pole by the lamp is (34, 17, 4), 19% of the page, and the tube's middle the same. So the eye end, the place the observer's eye goes, is a black shape on the end of a lit tube, and the hour circle's rim crosses the pale brick pier as a black band. Wanted: the hour circle's visible part and the eye end are each between 40% and 100% of the lit timber beside them, apart from highlights, and redder than blue. I have not read the materials; a polished metal with nothing bright to mirror would render like this.
+
+Images: `art_v3/v72-act1-frame-a.jpg` (frame A at this head), `art_v3/v72-act1-hour-circle-mask-and-frame.jpg` (left: the hour circle alone in grey with its visible part in orange; right: the same place in frame A; 2×), `art_v3/v72-act1-sample-places.jpg` (the 41 sample places, 3× and brightened 2.5 times for reading).
+
+Lessons:
+- v71 gave metres I had worked out from the desk's centre without saying so, and they were up to 0.8 m off. A distance I estimate is marked as an estimate, with what it was measured from.
+- Two samples had passed for several rounds because the wrong thing under them happened to be dark. A sample is confirmed by what it lands on, and the receipt should say what that is.
+- The cool-wall numbers were shares of the sky's blue, and I wrote in v60 that they did not depend on the wall's paint. They did depend on where the lamp reaches, and I had not said so. A level states the light it belongs to.
