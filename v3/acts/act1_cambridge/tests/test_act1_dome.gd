@@ -1,0 +1,850 @@
+extends SceneTree
+
+const SCENE := "res://v3/acts/act1_cambridge/act1_dome.tscn"
+# HEASARC HIP identifiers and independent apparent altitude/azimuth checkpoints.
+const JANUARY := {
+	20205: Vector2(53.21009, 178.52683), 20455: Vector2(55.11265, 177.18725),
+	20648: Vector2(55.47968, 176.09877), 20885: Vector2(53.48395, 174.97256),
+	20889: Vector2(56.69835, 174.67200), 20894: Vector2(53.39200, 174.94487),
+	21421: Vector2(53.91915, 171.93788),
+}
+const FEBRUARY := {
+	20205: Vector2(51.79325, 200.51399), 20455: Vector2(53.82981, 200.02547),
+	20648: Vector2(54.34123, 199.16082), 20885: Vector2(52.57063, 197.26323),
+	20889: Vector2(55.72411, 198.36810), 20894: Vector2(52.48545, 197.20017),
+	21421: Vector2(53.43412, 194.54720),
+}
+
+var failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	if not ResourceLoader.exists(SCENE):
+		_check(false, "Act 1 dome scene loads")
+		quit(1)
+		return
+	var scene := load(SCENE) as PackedScene
+	var arguments := OS.get_cmdline_user_args()
+	var capture := arguments[0] if not arguments.is_empty() else ""
+	var january_view := _exercise(scene, false, JANUARY, capture)
+	var february_view := _exercise(scene, true, FEBRUARY)
+	_check(january_view.is_equal_approx(february_view), "both dates use the same establishing camera")
+	print("Act 1 dome: %s" % ("PASS (2 skies, 14 star positions, star sizing, establishing rays, shell, shutters, lighting and exposure)" if failures == 0 else "%d failures" % failures))
+	quit(int(failures != 0))
+
+
+func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture := "") -> Transform3D:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1920, 1080)
+	viewport.own_world_3d = true
+	root.add_child(viewport)
+	var dome = scene.instantiate()
+	dome.moonlit = moonlit
+	viewport.add_child(dome)
+	var roof := dome.get_node("Roof") as Node3D
+	var animation := dome.get_node("ShutterAnimation") as AnimationPlayer
+	var wide := viewport.get_camera_3d()
+	var camera := dome.get_node("Cameras/Slit") as Camera3D
+	var stars := dome.get_node("StarField") as MeshInstance3D
+	var direction := _direction(expected[21421])
+	if not moonlit:
+		_check(animation.current_animation_length >= 8.0 and animation.current_animation_length <= 12.0,
+			"moonless opening lasts 8–12 s")
+	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	animation.seek(0.0, true)
+	if not moonlit:
+		_check(is_zero_approx(dome.get_node("SkyLight").light_energy)
+			and is_zero_approx(dome.get_node("UpperSkyLight").light_energy),
+			"closed slit admits no direct sky light")
+	_check(_blocked(roof, camera.position, direction), "closed shutters hide Aldebaran")
+	var lower := roof.get_node("LowerShutter") as Node3D
+	var panel := lower.get_node("ZincPanel") as MeshInstance3D
+	var lower_ray := (panel.to_global(panel.get_aabb().get_center()) - camera.position).normalized()
+	animation.advance(1.0)
+	_check(_blocked(roof, camera.position, lower_ray) and lower.basis.is_equal_approx(Basis.IDENTITY)
+		and not is_zero_approx(roof.get_node("UpperShutter").rotation.x),
+		"upper shutter opens first while the lower shutter remains closed")
+	animation.advance(animation.current_animation_length - 1.0)
+	_check(not _blocked(roof, camera.position, direction), "animation clears the slit")
+
+	var width := _edge(roof, 1.0) - _edge(roof, -1.0)
+	_check(absf(width / 0.0254 - 29.0) <= 1.0, "clear slit width in inches: %.2f" % (width / 0.0254))
+	if not moonlit:
+		var center := _direction(Vector2(54.5, 174.4))
+		var across := center.cross(Vector3.UP).normalized()
+		var strip := _angular_edge(roof, camera.position, center, across)
+		strip += _angular_edge(roof, camera.position, center, -across)
+		print("January desk sky strip: %.2f°" % strip)
+		_check(absf(strip - 8.0) <= 1.0, "January sky strip at the desk: %.2f°" % strip)
+	_check(not _blocked(roof, roof.to_global(Vector3(0, 0, -0.27)), Vector3.UP)
+		and _blocked(roof, roof.to_global(Vector3(0, 0, -0.33)), Vector3.UP),
+		"slit continues 0.30 m across the zenith")
+	var warm := dome.get_node("Desk/Lamp/Shade/Key") as SpotLight3D
+	var cool := dome.get_node("SkyLight") as Light3D
+	_check(warm.light_color.r > warm.light_color.b and warm.light_energy > 0.0
+		and cool.light_color.b > cool.light_color.r and cool.light_energy > 0.0,
+		"both the warm lamp and the cool sky illuminate the open room")
+	for pose: Camera3D in dome.get_node("Cameras").get_children():
+		_check(_vertical_fov(pose) <= 70.0, "%s has at most 70° vertical FOV" % pose.name)
+		_check(pose.projection == Camera3D.PROJECTION_PERSPECTIVE and pose.frustum_offset == Vector2.ZERO
+			and is_zero_approx(pose.h_offset) and is_zero_approx(pose.v_offset),
+			"%s uses an unshifted perspective lens" % pose.name)
+	if moonlit:
+		_check(dome.find_children("*", "Light3D", true, false).size() == 2,
+			"moonlit room contains only the lamp and sky light")
+	else:
+		_establishing(dome)
+		_shell_counts(dome, wide)
+		_adaptation(dome, warm, cool)
+
+	var vertices: PackedVector3Array = stars.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ids: PackedInt32Array = stars.get_meta("hip_ids")
+	if not moonlit:
+		_star_pixels(stars, wide, camera, ids)
+	for id: int in expected:
+		var first := ids.find(id) * 6
+		_check(first >= 0, "HIP %d is rendered" % id)
+		if first < 0:
+			continue
+		var drawn := (vertices[first] + vertices[first + 2]).normalized()
+		_check(rad_to_deg(drawn.angle_to(_direction(expected[id]))) <= 0.1,
+			"HIP %d within 0.1° of the dated catalogue position" % id)
+		_check(not _blocked(roof, camera.position, drawn)
+			and not _blocked(dome.get_node("Telescope"), camera.position, drawn),
+			"HIP %d visible through the slit at the desk" % id)
+	if not capture.is_empty():
+		_shell_stills(capture, wide)
+	var view := wide.global_transform
+	viewport.free()
+	return view
+
+
+func _vertical_fov(camera: Camera3D) -> float:
+	var inverse := camera.get_camera_projection().inverse()
+	var top := inverse * Vector4(0, 1, 0.5, 1)
+	var bottom := inverse * Vector4(0, -1, 0.5, 1)
+	return rad_to_deg(Vector3(top.x, top.y, top.z).angle_to(Vector3(bottom.x, bottom.y, bottom.z)))
+
+
+func _establishing(dome: Node3D) -> void:
+	var camera := dome.get_node_or_null("Cameras/Establishing") as Camera3D
+	_check(camera != null, "establishing pose exists")
+	if camera == null:
+		return
+	var eye := camera.global_position
+	var fov := _vertical_fov(camera)
+	var forward := -camera.global_basis.z
+	var pitch := rad_to_deg(asin(forward.y))
+	print("Establishing eye %.2f m, pitch %.2f°, vertical FOV %.2f°" % [eye.y, pitch, fov])
+	_check(absf(eye.y - 1.37) <= 0.005 and absf(pitch - 13.99) <= 0.05,
+		"establishing eye is pinned to 1.37 m and 13.99° pitch")
+	_check(camera.keep_aspect == Camera3D.KEEP_HEIGHT and camera.fov >= 60.0 and camera.fov <= 65.0,
+		"establishing lens is within the 60–65° vertical clearance")
+	_check(eye.distance_to(Vector3(2.65, 1.40, -1.70)) <= 0.15
+		and rad_to_deg(forward.angle_to(_direction(Vector2(12, 206)))) <= 3.0,
+		"establishing pose is within the scout's clearance allowance")
+	var size := camera.get_viewport().get_visible_rect().size
+	var inset := Rect2(Vector2.ZERO, size).grow(-size.y * 0.04)
+	var lower_third := Rect2(Vector2(inset.position.x, size.y * 2.0 / 3.0),
+		Vector2(inset.size.x, inset.end.y - size.y * 2.0 / 3.0))
+	var desk := dome.get_node("Desk") as Node3D
+	_check(desk.position.is_equal_approx(Vector3(1.68, 0, 0.28))
+		and desk.basis.z.is_equal_approx(_direction(Vector2(0, 205))),
+		"desk is at the seat and faces azimuth 205°")
+	_check((dome.get_node("Cameras/Slit") as Camera3D).position.is_equal_approx(Vector3(2.0, 1.36, -0.40)),
+		"the seat's slit eye stays at its catalogue sightline")
+	var top := desk.get_node("Top") as MeshInstance3D
+	var tabletop := top.get_aabb()
+	for x in [tabletop.position.x, tabletop.end.x]:
+		for z in [tabletop.position.z, tabletop.end.z]:
+			var corner := top.to_global(Vector3(x, tabletop.end.y, z))
+			var pixel := camera.unproject_position(corner)
+			_check(not camera.is_position_behind(corner) and lower_third.has_point(pixel),
+				"tabletop corner stays at least 43 px inside the lower third at 1080p: (%.1f, %.1f)" % [pixel.x, pixel.y])
+	var pool_and_ledger := [Vector3(0.015, 0.815, 0.03)]
+	var ledger_left := INF
+	var ledger_right := -INF
+	for x in [-0.150, 0.240]:
+		for z in [-0.223, 0.047]:
+			var corner := Vector3(x, 0.813, z)
+			pool_and_ledger.append(corner)
+			var projected := camera.unproject_position(desk.to_global(corner)).x
+			ledger_left = minf(ledger_left, projected)
+			ledger_right = maxf(ledger_right, projected)
+	var ledger_width := (ledger_right - ledger_left) * 1920.0 / size.x
+	_check(ledger_width >= 170.0, "ledger is at least 170 px wide at 1080p: %.1f" % ledger_width)
+	var slot := dome.get_node("Desk/OrrerySlot") as Node3D
+	for x in [-0.20, 0.20]:
+		for z in [-0.20, 0.20]:
+			pool_and_ledger.append(slot.position + Vector3(x, 0.002, z))
+	for local_point: Vector3 in pool_and_ledger:
+		var point := desk.to_global(local_point)
+		_check(not camera.is_position_behind(point)
+			and lower_third.has_point(camera.unproject_position(point))
+			and _desk_sightline(dome, eye, point),
+			"pool, ledger and orrery place are unobstructed in the lower third: %s" % local_point)
+	var lamp := desk.get_node("Lamp") as Node3D
+	for part: MeshInstance3D in lamp.find_children("*", "MeshInstance3D", true, false):
+		if part.name == "Lead":
+			continue
+		var bounds := part.get_aabb()
+		for corner in 8:
+			var point := part.to_global(bounds.get_endpoint(corner))
+			_check(not camera.is_position_behind(point) and lower_third.has_point(camera.unproject_position(point)),
+				"lamp %s fits in the lower third with the frame margin" % part.name)
+	var lamp_place := lamp.position
+	var ledger := desk.to_global(Vector3(0.045, 0.813, -0.088))
+	var foot := lamp.to_global(Vector3(0, 0.014, 0))
+	lamp.global_position += eye.lerp(ledger, 0.65) - foot
+	_check(not _desk_sightline(dome, eye, ledger), "a lamp moved into the ledger sightline is detected")
+	lamp.position = lamp_place
+	var mount := dome.get_node("Telescope") as Node3D
+	var tube := mount.get_node("SquareTube") as MeshInstance3D
+	# The scouted frame cuts the tube's lower tip at the right edge.
+	for length in [-2.0, 0.0, 2.45]:
+		var sample := tube.to_global(Vector3(0, length, 0))
+		_check(_visible_mount_point(dome, camera, inset, tube, sample),
+			"tube is clear inside the margin at %+.2f m" % length)
+	var south := Vector3(0, 0.43, 2.89)
+	var north := south + _direction(Vector2(52.2145, 0)) * 6.90
+	var visible_crossbars := 0
+	for part: MeshInstance3D in mount.get_children():
+		for fraction in [0.0, 0.18, 0.36, 0.72, 0.89, 1.0]:
+			var point := mount.to_global(south.lerp(north, fraction))
+			if not part.global_position.is_equal_approx(point):
+				continue
+			var visible := 0
+			for across in [-0.3, -0.15, 0.0, 0.15, 0.3]:
+				var sample := part.to_global(Vector3(0, part.get_aabb().size.y * across, 0))
+				if _visible_mount_point(dome, camera, inset, part, sample):
+					visible += 1
+			if visible >= 2:
+				visible_crossbars += 1
+	_check(visible_crossbars >= 3, "at least three crossbars bound two visible polar-frame bays")
+	var mount_coverage := _mount_coverage(dome, mount, camera)
+	_check(mount_coverage >= 0.12 and mount_coverage <= 0.22,
+		"mount occupies 12–22%% of the establishing frame: %.1f%%" % (100.0 * mount_coverage))
+	var roof := dome.get_node("Roof") as Node3D
+	var curb := Vector3(0, dome.CURB_Y, sqrt(dome.CURB_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
+	var belt := Vector3(0, dome.BELT_Y, sqrt(dome.BELT_RADIUS ** 2 - (dome.SLIT_WIDTH * 0.5) ** 2))
+	var half_width := Vector3.RIGHT * float(dome.SLIT_WIDTH) * 0.5
+	var span := 0.0
+	for across: float in [-0.46, -0.42, -0.35, -0.15, 0.0, 0.15, 0.35, 0.46]:
+		var offset := Vector3.RIGHT * float(dome.SLIT_WIDTH) * across
+		var first := Vector3.ZERO
+		for index in 161:
+			var row := curb.lerp(belt, index / 160.0)
+			# Both sides fit horizontally. The slit is staged to run out of the top.
+			var edge_a := camera.unproject_position(roof.to_global(row - half_width)).x
+			var edge_b := camera.unproject_position(roof.to_global(row + half_width)).x
+			var sides_fit := minf(edge_a, edge_b) >= inset.position.x and maxf(edge_a, edge_b) < inset.end.x
+			var sample := roof.to_global(row + offset)
+			var ray := eye.direction_to(sample)
+			if sides_fit and inset.has_point(camera.unproject_position(sample)) and not _blocked(dome, eye, ray):
+				if first == Vector3.ZERO:
+					first = ray
+				span = maxf(span, rad_to_deg(first.angle_to(ray)))
+			else:
+				first = Vector3.ZERO
+	_check(span >= 18.0, "at least 18° of continuous open slit with both sides inside the side margins: %.2f°" % span)
+	print("Establishing ledger: %.1f px, open slit: %.2f°, %d polar crossbars, mount: %.1f%%" %
+		[ledger_width, span, visible_crossbars, 100.0 * mount_coverage])
+	var star_vertices: PackedVector3Array = dome.stars.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var star_in_slit := false
+	for index in range(0, star_vertices.size(), 6):
+		var ray := (star_vertices[index] + star_vertices[index + 2]).normalized()
+		var point := eye + ray * 120.0
+		if not camera.is_position_behind(point) and inset.has_point(camera.unproject_position(point)) \
+				and not _blocked(dome, eye, ray):
+			star_in_slit = true
+			break
+	_check(star_in_slit, "a catalogue star is visible through the slit inside the margin")
+
+
+func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
+	var mount := dome.get_node("Telescope")
+	var curb_radius: float = dome.CURB_RADIUS
+	var frame := camera.get_viewport().get_visible_rect()
+	var cells := _lattice_cells(dome, camera)
+	var zinc := dome.get_node("Roof/ZincSheets") as MeshInstance3D
+	var zinc_pose := zinc.global_transform
+	# Move the sheets along the sight rays while keeping their projected outline.
+	zinc.global_transform = Transform3D(zinc_pose.basis.scaled(Vector3.ONE * 0.9),
+		camera.global_position.lerp(zinc_pose.origin, 0.9))
+	var covered_cells := _lattice_cells(dome, camera)
+	zinc.global_transform = zinc_pose
+	_check(covered_cells < 12, "zinc sheets in front of the straps leave fewer than 12 visible diamonds (got %d)" % covered_cells)
+	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
+	_check(lattice != null and lattice.visible, "roof lattice is visible")
+	_check(mount.position.length() <= 0.05, "telescope origin is within 0.05 m of room centre")
+	var steps := dome.get_node_or_null("Room/SouthSteps") as Node3D
+	_check(_south_step_meshes(steps), "railed south steps and clock box stand beside the south pier")
+	if steps != null:
+		for part: Node in steps.get_children():
+			if part.name == &"Platform":
+				continue
+			var index := part.get_index()
+			steps.remove_child(part)
+			_check(not _south_step_meshes(steps), "south steps reject missing mesh %s (child %d)" % [part.name, index])
+			steps.add_child(part)
+			steps.move_child(part, index)
+		var platform := steps.get_node_or_null("Platform") as MeshInstance3D
+		_check(platform != null and platform.mesh != null, "south steps include the landing platform mesh")
+		var pier := dome.get_node("Telescope/SouthPier") as MeshInstance3D
+		var step_x := camera.unproject_position(steps.global_position).x
+		print("South steps: frame A x=%.0f" % step_x)
+		_check(step_x >= 450.0 and step_x <= 850.0
+			and steps.position.distance_to(pier.position) <= 1.9,
+			"south steps sit beside the pier in Frame A x 450–850")
+	var wall := dome.get_node("Room/OctagonalWalls") as MeshInstance3D
+	var arches := 0
+	var visible_arches := 0
+	for side in 8:
+		var outward := Vector3(sin(side * TAU / 8.0), 0, cos(side * TAU / 8.0))
+		var across := Vector3.UP.cross(outward)
+		var recess := 0.53 if side == 3 or side == 5 else 0.21
+		if side == 3 or side == 5:
+			# Outside edge of the 0.90 × 0.76 m masonry footprint from #1066.
+			var clearance := INF
+			var east := 1.0 if side == 3 else -1.0
+			for index in 19:
+				var back := Vector3(east * lerpf(1.61, 2.51, index / 18.0), 1.30, -3.32)
+				clearance = minf(clearance, _hit_distance(wall, back, outward))
+			print("North wall %d: %.3f m behind pier" % [side, clearance])
+			_check(clearance >= 0.25 and clearance < INF,
+				"northern arch %d has at least 0.25 m behind the pier" % side)
+		var crown := Vector3.UP * 3.0
+		var shoulder := Vector3.UP * 2.63
+		var jamb := Vector3.UP * 1.45
+		if not is_equal_approx(_hit_distance(wall, crown, outward), curb_radius + recess):
+			continue
+		var round_head := true
+		for sign_x in [-1.0, 1.0]:
+			var x := across * float(sign_x)
+			round_head = round_head and is_equal_approx(_hit_distance(wall, shoulder + x * 0.83, outward), curb_radius + recess) \
+				and is_equal_approx(_hit_distance(wall, crown + x * 0.83, outward), curb_radius) \
+				and is_equal_approx(_hit_distance(wall, jamb + x * 1.25, outward), curb_radius)
+		if round_head:
+			arches += 1
+			var head := crown + outward * curb_radius
+			var left := shoulder + outward * curb_radius - across * 0.83
+			var right := shoulder + outward * curb_radius + across * 0.83
+			if _shell_point_visible(camera, mount, frame, head) and (
+				_shell_point_visible(camera, mount, frame, left) or _shell_point_visible(camera, mount, frame, right)):
+				visible_arches += 1
+	print("Frame A shell: %d complete diamond cells, %d visible arches of %d" % [cells, visible_arches, arches])
+	_check(cells >= 12, "at least 12 complete lattice cells project above the lamp pool in frame A")
+	_check(arches == 8 and visible_arches >= 2, "eight wall faces have round-headed arches, at least two visible in frame A")
+
+
+func _south_step_meshes(steps: Node3D) -> bool:
+	if steps == null:
+		return false
+	var clock := steps.get_node_or_null("ClockBox") as MeshInstance3D
+	if clock == null or clock.mesh == null:
+		return false
+	var treads := 0
+	var railing := 0
+	for part: MeshInstance3D in steps.find_children("*", "MeshInstance3D", false, false):
+		if part.name in [&"ClockBox", &"Platform"]:
+			continue
+		var box := part.mesh as BoxMesh
+		if box == null:
+			continue
+		# Treads span the steps along local X. Rail beams use local Y for length.
+		if box.size.x > 0.7:
+			treads += 1
+		else:
+			railing += 1
+	return treads >= 5 and railing >= 13
+
+
+func _lattice_cells(dome: Node3D, camera: Camera3D) -> int:
+	var mount := dome.get_node("Telescope")
+	var zinc := dome.get_node("Roof/ZincSheets") as MeshInstance3D
+	var eye := camera.global_position
+	var frame := camera.get_viewport().get_visible_rect()
+	var pool := camera.unproject_position(dome.get_node("Desk").to_global(Vector3(0.015, 0.815, 0.03)))
+	var above_pool := Rect2(pool.x - frame.size.x * 0.22, 0, frame.size.x * 0.44, pool.y - 220)
+	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
+	var cells := 0
+	if lattice != null:
+		# Each flat strap is a quad. Its two short-edge midpoints are crossings.
+		var faces := lattice.mesh.get_faces()
+		var rising := {}
+		var points := {}
+		for index in range(0, faces.size(), 6):
+			var a := (faces[index] + faces[index + 1]) * 0.5
+			var b := (faces[index + 2] + faces[index + 5]) * 0.5
+			var start := Vector3i((a * 1000.0).round())
+			var end := Vector3i((b * 1000.0).round())
+			if not rising.has(start):
+				rising[start] = []
+			rising[start].append(end)
+			points[start] = lattice.to_global(a)
+			points[end] = lattice.to_global(b)
+		for bottom: Vector3i in rising:
+			var sides: Array = rising[bottom]
+			if sides.size() != 2:
+				continue
+			for top: Vector3i in rising.get(sides[0], []):
+				if not rising.get(sides[1], []).has(top):
+					continue
+				var visibles := 0
+				for corner: Vector3i in [bottom, sides[0], top, sides[1]]:
+					var point: Vector3 = points[corner]
+					if _shell_point_visible(camera, mount, above_pool, point) \
+							and _hit_distance(zinc, eye, eye.direction_to(point)) >= eye.distance_to(point):
+						visibles += 1
+				cells += int(visibles == 4)
+	return cells
+
+
+func _shell_point_visible(camera: Camera3D, mount: Node, frame: Rect2, point: Vector3) -> bool:
+	var eye := camera.global_position
+	return not camera.is_position_behind(point) and frame.has_point(camera.unproject_position(point)) \
+		and not _blocked(mount, eye, eye.direction_to(point), eye.distance_to(point))
+
+
+func _desk_sightline(dome: Node3D, eye: Vector3, point: Vector3) -> bool:
+	return not _blocked(dome, eye, eye.direction_to(point), eye.distance_to(point) - 0.001)
+
+
+func _mount_coverage(dome: Node3D, mount: Node3D, camera: Camera3D) -> float:
+	var eye := camera.global_position
+	var parts := mount.find_children("*", "MeshInstance3D", false, false)
+	var grid := Vector2(48, 27)
+	var step := camera.get_viewport().get_visible_rect().size / grid
+	var hits := 0
+	for y in int(grid.y):
+		for x in int(grid.x):
+			var pixel := Vector2(x + 0.5, y + 0.5) * step
+			var ray := camera.project_ray_normal(pixel)
+			var nearest := INF
+			for part: MeshInstance3D in parts:
+				nearest = minf(nearest, _hit_distance(part, eye, ray))
+			if nearest < INF and not _blocked(dome, eye, ray, nearest - 0.001):
+				hits += 1
+	return hits / (grid.x * grid.y)
+
+
+func _visible_mount_point(dome: Node3D, camera: Camera3D, inset: Rect2,
+		part: MeshInstance3D, point: Vector3) -> bool:
+	var eye := camera.global_position
+	var ray := eye.direction_to(point)
+	var hit := _hit_distance(part, eye, ray)
+	return not camera.is_position_behind(point) and inset.has_point(camera.unproject_position(point)) \
+		and hit < eye.distance_to(point) and not _blocked(dome, eye, ray, hit, part)
+
+
+func _star_pixels(stars: MeshInstance3D, wide: Camera3D, slit: Camera3D, ids: PackedInt32Array) -> void:
+	var arrays := stars.mesh.surface_get_arrays(0)
+	var sizes: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2] if arrays[Mesh.ARRAY_TEX_UV2] != null else PackedVector2Array()
+	_check(sizes.size() == ids.size() * 6, "each star carries its core diameter in pixels")
+	if sizes.is_empty():
+		return
+	var shader := (stars.material_override as ShaderMaterial).shader
+	var expansion := RegEx.create_from_string(
+		"clip\\.xy \\+= \\(UV \\* 2\\.0 - 1\\.0\\) \\* UV2\\.x \\* ([0-9.]+) \\* clip\\.w / VIEWPORT_SIZE;")
+	var multiplier := expansion.search(shader.code)
+	_check(multiplier != null, "star vertex shader expands the mesh UV2 size in screen pixels")
+	if multiplier == null:
+		return
+	var quad_scale := multiplier.get_string(1).to_float()
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for id in [20889, 21421]:
+		var first := ids.find(id) * 6
+		var core_bounds := Vector2(3.0, 4.0) if id == 20889 else Vector2(5.0, 7.0)
+		var core := sizes[first].x
+		_check(core >= core_bounds.x and core <= core_bounds.y,
+			"HIP %d star core spans %.1f px" % [id, core])
+		var diameter := core_bounds * 2.5
+		for camera: Camera3D in [wide, slit]:
+			var clip := camera.get_camera_projection() * Vector4(0, 0, -120, 1)
+			var viewport_width: float = camera.get_viewport().get_visible_rect().size.x
+			var left := clip.x + (uv[first].x * 2.0 - 1.0) * sizes[first].x * quad_scale * clip.w / viewport_width
+			var right := clip.x + (uv[first + 2].x * 2.0 - 1.0) * sizes[first + 2].x * quad_scale * clip.w / viewport_width
+			var projected := (right - left) / clip.w * viewport_width / 2.0
+			_check(projected >= diameter.x and projected <= diameter.y,
+				"HIP %d star quad spans %.1f px on the %s lens" % [id, projected, camera.name])
+
+
+func _adaptation(dome: Node3D, key: SpotLight3D, cool: Light3D) -> void:
+	var bounce := dome.get_node_or_null("Desk/Bounce") as OmniLight3D
+	var room_bounce := dome.get_node("Desk/RoomBounce") as SpotLight3D
+	var upper := dome.get_node("UpperSkyLight") as SpotLight3D
+	var environment: Environment = dome.environment
+	var sheets := dome.get_node("Roof/ZincSheets") as MeshInstance3D
+	var sheet_paint := sheets.material_override as ShaderMaterial
+	# Headless Godot cannot render the lining. Check its emission as well as the uniform.
+	_check(sheet_paint.get_shader_parameter("lamp_level") == 1.0 and sheet_paint.shader.code.contains(
+		"\n\t\tEMISSION = ALBEDO * vec3(1.0, 0.75, 0.45) * falloff * lamp_level;\n"),
+		"the zinc shader emits the reflected lamp pool across the lining")
+	_check(_roof_falloff_reaches_both_sides(sheet_paint.shader.code),
+		"reflected lamp light reaches both roof sides and falls away from the pool")
+	var wall_patch := _slit_irradiance([cool, upper], Vector3(-3.01, 1.03, 2.45),
+		Vector3(1, 0, -1).normalized())
+	var wall_edge := _slit_irradiance([cool, upper], Vector3(-3.86, 1.11, 0.51), Vector3.RIGHT)
+	var floor_patch := _slit_irradiance([cool, upper], Vector3(-2.09, 0, 1.33), Vector3.UP)
+	var floor_edge := _slit_irradiance([cool, upper], Vector3(-2.84, 0, 0.61), Vector3.UP)
+	_check(wall_patch > wall_edge and floor_patch > floor_edge,
+		"open slit light peaks on the opposite wall and floor and falls toward the right edge")
+	var tint := room_bounce.light_color
+	_check(absf(tint.r - 1.0) <= 0.005 and absf(tint.g - 0.70) <= 0.005 and absf(tint.b - 0.16) <= 0.005
+		and tint.r > tint.g and tint.g > tint.b,
+		"RoomBounce matches the accepted warm tint (1.0, 0.70, 0.16) within 0.005 per channel")
+	_check(dome.find_children("*", "Light3D", true, false).size() == 5
+		and bounce != null and bounce.light_color.r > bounce.light_color.b and bounce.light_energy > 0.0
+		and room_bounce.light_energy > 0.0
+		and room_bounce.position.is_equal_approx(bounce.position)
+		and upper.light_energy > 0.0,
+		"one warm practical and its diffuse bounce, with cool light from both slit panels")
+	_check(key.shadow_enabled and not bounce.shadow_enabled and not room_bounce.shadow_enabled,
+		"only the practical casts a warm shadow")
+	var near := _wall_bounce(room_bounce, Vector3(1.95, 1.16, 3.58))
+	var far := _wall_bounce(room_bounce, Vector3(3.91, 1.28, 1.24))
+	var curb := _wall_bounce(room_bounce, Vector3(1.95, 3.50, 3.58))
+	_check(near > far and near > curb,
+		"warm wall bounce falls away from the pool-side wall toward the frame edge and curb")
+	for mesh: MeshInstance3D in dome.get_node("Telescope").find_children("*", "MeshInstance3D", true, false):
+		_check(mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+			"telescope mesh %s casts shadows from the slit lights" % mesh.name)
+	for source: SpotLight3D in [cool, upper]:
+		_slit_shadow(dome, source)
+	_check(environment.ambient_light_energy <= 0.09 / 3.0 + 0.00001, "moonless ambient at most one third")
+	_check(environment.tonemap_mode == Environment.TONE_MAPPER_AGX
+		and is_equal_approx(environment.tonemap_exposure, 1.0), "act environment uses AgX at exposure 1.0")
+	var key_energy := key.light_energy
+	var bounce_energy := bounce.light_energy if bounce else 1.0
+	var room_energy := room_bounce.light_energy
+	var adaptation: Tween = dome.dim_lamp()
+	_check(is_equal_approx(sheet_paint.get_shader_parameter("lamp_level"), dome.LAMP_DOWN),
+		"the reflected lamp pool dims with the practical")
+	_check(is_equal_approx(environment.tonemap_exposure, 1.0), "exposure starts at 1.0 when lamp goes down")
+	_check(bounce != null and key.light_energy < key_energy
+		and is_equal_approx(bounce.light_energy / bounce_energy, key.light_energy / key_energy)
+		and is_equal_approx(room_bounce.light_energy / room_energy, key.light_energy / key_energy),
+		"key and both bounces dim together")
+	_check(adaptation != null, "dimming starts the adaptation tween")
+	if adaptation == null:
+		return
+	adaptation.pause()
+	var exposure := environment.tonemap_exposure
+	var settled_at := 0.0
+	var intermediate: Array[float] = [exposure]
+	for step in 24:
+		adaptation.custom_step(0.25)
+		_check(environment.tonemap_exposure >= exposure, "exposure never falls during adaptation")
+		if environment.tonemap_exposure > exposure:
+			settled_at = (step + 1) * 0.25
+		exposure = environment.tonemap_exposure
+		if (step + 1) % 8 == 0:
+			intermediate.append(exposure)
+	adaptation.custom_step(1.0)
+	_check(settled_at >= 4.0 and settled_at <= 6.0 and is_equal_approx(environment.tonemap_exposure, exposure)
+		and exposure >= 2.0 and exposure <= pow(2.0, 1.5), "adaptation settles by 4–6 s at +1–1.5 stops")
+	_check(intermediate[0] < intermediate[1] and intermediate[1] < intermediate[2]
+		and intermediate[2] < intermediate[3], "exposure progresses across the 0/2/4/6 s capture points")
+
+
+func _roof_falloff_reaches_both_sides(shader_code: String) -> bool:
+	var falloff := shader_code.get_slice("\n\t\tEMISSION", 0).get_slice("float falloff = ", 1)
+	var expression := Expression.new()
+	var formula := falloff.strip_edges().trim_suffix(";").replace("mix(", "lerpf(")
+	if expression.parse(formula, ["distance_from_lamp"]) != OK:
+		return false
+	# Distances in plan for the near and far roof regions sampled in Frame A.
+	var near: Variant = expression.execute([2.0], null, false)
+	var far: Variant = expression.execute([5.73], null, false)
+	return near is float and far is float and near > far and far > 0.0
+
+
+func _wall_bounce(light: SpotLight3D, point: Vector3) -> float:
+	var direction := light.global_position.direction_to(point)
+	var cone := cos(deg_to_rad(light.spot_angle))
+	var rim := clampf((1.0 - direction.dot(-light.global_basis.z)) / (1.0 - cone), 0.0, 1.0)
+	var distance := light.global_position.distance_to(point)
+	var range_weight := maxf(1.0 - (distance / light.spot_range) ** 4.0, 0.0)
+	return (1.0 - rim ** (1.0 / light.spot_angle_attenuation)) * range_weight ** 2.0 / distance ** light.spot_attenuation
+
+
+func _slit_irradiance(lights: Array[SpotLight3D], point: Vector3, normal: Vector3) -> float:
+	var total := 0.0
+	for light in lights:
+		var incidence := normal.dot(point.direction_to(light.global_position))
+		total += _wall_bounce(light, point) * light.light_energy * maxf(incidence, 0.0)
+	return total
+
+
+func _shell_stills(directory: String, camera: Camera3D) -> void:
+	var receipt := directory.path_join("index.md")
+	var recorded := ""
+	for line in FileAccess.get_file_as_string(receipt).split("\n"):
+		if line.begins_with("Commit: `"):
+			recorded = line.get_slice("`", 1)
+			break
+	if recorded.is_empty():
+		_check(false, "capture receipt %s has no Commit field" % receipt)
+		return
+	var output: Array = []
+	var project_root := ProjectSettings.globalize_path("res://")
+	var status := OS.execute("git",
+		["-C", project_root, "rev-parse", "HEAD"], output, true)
+	if status != 0:
+		_check(false, "cannot resolve tested Git HEAD: %s" % output)
+		return
+	var head: String = output[0].strip_edges()
+	if recorded != head:
+		if recorded.length() != head.length() or not recorded.is_valid_hex_number():
+			_check(false, "capture receipt %s has an invalid commit ID: %s" % [receipt, recorded])
+			return
+		# Include shared scene resources and the launcher that selects the renderer.
+		output.clear()
+		status = OS.execute("git", ["-C", project_root, "diff", "--quiet", "--no-ext-diff",
+			"--no-renames", recorded, head, "--", "v3/acts/act1_cambridge", "project.godot",
+			"slice3d", "scripts", "assets", "locale", "tools/windowed_capture.py",
+			":(exclude,glob)**/tests/**"], output, true)
+		if status == 1:
+			_check(false, "dome product files differ between capture commit %s and tested HEAD %s" % [recorded, head])
+			return
+		if status != 0:
+			_check(false, "cannot compare capture commit %s with tested HEAD %s: %s" % [recorded, head, output])
+			return
+
+	var on := _load_still(directory, "wide-a-moonless-on")
+	var down := _load_still(directory, "wide-b-moonless-down-06s")
+	var slit := _load_still(directory, "c-hyades-slit")
+	for label in ["c-hyades-slit-down-06s", "desk-arm-length", "desk-arm-length-down-06s"]:
+		_load_still(directory, label)
+	if on == null or down == null or slit == null:
+		return
+	var page_point := Vector2i(1020, 990)
+	var page := _median_rgb(on, page_point)
+	var page_down := _median_rgb(down, page_point)
+	# Plain zinc, ordered in plan from the lamp: 1.97–2.55 m, 3.49–4.95 m, 5.43–5.73 m.
+	var near := _sample_pixels(camera, [
+		Vector3(3.45402, 3.64680, 1.76474), Vector3(3.05737, 4.04894, 2.16720),
+		Vector3(1.67947, 5.04223, 2.98608)])
+	var transition := _sample_pixels(camera, [
+		Vector3(0.56023, 4.23373, 3.64542), Vector3(-0.45602, 4.41349, 3.60128),
+		Vector3(-2.41829, 4.40211, 2.71236)])
+	var far := _sample_pixels(camera, [
+		Vector3(-3.44321, 4.87824, 0.49675), Vector3(-3.73443, 4.07683, 0.18908)])
+	for point: Vector2i in near:
+		_red_share(on, point, page.x, 0.30, 0.45)
+		_red_share(down, point, page_down.x, 0.15, 0.30)
+	for point: Vector2i in far:
+		_red_share(on, point, page.x, 0.12, 0.22)
+	var previous := _median_rgb(on, near[-1]).x
+	for point: Vector2i in transition + [far[0]]:
+		var red := _median_rgb(on, point).x
+		_check(red <= previous and previous - red <= 0.10 * page.x,
+			"roof red falls gradually across the transition at %s (%d to %d)" % [point, previous, red])
+		previous = red
+	for point: Vector2i in near + transition + far:
+		_red_share(on, point, page.x, 0.08, 0.50)
+		_red_share(down, point, page_down.x, 0.06, 0.50)
+		var sheet := _median_rgb(on, point)
+		var tint_delta := absf(float(sheet.x) / maxi(sheet.z, 1) - float(page.x) / maxi(page.z, 1))
+		_check(sheet.x >= sheet.z and tint_delta <= 0.30,
+			"lit sheet %s stays warm and within 0.30 of the page red/blue (difference %.2f)" % [point, tint_delta])
+	_member_share(on, Vector2i(930, 175), Vector2i(946, 175), 0.55, 0.85)
+	_member_share(on, Vector2i(1810, 35), Vector2i(1778, 35), 0.55, 0.85)
+	_member_share(on, Vector2i(520, 120), Vector2i(548, 120), 0.45, 0.75)
+	# Plain wash at desk height, 2.74 m and 4.51 m in plan from the lamp.
+	var warm_wall := _sample_pixels(camera, [
+		Vector3(2.74342, 0.89078, 3.08538), Vector3(-0.64654, 0.82366, 4.12160)])
+	_red_share(on, warm_wall[0], page.x, 0.25, 0.40)
+	_red_share(on, warm_wall[1], page.x, 0.10, 0.20)
+	var wall_rgb := {
+		warm_wall[0]: Vector3i(50, 29, 9),
+		warm_wall[1]: Vector3i(27, 15, 5),
+		Vector2i(520, 780): Vector3i(46, 27, 10),
+		Vector2i(40, 780): Vector3i(0, 1, 1),
+	}
+	for sample: Vector2i in wall_rgb:
+		var rgb := _median_rgb(on, sample)
+		var delta: Vector3i = (rgb - wall_rgb[sample]).abs()
+		_check(delta.x <= 3 and delta.y <= 3 and delta.z <= 3,
+			"wall at %s is %s ± 3 RGB, got %s" % [sample, wall_rgb[sample], rgb])
+	var lamp_side_green := _median_rgb(on, Vector2i(520, 780)).y
+	# The accepted lining and framing read 27 here, two levels above round four's cap.
+	_check(lamp_side_green <= 27, "lamp-side wall at (520, 780) has green at most 27, got %d" % lamp_side_green)
+	var cool_pool := _sample_pixels(camera, [
+		Vector3(-3.03085, 1.01967, 2.79795), Vector3(-3.41799, 0.82598, 2.41081)])
+	var cool_edge := _sample_pixels(camera, [
+		Vector3(-4.12160, 0.57667, 1.00133), Vector3(-4.12160, 0.61814, 0.69623)])
+	var wall_highlights := _sample_pixels(camera, [
+		Vector3(3.91160, 2.37230, 1.49579), Vector3(1.85813, 1.99211, 3.67367),
+		Vector3(-2.52194, 0.64254, 3.30686), Vector3(-1.92785, 2.12088, 3.60398)])
+	for frame in [on, down]:
+		var paper := _median_rgb(frame, page_point)
+		_check(paper.x > _median_rgb(frame, Vector2i(1120, 990)).x,
+			"page is brighter than the adjacent desk")
+		var sky := _median_rgb(frame, Vector2i(650, 260))
+		_check(sky.z > sky.x, "the sky through the slit is cool")
+		var dimmed: bool = frame == down
+		for point in cool_pool:
+			_blue_share(frame, point, sky.z, 0.55, 0.70)
+		for point in cool_edge:
+			_blue_share(frame, point, sky.z, 0.30 if dimmed else 0.25, 0.45 if dimmed else 0.40)
+		for point in wall_highlights:
+			_blue_share(frame, point, sky.z, 1.0 / sky.z, 0.80 if dimmed else 0.75)
+		var tube := _median_rgb(frame, Vector2i(1114, 174))
+		_check(tube.z >= 12 and tube.z <= 28 and tube.z - tube.x >= 6,
+			"sky side of the tube is blue 12–28 and at least six above red, got %s" % tube)
+	var corners := _sample_pixels(camera, [
+		Vector3(3.91160, 2.38563, 1.58216), Vector3(3.83352, 2.43864, 1.69828),
+		Vector3(1.75325, 1.59403, 3.77855), Vector3(1.44140, 1.60407, 3.91160)])
+	_wall_contrast(on, corners[0], corners[1], 0.15)
+	_wall_contrast(on, corners[2], corners[3], 0.15)
+	# The east jamb of the southeast arch and the west jambs of the south and
+	# southwest arches are clear of the mount and the stairs in frame A.
+	var reveals := _sample_pixels(camera, [
+		Vector3(2.05376, 1.45219, 3.56006), Vector3(1.91072, 1.45399, 3.62108),
+		Vector3(0.97554, 2.38036, 4.12160), Vector3(1.10330, 2.36163, 3.91160),
+		Vector3(-3.55158, 2.35384, 2.10005), Vector3(-3.56582, 2.35668, 1.96598)])
+	for index in range(0, reveals.size(), 2):
+		_wall_contrast(on, reveals[index], reveals[index + 1], 0.25)
+	for point in [Vector2i(712, 540), Vector2i(1140, 540)]:
+		var rgb := _median_rgb(slit, point)
+		_check(rgb.x >= 4 and rgb.x <= 12 and rgb.x >= rgb.z,
+			"iron beside the slit %s is neutral to warm at level 4–12, got %s" % [point, rgb])
+
+
+func _sample_pixels(camera: Camera3D, points: Array[Vector3]) -> Array[Vector2i]:
+	var pixels: Array[Vector2i] = []
+	for point in points:
+		pixels.append(Vector2i(camera.unproject_position(point).round()))
+	return pixels
+
+
+func _red_share(frame: Image, point: Vector2i, reference: int, low: float, high: float) -> void:
+	_check_share("red at %s" % point, _median_rgb(frame, point).x, reference, low, high)
+
+
+func _member_share(frame: Image, member: Vector2i, sheet: Vector2i, low: float, high: float) -> void:
+	_check_share("roof member at %s" % member, _median_rgb(frame, member, 1).x,
+		_median_rgb(frame, sheet, 1).x, low, high)
+
+
+func _wall_contrast(frame: Image, first: Vector2i, second: Vector2i, minimum: float) -> void:
+	var a := _median_rgb(frame, first).x
+	var b := _median_rgb(frame, second).x
+	_check_share("wall contrast at %s / %s" % [first, second], absi(a - b), maxi(a, b), minimum, 1.0)
+
+
+func _load_still(directory: String, label: String) -> Image:
+	var still := Image.load_from_file(directory.path_join(label + ".png"))
+	var native := still != null and still.get_size() == Vector2i(1920, 1080)
+	_check(native, "%s is a native 1920×1080 still" % label)
+	return still if native else null
+
+
+func _median_rgb(frame: Image, point: Vector2i, radius := 5) -> Vector3i:
+	var red := PackedInt32Array()
+	var green := PackedInt32Array()
+	var blue := PackedInt32Array()
+	for y in range(point.y - radius, point.y + radius + 1):
+		for x in range(point.x - radius, point.x + radius + 1):
+			var pixel := frame.get_pixel(x, y)
+			red.append(pixel.r8)
+			green.append(pixel.g8)
+			blue.append(pixel.b8)
+	red.sort()
+	green.sort()
+	blue.sort()
+	var middle := red.size() >> 1
+	return Vector3i(red[middle], green[middle], blue[middle])
+
+
+func _blue_share(frame: Image, point: Vector2i, sky: int, low: float, high: float) -> void:
+	_check_share("blue at %s" % point, _median_rgb(frame, point).z, sky, low, high)
+
+
+func _check_share(label: String, level: int, reference: int, low: float, high: float) -> void:
+	var share := float(level) / maxi(reference, 1)
+	var reading := "%s is %.1f%% (%d/%d), expected %.0f–%.0f%%" % [
+		label, share * 100, level, reference, low * 100, high * 100]
+	print(reading)
+	_check(reference > 0 and share >= low and share <= high, reading)
+
+
+func _slit_shadow(dome: Node3D, light: SpotLight3D) -> void:
+	var tube := dome.get_node("Telescope/SquareTube") as MeshInstance3D
+	var eye := light.global_position
+	var ray := eye.direction_to(tube.global_position)
+	var member := _hit_distance(tube, eye, ray)
+	var on_room := _blocked(dome.get_node("Room"), eye + ray * (member + 0.4), ray,
+		light.spot_range - member - 0.4)
+	_check(member < light.spot_range and on_room and ray.dot(-light.global_basis.z) > cos(deg_to_rad(light.spot_angle))
+		and light.shadow_enabled and light.shadow_opacity > 0.0 and tube.layers & light.shadow_caster_mask != 0,
+		"%s has a direct ray onto the room that is shadowed by a telescope member" % light.name)
+	for roof_part: MeshInstance3D in dome.get_node("Roof").find_children("*", "MeshInstance3D", true, false):
+		if roof_part.layers & light.shadow_caster_mask != 0:
+			_check(false, "%s excludes the roof from hard slit shadows" % light.name)
+			break
+
+
+func _direction(alt_az: Vector2) -> Vector3:
+	var altitude := deg_to_rad(alt_az.x)
+	var azimuth := deg_to_rad(alt_az.y)
+	return Vector3(sin(azimuth) * cos(altitude), sin(altitude), -cos(azimuth) * cos(altitude))
+
+
+func _edge(roof: Node3D, side: float) -> float:
+	var inside := 0.0
+	var outside := 0.65
+	for step in 12:
+		var midpoint := (inside + outside) * 0.5
+		if _blocked(roof, roof.to_global(Vector3(side * midpoint, 0, 1.2)), Vector3.UP):
+			outside = midpoint
+		else:
+			inside = midpoint
+	return side * inside
+
+
+func _angular_edge(roof: Node3D, eye: Vector3, center: Vector3, across: Vector3) -> float:
+	var inside := 0.0
+	var outside := 12.0
+	for step in 12:
+		var midpoint := (inside + outside) * 0.5
+		var angle := deg_to_rad(midpoint)
+		if _blocked(roof, eye, center * cos(angle) + across * sin(angle)):
+			outside = midpoint
+		else:
+			inside = midpoint
+	return inside
+
+
+func _blocked(group: Node, origin: Vector3, direction: Vector3, limit := INF,
+		exclude: MeshInstance3D = null) -> bool:
+	for part: MeshInstance3D in group.find_children("*", "MeshInstance3D", true, false):
+		if part != exclude and part.name != "StarField" and _hit_distance(part, origin, direction) < limit:
+			return true
+	return false
+
+
+func _hit_distance(part: MeshInstance3D, origin: Vector3, direction: Vector3) -> float:
+	var local_origin := part.to_local(origin)
+	var local_direction := part.global_basis.inverse() * direction
+	if part.get_aabb().intersects_ray(local_origin, local_direction) == null:
+		return INF
+	var nearest := INF
+	var faces := part.mesh.get_faces()
+	for index in range(0, faces.size(), 3):
+		var hit = Geometry3D.ray_intersects_triangle(local_origin, local_direction,
+			faces[index], faces[index + 1], faces[index + 2])
+		if hit != null:
+			nearest = minf(nearest, origin.distance_to(part.to_global(hit)))
+	return nearest
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAIL ", label)
