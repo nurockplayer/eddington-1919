@@ -4054,3 +4054,23 @@ Images: `art_v3/v99-act2-chart-shadow-round-2.jpg` (the chart at native size, ma
 
 Lesson:
 - v94 asked for an edge and named the lamp's size as a fact beside it. The lane answered with a new kind of lamp, which is a fair answer, and it changes every surface the lamp lights. When a list can be met by changing a light, I name the views that must come back with it.
+
+## v100 — 2026-12-08 09:56 JST — Act 2's wide with the new lamp: no regression; PR #1179 may merge (head 5f46ca17)
+
+Frames, from the running game at native 1920×1080, from the seat: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act2-shadow-r2-wide-20261208-095135/attempt-44jmhshv/{act2-wide-main,act2-wide-pr-5f46ca17}.png` (main is d73d3631). My measures and the viewer's answer: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act2-shadow-r2-wide-20261208-095135/attempt-44jmhshv/edd-art/`.
+
+This is the one look v99 asked for. It closes v99's first line.
+
+1. **Technical regression:** none. The door, the sea, the deck, the Moon and the trunk in the moonlight are the same to the level (sea 43.8, deck 172.5 in both). What moves is what the lamp lights, and v90's holds stay met: the lamp is lit, the walls carry no streak, the paper is the brightest large surface.
+2. **The change: accepted as an improvement**, as in v99. It may merge. The cost stays edd-lead's decision.
+3. **Scene readiness:** unchanged; Act 2 stays parked.
+
+What the lamp does in the wide:
+- The back wall rises from 20 to 41 with a soft pool under the shade, and stays warm (R/B 1.6). The wall beside the table is lit below the shade's cut and is at 3 above it. The room reads more as lit by its lamp than on main.
+- The floor at the lower right falls from 17 to 4, and the share of the frame at 8 or darker goes from 20% to 28%.
+- The cast shadow of the hand and the dividers is faint from the seat. edd-lead says the hand reads less grounded, and I agree.
+- The viewer reads a ship's cabin at night, says the bulb "plausibly lights the paper, hand, desk and nearby wall", and again names grain on the chart and the dividers as "simple 3D geometry".
+
+For Act 2's finish list, with v99's items: the floor at the lower right is black; the hand's shadow is faint in the wide.
+
+Image: `art_v3/v100-act2-wide-main-vs-pr.jpg` (main above, this head below, at half size).
