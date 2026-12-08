@@ -1,5 +1,7 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
+var _stick_turn := 0
+
 @onready var _bench_focus: Control = $"../../BenchFocus"
 
 
@@ -12,6 +14,10 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	super._ready()
+	_bench_focus.focus_exited.connect(func() -> void:
+		_held_turn = 0
+		_stick_turn = 0)
+
 	# Plate W opens resting on the light box. The original pickup, reseat and
 	# measuring sequence then operates on this same piece of glass.
 	_plate.reparent(_stage, false)
@@ -58,7 +64,26 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		super._input(event)
 		return
-	if not _bench_focus.has_focus() or event.is_action("ui_focus_prev", true):
+	if not _bench_focus.has_focus():
+		if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_DOWN and event.pressed:
+			var focused := get_viewport().gui_get_focus_owner()
+			if focused and focused.get_path() == _bench_focus.focus_previous:
+				_bench_focus.grab_focus()
+				get_viewport().set_input_as_handled()
+		return
+	if event.is_action("ui_focus_prev", true):
+		return
+	# Leave Up to the director's focus neighbor. Down still selects bench props.
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_UP:
+		return
+	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
+		var direction := int(signf(event.axis_value)) if absf(event.axis_value) >= 0.5 else 0
+		if direction != _stick_turn:
+			_arrow(_stick_turn, false)
+			_stick_turn = direction
+			if direction != 0:
+				_arrow(direction, true)
+		get_viewport().set_input_as_handled()
 		return
 
 	super._input(event)
@@ -66,7 +91,7 @@ func _input(event: InputEvent) -> void:
 	# keyboard's vertical arrows can move focus back to the director.
 	if (event is InputEventKey and event.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT]
 			or event is InputEventJoypadButton and event.button_index in [
-				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
+				JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
 		get_viewport().set_input_as_handled()
 
 
