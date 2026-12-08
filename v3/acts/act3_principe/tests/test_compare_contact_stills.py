@@ -1,4 +1,6 @@
 from pathlib import Path
+import subprocess
+import sys
 
 from PIL import Image
 import pytest
@@ -141,3 +143,55 @@ def test_plate_changing_luma(tmp_path, name, panel, canvas, passed):
     checker.check_plate_changing(tmp_path, checks)
 
     assert list(checks.values()) == [passed]
+
+
+def test_receipt_listed_missing_plate_still_fails(tmp_path):
+    checks = {}
+    checker.check_plate_changing(tmp_path, checks, "plate-changing.png")
+
+    assert list(checks.items()) == [("plate-changing.png missing from capture", False)]
+
+
+def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
+    attempt = tmp_path / "attempt"
+    attempt.mkdir()
+    receipt = attempt / "index.md"
+    receipt.write_text("| Still |\n| --- |\n| `plate-changing.png` |\n", encoding="utf-8")
+
+    # Paint only the sampled boxes; use identical before/after protected stills.
+    for time, opening, bank, deck in (
+        ("c2--150", (160, 160, 160), (30, 30, 30), (30, 30, 30)),
+        ("c2--75", (157, 154, 146), (30, 30, 30), (30, 30, 30)),
+        ("c2--20", (145, 143, 137), (30, 30, 30), (30, 30, 30)),
+        ("c2--1", (46, 45, 43), (27, 28, 32), (16, 19, 22)),
+        ("c2-+1", (60, 60, 60), (27, 28, 32), (30, 30, 30)),
+        ("c2-+3", (100, 100, 100), (30, 30, 30), (30, 30, 30)),
+        ("c2-+9", (146, 146, 146), (30, 30, 30), (30, 30, 30)),
+        ("c3--0.2", (60, 60, 60), (30, 30, 30), (30, 30, 30)),
+        ("c3-+0.2", (60, 60, 60), (30, 30, 30), (30, 30, 30)),
+        ("c3-+2.0", (98, 97, 93), (64, 67, 74), (44, 48, 54)),
+    ):
+        frame = Image.new("RGB", (1920, 1080), bank)
+        frame.paste(opening, (820, 884, 880, 898))
+        frame.paste(deck, (60, 700, 210, 730))
+        frame.save(attempt / f"contacts-{time}.png")
+
+    frame = Image.new("RGB", (1920, 1080))
+    plate = attempt / "plate-changing.png"
+    for name in ("contacts-c2-before", "contacts-c2-at", "contacts-sea-c3--1",
+                 "contacts-sea-c3-+0", "contacts-sea-c3-+1", plate.stem):
+        frame.save(attempt / f"{name}.png")
+    for name in ("storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
+                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea",
+                 *(f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick"))):
+        Image.new("RGB", (1, 1)).save(attempt / f"{name}.png")
+
+    command = [sys.executable, checker.__file__, str(attempt), str(attempt)]
+    complete = subprocess.run([*command, str(tmp_path / "complete.md")], capture_output=True, text=True)
+    assert complete.returncode == 0, complete.stdout + complete.stderr
+
+    plate.unlink()
+    report = tmp_path / "missing.md"
+    missing = subprocess.run([*command, str(report)], capture_output=True, text=True)
+    assert missing.returncode == 1, missing.stdout + missing.stderr
+    assert "FAIL · plate-changing.png missing from capture" in report.read_text(encoding="utf-8")
