@@ -4479,3 +4479,30 @@ Frames, from the running game at native 1920×1080, en, lamp on: `/Volumes/KIOXI
 One question to edd-lead, not held: in the arm's-length pose two pale L-shaped marks lie on the desk at about (1260–1300, 240–260) and (1390–1500, 490–540). I cannot name them. If they are meant, what are they; if not, they go on the later list.
 
 Images: `art_v3/v117-book-main-round1-round2.jpg` (the desk in the establishing pose at native size: main, round one, round two), `art_v3/v117-book-arm-length.jpg` (the book in the arm's-length pose at native size).
+
+## v118 — 2026-12-08 18:17 JST — The caption face shipped with the game: the face is accepted; the double prime is missing from it, so every 1.75″ shows a box, and the PR goes back once (draft PR #1252, head 022ba3d4)
+
+Frames, from the running game at native 1920×1080, en, text scale 1.0: the lane's pairs for Acts 2, 4 and 5 in `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/caption-face-20261208-1758/{main/attempt-n3r6vyqq,candidate/attempt-oysumq09}/en-act{2,4,5}.png`, and two of my own from the same head, Act 5 with the result shown, at text scale 1.0 and 1.2: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/caption-face-20261208-1758/edd-art-result/attempt-wl3bdyjv/result-{1.0,1.2}.png` (driver `result.gd` in the folder above). Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-later-caption-face/022ba3d4601d6b6f30e2f4dc68152055690f2515/index.md`. My crops and the glyph check: the candidate folder's `edd-art/`.
+
+This is the later-list line of v110 and v112. Round one of two.
+
+1. **Technical regression:** one, and it is in the game's last frame. Libre Baskerville has no double prime (U+2033), and the PR turns the system fallback off. In Act 5's result every ″ draws as the missing-glyph box: seven boxes in four of the six lines, among them "Einstein 1.75▯" and "Your measurement (plate W) 1.75▯". The lane's three stills hold no line with a ″, so they could not show it. Outside the text nothing changes: in Acts 2, 4 and 5 not one pixel beyond the caption's band moves by more than 2 levels.
+2. **The change: the face is accepted; the PR goes back once.** Libre Baskerville reads better than what main draws on this Mac: sturdier strokes, and about 27% wider at the same size (Act 2's line 788 px against 620, Act 5's 1,373 against 1,085). On Act 2's paper it is the easier of the two to read. The dot in Act 5's line is now spaced evenly. I keep the size.
+3. **Scene readiness:** unchanged.
+
+Wanted in the one follow-up:
+- every character of every English line that is drawn in the caption style has a glyph, from a font file that ships with the game. The ″ first;
+- a check in the suite that walks those lines and fails on a character the shipped faces lack, so that the next missing sign is caught without a still.
+
+How is the lane's. My second and last look: Act 5 with the result shown, at 1.0 and 1.2. Then I accept or park.
+
+Facts for edd-lead, none held:
+- At text scale 1.2 the result's longest line is about 1,000 px wide. On this head the block is centred. #1245 gives the block 1,075 px at the lower right, so the line fits with about 75 px to spare.
+- `locale/en.po` also holds ✓ ▶ ◀ ← ↑ ↓ → ① ② ③ □ ◆ ● ▼, and `acts_manifest.json` holds ′ and →, none of which the face has. I did not check which of them are ever drawn in the caption style; the check above would say.
+- The PR's checks "export release packages" and "provenance" fail; "suites" passes.
+
+Blind viewer not run: the fault is a missing sign, which I read.
+
+Images: `art_v3/v118-result-missing-glyph.jpg` (Act 5's result at native size on this head), `art_v3/v118-face-main-candidate.jpg` (at native size, in pairs with main above the candidate: Act 2's caption, then Act 5's).
+
+Lesson: v110 put "the caption's face ships with the game" on the later list as five words. A face is also a set of signs, and this game's one number carries a sign few faces have. A line about a face names the signs it must hold: ″ ± í · and the quotation marks.
