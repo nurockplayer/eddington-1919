@@ -74,9 +74,7 @@ func _capture() -> void:
 
 	camera.transform = seat
 	camera.fov = wide_fov
-	_write_image(wide, "slide-change-00s", _receipt_state(
-		"Slide change 0 s, blank lantern field with slide in hand",
-		"Slide change final pose, slide seated", GameSettings.reduced_motion))
+	_write_image(wide, "slide-change-00s", _zero_second_state())
 	if change != null:
 		change.custom_step(0.44)
 	for second in range(1, 11):
@@ -113,6 +111,10 @@ func _save(name: String, state: String) -> Image:
 
 static func _receipt_state(intermediate: String, final: String, reduced_motion: bool) -> String:
 	return final if reduced_motion else intermediate
+
+
+static func _zero_second_state() -> String:
+	return "Slide change 0 s, blank lantern field with slide in hand"
 
 
 func _pair(image: Image, reference_path: String, name: String, state: String) -> void:
