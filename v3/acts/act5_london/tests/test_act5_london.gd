@@ -63,6 +63,17 @@ func _run() -> void:
 			_expect(director._act_next.disabled and not director.state.journey_completed
 				and board.text.is_empty(), "the board must be set before the journey completes")
 			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
+			var lantern := hall.get_node("Lantern") as Node3D
+			var louvre := lantern.get_node_or_null("LouvreHousing/Louvre1") as MeshInstance3D
+			var arc := lantern.get_node_or_null("LouvreHousing/Arc") as MeshInstance3D
+			_expect(louvre != null and arc != null and absf(louvre.rotation.x) > 0.15
+				and louvre.position.z - arc.position.z > 0.03
+				and not louvre.material_override.emission_enabled and arc.material_override.emission_enabled,
+				"the warm arc is recessed behind angled, unlit metal louvres")
+			_expect(lantern.position.is_equal_approx(Vector3(-0.065, 1.386, 5.39))
+				and (-lantern.global_basis.z).is_equal_approx(
+					(screen.global_position - lantern.global_position).normalized()),
+				"the foreground lantern keeps its position and optical axis toward the screen")
 		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
 		_expect(is_zero_approx(projection.get_shader_parameter("projection")),
 			"the lit screen shows only the blank field with the slide in hand")
