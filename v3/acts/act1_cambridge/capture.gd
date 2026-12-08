@@ -40,8 +40,7 @@ func _capture() -> void:
 	receipt.store_line("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	receipt.store_line("")
 	if arguments.has("receipt-test"):
-		receipt.store_line("- [wide-a-moonless-on](<%s>) — receipt test, 1920×1080, locale %s, text_scale %s, reduced_motion %s" %
-			[receipt_path, TranslationServer.get_locale(), Settings.text_scale, Settings.reduced_motion])
+		await _save("wide-a-moonless-on", "receipt test")
 		_finish()
 		return
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -185,14 +184,22 @@ func _placement_masks(dome: Node3D) -> void:
 
 
 func _save(label: String, state: String) -> void:
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var image := viewport.get_texture().get_image()
 	var path := output.path_join(label + ".png")
-	if image.get_size() != SIZE or image.save_png(path) != OK:
-		failed = true
-		printerr("Could not save native 1920x1080 still: ", path)
-		return
-	var time := Time.get_datetime_string_from_system(false, true)
+	var time: String
+	if OS.get_cmdline_user_args().has("receipt-test"):
+		time = "receipt test"
+	else:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var image := viewport.get_texture().get_image()
+		if image.get_size() != SIZE or image.save_png(path) != OK:
+			failed = true
+			printerr("Could not save native 1920x1080 still: ", path)
+			return
+		time = Time.get_datetime_string_from_system(false, true)
+	_write_still_receipt(label, path, state, time)
+
+
+func _write_still_receipt(label: String, path: String, state: String, time: String) -> void:
 	receipt.store_line("- [%s](<%s>) — %s, 1920×1080, locale %s, text_scale %s, reduced_motion %s, %s JST" %
 		[label, path, state, TranslationServer.get_locale(), Settings.text_scale, Settings.reduced_motion, time])
