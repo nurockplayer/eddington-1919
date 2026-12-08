@@ -4379,3 +4379,17 @@ Not held: in Act 5 the lantern's glint still shows through the dot between "Burl
 Later list, from v110: the caption's face ships with the game.
 
 Image: `art_v3/v112-captions-shadow.jpg` (at native size, from the top: Act 2 en, Act 2 ja, Act 4 en, Act 5 en).
+
+## v113 — 2026-12-08 17:16 JST — Act 2's deck, second and last look: accepted; v107's item is closed (draft PR #1237, head 9ccde923)
+
+Frames, from the running game at native 1920×1080, 12 and 90 frames after entry: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-fin-act2-lamp-20261208-1707/attempt-9o0kyyo9/lamp-{012,090}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1237/9ccde92380ffac2cf4f747549cc33aeb2ee1e98d/index.md`. Compared with main twice: the journey still of v108 and the 12-frame still of v110's caption capture. My measures, the three-way crop and the viewer's answer: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none. The regression of v111 is mended. At frame 12 the wall under the lamp reads 16.7 (main 15.1 and 15.9; round one 1.7), the books on the shelf 12.0 (main 11.8 and 15.9; round one 4.0), the lamp's arm 31.9 (main 32.9 and 34.7). Outside the doorway, the table's back and the caption, every cell of the frame lies between or within 3 levels of the two stills of main. At frame 90 the same patches read 17.2, 12.5 and 32.4.
+2. **The change: accepted.** It may merge. The deck is as accepted in v111 (50.9 with the first frame's peaks). The books, the shade's top and the arm can be seen again and the lamp no longer hangs over a black patch. The blind viewer, told nothing, no longer names the upper left.
+3. **Scene readiness:** unchanged.
+
+How it was done, for the record: a small upward light over the chart, `ChartBounce`, with no indirect energy and no specular, stands in for the paper's bounce. No pale object came back to the table. My guess in v111 about the logbook is neither confirmed nor refuted by this.
+
+Not held: the viewer still calls the deck "fairly bright for such a small crescent". The deck is at the bottom of v107's range and I leave it.
+
+Image: `art_v3/v113-left-main-round1-now.jpg` (the upper left at native size: main, round one at frame 12, this head at frame 12).
