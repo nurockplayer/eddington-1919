@@ -82,13 +82,28 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		"upper shutter opens first while the lower shutter remains closed")
 	var slit_light := dome.get_node("SkyLight") as Light3D
 	var opening_energy := slit_light.light_energy
-	animation.advance(animation.current_animation_length * 0.75 - 1.0)
+	var upper_opening_energy := 0.0
+	var upper_midway_energy := 0.0
+	var upper_open_energy := 0.0
+	if not moonlit:
+		var upper_slit_light := dome.get_node("UpperSkyLight") as Light3D
+		upper_opening_energy = upper_slit_light.light_energy
+		animation.advance(animation.current_animation_length * 0.25 - 1.0)
+		upper_midway_energy = upper_slit_light.light_energy
+		animation.advance(animation.current_animation_length * 0.25)
+		upper_open_energy = upper_slit_light.light_energy
+		animation.advance(animation.current_animation_length * 0.25)
+	else:
+		animation.advance(animation.current_animation_length - 1.0)
 	var midway_energy := slit_light.light_energy
-	animation.advance(animation.current_animation_length - 1.0)
+	if not moonlit:
+		animation.advance(animation.current_animation_length * 0.25)
 	var open_energy := slit_light.light_energy
 	if not moonlit:
 		_check(opening_energy < midway_energy and midway_energy < open_energy,
 			"slit light energy rises monotonically during opening: %.3f, %.3f, %.3f" % [opening_energy, midway_energy, open_energy])
+		_check(upper_opening_energy < upper_midway_energy and upper_midway_energy < upper_open_energy,
+			"upper slit light energy rises monotonically during opening: %.3f, %.3f, %.3f" % [upper_opening_energy, upper_midway_energy, upper_open_energy])
 	_check(not _blocked(roof, camera.position, direction), "animation clears the slit")
 
 	var width := _edge(roof, 1.0) - _edge(roof, -1.0)
