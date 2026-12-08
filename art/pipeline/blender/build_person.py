@@ -363,11 +363,8 @@ def assert_bundled_cc0() -> None:
         raise SystemExit("licence gate: bundled morph targets changed; re-review before shipping")
 
 
-def main() -> None:
-    pid = sys.argv[sys.argv.index("--") + 1]
-    spec = tomllib.loads((ROOT / "art/people/people.toml").read_text())["person"][pid]
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o)
+def create_rig(spec: dict) -> tuple:
+    """Fit and rig the checked MakeHuman body, optionally with fitted system clothing."""
     data = Path(LocationService.get_user_data())
 
     macro = TargetService.get_default_macro_info_dict()
@@ -387,7 +384,10 @@ def main() -> None:
 
     added = {}
     for slot, (rel, typ) in spec["assets"].items():
-        added[slot] = HumanService.add_mhclo_asset(str(data / rel), base, asset_type=typ, subdiv_levels=0)
+        added[slot] = HumanService.add_mhclo_asset(
+            str(data / rel), base, asset_type=typ, subdiv_levels=0, material_type="NONE"
+            if spec.get("pose", {}).get("kind") == "seated" else "MAKESKIN"
+        )
 
     # Uniform scale to the target standing height (MPFB scale is metres).
     h = base.dimensions.z
@@ -407,6 +407,57 @@ def main() -> None:
     rig.location.z -= low
     bpy.context.view_layer.update()
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+
+    return base, rig, added, s
+
+
+def pose_person(rig: bpy.types.Object, pose: dict) -> None:
+    # Pose: arms down along the sides, slight elbow bend, relaxed shoulders.
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="POSE")
+    pbs = rig.pose.bones
+    for side, sx in (("l", 1), ("r", -1)):
+        aim(pbs[f"upperarm_{side}"], rig, Vector((sx * 0.13, 0.03, -1.0)))
+        aim(pbs[f"lowerarm_{side}"], rig, Vector((sx * 0.06, -0.18, -1.0)))
+    if pose.get("kind") == "seated":
+        # The hip joint sits above the cushion with upper legs extending forwards.
+        rig.location.z += 0.613 - (rig.matrix_world @ pbs["thigh_l"].head).z
+        bpy.context.view_layer.update()
+        for side, sx in (("l", 1), ("r", -1)):
+            aim(pbs[f"thigh_{side}"], rig, Vector((sx * 0.12, -1, -0.09)))
+            aim(pbs[f"calf_{side}"], rig, Vector((0, 0.13, -1)))
+            aim(pbs[f"foot_{side}"], rig, Vector((0, -1, -0.32)))
+    if pose:
+        for bone, deg in (("spine_01", pose.get("stoop_deg", 0)),
+                          ("neck_01", pose.get("head_deg", 0))):
+            pbs[bone].rotation_mode = "QUATERNION"
+            pbs[bone].rotation_quaternion = Matrix.Rotation(math.radians(deg), 4, "X").to_quaternion()
+            bpy.context.view_layer.update()
+        for side, sx in (("l", 1), ("r", -1)):
+            if pose.get("kind") == "desk":
+                # Wrist just above a 0.80 m desk; palms extend toward the papers.
+                elbow = Vector((sx * 0.28, -0.24, 1.08))
+                wrist = Vector((sx * 0.23, -0.46, 0.86))
+                upper = pbs[f"upperarm_{side}"]
+                aim(upper, rig, elbow - rig.matrix_world @ upper.head)
+                lower = pbs[f"lowerarm_{side}"]
+                aim(lower, rig, wrist - rig.matrix_world @ lower.head)
+                aim(pbs[f"hand_{side}"], rig, Vector((0, -1, -0.12)))
+            elif pose.get("kind") == "seated":
+                aim(pbs[f"upperarm_{side}"], rig, Vector((sx * 0.08, -0.19, -1)))
+                aim(pbs[f"lowerarm_{side}"], rig, Vector((-sx * 0.21, -1, -0.31)))
+                aim(pbs[f"hand_{side}"], rig, Vector((-sx * 0.15, -1, -0.19)))
+            else:
+                aim(pbs[f"upperarm_{side}"], rig, Vector((sx * 0.10, -0.12, -1)))
+                aim(pbs[f"lowerarm_{side}"], rig, Vector((sx * 0.04, -0.32, -1)))
+
+
+def main() -> None:
+    pid = sys.argv[sys.argv.index("--") + 1]
+    spec = tomllib.loads((ROOT / "art/people/people.toml").read_text())["person"][pid]
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj)
+    base, rig, added, s = create_rig(spec)
 
     # Palette materials: one flat palette material per slot (BIBLE §3/§4).
     for slot, obj in added.items():
@@ -444,33 +495,9 @@ def main() -> None:
         m = added[slot].modifiers.new("decimate", "DECIMATE")
         m.ratio = ratio
 
-    # Pose: arms down along the sides, slight elbow bend, relaxed shoulders.
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode="POSE")
-    pbs = rig.pose.bones
-    for side, sx in (("l", 1), ("r", -1)):
-        aim(pbs[f"upperarm_{side}"], rig, Vector((sx * 0.13, 0.03, -1.0)))
-        aim(pbs[f"lowerarm_{side}"], rig, Vector((sx * 0.06, -0.18, -1.0)))
     pose = spec.get("pose", {})
-    if pose:
-        for bone, deg in (("spine_01", pose.get("stoop_deg", 0)),
-                          ("neck_01", pose.get("head_deg", 0))):
-            pbs[bone].rotation_mode = "QUATERNION"
-            pbs[bone].rotation_quaternion = Matrix.Rotation(math.radians(deg), 4, "X").to_quaternion()
-            bpy.context.view_layer.update()
-        for side, sx in (("l", 1), ("r", -1)):
-            if pose.get("kind") == "desk":
-                # Wrist just above a 0.80 m desk; palms extend toward the papers.
-                elbow = Vector((sx * 0.28, -0.24, 1.08))
-                wrist = Vector((sx * 0.23, -0.46, 0.86))
-                upper = pbs[f"upperarm_{side}"]
-                aim(upper, rig, elbow - rig.matrix_world @ upper.head)
-                lower = pbs[f"lowerarm_{side}"]
-                aim(lower, rig, wrist - rig.matrix_world @ lower.head)
-                aim(pbs[f"hand_{side}"], rig, Vector((0, -1, -0.12)))
-            else:
-                aim(pbs[f"upperarm_{side}"], rig, Vector((sx * 0.10, -0.12, -1)))
-                aim(pbs[f"lowerarm_{side}"], rig, Vector((sx * 0.04, -0.32, -1)))
+    pose_person(rig, pose)
+    pbs = rig.pose.bones
     base_pose = {pb.name: pb.rotation_quaternion.copy() for pb in pbs if pb.rotation_mode == "QUATERNION"}
 
     # Idle: 4 s loop, breathing in the upper spine plus a slow, small head drift.
