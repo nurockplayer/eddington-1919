@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://v3/director/scenes/caption_theme.tres" id="1"]
+[ext_resource type="Script" path="res://v3/director/scripts/caption_stack.gd" id="2"]
+
+[node name="CaptionStack" type="VBoxContainer"]
+auto_translate_mode = 2
+anchor_left = 0.1
+anchor_top = 1.0
+anchor_right = 0.9
+anchor_bottom = 1.0
+offset_bottom = -42.0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("1")
+theme_override_constants/separation = 6
+script = ExtResource("2")
+
+[node name="Caption" type="Label" parent="."]
+horizontal_alignment = 1
+autowrap_mode = 3

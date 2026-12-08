@@ -58,10 +58,6 @@ func _ready() -> void:
 	var field: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIELD_PATH))
 	_build_chart(finishes, field.additional_chart_stars)
 	_build_sky(field)
-	GameSettings.track_font(_caption, 24)
-	GameSettings.track_font(_action, 22)
-	V2Palette.bind_caption(_caption, V2Palette.serif_font,
-		func() -> String: return WORDS[L.current()][CAPTION_KEYS.find(_caption_key)][0])
 	_action.pressed.connect(_measure)
 	_bus.settings_updated.connect(_apply_settings)
 	_bus.caption_requested.connect(_show_caption)
@@ -94,10 +90,9 @@ func _apply_settings(prefs: Dictionary) -> void:
 
 func _show_caption(key: String, _act: EpicEventBus.Act) -> void:
 	_caption_key = key
-	V2Palette.refresh_caption(_caption)
+	_caption.text = WORDS[L.current()][CAPTION_KEYS.find(key)][0]
 	if _step < CAPTION_KEYS.size() - 1:
 		_action.text = WORDS[L.current()][_step][1]
-		_action.add_theme_font_override("font", V2Palette.serif_font())
 
 
 func _measure() -> void:

@@ -3,6 +3,8 @@
 [ext_resource type="PackedScene" path="res://slice3d/scenes/bench.tscn" id="1_bench"]
 [ext_resource type="Script" path="res://v3/acts/act4_darkroom/darkroom_bench.gd" id="2_bench_input"]
 [ext_resource type="Script" path="res://v3/acts/act4_darkroom/room.gd" id="3_room"]
+[ext_resource type="Script" path="res://v3/acts/act4_darkroom/darkroom_caption.gd" id="4_caption"]
+[ext_resource type="PackedScene" path="res://v3/director/scenes/caption_stack.tscn" id="5_stack"]
 
 [node name="DarkroomRoom" type="Node3D"]
 
@@ -23,5 +25,10 @@ bench_camera_fov = 44.0
 
 [node name="WallBacking" parent="BenchMount/Bench" index="1"]
 visible = false
+
+[node name="Hint" parent="BenchMount/Bench/Caption" index="0"]
+script = ExtResource("4_caption")
+
+[node name="Stack" parent="BenchMount/Bench/Caption" index="1" instance=ExtResource("5_stack")]
 
 [editable path="BenchMount/Bench"]
