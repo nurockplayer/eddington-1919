@@ -67,11 +67,15 @@ def collar(body, neck):
     return mesh
 
 
-def reduce_mesh(source, target):
+def reduce_mesh(source, target, smooth):
     obj = bpy.data.objects.new(source.name, source.copy())
     bpy.context.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
     bpy.context.view_layer.update()
+    if smooth:
+        modifier = obj.modifiers.new("Smooth hair silhouette", "SUBSURF")
+        modifier.levels = 1
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
     triangles = sum(len(face.vertices) - 2 for face in obj.data.polygons)
     if triangles > target:
         modifier = obj.modifiers.new("Triangle budget", "DECIMATE")
@@ -112,12 +116,12 @@ def finish(obj, region, color, material, joint, beard):
 
 def bake_variant(common, variant, material):
     # Keep the previous variant's baked objects and remove just this source rig below.
-    suit = "female_elegantsuit01" if variant["macro"]["gender"] == 0.0 else "male_elegantsuit01"
+    suit = variant["suit"]
     hair = variant.get("hair")
     assets = {"body": common["body"], "suit": (f"clothes/{suit}/{suit}.mhclo", "Clothes")}
     if hair:
         assets["hair"] = (f"hair/{hair}/{hair}.mhclo", "Hair")
-    pose = {**common["pose"], "stoop_deg": variant["stoop_deg"]}
+    pose = {**common["pose"], "stoop_deg": variant["stoop_deg"], "head_deg": variant["head_deg"]}
     base, rig, parts, _ = create_rig({**variant, "assets": assets, "pose": pose})
     pose_person(rig, pose)
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -139,7 +143,7 @@ def bake_variant(common, variant, material):
                 if vertex.co.y > joint.y + 0.055 and vertex.co.z < joint.z + 0.065:
                     vertex.co.z = joint.z + 0.065 + (vertex.co.z - joint.z - 0.065) * 0.24
                     vertex.co.y = joint.y + 0.055 + (vertex.co.y - joint.y - 0.055) * 0.52
-        sources.append((hair_mesh, "hair", variant["hair_color"], 470, 223))
+        sources.append((hair_mesh, "hair", variant["hair_color"], 1050, 223))
     skull = [v.co for v in body.vertices]
     top = max(v.co.z for mesh, region, *_ in sources if region in ("skin", "hair") for v in mesh.vertices)
     chin = min((point for point in skull if abs(point.x) < 0.035
@@ -153,7 +157,7 @@ def bake_variant(common, variant, material):
     for tier_index, tier in enumerate(("near", "far")):
         baked = []
         for source, region, color, near, far in sources:
-            obj = reduce_mesh(source, (near, far)[tier_index])
+            obj = reduce_mesh(source, (near, far)[tier_index], region == "hair" and tier == "near")
             finish(obj, region, linear_color(color), material, joint, variant.get("beard"))
             baked.append(obj)
         bpy.ops.object.select_all(action="DESELECT")
