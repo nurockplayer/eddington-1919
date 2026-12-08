@@ -3,6 +3,8 @@ extends SceneTree
 const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
 const BENCH := "res://slice3d/scenes/bench.tscn"
 const OPTICS := "res://slice3d/scenes/eyepiece.tscn"
+const SURROUND := preload("res://slice3d/assets/plates/focus_surround.gdshader")
+const RIG := preload("res://slice3d/scripts/bench_rig.gd")
 const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
 const ACT4 := 3
 const ACT5 := 4
@@ -17,6 +19,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_test_surround_blend()
 	await _gamepad_measurement()
 	var director := TITLE.instantiate()
 	director.save_path = "user://act4_darkroom_test_%d.cfg" % OS.get_process_id()
@@ -124,6 +127,26 @@ func _run() -> void:
 	DirAccess.remove_absolute(progress_path)
 	print("Act IV darkroom: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _test_surround_blend() -> void:
+	var blend := RegEx.create_from_string("float final_mix = ([^;]+);").search(SURROUND.code)
+	var expression := Expression.new()
+	var parses := blend != null and expression.parse(blend.get_string(1), ["pull"]) == OK
+	_expect(parses, "the focus surround defines a dolly blend")
+	if not parses:
+		return
+	var frames := roundi(RIG.DOLLY_SECONDS * 60.0)
+	var previous := 0.0
+	var largest := 0.0
+	for frame in range(frames + 1):
+		var pull: float = Tween.interpolate_value(0.0, 1.0, frame, frames,
+			Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
+		var weight := float(expression.execute([pull]))
+		largest = maxf(largest, absf(weight - previous))
+		previous = weight
+	_expect(is_equal_approx(previous, 1.0), "the settled surround uses the full final composite")
+	_expect(largest <= 0.25, "the surround blend spreads across 60 fps frames (max change %.3f)" % largest)
 
 
 func _gamepad_measurement() -> void:

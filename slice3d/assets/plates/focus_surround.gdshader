@@ -58,7 +58,12 @@ void fragment() {
 	vec2 center = (floor(VIEWPORT_SIZE * 0.5) + vec2(0.5)) / VIEWPORT_SIZE;
 	vec2 radial = (SCREEN_UV - center) * aspect;
 	float radius = length(radial);
-	if (pull < 0.999) {
+	float final_mix = smoothstep(0.60, 1.0, pull);
+	if (final_mix == 1.0 && radius < 0.350) {
+		discard;
+	}
+	vec3 dolly = vec3(0.0);
+	if (final_mix < 1.0) {
 		// Keep the nearest geometry sharp during the pull into the cup.
 		float depth = texture(bench_depth, SCREEN_UV).x;
 		vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
@@ -66,17 +71,19 @@ void fragment() {
 		float eye_relief = (1.0 - smoothstep(0.024, 0.043, distance))
 			* smoothstep(0.78, 1.0, pull);
 		float amount = pull * (1.0 - eye_relief);
-		if (amount < 0.001) {
+		if (amount < 0.001 && final_mix == 0.0) {
 			discard;
 		}
 		float rim = 0.465 * smoothstep(0.70, 1.0, pull);
 		vec2 source_uv = SCREEN_UV + normalize(radial) * max(rim - radius, 0.0) / aspect * amount;
-		ALBEDO = blurred_bench(source_uv, vec2(4.5 * amount) / VIEWPORT_SIZE, 1.5 * amount)
+		dolly = blurred_bench(source_uv, vec2(4.5 * amount) / VIEWPORT_SIZE, 1.5 * amount)
 			* mix(1.0, 0.036, amount);
-	} else {
-		if (radius < 0.350) {
-			discard;
-		}
+	}
+	ALBEDO = dolly;
+	if (final_mix > 0.0 && radius < 0.350) {
+		// Bring the view through the aperture back into focus as the cup settles.
+		ALBEDO = mix(dolly, textureLod(bench_view, SCREEN_UV, 0.0).rgb, final_mix);
+	} else if (final_mix > 0.0) {
 		float lamp = smoothstep(0.81, 0.98, dot(normalize(radial), normalize(vec2(-0.92, -0.39))));
 		float wall = smoothstep(cup_bevel.x, cup_bevel.y, radius);
 		float bevel_distance = (radius - (cup_radius - 0.004)) / 0.006;
@@ -91,7 +98,10 @@ void fragment() {
 		vec3 bench = blurred_bench(source_uv, vec2(24.0) / VIEWPORT_SIZE, 5.0);
 		float brightest = max(bench.r, max(bench.g, bench.b));
 		vec3 surround = vec3(0.006) + bench * (0.023 / (0.14 + brightest));
-		surround = light_lever(surround, radial, 1.0 / VIEWPORT_SIZE.y);
-		ALBEDO = mix(surround, mix(cup, collar, flange), edge);
+		// On the first approach, the rig provides the lever projection at arrival.
+		if (lever_radius > 0.0) {
+			surround = light_lever(surround, radial, 1.0 / VIEWPORT_SIZE.y);
+		}
+		ALBEDO = mix(dolly, mix(surround, mix(cup, collar, flange), edge), final_mix);
 	}
 }
