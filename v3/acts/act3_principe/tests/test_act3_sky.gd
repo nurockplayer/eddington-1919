@@ -28,8 +28,14 @@ func _run() -> void:
 
 	act = Act.instantiate()
 	act.playing = false
+	var player_msaa := root.msaa_3d
+	var player_screen_aa := root.screen_space_aa
 	if stills.is_empty():
 		root.add_child(act)
+		_check(root.msaa_3d == Viewport.MSAA_DISABLED,
+			"Act 3 player viewport selects the non-MSAA cloud pass (MSAA mode %d)" % root.msaa_3d)
+		_check(root.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED,
+			"Act 3 player viewport matches the capture's disabled screen-space AA")
 	else:
 		viewport = SubViewport.new()
 		viewport.size = SIZE
@@ -109,6 +115,10 @@ func _run() -> void:
 		for surface in range(cartridge.mesh.get_surface_count()):
 			_check(cartridge.get_surface_override_material(surface) == null,
 				"The foreground mask clears the cartridge's hidden surface override %d before teardown" % surface)
+	if stills.is_empty():
+		root.remove_child(act)
+		_check(root.msaa_3d == player_msaa and root.screen_space_aa == player_screen_aa,
+			"Leaving Act 3 restores the player's previous AA settings")
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
