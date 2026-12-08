@@ -8,7 +8,7 @@
 | Coat and cuff | colormass (photography) and Rico Cilliers (processing), [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone), Poly Haven. 2K diffuse and OpenGL normal. | CC0 1.0 | 2026-12-08 JST |
 | Chart table, chest, shelves and bindings | Dimitrios Savva, [Wood Table Large](https://polyhaven.com/a/wood_table_large), Poly Haven. Reuses the bench's 2K diffuse, OpenGL normal and roughness. | CC0 1.0 | 2026-12-08 JST |
 | Chart and book edges | ambientCG, [Paper 001](https://ambientcg.com/view?id=Paper001). Reuses the bench's 2K colour and roughness. | CC0 1.0 | 2026-12-08 JST |
-| Cabin, lamp, coat and dividers meshes, sea and sky | Eddington 1919 contributors, [Blender geometry](build_cabin.py) and [Godot shader](night_sea.gdshader). | CC0 1.0 | 2026-12-08 JST |
+| Cabin, lamp, coat and dividers meshes, bulb glass, sea and sky | Eddington 1919 contributors, [Blender geometry](build_cabin.py), [bulb glass shader](bulb_glass.gdshader) and [sea and sky shader](night_sea.gdshader). | CC0 1.0 | 2026-12-08 JST |
 | Chart and pencil predictions | Eddington 1919 contributors, [hand-drawn pencil paths](assets/pencil_predictions.svg) and the [1919 Hyades field](../../astronomy/LICENSES.md), from ESA/NASA Hipparcos, Tycho-2 and NASA/JPL Horizons. | CC0 strokes and geometry, public-domain positions | 2026-12-08 JST |
 
 ## Chart and night sky data

@@ -12,8 +12,8 @@ from mathutils import Matrix, Vector
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 materials = {name: bpy.data.materials.new(name) for name in (
-    "Paint", "Deck", "Varnish", "Steel", "CreamSteel", "Brass", "Shade",
-    "Reflector", "Filament", "Wool", "Paper",
+    "Paint", "Sole", "Deck", "Varnish", "Steel", "CreamSteel", "Brass", "Shade",
+    "Reflector", "GlassBulb", "Filament", "Wool", "Paper",
 )}
 
 
@@ -91,7 +91,7 @@ def rivet(x, y, z, mat="CreamSteel"):
 
 
 def shell():
-    box("Cabin sole", "Deck", (1.09, -0.065, -0.63), (3.90, 0.13, 3.53))
+    box("Cabin sole", "Sole", (1.09, -0.065, -0.63), (3.90, 0.13, 3.53))
     box("Deck outside", "Deck", (3.07, -0.080, -3.34), (3.70, 0.14, 2.30))
     box("Ceiling", "Paint", (1.09, 2.80, -0.48), (3.94, 0.13, 3.68))
     for x in [-0.87, 3.05]:
@@ -235,7 +235,14 @@ def lamp():
     aim = Matrix.Translation(brim + xyz((0, 0.076, 0))) @ tilt @ Matrix.Translation(-brim)
     for obj in shade:
         obj.matrix_world = aim @ obj.matrix_world
-    oval("Lamp filament", "Filament", (x, 1.502, z), (0.019, 0.024, 0.019))
+    revolve("Glass bulb envelope", "GlassBulb", x, z, [
+        (1.464, 0.0001), (1.468, 0.014), (1.477, 0.024), (1.490, 0.030),
+        (1.506, 0.029), (1.519, 0.023), (1.535, 0.014), (1.552, 0.012),
+    ])
+    tube("Hairpin filament", "Filament", [
+        (x-0.008, 1.515, z), (x-0.008, 1.492, z), (x, 1.484, z),
+        (x+0.008, 1.492, z), (x+0.008, 1.515, z),
+    ], 0.00085)
 
 
 def surface(name, mat, vertices, faces, uvs):

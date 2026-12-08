@@ -28,6 +28,7 @@ func _run() -> void:
 		and voyage != null and voyage.scene_file_path == CABIN, "title director loads Act 2")
 	_expect(not director.get_node("%PreviewCard").visible, "Act 2 does not show a preview")
 	if voyage != null:
+		_check_cabin_finishes(voyage)
 		_expect(voyage.roll_amplitude == 0.0 and voyage.get_node("Cabin").rotation.z == 0.0,
 			"saved reduced motion starts the cabin level")
 		director.set_reduced_motion(false)
@@ -93,6 +94,25 @@ func _run() -> void:
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
 	print("Act 2 voyage: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _check_cabin_finishes(voyage: Node) -> void:
+	var fittings := voyage.get_node("Cabin/Fittings")
+	var glass := fittings.get_node_or_null("GlassBulb") as MeshInstance3D
+	var filament := fittings.get_node("Filament") as MeshInstance3D
+	_expect(glass != null and glass.mesh != filament.mesh
+		and glass.get_active_material(0) != filament.get_active_material(0)
+		and glass.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"the glass envelope is a separate, non-shadowing mesh around the emissive filament")
+	var sole := fittings.get_node_or_null("Sole") as MeshInstance3D
+	var deck := fittings.get_node("Deck") as MeshInstance3D
+	_expect(sole != null and sole.get_active_material(0) != deck.get_active_material(0),
+		"the cabin boards use a separate reflective finish from the moonlit deck")
+	var legs_cast_shadows := false
+	for leg: Node3D in voyage._legs:
+		for mesh: MeshInstance3D in leg.find_children("*", "MeshInstance3D", true, false):
+			legs_cast_shadows = legs_cast_shadows or mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_expect(not legs_cast_shadows, "the thin divider points do not seed speckle in the area-light shadow")
 
 
 func _press(action: StringName) -> void:
