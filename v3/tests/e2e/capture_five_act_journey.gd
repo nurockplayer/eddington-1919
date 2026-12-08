@@ -129,7 +129,8 @@ func _run() -> void:
 		await process_frame
 	await create_timer(HOLD_SECONDS).timeout
 	if _director.phase != _director.Phase.TITLE or not _director.state.journey_completed \
-			or _director.state.deflection_arcsec != 1.75:
+			or _director.state.deflection_arcsec == null \
+			or not is_equal_approx(_director.state.deflection_arcsec, 1.75):
 		push_error("Journey capture did not return to title with the 1.75 arcsecond result")
 		quit(1)
 		return
