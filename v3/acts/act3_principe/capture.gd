@@ -76,6 +76,11 @@ func _run() -> void:
 	print("CAPTURE draw expected")
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
+	if args.has("totality-water"):
+		wide.make_current()
+		await _capture_totality_water(storm, mid)
+		_finish()
+		return
 	var glance: Camera3D = act.get_node("Stage/Contact")
 	var plate_light := args.has("plate-light")
 	var rig_pass := true
@@ -251,6 +256,63 @@ func _run() -> void:
 		quit(1)
 		return
 	_finish()
+
+
+func _capture_totality_water(storm: Image, mid: float) -> void:
+	_save_still(storm, "water-pre-eclipse", "C2 −150 s, thin, wide")
+	print("CAPTURE first frame saved")
+	var c2 := await _still("water-c2", "C2, thin, wide", 0.0)
+	var totality := await _still("water-mid-totality", "Mid-totality, thin, wide", mid)
+	var totality_next := await _still("water-mid-totality-plus-1", "Mid-totality +1.0 s, thin, wide", mid + 1.0)
+	var c3 := await _still("water-c3", "C3, thin, wide", act.c3)
+	receipt.append_array([
+		"", "Display RGB luma (Rec. 709 weights on 8-bit RGB), mean and population standard deviation.",
+		"Both bands use columns 100–899, clear of the shelter. Sky rows 875–904, sea rows 925–954.",
+		"Reflection patch: columns 700–1000, rows 908–920 (inclusive).",
+		"Glow above patch: same columns, rows 890–904. Sea and sky away from glow use columns 100–299.",
+		"", "| Wide | Sea mean / spread | Sky mean / spread | Patch luma / spread | Patch R−B | Glow luma / R−B | Away sea / sky luma |",
+		"| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+	])
+	for sample in [["Pre-eclipse", storm], ["C2", c2], ["Mid-totality", totality],
+			["Mid-totality +1.0 s", totality_next], ["C3", c3]]:
+		var sea := _water_band_luma(sample[1], Rect2i(100, 925, 800, 30))
+		var sky := _water_band_luma(sample[1], Rect2i(100, 875, 800, 30))
+		var patch := _water_band_luma(sample[1], Rect2i(700, 908, 301, 13))
+		var glow := _water_band_luma(sample[1], Rect2i(700, 890, 301, 15))
+		var away_sea := _water_band_luma(sample[1], Rect2i(100, 925, 200, 30))
+		var away_sky := _water_band_luma(sample[1], Rect2i(100, 875, 200, 30))
+		receipt.append("| %s | %.2f / %.2f | %.2f / %.2f | %.2f / %.2f | %.2f | %.2f / %.2f | %.2f / %.2f |" % [
+			sample[0], sea.x, sea.y, sky.x, sky.y, patch.x, patch.y, patch.z, glow.x, glow.z, away_sea.x, away_sky.x,
+		])
+
+	var material: ShaderMaterial = act.get_node("Stage/Atlantic").material_override
+	var reflection: Variant = material.get_shader_parameter("glow_reflection")
+	if reflection is Vector2:
+		material.set_shader_parameter("glow_reflection", Vector2(0.0, reflection.y))
+		var plain := await _picture(mid)
+		var fade := 0
+		for y in range(908, 1009):
+			var row := Rect2i(700, y, 301, 1)
+			if _water_band_luma(totality, row).x - _water_band_luma(plain, row).x >= 2.0:
+				fade = y - 908
+		receipt.append("")
+		receipt.append("Mid-totality reflection fades into the plain sea after %d px. Measured from row 908 to the last row at least 2 luma above a same-time render with the reflection disabled, in columns 700–1000." % fade)
+
+
+func _water_band_luma(picture: Image, box: Rect2i) -> Vector3:
+	var sum := 0.0
+	var squares := 0.0
+	var warmth := 0.0
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			var pixel := picture.get_pixel(x, y)
+			var luma := pixel.get_luminance() * 255.0
+			sum += luma
+			squares += luma * luma
+			warmth += (pixel.r - pixel.b) * 255.0
+	var area := float(box.get_area())
+	var mean := sum / area
+	return Vector3(mean, sqrt(maxf(0.0, squares / area - mean * mean)), warmth / area)
 
 
 func _prepare_foreground_pass(mark_set: bool) -> void:
