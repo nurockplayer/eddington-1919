@@ -4518,3 +4518,53 @@ Frames, from the running game at native 1920×1080, en, Act 5 with the result sh
 Owed, and no round: these stills are from a base without #1245, so the result stands in the centre. On main it stands at the lower right with the action button moved along, and nobody has yet seen that place together with this face. After the merge: `result-{1.0,1.2}.png` from main, with the same driver. What I find there goes on the later list.
 
 Image: `art_v3/v119-result-round1-round2.jpg` (Act 5's result at native size, round one above, round two below).
+
+## v120 — 2026-12-08 19:01 JST — Act 3's sea at totality: accepted as an improvement; it goes back once, for the glow on the water (draft PR #1254, head ddb37311)
+
+Frames, from the running game at native 1920×1080, en, thin cloud, wide view: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-water-20261208-1824/{main/attempt-7j81fam4,candidate/attempt-x677c6ub}/water-{pre-eclipse,c2,mid-totality,c3}.png`. My crops, measures and the viewer's answer: the candidate folder's `edd-art/`. Round one of two.
+
+1. **Technical regression:** none. Before the eclipse the frame is the same as main to the pixel. In all four stills no pixel above the horizon changes.
+2. **The change: accepted as an improvement; the PR goes back once.** At mid-totality main's sea is one flat slab, 43 with a spread of 0.6. Here it is 24 with a spread of 4: darker than the horizon's band (62), and it has a swell. It reads as water.
+3. **Scene readiness:** unchanged.
+
+Wanted in the one follow-up, one thing:
+- **Under the glow, the water carries the glow.** The orange glow sits on the horizon from about x 380 to 1,150, and the water under it is as dark as the water anywhere else: (36, 32, 35) in rows 908–920 at x 700–1,000, under a sky of (136, 87, 60). The sky falls from 90 to 42 in one row. edd-lead saw the hard dark line and the blind viewer named it. Wanted at mid-totality, in that patch: luma 40–75, with red 15–50 above blue. It fades into the plain sea within 50–90 px below the horizon, and the swell breaks it into streaks; it is not one flat band.
+- What stays: away from the glow the sea is darker than the sky above it, by the lane's own measure. At C2 and C3 the reflection is as strong as the glow is in that still. Before the eclipse the frame stays the same as main.
+
+How is the lane's. My second and last look: the same four stills, and a second mid-totality still taken one second after the first, so that I see the swell move.
+
+Not asked for, and why:
+- The swell has one size from the horizon to the frame's lower edge, and the viewer called it repetitive. I accept it: at first glance it reads as sea.
+- At C2 the sea is 5–9 under a sky of 31, close to black. The whole frame is that dark at C2 on main as well; the sea reads as sea against the sky.
+
+The blind viewer, told nothing, listed the uniform ripple and the "exceptionally straight, hard" horizon. It also listed the canopy's flat underside and the shape at the lower right; both are main's and outside this PR.
+
+Image: `art_v3/v120-sea-main-candidate.jpg` (the horizon at mid-totality at native size, main on the left).
+
+## v121 — 2026-12-08 19:01 JST — Act 2's cabin: bulb, coat and floor accepted and closed; the chart goes back once, for a shadow that lost what casts it (draft PR #1255, head 4bf59416)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act2-cabin-20261208-1823/{main/attempt-s55dsi7g,candidate/attempt-tzatab71}/{first,dividers}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1255/4bf594167308e5d2a8725fa0f1e9ef3b13274244/index.md`. My crops, measures and the viewer's answer: the candidate folder's `edd-art/`. Round one of two for the chart; the floor has had its two.
+
+1. **Technical regression:** none. The receipt counts 4,897 and 2,119 pixels outside its target regions that move by more than 2 levels. I looked at where they are: on the lamp's shade beside the new bulb, on the coat's edges, and on the dividers' own legs, which are lit differently now that they cast no shadow (up to 34 levels). All of it belongs to the things this PR changes.
+2. **The change: accepted as an improvement; the PR goes back once for the chart.**
+   - **Bulb: accepted, closed.** Main has a flat cream disc. Here it is a glass envelope with a hairpin filament, and it reads as a bulb of the period.
+   - **Coat: accepted, closed.** 3 → 9.5 in the opening still. The lapels and sleeves show.
+   - **Floor: accepted at 4, closed.** I asked for 8–20 and I withdraw that. The boards show, the corner is one the lamp does not reach, and a lighter floor would take contrast from the lamp's pool on the chart. No more work on the floor.
+   - **Chart:** the speckle beside the points is gone, and the chart is cleaner than main's.
+3. **Scene readiness:** unchanged.
+
+edd-lead asked whether the brown patch on the chart, at about (950, 830) in the dividers still, is a stain. It is not, and it is not new. It is the hand's shadow, 128 on paper of 161, the same as on main (126). What is new: on main a streak ran from the right-hand point down into it. That streak was the leg's shadow, and it went with the speckle. The paper between the point and the patch rose from 176 to 197. The patch now lies 250 px from anything that could cast it, and it reads as a stain.
+
+Wanted in the one follow-up, in both stills:
+- **Every dark patch on the chart is joined to what casts it.** Either of two passes. The better one: each point has a smooth shadow again where it stands on the paper, and the right-hand one runs into the hand's patch, with no speckle. The other: the hand's patch is gone as well, and the chart carries no shadow of hand or dividers.
+- **The same speckle under the bolt heads on the rail at the left** is smooth or gone. It is on main too; the blind viewer named it, and it has the same cause.
+
+How is the lane's. Bulb, coat and floor are not touched again. My second and last look: the same two stills.
+
+Facts for edd-lead, none held:
+- In the dividers still the caption draws the arcsecond sign with its space on the wrong side: "0.87 ″at". Main draws the same; it is not from this PR. #1252 changes where that sign comes from. Please add this still, taken from main after #1252 merges, to the Act 5 result stills I am owed.
+- The blind viewer, told nothing, did not name the patch. It listed the rail's speckle, the ″ spacing, the dividers as "two flat spikes", the coat as smooth and rigid, and the paper's angular edge. The last three are main's and I ask for nothing on them now.
+
+Images: `art_v3/v121-chart-main-candidate.jpg` (the chart in the dividers still at native size, main on the left), `art_v3/v121-bulb-3x.jpg` (the bulb at 3×, main on the left).
+
+Lesson: v107 gave the floor a range by rule of thumb, without looking at what the lamp can reach. Two passes went into a number that the frame did not need. A range for a dark surface starts from what lights it.
