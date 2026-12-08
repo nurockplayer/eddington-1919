@@ -23,6 +23,14 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check(not _is_test_only_diff(["act1_dome.tscn"]),
+		"non-test render files invalidate stills receipts")
+	_check(not _is_test_only_diff(["scripts/test_guard.gd"]),
+		"a diff containing only scripts/test_guard.gd invalidates the stills receipt")
+	_check(_is_test_only_diff(["v3/acts/act1_cambridge/tests/test_act1_dome.gd",
+		"v3/acts/act1_cambridge/tests/helper_test.gd",
+		"v3/acts/act1_cambridge/tests/fixtures/test_data.tres"]),
+		"test-only changes can reuse stills receipts")
 	if not ResourceLoader.exists(SCENE):
 		_check(false, "Act 1 dome scene loads")
 		quit(1)
@@ -756,18 +764,16 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 		if recorded.length() != head.length() or not recorded.is_valid_hex_number():
 			_check(false, "capture receipt %s has an invalid commit ID: %s" % [receipt, recorded])
 			return
-		# Include shared scene resources and the launcher that selects the renderer.
+		# Receipts can survive only changes confined to test files.
 		output.clear()
-		status = OS.execute("git", ["-C", project_root, "diff", "--quiet", "--no-ext-diff",
-			"--no-renames", recorded, head, "--", "v3/acts/act1_cambridge", "project.godot",
-			"slice3d", "scripts", "assets", "locale", "tools/windowed_capture.py",
-			":(glob)v3/assets/models/northumberland*", "v3/tools/blender_gen/northumberland/pose.gd",
-			":(exclude,glob)**/tests/**"], output, true)
-		if status == 1:
-			_check(false, "dome product files differ between capture commit %s and tested HEAD %s" % [recorded, head])
-			return
+		status = OS.execute("git", ["-C", project_root, "diff", "--name-only", "--no-renames",
+			recorded, head], output, true)
 		if status != 0:
 			_check(false, "cannot compare capture commit %s with tested HEAD %s: %s" % [recorded, head, output])
+			return
+		var changed: PackedStringArray = output[0].split("\n", false)
+		if not _is_test_only_diff(changed):
+			_check(false, "dome product files differ between capture commit %s and tested HEAD %s" % [recorded, head])
 			return
 
 	var on := _load_still(directory, "wide-a-moonless-on")
@@ -1082,6 +1088,13 @@ func _hit_distance(part: MeshInstance3D, origin: Vector3, direction: Vector3) ->
 		return INF
 	var hit := part.mesh.generate_triangle_mesh().intersect_ray(local_origin, local_direction)
 	return INF if hit.is_empty() else origin.distance_to(part.to_global(hit.position))
+
+
+func _is_test_only_diff(paths: PackedStringArray) -> bool:
+	for path in paths:
+		if "tests" not in path.get_base_dir().split("/"):
+			return false
+	return true
 
 
 func _check(ok: bool, label: String) -> void:
