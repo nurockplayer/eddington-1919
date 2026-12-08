@@ -1,6 +1,7 @@
 extends SceneTree
 
 const BENCH := "res://slice3d/scenes/bench.tscn"
+const Engraving := preload("res://slice3d/assets/instrument/engraving.gd")
 
 var checks := 0
 var failures := 0
@@ -77,7 +78,48 @@ func _run() -> void:
 		_check(absf(lowest - bench_y) <= 0.002, "%s rests within 2 mm of bench top" % prop.name)
 
 	bench.free()
+	_check_drum_engraving()
 	_finish()
+
+
+func _check_drum_engraving() -> void:
+	const DIVISIONS := 50
+	var image := Engraving.make(false, DIVISIONS).get_image()
+	var pixels_per_unit := image.get_width() / 200.0
+	var tick_row := roundi(image.get_height() * 5.0 / 25.0)
+	var numeral_top := roundi(image.get_height() * 12.0 / 25.0)
+	var minor_widths: Array[float] = []
+	var major_widths: Array[float] = []
+	for division in DIVISIONS:
+		var u := fposmod(0.55 + float(division) / DIVISIONS, 1.0) * 200.0
+		var width := 0.0
+		var moment := 0.0
+		for x in range(roundi((u - 2.0) * pixels_per_unit), roundi((u + 2.0) * pixels_per_unit)):
+			var ink := 1.0 - image.get_pixel(x, tick_row).r
+			width += ink
+			moment += ink * (x + 0.5)
+		if division % 5 != 0:
+			minor_widths.append(width / pixels_per_unit)
+			continue
+		major_widths.append(width / pixels_per_unit)
+		var first := image.get_width()
+		var last := -1
+		for x in range(roundi((u - 10.0) * pixels_per_unit), roundi((u + 10.0) * pixels_per_unit)):
+			for y in range(numeral_top, image.get_height()):
+				if image.get_pixel(x, y).r < 0.5:
+					first = mini(first, x)
+					last = maxi(last, x)
+					break
+		# Both centres are measured along the scale, across the axis of the tick.
+		_check(first <= last and width > 0.0 and
+			absf((first + last + 1) * 0.5 - moment / width) <= 0.5 * pixels_per_unit,
+			"Drum numeral %d is centred on its tick within 0.5 units" % division)
+	# Allow one raster pixel for antialiasing at the edges of a stroke.
+	_check(minor_widths.min() > 0.0 and minor_widths.max() - minor_widths.min() <= 1.0 / pixels_per_unit,
+		"All minor drum ticks have the same width")
+	_check(major_widths.min() > 0.0 and major_widths.max() - major_widths.min() <= 1.0 / pixels_per_unit,
+		"All major drum ticks have the same width")
+	_check(major_widths.min() > minor_widths.max(), "Major drum ticks are wider than minor ticks")
 
 
 func _has_dof(camera: Camera3D) -> bool:
