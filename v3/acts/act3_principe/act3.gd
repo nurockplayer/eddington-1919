@@ -64,6 +64,7 @@ func _ready() -> void:
 	sky_material.shader = SKY_SHADER
 	sky_material.set_shader_parameter("horizon_strip", HORIZON_STRIP)
 	_sea_material.set_shader_parameter("totality_water_gain", Vector2(0.38, 0.23))
+	_sea_material.set_shader_parameter("glow_reflection", Vector2(0.43, 0.080))
 	for material in [sky_material, _sea_material]:
 		material.set_shader_parameter("horizon_pale_masks", HORIZON_PALE_MASKS)
 	sky_material.set_shader_parameter("sun_radius", sin(deg_to_rad(_data["sun_semidiameter_deg"])))

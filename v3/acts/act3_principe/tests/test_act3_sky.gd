@@ -136,6 +136,11 @@ func _check_totality_water(sea: ShaderMaterial) -> void:
 		"Mid-totality open-water crests stay darker than the sky bank")
 	_check(gain is Vector2 and gain.y >= 0.18 and gain.y < gain.x,
 		"Mid-totality open water has swell contrast above a positive trough level")
+	var reflection: Variant = sea.get_shader_parameter("glow_reflection")
+	_check(reflection is Vector2 and reflection.x > 0.0 and reflection.x < 1.0,
+		"The sea reflects a fraction of the painted glow")
+	_check(reflection is Vector2 and reflection.y >= 0.055 and reflection.y <= 0.095,
+		"The glow reflection is confined to the horizon (angular reach in radians)")
 
 
 func _check_rendered_sky() -> void:
