@@ -64,6 +64,10 @@ func _capture() -> void:
 	await _save("wide-a-moonless-on", "1918-01-12 20:45 GMT, establishing, open, lamp on")
 	if not failed:
 		print("CAPTURE first frame saved")
+	if arguments.has("brass-finish"):
+		await _brass_finish_mask(dome)
+		_finish()
+		return
 	if arguments.has("instrument-metal"):
 		(dome.get_node("InstrumentReflections") as ReflectionProbe).hide()
 		await _save("wide-a-moonless-before", "Same Frame A with instrument reflections disabled")
@@ -102,6 +106,41 @@ func _finish() -> void:
 	if not failed:
 		print("CAPTURE done")
 	quit(int(failed))
+
+
+func _brass_finish_mask(dome: Node3D) -> void:
+	var environment := dome.get("environment") as Environment
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color.BLACK
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	(dome.get_node("StarField") as MeshInstance3D).hide()
+	var scope := dome.get_node("Telescope")
+	var masks: Dictionary[Color, StandardMaterial3D] = {}
+	for color in [Color.BLACK, Color.BLUE, Color.RED, Color.GREEN, Color.YELLOW, Color.WHITE]:
+		var mask := StandardMaterial3D.new()
+		mask.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mask.albedo_color = color
+		masks[color] = mask
+	for part: MeshInstance3D in dome.find_children("*", "MeshInstance3D", true, false):
+		part.material_override = null
+		for index in part.mesh.get_surface_count():
+			var color := Color.BLACK
+			if scope.is_ancestor_of(part):
+				var scan := part.mesh.surface_get_material(index) as StandardMaterial3D
+				if scan.metallic > 0.0:
+					color = Color.WHITE
+					if part.get_active_material(index) is ShaderMaterial:
+						if part.name in [&"Breech, declination arc and slow-motion controls", &"Sliding drawtube and ocular"]:
+							color = Color.RED
+						elif part.name in [&"Objective control rods and keeps", &"Finder and two adjustable saddles"]:
+							color = Color.GREEN
+					elif scan.resource_name == "Blued and turned steel" and part.name in [
+							&"Split four-foot iron declination cradle", &"Two braced fir prisms and their iron end polygons"]:
+						color = Color.YELLOW
+				elif scan.resource_name == "Amber varnished fir":
+					color = Color.BLUE
+			part.set_surface_override_material(index, masks[color])
+	await _save("frame-a-metal-mask", "Depth-tested instrument metal: red eye-end brass, green straps, yellow bearing steel, white other metal; blue timber reference")
 
 
 func _placement_masks(dome: Node3D) -> void:
