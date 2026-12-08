@@ -23,11 +23,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_check(not _is_test_file("v3/acts/act1_cambridge/act1_dome.tscn"),
+	_check(not _is_test_only_diff(["act1_dome.tscn"]),
 		"non-test render files invalidate stills receipts")
-	_check(_is_test_file("v3/acts/act1_cambridge/tests/test_act1_dome.gd")
-		and _is_test_file("v3/acts/act1_cambridge/tests/helper_test.gd")
-		and _is_test_file("v3/acts/act1_cambridge/tests/fixtures/test_data.tres"),
+	_check(_is_test_only_diff(["v3/acts/act1_cambridge/tests/test_act1_dome.gd",
+		"v3/acts/act1_cambridge/tests/helper_test.gd",
+		"v3/acts/act1_cambridge/tests/fixtures/test_data.tres"]),
 		"test-only changes can reuse stills receipts")
 	if not ResourceLoader.exists(SCENE):
 		_check(false, "Act 1 dome scene loads")
@@ -770,10 +770,9 @@ func _shell_stills(directory: String, camera: Camera3D) -> void:
 			_check(false, "cannot compare capture commit %s with tested HEAD %s: %s" % [recorded, head, output])
 			return
 		var changed: PackedStringArray = output[0].split("\n", false)
-		for path in changed:
-			if not _is_test_file(path):
-				_check(false, "dome product files differ between capture commit %s and tested HEAD %s" % [recorded, head])
-				return
+		if not _is_test_only_diff(changed):
+			_check(false, "dome product files differ between capture commit %s and tested HEAD %s" % [recorded, head])
+			return
 
 	var on := _load_still(directory, "wide-a-moonless-on")
 	var down := _load_still(directory, "wide-b-moonless-down-06s")
@@ -1089,9 +1088,12 @@ func _hit_distance(part: MeshInstance3D, origin: Vector3, direction: Vector3) ->
 	return INF if hit.is_empty() else origin.distance_to(part.to_global(hit.position))
 
 
-func _is_test_file(path: String) -> bool:
-	var parts := path.split("/")
-	return "tests" in parts or path.ends_with("_test.gd") or path.get_file().begins_with("test_")
+func _is_test_only_diff(paths: PackedStringArray) -> bool:
+	for path in paths:
+		var parts := path.split("/")
+		if "tests" not in parts and not path.ends_with("_test.gd") and not path.get_file().begins_with("test_"):
+			return false
+	return true
 
 
 func _check(ok: bool, label: String) -> void:
