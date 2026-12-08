@@ -181,7 +181,18 @@ func _gamepad_measurement() -> void:
 		"app switching clears the pressed key while the bench retains control focus")
 	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	var reticle := bench.get_node("Rig/Camera3D/OpticalComparison/Reticle") as MeshInstance3D
+	var optical_frames: Array[float] = []
+	var record_transparency := func() -> void:
+		if reticle.is_visible_in_tree():
+			optical_frames.append(reticle.transparency)
+	process_frame.connect(record_transparency)
 	await bench._rig.pose_reached
+	process_frame.disconnect(record_transparency)
+	_expect(optical_frames.any(func(value: float) -> bool: return value > 0.0 and value < 1.0),
+		"the optical field fades in before the eyepiece pose arrives")
+	_expect(reticle.is_visible_in_tree() and reticle.transparency == 0.0,
+		"the optical field is fully opaque at the eyepiece pose")
 	_expect(instrument.setting_steps == before_switch and bench._held_turn == 0,
 		"an arrow released while away does not turn the drum on arrival")
 	var before_fresh_press: int = instrument.setting_steps
