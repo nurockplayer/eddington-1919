@@ -1,6 +1,7 @@
 extends SceneTree
 
 const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
+const DIRECTOR_FIXTURE := preload("res://v3/director/tests/act_fixture.tscn")
 const BENCH := "res://slice3d/scenes/bench.tscn"
 const OPTICS := "res://slice3d/scenes/eyepiece.tscn"
 const SURROUND := preload("res://slice3d/assets/plates/focus_surround.gdshader")
@@ -19,6 +20,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var fixture := DIRECTOR_FIXTURE.instantiate()
+	root.add_child(fixture)
+	await process_frame
+	var fixture_optics := fixture.get_node("BenchMount/Bench/Rig/Camera3D/OpticalComparison")
+	_expect(not fixture_optics.is_processing(), "unconfigured director fixture optics stay idle")
+	fixture.free()
 	_test_surround_blend()
 	await _gamepad_measurement()
 	var director := TITLE.instantiate()

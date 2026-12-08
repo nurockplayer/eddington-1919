@@ -32,6 +32,10 @@ var _at_eyepiece := false
 @onready var _surround := _camera.get_node("FocusSurround").material_override as ShaderMaterial
 
 
+func _ready() -> void:
+	set_process(false)
+
+
 func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: GlassPlate) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
 	var star: Dictionary = data.star_a
@@ -70,7 +74,6 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	rig.pose_requested.connect(_on_pose_requested)
 	rig.pose_reached.connect(_on_pose_reached)
 	get_viewport().size_changed.connect(_fit_field)
-	set_process(false)
 
 
 func _plate_centroids(positions: Array, span: float) -> PackedVector2Array:
