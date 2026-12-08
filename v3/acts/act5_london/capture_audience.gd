@@ -1,7 +1,7 @@
 extends SceneTree
 
-const HALL := preload("../scenes/burlington_hall.tscn")
-const Hall := preload("../burlington_hall.gd")
+const HALL := preload("scenes/burlington_hall.tscn")
+const Hall := preload("burlington_hall.gd")
 const SIZE := Vector2i(1920, 1080)
 const LUMA := Vector3(0.2126, 0.7152, 0.0722)
 const MASK_CODE := """
