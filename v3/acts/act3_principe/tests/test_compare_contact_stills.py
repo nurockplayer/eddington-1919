@@ -141,3 +141,10 @@ def test_plate_changing_luma(tmp_path, name, panel, canvas, passed):
     checker.check_plate_changing(tmp_path, checks)
 
     assert list(checks.values()) == [passed]
+
+
+def test_receipt_listed_missing_plate_still_fails(tmp_path):
+    checks = {}
+    checker.check_plate_changing(tmp_path, checks, "plate-changing.png")
+
+    assert list(checks.items()) == [("plate-changing.png missing from capture", False)]
