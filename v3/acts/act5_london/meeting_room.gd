@@ -3,6 +3,7 @@ extends Node3D
 const NEGATIVE := preload("assets/eclipse_negative.png")
 const PORTRAIT := preload("assets/anonymous_portrait.jpg")
 const PROJECTION_SHADER := preload("screen.gdshader")
+const REFLECTOR_SHADER := preload("louvre_reflector.gdshader")
 const Audience := preload("audience.gd")
 const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
 const METAL_NORMAL := preload("res://v3/acts/act2_voyage/assets/metal_nor_gl.jpg")
@@ -206,38 +207,7 @@ func _build_lantern() -> void:
 		for z in [5.16, 5.64]:
 			_box(self, Vector3(x, 0.57, z), Vector3(0.057, 1.14, 0.059), _finishes.rail)
 
-	_box(lantern, Vector3(0.0, -0.026, 0.116), Vector3(0.282, 0.212, 0.25), _finishes.iron)
-	_box(lantern, Vector3(0.0, -0.130, 0.105), Vector3(0.312, 0.033, 0.297), _finishes.iron)
-	_box(lantern, Vector3(0.0, 0.081, 0.115), Vector3(0.293, 0.024, 0.264), _finishes.steel)
-	_box(lantern, Vector3(0.0, -0.027, 0.245), Vector3(0.239, 0.179, 0.016), _finishes.iron)
-	for x in [-0.109, 0.109]:
-		for y in [-0.098, 0.047]:
-			_barrel(lantern, Vector3(x, y, 0.257), 0.006, 0.006, 0.004, _finishes.brass)
-	_barrel(lantern, Vector3(0.083, -0.011, 0.255), 0.013, 0.014, 0.016, _finishes.steel)
-
-	var vent_center := Vector3(0.0, 0.151, 0.126)
-	_cylinder(lantern, Vector3(0.0, 0.106, 0.126), 0.100, 0.102, 0.028, _finishes.iron)
-	_cylinder(lantern, Vector3(0.0, 0.192, 0.126), 0.105, 0.107, 0.026, _finishes.steel)
-	_cylinder(lantern, Vector3(0.0, 0.220, 0.126), 0.055, 0.110, 0.037, _finishes.iron)
-	_cylinder(lantern, Vector3(0.0, 0.244, 0.126), 0.025, 0.055, 0.015, _finishes.iron)
-	_cylinder(lantern, Vector3(0.0, 0.256, 0.126), 0.014, 0.018, 0.012, _finishes.brass)
-	var glow := _finish(Color("#b96b31"), 1.0)
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cylinder(lantern, vent_center, 0.083, 0.083, 0.084, _finishes.iron)
-	for slot in 16:
-		var angle := TAU * slot / 16.0
-		var radial := Vector3(sin(angle), 0.0, cos(angle))
-		var leak := _box(lantern, vent_center + radial * 0.091,
-			Vector3(0.012, 0.059, 0.005), glow)
-		leak.rotation.y = angle
-		leak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var wall := _box(lantern, vent_center + radial * 0.099,
-			Vector3(0.024, 0.08, 0.012), _finishes.iron)
-		wall.rotation.y = angle + TAU / 32.0
-		wall.position = vent_center + Vector3(sin(wall.rotation.y), 0.0, cos(wall.rotation.y)) * 0.099
-	var vent_light := _light(lantern, Vector3(0.116, 0.113, 0.184), Color("#ffc281"), 0.24, 0.66, 0.72)
-	vent_light.light_specular = 0.26
-	meter_points["vent glow"] = lantern.to_global(vent_center + Vector3(0.0, 0.0, 0.094))
+	_build_lamphouse(lantern)
 
 	# The condenser, open sideways carrier and tapered lens housings share -Z.
 	_barrel(lantern, Vector3(0.0, 0.0, -0.027), 0.076, 0.076, 0.055, _finishes.iron)
@@ -251,19 +221,97 @@ func _build_lantern() -> void:
 	_barrel(lantern, Vector3(0.0, 0.0, -0.237), 0.063, 0.063, 0.016, _finishes.steel)
 	_barrel(lantern, Vector3(0.0, 0.0, -0.269), 0.053, 0.052, 0.054, _finishes.brass)
 	_barrel(lantern, Vector3(0.0, 0.0, -0.301), 0.061, 0.061, 0.019, _finishes.brass)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.311), 0.044, 0.044, 0.004,
+	var glass := _barrel(lantern, Vector3(0.0, 0.0, -0.311), 0.044, 0.044, 0.004,
 		_finish(Color("#29383c"), 0.13, 0.28))
+	glass.name = "FrontGlass"
+	var spindle := _cylinder(lantern, Vector3(0.066, 0.031, -0.182), 0.006, 0.006, 0.035, _finishes.steel)
+	spindle.rotation.z = PI / 2.0
+	var focus := _cylinder(lantern, Vector3(0.082, 0.031, -0.182), 0.023, 0.023, 0.012, _finishes.brass)
+	focus.rotation.z = PI / 2.0
+	for flute in 16:
+		var angle := TAU * flute / 16.0
+		var grip := _box(focus, Vector3(0.0228 * cos(angle), 0.0, 0.0228 * sin(angle)),
+			Vector3(0.0025, 0.010, 0.003), _finishes.brass)
+		grip.rotation.y = -angle
 
 	_build_slide(lantern)
-	var aperture := lantern.to_global(Vector3(0.0, 0.0, -0.314))
+	var aperture := glass.to_global(Vector3.UP * (glass.mesh as CylinderMesh).height * 0.5)
 	var beam_finish := _finish(Color(0.53, 0.65, 0.78, 0.014), 1.0)
 	beam_finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam_finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	beam_finish.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var beam := _cylinder(self, (aperture + SCREEN) * 0.5, 0.108, 0.010,
 		aperture.distance_to(SCREEN), beam_finish)
+	beam.name = "ProjectionBeam"
 	beam.quaternion = Quaternion(Vector3.UP, (SCREEN - aperture).normalized())
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_lamphouse(lantern: Node3D) -> void:
+	var japan := _finish(Color("#292b2b"), 0.37, 0.30, null, METAL_NORMAL, METAL_ROUGHNESS)
+	japan.clearcoat_enabled = true
+	japan.clearcoat = 0.26
+	var steel := _finishes.steel
+	var brass := _finishes.brass
+	_box(lantern, Vector3(0.0, -0.029, 0.116), Vector3(0.278, 0.204, 0.25), japan)
+	_box(lantern, Vector3(0.0, -0.130, 0.105), Vector3(0.312, 0.033, 0.297), japan)
+	_box(lantern, Vector3(0.0, 0.086, 0.116), Vector3(0.222, 0.027, 0.254), japan)
+	for side in [-1.0, 1.0]:
+		var shoulder := _box(lantern, Vector3(side * 0.123, 0.086, 0.116),
+			Vector3(0.038, 0.006, 0.254), japan)
+		shoulder.rotation.z = -side * 0.58
+		var seam := _cylinder(lantern, Vector3(side * 0.136, 0.076, 0.117), 0.003, 0.003, 0.255, steel)
+		seam.rotation.x = PI / 2.0
+		for z in [0.018, 0.215]:
+			_cylinder(lantern, Vector3(side * 0.101, 0.101, z), 0.004, 0.0045, 0.004, brass)
+	# Rear service door with hinge pins and a quarter-turn latch.
+	_box(lantern, Vector3(0.0, -0.027, 0.245), Vector3(0.235, 0.165, 0.012), japan)
+	for y in [-0.078, 0.031]:
+		_cylinder(lantern, Vector3(-0.109, y, 0.253), 0.007, 0.007, 0.027, steel)
+	_barrel(lantern, Vector3(0.083, 0.021, 0.254), 0.010, 0.010, 0.006, brass)
+	_box(lantern, Vector3(0.091, 0.026, 0.260), Vector3(0.031, 0.008, 0.008), brass)
+
+	var vent := Node3D.new()
+	vent.name = "LouvreHousing"
+	vent.position = Vector3(-0.024, 0.143, 0.144)
+	lantern.add_child(vent)
+	_box(vent, Vector3(0.0, 0.036, -0.009), Vector3(0.177, 0.008, 0.126), japan)
+	_box(vent, Vector3(0.0, 0.0, -0.068), Vector3(0.177, 0.074, 0.008), japan)
+	for side in [-1.0, 1.0]:
+		_box(vent, Vector3(side * 0.084, 0.0, -0.009), Vector3(0.009, 0.074, 0.126), japan)
+	# Folded steel baffles leave an air gap and catch light on their inner faces.
+	for row in 4:
+		var louvre := _box(vent, Vector3(0.0, -0.032 + row * 0.022, 0.042),
+			Vector3(0.162, 0.004, 0.026), steel)
+		louvre.rotation.x = 0.31
+		louvre.name = "Louvre%d" % row
+
+	var stack := _cylinder(vent, Vector3(0.0, 0.063, -0.010), 0.046, 0.046, 0.046, japan)
+	stack.name = "Stack"
+	(stack.mesh as CylinderMesh).cap_top = false
+	for x in [-0.038, 0.038]:
+		_box(vent, Vector3(x, 0.093, -0.031), Vector3(0.004, 0.019, 0.008), japan)
+	var cap := _cylinder(vent, Vector3(0.0, 0.105, -0.010), 0.058, 0.058, 0.006, japan)
+	cap.name = "Cap"
+	_cylinder(vent, Vector3(0.0, 0.111, -0.010), 0.043, 0.058, 0.006, japan)
+
+	# One curved reflector behind the slots carries the falloff from the arc.
+	var arc_position := Vector3(0.014, -0.010, -0.027)
+	var reflector_material := ShaderMaterial.new()
+	reflector_material.shader = REFLECTOR_SHADER
+	var reflector := _quad(vent, Vector3(0.0, -0.004, -0.040), Vector2(0.174, 0.076), reflector_material)
+	(reflector.mesh as QuadMesh).subdivide_width = 15
+	reflector_material.set_shader_parameter("arc_xy", Vector2(arc_position.x, arc_position.y - reflector.position.y))
+	_cylinder(vent, Vector3(0.014, -0.031, -0.027), 0.006, 0.008, 0.031, _finishes.iron)
+	var hot := _finish(Color("#c0803e"), 0.64)
+	hot.emission_enabled = true
+	hot.emission = Color("#ffb977")
+	hot.emission_energy_multiplier = 1.15
+	var arc := _oval(vent, arc_position, Vector3(0.008, 0.010, 0.005), hot)
+	arc.name = "Arc"
+	var spill := _light(vent, arc_position, Color("#ffc18b"), 0.027, 0.34, 1.0)
+	spill.light_specular = 0.0
+	meter_points["vent glow"] = vent.to_global(Vector3(0.02, 0.0, 0.041))
 
 
 func _build_slide(lantern: Node3D) -> void:

@@ -63,6 +63,23 @@ func _run() -> void:
 			_expect(director._act_next.disabled and not director.state.journey_completed
 				and board.text.is_empty(), "the board must be set before the journey completes")
 			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
+			var lantern := hall.get_node("Lantern") as Node3D
+			var louvre := lantern.get_node_or_null("LouvreHousing/Louvre1") as MeshInstance3D
+			var arc := lantern.get_node_or_null("LouvreHousing/Arc") as MeshInstance3D
+			_expect(louvre != null and arc != null and absf(louvre.rotation.x) > 0.15
+				and louvre.position.z - arc.position.z > 0.03
+				and not louvre.material_override.emission_enabled and arc.material_override.emission_enabled,
+				"the warm arc is recessed behind angled, unlit metal louvres")
+			_expect(lantern.position.is_equal_approx(Vector3(-0.065, 1.386, 5.39))
+				and (-lantern.global_basis.z).is_equal_approx(
+					(screen.global_position - lantern.global_position).normalized()),
+				"the foreground lantern keeps its position and optical axis toward the screen")
+			var glass := lantern.get_node_or_null("FrontGlass") as MeshInstance3D
+			var beam := hall.get_node_or_null("ProjectionBeam") as MeshInstance3D
+			_expect(glass != null and beam != null and glass.to_global(
+				Vector3.UP * (glass.mesh as CylinderMesh).height * 0.5).is_equal_approx(
+					beam.to_global(Vector3.DOWN * (beam.mesh as CylinderMesh).height * 0.5)),
+				"the projection beam starts at the front glass")
 		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
 		_expect(is_zero_approx(projection.get_shader_parameter("projection")),
 			"the lit screen shows only the blank field with the slide in hand")
@@ -95,6 +112,19 @@ func _run() -> void:
 			and "1.98″ ± 0.12″" in board.text and "1.61″ ± 0.30″" in board.text,
 			"board displays the published predictions and measurements")
 		_expect(("1.68″" in board.text) == (locale != "en"), "board includes the Act 4 reading when saved")
+		var previous_scale := GameSettings.text_scale
+		for text_scale in [1.0, GameSettings.TEXT_SCALES.back()]:
+			GameSettings.text_scale = text_scale
+			GameSettings.refresh_fonts(self)
+			await process_frame
+			var viewport := root.get_visible_rect()
+			var result_rect := caption.get_global_rect()
+			_expect(result_rect.position.x >= viewport.size.x * 0.36
+				and viewport.encloses(result_rect)
+				and caption.get_visible_line_count() == caption.get_line_count(),
+				"%s result clears the optics and fits at text scale %.2f" % [locale, text_scale])
+		GameSettings.text_scale = previous_scale
+		GameSettings.refresh_fonts(self)
 		if locale != "en":
 			var reading: String = READINGS[locale]
 			_expect(reading in board.text, "board names plate W in " + locale)

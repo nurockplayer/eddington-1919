@@ -74,4 +74,10 @@ func _finish_seating() -> void:
 	_results.text = _words.board % FIGURES
 	if deflection_arcsec != null:
 		_results.text += "\n" + (_words.reading % deflection_arcsec)
+	var stack := _caption.get_parent() as Control
+	stack.anchor_left = 0.41
+	stack.anchor_right = 0.97
+	stack.offset_top = -250.0
+	stack.offset_bottom = -18.0
+	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bus.caption_requested.emit("comparison", EpicEventBus.Act.LONDON)
