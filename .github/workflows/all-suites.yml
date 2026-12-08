@@ -1,6 +1,6 @@
 name: all-suites
 
-# Every tests/test_*.gd, one at a time.
+# Top-level and v3 headless Godot suites, plus separate render checks.
 on:
   push:
     branches: [main]
