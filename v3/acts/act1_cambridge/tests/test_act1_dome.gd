@@ -266,7 +266,7 @@ func _observing_book(dome: Node3D) -> void:
 		if page == null:
 			continue
 		var paper := page.material_override as StandardMaterial3D
-		_check(paper.albedo_color.r < 0.30, "%s uses muted paper in the lamp pool" % label)
+		_check(paper.albedo_color.r < 0.43, "%s is darker than the original blank paper" % label)
 		textures.append(paper.albedo_texture)
 	_check(textures.size() == 2 and textures[0] != null and textures[1] != null
 		and textures[0] != textures[1], "both pages have their own written entries")

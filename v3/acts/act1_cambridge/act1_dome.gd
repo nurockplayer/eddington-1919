@@ -500,7 +500,7 @@ func _build_desk() -> void:
 				_box(slot, Vector3(x * 0.20, 0, z * 0.179), Vector3(0.004, 0.001, 0.048), zinc)
 	else:
 		slot.add_child((load(orrery_path) as PackedScene).instantiate())
-	var paper := _finish(Color(0.79, 0.79, 0.71) if moonlit else Color(0.23, 0.227, 0.176))
+	var paper := _finish(Color(0.79, 0.79, 0.71) if moonlit else Color(0.34, 0.33, 0.285))
 	paper.roughness_texture = preload("res://slice3d/assets/ledger/paper001_roughness.jpg")
 	paper.texture_filter = timber.texture_filter
 	if not moonlit:
