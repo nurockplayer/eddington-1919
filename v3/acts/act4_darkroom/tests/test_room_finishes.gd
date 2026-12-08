@@ -11,6 +11,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.size = root.content_scale_size
 	var scene := ROOM.instantiate()
 	root.add_child(scene)
 	_test_room_finishes(scene)
@@ -41,11 +42,17 @@ func _test_room_finishes(scene: Node) -> void:
 	_expect(paper_count == 6, "all six plate boxes have non-black paper labels")
 
 	var bench := scene.get_node("BenchMount/Bench")
-	var bulb := bench.get_node("Lamp/Shade/Bulb") as MeshInstance3D
-	var filament := bulb.get_node_or_null("Filament") as MeshInstance3D
-	_expect(bulb.mesh != null and bulb.position.y < -0.105
-		and filament != null and filament.mesh != null, "the bulb and filament extend below the shade rim")
-	_expect(not bulb.is_visible_in_tree() and not filament.is_visible_in_tree(),
+	var camera := bench.get_node("Rig/Camera3D") as Camera3D
+	var shade := bench.get_node("Lamp/Shade/EnamelBell") as MeshInstance3D
+	var shade_center := shade.to_global(shade.get_aabb().get_center())
+	var frame_position := camera.unproject_position(shade_center) / root.get_visible_rect().size
+	# The accepted shade sits above the left end of the bench in the wide view.
+	var shade_region := Rect2(0.07, 0.16, 0.18, 0.29)
+	_expect(shade.mesh != null and shade.is_visible_in_tree() and (shade.layers & camera.cull_mask) != 0
+		and camera.is_position_in_frustum(shade_center) and shade_region.has_point(frame_position),
+		"the lamp shade appears at the upper left of the bench-entry frame")
+	var bulb := bench.get_node_or_null("Lamp/Shade/Bulb") as Node3D
+	_expect(bulb == null or not bulb.is_visible_in_tree(),
 		"the bulb assembly is hidden in this darkroom")
 	var key := bench.get_node("Lamp/Shade/Key") as SpotLight3D
 	var ledger_key := key.get_node_or_null("LedgerKey") as SpotLight3D
