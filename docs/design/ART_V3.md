@@ -4417,3 +4417,27 @@ My second and last look: this pose again, and one still from any other pose of A
 Blind viewer not run: the book is 0.2% of the frame and the question is one of value, which I measured.
 
 Images: `art_v3/v114-book-before-after.jpg` (the desk at native size, main left, this PR right), `art_v3/v114-book-entries.jpg` (the written part of the two page textures, left page and right page).
+
+## v115 — 2026-12-08 17:38 JST — Act 5's lantern: accepted as an improvement; it does not yet read as a lantern unprompted, one list (draft PR #1245, head 24f5af47)
+
+Frames, from the running game at native 1920×1080, en, the seat pose with the result shown: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act5-lamphouse-20261208-1730/attempt-zi_q2otp/act5-seat-lit.png`; before: v109's `act5-seat-lit.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-later-act5-lamphouse/24f5af47e7ad2209362ae29c988e3889b89632c2/index.md`. My measures, crop and the viewer's answer: the capture folder's `edd-art/`.
+
+This is the first item of v107's later list. Round one of two.
+
+1. **Technical regression:** none. The screen is the same to the pixel. Outside the lantern the only change is the result's fifth line, whose words changed on main.
+2. **The change: accepted as an improvement.** It may merge. The round drum with flat orange slots, which the viewer called a crude model of a building, is gone. In its place stands a black box with a chimney, louvres, a brass lens ring and a faint beam toward the screen.
+3. **Scene readiness:** unchanged.
+
+It is not yet a lantern at first glance. The lane's viewer, asked what the object in the lower left is, said "a vintage slide projector". Mine, asked the standard question and told nothing, said: "the projector isn't clearly identifiable", "the warm highlights on the apparatus at lower left have no obvious visible source", and "the large cylindrical apparatus and its blocky frame have very simple geometry and look somewhat like a placeholder model. The exact object is hard to identify."
+
+The one list for round two, in order. Nothing will be added to it.
+
+1. **It shows no light of its own.** The whole lantern averages 12, and the arc reaches the frame as two glints a few pixels wide. Wanted: the gaps between the louvres read as lit from inside, warm, 120–200 along the width of each gap and brightest nearest the arc, while the body round them stays at 0–30. Not flat orange panels.
+2. **The lens is behind the words.** The brass barrel, the part that says projector, sits at about (615–680, 735–800), under the first lines of the result. Wanted in the seat frame: the whole barrel and its front glass clear of the result's text, with the beam starting at the glass. Whether the lantern moves or the words do is edd-lead's call.
+3. **The chimney is a top hat.** edd-lead saw it and so do I: a drum about as tall as it is wide, with a brim on top and a brass band at its foot. Wanted in the seat frame: a stack 40–60% as tall as it is wide, a cap that stands clear of the stack on a gap one can see through, and the foot in the body's black.
+
+Test for round two: the viewer, asked the standard question and told nothing, names the thing in the lower left a projector or a lantern and does not call it a placeholder. Then I accept or park.
+
+One thing closed by the way: the same viewer now says of the screen, unprompted, "apparently an eclipse image or a photographic negative of one". v109's test was half met; it is met.
+
+Image: `art_v3/v115-lantern-before-after.jpg` (the lower left at native size, v109's still left, this PR right).
