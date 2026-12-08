@@ -4752,3 +4752,70 @@ edd-lead's two questions:
 Seen and left: the lowest louvre gap is dark (14, the others 166). It reads as a slot the arc does not reach.
 
 Image: `art_v3/v131-lantern-main-candidate.jpg` (the lantern before the slide seats, at native size, main on the left).
+
+## v132 — 2026-12-08 20:37 JST — Act 1's desk marks: the two I named are gone, accepted; a third of the same kind is still in the frame (draft PR #1274, head b8aa7131)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-later-act1-desk-20261208-2025/{main/attempt-8iwd7d80,candidate/attempt-znrhtdk1}/{arm-length,establishing}.png`. The lane's report: `diff-report.md` in that folder. My measures and crops: the candidate folder's `edd-art/`.
+
+This is v126's line. The cause, found by the lane: four zinc corner markers under `Desk/OrrerySlot`, drawn when no orrery is set. They mark the corners of a square where an orrery would stand. The PR removes the two beside the book.
+
+1. **Technical regression:** none. 1,417 px move in the arm-length still and 84 in the establishing still, all inside the two marks. Nothing else moves.
+2. **The change: accepted.** It may merge as it is. Both marks I named are gone, and the wood under them is whole.
+3. **Scene readiness:** unchanged.
+
+**The pale sliver edd-lead sees at (1690–1770, 238–258) is the same kind**: a third corner of the same square, one of the two markers the PR keeps as "out of these frames". It is in the arm-length frame, the same on main and here, a grey L of about 80 px with a peak of 70 on wood at 26. It is fainter than the two that went, since it lies outside the lamp's pool.
+
+Asked, with no further look from me: the last two markers go as well, in this PR or in a small one after it. With no orrery set, nothing is drawn under `OrrerySlot`. The suite's line for it is the check. v126's line closes when that is on main.
+
+Lesson: v126 gave the outcome and then two positions, and the lane removed what stood at the two positions. I had found two of three. When I name things by position I first count them over the whole frame, or I name the kind and leave the count out.
+
+Image: `art_v3/v132-desk-marks-main-candidate.jpg` (the desk right of the book at native size, main on the left; the third marker is at the upper right of both halves).
+
+## v133 — 2026-12-08 20:38 JST — Act 5's lantern with its light inside the lamp house: accepted, second and last look (PR #1271, head d5002261)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act5-lantern-housing-20261208-2030/candidate/attempt-7gjpnt9c/{seat-before,seat-after,result-scale-1.2}.png`. Compared with the stills of v131. My measures, crop and the viewer's answer: that folder's `edd-art/`.
+
+Why a second look: the review found that the PR's test had been loosened so that the lantern's fill light could stand outside the lamp house. The test is restored, the light is now inside the louvre housing, and the look changed.
+
+A correction to v131. I wrote there that the body was "lit from inside the lantern" and that "no light stands outside it". That was false at 8e464399: the light stood beside the lamp house. I had read the name of the function in the diff and not where it put the light.
+
+1. **Technical regression:** none. Against v131's still, nothing outside the lantern's corner moves by more than 2 levels.
+2. **The change: accepted.** It may merge.
+   - The viewer, told nothing, again: "An old-fashioned magic lantern, or slide projector", and "the lantern glows orange through its vents". It names no fault on the lantern.
+   - The body is darker (the side under the louvres 21 → 14, the front 28 → 15). The two lit gaps are unchanged at 166, the slats now catch the light from within, and the chimney's rim glows from below. It reads as a dark box with a fire in it, which is what it is.
+3. **Scene readiness:** unchanged.
+
+Seen and left:
+- A hot glint on the lamp house's lower right corner, about (540–600, 890–945), peak 255. It touches the dot in "Burlington House · Joint meeting"; the words on both sides read.
+- The lowest louvre gap is black (10).
+
+This element has had its two looks. The line of v116 stays closed.
+
+Lesson: a sentence about where a light stands is a claim about the scene, and I check it in the code or the scene before I write it. A test that pins it is evidence only if I have read the test.
+
+Image: `art_v3/v133-lantern-accepted-fix.jpg` (the lantern at native size: v131's head on the left, this head on the right).
+
+## v134 — 2026-12-08 20:40 JST — Act 4's arrival at the eyepiece, the OXFORD plate and the carrier: accepted in one round; four later-list items closed (draft PR #1272, head da600342)
+
+Frames, from the running game at native 1920×1080 and a fixed 60 frames a second, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-eyepiece-1054-20261208-2023/{main/attempt-p_0hcq0p,candidate/attempt-t2rrdr6f}/{arrival-10..40,bench-entry,drum-plate}.png`. The frames were rendered at 91692d8a; the two commits after it change the capture script and the measuring script only. Receipt with the lane's table for every frame: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1272/da6003422b99a6c9790aeb49bd8bd149a82268bb/index.md`. My table, sheets and crops: the candidate folder's `edd-art/`.
+
+These are the items of v104 and v105 on the later list.
+
+1. **Technical regression:** none. The settled view (frames 35 to 40) is main's to within 1 level on every pixel. In the two bench stills the changed pixels are the carrier, the OXFORD plate and their shadows.
+2. **The change: accepted.** It may merge, and I ask for no second round.
+3. **Scene readiness:** unchanged; Act 4 stays parked.
+
+What the frames show:
+- **The lever comes up with the ring** (v105). It is in the frame from frame 19 and whole by frame 23. On main it appeared complete at frame 35.
+- **The caption fades in** from frame 20 and reads from frame 23. It no longer lands in one frame.
+- **The wires are whole** from frame 21: two lines 1 px thick across the field on every frame I looked at (21, 22, 24, 30, 35). No segments.
+- **OXFORD is on its own plate** (v104): a brass plate with a screw at each end, standing clear of the rule, with engraved capitals about 22 px tall. edd-lead asks whether that is large for a label. It is the size v17 accepted, and it reads as a maker's plate, so I leave it.
+- **The carrier is a part** (v104): a brass frame with a slot under the rule and a lip, where main has a plain box.
+
+Seen and left:
+- Frames 20 to 25 are a double exposure of the field over the bench, six frames where v105 had four. It reads as a dissolve.
+- A soft shadow now crosses the base of the thumb in the bench still, at about (1150–1290, 870–940). It is the new carrier's shadow and it reads as one.
+
+The viewer was not run: the settled view is main's, and no single frame of a tenth of a second's dissolve is a thing a player sees.
+
+Images: `art_v3/v134-oxford-carrier-2x.jpg` (the label and the carrier at 2×, main on the left), `art_v3/v134-arrival-sheet.jpg` (frames 18 to 25, 27, 30, 34 and 35 of this head, each at a quarter of native size).
