@@ -4161,3 +4161,28 @@ Named by the viewer and inherited, not from this PR: the dark halo round the Sun
 - the brass carrier under the rule is a plain box.
 
 Image: `art_v3/v104-act4-drum-before-after-3x.jpg` (before left, after right, at 3× point zoom).
+
+## v105 — 2026-12-08 14:41 JST — Act 4's arrival at the eyepiece no longer pops: accepted as an improvement (draft PR #1223, head 234c63b6, issue #921 item 2)
+
+Frames, from the running game at native 1920×1080 and a fixed 60 frames a second, every frame of the move to the eyepiece from frame 10 to arrival at frame 35: the PR's head in `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-eyepiece-921-optics-20261208-1434/attempt-7fqe3e6z/after-{10..34,final}.png`, main at bb63c68c in `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-eyepiece-921-20261208-1427/attempt-w084cptx/before-{10..34,final}.png`. The lane's strips and receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/act4-eyepiece-921/234c63b676f594d997fc72ae93888d1f48514fba/`; my per-frame table, sheets and crops are in its `edd-art/`. The strips begin at frame 24 and the change begins at frame 19, so I judged from the single frames. The capture ran with Reduced Motion on; the move's length (0.6 s) and its fade do not read that setting, so these are the frames every player gets.
+
+1. **Technical regression:** none. Frames 10 to 18 are identical to main, and so is the settled frame (0 levels on every pixel).
+2. **The change: accepted as an improvement.** It may merge. No second round asked.
+3. **Scene readiness:** unchanged; Act 4 stays parked with its finish list.
+
+What the frames show:
+- **On main** the whole frame falls to black from frame 24 to frame 32 (the field's disc at 1–21 levels, the surround at 0–3), then for two frames the bench appears sharp inside the ring (disc at 58), then at frame 35 the lit field replaces it (disc at 190). That is nine dark frames, a wrong picture for two, and a cut.
+- **On this head** nothing goes black. From frame 19 the ring and the field come up at their settled place over the moving bench: the disc reads 51, 81, 127, 153, 166, 175, 181 on frames 19 to 25 and is within 2 levels of its settled 190 by frame 28. The ring is at its settled tone (43–45) from frame 20. Frames 28 to 34 are the settled view, still.
+- Frames 20 to 23 are a double exposure, the field over the bench, with the eye cup's dark outline cut through the plate. It lasts four frames and reads as a dissolve. I accept it.
+
+Blind viewer not run: the settled frame is main's, and one still out of a dissolve of a tenth of a second is not something a player sees.
+
+For Act 4's finish list (seen, not held, no round):
+- **The lever and the caption land in one frame.** At frame 35 the brass lever, the brightest thing in the surround, appears whole at the lower left where frame 34 has only a dim warm blur, and the caption appears with it. edd-lead named the lever; it is as on main. Wanted at the end: the lever comes up with the ring.
+- **The wires are drawn in pieces on the way in.** On frames 26 and 30 each of the two wires shows as a segment 200–300 px long, in a different place on each frame; at frame 34 they span the field with a darker middle; they are even at frame 35. On lines 1 px thick this is small, and it is the one thing I see still changing in frames 28 to 34.
+
+Not seen: the move away from the eyepiece. The code hides the field at once when another pose is asked for, as before.
+
+Images: `art_v3/v105-act4-eyepiece-before-strip.jpg` (the lane's strip of main, frames 24 to 35), `art_v3/v105-act4-eyepiece-after-16-27.jpg` (this head, frames 16 to 27, each at a quarter of native size), `art_v3/v105-act4-eyepiece-wires.jpg` (the wires at native size on frames 26, 30, 34 and 35), `art_v3/v105-act4-eyepiece-lever.jpg` (the lower left at native size, frame 34 and frame 35).
+
+Lesson: a strip of a transition has to begin before the first changed frame. This one began five frames after it, and the two frames with the largest change in the field (frames 20 and 21, 40 and 50 levels, against the lane's own limit of 41) fell outside both the strip and the lane's measured window of the last 11 pairs. That change is the fade itself and I accept it; the number on the PR, 8.9, is the largest of the last 11 pairs and not of the move. For a transition I ask for the frame where the change starts and read the single frames from there.
