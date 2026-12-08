@@ -54,20 +54,19 @@ current = true
 
 [node name="Fittings" parent="Cabin" instance=ExtResource("3")]
 
-[node name="Lamp" type="SpotLight3D" parent="Cabin"]
+[node name="Lamp" type="AreaLight3D" parent="Cabin"]
 position = Vector3(-0.504, 1.450, -0.20)
 rotation_degrees = Vector3(-60, -123, 0)
 light_color = Color(1, 0.90, 0.80, 1)
 light_energy = 0.66
 light_indirect_energy = 6.9
 light_size = 0.042
-spot_range = 5.0
-spot_angle = 73.0
-spot_angle_attenuation = 0.84
+area_size = Vector2(0.042, 0.042)
+area_attenuation = 2.0
 shadow_enabled = true
-shadow_bias = 0.024
+shadow_bias = 0.002
 shadow_normal_bias = 0.34
-shadow_blur = 5.0
+shadow_blur = 1.7
 
 [node name="Moonlight" type="DirectionalLight3D" parent="."]
 light_color = Color(0.56, 0.70, 1, 1)
