@@ -130,23 +130,24 @@ func _run() -> void:
 		_test_ledger_layout(ledger.layout)
 		var ink: Tween = ledger._inking
 		var pressed_during_ink: bool = float(ledger.page_faces.get_shader_parameter("ink_reveal")) < 1.0
+		var handoff_deadline := create_timer(5.0)
 		_press(KEY_ENTER)
 		var waiting_for_ink: bool = director.phase == director.Phase.INTERLUDE
 		var full_before_fade := false
-		while director.phase == director.Phase.INTERLUDE and director._veil.color.a == 0.0:
+		while director.phase == director.Phase.INTERLUDE and director._veil.color.a == 0.0 \
+				and handoff_deadline.time_left > 0.0:
 			full_before_fade = is_equal_approx(ledger.page_faces.get_shader_parameter("ink_reveal"), 1.0) \
 				and ledger.layout.entry[2] == "At the Sun's limb 1.75″"
 			await process_frame
 		_expect(pressed_during_ink and waiting_for_ink and not ink.is_running(),
 			"Continue pressed during inking starts the fade only once the ink finishes")
 		_expect(full_before_fade, "the last clear frame shows the full limb entry and its number")
-		if director.phase == director.Phase.INTERLUDE:
-			while director.phase == director.Phase.INTERLUDE:
-				await process_frame
-			_expect(director.current_act == ACT5 and director.phase == director.Phase.ACT
-				and not director.get_node("%PreviewCard").visible
-				and director.active_scene.scene_file_path == HALL,
-				"Continue opens the playable Burlington House scene")
+		while director.phase == director.Phase.INTERLUDE and handoff_deadline.time_left > 0.0:
+			await process_frame
+		_expect(director.current_act == ACT5 and director.phase == director.Phase.ACT
+			and not director.get_node("%PreviewCard").visible
+			and director.active_scene.scene_file_path == HALL,
+			"Continue opens the playable Burlington House scene")
 
 	director.free()
 	DirAccess.remove_absolute(progress_path)
