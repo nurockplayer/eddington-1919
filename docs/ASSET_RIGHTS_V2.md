@@ -132,6 +132,8 @@ in the linked act, slice, or add-on licence record.
 | `slice3d/assets/wood/wood_table_large_diff_2k.jpg` | [Wood Table Large](https://polyhaven.com/a/wood_table_large) | Dimitrios Savva / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg` | [Wood Table Large](https://polyhaven.com/a/wood_table_large) | Dimitrios Savva / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `slice3d/assets/wood/wood_table_large_rough_2k.jpg` | [Wood Table Large](https://polyhaven.com/a/wood_table_large) | Dimitrios Savva / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
+| `v3/acts/act1_cambridge/assets/observing_book_left.png` | Original lettering and ruling on [Paper 001](https://ambientcg.com/view?id=Paper001), [Act 1 asset record](../v3/acts/act1_cambridge/LICENSES.md) | Eddington 1919 contributors and ambientCG | CC0 1.0 | Covered | No |
+| `v3/acts/act1_cambridge/assets/observing_book_right.png` | Original lettering and ruling on [Paper 001](https://ambientcg.com/view?id=Paper001), [Act 1 asset record](../v3/acts/act1_cambridge/LICENSES.md) | Eddington 1919 contributors and ambientCG | CC0 1.0 | Covered | No |
 | `v3/acts/act1_cambridge/assets/wooden_planks_diff_2k.jpg` | [Wooden Planks](https://polyhaven.com/a/wooden_planks), [Act 1 asset record](../v3/acts/act1_cambridge/LICENSES.md) | Charlotte Baglioni and Dario Barresi / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `v3/acts/act1_cambridge/assets/wooden_planks_nor_gl_2k.jpg` | [Wooden Planks](https://polyhaven.com/a/wooden_planks), [Act 1 asset record](../v3/acts/act1_cambridge/LICENSES.md) | Charlotte Baglioni and Dario Barresi / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `v3/acts/act1_cambridge/assets/wooden_planks_rough_2k.jpg` | [Wooden Planks](https://polyhaven.com/a/wooden_planks), [Act 1 asset record](../v3/acts/act1_cambridge/LICENSES.md) | Charlotte Baglioni and Dario Barresi / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
@@ -289,6 +291,7 @@ URL and SHA-256 for every row. The shipped notices are
 | Shipped path | Source | Author | Licence | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
 | `assets/fonts/DejaVuSansMono.ttf` | [DejaVu Fonts 2.37](https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37) | Bitstream and DejaVu contributors | Bitstream Vera Font License (permissive), with DejaVu changes in the public domain | Cleared — shipped with the DejaVu licence | No |
+| `assets/fonts/LibreBaskerville-Regular.ttf` | [Upstream font](https://github.com/impallari/Libre-Baskerville/blob/9852edf75ece3af500a5ec61245f94788c3d4633/fonts/ttf/LibreBaskerville-Regular.ttf) | Pablo Impallari and Rodrigo Fuenzalida | SIL OFL 1.1 | Cleared — shipped with [Libre Baskerville OFL](../assets/fonts/LibreBaskerville-OFL.txt) | No |
 | `assets/fonts/LXGWWenKaiTC-Bold.ttf` | Google Fonts, LXGW WenKai TC Bold | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/LXGWWenKaiTC-Regular.ttf` | Google Fonts, LXGW WenKai TC Regular | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/NotoSansJP-Regular.otf` | Noto CJK Sans 2.004, JP OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
