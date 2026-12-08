@@ -3,6 +3,7 @@ extends Node3D
 const NEGATIVE := preload("assets/eclipse_negative.png")
 const PORTRAIT := preload("assets/anonymous_portrait.jpg")
 const PROJECTION_SHADER := preload("screen.gdshader")
+const LANTERN := preload("assets/projection_lantern.glb")
 const REFLECTOR_SHADER := preload("louvre_reflector.gdshader")
 const Audience := preload("audience.gd")
 const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
@@ -26,6 +27,7 @@ const SEATING_SECONDS := 1.70
 const CHANGE_SECONDS := 2.85
 const SCREEN_ENERGY := 0.62
 const SIDE_SPILL_LAYER := 1 << 2
+const LANTERN_SPILL_LAYER := 1 << 3
 
 var meter_points: Dictionary[String, Vector3] = {}
 var _finishes: Dictionary[String, StandardMaterial3D]
@@ -52,8 +54,6 @@ func _build_finishes() -> void:
 		"rail": _finish(Color("#594b40"), 0.52, 0.0, TIMBER_DIFFUSE, TIMBER_NORMAL, TIMBER_ROUGHNESS),
 		"cushion": _finish(Color("#64443b"), 0.89, 0.0, WOOL_DIFFUSE, WOOL_NORMAL),
 		"iron": _finish(Color("#343738"), 0.49, 0.36, null, METAL_NORMAL, METAL_ROUGHNESS),
-		"steel": _finish(Color("#545654"), 0.45, 0.45, null, METAL_NORMAL, METAL_ROUGHNESS),
-		"brass": _finish(Color(0.745, 0.588, 0.333), 0.39, 0.68, null, METAL_NORMAL, METAL_ROUGHNESS),
 		"gilt": _finish(Color("#8a7451"), 0.67, 0.28, null, METAL_NORMAL),
 		"shade": _finish(Color("#8c897d"), 0.59),
 		"paper": _finish(Color("#282827"), 0.84),
@@ -220,7 +220,7 @@ func _framed_portrait(at: Vector3, size: Vector2, yaw: float) -> void:
 
 
 func _build_lantern() -> void:
-	var lantern := Node3D.new()
+	var lantern := LANTERN.instantiate() as Node3D
 	lantern.name = "Lantern"
 	lantern.position = Vector3(-0.065, 1.386, 5.39)
 	add_child(lantern)
@@ -231,35 +231,13 @@ func _build_lantern() -> void:
 		for z in [5.16, 5.64]:
 			_box(self, Vector3(x, 0.57, z), Vector3(0.057, 1.14, 0.059), _finishes.rail)
 
-	_build_lamphouse(lantern)
-
-	# The condenser, open sideways carrier and tapered lens housings share -Z.
-	_barrel(lantern, Vector3(0.0, 0.0, -0.027), 0.076, 0.076, 0.055, _finishes.iron)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.057), 0.071, 0.071, 0.013, _finishes.brass)
-	for edge in [-1.0, 1.0]:
-		_box(lantern, Vector3(0.039, edge * 0.048, -0.084),
-			Vector3(0.201, 0.011, 0.026), _finishes.brass)
-	_box(lantern, Vector3(-0.052, 0.0, -0.085), Vector3(0.019, 0.103, 0.025), _finishes.iron)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.133), 0.066, 0.067, 0.072, _finishes.brass)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.204), 0.051, 0.064, 0.091, _finishes.brass)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.237), 0.063, 0.063, 0.016, _finishes.steel)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.269), 0.053, 0.052, 0.054, _finishes.brass)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.301), 0.061, 0.061, 0.019, _finishes.brass)
-	var glass := _barrel(lantern, Vector3(0.0, 0.0, -0.311), 0.044, 0.044, 0.004,
-		_finish(Color("#29383c"), 0.13, 0.28))
-	glass.name = "FrontGlass"
-	var spindle := _cylinder(lantern, Vector3(0.066, 0.031, -0.182), 0.006, 0.006, 0.035, _finishes.steel)
-	spindle.rotation.z = PI / 2.0
-	var focus := _cylinder(lantern, Vector3(0.082, 0.031, -0.182), 0.023, 0.023, 0.012, _finishes.brass)
-	focus.rotation.z = PI / 2.0
-	for flute in 16:
-		var angle := TAU * flute / 16.0
-		var grip := _box(focus, Vector3(0.0228 * cos(angle), 0.0, 0.0228 * sin(angle)),
-			Vector3(0.0025, 0.010, 0.003), _finishes.brass)
-		grip.rotation.y = -angle
-
-	_build_slide(lantern)
-	var aperture := glass.to_global(Vector3.UP * (glass.mesh as CylinderMesh).height * 0.5)
+	_light_lantern(lantern)
+	var slide_rig := Node3D.new()
+	slide_rig.name = "SlideRig"
+	slide_rig.transform = lantern.transform
+	add_child(slide_rig)
+	_build_slide(slide_rig)
+	var aperture := (lantern.get_node("FrontGlass") as Node3D).global_position
 	var beam_finish := _finish(Color(0.53, 0.65, 0.78, 0.014), 1.0)
 	beam_finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam_finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -271,77 +249,30 @@ func _build_lantern() -> void:
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _build_lamphouse(lantern: Node3D) -> void:
-	var japan := _finish(Color("#292b2b"), 0.37, 0.30, null, METAL_NORMAL, METAL_ROUGHNESS)
-	japan.clearcoat_enabled = true
-	japan.clearcoat = 0.26
-	var steel := _finishes.steel
-	var brass := _finishes.brass
-	_box(lantern, Vector3(0.0, -0.029, 0.116), Vector3(0.278, 0.204, 0.25), japan)
-	_box(lantern, Vector3(0.0, -0.130, 0.105), Vector3(0.312, 0.033, 0.297), japan)
-	_box(lantern, Vector3(0.0, 0.086, 0.116), Vector3(0.222, 0.027, 0.254), japan)
-	for side in [-1.0, 1.0]:
-		var shoulder := _box(lantern, Vector3(side * 0.123, 0.086, 0.116),
-			Vector3(0.038, 0.006, 0.254), japan)
-		shoulder.rotation.z = -side * 0.58
-		var seam := _cylinder(lantern, Vector3(side * 0.136, 0.076, 0.117), 0.003, 0.003, 0.255, steel)
-		seam.rotation.x = PI / 2.0
-		for z in [0.018, 0.215]:
-			_cylinder(lantern, Vector3(side * 0.101, 0.101, z), 0.004, 0.0045, 0.004, brass)
-	# Rear service door with hinge pins and a quarter-turn latch.
-	_box(lantern, Vector3(0.0, -0.027, 0.245), Vector3(0.235, 0.165, 0.012), japan)
-	for y in [-0.078, 0.031]:
-		_cylinder(lantern, Vector3(-0.109, y, 0.253), 0.007, 0.007, 0.027, steel)
-	_barrel(lantern, Vector3(0.083, 0.021, 0.254), 0.010, 0.010, 0.006, brass)
-	_box(lantern, Vector3(0.091, 0.026, 0.260), Vector3(0.031, 0.008, 0.008), brass)
-
-	var vent := Node3D.new()
-	vent.name = "LouvreHousing"
-	vent.position = Vector3(-0.024, 0.143, 0.144)
-	lantern.add_child(vent)
-	_box(vent, Vector3(0.0, 0.036, -0.009), Vector3(0.177, 0.008, 0.126), japan)
-	_box(vent, Vector3(0.0, 0.0, -0.068), Vector3(0.177, 0.074, 0.008), japan)
-	for side in [-1.0, 1.0]:
-		_box(vent, Vector3(side * 0.084, 0.0, -0.009), Vector3(0.009, 0.074, 0.126), japan)
-	# Folded steel baffles leave an air gap and catch light on their inner faces.
-	for row in 4:
-		var louvre := _box(vent, Vector3(0.0, -0.032 + row * 0.022, 0.042),
-			Vector3(0.162, 0.004, 0.026), steel)
-		louvre.rotation.x = 0.31
-		louvre.name = "Louvre%d" % row
-
-	var stack := _cylinder(vent, Vector3(0.0, 0.063, -0.010), 0.046, 0.046, 0.046, japan)
-	stack.name = "Stack"
-	(stack.mesh as CylinderMesh).cap_top = false
-	for x in [-0.038, 0.038]:
-		_box(vent, Vector3(x, 0.093, -0.031), Vector3(0.004, 0.019, 0.008), japan)
-	var cap := _cylinder(vent, Vector3(0.0, 0.105, -0.010), 0.058, 0.058, 0.006, japan)
-	cap.name = "Cap"
-	_cylinder(vent, Vector3(0.0, 0.111, -0.010), 0.043, 0.058, 0.006, japan)
-
-	# One curved reflector behind the slots carries the falloff from the arc.
-	var arc_position := Vector3(0.014, -0.010, -0.027)
+func _light_lantern(lantern: Node3D) -> void:
+	var housing := lantern.get_node("LouvreHousing") as Node3D
+	var arc := housing.get_node("Arc") as MeshInstance3D
+	var reflector := housing.get_node("Reflector") as MeshInstance3D
 	var reflector_material := ShaderMaterial.new()
 	reflector_material.shader = REFLECTOR_SHADER
-	var reflector := _quad(vent, Vector3(0.0, -0.004, -0.040), Vector2(0.174, 0.076), reflector_material)
-	(reflector.mesh as QuadMesh).subdivide_width = 15
-	reflector_material.set_shader_parameter("arc_xy", Vector2(arc_position.x, arc_position.y - reflector.position.y))
-	_cylinder(vent, Vector3(0.014, -0.031, -0.027), 0.006, 0.008, 0.031, _finishes.iron)
-	var hot := _finish(Color("#c0803e"), 0.64)
-	hot.emission_enabled = true
-	hot.emission = Color("#ffb977")
-	hot.emission_energy_multiplier = 1.15
-	var arc := _oval(vent, arc_position, Vector3(0.008, 0.010, 0.005), hot)
-	arc.name = "Arc"
-	var spill := _light(vent, arc_position, Color("#ffc18b"), 0.027, 0.34, 1.0)
+	var offset := arc.position - reflector.position
+	reflector_material.set_shader_parameter("arc_xy", Vector2(offset.x, offset.y))
+	reflector.material_override = reflector_material
+	var spill := _light(housing, arc.position, Color("#ffc18b"), 0.027, 0.34, 1.0)
 	spill.light_specular = 0.0
-	meter_points["vent glow"] = vent.to_global(Vector3(0.02, 0.0, 0.041))
+
+	# Light returned by the lip of the open cowl stays on the apparatus.
+	for part: MeshInstance3D in lantern.find_children("*", "MeshInstance3D", true, false):
+		part.layers |= LANTERN_SPILL_LAYER
+	var bounce := _light(lantern, Vector3(0.145, 0.115, 0.255), Color("#ffd8a9"), 0.78, 0.48, 0.79)
+	bounce.light_cull_mask = LANTERN_SPILL_LAYER
+	meter_points["vent glow"] = housing.to_global(Vector3(0.02, 0.0, 0.051))
 
 
-func _build_slide(lantern: Node3D) -> void:
+func _build_slide(rig: Node3D) -> void:
 	_slide = Node3D.new()
 	_slide.name = "Slide"
-	lantern.add_child(_slide)
+	rig.add_child(_slide)
 	var glass := _finish(Color(0.73, 0.84, 0.86, 0.12), 0.15)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.metallic_specular = 0.65
@@ -358,7 +289,7 @@ func _build_slide(lantern: Node3D) -> void:
 	_quad(_slide, Vector3.ZERO, Vector2(0.060, 0.060), image)
 
 	_hand = PlayerHand.instantiate() as Node3D
-	lantern.add_child(_hand)
+	rig.add_child(_hand)
 	_hand.set_pose(&"Slide")
 
 
@@ -423,13 +354,6 @@ func _cylinder(parent: Node3D, at: Vector3, top: float, bottom: float, height: f
 	mesh.radial_segments = 32
 	mesh.rings = 0
 	return _part(parent, at, mesh, material)
-
-
-func _barrel(parent: Node3D, at: Vector3, front: float, back: float, length: float,
-		material: Material) -> MeshInstance3D:
-	var barrel := _cylinder(parent, at, front, back, length, material)
-	barrel.rotation.x = -PI / 2.0
-	return barrel
 
 
 func _oval(parent: Node3D, at: Vector3, radii: Vector3, material: Material) -> MeshInstance3D:
