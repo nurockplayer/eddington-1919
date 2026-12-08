@@ -3,6 +3,7 @@ extends Node3D
 const NEGATIVE := preload("assets/eclipse_negative.png")
 const PORTRAIT := preload("assets/anonymous_portrait.jpg")
 const PROJECTION_SHADER := preload("screen.gdshader")
+const Audience := preload("audience.gd")
 const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
 const METAL_NORMAL := preload("res://v3/acts/act2_voyage/assets/metal_nor_gl.jpg")
 const METAL_ROUGHNESS := preload("res://v3/acts/act2_voyage/assets/metal_rough.jpg")
@@ -88,27 +89,17 @@ func _build_room() -> void:
 		_cylinder(self, Vector3(0, 4.47, z), 0.11, 0.27, 0.11, _finishes.shade)
 		_cylinder(self, Vector3(0, 4.40, z), 0.26, 0.21, 0.035, _finishes.gilt)
 
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 19191106
-	var suit := _finish(Color("#323235"), 0.94, 0.0, WOOL_DIFFUSE, WOOL_NORMAL)
-	var hair := [
-		_finish(Color("#312c26"), 0.84), _finish(Color("#565351"), 0.89),
-		_finish(Color("#6a645c"), 0.86), _finish(Color("#292728"), 0.84),
-	]
-	var neck := _finish(Color("#8b7160"), 0.77)
 	for row in 8:
 		var z := -3.50 + 1.11 * row
 		for side in [-1.0, 1.0]:
 			_bench(side * 2.92, z)
-			if row < 6:
-				for place in 4:
-					if (row * 3 + place + int(side)) % 7 == 0:
-						continue
-					var at := Vector3(side * (1.37 + place * 0.79) + rng.randf_range(-0.12, 0.12),
-						0.0, z + rng.randf_range(-0.04, 0.02))
-					var rim := _spectator(at, rng, suit, hair[(row + place) % hair.size()], neck)
-					if row == 5 and side > 0 and place == 0:
-						meter_points["nearest head"] = rim
+
+	var audience := Audience.new()
+	audience.build()
+	add_child(audience)
+	for figure: Dictionary in audience.figures:
+		if figure.row == 6 and figure.inner and figure.right:
+			meter_points["nearest head"] = figure.rim
 	meter_points["wall"] = Vector3(2.63, 3.15, -6.753)
 	meter_points["column"] = Vector3(-4.557, 2.48, -1.40)
 
@@ -139,21 +130,6 @@ func _bench(x: float, z: float) -> void:
 	for button in 9:
 		_cylinder(self, Vector3(x - 1.64 + 0.41 * button, 0.524, z - 0.04 + (button % 2) * 0.11),
 			0.017, 0.021, 0.008, _finishes.cushion)
-
-
-func _spectator(at: Vector3, rng: RandomNumberGenerator, suit: Material, hair: Material,
-		neck: Material) -> Vector3:
-	var height := rng.randf_range(-0.04, 0.046)
-	var width := rng.randf_range(0.89, 1.12)
-	_oval(self, at + Vector3(0.0, 0.84 + height, -0.05), Vector3(0.219 * width, 0.31, 0.112), suit)
-	_oval(self, at + Vector3(0.0, 1.015 + height, -0.056), Vector3(0.226 * width, 0.13, 0.102), suit)
-	_oval(self, at + Vector3(0.0, 1.166 + height, -0.02), Vector3(0.056, 0.075, 0.061), neck)
-	_oval(self, at + Vector3(0.0, 1.298 + height, -0.016), Vector3(0.084, 0.113, 0.092), neck)
-	var crown := _oval(self, at + Vector3(-0.006, 1.333 + height, 0.009),
-		Vector3(0.087, 0.100, 0.088), hair)
-	crown.rotation.z = rng.randf_range(-0.13, 0.13)
-	_oval(self, at + Vector3(0.005, 1.262 + height, 0.037), Vector3(0.072, 0.084, 0.061), hair)
-	return at + Vector3(-0.088, 1.333 + height, 0.036)
 
 
 func _build_platform() -> void:
