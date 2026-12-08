@@ -4626,3 +4626,21 @@ What that way costs, seen and accepted: the sleeve and the bolt heads cast nothi
 Still open from v121 and not this PR's: the caption's "0.87 ″at", which goes to the lane edd-lead names for the result's spacing.
 
 Image: `art_v3/v124-chart-main-r1-r2.jpg` (the chart in the dividers still at native size: main, round one, round two).
+
+## v125 — 2026-12-08 19:35 JST — Act 5's hall light, second and last look: accepted; the later list's line is closed (draft PR #1257, head bc549fe7)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act5-hall-light-20261208-1923/{main/attempt-esn286g6,candidate/attempt-qh0jz4r2}/{before,after}.png`. Main is 8048901d. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1257/bc549fe773c548eda5e8f09e314895120a1d4ec8/index.md`. My measures and crop: the candidate folder's `edd-art/`.
+
+1. **Technical regression:** none. The screen, the lantern and the ceiling away from the fittings do not change by one level.
+2. **The change: accepted.** It may merge. The rows are dark shapes against the screen again, and now a little of each man shows:
+   - the backs are 17.8, 17.9 and 12.8 in rows 1–3 by the lane's measure (wanted 8–20; main 12.0, 12.6, 8.0; round one 46, 49, 37);
+   - no figure is above 52 (wanted: nowhere above 60);
+   - the lamp behind the rows is gone from the diff; the two lights that remain stand at the screen.
+   Hair, fittings, coats and heads are as accepted in v122.
+3. **Scene readiness:** unchanged.
+
+One fact, and I ask for nothing: the rows are as bright before the slide seats as after it (17.85 and 17.80), though the screen falls from 213 to 139.
+
+The share of the frame at 8 or darker is 43% (main 49%). No target stands for it.
+
+Image: `art_v3/v125-crowd-main-round2.jpg` (the right-hand rows before the slide seats, at native size, main on the left).
