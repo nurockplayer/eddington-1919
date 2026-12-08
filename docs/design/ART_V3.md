@@ -4305,3 +4305,29 @@ Not seen: the plate from the drum's close view, where Act 4 shows it largest.
 Images: `art_v3/v109-act5-screen-before-after-2x.jpg` (the screen at 2×, v107's journey still left, this PR right), `art_v3/v109-act4-plate-before-after-3x.jpg` (Act 4's plate at 3×, the same order).
 
 Lesson: I wrote the corona's reach from what the screen needed and did not look at what it would do on Act 4's small plate. A figure for a thing two acts share is checked against both frames before it goes out.
+
+## v110 — 2026-12-08 16:55 JST — One caption style for the five acts: the style is accepted; Act 2's caption can hardly be read on the lit chart, so it goes back once (draft PR #1238, head 32a6767c)
+
+Frames, from the running game at native 1920×1080, en and ja, one per act: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/captions-20261208-1647/attempt-4a00d2ud/{en,ja}-act{1..5}.png`, and the lane's sheet beside them. The capture ran at text scale 1.2; the game's default is 1.0. My crops and measures: that folder's `edd-art/`.
+
+This is v107's fourth item to fix now.
+
+1. **Technical regression:** one. In Act 2 the caption lies on the lit chart and can hardly be read along most of its length: the letters are (239, 214, 171), luma 208, on paper whose median is 143 and which reaches about 190 under the first words. Same hue, 18–65 levels apart. On main it was white with a dark outline and could be read. The Japanese line is the same.
+2. **The change: the style is accepted; the PR goes back once for two mends.** One cream serif, a Mincho face in Japanese, at the bottom centre, with no box, and the action marked by an underline when it has the focus. In Acts 4 and 5 it reads at once (letters 193–214 on a ground of 8–27).
+3. **Scene readiness:** unchanged.
+
+The two mends, both of which edd-lead proposed:
+- **The captions added to Acts 1 and 3 go.** "Look through the dome slit." and "Totality is approaching." were written to fill the sheet. Those two acts were accepted without words and stay so.
+- **A soft dark shadow behind every caption and action line, the same in all five acts.** Not a box and not a hard outline. Wanted: black at 70–85% under the letters, fading out over 6–10 px, with no offset or 1–2 px downward. Test in Act 2: within 3 px of the letters the paper reads 60–110. In Acts 4 and 5, where the ground is already dark, the shadow is not seen as a shape.
+
+My second and last look: Act 2's frame in en and in ja with the shadow, at text scale 1.0. Then I accept or park.
+
+Two facts for edd-lead, neither held:
+- The face is a system font: Baskerville, then Georgia, with the bundled IM Fell as the fallback. That comes from main's Act 4 caption and is not this PR's. It means the one face is one per machine: a Windows player without Baskerville gets Georgia. For the later list: the caption's face ships with the game.
+- In Act 5 the first line crosses the lantern's glint at (670, 935). The shadow should cover it.
+
+Blind viewer not run: the question is whether words can be read, and I read them.
+
+Images: `art_v3/v110-captions-en.jpg` (the five English captions at native size, Acts 1 to 5 from the top), `art_v3/v110-captions-ja.jpg` (the Japanese captions of Acts 1, 2, 4 and 5).
+
+Lesson: v107 asked for one face, one colour and one action style, and named Act 4's cream serif as my pick, from three frames in which the caption lay on a dark ground. I did not look at what cream does on Act 2's paper. When I name a colour for words, I name the brightest ground they will lie on.
