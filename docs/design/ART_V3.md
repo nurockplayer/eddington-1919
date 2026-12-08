@@ -4074,3 +4074,27 @@ What the lamp does in the wide:
 For Act 2's finish list, with v99's items: the floor at the lower right is black; the hand's shadow is faint in the wide.
 
 Image: `art_v3/v100-act2-wide-main-vs-pr.jpg` (main above, this head below, at half size).
+
+## v101 — 2026-12-08 10:14 JST — Act 5's seated audience: accepted as an improvement; the rest goes on the act's finish list (draft PR #1181, head 2c8f0a25)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act5-seated-audience-20261208-0944/attempt-035k6_hq/{wide,nearest-rows}.png`. The wide is the play camera after the slide seats; the other is a capture camera over the nearest benches, which the player never has. My measures, crops and the viewer's two answers: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act5-seated-audience-20261208-0944/attempt-035k6_hq/edd-art/`.
+
+This is v93's third item, the people, and v92's third hold. I ask for no second round.
+
+1. **Technical regression:** none in the frame. The screen (146) and the end wall (28.0) are as on main. Outside the act's folder the PR changes `art/people/people.toml` and `art/pipeline/blender/build_person.py`; the only model file it adds or changes is the audience's own.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** unchanged; Act 5 stays parked.
+
+In the wide the 41 ovals are gone and six rows of seated men face the screen with their backs to the seat: shoulders, collars, ears, bald, grey and dark heads, larger toward the seat (the lane measures heads of 45 px in the front row up to 116 px in the nearest). The viewer's first words are "behind rows of people facing a screen", and from the other camera "rows of seated people". On main the viewer said "very dark, simplified, similar-looking figures". The share of the frame at 8 or darker falls from 52% to 44%.
+
+What stands, for Act 5's finish list with v92's items:
+- **The crowd still reads as copies.** The viewer: "very similar, stiff figures with simplified heads and clothing", and "a repeated-model look".
+- **The backs are at 6 to 8**, so in both frames the bodies sink into the benches and the heads carry the crowd. That is v92's second hold, the light, and it is mended there.
+- **The arm in the wide.** With the slide seated, the sleeve crosses the lower right and ends at the lantern's table with the hand hidden behind it. The viewer: "the sleeve-like brown shape across the lower right ends near the foreground object without a clearly visible hand". This is main's state, not this PR. v96 called Act 5's hand met on the seating close; in the play camera at this moment it is not.
+
+One fault to mend in passing, without a round: the two figures with up-swept hair. From behind, the hair's mask leaves jagged dark shapes on a skin-coloured head (nearest-rows at about (1160, 420); edd-lead saw a face in it, the viewer "an angular, irregular-looking hair and neck outline"). Give those two one of the four sound hair models, or mend the mask.
+
+Images: `art_v3/v101-act5-audience.jpg` (the audience in the wide above, the nearest rows below, at native size), `art_v3/v101-act5-upswept-hair-3x.jpg`.
+
+Lesson:
+- v97's lesson came back within the hour. v96 passed Act 5's hand on a close still; the first wide I saw with that hand shows a sleeve and no hand. Each act's play camera goes into the capture list of anything that puts an object in front of the player.
