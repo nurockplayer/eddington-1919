@@ -17,6 +17,11 @@ func _run() -> void:
 	GameSettings.reduced_motion = true
 	root.size = Vector2i(1280, 720)
 	var shared := ResourceLoader.load(THEME_PATH, "Theme") as Theme if ResourceLoader.exists(THEME_PATH) else null
+	var latin_face: Font = shared.default_font if shared != null else null
+	_expect(latin_face is FontFile and latin_face.resource_path.begins_with("res://")
+		and FileAccess.file_exists(latin_face.resource_path + ".import")
+		and latin_face.fallbacks.is_empty() and not latin_face.allow_system_fallback,
+		"the shared Latin caption face comes from a bundled font file without system fallback")
 	var locales := ["en", "ja", "zh_TW", "ko", "en"]
 	for index in [1, 3, 4]:
 		var act: Dictionary = MANIFEST.data[index]
