@@ -4393,3 +4393,27 @@ How it was done, for the record: a small upward light over the chart, `ChartBoun
 Not held: the viewer still calls the deck "fairly bright for such a small crescent". The deck is at the bottom of v107's range and I leave it.
 
 Image: `art_v3/v113-left-main-round1-now.jpg` (the upper left at native size: main, round one at frame 12, this head at frame 12).
+
+## v114 — 2026-12-08 17:35 JST — Act 1's observing book: the entries are accepted; the paper is now too dark and goes back once (draft PR #1244, head 030af00a)
+
+Frames, from the running game at native 1920×1080, en, the establishing pose with the lamp on: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act1-book-20261208-1730/attempt-8r0yfzsf/{before,after}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-fin-act1-book/030af00a3c9f7cd873a7874cdb05438f0b0f1f98/index.md`. My measures, crops and the two page textures: the capture folder's `edd-art/`.
+
+This is the second item of v107's later list. Round one of two.
+
+1. **Technical regression:** none. Only the book changes: 4,214 pixels inside x 1007–1172, y 996–1028.
+2. **The change: the entries are accepted; the paper's value goes back once.**
+   - The pages now carry a ruled table and two lines of notes each. At native size they read as lines of writing, which is all this pose can show: the book is 166 px wide. I read the two textures: 12 Jan. 1918, G.M.T., star and RA for Gamma, Delta, Theta 1 and Theta 2 Tauri and Aldebaran, "Clear at first. Clock wound." and "Wind in the slit. Circle read twice." No spelling fault, and the stars are the Hyades, which is the right field for this game.
+   - edd-lead's worry is right. The paper went from 167 to 92 over both pages, and the right page's patch from 191 (216, 197, 161) to 114 (147, 120, 75). The lit desk beside the book is 72 (125, 70, 21). In the whole frame the book now reads as a tan board lying on the desk and no longer as paper under a lamp. The hue also moved toward olive: blue was 75% of red and is now 51%.
+   - v107 listed the book because it was blank while being the brightest surface. With writing on it, lit paper may be the brightest surface under its own lamp.
+3. **Scene readiness:** unchanged.
+
+Wanted in the one follow-up, in the receipt's own two measures:
+- both pages 125–145, and the right page's patch 150–175;
+- on that patch, blue at 68–78% of red, as before the PR;
+- the entries still read as lines of writing at native size, as they do now.
+
+My second and last look: this pose again, and one still from any other pose of Act 1 in which the book is in the frame. Then I accept or park.
+
+Blind viewer not run: the book is 0.2% of the frame and the question is one of value, which I measured.
+
+Images: `art_v3/v114-book-before-after.jpg` (the desk at native size, main left, this PR right), `art_v3/v114-book-entries.jpg` (the written part of the two page textures, left page and right page).
