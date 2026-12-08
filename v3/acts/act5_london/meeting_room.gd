@@ -3,6 +3,7 @@ extends Node3D
 const NEGATIVE := preload("assets/eclipse_negative.png")
 const PORTRAIT := preload("assets/anonymous_portrait.jpg")
 const PROJECTION_SHADER := preload("screen.gdshader")
+const REFLECTOR_SHADER := preload("louvre_reflector.gdshader")
 const Audience := preload("audience.gd")
 const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
 const METAL_NORMAL := preload("res://v3/acts/act2_voyage/assets/metal_nor_gl.jpg")
@@ -220,8 +221,9 @@ func _build_lantern() -> void:
 	_barrel(lantern, Vector3(0.0, 0.0, -0.237), 0.063, 0.063, 0.016, _finishes.steel)
 	_barrel(lantern, Vector3(0.0, 0.0, -0.269), 0.053, 0.052, 0.054, _finishes.brass)
 	_barrel(lantern, Vector3(0.0, 0.0, -0.301), 0.061, 0.061, 0.019, _finishes.brass)
-	_barrel(lantern, Vector3(0.0, 0.0, -0.311), 0.044, 0.044, 0.004,
+	var glass := _barrel(lantern, Vector3(0.0, 0.0, -0.311), 0.044, 0.044, 0.004,
 		_finish(Color("#29383c"), 0.13, 0.28))
+	glass.name = "FrontGlass"
 	var spindle := _cylinder(lantern, Vector3(0.066, 0.031, -0.182), 0.006, 0.006, 0.035, _finishes.steel)
 	spindle.rotation.z = PI / 2.0
 	var focus := _cylinder(lantern, Vector3(0.082, 0.031, -0.182), 0.023, 0.023, 0.012, _finishes.brass)
@@ -233,13 +235,14 @@ func _build_lantern() -> void:
 		grip.rotation.y = -angle
 
 	_build_slide(lantern)
-	var aperture := lantern.to_global(Vector3(0.0, 0.0, -0.314))
+	var aperture := glass.to_global(Vector3.UP * (glass.mesh as CylinderMesh).height * 0.5)
 	var beam_finish := _finish(Color(0.53, 0.65, 0.78, 0.014), 1.0)
 	beam_finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam_finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	beam_finish.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var beam := _cylinder(self, (aperture + SCREEN) * 0.5, 0.108, 0.010,
 		aperture.distance_to(SCREEN), beam_finish)
+	beam.name = "ProjectionBeam"
 	beam.quaternion = Quaternion(Vector3.UP, (SCREEN - aperture).normalized())
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -283,21 +286,31 @@ func _build_lamphouse(lantern: Node3D) -> void:
 		louvre.rotation.x = 0.31
 		louvre.name = "Louvre%d" % row
 
-	_cylinder(vent, Vector3(0.0, 0.043, -0.010), 0.050, 0.052, 0.009, brass)
-	_cylinder(vent, Vector3(0.0, 0.076, -0.010), 0.035, 0.041, 0.060, japan)
-	_cylinder(vent, Vector3(0.0, 0.107, -0.010), 0.049, 0.048, 0.008, steel)
-	_cylinder(vent, Vector3(0.0, 0.115, -0.010), 0.035, 0.049, 0.008, japan)
+	var stack := _cylinder(vent, Vector3(0.0, 0.063, -0.010), 0.046, 0.046, 0.046, japan)
+	stack.name = "Stack"
+	(stack.mesh as CylinderMesh).cap_top = false
+	for x in [-0.038, 0.038]:
+		_box(vent, Vector3(x, 0.093, -0.031), Vector3(0.004, 0.019, 0.008), japan)
+	var cap := _cylinder(vent, Vector3(0.0, 0.105, -0.010), 0.058, 0.058, 0.006, japan)
+	cap.name = "Cap"
+	_cylinder(vent, Vector3(0.0, 0.111, -0.010), 0.043, 0.058, 0.006, japan)
 
-	_oval(vent, Vector3(0.004, -0.013, -0.046), Vector3(0.050, 0.039, 0.013), _finishes.iron)
+	# One curved reflector behind the slots carries the falloff from the arc.
+	var arc_position := Vector3(0.014, -0.010, -0.027)
+	var reflector_material := ShaderMaterial.new()
+	reflector_material.shader = REFLECTOR_SHADER
+	var reflector := _quad(vent, Vector3(0.0, -0.004, -0.040), Vector2(0.174, 0.076), reflector_material)
+	(reflector.mesh as QuadMesh).subdivide_width = 15
+	reflector_material.set_shader_parameter("arc_xy", Vector2(arc_position.x, arc_position.y - reflector.position.y))
 	_cylinder(vent, Vector3(0.014, -0.031, -0.027), 0.006, 0.008, 0.031, _finishes.iron)
 	var hot := _finish(Color("#c0803e"), 0.64)
 	hot.emission_enabled = true
 	hot.emission = Color("#ffb977")
 	hot.emission_energy_multiplier = 1.15
-	var arc := _oval(vent, Vector3(0.014, -0.010, -0.027), Vector3(0.008, 0.010, 0.005), hot)
+	var arc := _oval(vent, arc_position, Vector3(0.008, 0.010, 0.005), hot)
 	arc.name = "Arc"
-	var spill := _light(vent, Vector3(0.047, 0.004, 0.043), Color("#ffc18b"), 0.16, 0.54, 0.90)
-	spill.light_specular = 0.20
+	var spill := _light(vent, arc_position, Color("#ffc18b"), 0.027, 0.34, 1.0)
+	spill.light_specular = 0.0
 	meter_points["vent glow"] = vent.to_global(Vector3(0.02, 0.0, 0.041))
 
 

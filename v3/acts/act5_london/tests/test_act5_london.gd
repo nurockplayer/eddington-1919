@@ -74,6 +74,12 @@ func _run() -> void:
 				and (-lantern.global_basis.z).is_equal_approx(
 					(screen.global_position - lantern.global_position).normalized()),
 				"the foreground lantern keeps its position and optical axis toward the screen")
+			var glass := lantern.get_node_or_null("FrontGlass") as MeshInstance3D
+			var beam := hall.get_node_or_null("ProjectionBeam") as MeshInstance3D
+			_expect(glass != null and beam != null and glass.to_global(
+				Vector3.UP * (glass.mesh as CylinderMesh).height * 0.5).is_equal_approx(
+					beam.to_global(Vector3.DOWN * (beam.mesh as CylinderMesh).height * 0.5)),
+				"the projection beam starts at the front glass")
 		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
 		_expect(is_zero_approx(projection.get_shader_parameter("projection")),
 			"the lit screen shows only the blank field with the slide in hand")
@@ -106,6 +112,19 @@ func _run() -> void:
 			and "1.98″ ± 0.12″" in board.text and "1.61″ ± 0.30″" in board.text,
 			"board displays the published predictions and measurements")
 		_expect(("1.68″" in board.text) == (locale != "en"), "board includes the Act 4 reading when saved")
+		var previous_scale := GameSettings.text_scale
+		for text_scale in [1.0, GameSettings.TEXT_SCALES.back()]:
+			GameSettings.text_scale = text_scale
+			GameSettings.refresh_fonts(self)
+			await process_frame
+			var viewport := root.get_visible_rect()
+			var result_rect := caption.get_global_rect()
+			_expect(result_rect.position.x >= viewport.size.x * 0.36
+				and viewport.encloses(result_rect)
+				and caption.get_visible_line_count() == caption.get_line_count(),
+				"%s result clears the optics and fits at text scale %.2f" % [locale, text_scale])
+		GameSettings.text_scale = previous_scale
+		GameSettings.refresh_fonts(self)
 		if locale != "en":
 			var reading: String = READINGS[locale]
 			_expect(reading in board.text, "board names plate W in " + locale)
