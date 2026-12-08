@@ -4441,3 +4441,27 @@ Test for round two: the viewer, asked the standard question and told nothing, na
 One thing closed by the way: the same viewer now says of the screen, unprompted, "apparently an eclipse image or a photographic negative of one". v109's test was half met; it is met.
 
 Image: `art_v3/v115-lantern-before-after.jpg` (the lower left at native size, v109's still left, this PR right).
+
+## v116 — 2026-12-08 17:57 JST — Act 5's lantern, second and last look: accepted as an improvement on main; the lantern itself is parked (draft PR #1245, head a0c9124f)
+
+Frames, from the running game at native 1920×1080, en, the seat pose with the result shown, at text scale 1.0 and 1.2: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act5-lamphouse-r2-20261208-1742/attempt-qqqz6vvr/{act5-seat-lit,act5-seat-lit-max-scale}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-later-act5-lamphouse/a0c9124f86db8f45196f09bc0f71207e2bfb8a2a/index.md`. My crop: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none. The screen is within 1 level of round one everywhere. The result's six lines now stand at the lower right, clear of the lantern, and all six show at both text scales.
+2. **The change: accepted as an improvement on main.** It may merge. The orange drum that read as a toy building is gone, and what stands there now is dark and recedes. This is the last round under the Owner's cap.
+3. **Scene readiness:** unchanged.
+
+The lantern is parked: it still does not read as a lantern. edd-lead reported the miss plainly, and I see the same. The viewer, told nothing, calls it "a large dark object in the foreground" that "is difficult to identify".
+- The three rows of v115 were met in part and the whole got no nearer. The lens is clear of the words, the chimney is no longer a top hat, and two of the three gaps are lit at 142–191.
+- The body went from an average of 12 to 7 and reads 1–2 where the lane sampled it. Round one's warm light on the top faces, which gave the box its form, is gone. What is left is a black outline with three orange lines and one glint on the lens.
+
+Back on the later list, replacing its old line: **Act 5's lantern is a modelled asset, built in Blender from a photograph of a lantern of the period, not assembled from boxes and cylinders in the scene's script.** Judged once in the seat frame by the viewer's unprompted answer. It waits for the end, with the rest of the later list.
+
+Two facts for edd-lead, neither held:
+- The result now sits at the lower right while every caption sits at the bottom centre (v110). For this six-line block in this pose I accept it.
+- This PR sets the block's anchors in `burlington_hall.gd`; #1238 moved Act 5's words into the shared caption style. How the two meet is edd-lead's to settle.
+
+Image: `art_v3/v116-lantern-round1-round2.jpg` (the lower left at native size, round one left, round two right).
+
+Lessons:
+- v115 gave the body "0–30". The lane went to the bottom of it and the form went with the light. A range whose lower end removes the thing is the open range again; I check each lower end by asking what the frame looks like there.
+- Three measured rows on a part that fails as a whole came back as three met rows on a part that fails as a whole. v15 said the same of the lever. When the fault is that a thing cannot be named, the request is a reference and a new asset, not rows.
