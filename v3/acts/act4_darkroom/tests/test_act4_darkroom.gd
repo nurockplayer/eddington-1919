@@ -180,6 +180,7 @@ func _gamepad_measurement() -> void:
 	var instrument := bench.get_node("Attachments/ComparatorBase/Comparator")
 	await _use_prop(0.6, true)
 	await _use_prop(1.4, true)
+	_test_oxford_face(bench)
 	var before_switch: int = instrument.setting_steps
 	_pad(JOY_BUTTON_DPAD_DOWN)
 	_pad(JOY_BUTTON_A)
@@ -193,10 +194,26 @@ func _gamepad_measurement() -> void:
 	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
 	var reticle := bench.get_node("Rig/Camera3D/OpticalComparison/Reticle") as MeshInstance3D
+	var surround := bench.get_node("Rig/Camera3D/FocusSurround").material_override as ShaderMaterial
+	var caption := bench.get_node("Caption/Stack/Caption") as Label
 	var optical_frames: Array[float] = []
+	var captions_follow: Array[bool] = []
+	var lever_fades: Array[bool] = []
+	var wires_follow: Array[bool] = []
 	var record_transparency := func() -> void:
 		if reticle.is_visible_in_tree():
 			optical_frames.append(reticle.transparency)
+			var opacity := clampf((1.0 - reticle.transparency) / 0.99, 0.0, 1.0)
+			if opacity > 0.0 and opacity < 1.0:
+				captions_follow.append(caption.is_visible_in_tree() and is_equal_approx(caption.modulate.a, opacity))
+				var pull: float = surround.get_shader_parameter("pull")
+				var radius: Variant = surround.get_shader_parameter("lever_radius")
+				lever_fades.append(pull > 0.60 and pull < 1.0 and radius is float and radius > 0.0)
+				var wires := bench.get_node_or_null("Caption/ArrivalWires") as ColorRect
+				wires_follow.append(wires != null and wires.is_visible_in_tree()
+					and wires.get_global_rect().encloses(Rect2(Vector2.ZERO, root.get_visible_rect().size))
+					and is_equal_approx(wires.material.get_shader_parameter("opacity"), opacity)
+					and reticle.material_override.get_shader_parameter("draw_wires") == false)
 	process_frame.connect(record_transparency)
 	await bench._rig.pose_reached
 	process_frame.disconnect(record_transparency)
@@ -204,6 +221,11 @@ func _gamepad_measurement() -> void:
 		"the optical field fades in before the eyepiece pose arrives")
 	_expect(reticle.is_visible_in_tree() and reticle.transparency == 0.0,
 		"the optical field is fully opaque at the eyepiece pose")
+	_expect(not captions_follow.is_empty() and not captions_follow.has(false) and caption.visible and caption.modulate.a == 1.0,
+		"the eyepiece caption follows the field dissolve and arrives fully visible")
+	_expect(lever_fades.has(true), "the lever is projected into the surround while it still dissolves")
+	_expect(not wires_follow.is_empty() and not wires_follow.has(false),
+		"both wires draw over the full viewport after the 3D focus pass throughout arrival")
 	_expect(instrument.setting_steps == before_switch and bench._held_turn == 0,
 		"an arrow released while away does not turn the drum on arrival")
 	var before_fresh_press: int = instrument.setting_steps
@@ -298,6 +320,21 @@ func _gamepad_measurement() -> void:
 	var progress_path: String = director.save_path.get_basename() + "_progress.cfg"
 	director.free()
 	DirAccess.remove_absolute(progress_path)
+
+
+func _test_oxford_face(bench: Node) -> void:
+	var slot := bench.get_node("Attachments/ComparatorBase/Comparator/Carriage/OxfordSlot")
+	var label := slot.get_node("Label") as MeshInstance3D
+	var engraving := slot.get_node("Engraving") as MeshInstance3D
+	var face: AABB = label.transform * label.get_aabb()
+	var text: AABB = engraving.transform * engraving.get_aabb()
+	_expect(text.position.x > face.position.x and text.end.x < face.end.x
+		and text.position.y > face.position.y and text.end.y < face.end.y,
+		"the whole engraving sits inside its brass face (text %s, face %s)" % [text, face])
+	var rule := slot.get_parent().get_node("MillimetreRule") as MeshInstance3D
+	var rule_bounds: AABB = rule.transform * rule.get_aabb()
+	_expect(face.end.y < rule_bounds.position.y and face.position.z > rule_bounds.end.z,
+		"the OXFORD face sits below and in front of the scale rather than crossing it")
 
 
 func _use_prop(seconds: float, gamepad := false) -> void:

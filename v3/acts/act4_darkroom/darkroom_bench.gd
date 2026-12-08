@@ -1,6 +1,9 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
 const DISPLAY_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_negative.png")
+const FIELD := preload("res://v3/acts/act4_darkroom/arrival_field.gdshader")
+const WIRES := preload("res://v3/acts/act4_darkroom/arrival_wires.gdshader")
+const Part := preload("res://slice3d/assets/instrument/mesh.gd")
 const DRUM_REPEAT_USEC := 75_000
 const LEDGER_PAGES_LAYER := 1 << 6
 const LEDGER_CASTER_LAYER := 1 << 7
@@ -9,8 +12,12 @@ var _turn_inputs := {}
 var _repeat_at_usec := 0
 var _application_focused := true
 var _window_focused := true
+var _arrival_wires := ColorRect.new()
+var _wire_finish := ShaderMaterial.new()
 
 @onready var _bench_focus: Control = $"../../BenchFocus"
+@onready var _reticle: MeshInstance3D = $Rig/Camera3D/OpticalComparison/Reticle
+@onready var _surround: ShaderMaterial = $Rig/Camera3D/FocusSurround.material_override
 
 
 func _enter_tree() -> void:
@@ -18,9 +25,12 @@ func _enter_tree() -> void:
 	$Lamp.position.x = -0.64
 	$Lamp.scale = Vector3.ONE * 0.97
 	$Lamp/Shade.rotation_degrees = Vector3(6.0, 0.0, 15.0)
+	# Sample the field after its inherited process callback updates the dissolve.
+	process_priority = 1
 
 
 func _ready() -> void:
+	(_reticle.material_override as ShaderMaterial).shader = FIELD
 	super._ready()
 	_bench_focus.focus_exited.connect(func() -> void:
 		_held_turn = 0
@@ -56,6 +66,15 @@ func _ready() -> void:
 	liner.material_override = liner_finish
 	_fit_bulb()
 	_fit_ledger_shadow()
+	_fit_oxford_carrier()
+	_wire_finish.shader = WIRES
+	_arrival_wires.name = "ArrivalWires"
+	_arrival_wires.material = _wire_finish
+	_arrival_wires.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arrival_wires.hide()
+	$Caption.add_child(_arrival_wires)
+	_arrival_wires.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rig.pose_requested.connect(_prepare_eyepiece_arrival)
 
 	var underlight := SpotLight3D.new()
 	underlight.name = "LightBoxSpill"
@@ -66,6 +85,58 @@ func _ready() -> void:
 	underlight.spot_range = 0.18
 	underlight.spot_angle = 70.0
 	_stage.add_child(underlight)
+
+
+func _fit_oxford_carrier() -> void:
+	var slot: Node3D = _machine.get_node("Carriage/OxfordSlot")
+	var old_face := slot.get_node("Label") as MeshInstance3D
+	var brass := old_face.material_override as ShaderMaterial
+	slot.remove_child(old_face)
+	old_face.queue_free()
+	var face := Part.cast(slot, "Label", Vector3(0.017, 0.0765, 0.118),
+		Vector3(0.056, 0.004, 0.012), 0.0007, brass)
+	face.rotation.x = PI / 2.0
+	var engraving := slot.get_node("Engraving") as MeshInstance3D
+	engraving.position = face.position + Vector3(0.0, -0.00075, 0.00203)
+	var model := preload("res://slice3d/assets/instrument/model.gd")
+	var nut := _machine.get_node("Carriage/ScrewNut") as MeshInstance3D
+	var slots: ShaderMaterial = nut.get_child(0).material_override
+	for x in [-0.0255, 0.0255]:
+		model._slot(face, Vector3(x, 0.00175, 0.0), Vector3.UP, slots, 0.0016)
+
+	# The glass edge sits in a recess between the two brass lips. The end
+	# cheeks support the face below the scale and leave the slot mouth open.
+	for y in [0.084, 0.092]:
+		Part.cast(slot, "SlotLip%s" % roundi(y * 1000), Vector3(-0.038, y, 0.092),
+			Vector3(0.163, 0.003, 0.006), 0.0007, brass)
+	for x in [-0.115, 0.042]:
+		Part.cast(slot, "SlotCheek%s" % roundi(x * 1000), Vector3(x, 0.088, 0.091),
+			Vector3(0.006, 0.012, 0.009), 0.0009, brass)
+	Part.cast(nut, "MachinedCap", Vector3(0.0, 0.0125, 0.0),
+		Vector3(0.044, 0.0028, 0.041), 0.0010, brass)
+	Part.cast(nut, "LowerLip", Vector3(0.0, -0.009, 0.019),
+		Vector3(0.043, 0.004, 0.004), 0.0009, brass)
+
+
+func _prepare_eyepiece_arrival(pose: StringName) -> void:
+	if pose != &"Eyepiece":
+		return
+	# Pre-project the lever from the eyepiece marker. The surround blends this
+	# settled silhouette in as the physical lever recedes into the bench blur.
+	var target := $Rig/Poses/Eyepiece as Marker3D
+	var focal := 0.5 / tan(deg_to_rad(float(target.get_meta("fov"))) * 0.5)
+	var arm := _machine.get_node("BlinkLever/Arm") as MeshInstance3D
+	var head := _machine.get_node("BlinkLever/ThumbRest") as MeshInstance3D
+	var base := arm.get_aabb().get_center()
+	base.y = arm.get_aabb().position.y
+	var viewer_head := target.to_local(head.global_position)
+	var viewer_base := target.to_local(arm.to_global(base))
+	_surround.set_shader_parameter("lever_head", Vector2(viewer_head.x, -viewer_head.y) * focal / -viewer_head.z)
+	_surround.set_shader_parameter("lever_base", Vector2(viewer_base.x, -viewer_base.y) * focal / -viewer_base.z)
+	_surround.set_shader_parameter("lever_radius", focal * head.get_aabb().size.z * 0.5 / -viewer_head.z)
+	_caption.set_opacity(0.0)
+	_caption.show_hint(5 if _machine.blink_armed else (6 if _machine.blink_state else 4))
+	(_reticle.material_override as ShaderMaterial).set_shader_parameter("draw_wires", false)
 
 
 func _fit_bulb() -> void:
@@ -202,6 +273,11 @@ func _arrow(direction: int, pressed: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _moving and _optics.visible:
+		var opacity := clampf((1.0 - _reticle.transparency) / 0.99, 0.0, 1.0)
+		_caption.set_opacity(opacity)
+		_wire_finish.set_shader_parameter("opacity", opacity)
+		_arrival_wires.visible = opacity > 0.0
 	if _held_turn == 0:
 		return
 	var now := Time.get_ticks_usec()
@@ -212,6 +288,10 @@ func _process(_delta: float) -> void:
 
 
 func _arrive(pose: StringName) -> void:
+	if pose == &"Eyepiece":
+		_caption.set_opacity(1.0)
+		_arrival_wires.hide()
+		(_reticle.material_override as ShaderMaterial).set_shader_parameter("draw_wires", true)
 	super._arrive(pose)
 	if pose == &"Eyepiece" and not _turn_inputs.is_empty():
 		_arrow(_turn_inputs.values().back(), true)

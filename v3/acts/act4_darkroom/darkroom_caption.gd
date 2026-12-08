@@ -5,6 +5,10 @@ const BenchCaption := preload("res://slice3d/scripts/caption.gd")
 @onready var _line: Label = $"../Stack/Caption"
 
 
+func set_opacity(opacity: float) -> void:
+	_line.modulate.a = opacity
+
+
 func show_hint(index: int) -> void:
 	_line.visible = index >= 0
 	if index >= 0:
