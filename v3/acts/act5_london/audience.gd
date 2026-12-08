@@ -5,7 +5,7 @@ const FABRIC := preload("res://v3/acts/act2_voyage/assets/wool_diffuse.jpg")
 const FABRIC_NORMAL := preload("res://v3/acts/act2_voyage/assets/wool_nor_gl.jpg")
 const SURFACE := preload("audience.gdshader")
 
-const VARIANTS := ["brushed", "parted", "bald", "cropped", "greying", "upswept"]
+const VARIANTS := ["brushed", "parted", "bald", "cropped", "greying", "bobbed"]
 const SUITS := [Color("#53555b"), Color("#776c60"), Color("#62676b"),
 	Color("#7c756b"), Color("#625650"), Color("#4e555b")]
 const CUSHION_TOP := 0.523

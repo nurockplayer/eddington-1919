@@ -25,6 +25,8 @@ const PINCH := Vector3(SLIDE_WIDTH * 0.5 - 0.002, 0.003, 0)
 const SEATING_SECONDS := 1.70
 const CHANGE_SECONDS := 2.85
 const SCREEN_ENERGY := 0.62
+const SIDE_SPILL_LAYER := 1 << 2
+const FLOOR_RETURN_LAYER := 1 << 3
 
 var meter_points: Dictionary[String, Vector3] = {}
 var _finishes: Dictionary[String, StandardMaterial3D]
@@ -67,11 +69,12 @@ func _build_finishes() -> void:
 func _build_room() -> void:
 	# Interior dimensions from the Meeting Room plan, 45 × 36 ft.
 	_box(self, Vector3(0, -0.10, 0), Vector3(11, 0.20, 13.7),
-		_finishes.timber).layers |= Audience.SPILL_LAYER
+		_finishes.timber).layers |= Audience.SPILL_LAYER | FLOOR_RETURN_LAYER
 	_box(self, Vector3(0, 5.14, 0), Vector3(11, 0.16, 13.7), _finishes.plaster)
 	for side in [-1.0, 1.0]:
 		_box(self, Vector3(0, 2.54, side * 6.86), Vector3(11, 5.08, 0.20), _finishes.plaster)
-		_box(self, Vector3(side * 5.51, 2.54, 0), Vector3(0.20, 5.08, 13.7), _finishes.plaster)
+		_box(self, Vector3(side * 5.51, 2.54, 0), Vector3(0.20, 5.08, 13.7),
+			_finishes.plaster).layers |= SIDE_SPILL_LAYER
 		_box(self, Vector3(side * 5.37, 0.17, 0), Vector3(0.09, 0.34, 13.5), _finishes.moulding)
 		_box(self, Vector3(side * 5.28, 4.88, 0), Vector3(0.42, 0.32, 13.5), _finishes.moulding)
 		for z in [-4.27, -1.40, 1.47, 4.34]:
@@ -103,7 +106,7 @@ func _build_room() -> void:
 		for side in [-1.0, 1.0]:
 			_bench(seating, side * 2.92, z)
 	for part: MeshInstance3D in seating.get_children():
-		part.layers |= Audience.SPILL_LAYER
+		part.layers |= Audience.SPILL_LAYER | FLOOR_RETURN_LAYER
 
 	var audience := Audience.new()
 	audience.build()
@@ -119,7 +122,8 @@ func _column(x: float, z: float) -> void:
 	_box(self, Vector3(x, 0.075, z), Vector3(0.53, 0.15, 0.53), _finishes.moulding)
 	_cylinder(self, Vector3(x, 0.194, z), 0.24, 0.25, 0.085, _finishes.plaster)
 	_cylinder(self, Vector3(x, 0.265, z), 0.206, 0.225, 0.065, _finishes.plaster)
-	_cylinder(self, Vector3(x, 2.49, z), 0.165, 0.196, 4.39, _finishes.plaster)
+	_cylinder(self, Vector3(x, 2.49, z), 0.165, 0.196, 4.39,
+		_finishes.plaster).layers |= SIDE_SPILL_LAYER
 	_cylinder(self, Vector3(x, 4.67, z), 0.23, 0.165, 0.13, _finishes.moulding)
 	_box(self, Vector3(x, 4.80, z), Vector3(0.51, 0.13, 0.39), _finishes.plaster)
 	for side in [-1.0, 1.0]:
@@ -144,15 +148,19 @@ func _bench(parent: Node3D, x: float, z: float) -> void:
 
 
 func _build_platform() -> void:
-	_box(self, Vector3(0, 0.15, -5.67), Vector3(9.65, 0.30, 2.29), _finishes.timber)
-	_box(self, Vector3(0, 0.075, -4.36), Vector3(8.8, 0.15, 0.37), _finishes.rail)
-	_box(self, Vector3(0, 0.72, -6.05), Vector3(6.55, 0.82, 0.58), _finishes.rail)
-	_box(self, Vector3(0, 1.18, -6.05), Vector3(6.75, 0.10, 0.71), _finishes.timber)
-	_box(self, Vector3(0, 0.37, -5.74), Vector3(6.64, 0.13, 0.12), _finishes.timber)
+	var dais := Node3D.new()
+	add_child(dais)
+	_box(dais, Vector3(0, 0.15, -5.67), Vector3(9.65, 0.30, 2.29), _finishes.timber)
+	_box(dais, Vector3(0, 0.075, -4.36), Vector3(8.8, 0.15, 0.37), _finishes.rail)
+	_box(dais, Vector3(0, 0.72, -6.05), Vector3(6.55, 0.82, 0.58), _finishes.rail)
+	_box(dais, Vector3(0, 1.18, -6.05), Vector3(6.75, 0.10, 0.71), _finishes.timber)
+	_box(dais, Vector3(0, 0.37, -5.74), Vector3(6.64, 0.13, 0.12), _finishes.timber)
 	for panel in 10:
 		var x := -2.94 + panel * 0.654
-		_box(self, Vector3(x, 0.74, -5.744), Vector3(0.56, 0.57, 0.057), _finishes.timber)
-		_box(self, Vector3(x, 0.74, -5.711), Vector3(0.46, 0.47, 0.021), _finishes.rail)
+		_box(dais, Vector3(x, 0.74, -5.744), Vector3(0.56, 0.57, 0.057), _finishes.timber)
+		_box(dais, Vector3(x, 0.74, -5.711), Vector3(0.46, 0.47, 0.021), _finishes.rail)
+	for part: MeshInstance3D in dais.get_children():
+		part.layers |= FLOOR_RETURN_LAYER
 	_box(self, Vector3(0, 1.30, -6.53), Vector3(0.81, 1.83, 0.13), _finishes.rail)
 	_box(self, Vector3(0, 1.65, -6.447), Vector3(0.61, 0.88, 0.068), _finishes.cushion)
 	_oval(self, Vector3(0, 2.189, -6.52), Vector3(0.37, 0.13, 0.077), _finishes.rail)
@@ -192,6 +200,16 @@ func _build_platform() -> void:
 	spill.name = "ScreenSpill"
 	spill.light_cull_mask = Audience.SPILL_LAYER
 	spill.light_specular = 0.0
+	# The rest of the broad cloth reaches the sides beyond the point-light shadows.
+	var side_spill := _light(self, SCREEN + Vector3(0.98, -0.55, 0.22),
+		screen_light.light_color, 0.24, 12.0, 0.82)
+	side_spill.light_cull_mask = SIDE_SPILL_LAYER
+	side_spill.light_specular = 0.0
+	# Approximate the aisle's reflected screen light on the rear-facing woodwork.
+	var floor_return := _light(self, Vector3(0.0, 0.88, 4.70),
+		screen_light.light_color, 0.61, 15.0, 0.38)
+	floor_return.light_cull_mask = FLOOR_RETURN_LAYER
+	floor_return.light_specular = 0.0
 
 
 func _framed_portrait(at: Vector3, size: Vector2, yaw: float) -> void:

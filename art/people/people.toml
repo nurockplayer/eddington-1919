@@ -251,11 +251,11 @@ head_deg = -4.0
 suit = "male_elegantsuit01"
 
 [[audience.variants]]
-name = "upswept"
+name = "bobbed"
 age_years = 38
 height_m = 1.68
 macro = { gender = 0.0, weight = 0.4, muscle = 0.37, proportions = 0.58 }
-hair = "ponytail01"
+hair = "short04"
 hair_color = "45362c"
 skin_color = "a87c66"
 stoop_deg = 3.0

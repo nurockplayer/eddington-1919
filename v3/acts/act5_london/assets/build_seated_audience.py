@@ -137,12 +137,6 @@ def bake_variant(common, variant, material):
                (band, "collar", "9a968a", 144, 72)]
     if hair:
         hair_mesh = posed_mesh(parts["hair"])
-        if variant["name"] == "upswept":
-            # Shorten the long tail against the back of the head into a gathered roll.
-            for vertex in hair_mesh.vertices:
-                if vertex.co.y > joint.y + 0.055 and vertex.co.z < joint.z + 0.065:
-                    vertex.co.z = joint.z + 0.065 + (vertex.co.z - joint.z - 0.065) * 0.24
-                    vertex.co.y = joint.y + 0.055 + (vertex.co.y - joint.y - 0.055) * 0.52
         sources.append((hair_mesh, "hair", variant["hair_color"], 1050, 223))
     skull = [v.co for v in body.vertices]
     top = max(v.co.z for mesh, region, *_ in sources if region in ("skin", "hair") for v in mesh.vertices)
