@@ -2,6 +2,7 @@ extends SceneTree
 
 const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
+const Capture := preload("../capture.gd")
 const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
 
 var _passed := 0
@@ -13,6 +14,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_expect(Capture._receipt_state("Slide change at 1 s", "Final seated pose", false)
+		== "Slide change at 1 s", "normal-motion capture keeps the intermediate label")
+	_expect(Capture._receipt_state("Slide change at 1 s", "Final seated pose", true)
+		== "Final seated pose", "reduced-motion capture labels the seated pose as final")
+	_expect(Capture._receipt_state("slide enters carrier at 0.56 s", "Final seated pose", true)
+		== "Final seated pose", "reduced-motion close frame is labeled as final")
 	var path := "user://act5_london_test_%d.cfg" % OS.get_process_id()
 	var director := TITLE.instantiate()
 	director.save_path = path

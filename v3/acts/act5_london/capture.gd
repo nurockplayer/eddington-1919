@@ -67,18 +67,24 @@ func _capture() -> void:
 	camera.position = Vector3(0.49, 1.58, 5.99)
 	camera.look_at(Vector3(0.015, 1.46, 5.22))
 	camera.fov = 50.0
-	var close := await _save("hand-seating", "Standing lean toward the slide as it enters the carrier at 0.56 s")
+	var close := await _save("hand-seating", _receipt_state(
+		"Standing lean toward the slide as it enters the carrier at 0.56 s",
+		"Standing lean toward the final seated slide", GameSettings.reduced_motion))
 	_pair(close, args[3], "hand-beside-b", "Hand seating the slide beside target B")
 
 	camera.transform = seat
 	camera.fov = wide_fov
-	_write_image(wide, "slide-change-00s", "Slide change 0 s, blank lantern field with slide in hand")
+	_write_image(wide, "slide-change-00s", _receipt_state(
+		"Slide change 0 s, blank lantern field with slide in hand",
+		"Slide change final pose, slide seated", GameSettings.reduced_motion))
 	if change != null:
 		change.custom_step(0.44)
 	for second in range(1, 11):
 		if change != null and second > 1 and second <= 3:
 			change.custom_step(1.0)
-		var frame := await _save("slide-change-%02ds" % second, "Slide change at %d s" % second)
+		var frame := await _save("slide-change-%02ds" % second, _receipt_state(
+			"Slide change at %d s" % second, "Slide change final pose at %d s" % second,
+			GameSettings.reduced_motion))
 		_meter(frame, camera, hall.meter_points["screen field"], "slide-change-%02ds" % second, "screen field")
 
 	camera.look_at(Vector3(-1.18, 2.80, -5.94))
@@ -103,6 +109,10 @@ func _save(name: String, state: String) -> Image:
 		quit(1)
 	_write_image(image, name, state)
 	return image
+
+
+static func _receipt_state(intermediate: String, final: String, reduced_motion: bool) -> String:
+	return final if reduced_motion else intermediate
 
 
 func _pair(image: Image, reference_path: String, name: String, state: String) -> void:
