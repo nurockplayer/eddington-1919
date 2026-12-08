@@ -53,9 +53,18 @@ func _capture() -> void:
 	animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animator.seek(dome.OPEN_SECONDS, true)
 	print("CAPTURE draw expected")
+	# An UPDATE_ONCE reflection probe renders its cubemap over six frames.
+	for frame in 6:
+		await RenderingServer.frame_post_draw
 	await _save("wide-a-moonless-on", "1918-01-12 20:45 GMT, establishing, open, lamp on")
 	if not failed:
 		print("CAPTURE first frame saved")
+	if arguments.has("instrument-metal"):
+		(dome.get_node("InstrumentReflections") as ReflectionProbe).hide()
+		await _save("wide-a-moonless-before", "Same Frame A with instrument reflections disabled")
+		await _placement_masks(dome)
+		_finish()
+		return
 	dome.show_pose("Seat")
 	await _save("seat-moonless-on", "January, telescope from the seat, slit open, lamp on")
 	dome.show_pose("ArmLength")
@@ -80,6 +89,10 @@ func _capture() -> void:
 	dome.show_pose("ArmLength")
 	await _save("desk-arm-length-down-06s", "January, desk and ledger at arm's length, lamp down for 6 s")
 	await _placement_masks(dome)
+	_finish()
+
+
+func _finish() -> void:
 	receipt.close()
 	if not failed:
 		print("CAPTURE done")
