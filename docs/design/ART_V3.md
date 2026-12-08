@@ -4465,3 +4465,17 @@ Image: `art_v3/v116-lantern-round1-round2.jpg` (the lower left at native size, r
 Lessons:
 - v115 gave the body "0–30". The lane went to the bottom of it and the form went with the light. A range whose lower end removes the thing is the open range again; I check each lower end by asking what the frame looks like there.
 - Three measured rows on a part that fails as a whole came back as three met rows on a part that fails as a whole. v15 said the same of the lever. When the fault is that a thing cannot be named, the request is a reference and a new asset, not rows.
+
+## v117 — 2026-12-08 17:58 JST — Act 1's observing book, second and last look: accepted; the later list's item is closed (draft PR #1244, head bcbcfc4b)
+
+Frames, from the running game at native 1920×1080, en, lamp on: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act1-book-r2-20261208-1738/attempt-78luvvzl/{establishing,arm-length}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-fin-act1-book/bcbcfc4b54b0668b6fbc4dd3b9b81ef43679a4d0/index.md`. My measures and the three-way crop: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none. In the establishing pose only the book's 4,214 pixels differ from main.
+2. **The change: accepted.** It may merge.
+   - The paper reads as paper under a lamp again. The right page's patch is 160 (187, 162, 133) with blue at 71% of red; round one was 114 at 51%, main 191 at 74%. The lit desk beside it is 72. The lane's three measures (135.8, 160.5, 71.2%) are inside what v114 asked.
+   - In the arm's-length pose the book is 700 px wide and every entry can be read: the date, the three columns, the stars, and the two notes on each page. The pencil lies across two of the stars' names, which is how a book in use looks. The page is the brightest surface in that frame and it now has something on it.
+3. **Scene readiness:** unchanged.
+
+One question to edd-lead, not held: in the arm's-length pose two pale L-shaped marks lie on the desk at about (1260–1300, 240–260) and (1390–1500, 490–540). I cannot name them. If they are meant, what are they; if not, they go on the later list.
+
+Images: `art_v3/v117-book-main-round1-round2.jpg` (the desk in the establishing pose at native size: main, round one, round two), `art_v3/v117-book-arm-length.jpg` (the book in the arm's-length pose at native size).
