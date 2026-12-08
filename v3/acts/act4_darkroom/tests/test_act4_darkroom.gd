@@ -6,6 +6,7 @@ const OPTICS := "res://slice3d/scenes/eyepiece.tscn"
 const SURROUND := preload("res://slice3d/assets/plates/focus_surround.gdshader")
 const RIG := preload("res://slice3d/scripts/bench_rig.gd")
 const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
+const PROJECTED_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_negative.png")
 const ACT4 := 3
 const ACT5 := 4
 const ECLIPSE_CENTER := 15
@@ -72,6 +73,9 @@ func _run() -> void:
 				await director.enter_act(ACT4)
 
 		var bench: Node = director.active_scene.get_node("BenchMount/Bench")
+		_expect(bench._plate.glass_face.get_shader_parameter("negative") == PROJECTED_NEGATIVE
+			and bench._plate.emulsion_face.get_shader_parameter("negative") == PROJECTED_NEGATIVE,
+			"both faces of the bench plate carry the projected eclipse negative")
 		var optics := bench.get_node("Rig/Camera3D/OpticalComparison")
 		_expect(bench.scene_file_path == BENCH and optics.scene_file_path == OPTICS,
 			"the director's node path reaches the real bench optics")

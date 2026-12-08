@@ -1,5 +1,7 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
+const DISPLAY_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_negative.png")
+
 var _turn_inputs := {}
 var _application_focused := true
 var _window_focused := true
@@ -22,6 +24,8 @@ func _ready() -> void:
 
 	# Plate W opens resting on the light box. The original pickup, reseat and
 	# measuring sequence then operates on this same piece of glass.
+	_plate.glass_face.set_shader_parameter("negative", DISPLAY_NEGATIVE)
+	_plate.emulsion_face.set_shader_parameter("negative", DISPLAY_NEGATIVE)
 	_plate.reparent(_stage, false)
 	_plate.transform = Transform3D.IDENTITY
 	_plate.set_backlit(true)
