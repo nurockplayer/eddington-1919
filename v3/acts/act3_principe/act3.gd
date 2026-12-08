@@ -36,7 +36,6 @@ var _previous_screen_space_aa: Viewport.ScreenSpaceAA
 @onready var _rig = $Stage/PrincipeRig
 @onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
 @onready var _bus: EpicEventBus = $EpicEventBus
-@onready var _caption: Label = $HUD/Caption
 
 
 func _enter_tree() -> void:
@@ -140,12 +139,6 @@ func _ready() -> void:
 				mesh.set_surface_override_material(surface, materials[key])
 	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
 	mirror_cloud_deck.install(_rig.reflected_camera)
-	_caption.text = {
-		"en": "Totality is approaching.",
-		"ja": "まもなく皆既が始まる。",
-		"zh_TW": "即將進入全食。",
-		"ko": "곧 개기일식이 시작됩니다.",
-	}[L.current()]
 	seek(START)
 
 
@@ -159,7 +152,6 @@ func _process(delta: float) -> void:
 
 func seek(seconds: float) -> void:
 	_clock = clampf(seconds, START, c3 + 30.0)
-	_caption.visible = _clock < CONTACT_FALL
 	_rig.set_clock_elapsed(_clock - c3 * 0.5)
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3

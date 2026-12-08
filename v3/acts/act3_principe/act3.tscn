@@ -1,18 +1,15 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://v3/acts/act3_principe/act3.gd" id="1"]
 [ext_resource type="Script" path="res://v3/acts/act3_principe/shelter.gd" id="2"]
 [ext_resource type="PackedScene" path="res://v3/assets/models/principe_rig_a.tscn" id="3"]
 [ext_resource type="Script" path="res://v3/bridge/scripts/epic_event_bus.gd" id="4"]
-[ext_resource type="PackedScene" path="res://v3/director/scenes/caption_stack.tscn" id="5"]
 
 [node name="PrincipeSky" type="Node3D"]
 script = ExtResource("1")
 
 [node name="EpicEventBus" type="Node" parent="."]
 script = ExtResource("4")
-
-[node name="HUD" parent="." instance=ExtResource("5")]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 

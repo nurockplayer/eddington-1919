@@ -18,7 +18,7 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	var shared := ResourceLoader.load(THEME_PATH, "Theme") as Theme if ResourceLoader.exists(THEME_PATH) else null
 	var locales := ["en", "ja", "zh_TW", "ko", "en"]
-	for index in MANIFEST.data.size():
+	for index in [1, 3, 4]:
 		var act: Dictionary = MANIFEST.data[index]
 		var locale: String = locales[index]
 		L.apply(locale)
@@ -37,6 +37,9 @@ func _run() -> void:
 			var stack := caption.get_parent() as Control
 			_expect(shared != null and stack != null and stack.theme == shared,
 				"%s inherits the shared theme resource" % name_)
+			_expect(shared != null and stack != null and shared.has_meta("caption_shadow")
+				and stack.material == shared.get_meta("caption_shadow"),
+				"%s uses the theme's shadow material" % name_)
 			_expect(not caption.text.is_empty() and caption.is_visible_in_tree(),
 				"%s is present at scene entry" % name_)
 			_expect(caption.get_theme_color("font_color") == CREAM

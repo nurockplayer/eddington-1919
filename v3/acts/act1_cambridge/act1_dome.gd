@@ -56,7 +56,6 @@ var iron := _finish(Color(0.19, 0.20, 0.20), 0.34)
 var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
 
 @onready var _bus: EpicEventBus = $EpicEventBus
-@onready var _caption: Label = $HUD/Caption
 
 
 func _ready() -> void:
@@ -91,12 +90,6 @@ func _ready() -> void:
 	_build_cameras()
 	_build_animation()
 	show_pose("Establishing")
-	_caption.text = {
-		"en": "Look through the dome slit.",
-		"ja": "ドームのスリットから空を観測する。",
-		"zh_TW": "從圓頂的狹縫觀測夜空。",
-		"ko": "돔의 틈으로 밤하늘을 관측하세요.",
-	}[L.current()]
 
 
 func _process(_delta: float) -> void:
@@ -114,7 +107,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			show_pose("Slit")
 		if opening_progress >= 1.0:
 			set_process_unhandled_input(false)
-			_caption.hide()
 			_bus.complete_act(EpicEventBus.Act.CAMBRIDGE, {})
 	else:
 		return

@@ -2,6 +2,10 @@ extends VBoxContainer
 
 
 func _ready() -> void:
+	material = theme.get_meta("caption_shadow")
+	# Group the actual glyph draws without changing the Control layout or focus paths.
+	RenderingServer.canvas_item_set_canvas_group_mode(get_canvas_item(),
+		RenderingServer.CANVAS_GROUP_MODE_TRANSPARENT, 12.0, true, 12.0)
 	for line: Control in get_children():
 		GameSettings.track_font(line, theme.default_font_size)
 	_refresh_face()
