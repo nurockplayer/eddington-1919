@@ -54,6 +54,8 @@ func _run() -> void:
 		var slide := hall.get_node_or_null("Lantern/Slide") as Node3D
 		var screen := hall.get_node("Projection") as MeshInstance3D
 		var projection := screen.material_override as ShaderMaterial
+		_expect((hall._words.reading % 1.68) == READINGS[locale],
+			"localized plate W reading in " + locale)
 		_expect(not caption.text.is_empty() and caption.text not in captions, "localized caption in " + locale)
 		captions.append(caption.text)
 		if locale == "en":
