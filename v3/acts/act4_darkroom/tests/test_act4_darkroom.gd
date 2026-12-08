@@ -146,14 +146,40 @@ func _gamepad_measurement() -> void:
 	var instrument := bench.get_node("Attachments/ComparatorBase/Comparator")
 	await _use_prop(0.6, true)
 	await _use_prop(1.4, true)
-	await _use_prop(0.9, true)
 	var before_turn: int = instrument.setting_steps
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_pad(JOY_BUTTON_A)
+	_stick(1.0)
+	_expect(bench._moving and instrument.setting_steps == before_turn,
+		"the drum stays still during the eyepiece transition")
+	_stick(0.0)
+	await bench._rig.pose_reached
+	_expect(instrument.setting_steps == before_turn,
+		"a stick released during the transition does not turn the drum on arrival")
+	_pad(JOY_BUTTON_B)
+	await bench._rig.pose_reached
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_pad(JOY_BUTTON_A)
+	_stick(1.0)
+	await bench._rig.pose_reached
+	_expect(instrument.setting_steps == before_turn + 1,
+		"a stick held through the transition turns the drum on arrival")
+	_stick(0.0)
+	before_turn = instrument.setting_steps
 	_stick(1.0)
 	_expect(instrument.setting_steps == before_turn + 1, "the left stick turns the drum at the eyepiece")
 	_stick(0.0)
 	_expect(bench._held_turn == 0, "releasing the stick stops the drum in the same frame")
 	await create_timer(0.5).timeout
 	_expect(instrument.setting_steps == before_turn + 1, "the drum stays still with the stick centred")
+	_stick(1.0)
+	_pad(JOY_BUTTON_DPAD_RIGHT)
+	before_turn = instrument.setting_steps
+	await create_timer(0.5).timeout
+	_expect(instrument.setting_steps > before_turn,
+		"releasing the D-pad keeps the drum repeating while the stick is held")
+	_stick(0.0)
+	_expect(bench._held_turn == 0, "releasing the last turn input stops the drum in the same frame")
 	_stick(1.0)
 	_pad(JOY_BUTTON_DPAD_UP)
 	_expect(root.gui_get_focus_owner() == director._act_title and bench._held_turn == 0,
