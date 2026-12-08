@@ -136,6 +136,7 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		_establishing(dome)
 		_shell_counts(dome, wide)
 		_adaptation(dome, warm, cool)
+		_observing_book(dome)
 
 	var vertices: PackedVector3Array = stars.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var ids: PackedInt32Array = stars.get_meta("hip_ids")
@@ -254,6 +255,21 @@ func _vertical_fov(camera: Camera3D) -> float:
 	var top := inverse * Vector4(0, 1, 0.5, 1)
 	var bottom := inverse * Vector4(0, -1, 0.5, 1)
 	return rad_to_deg(Vector3(top.x, top.y, top.z).angle_to(Vector3(bottom.x, bottom.y, bottom.z)))
+
+
+func _observing_book(dome: Node3D) -> void:
+	var desk := dome.get_node("Desk")
+	var textures: Array[Texture2D] = []
+	for label: String in ["LedgerLeftPage", "LedgerRightPage"]:
+		var page := desk.get_node_or_null(label) as MeshInstance3D
+		_check(page != null, "%s is present in the open book" % label)
+		if page == null:
+			continue
+		var paper := page.material_override as StandardMaterial3D
+		_check(paper.albedo_color.r < 0.43, "%s is darker than the original blank paper" % label)
+		textures.append(paper.albedo_texture)
+	_check(textures.size() == 2 and textures[0] != null and textures[1] != null
+		and textures[0] != textures[1], "both pages have their own written entries")
 
 
 func _establishing(dome: Node3D) -> void:
