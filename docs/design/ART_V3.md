@@ -4506,3 +4506,15 @@ Blind viewer not run: the fault is a missing sign, which I read.
 Images: `art_v3/v118-result-missing-glyph.jpg` (Act 5's result at native size on this head), `art_v3/v118-face-main-candidate.jpg` (at native size, in pairs with main above the candidate: Act 2's caption, then Act 5's).
 
 Lesson: v110 put "the caption's face ships with the game" on the later list as five words. A face is also a set of signs, and this game's one number carries a sign few faces have. A line about a face names the signs it must hold: ″ ± í · and the quotation marks.
+
+## v119 — 2026-12-08 18:35 JST — The caption face, second and last look: accepted; the later list's line is closed (draft PR #1252, stills at 21a7d008, head e9d0eaff)
+
+Frames, from the running game at native 1920×1080, en, Act 5 with the result shown, at text scale 1.0 and 1.2: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/caption-face-result-20261208-1822/attempt-kw_d937b/result-{1.0,1.2}.png`, taken with the driver of v118. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1252/21a7d008304db0679ba588df1ba1eb49faf624ac/index.md`. The one commit after the captured head adds two lines to `docs/ASSET_RIGHTS_V2.md`. My crops: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none. The regression of v118 is mended: all seven ″ in the result draw as double primes at both text scales. Outside the text's band the frame is the same as round one to the pixel.
+2. **The change: accepted.** It may merge once edd-lead's checks are green. The ″ comes from the bundled Noto Serif JP as a fallback behind Libre Baskerville; it is a little lighter than the figures beside it and reads as what it is. The suite now walks the lines of Acts 2, 4 and 5 in four languages and asks for the ″ in the result.
+3. **Scene readiness:** unchanged.
+
+Owed, and no round: these stills are from a base without #1245, so the result stands in the centre. On main it stands at the lower right with the action button moved along, and nobody has yet seen that place together with this face. After the merge: `result-{1.0,1.2}.png` from main, with the same driver. What I find there goes on the later list.
+
+Image: `art_v3/v119-result-round1-round2.jpg` (Act 5's result at native size, round one above, round two below).
