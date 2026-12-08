@@ -192,8 +192,6 @@ def furniture():
         h = [0.18, 0.23, 0.21][i % 3]
         box("Book binding", "Varnish", (-0.66, 1.758 + h/2, z), (0.23, h, 0.052), 0.006)
         box("Book fore edge", "Paper", (-0.565, 1.758 + h/2, z), (0.042, h-0.019, 0.039), 0.002)
-    box("Closed logbook", "Varnish", (0.21, 0.964, -0.516), (0.28, 0.066, 0.177), 0.012)
-    box("Logbook fore edge", "Paper", (0.218, 0.965, -0.444), (0.245, 0.039, 0.04), 0.006)
     sheet()
 
     x, z = 1.48, -1.49
