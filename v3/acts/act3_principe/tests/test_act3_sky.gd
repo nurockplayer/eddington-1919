@@ -13,6 +13,9 @@ func _run() -> void:
 	if stills == PackedStringArray(["rendered-sky"]):
 		await _check_rendered_sky()
 		return
+	if stills == PackedStringArray(["horizon-shader"]):
+		await _check_rendered_horizon()
+		return
 	if stills == PackedStringArray(["pale-mask"]):
 		if DisplayServer.get_name() == "headless":
 			printerr("Pale-mask compositing requires a render-capable display driver.")
@@ -148,6 +151,114 @@ func _check_rendered_sky() -> void:
 	_check(status == OK, "Write rendered sky receipt: %s" % error_string(status))
 	print("CAPTURE done")
 	quit(0 if failures == 0 else 1)
+
+
+func _check_rendered_horizon() -> void:
+	if DisplayServer.get_name() == "headless":
+		printerr("Act 3 horizon shader checks require a render-capable display driver.")
+		quit(1)
+		return
+	print("CAPTURE staging")
+	if settings.load(OS.get_environment("EDD_SETTINGS_PATH")) != OK:
+		printerr("Could not read isolated Act 3 capture settings")
+		quit(1)
+		return
+	viewport = SubViewport.new()
+	viewport.size = Vector2i(192, 192)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.own_world_3d = true
+	root.add_child(viewport)
+	act = Act.instantiate()
+	act.playing = false
+	viewport.add_child(act)
+	act.get_node("WorldEnvironment").compositor = null
+	var water := act.get_node("Stage/Atlantic") as MeshInstance3D
+	water.layers = 1 << 19
+	var camera := Camera3D.new()
+	camera.cull_mask = water.layers
+	camera.fov = 14.0
+	camera.far = 24000.0
+	viewport.add_child(camera)
+	# Level view toward the painted opening, with its lowest rows on the actual Atlantic mesh.
+	var bearing := 0.142 - 2.32
+	camera.look_at(Vector3(sin(bearing), 0.0, cos(bearing)))
+	camera.make_current()
+	receipt.append_array([
+		"# Act 3 horizon shader checks", "",
+		"Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"), "",
+		"| Still | State | Locale | Text scale | Reduced motion | Size | Time |",
+		"| --- | --- | --- | --- | --- | --- | --- |",
+	])
+	print("CAPTURE draw expected")
+	await _check_horizon_opacity(act.sky_material, water.material_override)
+	receipt.append("")
+	await _check_horizon_shadow_steps()
+	var status := _write_receipt(output.path_join("index.md"))
+	_check(status == OK, "Write horizon shader receipt: %s" % error_string(status))
+	print("Act 3 horizon shader: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
+	print("CAPTURE done")
+	quit(0 if failures == 0 else 1)
+
+
+func _check_horizon_opacity(sky: ShaderMaterial, sea: ShaderMaterial) -> void:
+	await _picture(9.0)
+	var strip: Texture2D = sky.get_shader_parameter("horizon_strip")
+	var sky_box := Rect2i(32, 62, 128, 24)
+	var sea_box := Rect2i(32, 101, 128, 2)
+	var previous_response := {}
+	# Change only the paint colour at each opacity so bank and pale-mask changes cannot pass the check.
+	for opacity: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		var pictures: Array[Image] = []
+		for colour in [Color.BLUE, Color.RED]:
+			var texel := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+			texel.fill(colour)
+			var paint := ImageTexture.create_from_image(texel)
+			for material in [sky, sea]:
+				material.set_shader_parameter("horizon_strip", paint)
+				material.set_shader_parameter("horizon_strip_opacity", opacity)
+			pictures.append(await _draw_picture())
+		if opacity == 0.0:
+			_save_still(pictures[1], "horizon-opacity-off", "C2 +9 s, red probe paint at zero opacity")
+			print("CAPTURE first frame saved")
+		elif opacity == 1.0:
+			_save_still(pictures[1], "horizon-opacity-on", "C2 +9 s, red probe paint at full opacity")
+		for sample in [["sky", sky_box], ["sea", sea_box]]:
+			var blue := _sample_rgb(pictures[0], sample[1], Vector2i(-100, -100))
+			var red := _sample_rgb(pictures[1], sample[1], Vector2i(-100, -100))
+			var response := red.x - blue.x
+			var summary := "%s strip opacity %.2f: red-channel response %.2f RGB levels" % [
+				sample[0], opacity, response]
+			print(summary)
+			if opacity == 0.0:
+				_check(absf(response) <= 1.0, summary + " (expected within ±1)")
+			else:
+				var rise := response - float(previous_response[sample[0]])
+				_check(rise >= 1.0, "%s (rise %.2f, minimum 1)" % [summary, rise])
+			if opacity == 1.0:
+				_check(response >= 8.0, summary + " (expected at least 8)")
+			previous_response[sample[0]] = response
+	for material in [sky, sea]:
+		material.set_shader_parameter("horizon_strip", strip)
+
+
+func _check_horizon_shadow_steps() -> void:
+	var sky_box := Rect2i(32, 4, 128, 84)
+	# Cover the first and last fade frames and the immediately adjacent frames at both contacts.
+	for span in [Vector2(-61, 9 * 60 + 1), Vector2(act.c3 * 60.0 - 1, act.c3 * 60.0 + 151)]:
+		var previous := await _picture(span.x / 60.0)
+		var largest := 0.0
+		for frame in range(int(span.x) + 1, int(span.y) + 1):
+			var picture := await _picture(frame / 60.0)
+			for y in range(sky_box.position.y, sky_box.end.y, 4):
+				for x in range(sky_box.position.x, sky_box.end.x, 4):
+					var delta := picture.get_pixel(x, y) - previous.get_pixel(x, y)
+					largest = maxf(largest, maxf(absf(delta.r), maxf(absf(delta.g), absf(delta.b))) * 255.0)
+			previous = picture
+		var summary := "%s rendered sky shadow step %.2f RGB levels at 60 fps (maximum 10)" % [
+			"C2" if span.x < 0.0 else "C3", largest]
+		print(summary)
+		receipt.append(summary)
+		_check(largest <= 10.0, summary)
 
 
 func _check_rendered_c3() -> void:
@@ -410,14 +521,7 @@ func _check_c3_return() -> void:
 
 func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	var sky: ShaderMaterial = act.sky_material
-	# Headless Godot exposes shader inputs but cannot draw these shaders.
 	var haze = preload("res://v3/acts/act3_principe/horizon_haze.gdshaderinc")
-	var include_line := '#include "%s"' % haze.resource_path
-	_check(sky.shader.code.contains(include_line) and sky.shader.code.contains("sky_light = paint_horizon(")
-		and sea.shader.code.contains(include_line) and sea.shader.code.contains("sea = paint_horizon(")
-		and haze.code.contains("float totality_opacity = smoothstep(0.0, 1.0, horizon_strip_opacity);")
-		and haze.code.contains("mix(bank, paint.rgb / horizon_exposure, coverage * totality_opacity)"),
-		"The sampled totality strip opacity drives the painted layer alpha in the sky and sea shaders")
 	var masks := sky.get_shader_parameter("horizon_pale_masks") as Texture2D
 	_check(masks != null and masks == sea.get_shader_parameter("horizon_pale_masks")
 		and masks.resource_path.ends_with("act3-horizon-strip-v1-pale-v2-masks.png"),
