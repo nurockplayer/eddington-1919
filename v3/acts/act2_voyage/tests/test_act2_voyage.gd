@@ -2,6 +2,8 @@ extends SceneTree
 
 const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
+const Cabin := preload("../voyage_cabin.gd")
+const Hall := preload("res://v3/acts/act5_london/burlington_hall.gd")
 const CABIN := "res://v3/acts/act2_voyage/scenes/voyage_cabin.tscn"
 
 var _passed := 0
@@ -13,6 +15,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check_arcsecond_spacing(Cabin.WORDS)
+	_check_arcsecond_spacing(Hall.WORDS)
+	_check_arcsecond_spacing(Hall.FIGURES)
 	var path := "user://voyage_test_%d.cfg" % OS.get_process_id()
 	var director := TITLE.instantiate()
 	director.save_path = path
@@ -94,6 +99,20 @@ func _run() -> void:
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
 	print("Act 2 voyage: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _check_arcsecond_spacing(value: Variant) -> void:
+	if value is Dictionary:
+		for child: Variant in value.values():
+			_check_arcsecond_spacing(child)
+	elif value is Array:
+		for child: Variant in value:
+			_check_arcsecond_spacing(child)
+	elif value is String and "″" in value:
+		_expect(" ″" not in value, "arcsecond sign hugs its number in: " + value)
+		var adjacent := RegEx.new()
+		adjacent.compile("″([\\p{L}\\p{N}±])")
+		_expect(not adjacent.search(value), "arcsecond sign has spacing before the next token in: " + value)
 
 
 func _check_cabin_finishes(voyage: Node) -> void:
