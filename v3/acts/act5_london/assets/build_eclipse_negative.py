@@ -59,6 +59,18 @@ def build():
     taper = 1.0 - smoothstep(1.02, reach, radius)
     corona = (119.0 + 13.0 * wings + 9.0 * rays) * np.exp(-drift * (1.38 - 0.42 * wings))
     negative = field - corona * taper
+
+    # Carry three of the short rays into faint tails visible on the bench plate.
+    # Keep the dense limb and the surrounding field set by the short corona.
+    onset = smoothstep(1.10, 1.75, radius)
+    for direction, width, bend, strength, tip in (
+        (-2.50, 0.085, -0.06, 19.0, 3.88),
+        (-2.25, 0.065, 0.08, 15.0, 3.57),
+        (0.68, 0.098, -0.03, 17.0, 3.78),
+    ):
+        tail = 1.0 - smoothstep(2.28, tip, radius)
+        negative -= strength * plume(angle, direction + bend * drift, width) * onset * tail
+
     disc = 228.0 - 3.0 * radius + 1.4 * x - 1.3 * y
     limb = smoothstep(0.995, 1.012, radius)
     negative = disc * (1.0 - limb) + negative * limb + grain

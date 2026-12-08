@@ -236,6 +236,26 @@ func _test_plate_picture(image: Image) -> void:
 		"the encoded corona is deepest at the lunar limb (%.1f levels)" % strongest)
 	_expect(lightest - deepest >= 18.0 and outer_difference <= 6.0,
 		"the corona has uneven streamers and falls into the field by 2.5 disc radii")
+	var outer_field: Array[float] = []
+	for i in range(120):
+		var ray := Vector2.from_angle(TAU * i / 120.0) * radius
+		outer_field.append(_patch_level(image, center + ray * 3.05))
+	var sorted_field := outer_field.duplicate()
+	sorted_field.sort()
+	var field_level: float = sorted_field[60]
+	var streamer_count := 0
+	for i in range(outer_field.size()):
+		if field_level - outer_field[i] >= 4.0 and field_level - outer_field[i - 1] < 4.0:
+			streamer_count += 1
+	_expect(streamer_count >= 2 and streamer_count <= 3,
+		"two or three streamers pass three disc radii (%d at 3.05R)" % streamer_count)
+	for direction: float in [-2.68, -2.01, 0.59]:
+		var tail := 0.0
+		for offset: float in [-0.06, -0.03, 0.0, 0.03, 0.06]:
+			var ray := Vector2.from_angle(direction + offset) * radius * 4.0
+			var field_ray := ray.rotated(0.32)
+			tail += _patch_level(image, center + field_ray) - _patch_level(image, center + ray)
+		_expect(absf(tail / 5.0) <= 3.0, "the streamer at %.2f rad fades by four disc radii" % direction)
 	for xy: Array in PLATE_DATA.data.eclipse_centroids_px:
 		var star := Vector2(xy[0], xy[1]) * scale
 		_expect(_patch_level(image, star + Vector2(4.0 * scale, 0.0)) - _patch_level(image, star) > 35.0,
