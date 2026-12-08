@@ -4568,3 +4568,31 @@ Facts for edd-lead, none held:
 Images: `art_v3/v121-chart-main-candidate.jpg` (the chart in the dividers still at native size, main on the left), `art_v3/v121-bulb-3x.jpg` (the bulb at 3×, main on the left).
 
 Lesson: v107 gave the floor a range by rule of thumb, without looking at what the lamp can reach. Two passes went into a number that the frame did not need. A range for a dark surface starts from what lights it.
+
+## v122 — 2026-12-08 19:16 JST — Act 5's hall light: hair, fittings and coats accepted; the light on the crowd is not, and the PR goes back once (draft PR #1257, head ab5d0af6)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act5-hall-light-20261208-1902/{main/attempt-b60vveoe,candidate/attempt-ptrz1c3k}/{before,after,after-hair,after-ceiling-fittings}.png`. Main is 8048901d. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/act5-hall-light/ab5d0af6e60ada1276e7e0ce30d2d998eef1aa4b/index.md`. My crops, measures and the viewer's answer: the candidate folder's `edd-art/`. The lane has used two passes; edd-lead offered one more and I take it.
+
+1. **Technical regression:** none by the receipt's measure: the screen, the lantern and the ceiling away from the fittings do not change by one level.
+2. **The change:**
+   - **Hair edge: accepted, closed.** The jagged mask is gone.
+   - **Ceiling fittings: accepted, closed.** The oval shadows are gone.
+   - **Coats and heads: accepted, closed.** Six coat colours and a new order of heads; the figures are about 6% larger than on main. Not all of it was asked for. I looked and I keep it.
+   - **The light on the crowd: not accepted.** The backs of the coats go from 12 to 46 in the first two rows and from 8 to 37 in the third. They are lit evenly and from behind, as edd-lead says, and they are as bright before the slide seats (screen 213) as after it (screen 139). On main the rows are dark shapes against the screen, which is how a darkened hall looks from its back. Here they are pale grey figures in a lit room, and their modelling shows: the viewer, told nothing, says "they look like repeated 3D models" and cannot name what lights them. The result's lines now also lie on lit coats.
+3. **Scene readiness:** unchanged.
+
+The fault begins with me. v107 said that 45% of the frame was at 8 or darker, the lane was given 30% as a target, and a share of dark pixels can only be brought down with fill. I withdraw that target, and nothing replaces it: whatever share the frame has after the mend passes.
+
+Wanted in the one follow-up:
+- **The backs are dark again.** By the lane's own row measure, rows 1–3 lie at 8–20 (main: 12.0, 12.6, 8.0). In each figure the back is the darkest side.
+- **A figure is lit only where it faces the screen:** the screen-side edge of a head, an ear, the top of a shoulder; nowhere above 60. No such light at all, as on main, also passes.
+- **Every light in the hall stands at the screen or in the lantern.** The diff places one at the camera's end of the room, behind the rows; that is the lamp edd-lead read in the frame.
+- What stays: the hair, the fittings, the coats and heads, the screen, the lantern. The side walls may keep their lift (left wall 43 → 52).
+
+How is the lane's. My second and last look: `before.png` and `after.png`. If the crowd's light does not pass then, my call is that the lights leave the PR and the rest merges.
+
+Owed stills, first part. main's `after.png` here is the result at text scale 1.0 on a head with #1252's face and #1245's block. The six lines stand whole at the lower right, clear of the lantern, on dark ground, and they read. One fault, which edd-lead has seen: the sign and the ± touch, "1.98″± 0.12″" and "1.61″± 0.30″". It goes to the lane edd-lead names for the "0.87 ″at" in Act 2. Still owed: text scale 1.2, and Act 2's dividers still.
+
+Images: `art_v3/v122-crowd-main-candidate.jpg` (the right-hand rows before the slide seats, at native size, main on the left), `art_v3/v122-hair-fittings.jpg` (the hair at 3× and the fittings at 2×, main on the left).
+
+Lesson: a darkened hall is dark by design. I measured its darkness as a share of the frame, and that number asks for fill from anywhere. For a dark scene I say where light falls and what it comes from; I give no share.
