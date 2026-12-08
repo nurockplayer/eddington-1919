@@ -119,7 +119,7 @@ func _build_telegram() -> void:
 	fold.position = WINDOW + Vector3(0.46, -0.511, 0.173)
 	fold.rotation_degrees.y = -11.0
 	add_child(fold)
-	var base := _box(Vector3.ZERO, Vector3(0.181, 0.001, 0.113), buff, 0.0002, fold)
+	_box(Vector3.ZERO, Vector3(0.181, 0.0015, 0.113), buff, 0.0005, fold)
 	var back := _box(Vector3(0, 0.0155, -0.054), Vector3(0.181, 0.0008, 0.031), buff, 0.0002, fold)
 	back.rotation_degrees.x = -87.0
 	var printed := _printed_paper(TELEGRAM_PRINT)
@@ -127,7 +127,7 @@ func _build_telegram() -> void:
 	form.material_override = printed
 	form.rotation_degrees.x = 16.0
 	form.name = "Telegram"
-	for panel in [base, back, form]:
+	for panel in [back, form]:
 		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -142,15 +142,18 @@ func _build_furniture() -> void:
 			Vector3(-0.81, 0.557, -2.45), Vector3(0.27, 0.557, -2.42)]:
 		_box(offset + Vector3(0, 0.047, 0), Vector3(0.22, 0.094, 0.207), boxwood, 0.004)
 		_box(offset + Vector3(0, 0.099, 0), Vector3(0.232, 0.02, 0.217), oak, 0.004)
+		var label_center := offset + Vector3(0.014, 0.056, 0.105)
+		_box(label_center, Vector3(0.077, 0.029, 0.002), buff, 0.0005)
 		var label := MeshInstance3D.new()
 		label.name = "PlateBoxLabel%d" % label_index
-		label.position = offset + Vector3(0.014, 0.056, 0.105)
+		label.position = label_center + Vector3(0, 0, 0.0011)
 		label.layers = ROOM_LAYER
 		label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var quad := QuadMesh.new()
 		quad.size = Vector2(0.077, 0.029)
 		label.mesh = quad
 		var print_finish := _printed_paper(BOX_LABEL_PRINT)
+		print_finish.emission_energy_multiplier = 0.095
 		print_finish.uv1_scale = Vector3(1.0 / 3.0, 0.5, 1.0)
 		print_finish.uv1_offset = Vector3(label_index % 3 / 3.0, floorf(label_index / 3.0) * 0.5, 0.0)
 		label.material_override = print_finish
@@ -190,7 +193,6 @@ func _build_spare_plate() -> void:
 	sleeve.rotation_degrees.y = -9.0
 	add_child(sleeve)
 	var paper := _box(Vector3.ZERO, Vector3(0.206, 0.0020, 0.199), buff, 0.0007, sleeve)
-	paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	paper.layers |= 1
 
 	var face := ShaderMaterial.new()

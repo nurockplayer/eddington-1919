@@ -107,12 +107,14 @@ func _save(shot: String, state: String) -> bool:
 
 func _project(transform_: Transform3D, size_: Vector3) -> Array:
 	var points := PackedVector2Array()
+	# Camera projection is in the root's 1600×900 canvas coordinates.
+	var native_scale := Vector2(SIZE) / Vector2(root.content_scale_size)
 	for index in 8:
 		var corner := AABB(-size_ * 0.5, size_).get_endpoint(index)
 		var world := transform_ * corner
 		if _camera.is_position_behind(world):
 			return []
-		points.append(_camera.unproject_position(world))
+		points.append(_camera.unproject_position(world) * native_scale)
 	var polygon := []
 	for point in Geometry2D.convex_hull(points):
 		polygon.append([roundi(point.x), roundi(point.y)])
