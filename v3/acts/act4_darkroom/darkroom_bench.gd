@@ -70,6 +70,7 @@ func _ready() -> void:
 
 func _fit_bulb() -> void:
 	var bulb := $Lamp/Shade/Bulb as MeshInstance3D
+	bulb.hide()
 	var glass := SphereMesh.new()
 	glass.radius = 0.017
 	glass.height = 0.055

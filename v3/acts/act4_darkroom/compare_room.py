@@ -31,12 +31,17 @@ def capture(project, target, commit, settings):
     return Path(result.strip().splitlines()[-1])
 
 
-def measure(before, after, shot, acceptance, polygons):
+def rgb_delta(before, after):
+    red, green, blue = ImageChops.difference(before, after).split()
+    return ImageChops.lighter(ImageChops.lighter(red, green), blue)
+
+
+def measure(before, after, approved, shot, acceptance, polygons):
     size = (1920, 1080)
     main = Image.open(before / f"{shot}.png").convert("RGB")
     candidate = Image.open(after / f"{shot}.png").convert("RGB")
-    red, green, blue = ImageChops.difference(main, candidate).split()
-    delta = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    prior = Image.open(approved / f"{shot}.png").convert("RGB")
+    delta = rgb_delta(main, candidate)
     changed = delta.point(lambda value: 255 if value > 2 else 0)
     union = Image.new("L", size)
     regions = Image.new("RGB", size)
@@ -65,12 +70,29 @@ def measure(before, after, shot, acceptance, polygons):
         rows.append(f"| {name} | {pixels} | {count} | {maximum} | {base_luma:.1f} | {new_luma:.1f} |")
     changed.save(acceptance / f"{shot}-diff.png")
     regions.save(acceptance / f"{shot}-regions.png")
-    return rows, ImageChops.multiply(changed, masks["Outside all regions"]).histogram()[255]
+    prior_delta = rgb_delta(prior, candidate)
+    if shot == "bench-entry":
+        prior_delta = ImageChops.multiply(prior_delta, ImageChops.invert(masks["Bulb and filament"]))
+    protected = prior_delta.point(lambda value: 255 if value > 2 else 0).histogram()[255]
+    notes = [f"Against the accepted PR frame, max protected Δ {prior_delta.getextrema()[1]}, "
+             f"{protected} protected pixels above two levels."]
+    if shot == "bench-entry":
+        patch = (255, 335, 321, 406)
+        patch_delta = delta.crop(patch)
+        patch_count = patch_delta.point(lambda value: 255 if value > 2 else 0).histogram()[255]
+        lumas = [ImageStat.Stat(frame.crop(patch).convert("L")).mean[0]
+                 for frame in (main, prior, candidate)]
+        notes.append(f"Bulb patch x=255–320, y=335–405. Mean luma {lumas[0]:.1f} main, "
+                     f"{lumas[1]:.1f} prior PR, {lumas[2]:.1f} candidate. "
+                     f"Against main, max Δ {patch_delta.getextrema()[1]}, "
+                     f"{patch_count} pixels above two levels.")
+        protected += patch_count
+    return rows, notes, protected + ImageChops.multiply(changed, masks["Outside all regions"]).histogram()[255]
 
 
 def main():
-    base, head, scratch, acceptance = sys.argv[1:]
-    scratch, acceptance = Path(scratch), Path(acceptance)
+    base, head, scratch, acceptance, approved = sys.argv[1:]
+    scratch, acceptance, approved = Path(scratch), Path(acceptance), Path(approved)
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != head:
         raise RuntimeError("Act IV candidate checkout moved before capture")
     baseline = scratch / "main-checkout"
@@ -93,14 +115,15 @@ def main():
         print(f"# Act IV · Room comparison\n\n{now}\n", file=receipt)
         print(f"Comparison: `{shlex.join([sys.executable, *sys.argv])}`\n", file=receipt)
         print(f"Main `{base}` [capture receipt](<{before / 'index.md'}>)", file=receipt)
-        print(f"Candidate `{head}` [capture receipt](<{after / 'index.md'}>)\n", file=receipt)
+        print(f"Candidate `{head}` [capture receipt](<{after / 'index.md'}>)", file=receipt)
+        print(f"Accepted prior PR [capture receipt](<{approved / 'index.md'}>)\n", file=receipt)
         print("1920×1080 · fixed 60 fps · en · text scale 1 · reduced motion off. "
               "Region masks come from projected prop bounds with a 6 px margin. "
               "White pixels in the diff exceeded 2 levels in at least one RGB channel.", file=receipt)
         print("\nRegion colours: " + ", ".join(f"{name} {color}" for name, color in
               zip(polygons["bench-entry"], COLORS, strict=True)), file=receipt)
         for shot in ("bench-entry", "ledger"):
-            rows, outside = measure(before, after, shot, acceptance, polygons[shot])
+            rows, notes, outside = measure(before, after, approved, shot, acceptance, polygons[shot])
             outliers += outside
             print(f"\n## {shot}\n\n[Main](<{before / (shot + '.png')}>) · "
                   f"[Candidate](<{after / (shot + '.png')}>) · [Diff]({shot}-diff.png) · "
@@ -108,7 +131,8 @@ def main():
             print("| Region | Pixels | Δ > 2 | Max Δ | Main luma | Candidate luma |", file=receipt)
             print("| --- | ---: | ---: | ---: | ---: | ---: |", file=receipt)
             print(*rows, sep="\n", file=receipt)
-    print(f"{acceptance / 'index.md'} · {outliers} protected pixels exceeded 2 RGB levels")
+            print("", *notes, sep="\n", file=receipt)
+    print(f"{acceptance / 'index.md'} · {outliers} comparison outliers exceeded 2 RGB levels")
     return int(outliers != 0)
 
 

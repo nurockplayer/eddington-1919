@@ -45,6 +45,8 @@ func _test_room_finishes(scene: Node) -> void:
 	var filament := bulb.get_node_or_null("Filament") as MeshInstance3D
 	_expect(bulb.mesh != null and bulb.position.y < -0.105
 		and filament != null and filament.mesh != null, "the bulb and filament extend below the shade rim")
+	_expect(not bulb.is_visible_in_tree() and not filament.is_visible_in_tree(),
+		"the bulb assembly is hidden in this darkroom")
 	var key := bench.get_node("Lamp/Shade/Key") as SpotLight3D
 	var ledger_key := key.get_node_or_null("LedgerKey") as SpotLight3D
 	var leaves := bench.get_node("Attachments/LedgerSpread/Ledger/Leaves") as MeshInstance3D
