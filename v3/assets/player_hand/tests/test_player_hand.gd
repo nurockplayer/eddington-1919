@@ -69,6 +69,12 @@ func _run() -> void:
 					for progress: float in [0.0, 0.5, 1.0]:
 						movement.custom_step(rig.DOLLY_SECONDS * (0.0 if progress == 0.0 else 0.5))
 						_expect(_opening_outside(camera, sleeve), "%s sleeve opening at %s %.0f%%" % [label, pose, progress * 100.0])
+				camera.position = Vector3(0.38, 0.44, 0.68)
+				camera.look_at(Vector3(0.12, 0.034, 0.13))
+				camera.fov = 45.0
+				_expect(_reaches_edge(camera, sleeve), label + " sleeve crosses the desk close")
+				_expect(_opening_outside(camera, sleeve), label + " sleeve opening outside the desk close")
+				_expect(_forearm_enters_lower_right(camera, sleeve), label + " forearm enters the desk close from lower right")
 			elif index == 2:
 				var table: MeshInstance3D = act.get_children().filter(func(node: Node) -> bool:
 					return node is MeshInstance3D and node.position.is_equal_approx(Vector3(-0.065, 1.215, 5.4))
@@ -112,7 +118,7 @@ func _forearm_enters_lower_right(camera: Camera3D, sleeve: MeshInstance3D) -> bo
 	var outward := forearm - cuff
 	var angle := rad_to_deg(Vector2.DOWN.angle_to(outward))
 	var bottom_x := cuff.x + outward.x * (SIZE.y - cuff.y) / outward.y
-	print("Act 4 Bench forearm angle %.1f° from vertical, projected bottom entry x %.0f" % [absf(angle), bottom_x])
+	print("Act 4 forearm angle %.1f° from vertical, projected bottom entry x %.0f" % [absf(angle), bottom_x])
 	return angle >= -40.0 and angle <= -15.0 and bottom_x > SIZE.x * 0.5 and bottom_x < SIZE.x
 
 

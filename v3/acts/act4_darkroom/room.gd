@@ -183,15 +183,42 @@ func _build_spare_plate() -> void:
 
 func _build_arm() -> void:
 	var hand := PlayerHand.instantiate() as Node3D
-	hand.position = Vector3(0.242, 0.028, 0.167)
+	hand.position = Vector3(0.242, 0.028, 0.235)
 	hand.basis = Basis.looking_at(Vector3(-0.35, 0.065, -0.94), Vector3.UP)
 	add_child(hand)
-	# Keep the palm on the desk and bring the sleeve in through the bottom of the Bench view.
-	var forearm := Basis.looking_at(Vector3(-0.033, -0.18, -0.98), Vector3.UP)
+	# The palm rests on the desk while the forearm drops past its front edge.
+	var forearm := Basis.looking_at(Vector3(-1.03, 1.02, -0.98), Vector3.UP)
 	hand.get_node("Model/ShirtCuff").basis = hand.basis.inverse() * forearm
-	hand.get_node("Model/CoatSleeve").basis = hand.basis.inverse() * forearm
+	var sleeve := hand.get_node("Model/CoatSleeve") as MeshInstance3D
+	sleeve.basis = hand.basis.inverse() * forearm
+	_bend_sleeve_at_elbow(sleeve)
 	for part: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
 		part.layers = ROOM_LAYER | 1
+
+
+func _bend_sleeve_at_elbow(sleeve: MeshInstance3D) -> void:
+	# Below the desk, the upper arm turns toward the player instead of continuing toward the floor.
+	var arrays := sleeve.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	for i in vertices.size():
+		var distance := maxf(vertices[i].z - 0.220, 0.0)
+		var slope := 3.2 * distance
+		vertices[i].y += 1.6 * distance * distance
+		var normal := normals[i]
+		normal.z -= slope * normal.y
+		normals[i] = normal.normalized()
+		var tangent := Vector3(tangents[i * 4], tangents[i * 4 + 1] + slope * tangents[i * 4 + 2], tangents[i * 4 + 2]).normalized()
+		tangents[i * 4] = tangent.x
+		tangents[i * 4 + 1] = tangent.y
+		tangents[i * 4 + 2] = tangent.z
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = tangents
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	sleeve.mesh = mesh
 
 
 func _box(at: Vector3, size: Vector3, material: Material, bevel := 0.0,
