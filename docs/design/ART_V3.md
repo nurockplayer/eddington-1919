@@ -4895,3 +4895,21 @@ Images: `art_v3/v136-journey6-sheet.jpg` (the 23 key stills in order), `art_v3/v
 Lessons:
 - The ledger's stopped line and its run-together words were in v107's still, which I looked at whole and judged for its shadows. Where a frame holds writing, I read every word of it before I judge anything else in it.
 - The beam was in every Act 5 frame I judged today. I looked at what each PR changed and the viewer named the strip in an answer I quoted for the lantern. An answer from the viewer is read to its end, and what it names outside the PR's subject goes to the list that day.
+
+## v137 — 2026-12-08 21:44 JST — Act 5 without the beam: accepted; v136's first item is closed (draft PR #1280, head 2ac498de)
+
+Frames, from the running game at native 1920×1080, en, the seat after the slide seats: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act5-beam-20261208-2134/seat-before.png` (main) and `seat-after.png` (this head). The lane's viewer answer: `blind-viewer-answer.txt` there. My measures against v136's journey still and my crop: that folder's `edd-art/`.
+
+The lane took the second of v136's two options: no beam is drawn.
+
+1. **Technical regression:** none. Against the journey's last frame, the changed pixels are the old band among the heads (4,275 px) and its faint upper end on the screen below the disc (269 px, up to 5 levels). Two single pixels differ elsewhere.
+2. **The change: accepted.** It may merge. The strip is gone, and the heads it crossed are whole dark shapes against the screen. The viewer, told nothing and asked what looks wrong or unfinished, names the dark room, the like figures, the hard shadows and the framing. It names no strip.
+3. **Scene readiness:** unchanged.
+
+The room loses nothing I can see. The lit screen and the glowing lantern say where the picture comes from.
+
+One fact for edd-lead: the PR's title still says the beam "is light in the air", and the PR removes it.
+
+Also closed since v136, by edd-lead's evidence: Act 3's other views. On main the player cannot leave the Wide; the act's script reads no input. v107's line about the ground, bench, walls, roof and rig is closed.
+
+Image: `art_v3/v137-act5-beam-main-candidate.jpg` (the crowd under the screen at 1.5×, main on the left).
