@@ -68,10 +68,23 @@ shadow_bias = 0.002
 shadow_normal_bias = 0.34
 shadow_blur = 1.7
 
+; Approximate the chart's reflected lamp light above the table.
+[node name="ChartBounce" type="AreaLight3D" parent="Cabin"]
+position = Vector3(-0.13, 0.985, -0.36)
+rotation_degrees = Vector3(90, 0, 0)
+light_color = Color(1, 0.86, 0.72, 1)
+light_energy = 0.078
+light_indirect_energy = 0.0
+light_specular = 0.0
+area_size = Vector2(0.24, 0.16)
+area_range = 1.9
+area_attenuation = 2.0
+
 [node name="Moonlight" type="DirectionalLight3D" parent="."]
 light_color = Color(0.56, 0.70, 1, 1)
 light_energy = 0.16
 light_indirect_energy = 0.0
+light_specular = 0.058
 light_angular_distance = 0.5357
 shadow_enabled = true
 shadow_bias = 0.045

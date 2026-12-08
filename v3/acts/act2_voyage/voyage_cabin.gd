@@ -140,8 +140,8 @@ func _cabin_finishes() -> Dictionary:
 	return {
 		"Paint": _finish(Color("#dedad7"), 0.75, 0.0, preload("assets/paint_diffuse.jpg"),
 			preload("assets/paint_nor_gl.jpg"), preload("assets/paint_rough.jpg")),
-		"Deck": _finish(Color("#a79788"), 0.78, 0.0, preload("assets/deck_diffuse.jpg"),
-			preload("assets/deck_nor_gl.jpg"), preload("assets/deck_rough.jpg")),
+		"Deck": _finish(Color("#a79788"), 0.30, 0.0, preload("assets/deck_diffuse.jpg"),
+			preload("assets/deck_nor_gl.jpg")),
 		"Varnish": varnish,
 		"Steel": _finish(Color("#66717e"), 0.62, 0.40, null, steel_normal, steel_roughness),
 		"CreamSteel": _finish(Color("#aaa18d"), 0.65, 0.12, null, steel_normal, steel_roughness),
