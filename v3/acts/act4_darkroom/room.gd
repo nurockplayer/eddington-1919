@@ -186,8 +186,8 @@ func _build_arm() -> void:
 	hand.position = Vector3(0.242, 0.028, 0.167)
 	hand.basis = Basis.looking_at(Vector3(-0.35, 0.065, -0.94), Vector3.UP)
 	add_child(hand)
-	# The palm rests on the desk as the forearm approaches it from the right.
-	var forearm := Basis.looking_at(Vector3(-0.63, -0.18, -0.78), Vector3.UP)
+	# Keep the palm on the desk and bring the sleeve in through the bottom of the Bench view.
+	var forearm := Basis.looking_at(Vector3(-0.033, -0.18, -0.98), Vector3.UP)
 	hand.get_node("Model/ShirtCuff").basis = hand.basis.inverse() * forearm
 	hand.get_node("Model/CoatSleeve").basis = hand.basis.inverse() * forearm
 	for part: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
