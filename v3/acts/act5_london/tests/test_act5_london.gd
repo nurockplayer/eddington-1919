@@ -171,6 +171,9 @@ func _run() -> void:
 
 func _test_hall_light_positions(hall: Node, screen: MeshInstance3D) -> void:
 	var lantern := hall.get_node("Lantern") as Node3D
+	var housing := lantern.get_node("LouvreHousing") as Node3D
+	# Local bounds of the vent cowl and sill in the model.
+	var housing_bounds := AABB(Vector3(-0.0995, -0.044, -0.072), Vector3(0.199, 0.094, 0.143))
 	var screen_half_size := (screen.mesh as QuadMesh).size * 0.5
 	var outside: Array[String] = []
 	var screen_lights := 0
@@ -178,14 +181,13 @@ func _test_hall_light_positions(hall: Node, screen: MeshInstance3D) -> void:
 		var offset := screen.to_local(light.global_position)
 		var at_screen := absf(offset.x) <= screen_half_size.x and absf(offset.y) <= screen_half_size.y \
 			and offset.z >= 0.0 and offset.z <= 0.5
-		var lantern_envelope := AABB(Vector3(-0.156, -0.146, -0.313), Vector3(0.312, 0.414, 0.576))
-		var in_lantern := lantern.is_ancestor_of(light) \
-			and lantern_envelope.has_point(lantern.to_local(light.global_position))
+		var in_housing := lantern.is_ancestor_of(light) \
+			and housing_bounds.has_point(housing.to_local(light.global_position))
 		if not lantern.is_ancestor_of(light) and at_screen:
 			screen_lights += 1
-		elif not in_lantern:
+		elif not in_housing:
 			outside.append("%s at %s" % [hall.get_path_to(light), light.global_position])
-	_expect(outside.is_empty(), "hall lights stand at the screen or in the lantern: %s" % [outside])
+	_expect(outside.is_empty(), "hall lights stand at the screen or in the lamp house: %s" % [outside])
 	_expect(screen_lights == 3, "the three screen lights are the only lights outside the lantern")
 
 

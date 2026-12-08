@@ -264,7 +264,7 @@ func _light_lantern(lantern: Node3D) -> void:
 	# Light returned by the lip of the open cowl stays on the apparatus.
 	for part: MeshInstance3D in lantern.find_children("*", "MeshInstance3D", true, false):
 		part.layers |= LANTERN_SPILL_LAYER
-	var bounce := _light(lantern, Vector3(0.145, 0.115, 0.255), Color("#ffdfbf"), 0.32, 0.48, 0.79)
+	var bounce := _light(housing, Vector3(0.086, -0.028, 0.049), Color("#ffdfbf"), 0.32, 0.48, 0.79)
 	bounce.light_cull_mask = LANTERN_SPILL_LAYER
 	meter_points["vent glow"] = housing.to_global(Vector3(0.02, 0.0, 0.051))
 
