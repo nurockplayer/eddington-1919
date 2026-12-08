@@ -4004,3 +4004,23 @@ Images: `art_v3/v97-act4-arm-bench-camera.jpg` (the lower right of the opening f
 
 Lesson:
 - I accepted a placement on a still taken with a camera made for the capture. A placement is judged in a camera the player has; when a still comes from any other camera, I ask for the shipped view beside it in the same round.
+
+## v98 — 2026-12-08 09:32 JST — Act 4's arm in the player's camera, second round: accepted; the item is closed (draft PR #1176, head 38c38aa3, issue #1173)
+
+Frame, from the running game at native 1920×1080, Plate W untouched: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-arm-angle-20261208-0927/act4-start.png`. The receipt names the PR's head. The viewer's two answers and my crop: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-arm-angle-20261208-0927/edd-art/`. #1165 is still open; the ledger's chequered shadow is not judged here.
+
+I accepted this PR at c63725a3 in v97. Code review then blocked it because the hand's test had dropped its desk-close checks, and the lane moved the pose so that both cameras pass: the wrist now sits at the bench's front edge and the sleeve bends down behind it. The frame changed, so I judged it again. This was round 2 of 2.
+
+1. **Technical regression:** none. The PR changes `v3/acts/act4_darkroom/room.gd` and the hand's test, and nothing else in the frame moved.
+2. **The change: accepted.** It may merge. The item of #1173 is closed.
+3. **Scene readiness:** unchanged; Act 4 stays parked.
+
+In the frame: the hand lies flat at the front of the bench, half on the paper, all of it in view. The linen cuff shows as a band with the wrist coming out of it, and the sleeve leaves the frame at the lower right with no open end. Against v97's frame the sleeve takes far less of the corner and the hand is larger and better lit; it reads as a man's hand resting at the edge of his bench. edd-lead measures the forearm at 30–35° from vertical.
+
+The viewer, asked twice in separate sessions: one answer names nothing about the hand; the other says "the hand has a smooth, plastic-like appearance, and its contact with the desk and paper looks slightly awkward". At this size the hand's skin shows more than it did in v96's stills.
+
+For Act 4's finish list, with v91's and v97's items: the hand's skin reads smooth at this size, and its contact with the bench and the paper has no shadow under the palm. That is judged once at the end, with the shared hand's skin in all acts.
+
+v97 said the desk-close still is no longer a reference. The test keeps that camera, which is the lane's and the reviewer's business; my verdicts on this act's hand are made in the Bench camera.
+
+Images: `art_v3/v98-act4-arm-round-2.jpg` (the lower right of the opening frame at native size: v97's head on the left, this head on the right).
