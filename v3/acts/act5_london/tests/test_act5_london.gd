@@ -173,7 +173,7 @@ func _test_hall_light_positions(hall: Node, screen: MeshInstance3D) -> void:
 	var lantern := hall.get_node("Lantern") as Node3D
 	var housing := lantern.get_node("LouvreHousing") as Node3D
 	# Local bounds of the vent cowl and sill in the model.
-	var housing_bounds := AABB(Vector3(-0.089, -0.04, -0.072), Vector3(0.178, 0.08, 0.144))
+	var housing_bounds := AABB(Vector3(-0.089, -0.04, -0.072), Vector3(0.178, 0.08, 0.128))
 	var screen_half_size := (screen.mesh as QuadMesh).size * 0.5
 	var outside: Array[String] = []
 	var screen_lights := 0
