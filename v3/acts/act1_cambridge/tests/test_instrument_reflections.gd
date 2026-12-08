@@ -30,8 +30,9 @@ func _run() -> void:
 		and environment.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
 	var on := probe.intensity
 	dome.call("dim_lamp")
-	if not (scoped and warm_pool and on > 0.0 and is_equal_approx(probe.intensity, on * dome.LAMP_DOWN)):
-		printerr("FAIL: Only instrument metal should receive the local reflections, and they should dim with the lamp")
+	if not (scoped and warm_pool and is_equal_approx(on, 30.0)
+			and is_equal_approx(probe.intensity, on * dome.LAMP_DOWN)):
+		printerr("FAIL: Instrument-only reflections should start at intensity 30 and dim with the lamp")
 		quit(1)
 		return
 	print("Act 1 instrument reflections: PASS")
