@@ -63,7 +63,9 @@ func install(target: Node) -> void:
 	if WEATHER.get_image() == null:
 		await WEATHER.changed
 	for volume in [LARGE, MEDIUM, SMALL]:
-		if volume.get_data().is_empty():
+		# Claim the placeholder before reading a volume that is still generating.
+		volume.get_rid()
+		if volume.get_data().size() != volume.get_depth():
 			await volume.changed
 	effect.enabled = true
 	textures_ready.emit()
