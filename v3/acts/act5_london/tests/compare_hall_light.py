@@ -27,7 +27,7 @@ def capture(revision, output, settings):
             subprocess.run(["tar", "-xf", "-", "-C", project], stdin=archive.stdout, check=True)
             if archive.wait():
                 raise RuntimeError(f"git archive failed for {revision}")
-        relative = Path(__file__).with_name("capture_hall_light.gd").relative_to(ROOT)
+        relative = (Path(__file__).resolve().parent.parent / "capture_hall_light.gd").relative_to(ROOT)
         (Path(project) / relative).write_bytes((ROOT / relative).read_bytes())
         command = [sys.executable, str(ROOT / "tools/windowed_capture.py"), "--project", project,
                    "--settings", str(settings), "--wall-seconds", "900", "--first-frame-seconds", "120",

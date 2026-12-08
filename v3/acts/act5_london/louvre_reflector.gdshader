@@ -6,8 +6,6 @@ varying vec2 reflector_xy;
 
 void vertex() {
 	reflector_xy = VERTEX.xy;
-	float across = VERTEX.x / 0.087;
-	VERTEX.z += 0.052 * across * across;
 }
 
 void fragment() {

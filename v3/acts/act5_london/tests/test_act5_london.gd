@@ -52,7 +52,8 @@ func _run() -> void:
 		var board := hall.get_node("Board/Results") as Label3D
 		var action := hall.get_node("HUD/BoardAction") as Button
 		var caption := hall.get_node("HUD/Caption") as Label
-		var slide := hall.get_node_or_null("Lantern/Slide") as Node3D
+		var slide := hall.get_node_or_null("SlideRig/Slide") as Node3D
+		var glass := hall.get_node("Lantern/FrontGlass") as MeshInstance3D
 		var screen := hall.get_node("Projection") as MeshInstance3D
 		var projection := screen.material_override as ShaderMaterial
 		_expect((hall._words.reading % 1.68) == READINGS[locale],
@@ -66,20 +67,28 @@ func _run() -> void:
 				and board.text.is_empty(), "the board must be set before the journey completes")
 			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
 			var lantern := hall.get_node("Lantern") as Node3D
+			_expect(lantern.scene_file_path.ends_with("/projection_lantern.glb"),
+				"the foreground lantern is an imported Blender scene")
+			var primitives: Array[String] = []
+			for part: MeshInstance3D in lantern.find_children("*", "MeshInstance3D", true, false):
+				if part.mesh is PrimitiveMesh:
+					primitives.append(str(lantern.get_path_to(part)))
+			_expect(primitives.is_empty(), "the lantern contains no primitive meshes: %s" % [primitives])
 			var louvre := lantern.get_node_or_null("LouvreHousing/Louvre1") as MeshInstance3D
 			var arc := lantern.get_node_or_null("LouvreHousing/Arc") as MeshInstance3D
 			_expect(louvre != null and arc != null and absf(louvre.rotation.x) > 0.15
 				and louvre.position.z - arc.position.z > 0.03
-				and not louvre.material_override.emission_enabled and arc.material_override.emission_enabled,
+				and not (louvre.get_active_material(0) as StandardMaterial3D).emission_enabled
+				and (arc.get_active_material(0) as StandardMaterial3D).emission_enabled,
 				"the warm arc is recessed behind angled, unlit metal louvres")
 			_expect(lantern.position.is_equal_approx(Vector3(-0.065, 1.386, 5.39))
 				and (-lantern.global_basis.z).is_equal_approx(
 					(screen.global_position - lantern.global_position).normalized()),
 				"the foreground lantern keeps its position and optical axis toward the screen")
-			var glass := lantern.get_node_or_null("FrontGlass") as MeshInstance3D
 			var beam := hall.get_node_or_null("ProjectionBeam") as MeshInstance3D
-			_expect(glass != null and beam != null and glass.to_global(
-				Vector3.UP * (glass.mesh as CylinderMesh).height * 0.5).is_equal_approx(
+			_expect(beam != null and is_zero_approx(glass.get_aabb().position.z)
+				and glass.position.is_equal_approx(Vector3(0, 0, -0.313))
+				and glass.global_position.is_equal_approx(
 					beam.to_global(Vector3.DOWN * (beam.mesh as CylinderMesh).height * 0.5)),
 				"the projection beam starts at the front glass")
 		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
@@ -115,6 +124,13 @@ func _run() -> void:
 			"board displays the published predictions and measurements")
 		_expect(("1.68″" in board.text) == (locale != "en"), "board includes the Act 4 reading when saved")
 		var previous_scale := GameSettings.text_scale
+		var camera := hall.get_node("Seat") as Camera3D
+		var barrel := hall.get_node("Lantern/Lacquered objective and draw tube") as MeshInstance3D
+		var optics_right := 0.0
+		for optics: MeshInstance3D in [glass, barrel]:
+			for corner in 8:
+				optics_right = maxf(optics_right, camera.unproject_position(
+					optics.to_global(optics.get_aabb().get_endpoint(corner))).x)
 		for text_scale in [1.0, GameSettings.TEXT_SCALES.back()]:
 			GameSettings.text_scale = text_scale
 			GameSettings.refresh_fonts(self)
@@ -125,6 +141,8 @@ func _run() -> void:
 				and viewport.encloses(result_rect)
 				and caption.get_visible_line_count() == caption.get_line_count(),
 				"%s result clears the optics and fits at text scale %.2f" % [locale, text_scale])
+			_expect(optics_right < result_rect.position.x,
+				"%s caption starts beyond the glass and barrel at text scale %.2f" % [locale, text_scale])
 		GameSettings.text_scale = previous_scale
 		GameSettings.refresh_fonts(self)
 		if locale != "en":
@@ -152,19 +170,25 @@ func _run() -> void:
 
 
 func _test_hall_light_positions(hall: Node, screen: MeshInstance3D) -> void:
-	var housing := hall.get_node("Lantern/LouvreHousing") as Node3D
+	var lantern := hall.get_node("Lantern") as Node3D
+	var housing := lantern.get_node("LouvreHousing") as Node3D
+	# Local bounds of the vent cowl and sill in the model.
+	var housing_bounds := AABB(Vector3(-0.089, -0.04, -0.072), Vector3(0.178, 0.08, 0.128))
 	var screen_half_size := (screen.mesh as QuadMesh).size * 0.5
 	var outside: Array[String] = []
+	var screen_lights := 0
 	for light: Light3D in hall.find_children("*", "Light3D", true, false):
 		var offset := screen.to_local(light.global_position)
 		var at_screen := absf(offset.x) <= screen_half_size.x and absf(offset.y) <= screen_half_size.y \
 			and offset.z >= 0.0 and offset.z <= 0.5
-		var vent_offset := housing.to_local(light.global_position)
-		var in_lantern := absf(vent_offset.x) <= 0.089 and absf(vent_offset.y) <= 0.04 \
-			and vent_offset.z >= -0.072 and vent_offset.z <= 0.056
-		if not at_screen and not in_lantern:
+		var in_housing := lantern.is_ancestor_of(light) \
+			and housing_bounds.has_point(housing.to_local(light.global_position))
+		if not lantern.is_ancestor_of(light) and at_screen:
+			screen_lights += 1
+		elif not in_housing:
 			outside.append("%s at %s" % [hall.get_path_to(light), light.global_position])
-	_expect(outside.is_empty(), "hall lights stand at the screen or in the lantern: %s" % [outside])
+	_expect(outside.is_empty(), "hall lights stand at the screen or in the lamp house: %s" % [outside])
+	_expect(screen_lights == 3, "the three screen lights are the only lights outside the lantern")
 
 
 func _test_screen_spill(hall: Node, screen: MeshInstance3D) -> void:
