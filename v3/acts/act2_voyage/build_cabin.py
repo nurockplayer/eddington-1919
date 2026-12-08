@@ -13,7 +13,7 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 materials = {name: bpy.data.materials.new(name) for name in (
     "Paint", "Deck", "Varnish", "Steel", "CreamSteel", "Brass", "Shade",
-    "Reflector", "Filament", "Wool", "Lining", "Paper", "Skin", "Nail",
+    "Reflector", "Filament", "Wool", "Paper",
 )}
 
 
@@ -352,59 +352,11 @@ def sheet():
     page.modifiers.new("Edge thickness", "SOLIDIFY").thickness = 0.001
 
 
-def grip():
-    # Local origin is the knurled divider hinge. Only the hand and forearm are visible.
-    palm = oval("Palm", "Skin", (-0.103, 0.006, 0.042), (0.057, 0.039, 0.038))
-    palm.rotation_euler.z = 0.42
-    skin = [palm, oval("Wrist", "Skin", (-0.158, -0.017, 0.072), (0.040, 0.030, 0.034))]
-    for points, radii in [
-        ([(-0.111, 0.028, 0.016), (-0.066, 0.056, 0.012), (-0.027, 0.046, 0.003),
-          (-0.005, 0.029, 0.004), (0.003, 0.014, 0.008)], [0.014, 0.013, 0.011, 0.0095, 0.008]),
-        ([(-0.112, 0.015, 0.013), (-0.074, 0.036, -0.008), (-0.039, 0.018, -0.016),
-          (-0.027, -0.008, -0.005)], [0.014, 0.013, 0.011, 0.009]),
-        ([(-0.124, 0.001, 0.015), (-0.088, 0.008, -0.007), (-0.061, -0.011, -0.007),
-          (-0.065, -0.030, 0.010)], [0.013, 0.012, 0.010, 0.0085]),
-        ([(-0.133, -0.015, 0.016), (-0.111, -0.017, -0.004), (-0.092, -0.031, 0.006),
-          (-0.091, -0.044, 0.023)], [0.011, 0.010, 0.009, 0.0075]),
-        ([(-0.123, -0.008, 0.065), (-0.075, -0.013, 0.070), (-0.038, -0.004, 0.044),
-          (-0.008, 0.003, 0.026)], [0.020, 0.017, 0.013, 0.010]),
-    ]:
-        for p, q, r, s in zip(points, points[1:], radii, radii[1:]):
-            skin.append(rod("Finger segment", "Skin", p, q, r, s))
-        for p, r in zip(points, radii):
-            skin.append(oval("Finger joint", "Skin", p, (r, r, r)))
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in skin:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = palm
-    bpy.ops.object.join()
-    palm.name = "Pinching hand"
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-    remesh = palm.modifiers.new("Continuous skin", "REMESH")
-    remesh.mode = "VOXEL"
-    remesh.voxel_size = 0.0015
-    bpy.ops.object.modifier_apply(modifier=remesh.name)
-    smooth = palm.modifiers.new("Smooth skin", "SMOOTH")
-    smooth.factor = 0.8
-    smooth.iterations = 14
-    for face in palm.data.polygons:
-        face.use_smooth = True
-        face.material_index = 0
-    oval("Thumbnail", "Nail", (-0.014, 0.005, 0.035), (0.012, 0.008, 0.0025))
+def divider_hinge():
     rod("Brass divider hinge", "Brass", (0, 0, -0.009), (0, 0, 0.019), 0.014)
     rod("Hinge screw head", "Brass", (0, 0, 0.018), (0, 0, 0.024), 0.0105)
     slot = box("Screw slot", "Shade", (0, 0, 0.024), (0.016, 0.0013, 0.001), 0.0002)
     slot.rotation_euler.y = 0.38
-    wool_sleeve("Resting wool forearm", [
-        ((-0.495, -0.128, 0.295), 0.069, 0.062),
-        ((-0.388, -0.108, 0.244), 0.065, 0.061),
-        ((-0.319, -0.086, 0.203), 0.052, 0.055),
-        ((-0.269, -0.067, 0.166), 0.053, 0.050),
-        ((-0.224, -0.044, 0.122), 0.046, 0.049),
-        ((-0.177, -0.023, 0.085), 0.042, 0.040),
-    ])
-    rod("Turned wool cuff", "Wool", (-0.204, -0.034, 0.107), (-0.167, -0.021, 0.081), 0.048, 0.041)
-    rod("Shirt cuff", "Lining", (-0.173, -0.023, 0.087), (-0.159, -0.017, 0.074), 0.038, 0.035)
 
 
 def divider_leg():
@@ -462,8 +414,8 @@ batch_by_material()
 export("cabin")
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
-grip()
-export("grip")
+divider_hinge()
+export("divider_hinge")
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 divider_leg()

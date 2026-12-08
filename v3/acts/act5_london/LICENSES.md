@@ -7,4 +7,5 @@
 | Varnished wood surfaces | Dimitrios Savva, [Wood Table Large](https://polyhaven.com/a/wood_table_large), Poly Haven. Existing 2K bench diffuse, OpenGL normal, and roughness. | CC0 1.0 | 2026-12-08 JST |
 | Iron and lacquered brass microsurface | Rob Tuytel, [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), Poly Haven. Existing 2K OpenGL normal and roughness with the bench's lacquered brass colour. | CC0 1.0 | 2026-12-08 JST |
 | Cushions, coats, and cuff | colormass (photography) and Rico Cilliers (processing), [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone), Poly Haven. Existing 2K diffuse and OpenGL normal. | CC0 1.0 | 2026-12-08 JST |
-| Hand and sleeve mesh | Eddington 1919 contributors. [Act 2 pinching grip](../act2_voyage/assets/grip.glb) reused without its dividers. | CC0 1.0 | 2026-12-08 JST |
+
+Player hand, cuff and sleeve use the [shared player asset](../../assets/player_hand/LICENSES.md).

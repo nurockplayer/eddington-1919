@@ -8,8 +8,7 @@ const WOOD_NORMAL := preload("res://slice3d/assets/wood/wood_table_large_nor_gl_
 const WOOD_ROUGH := preload("res://slice3d/assets/wood/wood_table_large_rough_2k.jpg")
 const PAPER := preload("res://slice3d/assets/ledger/paper001_color.jpg")
 const PAPER_ROUGH := preload("res://slice3d/assets/ledger/paper001_roughness.jpg")
-const WOOL := preload("res://v3/acts/act4_darkroom/assets/poly_wool_herringbone_diff_1k.jpg")
-const WOOL_NORMAL := preload("res://v3/acts/act4_darkroom/assets/poly_wool_herringbone_nor_gl_1k.jpg")
+const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
 
 const WINDOW := Vector3(1.27, 0.46, -2.58)
 const ENVELOPE := Vector3(0.32, 0.001, 0.142)
@@ -183,36 +182,16 @@ func _build_spare_plate() -> void:
 
 
 func _build_arm() -> void:
-	var wool := _finish(Color(0.43, 0.46, 0.48), WOOL, WOOL_NORMAL)
-	wool.uv1_scale = Vector3(1.4, 1.35, 1.0)
-	var cuff := _finish(Color(0.77, 0.73, 0.64), WOOL, WOOL_NORMAL)
-	var wrist := Vector3(0.242, 0.036, 0.168)
-	var elbow := Vector3(0.403, -0.035, 0.57)
-	_sleeve(elbow, wrist.lerp(elbow, 0.085), 0.054, 0.034, wool)
-	_sleeve(wrist.lerp(elbow, 0.128), wrist, 0.034, 0.029, cuff)
-
-	var hand := preload("res://v3/acts/act4_darkroom/assets/resting_hand.glb").instantiate() as Node3D
-	hand.position = wrist
-	hand.rotation_degrees.y = 10.0
+	var hand := PlayerHand.instantiate() as Node3D
+	hand.position = Vector3(0.242, 0.028, 0.167)
+	hand.basis = Basis.looking_at(Vector3(-0.35, 0.065, -0.94), Vector3.UP)
 	add_child(hand)
-
-
-func _sleeve(from: Vector3, to: Vector3, base: float, rim: float, cloth: Material) -> void:
-	var garment := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = rim
-	mesh.bottom_radius = base
-	mesh.height = from.distance_to(to)
-	mesh.radial_segments = 32
-	mesh.rings = 3
-	mesh.material = cloth
-	garment.mesh = mesh
-	garment.layers = ROOM_LAYER | 1
-	garment.position = from.lerp(to, 0.5)
-	var axis := from.direction_to(to)
-	var across := axis.cross(Vector3.UP).normalized()
-	garment.basis = Basis(across, axis, across.cross(axis) * 0.70)
-	add_child(garment)
+	# The palm rests on the desk as the forearm approaches it from the right.
+	var forearm := Basis.looking_at(Vector3(-0.63, -0.18, -0.78), Vector3.UP)
+	hand.get_node("Model/ShirtCuff").basis = hand.basis.inverse() * forearm
+	hand.get_node("Model/CoatSleeve").basis = hand.basis.inverse() * forearm
+	for part: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
+		part.layers = ROOM_LAYER | 1
 
 
 func _box(at: Vector3, size: Vector3, material: Material, bevel := 0.0,

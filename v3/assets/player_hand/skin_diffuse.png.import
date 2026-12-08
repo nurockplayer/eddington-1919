@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5kv2bbkgcypf"
-path="res://.godot/imported/poly_wool_herringbone_diff_1k.jpg-5805f03aeebfb7a6f22dfb851d4acca8.ctex"
+uid="uid://cnmwwyacicw53"
+path="res://.godot/imported/skin_diffuse.png-9fe031232580ee23195b086a3004c0de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://v3/acts/act4_darkroom/assets/poly_wool_herringbone_diff_1k.jpg"
-dest_files=["res://.godot/imported/poly_wool_herringbone_diff_1k.jpg-5805f03aeebfb7a6f22dfb851d4acca8.ctex"]
+source_file="res://v3/assets/player_hand/skin_diffuse.png"
+dest_files=["res://.godot/imported/skin_diffuse.png-9fe031232580ee23195b086a3004c0de.ctex"]
 
 [params]
 
