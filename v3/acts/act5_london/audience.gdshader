@@ -23,5 +23,9 @@ void light() {
 	// hall's rear plaster reaches surfaces turned away from the screen.
 	float cloth_edge = 0.22 * (1.0 - abs(facing));
 	float plaster_return = 0.56 * max(-facing, 0.0);
-	DIFFUSE_LIGHT += (max(facing, 0.0) + cloth_edge + plaster_return) * ATTENUATION * LIGHT_COLOR / PI;
+	// Hair and skin pick up a broad grazing lobe from the projected field.
+	float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float head_wrap = UV2.x < 0.30 ? 3.4 * grazing * grazing : 0.0;
+	DIFFUSE_LIGHT += (max(facing, 0.0) + cloth_edge + plaster_return)
+		* (1.0 + head_wrap) * ATTENUATION * LIGHT_COLOR / PI;
 }

@@ -46,8 +46,6 @@ func _capture() -> void:
 	_viewport.size = SIZE
 	_viewport.own_world_3d = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var viewport_rid := _viewport.get_viewport_rid()
-	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
 
 	var after := HALL.instantiate() as Hall
 	var before := HALL.instantiate()
@@ -71,16 +69,16 @@ func _capture() -> void:
 		return
 	print("CAPTURE first frame saved")
 
-	perf.store_line("pair\tstate\tforced_wall_ms\tviewport_gpu_ms\tvisible_draw_calls\tvisible_triangles")
+	perf.store_line("pair\tstate\tforced_wall_ms\tvisible_draw_calls\tvisible_triangles")
 	for pair in range(1, 4):
 		var order := [after, before] if pair == 2 else [before, after]
 		for hall: Node3D in order:
 			await _mount(hall)
 			await process_frame
-			var times := _force_frames()
+			var elapsed := _force_frames()
 			var stats := _render_counts()
-			perf.store_line("%d\t%s\t%.3f\t%.3f\t%d\t%d" %
-				[pair, "before" if hall == before else "after", times.x, times.y, stats.x, stats.y])
+			perf.store_line("%d\t%s\t%.3f\t%d\t%d" %
+				[pair, "before" if hall == before else "after", elapsed, stats.x, stats.y])
 
 	await _mount(after)
 	before.free()
@@ -90,7 +88,7 @@ func _capture() -> void:
 	await _draw()
 	var audience_counts := with_audience - _render_counts()
 	audience.show()
-	perf.store_line("all\taudience delta\t\t\t%d\t%d" % [audience_counts.x, audience_counts.y])
+	perf.store_line("all\taudience delta\t\t%d\t%d" % [audience_counts.x, audience_counts.y])
 	perf.close()
 
 	var camera := after.get_node("Seat") as Camera3D
@@ -144,10 +142,8 @@ func _draw() -> void:
 		await RenderingServer.frame_post_draw
 
 
-func _force_frames() -> Vector2:
+func _force_frames() -> float:
 	var wall: Array[float] = []
-	var gpu: Array[float] = []
-	var rid := _viewport.get_viewport_rid()
 	for i in 9:
 		var started := Time.get_ticks_usec()
 		RenderingServer.force_draw(false)
@@ -155,10 +151,8 @@ func _force_frames() -> Vector2:
 		_viewport.get_texture().get_image()
 		if i >= 2:
 			wall.append((Time.get_ticks_usec() - started) / 1000.0)
-			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 	wall.sort()
-	gpu.sort()
-	return Vector2(wall[3], gpu[3])
+	return wall[3]
 
 
 func _render_counts() -> Vector2i:
