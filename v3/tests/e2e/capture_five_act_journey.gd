@@ -100,6 +100,9 @@ func _run() -> void:
 	Engine.time_scale = 120.0
 	await create_timer(2.0).timeout
 	Engine.time_scale = 1.0
+	# Let a frame at normal speed pass so the fade tween never sees the 120x delta.
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	await _handoff(2)
 
 	var bench: Node = _director.active_scene.get_node("BenchMount/Bench")
