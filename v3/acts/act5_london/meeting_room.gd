@@ -25,6 +25,7 @@ const PINCH := Vector3(SLIDE_WIDTH * 0.5 - 0.002, 0.003, 0)
 const SEATING_SECONDS := 1.70
 const CHANGE_SECONDS := 2.85
 const SCREEN_ENERGY := 0.62
+const SIDE_SPILL_LAYER := 1 << 2
 
 var meter_points: Dictionary[String, Vector3] = {}
 var _finishes: Dictionary[String, StandardMaterial3D]
@@ -66,11 +67,13 @@ func _build_finishes() -> void:
 
 func _build_room() -> void:
 	# Interior dimensions from the Meeting Room plan, 45 × 36 ft.
-	_box(self, Vector3(0, -0.10, 0), Vector3(11, 0.20, 13.7), _finishes.timber)
+	_box(self, Vector3(0, -0.10, 0), Vector3(11, 0.20, 13.7),
+		_finishes.timber).layers |= Audience.SPILL_LAYER
 	_box(self, Vector3(0, 5.14, 0), Vector3(11, 0.16, 13.7), _finishes.plaster)
 	for side in [-1.0, 1.0]:
 		_box(self, Vector3(0, 2.54, side * 6.86), Vector3(11, 5.08, 0.20), _finishes.plaster)
-		_box(self, Vector3(side * 5.51, 2.54, 0), Vector3(0.20, 5.08, 13.7), _finishes.plaster)
+		_box(self, Vector3(side * 5.51, 2.54, 0), Vector3(0.20, 5.08, 13.7),
+			_finishes.plaster).layers |= SIDE_SPILL_LAYER
 		_box(self, Vector3(side * 5.37, 0.17, 0), Vector3(0.09, 0.34, 13.5), _finishes.moulding)
 		_box(self, Vector3(side * 5.28, 4.88, 0), Vector3(0.42, 0.32, 13.5), _finishes.moulding)
 		for z in [-4.27, -1.40, 1.47, 4.34]:
@@ -84,16 +87,25 @@ func _build_room() -> void:
 	for z in [-5.55, -2.78, 0.0, 2.78, 5.55]:
 		_box(self, Vector3(0, 4.98, z), Vector3(10.6, 0.22, 0.32), _finishes.moulding)
 		_box(self, Vector3(0, 4.85, z), Vector3(10.6, 0.08, 0.20), _finishes.plaster)
+	var fittings := Node3D.new()
+	fittings.name = "CeilingFittings"
+	add_child(fittings)
 	for z in [-4.16, -1.39, 1.39, 4.16]:
-		_cylinder(self, Vector3(0, 4.98, z), 0.15, 0.19, 0.12, _finishes.gilt)
-		_cylinder(self, Vector3(0, 4.72, z), 0.017, 0.017, 0.44, _finishes.gilt)
-		_cylinder(self, Vector3(0, 4.47, z), 0.11, 0.27, 0.11, _finishes.shade)
-		_cylinder(self, Vector3(0, 4.40, z), 0.26, 0.21, 0.035, _finishes.gilt)
+		_cylinder(fittings, Vector3(0, 4.98, z), 0.15, 0.19, 0.12, _finishes.gilt)
+		_cylinder(fittings, Vector3(0, 4.72, z), 0.017, 0.017, 0.44, _finishes.gilt)
+		_cylinder(fittings, Vector3(0, 4.47, z), 0.11, 0.27, 0.11, _finishes.shade)
+		_cylinder(fittings, Vector3(0, 4.40, z), 0.26, 0.21, 0.035, _finishes.gilt)
+	for fitting: MeshInstance3D in fittings.get_children():
+		fitting.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	var seating := Node3D.new()
+	add_child(seating)
 	for row in 8:
 		var z := -3.50 + 1.11 * row
 		for side in [-1.0, 1.0]:
-			_bench(side * 2.92, z)
+			_bench(seating, side * 2.92, z)
+	for part: MeshInstance3D in seating.get_children():
+		part.layers |= Audience.SPILL_LAYER
 
 	var audience := Audience.new()
 	audience.build()
@@ -109,7 +121,8 @@ func _column(x: float, z: float) -> void:
 	_box(self, Vector3(x, 0.075, z), Vector3(0.53, 0.15, 0.53), _finishes.moulding)
 	_cylinder(self, Vector3(x, 0.194, z), 0.24, 0.25, 0.085, _finishes.plaster)
 	_cylinder(self, Vector3(x, 0.265, z), 0.206, 0.225, 0.065, _finishes.plaster)
-	_cylinder(self, Vector3(x, 2.49, z), 0.165, 0.196, 4.39, _finishes.plaster)
+	_cylinder(self, Vector3(x, 2.49, z), 0.165, 0.196, 4.39,
+		_finishes.plaster).layers |= SIDE_SPILL_LAYER
 	_cylinder(self, Vector3(x, 4.67, z), 0.23, 0.165, 0.13, _finishes.moulding)
 	_box(self, Vector3(x, 4.80, z), Vector3(0.51, 0.13, 0.39), _finishes.plaster)
 	for side in [-1.0, 1.0]:
@@ -118,18 +131,18 @@ func _column(x: float, z: float) -> void:
 		volute.rotation.x = PI / 2.0
 
 
-func _bench(x: float, z: float) -> void:
-	_box(self, Vector3(x, 0.40, z), Vector3(3.85, 0.105, 0.49), _finishes.rail)
-	_box(self, Vector3(x, 0.484, z - 0.025), Vector3(3.77, 0.079, 0.455), _finishes.cushion)
-	var rail := _box(self, Vector3(x, 0.806, z + 0.252), Vector3(3.86, 0.135, 0.049), _finishes.rail)
+func _bench(parent: Node3D, x: float, z: float) -> void:
+	_box(parent, Vector3(x, 0.40, z), Vector3(3.85, 0.105, 0.49), _finishes.rail)
+	_box(parent, Vector3(x, 0.484, z - 0.025), Vector3(3.77, 0.079, 0.455), _finishes.cushion)
+	var rail := _box(parent, Vector3(x, 0.806, z + 0.252), Vector3(3.86, 0.135, 0.049), _finishes.rail)
 	rail.rotation.x = -0.12
 	for offset in [-1.77, 0.0, 1.77]:
-		_box(self, Vector3(x + offset, 0.20, z - 0.17), Vector3(0.064, 0.41, 0.075), _finishes.rail)
-		var post := _box(self, Vector3(x + offset, 0.437, z + 0.221),
+		_box(parent, Vector3(x + offset, 0.20, z - 0.17), Vector3(0.064, 0.41, 0.075), _finishes.rail)
+		var post := _box(parent, Vector3(x + offset, 0.437, z + 0.221),
 			Vector3(0.065, 0.86, 0.072), _finishes.rail)
 		post.rotation.x = -0.08
 	for button in 9:
-		_cylinder(self, Vector3(x - 1.64 + 0.41 * button, 0.524, z - 0.04 + (button % 2) * 0.11),
+		_cylinder(parent, Vector3(x - 1.64 + 0.41 * button, 0.524, z - 0.04 + (button % 2) * 0.11),
 			0.017, 0.021, 0.008, _finishes.cushion)
 
 
@@ -170,12 +183,23 @@ func _build_platform() -> void:
 	screen.name = "Projection"
 	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	meter_points["screen field"] = SCREEN + Vector3(1.12, 0.96, 0.0)
-	# Approximate the screen's broad return into the room with one cool source.
+	# Two samples of the same projected field: shadowed room light and the
+	# broad spill from the lower cloth across the floor and the seated rows.
 	var screen_light := _light(self, SCREEN + Vector3(0.57, -0.10, 0.42),
 		Color("#adc5e7"), SCREEN_ENERGY, 16.0, 0.82)
 	screen_light.shadow_enabled = true
 	screen_light.shadow_blur = 1.5
 	screen_light.light_specular = 0.24
+	var spill := _light(self, SCREEN + Vector3(1.45, -0.42, 0.20),
+		screen_light.light_color, 0.08, 11.45, 0.76)
+	spill.name = "ScreenSpill"
+	spill.light_cull_mask = Audience.SPILL_LAYER
+	spill.light_specular = 0.0
+	# The rest of the broad cloth reaches the sides beyond the point-light shadows.
+	var side_spill := _light(self, SCREEN + Vector3(0.98, -0.55, 0.22),
+		screen_light.light_color, 0.24, 12.0, 0.82)
+	side_spill.light_cull_mask = SIDE_SPILL_LAYER
+	side_spill.light_specular = 0.0
 
 
 func _framed_portrait(at: Vector3, size: Vector2, yaw: float) -> void:

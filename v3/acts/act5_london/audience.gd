@@ -5,9 +5,11 @@ const FABRIC := preload("res://v3/acts/act2_voyage/assets/wool_diffuse.jpg")
 const FABRIC_NORMAL := preload("res://v3/acts/act2_voyage/assets/wool_nor_gl.jpg")
 const SURFACE := preload("audience.gdshader")
 
-const VARIANTS := ["brushed", "parted", "bald", "cropped", "greying", "upswept"]
-const SUITS := [Color("#545359"), Color("#69676a"), Color("#6f655b")]
+const VARIANTS := ["brushed", "parted", "bald", "cropped", "greying", "bobbed"]
+const SUITS := [Color("#53555b"), Color("#776c60"), Color("#62676b"),
+	Color("#7c756b"), Color("#625650"), Color("#4e555b")]
 const CUSHION_TOP := 0.523
+const SPILL_LAYER := 1 << 1
 
 var figures: Array[Dictionary] = []
 
@@ -28,29 +30,30 @@ func build() -> void:
 				if ((row - 1) * 3 + place + side) % 7 == 0:
 					continue
 				var tier := "near" if row >= 4 else "far"
-				var variant := VARIANTS[(row * 3 + place * 2 + int(side > 0)) % 5] as String
-				if (row == 3 and side == -1 and place == 1) or (row == 5 and side == 1 and place == 2):
-					variant = "upswept"
+				var column := 3 - place if side < 0 else 4 + place
+				var appearance := (row * 2 + column + 1) % VARIANTS.size()
+				var variant: String = VARIANTS[appearance]
 				var key := tier + "_" + variant
 				if not seats.has(key):
 					seats[key] = []
 
 				# Keep the wide lens, with taller builds staged toward the front.
-				var scale := lerpf(1.32, 1.06, (row - 1) / 5.0) * rng.randf_range(0.98, 1.025)
+				var scale := lerpf(1.40, 1.10, (row - 1) / 5.0) * rng.randf_range(0.98, 1.025)
 				var yaw := deg_to_rad(rng.randf_range(-10.0, 10.0))
 				var origin := Vector3(side * (1.37 + place * 0.79) + rng.randf_range(-0.08, 0.08),
 					CUSHION_TOP * (1.0 - scale), -3.50 + 1.11 * row + rng.randf_range(-0.04, 0.025))
 				var transform := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), origin)
-				var tint := (SUITS[rng.randi_range(0, SUITS.size() - 1)] as Color).srgb_to_linear()
+				var tint := (SUITS[appearance] as Color).srgb_to_linear()
 				tint *= rng.randf_range(0.91, 1.08)
 				seats[key].append({"row": row, "inner": place == 0, "right": side > 0,
-					"transform": transform, "tint": tint})
+					"seat": Vector2i(column, row), "variant": variant, "transform": transform, "tint": tint})
 
 	for key: String in seats:
 		var model := library.get_node(key) as MeshInstance3D
 		var batch := MultiMeshInstance3D.new()
 		batch.name = key
 		batch.material_override = surface
+		batch.layers |= SPILL_LAYER
 		# Keep the screen's room shadows. The seated bodies are filling the dark
 		# benches and receive its spill in the same opaque pass as their rims.
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

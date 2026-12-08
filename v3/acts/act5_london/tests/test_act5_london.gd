@@ -60,6 +60,8 @@ func _run() -> void:
 		_expect(not caption.text.is_empty() and caption.text not in captions, "localized caption in " + locale)
 		captions.append(caption.text)
 		if locale == "en":
+			_test_screen_spill(hall, screen)
+			_test_hall_light_positions(hall, screen)
 			_expect(director._act_next.disabled and not director.state.journey_completed
 				and board.text.is_empty(), "the board must be set before the journey completes")
 			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
@@ -147,6 +149,58 @@ func _run() -> void:
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
 	print("Act 5 London: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _test_hall_light_positions(hall: Node, screen: MeshInstance3D) -> void:
+	var housing := hall.get_node("Lantern/LouvreHousing") as Node3D
+	var screen_half_size := (screen.mesh as QuadMesh).size * 0.5
+	var outside: Array[String] = []
+	for light: Light3D in hall.find_children("*", "Light3D", true, false):
+		var offset := screen.to_local(light.global_position)
+		var at_screen := absf(offset.x) <= screen_half_size.x and absf(offset.y) <= screen_half_size.y \
+			and offset.z >= 0.0 and offset.z <= 0.5
+		var vent_offset := housing.to_local(light.global_position)
+		var in_lantern := absf(vent_offset.x) <= 0.089 and absf(vent_offset.y) <= 0.04 \
+			and vent_offset.z >= -0.072 and vent_offset.z <= 0.056
+		if not at_screen and not in_lantern:
+			outside.append("%s at %s" % [hall.get_path_to(light), light.global_position])
+	_expect(outside.is_empty(), "hall lights stand at the screen or in the lantern: %s" % [outside])
+
+
+func _test_screen_spill(hall: Node, screen: MeshInstance3D) -> void:
+	var audience := hall.get_node("Audience")
+	var seats := {}
+	var nearest_rows: Array[Vector3] = []
+	for figure: Dictionary in audience.figures:
+		if figure.has("seat") and figure.has("variant"):
+			seats[figure.seat] = figure.variant
+		if figure.row <= 3:
+			nearest_rows.append(figure.rim)
+	var different: bool = seats.size() == audience.figures.size()
+	for seat: Vector2i in seats:
+		for offset in [Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]:
+			different = different and seats.get(seat + offset) != seats[seat]
+	_expect(different, "neighboring audience seats have different appearance variants")
+
+	var spill := hall.get_node_or_null("ScreenSpill") as OmniLight3D
+	var reaches_rows := spill != null and spill.light_energy > 0.0 and not nearest_rows.is_empty()
+	if spill != null:
+		var offset := spill.global_position - screen.global_position
+		reaches_rows = reaches_rows and spill.light_color.b > spill.light_color.r and spill.omni_attenuation > 0.0 \
+			and absf(offset.x) <= screen.mesh.size.x / 2.0 \
+			and absf(offset.y) <= screen.mesh.size.y / 2.0 and offset.z > 0.0 and offset.z < 0.5
+		for head: Vector3 in nearest_rows:
+			reaches_rows = reaches_rows and spill.global_position.distance_to(head) < spill.omni_range
+		for batch: MultiMeshInstance3D in audience.get_children():
+			reaches_rows = reaches_rows and (batch.layers & spill.light_cull_mask) != 0
+	_expect(reaches_rows, "cool spill from the screen reaches audience rows 1–3")
+
+	var fittings := hall.get_node_or_null("CeilingFittings")
+	var cast_no_shadows := fittings != null and fittings.get_child_count() == 16
+	if fittings != null:
+		for part: MeshInstance3D in fittings.get_children():
+			cast_no_shadows = cast_no_shadows and part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_expect(cast_no_shadows, "unlit ceiling fittings cast no spot-shaped shadows")
 
 
 func _test_plate_picture(image: Image) -> void:
