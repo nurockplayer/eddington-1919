@@ -3,6 +3,7 @@ extends Node3D
 const NightSky := preload("night_sky.gd")
 const LAMP := preload("res://slice3d/scenes/lamp.tscn")
 const SHELL_FINISH := preload("shell_finish.gdshader")
+const INSTRUMENT_BRASS := preload("instrument_brass.gdshader")
 const NORTHUMBERLAND := preload("res://v3/assets/models/northumberland.glb")
 const NorthumberlandPose := preload("res://v3/tools/blender_gen/northumberland/pose.gd")
 const HYADES := Vector2(54.5, 174.4)
@@ -51,6 +52,7 @@ var environment: Environment
 var stars: MeshInstance3D
 var roof: Node3D
 var shell_paints: Array[ShaderMaterial] = []
+var instrument_brass: Dictionary[StringName, ShaderMaterial] = {}
 var timber := _finish(Color.WHITE)
 var iron := _finish(Color(0.19, 0.20, 0.20), 0.34)
 var zinc := _finish(Color(0.30, 0.33, 0.34), 0.45)
@@ -131,6 +133,8 @@ func dim_lamp() -> Tween:
 	if moonlit:
 		return null
 	$InstrumentReflections.intensity = INSTRUMENT_REFLECTION_ENERGY * LAMP_DOWN
+	for finish in instrument_brass.values():
+		finish.set_shader_parameter("lamp_level", LAMP_DOWN)
 	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_level", LAMP_DOWN)
 	(get_node("Desk/Bounce") as OmniLight3D).light_energy = BOUNCE_ENERGY * LAMP_DOWN
@@ -446,12 +450,35 @@ func _build_telescope() -> void:
 
 
 func _build_instrument_reflections() -> void:
+	var lamp := $Desk/Lamp/Shade/Key as SpotLight3D
 	for member: MeshInstance3D in $Telescope.find_children("*", "MeshInstance3D", true, false):
 		for surface in member.mesh.get_surface_count():
 			var finish := member.get_active_material(surface) as StandardMaterial3D
-			if finish != null and finish.metallic > 0.0:
-				member.layers |= INSTRUMENT_REFLECTION_LAYER
-				break
+			if finish == null or finish.metallic <= 0.0:
+				continue
+			member.layers |= INSTRUMENT_REFLECTION_LAYER
+			if member.name in [&"Breech, declination arc and slow-motion controls",
+					&"Sliding drawtube and ocular", &"Objective control rods and keeps",
+					&"Finder and two adjustable saddles"] and (String(finish.resource_name).containsn("brass")
+					or finish.resource_name == "Lacquered breech with scan wear"):
+				if not instrument_brass.has(finish.resource_name):
+					var lacquer := ShaderMaterial.new()
+					lacquer.shader = INSTRUMENT_BRASS
+					lacquer.set_shader_parameter("albedo_map", finish.albedo_texture)
+					lacquer.set_shader_parameter("roughness_map", finish.roughness_texture)
+					lacquer.set_shader_parameter("metallic", finish.metallic)
+					lacquer.set_shader_parameter("roughness_scale", finish.roughness * 0.90)
+					lacquer.set_shader_parameter("lamp_position", lamp.global_position)
+					lacquer.set_shader_parameter("lamp_axis", -lamp.global_basis.z)
+					lacquer.set_shader_parameter("lamp_tint", lamp.light_color)
+					lacquer.set_shader_parameter("lamp_edge", cos(deg_to_rad(lamp.spot_angle)))
+					instrument_brass[finish.resource_name] = lacquer
+				member.set_surface_override_material(surface, instrument_brass[finish.resource_name])
+			elif member.name in [&"Split four-foot iron declination cradle",
+					&"Two braced fir prisms and their iron end polygons"] and finish.resource_name == "Blued and turned steel":
+				var steel := finish.duplicate() as StandardMaterial3D
+				steel.albedo_color = Color(1.0, 0.60, 0.39)
+				member.set_surface_override_material(surface, steel)
 	# Capture the desk's lit pool and its bounce on the masonry for the metal alone.
 	var probe := ReflectionProbe.new()
 	probe.name = "InstrumentReflections"
