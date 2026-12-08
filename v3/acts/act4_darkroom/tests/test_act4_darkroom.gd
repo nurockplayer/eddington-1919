@@ -29,6 +29,28 @@ func _run() -> void:
 	_expect(director.phase == director.Phase.ACT and not director.get_node("%PreviewCard").visible,
 		"Act IV opens as a playable scene through the director")
 	if director.active_scene != null:
+		var room: Node = director.active_scene.get_node("Room")
+		var rain_material: ShaderMaterial = room.get_node("RainGlass").material_override
+		director.set_reduced_motion(false)
+		await process_frame
+		var moving_rain_time: Variant = rain_material.get_shader_parameter("rain_time")
+		_expect(moving_rain_time is float and moving_rain_time > 0.0,
+			"the real darkroom window advances its rain frame")
+		director.set_reduced_motion(true)
+		await process_frame
+		var still_rain_time: Variant = rain_material.get_shader_parameter("rain_time")
+		await process_frame
+		_expect(still_rain_time is float and is_equal_approx(
+			rain_material.get_shader_parameter("rain_time"), still_rain_time),
+			"Reduced Motion holds the window rain on one streak frame")
+		director.set_reduced_motion(false)
+		await process_frame
+		_expect(still_rain_time is float
+			and rain_material.get_shader_parameter("rain_time") > still_rain_time,
+			"turning Reduced Motion off resumes the window rain")
+		director.set_reduced_motion(true)
+		await process_frame
+
 		var bench_focus := root.gui_get_focus_owner()
 		_press(KEY_TAB, true)
 		var reached_title: bool = root.gui_get_focus_owner() == director._act_title

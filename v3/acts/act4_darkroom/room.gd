@@ -16,6 +16,9 @@ const ENVELOPE := Vector3(0.32, 0.001, 0.142)
 const FLOOR := -0.79
 const ROOM_LAYER := 32
 
+var _rain_material: ShaderMaterial
+var _rain_time := 0.0
+
 var oak := _room_finish(Color(0.66, 0.59, 0.51))
 var moulding := _room_finish(Color(0.56, 0.49, 0.41))
 var boxwood := _room_finish(Color(0.72, 0.65, 0.56))
@@ -36,6 +39,12 @@ func _ready() -> void:
 	_build_furniture()
 	_build_spare_plate()
 	_build_arm()
+
+
+func _process(delta: float) -> void:
+	if not GameSettings.reduced_motion:
+		_rain_time += delta
+	_rain_material.set_shader_parameter("rain_time", _rain_time)
 
 
 func _build_shell() -> void:
@@ -69,6 +78,7 @@ func _build_shell() -> void:
 func _build_sash() -> void:
 	var wet := ShaderMaterial.new()
 	wet.shader = preload("res://v3/acts/act4_darkroom/window.gdshader")
+	_rain_material = wet
 	var glazing := MeshInstance3D.new()
 	glazing.name = "RainGlass"
 	glazing.mesh = QuadMesh.new()
