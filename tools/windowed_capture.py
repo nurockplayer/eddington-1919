@@ -172,7 +172,10 @@ def main():
             "--delta-smoothing", "disable",
         ]
     else:
-        window = ["--windowed", "--resolution", "1280x720", "--fixed-fps", "60"]
+        window = ["--windowed"]
+        if "--resolution" not in args.engine_arg:
+            window += ["--resolution", "1280x720"]
+        window += ["--fixed-fps", "60"]
         if not args.no_always_on_top:
             window.append("--always-on-top")
     window += [*args.engine_arg, "--script", script, "--", *script_args]

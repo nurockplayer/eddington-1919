@@ -1,6 +1,8 @@
 extends SceneTree
 
 const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
+# Keep the Act III scene cached so its deferred cloud volumes generate before the director instantiates it.
+const PRINCIPE := preload("res://v3/acts/act3_principe/act3.tscn")
 const SIZE := Vector2i(1920, 1080)
 const FPS := 60
 const HOLD_SECONDS := 0.5
@@ -32,13 +34,16 @@ func _run() -> void:
 	_director = TITLE.instantiate()
 	_director.save_path = GameSettings.settings_path()
 	root.add_child(_director)
+	_director.set_locale("en")
 	_receipt = FileAccess.open(_output.path_join("index.md"), FileAccess.WRITE)
 	_receipt.store_line("# Five-act journey\n")
 	_receipt.store_line("Commit `%s`\n" % OS.get_cmdline_user_args()[0])
-	_receipt.store_line("Launcher `%s`\n" % OS.get_environment("EDD_CAPTURE_COMMAND"))
+	_receipt.store_line("Launcher `%s%s`\n" % [
+		"EDD_LOCALE=en " if OS.get_environment("EDD_LOCALE") == "en" else "",
+		OS.get_environment("EDD_CAPTURE_COMMAND")])
 	_receipt.store_line("Godot `%s`\n" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	_receipt.store_line("1920×1080 at 60 fps, locale %s, text scale %s, reduced motion %s.\n" % [
-		_director.state.locale, GameSettings.text_scale, "on" if GameSettings.reduced_motion else "off"])
+		TranslationServer.get_locale(), GameSettings.text_scale, "on" if GameSettings.reduced_motion else "off"])
 	_receipt.store_line("Shipped fades (%.2f s) and cards (%.2f s). Only the Act III eclipse uses the E2E's 120× clock through third contact. Receipt time is measured from the first captured title frame.\n" % [
 		_director.fade_seconds, _director.card_seconds])
 	if _movie.is_empty():
