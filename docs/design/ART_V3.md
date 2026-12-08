@@ -3983,3 +3983,24 @@ Images: `art_v3/v96-hand-round-2.jpg` (Acts 2, 4 and 5 at native size; compare `
 
 Lesson:
 - v93 named one owner for the hand at 06:33 and the item closed at 07:55, in two rounds, with a test the viewer could fail. The three acts' own hands would have taken a round each and still been three hands.
+
+## v97 — 2026-12-08 09:21 JST — Act 4's arm in the player's own camera: accepted (draft PR #1176, head c63725a3, issue #1173)
+
+Frame, from the running game at native 1920×1080, entered through the game's director, Plate W untouched: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-arm-angle-20261208-0914/act4-start.png`. The receipt names the PR's head. The viewer's answer and my crops: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-arm-angle-20261208-0914/edd-art/`. #1165 is still open, so the ledger's chequered shadow is in this still and is not judged here.
+
+Why this came back: v95 and v96 judged Act 4's arm on a desk-close still, and that still used a camera the player never has. In the Bench camera the act opens in, the forearm ran sideways into the right edge, about 69° from vertical (edd-lead's finding, #1173). This is round 1 of 2 for that item.
+
+1. **Technical regression:** none. The PR changes one direction vector in `v3/acts/act4_darkroom/room.gd` and the hand's test.
+2. **The change: accepted.** It may merge. No second round.
+3. **Scene readiness:** unchanged; Act 4 stays parked.
+
+In the frame: the sleeve comes up from the bottom edge at the lower right, the cuff shows as one pale line, and the palm lies flat on the bench beside the machine's base with all of the hand in view. No open sleeve end is in the frame. The lane measures the forearm at 32.6° from vertical, inside v95's 15–40°. The viewer says "the person is reaching toward the instrument" and names nothing about the hand, the arm or the sleeve, which is v95's test.
+
+The test now measures in the Bench camera the act opens in, and the desk-close camera is gone from it. The desk-close still is no longer a reference for this act.
+
+For Act 4's finish list, with v91's items, from the viewer's answer on this frame: a blank pale sheet on the windowsill at about (1755, 390), which the viewer calls "a flat texture or stray piece of geometry".
+
+Images: `art_v3/v97-act4-arm-bench-camera.jpg` (the lower right of the opening frame at native size).
+
+Lesson:
+- I accepted a placement on a still taken with a camera made for the capture. A placement is judged in a camera the player has; when a still comes from any other camera, I ask for the shipped view beside it in the same round.
