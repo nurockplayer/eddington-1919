@@ -4276,3 +4276,32 @@ So four items remain to fix now: the card's month, the plate's picture, the capt
 Image: `art_v3/v108-act3-handoff-first.jpg` (frame 1596, whole).
 
 Lesson: I called a fault in the game from a frame of a capture that was running the game at 120×. Where a capture changes the game's clock, a thing that happens in one frame may be the driver's doing. Before I list a fault at a hand-off, I ask how that frame was driven, or I ask for the same hand-off at 1×.
+
+## v109 — 2026-12-08 16:44 JST — The plate's picture, shared by Act 4's stage and Act 5's screen: accepted; v107's item is closed (draft PR #1233, head 660bf30c)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/plate-picture-20261208-1634-17Q3LN/attempt-9exkle0j/{act5-seat-lit,act5-seat-blind,act4-bench-entry}.png` (the blind still is the seat frame with the result and caption hidden). Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-fin-plate-picture/660bf30ceb42a951d86499fb90682b8ebc5328aa/index.md`. Compared with the journey stills of v107. My measures, crops and the viewer's answer: the capture folder's `edd-art/`.
+
+This is the one round v107 gave the item.
+
+1. **Technical regression:** none. In Act 5 not one pixel outside the screen changes by more than 2 levels. In Act 4 the only change outside the plate is in the window, where the rain moves.
+2. **The change: accepted.** It may merge.
+3. **Scene readiness:** unchanged.
+
+What v107 asked and what the frames show:
+- **The corona, densest at the Moon's edge, 60–100 levels under the field on the screen: met.** The ring next to the disc averages 65 against a field of 154, so 89 under. Before, it was a soft halo 20–36 under.
+- **Back at the field's value between 1.5 and 2.5 disc radii: met.** At 2 to 2.5 radii the screen is within 9 levels of the field.
+- **Uneven, with streamers: met.** Short spikes all round, heavier to the upper left and lower right.
+- **A field that is not one value: met.** It runs from 146 near the corona to 153–156 in the corners.
+- **Stars from the plate data:** they sit where they sat in the journey still.
+- **Kept: met.** The screen's field is 154 (140–160) and is the brightest large thing in the frame. Act 4's field is 202 (185–205) and the plate is the brightest thing in its frame.
+- **The viewer's test: half met.** My viewer, told nothing: "a pale circle surrounded by a dark, spiky halo, with a few scattered dots—possibly an eclipse-like image, but it isn't clearly identifiable". edd-lead's, asked what the screen shows: "a circular eclipse-like image". Neither says photograph or negative. Before, the same viewer said "a simple flat circle and a blurry smudge". With the result's first line under it, "Deflection at the Sun's limb", the player is not left guessing. I accept it.
+
+For the later list, no round asked:
+- **On Act 4's stage the corona now reads as a black ring.** At the bench the plate is 290 px wide, the ring falls to 0 at the Moon's edge, and the long lobes the old picture had are gone. That is my own figure of 1.5–2.5 radii, written for the screen. At the end: two or three streamers that reach 3–4 radii, faint.
+- The viewer still names the lamp house, the crowd and the ceiling's shadows, all on v107's later list.
+
+Not seen: the plate from the drum's close view, where Act 4 shows it largest.
+
+Images: `art_v3/v109-act5-screen-before-after-2x.jpg` (the screen at 2×, v107's journey still left, this PR right), `art_v3/v109-act4-plate-before-after-3x.jpg` (Act 4's plate at 3×, the same order).
+
+Lesson: I wrote the corona's reach from what the screen needed and did not look at what it would do on Act 4's small plate. A figure for a thing two acts share is checked against both frames before it goes out.
