@@ -11,7 +11,7 @@ uniform float lamp_edge;
 uniform float lamp_level = 1.0;
 
 void fragment() {
-	ALBEDO = texture(albedo_map, UV).rgb;
+	ALBEDO = texture(albedo_map, UV).rgb * 0.80;
 	METALLIC = metallic;
 	ROUGHNESS = texture(roughness_map, UV).g * roughness_scale;
 
@@ -19,9 +19,13 @@ void fragment() {
 	vec3 to_lamp = lamp_position - point;
 	vec3 direction = normalize(to_lamp);
 	vec3 halfway = normalize(VIEW + mat3(VIEW_MATRIX) * direction);
-	float sheen = pow(max(dot(NORMAL, halfway), 0.0), 10.0);
-	// The opal liner's reflection feathers past the edge of the desk beam.
-	float spill = smoothstep(lamp_edge - 0.08, lamp_edge - 0.035, dot(-direction, lamp_axis));
+	float alignment = max(dot(NORMAL, halfway), 0.0);
+	float incident = dot(-direction, lamp_axis);
+	// The bright edge of the opal liner makes a soft band within the broader return.
+	float spill = smoothstep(lamp_edge - 0.08, lamp_edge - 0.035, incident);
+	float rim_offset = (incident - (lamp_edge - 0.041)) / 0.011;
+	float rim = exp2(-rim_offset * rim_offset);
+	float sheen = pow(alignment, 10.0) * (0.03 + 0.12 * spill) + pow(alignment, 4.0) * 0.53 * rim;
 	vec3 lacquer = mix(ALBEDO, vec3(0.36), 0.25) * mix(vec3(1.0), lamp_tint.rgb, 0.4);
-	EMISSION = lacquer * sheen * (0.04 + 0.19 * spill) * lamp_level / dot(to_lamp, to_lamp);
+	EMISSION = lacquer * sheen * lamp_level / dot(to_lamp, to_lamp);
 }
