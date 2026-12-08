@@ -4848,3 +4848,50 @@ The desk markers of v132: PR #1276 removes the last two and is in the gate; v126
 With this the later list of v107 and after holds no open line that asks for a look.
 
 Images: `art_v3/v135-act4-plate-main-over-candidate-3x.jpg` (Act 4's plate from the drum's close view at 3×, main above), `art_v3/v135-act5-screen-main-candidate-2x.jpg` (Act 5's screen at 2×, main on the left).
+
+## v136 — 2026-12-08 21:32 JST — The five acts end to end, second pass: today's lists are in; two things to fix now (journey capture of main e2e5c5db)
+
+Frames, from the shipped title at native 1920×1080, fixed 60 frames a second, en, with the shipped fades and cards: the 146 stills and the receipt in `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/journey6-20261208-2120/attempt-7e_m_vo_/`, the movie beside it (`journey6.ogv`). Same driver as v107's capture; this run ended with all its checks passed. My table against v107's stills, sheet, crops and the five viewer answers: that folder's `edd-art/`.
+
+I looked at 9 stills whole at native size: Act 1 with the lamp on, Act 2's first and last frames, Act 3 at second contact, at mid-totality and on the first frame of its fade, Act 4 at the eyepiece and at the ledger, and Act 5 after the slide seats. Act 4's bench and Act 5 before the slide I had seen whole an hour earlier on the same code (v135, v133). The title, three cards, Act 1's first fade frame and Act 3's first frame are the same as v107's to the pixel. The cards I read on the sheet.
+
+1. **Technical regression:** nothing to judge; this is a capture of main.
+2. **The change:** none.
+3. **Whole-game readiness:** the five acts play from the title to the last result and back with every hand-off fading. All five items v107 asked to fix now are in the frames, and so is every line of the later list that was sent to me today. Not accepted as finished: two things to fix now, below. Neither is large.
+
+### Fix now, in order
+
+1. **Act 5's beam reads as a solid strip.** A pale band runs from the lantern up through the crowd, about (640–730, 560–740) in the last frame. It is about 13 levels over what is behind it, its edges are 1 px hard, and it is wide at the lantern and narrow toward the screen, the reverse of a projector's beam. It stops among the heads. The viewer names it in both Act 5 frames it has seen today: "a long, flat diagonal strip … looks like an exposed piece of geometry", and "it looks oddly solid". This is the game's last frame. Wanted, one of two, the lane's choice:
+   - it reads as light in the air: it widens from the lens to the screen's width, its edges fade over 20–40 px, it is 4–10 levels over what is behind it, and it has no end that shows among the heads;
+   - or no beam is drawn.
+   Test: the viewer, shown the last frame, names no strip, band or loose geometry between the lantern and the screen. One look.
+2. **Act 4's ledger in the close view the act ends on.**
+   - On the left page the numeral of "Plate III" runs into "Star" in rows 3 and 4. Wanted: the same gap between plate and star in all six rows.
+   - The printed line reads "1.61 ″± 0.30 ″(probable error)": each sign stands away from its number and touches what follows. The source is right; the sign comes from the second font. Wanted: drawn as the source has it.
+   - On the right page the still shows the player's entry stopped at "At the Sun's lim", with no number. The ink takes 0.58 s to appear and the act's fade begins before it is done. v107's still shows the same. So no capture of the journey shows the one line Act 4 exists to write. Wanted: the act's last frame before the fade shows the line whole, with its number. Whether the driver waits or the hand-off waits for the ink is edd-lead's.
+   One look, on the journey's still at the ledger.
+
+### Later (waits; nothing here asks for a round)
+
+- **Act 3's other views.** The ground, bench, walls, roof and rig of v83 and v74 are again not in the capture, which holds the Wide. If the player cannot leave the Wide, the line is closed; edd-lead knows. If the player can, one still of each view they reach.
+- **The action line** is underlined in Act 5 ("Seat the lantern slide") and plain in Act 2 ("Set the dividers"). If the line marks focus, nothing to do.
+- **Named by the viewer, and parked: each has had its two rounds or was decided.** Act 4's plate at the bench ("looks solid white rather than transparent", the ring "somewhat airbrushed"). Act 2's dividers ("very long, flat black triangles"), the coat, the blue patch on the threshold. Act 5's crowd of like figures, and the glint under the louvres, which the viewer calls the brightest small spot in the frame. Act 1's ladder and the dome's grid. Act 3's eclipse, which the viewer again calls "an eclipsed sun or a moon"; the Sun's size in the Wide is decided.
+
+### Accept (closed), each checked in this capture
+
+- **Act 3 fades out.** The first frame of its fade shows the sky after third contact (frame mean 52; it was 0 in v107).
+- **Act 4's card** reads "CAMBRIDGE DARKROOM · AUGUST 1919".
+- **The plate's picture.** On Act 5's screen the viewer now says "a projected eclipse image"; in v107 it said "a simple flat circle and a blurry smudge".
+- **One caption face.** Acts 2, 4 and 5 use the same cream serif, and the result's six lines stand whole at the lower right.
+- **Act 2's deck** is 45 on average with a peak of 110, under paper at 175. v107 asked for 50–100; 45 reads as moonlight and I close it there.
+- **Act 1.** The observing book is written and no longer the brightest surface (130; the lamp is). The brass catches the lamp. The desk's corner markers are gone (#1276), which closes v126's line.
+- **Act 4.** The lever and caption come up with the ring, the wires are whole, OXFORD is on its plate, the carrier is a part.
+- **Act 5.** The lantern is a lamp house with a chimney; the room is lit from the screen.
+
+Viewer, one frame per act, each in its own session, told nothing. Act 1: "inside a domed observatory at night, looking at a large telescope and a desk with an open book". Act 2: "a dark cabin on a ship at night … using dividers over a star chart". Act 3 at mid-totality: "under a canopy on a boat or other structure overlooking the ocean … a dark disk high in the sky … could be an eclipsed sun or a moon". Act 4: "a dim study or laboratory, looking down at a microscope on a wooden desk. It is raining outside". Act 5: "the back of a dark lecture hall, looking past a seated audience toward a projected eclipse image. The text compares measurements of starlight bending near the Sun". All five places are named, and Act 5's frame now says what the game is about. In four of five it takes the two controls at the upper right for a pause menu; they stay as accepted in v107.
+
+Images: `art_v3/v136-journey6-sheet.jpg` (the 23 key stills in order), `art_v3/v136-act5-beam-2x.jpg` (the beam among the heads at 2×), `art_v3/v136-act4-ledger-close.jpg` (the ledger at native size), `art_v3/v136-act4-ledger-left-3x.jpg` (rows 3 to 6 and the printed line at 3×).
+
+Lessons:
+- The ledger's stopped line and its run-together words were in v107's still, which I looked at whole and judged for its shadows. Where a frame holds writing, I read every word of it before I judge anything else in it.
+- The beam was in every Act 5 frame I judged today. I looked at what each PR changed and the viewer named the strip in an answer I quoted for the lantern. An answer from the viewer is read to its end, and what it names outside the PR's subject goes to the list that day.
