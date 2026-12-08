@@ -205,8 +205,9 @@ func _check_horizon_opacity(sky: ShaderMaterial, sea: ShaderMaterial) -> void:
 	var strip: Texture2D = sky.get_shader_parameter("horizon_strip")
 	var sky_box := Rect2i(32, 62, 128, 24)
 	var sea_box := Rect2i(32, 101, 128, 2)
+	var previous_response := {}
 	# Change only the paint colour at each opacity so bank and pale-mask changes cannot pass the check.
-	for opacity: float in [0.0, 1.0]:
+	for opacity: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
 		var pictures: Array[Image] = []
 		for colour in [Color.BLUE, Color.RED]:
 			var texel := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
@@ -219,23 +220,31 @@ func _check_horizon_opacity(sky: ShaderMaterial, sea: ShaderMaterial) -> void:
 		if opacity == 0.0:
 			_save_still(pictures[1], "horizon-opacity-off", "C2 +9 s, red probe paint at zero opacity")
 			print("CAPTURE first frame saved")
-		else:
+		elif opacity == 1.0:
 			_save_still(pictures[1], "horizon-opacity-on", "C2 +9 s, red probe paint at full opacity")
 		for sample in [["sky", sky_box], ["sea", sea_box]]:
 			var blue := _sample_rgb(pictures[0], sample[1], Vector2i(-100, -100))
 			var red := _sample_rgb(pictures[1], sample[1], Vector2i(-100, -100))
 			var response := red.x - blue.x
-			var summary := "%s strip opacity %.0f: red-channel response %.2f RGB levels (expected %s)" % [
-				sample[0], opacity, response, "within ±1" if opacity == 0.0 else "at least 8"]
+			var summary := "%s strip opacity %.2f: red-channel response %.2f RGB levels" % [
+				sample[0], opacity, response]
 			print(summary)
-			_check(absf(response) <= 1.0 if opacity == 0.0 else response >= 8.0, summary)
+			if opacity == 0.0:
+				_check(absf(response) <= 1.0, summary + " (expected within ±1)")
+			else:
+				var rise := response - float(previous_response[sample[0]])
+				_check(rise >= 1.0, "%s (rise %.2f, minimum 1)" % [summary, rise])
+			if opacity == 1.0:
+				_check(response >= 8.0, summary + " (expected at least 8)")
+			previous_response[sample[0]] = response
 	for material in [sky, sea]:
 		material.set_shader_parameter("horizon_strip", strip)
 
 
 func _check_horizon_shadow_steps() -> void:
 	var sky_box := Rect2i(32, 4, 128, 84)
-	for span in [Vector2(-61, 61), Vector2(act.c3 * 60.0 - 1, act.c3 * 60.0 + 151)]:
+	# Cover the first and last fade frames and the immediately adjacent frames at both contacts.
+	for span in [Vector2(-61, 9 * 60 + 1), Vector2(act.c3 * 60.0 - 1, act.c3 * 60.0 + 151)]:
 		var previous := await _picture(span.x / 60.0)
 		var largest := 0.0
 		for frame in range(int(span.x) + 1, int(span.y) + 1):
