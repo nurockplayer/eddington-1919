@@ -4112,3 +4112,26 @@ What the PR is: the three linen maps already have mipmaps on main (since #1132).
 I looked at both after frames whole and at the roof at native size. The linen is smooth in the storm daylight and in totality, with no speckle toward the far edge (v80's fault). Between before and after, every pixel that moves by more than 2 levels lies on the roof (2.4% of the daylight frame, 0.05% of the totality frame), and the largest move is 8 levels. Outside the roof nothing moves.
 
 I did not run the blind viewer: these frames are main's, and no one would see the difference at a glance.
+
+## v103 — 2026-12-08 10:59 JST — Act 1's instrument metal under the lamp: accepted as an improvement (draft PR #1190, head 3ef71b8d, issue #1102)
+
+Frames, from the running game at native 1920×1080, frame A on the moonless night with the lamp on: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act1-metal-r2-20261208-1053-Ensnnc/{before,after}.png`. The receipt names the PR's head. "Before" is the same head with the new reflection probe hidden. My difference map, crops and the viewer's answer: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act1-metal-r2-20261208-1053-Ensnnc/edd-art/`.
+
+v72 listed this and #1102 carried it; this is its second look, so it is accepted or parked.
+
+1. **Technical regression:** none. 1.6% of the frame moves by more than 2 levels, all of it on the instrument's metal: the eye end, the straps along the tube, the hour circle and the bearing at the top of the cradle. Nothing else in frame A moves.
+2. **The change: accepted as an improvement.** It may merge.
+3. **Scene readiness:** unchanged; Act 1 waits for #1066's next round.
+
+What v72 asked and what the frame shows:
+- **Not black: met.** The eye end goes from (0, 0, 0) to about (28, 22, 10) and the hour circle's visible part to (18, 13, 6), with its divisions now showing. The lane measures 75% and 74% of the lit timber beside each (wanted 40–100%).
+- **Redder than blue: met** on both.
+- The viewer no longer names anything about the instrument's metal; of the eye end it says only that there is "tiny dark lettering or detail" too small to read.
+
+For Act 1's finish list:
+- The metal is one flat tone. The eye end's plates are an even olive with no gradient and no highlight toward the lamp, so they read as painted card more than as brass.
+- The bolts on the bearing at the top of the cradle come out blue, about (6, 7, 9), beside warm brass.
+
+One fact for edd-lead: the probe is built only when the night is moonless. I have seen no moonlit frame A with it; if the game shows that state, its metal is as it was.
+
+Image: `art_v3/v103-act1-metal-before-after-2x.jpg` (before left, after right, at 2×: the eye end, the hour circle, the bearing at the top).
