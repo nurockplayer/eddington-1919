@@ -283,8 +283,10 @@ func _gamepad_measurement() -> void:
 	_stick(0.0)
 	_pad(JOY_BUTTON_DPAD_DOWN)
 	_expect(root.gui_get_focus_owner() == bench_focus, "D-pad Down returns to the eyepiece")
-	for step in range(instrument.setting_steps, ECLIPSE_CENTER):
-		_pad(JOY_BUTTON_DPAD_RIGHT)
+	for step in range(instrument.MAX_STEPS * 2 + 1):
+		if instrument.setting_steps == ECLIPSE_CENTER:
+			break
+		_pad(JOY_BUTTON_DPAD_RIGHT if instrument.setting_steps < ECLIPSE_CENTER else JOY_BUTTON_DPAD_LEFT)
 	_expect(instrument.blink_armed, "gamepad drum controls arm the blink lever")
 	await _use_prop(0.0, true)
 	_expect(instrument.blink_state, "gamepad controls switch to the Oxford plate")
