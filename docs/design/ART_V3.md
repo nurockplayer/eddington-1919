@@ -4135,3 +4135,29 @@ For Act 1's finish list:
 One fact for edd-lead: the probe is built only when the night is moonless. I have seen no moonlit frame A with it; if the game shows that state, its metal is as it was.
 
 Image: `art_v3/v103-act1-metal-before-after-2x.jpg` (before left, after right, at 2×: the eye end, the hour circle, the bearing at the top).
+
+## v104 — 2026-12-08 14:16 JST — Act 4's micrometer drum, engraved evenly with the zero on its tick: accepted (draft PR #1217, head b849d468, issue #918 item 1)
+
+Frames, from the running game at native 1920×1080, the closest drum dolly with plate W seated, locale en: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/act4-drum-918/b849d4689e35c8474b53481e746ea1c44f792248/{drum-before,drum-after}.png`. The receipt names the PR's head; "before" is main at 1ea6faf5. My difference measure, crops and the viewer's answer: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/act4-drum-918/b849d4689e35c8474b53481e746ea1c44f792248/edd-art/`.
+
+#918 item 1 came from the review of #907: single divisions of the drum had their own stroke widths and the figure 0 was stretched and moved, all tuned to the pixels one measuring script sampled. This PR takes those out. One look; nothing is left for a second.
+
+1. **Technical regression:** none. 0.04% of the frame moves by more than 2 levels, all of it inside x 796–885, y 859–921, which is the zero and its tick at the bottom of the drum. Outside the drum not one pixel differs.
+2. **The change: accepted.** It may merge.
+3. **Scene readiness:** unchanged; Act 4 stays parked with its finish list.
+
+What the frame shows:
+- **The zero's tick** was a bar 7 px thick, more than twice the ticks at 5 and 10 (3 px and 2 px), and read as a blot. It is now 3 px, the same weight as the other long ticks.
+- **The figure 0** was about 32 px tall, larger than the 5 above it (27 px), and sat a division low, toward 49. It is now about 20 px tall where the drum curves away, the same figure as the others, and it sits by its own tick as 5, 10 and 15 do.
+- The drum now reads as one engraved scale. The eye no longer goes to the bottom of it.
+- The viewer, shown the after still alone, names nothing about the drum, its figures or its ticks.
+
+What I did not see: divisions 34 to 49 also lose their own widths and heights, and they are on the far side of the drum in this pose. The code now gives them the same width and scale as the divisions in this frame, so I take them as read.
+
+The measuring script's samples that now miss (minor 36, major 35) were tuned to the old strokes at a 39° view; the pose is 45°. That is #918 item 2 and does not bear on this verdict.
+
+Named by the viewer and inherited, not from this PR: the dark halo round the Sun's disc on the plate (already on the list as "the plate as a negative on glass"), the fingers at the bottom edge (v98), and two things that go on Act 4's finish list now:
+- the OXFORD label runs across the end of the rule and the parts beside it;
+- the brass carrier under the rule is a plain box.
+
+Image: `art_v3/v104-act4-drum-before-after-3x.jpg` (before left, after right, at 3× point zoom).
