@@ -4705,3 +4705,13 @@ My measures and crops: the Act 4 candidate folder's `edd-art/`.
 Still owed: Act 2's dividers still with its caption, which the spacing lane is taking again.
 
 Images: `art_v3/v128-lamp-main-r1-r2.jpg` (the lamp at 2×: main, round one, round two), `art_v3/v128-result-1.0-1.2.jpg` (the result at native size, text scale 1.0 above and 1.2 below).
+
+## v129 — 2026-12-08 19:55 JST — Act 2's caption with the arcsecond sign: seen, right; the owed stills are all in
+
+Frame, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/arcsec-spacing-20261208-1952/attempt-jteihlaj/dividers.png`, taken at the head of PR #1266, whose text is main's.
+
+The caption reads "The dividers span the gap to Aldebaran. Newton predicts 0.87″ at the Sun's limb." The sign sits against its number and the space follows it. In the face of #1252 the line is 1,275 px wide and stands whole on the lit chart, where it reads. The chart is as accepted in v124: no patch, no speckle.
+
+Nothing goes to the later list. With v128 this closes what was owed since v119 and v121.
+
+Open after today, all on the later list: Act 5's lantern as a modelled asset (v116), the streamers on Act 4's small plate (v109), the two marks on Act 1's desk (v126). The card of Act 4 I see drawn at the next journey capture.
