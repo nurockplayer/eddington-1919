@@ -2,6 +2,11 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/LibreBaskerville-Regular.ttf" id="1"]
 [ext_resource type="Shader" path="res://v3/director/shaders/caption_shadow.gdshader" id="2"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSerifJP-Game.otf" id="3"]
+
+[sub_resource type="FontVariation" id="LatinCaption"]
+base_font = ExtResource("1")
+fallbacks = Array[Font]([ExtResource("3")])
 
 [sub_resource type="ShaderMaterial" id="CaptionShadow"]
 shader = ExtResource("2")
@@ -24,7 +29,7 @@ border_width_bottom = 1
 border_color = Color(0.94, 0.84, 0.67, 1)
 
 [resource]
-default_font = ExtResource("1")
+default_font = SubResource("LatinCaption")
 default_font_size = 26
 Button/colors/font_color = Color(0.94, 0.84, 0.67, 1)
 Button/colors/font_focus_color = Color(0.94, 0.84, 0.67, 1)

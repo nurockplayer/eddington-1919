@@ -2,7 +2,7 @@
 
 - **Godot Engine** — MIT licence. The release package includes Godot's `LICENSE.txt` and bundled third-party `COPYRIGHT.txt` beside the executable (in `.app/Contents/Resources/` on macOS). This file is included alongside them and points to the other third-party notices below.
 - **Noto Sans TC, JP and KR Regular** — © 2014–2021 Adobe, SIL Open Font License 1.1. The full SIL Open Font License is in `assets/fonts/OFL.txt`.
-- **Noto Serif CJK TC, JP and KR Regular 2.003** — regional game subsets with PO catalogue coverage, © 2017–2024 Adobe, SIL Open Font License 1.1. See `assets/fonts/OFL.txt` and [font provenance](docs/PROVENANCE.md#fonts).
+- **Noto Serif CJK TC, JP and KR Regular 2.003** — regional game subsets with PO catalogue coverage, © 2017–2024 Adobe, SIL Open Font License 1.1. The JP subset also supplies fallback glyphs for the Latin captions. See `assets/fonts/OFL.txt` and [font provenance](docs/PROVENANCE.md#fonts).
 - **LXGW WenKai TC Regular and Bold** — © 2024 The LXGW WenKai Project Authors, SIL Open Font License 1.1. See `assets/fonts/LXGWWenKaiTC-OFL.txt`.
 - **Noto Serif TC Variable** — © 2017–2024 Adobe (font), © 2012 Google Inc. (upstream licence notice), SIL Open Font License 1.1. See `assets/fonts/NotoSerifTC-Variable-OFL.txt`.
 - **IM FELL English** and **Pinyon Script** use the SIL Open Font License 1.1. See `slice3d/assets/ledger/IMFellEnglish-OFL.txt` and `slice3d/assets/ledger/PinyonScript-OFL.txt`.

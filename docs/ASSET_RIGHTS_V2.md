@@ -289,6 +289,7 @@ URL and SHA-256 for every row. The shipped notices are
 | Shipped path | Source | Author | Licence | Status | Steam AI |
 | --- | --- | --- | --- | --- | --- |
 | `assets/fonts/DejaVuSansMono.ttf` | [DejaVu Fonts 2.37](https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37) | Bitstream and DejaVu contributors | Bitstream Vera Font License (permissive), with DejaVu changes in the public domain | Cleared — shipped with the DejaVu licence | No |
+| `assets/fonts/LibreBaskerville-Regular.ttf` | [Upstream font](https://github.com/impallari/Libre-Baskerville/blob/9852edf75ece3af500a5ec61245f94788c3d4633/fonts/ttf/LibreBaskerville-Regular.ttf) | Pablo Impallari and Rodrigo Fuenzalida | SIL OFL 1.1 | Cleared — shipped with [Libre Baskerville OFL](../assets/fonts/LibreBaskerville-OFL.txt) | No |
 | `assets/fonts/LXGWWenKaiTC-Bold.ttf` | Google Fonts, LXGW WenKai TC Bold | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/LXGWWenKaiTC-Regular.ttf` | Google Fonts, LXGW WenKai TC Regular | LXGW WenKai Project Authors | SIL OFL 1.1 | Covered | No |
 | `assets/fonts/NotoSansJP-Regular.otf` | Noto CJK Sans 2.004, JP OTF | Adobe and Google | SIL OFL 1.1 | Covered | No |
