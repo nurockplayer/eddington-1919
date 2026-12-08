@@ -37,14 +37,15 @@ func _run() -> void:
 	_director.set_locale("en")
 	_receipt = FileAccess.open(_output.path_join("index.md"), FileAccess.WRITE)
 	_receipt.store_line("# Five-act journey\n")
-	_receipt.store_line("Commit `%s`\n" % OS.get_cmdline_user_args()[0])
+	var args := OS.get_cmdline_user_args()
+	_receipt.store_line("Commit `%s`\n" % args[0])
 	_receipt.store_line("Launcher `%s%s`\n" % [
 		"EDD_LOCALE=en " if OS.get_environment("EDD_LOCALE") == "en" else "",
 		OS.get_environment("EDD_CAPTURE_COMMAND")])
 	_receipt.store_line("Godot `%s`\n" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	_receipt.store_line("1920×1080 at 60 fps, locale %s, text scale %s, reduced motion %s.\n" % [
 		TranslationServer.get_locale(), GameSettings.text_scale, "on" if GameSettings.reduced_motion else "off"])
-	_receipt.store_line("Shipped fades (%.2f s) and cards (%.2f s). Only the Act III eclipse uses the E2E's 120× clock through third contact. Receipt time is measured from the first captured title frame.\n" % [
+	_receipt.store_line("Shipped fades (%.2f s) and cards (%.2f s). Act III runs at up to 120× through third contact, landing on the requested eclipse times. Receipt time is measured from the first captured title frame.\n" % [
 		_director.fade_seconds, _director.card_seconds])
 	if _movie.is_empty():
 		_receipt.store_line("Movie omitted for disk budget. Each hand-off has a contiguous PNG sequence.\n")
@@ -84,8 +85,20 @@ func _run() -> void:
 	await _handoff(1)
 
 	var eclipse: Node = _director.active_scene
+	var cloud_state: String = ["Thinnest", "Thin", "Thick"][eclipse.cloud_state]
+	_receipt.store_line("\nAct III uses one cloud preset throughout the title-driven journey, **%s**.\n" % cloud_state)
+	for shot: Array in [
+		["act3-c2", "C2", eclipse.C2],
+		["act3-mid-totality", "Mid-totality", (eclipse.C2 + eclipse.c3) * 0.5],
+		["act3-c3", "C3", eclipse.c3],
+	]:
+		while eclipse._clock < shot[2]:
+			# Land just past the target so the real _process crossing still completes the act at C3.
+			Engine.time_scale = minf(120.0, (shot[2] - eclipse._clock + 0.00001) * FPS)
+			await RenderingServer.frame_post_draw
+		_save(shot[0], "III", "%s, %s cloud preset, C2 %+.3f s" % [shot[1], cloud_state, eclipse._clock])
 	Engine.time_scale = 120.0
-	await create_timer(eclipse.c3 - eclipse.START + 2.0).timeout
+	await create_timer(2.0).timeout
 	Engine.time_scale = 1.0
 	await _handoff(2)
 
@@ -121,7 +134,7 @@ func _run() -> void:
 		quit(1)
 		return
 	_receipt.close()
-	var error := DirAccess.copy_absolute(_output.path_join("index.md"), _output.get_base_dir().path_join("index.md"))
+	var error := DirAccess.copy_absolute(_output.path_join("index.md"), args[1])
 	if error != OK:
 		push_error("Could not publish the journey receipt: %s" % error_string(error))
 		quit(1)
