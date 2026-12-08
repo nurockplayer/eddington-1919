@@ -4259,3 +4259,20 @@ Images: `art_v3/v107-journey-sheet.jpg` (the 23 key stills in order), `art_v3/v1
 Lessons:
 - Three of the five things to fix now were in no act's list: the cut at third contact, the card's month and the captions. Each lies between acts, and no act's own capture could show it. A hand-off and a card belong to no lane, so the journey capture is where they get judged, and it should run whenever a hand-off, a card or the director's interface changes.
 - v88 recorded the August decision; the card still says June, and I saw no card until today. A decided fact that a player reads needs the place it is shown named in the entry that records it.
+
+## v108 — 2026-12-08 16:35 JST — Correction to v107: Act 3 does fade; the cut to black was the capture's (draft PR #1226, head d56bd7fd)
+
+Frames, from the shipped title at native 1920×1080, the second journey capture: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/journey5-20261208-1632/attempt-4q8w_o9k/{001593-act3-c3,001596-handoff-3-first,001647-handoff-3-card}.png`.
+
+v107's first item to fix now is withdrawn. edd-lead found the cause: the capture's driver ran Act 3 at 120× and set the clock back to 1× in the same frame in which it pressed Continue, so the whole fade of 0.42 s passed inside one frame. The driver is mended and the capture run again.
+
+What the new frames show:
+- Frame 1596, the first frame of the outgoing fade, holds Act 3's scene: the sky, the shelter and the sea, with the light coming back (frame mean 53; third contact three frames before it is 37).
+- The card is at full strength 51 frames after the fade starts, as in the other three hand-offs (900 to 951).
+- The other hand-off frames measure as in the first capture.
+
+So four items remain to fix now: the card's month, the plate's picture, the captions and Act 2's deck. The rest of v107 stands.
+
+Image: `art_v3/v108-act3-handoff-first.jpg` (frame 1596, whole).
+
+Lesson: I called a fault in the game from a frame of a capture that was running the game at 120×. Where a capture changes the game's clock, a thing that happens in one frame may be the driver's doing. Before I list a fault at a hand-off, I ask how that frame was driven, or I ask for the same hand-off at 1×.
