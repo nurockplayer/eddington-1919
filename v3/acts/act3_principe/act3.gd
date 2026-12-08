@@ -28,12 +28,29 @@ var _clock := START
 var _latitude: float
 var _moon_at_c2: Vector2
 var _moon_at_c3: Vector2
+var _previous_msaa_3d: Viewport.MSAA
+var _previous_screen_space_aa: Viewport.ScreenSpaceAA
 
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 @onready var _rig = $Stage/PrincipeRig
 @onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
 @onready var _bus: EpicEventBus = $EpicEventBus
+
+
+func _enter_tree() -> void:
+	var viewport := get_viewport()
+	_previous_msaa_3d = viewport.msaa_3d
+	_previous_screen_space_aa = viewport.screen_space_aa
+	# Match the art capture viewport so the cloud compositor uses its non-MSAA pass.
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+
+
+func _exit_tree() -> void:
+	var viewport := get_viewport()
+	viewport.msaa_3d = _previous_msaa_3d
+	viewport.screen_space_aa = _previous_screen_space_aa
 
 
 func _ready() -> void:
