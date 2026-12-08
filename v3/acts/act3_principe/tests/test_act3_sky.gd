@@ -78,6 +78,7 @@ func _run() -> void:
 	var sea_material: ShaderMaterial = act.get_node("Stage/Atlantic").material_override
 	var horizon_light: Vector3 = sea_material.get_shader_parameter("horizon_fill")
 	_check(horizon_light.x > horizon_light.z, "Totality sea horizon lighting is amber")
+	_check_totality_water(sea_material)
 	for second in range(1, int(act.c3)):
 		act.seek(second)
 		_check(_direct_light() == 0.0, "Direct Sun light is off during totality at C2+%d s" % second)
@@ -122,6 +123,19 @@ func _run() -> void:
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_totality_water(sea: ShaderMaterial) -> void:
+	act.seek(act.c3 * 0.5)
+	var gain: Variant = sea.get_shader_parameter("totality_water_gain")
+	var twilight: Vector3 = sea.get_shader_parameter("horizon_twilight")
+	# Use the open-water base and the clear sky bank near the horizon, before exposure.
+	var water := Color(twilight.x * 0.323, twilight.y * 0.407, twilight.z * 0.484).get_luminance()
+	var bank := Color(0.0051, 0.0057, 0.00775).get_luminance()
+	_check(gain is Vector2 and water * (gain.x + gain.y) < bank,
+		"Mid-totality open-water crests stay darker than the sky bank")
+	_check(gain is Vector2 and gain.y >= 0.18 and gain.y < gain.x,
+		"Mid-totality open water has swell contrast above a positive trough level")
 
 
 func _check_rendered_sky() -> void:

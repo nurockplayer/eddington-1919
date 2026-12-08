@@ -7,6 +7,7 @@ uniform vec3 sky_fill;
 uniform vec3 horizon_fill;
 uniform vec3 sun_direction;
 uniform float clock;
+uniform vec2 totality_water_gain;
 
 varying vec3 world_position;
 
@@ -47,6 +48,14 @@ void fragment() {
 		vec3 haze = totality_bank(sight, horizon_twilight);
 		vec3 twilight_water = horizon_twilight * (vec3(0.29, 0.41, 0.52) + ripple);
 		vec3 dark_water = horizon_twilight * 0.12 + twilight_water * 0.70;
+		// Angular detail keeps the distant swell legible when world-space ripples filter out.
+		vec2 waves = vec2(horizon_azimuth(sight) * 58.0, sight.y * 540.0);
+		waves.y += 1.8 * horizon_noise(waves * vec2(0.28, 0.06));
+		waves += vec2(0.07, -0.18) * clock;
+		float distant_swell = 2.0 * horizon_noise(waves) - 1.0;
+		float water_gain = totality_water_gain.x + totality_water_gain.y
+			* mix(distant_swell, swell, 0.25 * swell_detail);
+		dark_water *= water_gain;
 		if (sight.y > -0.034) {
 			float azimuth = horizon_azimuth(sight) + 0.012 * swell * swell_detail + 0.30 * sight.y;
 			vec2 ripples = vec2(azimuth * 126.0 + sight.y * 88.0, sight.y * 940.0);
@@ -55,7 +64,7 @@ void fragment() {
 			vec3 amber = vec3(0.34, 0.135, 0.024) * 0.62;
 			dark_water += amber * horizon_openings(azimuth) * reach * (0.07 + 0.86 * glint);
 		}
-		shadow_sea = mix(dark_water, haze, 1.0 - smoothstep(0.006, 0.011, -sight.y));
+		shadow_sea = mix(dark_water, haze * water_gain, 1.0 - smoothstep(0.006, 0.011, -sight.y));
 		// Keep the settled shadow's rounding independent of the daylight blend.
 		shadow_sea *= horizon_shadow.y;
 		sea = horizon_shadow.x < 1.0 ? mix(sea, shadow_sea, horizon_shadow.x) : shadow_sea;

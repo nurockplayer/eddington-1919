@@ -76,6 +76,11 @@ func _run() -> void:
 	print("CAPTURE draw expected")
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
+	if args.has("totality-water"):
+		wide.make_current()
+		await _capture_totality_water(storm, mid)
+		_finish()
+		return
 	var glance: Camera3D = act.get_node("Stage/Contact")
 	var plate_light := args.has("plate-light")
 	var rig_pass := true
@@ -251,6 +256,36 @@ func _run() -> void:
 		quit(1)
 		return
 	_finish()
+
+
+func _capture_totality_water(storm: Image, mid: float) -> void:
+	_save_still(storm, "water-pre-eclipse", "C2 −150 s, thin, wide")
+	print("CAPTURE first frame saved")
+	var c2 := await _still("water-c2", "C2, thin, wide", 0.0)
+	var totality := await _still("water-mid-totality", "Mid-totality, thin, wide", mid)
+	var c3 := await _still("water-c3", "C3, thin, wide", act.c3)
+	receipt.append_array([
+		"", "Display RGB luma (Rec. 709 weights on 8-bit RGB), mean and population standard deviation.",
+		"Both bands use columns 100–899, clear of the shelter. Sky rows 875–904, sea rows 925–954.",
+		"", "| Wide | Sea mean | Sea spread | Sky mean | Sky spread |",
+		"| --- | ---: | ---: | ---: | ---: |",
+	])
+	for sample in [["Pre-eclipse", storm], ["C2", c2], ["Mid-totality", totality], ["C3", c3]]:
+		var sea := _water_band_luma(sample[1], 925)
+		var sky := _water_band_luma(sample[1], 875)
+		receipt.append("| %s | %.2f | %.2f | %.2f | %.2f |" % [sample[0], sea.x, sea.y, sky.x, sky.y])
+
+
+func _water_band_luma(picture: Image, top: int) -> Vector2:
+	var sum := 0.0
+	var squares := 0.0
+	for y in range(top, top + 30):
+		for x in range(100, 900):
+			var luma := picture.get_pixel(x, y).get_luminance() * 255.0
+			sum += luma
+			squares += luma * luma
+	var mean := sum / 24000.0
+	return Vector2(mean, sqrt(maxf(0.0, squares / 24000.0 - mean * mean)))
 
 
 func _prepare_foreground_pass(mark_set: bool) -> void:
