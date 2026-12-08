@@ -207,6 +207,16 @@ def check_c3_motion(attempt, checks, lines):
     checks["C3 bank around the opening darker than its flank by at most 6"] = max(bar) <= 6
 
 
+def check_plate_changing(attempt, checks):
+    for name in ("plate-changing", "plate-changing-totality"):
+        path = attempt / f"{name}.png"
+        if path.is_file():
+            frame = rgb(path)
+            panel = luma(mean(frame, (290, 600, 180, 280)))
+            canvas = luma(mean(frame, (1600, 400, 300, 200)))
+            checks[f"{name} panel luma {panel:.2f} ≥ canvas luma {canvas:.2f}"] = panel >= canvas
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("attempt", type=Path)
@@ -234,6 +244,7 @@ def main():
     edge_rows = ["", "| Sunlit wide | Row 908 Δ luma from bank | Largest opening step (rows 901–909) |",
                  "| --- | ---: | ---: |"]
     checks = {}
+    check_plate_changing(attempt, checks)
     for time in ("c2--150", "c2--75", "c2--20", "c2--1", "c2-+1", "c2-+3", "c2-+9",
                  "c3--0.2", "c3-+0.2", "c3-+2.0"):
         frame = rgb(attempt / f"contacts-{time}.png")
