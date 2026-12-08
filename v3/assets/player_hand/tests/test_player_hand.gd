@@ -58,6 +58,10 @@ func _run() -> void:
 				_expect(_reaches_edge(camera, sleeve), label + " sleeve crosses the chart close")
 				_expect(_opening_outside(camera, sleeve), label + " sleeve opening outside the chart close")
 			elif index == 1:
+				_expect(viewport.get_camera_3d() == camera, label + " opens in the Bench camera")
+				_expect(_forearm_enters_lower_right(camera, sleeve), label + " forearm enters the gameplay frame from lower right")
+				var skin := shared[0].get_node("Model/Skin") as MeshInstance3D
+				_expect(_skin_inside(camera, skin), label + " hand is fully in the gameplay frame")
 				var rig := camera.get_parent()
 				for pose: StringName in [&"Drum", &"Eyepiece", &"Ledger"]:
 					var movement: Tween = rig.move_to(pose)
@@ -114,9 +118,14 @@ func _forearm_enters_lower_right(camera: Camera3D, sleeve: MeshInstance3D) -> bo
 	var outward := forearm - cuff
 	var angle := rad_to_deg(Vector2.DOWN.angle_to(outward))
 	var bottom_x := cuff.x + outward.x * (SIZE.y - cuff.y) / outward.y
-	if not (angle >= -40.0 and angle <= -15.0 and bottom_x > SIZE.x * 0.5 and bottom_x < SIZE.x):
-		printerr("Forearm angle %.1f°, bottom entry x %.0f" % [angle, bottom_x])
-		return false
+	print("Act 4 forearm angle %.1f° from vertical, projected bottom entry x %.0f" % [absf(angle), bottom_x])
+	return angle >= -40.0 and angle <= -15.0 and bottom_x > SIZE.x * 0.5 and bottom_x < SIZE.x
+
+
+func _skin_inside(camera: Camera3D, skin: MeshInstance3D) -> bool:
+	for vertex: Vector3 in skin.mesh.get_faces():
+		if not camera.is_position_in_frustum(skin.to_global(vertex)):
+			return false
 	return true
 
 
