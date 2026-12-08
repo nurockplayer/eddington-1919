@@ -323,6 +323,8 @@ func _establishing(dome: Node3D) -> void:
 	var ledger_width := (ledger_right - ledger_left) * 1920.0 / size.x
 	_check(ledger_width >= 170.0, "ledger is at least 170 px wide at 1080p: %.1f" % ledger_width)
 	var slot := dome.get_node("Desk/OrrerySlot") as Node3D
+	for marker: MeshInstance3D in slot.find_children("*", "MeshInstance3D", false, false):
+		_check(marker.position.x < 0.0, "the two orrery placeholders beside the book are absent")
 	for x in [-0.20, 0.20]:
 		for z in [-0.20, 0.20]:
 			pool_and_ledger.append(slot.position + Vector3(x, 0.002, z))
