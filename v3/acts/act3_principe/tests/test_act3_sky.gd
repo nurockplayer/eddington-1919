@@ -382,6 +382,8 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	_check(masks != null and masks == sea.get_shader_parameter("horizon_pale_masks")
 		and masks.resource_path.ends_with("act3-horizon-strip-v1-pale-v2-masks.png"),
 		"Sky and sea bind the supplied v2 opening, shade and alpha texture")
+	_check(haze.code.contains("uniform sampler2D horizon_pale_masks : filter_linear, repeat_disable;"),
+		"The pale mask sampler clamps instead of wrapping around the horizon")
 	var amber_image: Image = sky.get_shader_parameter("horizon_strip").get_image()
 	var bright_texel := Vector2i(855, 100)
 	var amber := amber_image.get_pixelv(bright_texel)
