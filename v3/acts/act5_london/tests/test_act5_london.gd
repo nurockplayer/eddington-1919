@@ -61,6 +61,7 @@ func _run() -> void:
 		captions.append(caption.text)
 		if locale == "en":
 			_test_screen_spill(hall, screen)
+			_test_hall_light_positions(hall, screen)
 			_expect(director._act_next.disabled and not director.state.journey_completed
 				and board.text.is_empty(), "the board must be set before the journey completes")
 			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
@@ -148,6 +149,22 @@ func _run() -> void:
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
 	print("Act 5 London: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _test_hall_light_positions(hall: Node, screen: MeshInstance3D) -> void:
+	var housing := hall.get_node("Lantern/LouvreHousing") as Node3D
+	var screen_half_size := (screen.mesh as QuadMesh).size * 0.5
+	var outside: Array[String] = []
+	for light: Light3D in hall.find_children("*", "Light3D", true, false):
+		var offset := screen.to_local(light.global_position)
+		var at_screen := absf(offset.x) <= screen_half_size.x and absf(offset.y) <= screen_half_size.y \
+			and offset.z >= 0.0 and offset.z <= 0.5
+		var vent_offset := housing.to_local(light.global_position)
+		var in_lantern := absf(vent_offset.x) <= 0.089 and absf(vent_offset.y) <= 0.04 \
+			and vent_offset.z >= -0.072 and vent_offset.z <= 0.056
+		if not at_screen and not in_lantern:
+			outside.append("%s at %s" % [hall.get_path_to(light), light.global_position])
+	_expect(outside.is_empty(), "hall lights stand at the screen or in the lantern: %s" % [outside])
 
 
 func _test_screen_spill(hall: Node, screen: MeshInstance3D) -> void:

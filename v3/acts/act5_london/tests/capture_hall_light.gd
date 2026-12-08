@@ -13,7 +13,8 @@ void vertex() {
 }
 void fragment() {
 	float coat = step(0.49, UV2.x) * step(UV2.x, 0.51);
-	ALBEDO = seat_row * coat * step(0.20, back);
+	float measured_back = max(seat_row.r, seat_row.b) * coat * step(0.20, back);
+	ALBEDO = mix(vec3(0.0, 1.0, 0.0), seat_row, measured_back);
 }
 """
 
@@ -35,33 +36,48 @@ func _capture() -> void:
 	director.record_deflection(1.75)
 	print("CAPTURE draw expected")
 	await director.enter_act(4)
+	var hall: Node = director.active_scene
 	if not await _save_frame("before"):
 		return
 	print("CAPTURE first frame saved")
-	var hall: Node = director.active_scene
+	if not await _save_figure_mask(hall.get_node("Audience"), "before-mask"):
+		return
 	(hall.get_node("HUD/BoardAction") as Button).pressed.emit()
 	await hall.slide_change.finished
 	if not await _save_frame("after"):
 		return
+	if not await _save_figure_mask(hall.get_node("Audience"), "after-mask"):
+		return
+	print("CAPTURE done")
+	quit()
 
-	# Mark the visible rear-facing wool per row with the same depth and camera.
-	var audience := hall.get_node("Audience")
+
+func _save_figure_mask(audience: Node, name: String) -> bool:
+	# Keep the row colors for coat backs and mark all other figure pixels green.
 	var shader := Shader.new()
 	shader.code = ROW_MASK
 	var mask := ShaderMaterial.new()
 	mask.shader = shader
 	var colors := [Color.BLACK, Color.MAGENTA, Color.CYAN, Color.YELLOW]
+	var materials: Dictionary[MultiMeshInstance3D, Material] = {}
+	var custom_data: Array[Color] = []
 	var seat := 0
 	for batch: MultiMeshInstance3D in audience.get_children():
+		materials[batch] = batch.material_override
 		batch.material_override = mask
 		for instance in batch.multimesh.instance_count:
+			custom_data.append(batch.multimesh.get_instance_custom_data(instance))
 			var row: int = audience.figures[seat].row
 			batch.multimesh.set_instance_custom_data(instance, colors[row] if row <= 3 else Color.BLACK)
 			seat += 1
-	if not await _save_frame("row-mask"):
-		return
-	print("CAPTURE done")
-	quit()
+	var saved := await _save_frame(name)
+	seat = 0
+	for batch: MultiMeshInstance3D in materials:
+		batch.material_override = materials[batch]
+		for instance in batch.multimesh.instance_count:
+			batch.multimesh.set_instance_custom_data(instance, custom_data[seat])
+			seat += 1
+	return saved
 
 
 func _save_frame(name: String) -> bool:

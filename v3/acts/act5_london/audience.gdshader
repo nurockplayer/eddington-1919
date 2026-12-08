@@ -18,14 +18,7 @@ void fragment() {
 }
 
 void light() {
-	float facing = dot(NORMAL, LIGHT);
-	// The projection cloth wraps the grazing light. A diffuse return from the
-	// hall's rear plaster reaches surfaces turned away from the screen.
-	float cloth_edge = 0.22 * (1.0 - abs(facing));
-	float plaster_return = 0.56 * max(-facing, 0.0);
-	// Hair and skin pick up a broad grazing lobe from the projected field.
-	float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float head_wrap = UV2.x < 0.30 ? 3.4 * grazing * grazing : 0.0;
-	DIFFUSE_LIGHT += (max(facing, 0.0) + cloth_edge + plaster_return)
-		* (1.0 + head_wrap) * ATTENUATION * LIGHT_COLOR / PI;
+	float facing = max(dot(NORMAL, LIGHT), 0.0);
+	// Leave a dim diffuse return in the shadows. Direct light falls on the screen side.
+	DIFFUSE_LIGHT += mix(0.48, 1.0, facing) * ATTENUATION * LIGHT_COLOR / PI;
 }
