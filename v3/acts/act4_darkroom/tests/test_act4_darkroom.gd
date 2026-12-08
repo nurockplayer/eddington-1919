@@ -157,12 +157,28 @@ func _gamepad_measurement() -> void:
 	_expect(not Input.is_key_pressed(KEY_RIGHT) and root.gui_get_focus_owner() == bench_focus,
 		"app switching clears the pressed key while the bench retains control focus")
 	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
 	await bench._rig.pose_reached
 	_expect(instrument.setting_steps == before_switch and bench._held_turn == 0,
 		"an arrow released while away does not turn the drum on arrival")
 	var before_fresh_press: int = instrument.setting_steps
 	_press(KEY_RIGHT)
 	_expect(instrument.setting_steps == before_fresh_press + 1, "a fresh arrow press turns the drum after returning")
+	_pad(JOY_BUTTON_B)
+	await bench._rig.pose_reached
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_pad(JOY_BUTTON_A)
+	var before_queued_echo: int = instrument.setting_steps
+	_key(KEY_RIGHT, true)
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	_key(KEY_RIGHT, true, false, true)
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	await bench._rig.pose_reached
+	_expect(instrument.setting_steps == before_queued_echo and bench._held_turn == 0,
+		"an arrow repeat queued while unfocused does not turn the drum on arrival")
+	_key(KEY_RIGHT, false)
 	_pad(JOY_BUTTON_B)
 	await bench._rig.pose_reached
 	_pad(JOY_BUTTON_DPAD_DOWN)
