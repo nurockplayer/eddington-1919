@@ -83,6 +83,13 @@ func _run() -> void:
 	var reading: Variant = SaveState.new(path).deflection_arcsec
 	_expect(reading is float and is_equal_approx(reading, 1.75),
 		"Act IV records the 1.75 arcsecond deflection in the save")
+	var ink_deadline := create_timer(5.0)
+	while _director._act_next.disabled and ink_deadline.time_left > 0.0:
+		await process_frame
+	if _director._act_next.disabled:
+		_expect(false, "Act IV enables Continue within 5 seconds of the measurement")
+		quit(1)
+		return
 	_after_completion(4, "Act IV")
 	await _continue_to(4, "Act IV")
 

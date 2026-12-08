@@ -126,8 +126,21 @@ func _run() -> void:
 			and director._act_next.disabled and director.state.unlocked_act == ACT4,
 			"Act IV remains incomplete while the ledger line is still inking")
 		_test_ledger_layout(ledger.layout)
+		_press(KEY_ESCAPE)
+		await bench._rig._dolly.finished
+		_expect(optics.is_visible_in_tree(), "Escape leaves the inking ledger for the eyepiece")
 		await ledger._inking.finished
 		await process_frame
+		_expect(director._act_next.disabled and director.state.unlocked_act == ACT4
+			and root.gui_get_focus_owner() == bench._bench_focus,
+			"ink drying offscreen leaves Act IV locked and focus at the eyepiece")
+		if director._act_next.disabled:
+			_press(KEY_ENTER)
+			_expect(bench._moving, "confirming at the measured eyepiece returns to the ledger")
+			if bench._moving:
+				await bench._rig._dolly.finished
+			_expect(not optics.is_visible_in_tree() and root.gui_get_focus_owner() == director._act_next,
+				"returning to the completed ledger focuses Continue")
 		_expect(is_equal_approx(ledger.page_faces.get_shader_parameter("ink_reveal"), 1.0)
 			and ledger.layout.entry[2] == "At the Sun's limb 1.75″",
 			"the completed ink shows the full limb reading with its number")
@@ -348,12 +361,13 @@ func _gamepad_measurement() -> void:
 	_expect(instrument.blink_state, "gamepad controls switch to the Oxford plate")
 	for step in instrument.setting_steps:
 		_pad(JOY_BUTTON_DPAD_LEFT)
+	var reading: Variant = director.state.deflection_arcsec
+	_expect(reading is float and is_equal_approx(reading, 1.75),
+		"the final gamepad drum input immediately records 1.75 arcseconds")
 	await bench._rig._dolly.finished
 	await bench._ledger._inking.finished
 	await process_frame
-	var reading: Variant = director.state.deflection_arcsec
-	_expect(reading is float and is_equal_approx(reading, 1.75) and not director._act_next.disabled,
-		"gamepad controls finish the measurement and unlock Continue")
+	_expect(not director._act_next.disabled, "the gamepad measurement unlocks Continue after inking")
 	var progress_path: String = director.save_path.get_basename() + "_progress.cfg"
 	director.free()
 	DirAccess.remove_absolute(progress_path)

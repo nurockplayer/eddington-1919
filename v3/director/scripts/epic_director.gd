@@ -131,6 +131,10 @@ func enter_act(index: int) -> void:
 						state.unlock_act(index + 1)
 					_act_next.disabled = false
 					_act_next.grab_focus())
+				bench.connect("ledger_left", func() -> void:
+					if _act_next.has_focus():
+						bench_focus.grab_focus()
+					_act_next.disabled = true)
 		elif act.id == "act5_london":
 			_act_next.disabled = true
 			active_scene.set("deflection_arcsec", state.deflection_arcsec)

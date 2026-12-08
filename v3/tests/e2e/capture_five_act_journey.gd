@@ -118,7 +118,10 @@ func _run() -> void:
 	_use_prop()
 	await create_timer(0.0).timeout
 	_turn_to(instrument, 0)
-	await create_timer(HOLD_SECONDS + rig.DOLLY_SECONDS).timeout
+	var ink_deadline := create_timer(5.0)
+	while _director._act_next.disabled and ink_deadline.time_left > 0.0:
+		await process_frame
+	await RenderingServer.frame_post_draw
 	await _handoff(3)
 
 	_press_action(&"ui_accept")
