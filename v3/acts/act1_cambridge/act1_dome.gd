@@ -520,12 +520,7 @@ func _build_desk() -> void:
 	slot.name = "OrrerySlot"
 	slot.position = Vector3(-0.40, 0.793, 0.100) + lift
 	desk.add_child(slot)
-	if orrery_path.is_empty():
-		# Leave only the far-side markers, outside the two corners beside the book.
-		for z in [-1.0, 1.0]:
-			_box(slot, Vector3(-0.179, 0, z * 0.20), Vector3(0.048, 0.001, 0.004), zinc)
-			_box(slot, Vector3(-0.20, 0, z * 0.179), Vector3(0.004, 0.001, 0.048), zinc)
-	else:
+	if not orrery_path.is_empty():
 		slot.add_child((load(orrery_path) as PackedScene).instantiate())
 	var paper := _finish(Color(0.79, 0.79, 0.71) if moonlit else Color(0.34, 0.33, 0.31))
 	paper.roughness_texture = preload("res://slice3d/assets/ledger/paper001_roughness.jpg")
