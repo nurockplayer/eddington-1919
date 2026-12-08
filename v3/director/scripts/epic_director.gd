@@ -90,6 +90,10 @@ func record_deflection(arcsec: float) -> void:
 func enter_act(index: int) -> void:
 	if phase == Phase.INTERLUDE or index > state.unlocked_act:
 		return
+	if phase == Phase.ACT and acts[current_act].id == "act4_darkroom" and index == current_act + 1:
+		phase = Phase.INTERLUDE
+		var bench := active_scene.get_node("BenchMount/Bench")
+		await bench.finish_ledger_ink()
 	await _fade_to_black()
 	_camera.clear_current(false)
 	_observatory.environment = null
@@ -122,19 +126,10 @@ func enter_act(index: int) -> void:
 			optics.connect("comparison_measured",
 				func(_reference: int, _difference: int, reading: float) -> void:
 					record_deflection(reading)
-					if bench_focus:
-						_act_next.disabled = true)
-			if bench_focus:
-				var bench := active_scene.get_node("BenchMount/Bench")
-				bench.connect("reading_inked", func() -> void:
 					if state.unlocked_act == index:
 						state.unlock_act(index + 1)
 					_act_next.disabled = false
 					_act_next.grab_focus())
-				bench.connect("ledger_left", func() -> void:
-					if _act_next.has_focus():
-						bench_focus.grab_focus()
-					_act_next.disabled = true)
 		elif act.id == "act5_london":
 			_act_next.disabled = true
 			active_scene.set("deflection_arcsec", state.deflection_arcsec)

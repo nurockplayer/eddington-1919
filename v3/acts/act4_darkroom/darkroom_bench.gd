@@ -1,8 +1,5 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
-signal reading_inked
-signal ledger_left
-
 const DISPLAY_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_negative.png")
 const FIELD := preload("res://v3/acts/act4_darkroom/arrival_field.gdshader")
 const WIRES := preload("res://v3/acts/act4_darkroom/arrival_wires.gdshader")
@@ -78,9 +75,6 @@ func _ready() -> void:
 	$Caption.add_child(_arrival_wires)
 	_arrival_wires.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rig.pose_requested.connect(_prepare_eyepiece_arrival)
-	_rig.pose_requested.connect(func(next: StringName) -> void:
-		if next != &"Ledger" and POSES[_pose] == &"Ledger":
-			ledger_left.emit())
 
 	var underlight := SpotLight3D.new()
 	underlight.name = "LightBoxSpill"
@@ -277,25 +271,18 @@ func _arrow(direction: int, pressed: bool) -> void:
 		_repeat_at_usec = Time.get_ticks_usec() + roundi(_repeat_in * 1_000_000.0)
 
 
-func _use_focus(pressed: bool) -> void:
-	if pressed and _return_to_ledger():
-		get_viewport().set_input_as_handled()
-		return
-	super._use_focus(pressed)
-
-
-func _handle_mouse(event: InputEventMouse) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if _return_to_ledger():
+func finish_ledger_ink() -> void:
+	var approaching_ledger := not _reading.is_empty()
+	if not approaching_ledger:
+		if _moving or POSES[_pose] != &"Ledger" or not _ledger._inking.is_running():
 			return
-	super._handle_mouse(event)
-
-
-func _return_to_ledger() -> bool:
-	if _moving or POSES[_pose] != &"Eyepiece" or _ledger._inking == null:
-		return false
-	_rig.move_to(&"Ledger")
-	return true
+	set_process_input(false)
+	_mouse_events.clear()
+	if approaching_ledger:
+		await _rig._dolly.finished
+	await _ledger._inking.finished
+	# Give the fully written page a frame before the director starts the fade.
+	await get_tree().process_frame
 
 
 func _process(_delta: float) -> void:
@@ -318,17 +305,9 @@ func _arrive(pose: StringName) -> void:
 		_caption.set_opacity(1.0)
 		_arrival_wires.hide()
 		(_reticle.material_override as ShaderMaterial).set_shader_parameter("draw_wires", true)
-	var writing := pose == &"Ledger" and not _reading.is_empty()
 	super._arrive(pose)
-	if pose == &"Eyepiece":
-		if _ledger._inking != null:
-			_caption.show_ledger_hint()
-		if not _turn_inputs.is_empty():
-			_arrow(_turn_inputs.values().back(), true)
-	if writing:
-		await _ledger._inking.finished
-	if pose == &"Ledger" and not _moving and POSES[_pose] == &"Ledger" and not _ledger._inking.is_running():
-		reading_inked.emit()
+	if pose == &"Eyepiece" and not _turn_inputs.is_empty():
+		_arrow(_turn_inputs.values().back(), true)
 
 
 # Plate W opens lying on the light box, so its pickup sits inside the stage's

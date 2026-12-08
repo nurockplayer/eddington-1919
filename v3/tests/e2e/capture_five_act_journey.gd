@@ -118,10 +118,7 @@ func _run() -> void:
 	_use_prop()
 	await create_timer(0.0).timeout
 	_turn_to(instrument, 0)
-	var ink_deadline := create_timer(5.0)
-	while _director._act_next.disabled and ink_deadline.time_left > 0.0:
-		await process_frame
-	await RenderingServer.frame_post_draw
+	await create_timer(HOLD_SECONDS + rig.DOLLY_SECONDS).timeout
 	await _handoff(3)
 
 	_press_action(&"ui_accept")
@@ -159,6 +156,23 @@ func _handoff(from: int) -> void:
 		return
 	_director._act_next.pressed.emit()
 	await RenderingServer.frame_post_draw
+	if from == 3:
+		var ledger: Node = _director.active_scene.get_node("BenchMount/Bench")._ledger
+		var pre_fade: Image
+		var pre_fade_frame := -1
+		while _director.phase == _director.Phase.INTERLUDE and _director._veil.color.a == 0.0:
+			if float(ledger.page_faces.get_shader_parameter("ink_reveal")) == 1.0 \
+					and ledger.layout.entry[2] == "At the Sun's limb 1.75″":
+				pre_fade = root.get_texture().get_image()
+				pre_fade_frame = _frame
+			await RenderingServer.frame_post_draw
+		if pre_fade_frame != _frame - 1:
+			push_error("The last frame before the Act IV fade must show the full limb reading")
+			quit(1)
+			return
+		_write_frame(pre_fade, pre_fade_frame, "act4-ledger-pre-fade", "IV",
+			"Final frame before the outgoing fade", "Ledger")
+		_save_ledger_crops(pre_fade, pre_fade_frame)
 	_save(path + "-first", acts, "First frame of outgoing fade")
 	var card_saved := false
 	while _director.phase == _director.Phase.INTERLUDE:
@@ -206,15 +220,33 @@ func _save(label: String, act: String, state: String, view := "") -> void:
 	var camera := root.get_camera_3d()
 	if view.is_empty():
 		view = str(camera.name) if camera else "Card (2D)"
-	var path := _output.path_join("%06d-%s.png" % [_frame, label])
-	var image := root.get_texture().get_image()
+	_write_frame(root.get_texture().get_image(), _frame, label, act, state, view)
+
+
+func _write_frame(image: Image, frame: int, label: String, act: String, state: String, view: String) -> void:
+	var path := _output.path_join("%06d-%s.png" % [frame, label])
 	if image.get_size() != SIZE or image.save_png(path) != OK:
 		push_error("Could not write native 1920×1080 frame %s (got %s)" % [path, image.get_size()])
 		quit(1)
 		return
 	var jst := Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) + 9 * 3600, true)
 	_receipt.store_line("- [%s](<%s>) · %s · %s · %s · frame %d (%.3f s) · %s JST" % [
-		path.get_file(), path, act, state, view, _frame, float(_frame) / FPS, jst])
+		path.get_file(), path, act, state, view, frame, float(frame) / FPS, jst])
+
+
+func _save_ledger_crops(image: Image, frame: int) -> void:
+	for page in ["left", "right"]:
+		var region := Rect2i(520, 338, 410, 355) if page == "left" else Rect2i(992, 410, 520, 255)
+		var crop := image.get_region(region)
+		crop.resize(region.size.x * 2, region.size.y * 2, Image.INTERPOLATE_NEAREST)
+		var path := _output.path_join("act4-ledger-%s-2x.png" % page)
+		if crop.save_png(path) != OK:
+			push_error("Could not write ledger crop %s" % path)
+			quit(1)
+			return
+		var jst := Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) + 9 * 3600, true)
+		_receipt.store_line("- [%s](<%s>) · IV, %s page before fade · %s · frame %d · %s JST" % [
+			path.get_file(), path, page, crop.get_size(), frame, jst])
 
 
 func _use_prop() -> void:
