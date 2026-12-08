@@ -139,6 +139,7 @@ func _check_rendered_sky() -> void:
 	])
 	await _check_rendered_c3()
 	_check(await _check_partial_pale_mask(), "Rendered pale-mask compositing")
+	await _check_rendered_shelter()
 	var status := _write_receipt(output.path_join("index.md"))
 	_check(status == OK, "Write rendered sky receipt: %s" % error_string(status))
 	print("CAPTURE done")
@@ -195,12 +196,45 @@ func _sample_rgb(image: Image, box: Rect2i, sun: Vector2i) -> Vector3:
 	return total * (255.0 / count)
 
 
+func _check_rendered_shelter() -> void:
+	var rig := act.get_node("Stage/PrincipeRig") as Node3D
+	var camera := Camera3D.new()
+	camera.far = 24000.0
+	camera.near = 0.02
+	rig.add_child(camera)
+	camera.make_current()
+	# Match the plate-light capture pose that defines BRASS_PULL.
+	camera.position = Vector3(-0.420, 1.660, 0.620)
+	camera.look_at(rig.to_global(Vector3(0.230, 1.250, 0.200)))
+	camera.fov = 38.5
+	var mid: float = act.c3 * 0.5
+	await _picture(-150.0)
+	var probe_on := await _still("shelter-probe-on", "C2 +151 s, brass slide pull with shelter reflections", mid)
+	var probe := act.get_node("Stage/ShelterReflections") as ReflectionProbe
+	var intensity := probe.intensity
+	# Keep the probe's diffuse ambient override active in both pictures.
+	probe.intensity = 0.0
+	var probe_off := await _still("shelter-probe-off", "C2 +151 s, brass slide pull without shelter reflections", mid)
+	probe.intensity = intensity
+	_check_shelter_reflection_pixels(probe_on, probe_off)
+
+
+func _check_shelter_reflection_pixels(probe_on: Image, probe_off: Image) -> void:
+	var gain := _crop_luma(probe_on, BRASS_PULL) - _crop_luma(probe_off, BRASS_PULL)
+	var summary := "Totality brass slide pull probe luma gain %.3f/255 (minimum 3/255)" % gain
+	print("CAPTURE ", summary)
+	receipt.append_array(["", summary])
+	_check(gain >= 3.0, summary)
+
+
 func _check_shelter_sky() -> void:
 	var opening := act.get_node_or_null("Stage/SeaOpening") as AreaLight3D
 	var reflected_sky := act.get_node_or_null("Stage/ShelterReflections") as ReflectionProbe
 	_check(opening != null and reflected_sky != null, "The rig receives light and reflections from the shelter opening")
 	if opening == null or reflected_sky == null:
 		return
+	_check(opening.light_cull_mask == (1 << 18),
+		"SeaOpening is confined to the dedicated shelter receiver layer")
 	_check(reflected_sky.reflection_mask == opening.light_cull_mask,
 		"Shelter reflections use exactly the opening's receiver layers")
 	_check(reflected_sky.ambient_mode == ReflectionProbe.AMBIENT_COLOR
@@ -241,8 +275,8 @@ func _check_shelter_sky() -> void:
 	var tube_axis: Vector3 = tube.global_basis.x.normalized()
 	var wall := act.get_node("Stage") as Node3D
 	for panel: MeshInstance3D in wall.find_children("Canvas*", "MeshInstance3D", false, false):
-		_check((panel.layers & opening.light_cull_mask) != 0,
-			"%s receives the shared opening light" % panel.name)
+		_check(panel.layers == opening.light_cull_mask,
+			"%s is confined to the shelter receiver layer" % panel.name)
 		var faces := panel.mesh.get_faces()
 		for offset in [Vector3.ZERO, Vector3.UP * 0.12, Vector3.DOWN * 0.12,
 				Vector3.UP * 0.15,
@@ -275,6 +309,8 @@ func _check_shelter_sky() -> void:
 			_check((part.layers & act.get_node(light_name).light_cull_mask) == 0,
 				"%s stays outside %s receivers" % [part.name, light_name])
 		if part in fittings:
+			_check(part.layers == opening.light_cull_mask,
+				"%s is confined to the shelter receiver layer" % part.name)
 			for surface in range(part.mesh.get_surface_count()):
 				var material := part.get_active_material(surface) as BaseMaterial3D
 				_check(not material.disable_ambient_light and material.disable_specular_occlusion,
