@@ -65,9 +65,9 @@ spot_range = 5.0
 spot_angle = 73.0
 spot_angle_attenuation = 0.84
 shadow_enabled = true
-shadow_bias = 0.048
+shadow_bias = 0.024
 shadow_normal_bias = 0.34
-shadow_blur = 2.5
+shadow_blur = 5.0
 
 [node name="Moonlight" type="DirectionalLight3D" parent="."]
 light_color = Color(0.56, 0.70, 1, 1)

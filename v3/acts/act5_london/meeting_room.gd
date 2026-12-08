@@ -197,6 +197,7 @@ func _build_platform() -> void:
 	var screen_light := _light(self, SCREEN + Vector3(0.57, -0.10, 0.42),
 		Color("#adc5e7"), SCREEN_ENERGY, 16.0, 0.82)
 	screen_light.shadow_enabled = true
+	screen_light.shadow_blur = 1.5
 	screen_light.light_specular = 0.24
 
 
