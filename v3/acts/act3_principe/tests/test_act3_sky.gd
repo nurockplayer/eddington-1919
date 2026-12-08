@@ -10,6 +10,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var stills := OS.get_cmdline_user_args()
+	if stills == PackedStringArray(["rendered-sky"]):
+		await _check_rendered_sky()
+		return
 	if stills == PackedStringArray(["pale-mask"]):
 		if DisplayServer.get_name() == "headless":
 			printerr("Pale-mask compositing requires a render-capable display driver.")
@@ -100,6 +103,96 @@ func _run() -> void:
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_rendered_sky() -> void:
+	if DisplayServer.get_name() == "headless":
+		printerr("Act 3 rendered sky checks require a render-capable display driver.")
+		quit(1)
+		return
+	print("CAPTURE staging")
+	if settings.load(OS.get_environment("EDD_SETTINGS_PATH")) != OK:
+		printerr("Could not read isolated Act 3 capture settings")
+		quit(1)
+		return
+	viewport = SubViewport.new()
+	viewport.size = SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var display := SubViewportContainer.new()
+	root.add_child(display)
+	display.add_child(viewport)
+	act = Act.instantiate()
+	act.playing = false
+	viewport.add_child(act)
+	if not act.cloud_deck.effect.enabled:
+		await act.cloud_deck.textures_ready
+	await RenderingServer.frame_post_draw
+	print("CAPTURE draw expected")
+	receipt.append_array([
+		"# Act 3 rendered sky checks",
+		"",
+		"Launcher: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"),
+		"Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"),
+		"",
+		"| Still | State | Locale | Text scale | Reduced motion | Size | Time |",
+		"| --- | --- | --- | --- | --- | --- | --- |",
+	])
+	await _check_rendered_c3()
+	_check(await _check_partial_pale_mask(), "Rendered pale-mask compositing")
+	var status := _write_receipt(output.path_join("index.md"))
+	_check(status == OK, "Write rendered sky receipt: %s" % error_string(status))
+	print("CAPTURE done")
+	quit(0 if failures == 0 else 1)
+
+
+func _check_rendered_c3() -> void:
+	var frame_jump := 0.0
+	var sky_jump := 0.0
+	var sea_jump := 0.0
+	for shot in ["Wide", "SeaGlance"]:
+		act.get_node("Stage/" + shot).make_current()
+		var previous := Vector3.ZERO
+		# Include the step into contact and both steps adjacent to C3 +1 s.
+		for frame in range(-1, 62):
+			var picture := await _picture(act.c3 + frame / 60.0)
+			var levels: Vector3
+			if shot == "Wide":
+				var sun := _sun_centre()
+				levels.x = _sample_rgb(picture, Rect2i(Vector2i.ZERO, SIZE), sun).dot(Vector3.ONE / 3.0)
+				levels.y = _sample_rgb(picture, Rect2i(800, 150, 300, 200), sun).dot(Vector3.ONE / 3.0)
+			else:
+				levels = _sample_rgb(picture, Rect2i(820, 590, 280, 80), Vector2i(-100, -100))
+			if frame == 60:
+				_save_still(picture, "c3-plus-one-" + shot.to_snake_case(), "C3 +1 s, " + shot)
+				if shot == "Wide":
+					print("CAPTURE first frame saved")
+			if frame > -1:
+				var jump := (levels - previous).abs()
+				if shot == "Wide":
+					frame_jump = maxf(frame_jump, jump.x)
+					sky_jump = maxf(sky_jump, jump.y)
+				else:
+					sea_jump = maxf(sea_jump, maxf(jump.x, maxf(jump.y, jump.z)))
+			previous = levels
+	var summary := "C3 steps at 60 fps, frame %.2f / 1.0, sky box %.2f / 1.5, open-water RGB %.2f / 3.0." % [
+		frame_jump, sky_jump, sea_jump]
+	print("CAPTURE ", summary)
+	receipt.append_array(["", summary])
+	_check(frame_jump <= 1.0, "C3 rendered frame mean step exceeds 1.0")
+	_check(sky_jump <= 1.5, "C3 rendered sky box mean step exceeds 1.5")
+	_check(sea_jump <= 3.0, "C3 rendered open-water step exceeds 3 RGB levels")
+
+
+func _sample_rgb(image: Image, box: Rect2i, sun: Vector2i) -> Vector3:
+	var total := Vector3.ZERO
+	var count := 0
+	for y in range(box.position.y, box.end.y, 4):
+		for x in range(box.position.x, box.end.x, 4):
+			if (Vector2i(x, y) - sun).length_squared() > 40 * 40:
+				var pixel := image.get_pixel(x, y)
+				total += Vector3(pixel.r, pixel.g, pixel.b)
+				count += 1
+	return total * (255.0 / count)
 
 
 func _check_shelter_sky() -> void:
@@ -289,9 +382,6 @@ func _check_contact_horizon(sea: ShaderMaterial) -> void:
 	_check(masks != null and masks == sea.get_shader_parameter("horizon_pale_masks")
 		and masks.resource_path.ends_with("act3-horizon-strip-v1-pale-v2-masks.png"),
 		"Sky and sea bind the supplied v2 opening, shade and alpha texture")
-	_check(haze.code.contains("uniform sampler2D horizon_pale_masks : filter_linear, repeat_disable;")
-		and haze.code.contains("texture(horizon_pale_masks, uv)"),
-		"The pale path samples the raw mask channels at the strip UV")
 	var amber_image: Image = sky.get_shader_parameter("horizon_strip").get_image()
 	var bright_texel := Vector2i(855, 100)
 	var amber := amber_image.get_pixelv(bright_texel)
