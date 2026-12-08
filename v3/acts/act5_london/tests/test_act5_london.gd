@@ -18,6 +18,9 @@ func _run() -> void:
 		== "Slide change at 1 s", "normal-motion capture keeps the intermediate label")
 	_expect(Capture._receipt_state("Slide change at 1 s", "Final seated pose", true)
 		== "Final seated pose", "reduced-motion capture labels the seated pose as final")
+	_expect(Capture._zero_second_state()
+		== "Slide change 0 s, blank lantern field with slide in hand",
+		"reduced-motion 00s receipt describes the captured wide still")
 	_expect(Capture._receipt_state("slide enters carrier at 0.56 s", "Final seated pose", true)
 		== "Final seated pose", "reduced-motion close frame is labeled as final")
 	var path := "user://act5_london_test_%d.cfg" % OS.get_process_id()
