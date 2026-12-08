@@ -432,6 +432,12 @@ func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 	var curb_radius: float = dome.CURB_RADIUS
 	var frame := camera.get_viewport().get_visible_rect()
 	var cells := _lattice_cells(dome, camera)
+	var roof := dome.get_node("Roof") as Node3D
+	var roof_visible := roof.visible
+	roof.visible = false
+	var hidden_parent_cells := _lattice_cells(dome, camera)
+	roof.visible = roof_visible
+	_check(hidden_parent_cells == 0, "hidden roof parent hides all counted lattice diamonds")
 	var zinc := dome.get_node("Roof/ZincSheets") as MeshInstance3D
 	var zinc_pose := zinc.global_transform
 	# Move the sheets along the sight rays while keeping their projected outline.
@@ -441,7 +447,7 @@ func _shell_counts(dome: Node3D, camera: Camera3D) -> void:
 	zinc.global_transform = zinc_pose
 	_check(covered_cells < 12, "zinc sheets in front of the straps leave fewer than 12 visible diamonds (got %d)" % covered_cells)
 	var lattice := dome.get_node_or_null("Roof/HoopIron") as MeshInstance3D
-	_check(lattice != null and lattice.visible, "roof lattice is visible")
+	_check(lattice != null and lattice.is_visible_in_tree(), "roof lattice is visible")
 	_check(mount.position.length() <= 0.05, "telescope origin is within 0.05 m of room centre")
 	var steps := dome.get_node_or_null("Room/SouthSteps") as Node3D
 	_check(_south_step_meshes(steps), "railed south steps and clock box stand beside the south pier")
@@ -567,7 +573,7 @@ func _lattice_cells(dome: Node3D, camera: Camera3D) -> int:
 					if _shell_point_visible(camera, mount, above_pool, point) \
 							and _hit_distance(zinc, eye, eye.direction_to(point)) >= eye.distance_to(point):
 						visibles += 1
-				cells += int(visibles == 4)
+				cells += int(visibles == 4 and lattice.is_visible_in_tree())
 	return cells
 
 
