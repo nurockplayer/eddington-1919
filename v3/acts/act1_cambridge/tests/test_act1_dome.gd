@@ -25,6 +25,8 @@ func _initialize() -> void:
 func _run() -> void:
 	_check(not _is_test_only_diff(["act1_dome.tscn"]),
 		"non-test render files invalidate stills receipts")
+	_check(not _is_test_only_diff(["scripts/test_guard.gd"]),
+		"a diff containing only scripts/test_guard.gd invalidates the stills receipt")
 	_check(_is_test_only_diff(["v3/acts/act1_cambridge/tests/test_act1_dome.gd",
 		"v3/acts/act1_cambridge/tests/helper_test.gd",
 		"v3/acts/act1_cambridge/tests/fixtures/test_data.tres"]),
@@ -1090,8 +1092,7 @@ func _hit_distance(part: MeshInstance3D, origin: Vector3, direction: Vector3) ->
 
 func _is_test_only_diff(paths: PackedStringArray) -> bool:
 	for path in paths:
-		var parts := path.split("/")
-		if "tests" not in parts and not path.ends_with("_test.gd") and not path.get_file().begins_with("test_"):
+		if "tests" not in path.get_base_dir().split("/"):
 			return false
 	return true
 
