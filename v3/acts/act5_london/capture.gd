@@ -60,8 +60,10 @@ func _capture() -> void:
 	# manually so stills represent the same times on every GPU.
 	var action := hall.get_node("HUD/BoardAction") as Button
 	action.pressed.emit()
-	hall.slide_change.pause()
-	hall.slide_change.custom_step(0.56)
+	var change := hall.slide_change
+	if change != null:
+		change.pause()
+		change.custom_step(0.56)
 	camera.position = Vector3(0.49, 1.58, 5.99)
 	camera.look_at(Vector3(0.015, 1.46, 5.22))
 	camera.fov = 50.0
@@ -71,10 +73,11 @@ func _capture() -> void:
 	camera.transform = seat
 	camera.fov = wide_fov
 	_write_image(wide, "slide-change-00s", "Slide change 0 s, blank lantern field with slide in hand")
-	hall.slide_change.custom_step(0.44)
+	if change != null:
+		change.custom_step(0.44)
 	for second in range(1, 11):
-		if second > 1 and second <= 3:
-			hall.slide_change.custom_step(1.0)
+		if change != null and second > 1 and second <= 3:
+			change.custom_step(1.0)
 		var frame := await _save("slide-change-%02ds" % second, "Slide change at %d s" % second)
 		_meter(frame, camera, hall.meter_points["screen field"], "slide-change-%02ds" % second, "screen field")
 

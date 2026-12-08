@@ -53,14 +53,21 @@ func _run() -> void:
 			change.pause()
 			change.custom_step(1.0)
 			_expect(slide.position.x > 0.0 and director._act_next.disabled
+				and root.gui_get_focus_owner() != director._act_next
 				and is_zero_approx(projection.get_shader_parameter("projection")),
 				"the screen stays blank and Continue stays locked as the slide moves")
 			change.custom_step(0.71)
 			_expect(is_zero_approx(slide.position.x)
 				and is_equal_approx(projection.get_shader_parameter("projection"), 1.0),
 				"the plate appears as the slide seats")
+			change.custom_step(1.13)
+			_expect(hall._hand.visible and director._act_next.disabled
+				and root.gui_get_focus_owner() != director._act_next,
+				"Continue stays disabled and unfocused through the slide change")
+			change.custom_step(0.02)
+			_expect(not hall._hand.visible, "the hand has finished withdrawing")
 		if locale == "en":
-			_expect(slide != null and is_zero_approx(slide.position.x) and screen != null
+			_expect(hall.slide_change == null and slide != null and is_zero_approx(slide.position.x) and screen != null
 				and is_equal_approx(screen.material_override.get_shader_parameter("projection"), 1.0),
 				"reduced motion seats the slide and restores the projection immediately")
 		_expect("0.87″" in board.text and "1.75″" in board.text
@@ -68,6 +75,7 @@ func _run() -> void:
 			"board displays the published predictions and measurements")
 		_expect(("1.68″" in board.text) == (locale != "en"), "board includes the Act 4 reading when saved")
 		_expect(not director._act_next.disabled and SaveState.new(path).journey_completed
+			and root.gui_get_focus_owner() == director._act_next
 			and director.state.unlocked_act == 4, "board saves journey completion and enables Continue")
 		_press_accept()
 		while director.phase == director.Phase.INTERLUDE:

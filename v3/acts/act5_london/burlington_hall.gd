@@ -76,6 +76,8 @@ func _seat_slide() -> void:
 		slide_change.tween_callback(_finish_seating)
 		slide_change.tween_method(_show_slide_change, SEATING_SECONDS, CHANGE_SECONDS,
 			CHANGE_SECONDS - SEATING_SECONDS)
+		await slide_change.finished
+	_bus.complete_act(EpicEventBus.Act.LONDON, {})
 
 
 func _finish_seating() -> void:
@@ -84,4 +86,3 @@ func _finish_seating() -> void:
 		_results.text += "\n" + (_words.reading % deflection_arcsec)
 	_caption.offset_top = -250.0
 	_bus.caption_requested.emit("comparison", EpicEventBus.Act.LONDON)
-	_bus.complete_act(EpicEventBus.Act.LONDON, {})

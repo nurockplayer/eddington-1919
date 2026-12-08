@@ -95,7 +95,7 @@ func _run() -> void:
 	_expect(_director._act_next.disabled and board.text.is_empty(),
 		"Act V Continue stays locked while the slide travels to the carrier")
 	var waited := 0
-	while board.text.is_empty() and waited < 600:
+	while (_director._act_next.disabled or root.gui_get_focus_owner() != _director._act_next) and waited < 600:
 		await process_frame
 		waited += 1
 	var lines := board.text.split("\n")
