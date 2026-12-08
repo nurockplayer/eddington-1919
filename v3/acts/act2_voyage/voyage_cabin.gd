@@ -113,7 +113,9 @@ func _cabin_finishes() -> Dictionary:
 	var filament := _finish(Color("#fff4de"), 0.6)
 	filament.emission_enabled = true
 	filament.emission = Color("#ffd79b")
-	filament.emission_energy_multiplier = 2.5
+	filament.emission_energy_multiplier = 12.0
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("bulb_glass.gdshader")
 	var reflector := _finish(Color("#eee0bc"), 0.65)
 	# The shade lining reflects the enclosed bulb; its contribution stays inside the shade.
 	reflector.emission_enabled = true
@@ -123,6 +125,10 @@ func _cabin_finishes() -> Dictionary:
 		preload("res://slice3d/assets/ledger/paper001_color.jpg"), null,
 		preload("res://slice3d/assets/ledger/paper001_roughness.jpg"))
 	paper.metallic_specular = 0.13
+	var chart_paper := paper.duplicate() as StandardMaterial3D
+	# Keep the hand's shading while removing its detached shadow from the page.
+	chart_paper.disable_receive_shadows = true
+	var cream_steel := _finish(Color("#aaa18d"), 0.65, 0.12, null, steel_normal, steel_roughness)
 	var varnish := _finish(Color("#514a48"), 0.57, 0.0,
 		preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg"),
 		preload("res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg"),
@@ -130,23 +136,31 @@ func _cabin_finishes() -> Dictionary:
 	varnish.clearcoat_enabled = true
 	varnish.clearcoat = 0.30
 	varnish.clearcoat_roughness = 0.35
-	var wool := _finish(Color("#606365"), 0.88, 0.0, wool_diffuse, wool_normal)
+	var wool := _finish(Color("#d2c6b6"), 0.88, 0.0, wool_diffuse, wool_normal)
 	wool.uv1_scale = Vector3(3, 3, 1)
+	var sole := ShaderMaterial.new()
+	sole.shader = preload("sole.gdshader")
+	sole.set_shader_parameter("wood", preload("assets/deck_diffuse.jpg"))
+	sole.set_shader_parameter("wood_normal", preload("assets/deck_nor_gl.jpg"))
 	return {
 		"Paint": _finish(Color("#dedad7"), 0.75, 0.0, preload("assets/paint_diffuse.jpg"),
 			preload("assets/paint_nor_gl.jpg"), preload("assets/paint_rough.jpg")),
 		"Deck": _finish(Color("#a79788"), 0.30, 0.0, preload("assets/deck_diffuse.jpg"),
 			preload("assets/deck_nor_gl.jpg")),
+		"Sole": sole,
 		"Varnish": varnish,
 		"Steel": _finish(Color("#66717e"), 0.62, 0.40, null, steel_normal, steel_roughness),
-		"CreamSteel": _finish(Color("#aaa18d"), 0.65, 0.12, null, steel_normal, steel_roughness),
+		"CreamSteel": cream_steel,
+		"SideRivets": cream_steel,
 		# The bench's lacquered brass colour, over a restrained scan for micro-surface detail.
 		"Brass": _finish(Color(0.745, 0.588, 0.333), 0.43, 0.72, null, steel_normal, steel_roughness),
 		"Shade": _finish(Color("#333633"), 0.62, 0.39, null, steel_normal, steel_roughness),
 		"Reflector": reflector,
+		"GlassBulb": glass,
 		"Filament": filament,
 		"Wool": wool,
 		"Paper": paper,
+		"ChartPaper": chart_paper,
 	}
 
 
@@ -173,10 +187,9 @@ func _apply_finishes(model: Node3D, materials: Dictionary,
 		for index in range(mesh.mesh.get_surface_count()):
 			var finish_name := mesh.mesh.surface_get_material(index).resource_name
 			mesh.set_surface_override_material(index, materials[finish_name])
-			if finish_name in ["Filament", "Reflector"]:
+			if finish_name in ["GlassBulb", "Filament", "Reflector"]:
 				mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			if finish_name in ["Filament", "Reflector", "Paper"]:
-				# The nearly flat page receives the dividers' shadows without self-shadowing.
+			if finish_name in ["GlassBulb", "Filament", "Reflector", "Paper", "ChartPaper", "SideRivets"]:
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -219,6 +232,9 @@ func _build_chart(finishes: Dictionary, additional_stars: Array) -> void:
 		var leg := DividerLeg.instantiate() as Node3D
 		_cabin.add_child(leg)
 		_apply_finishes(leg, finishes, GeometryInstance3D.GI_MODE_DYNAMIC)
+		# The subpixel points seed stippled area-light shadows on the page.
+		for mesh: MeshInstance3D in leg.find_children("*", "MeshInstance3D", true, false):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_legs.append(leg)
 	_divider_hinge = DividerHinge.instantiate() as Node3D
 	_cabin.add_child(_divider_hinge)
@@ -293,6 +309,7 @@ func _ink(mesh: PrimitiveMesh, at: Vector3, color: Color) -> StandardMaterial3D:
 	var instance := MeshInstance3D.new()
 	var material := _finish(color, 1.0)
 	material.metallic_specular = 0.0
+	material.disable_receive_shadows = true
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at
