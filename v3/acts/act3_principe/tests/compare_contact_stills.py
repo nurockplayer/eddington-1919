@@ -246,7 +246,8 @@ def main():
     edge_rows = ["", "| Sunlit wide | Row 908 Δ luma from bank | Largest opening step (rows 901–909) |",
                  "| --- | ---: | ---: |"]
     checks = {}
-    receipt_text = receipt.read_text(encoding="utf-8") if receipt.exists() else ""
+    indices = (attempt / "index.md", receipt)
+    receipt_text = "\n".join(index.read_text(encoding="utf-8") for index in indices if index.exists())
     check_plate_changing(attempt, checks, receipt_text)
     for time in ("c2--150", "c2--75", "c2--20", "c2--1", "c2-+1", "c2-+3", "c2-+9",
                  "c3--0.2", "c3-+0.2", "c3-+2.0"):
@@ -347,7 +348,6 @@ def main():
     if args.foreground_masks:
         check_foreground_visibility(*args.foreground_masks[:2], checks)
 
-    indices = (attempt / "index.md", receipt)
     for contact, check_motion in (("C2", check_c2_motion), ("C3", check_c3_motion)):
         motion_dir = f"{contact.lower()}-motion"
         if (attempt / motion_dir).exists():
