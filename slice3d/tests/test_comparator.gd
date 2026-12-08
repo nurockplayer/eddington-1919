@@ -116,13 +116,17 @@ func _run() -> void:
 	var field_radius_uv: float = material.get_shader_parameter("field_radius_uv")
 	var glass := image.get_pixelv(Vector2i((centered + Vector2(0.015, 0.0)) * plate_size))
 	var visible_stars := 0
+	var visible_centroids_px: Array[Vector2] = []
 	for centroid in data.eclipse_centroids_px:
 		var star_uv := Vector2(centroid[0], centroid[1]) / float(cal.plate_span_px)
 		if centered.distance_to(star_uv) <= field_radius_uv:
 			var density := image.get_pixelv(Vector2i(star_uv * plate_size))
 			if density.get_luminance() < glass.get_luminance() * 0.6:
 				visible_stars += 1
+				visible_centroids_px.append(Vector2(centroid[0], centroid[1]))
 	_check(visible_stars == 1, "The clear eyepiece field contains Star A")
+	_check(visible_centroids_px.size() == 1 and visible_centroids_px[0].distance_to(eclipsed) <= 2.0,
+		"The visible centroid is Star A within 2 px")
 	_turn_to(machine, eclipse_steps + 1)
 	_turn_to(machine, eclipse_steps)
 	_check(eclipse_readings == [eclipse_steps], "Revisiting the eclipse centre does not emit again")
