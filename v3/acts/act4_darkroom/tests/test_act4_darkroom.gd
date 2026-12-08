@@ -146,6 +146,39 @@ func _gamepad_measurement() -> void:
 	var instrument := bench.get_node("Attachments/ComparatorBase/Comparator")
 	await _use_prop(0.6, true)
 	await _use_prop(1.4, true)
+	var before_switch: int = instrument.setting_steps
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_pad(JOY_BUTTON_A)
+	_key(KEY_RIGHT, true)
+	_expect(bench._moving and Input.is_key_pressed(KEY_RIGHT),
+		"the arrow is down during the eyepiece transition")
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	_expect(not Input.is_key_pressed(KEY_RIGHT) and root.gui_get_focus_owner() == bench_focus,
+		"app switching clears the pressed key while the bench retains control focus")
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	await bench._rig.pose_reached
+	_expect(instrument.setting_steps == before_switch and bench._held_turn == 0,
+		"an arrow released while away does not turn the drum on arrival")
+	var before_fresh_press: int = instrument.setting_steps
+	_press(KEY_RIGHT)
+	_expect(instrument.setting_steps == before_fresh_press + 1, "a fresh arrow press turns the drum after returning")
+	_pad(JOY_BUTTON_B)
+	await bench._rig.pose_reached
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_pad(JOY_BUTTON_A)
+	_key(KEY_RIGHT, true)
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_key(KEY_RIGHT, true, false, true)
+	await bench._rig.pose_reached
+	var on_arrival: int = instrument.setting_steps
+	await create_timer(0.5).timeout
+	_expect(instrument.setting_steps > on_arrival, "an arrow still held on return repeats after arrival")
+	_key(KEY_RIGHT, false)
+	_turn_to(instrument, before_switch)
+	_pad(JOY_BUTTON_B)
+	await bench._rig.pose_reached
 	var before_turn: int = instrument.setting_steps
 	_pad(JOY_BUTTON_DPAD_DOWN)
 	_pad(JOY_BUTTON_A)
@@ -161,6 +194,8 @@ func _gamepad_measurement() -> void:
 	_pad(JOY_BUTTON_DPAD_DOWN)
 	_pad(JOY_BUTTON_A)
 	_stick(1.0)
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	await bench._rig.pose_reached
 	_expect(instrument.setting_steps == before_turn + 1,
 		"a stick held through the transition turns the drum on arrival")
@@ -224,12 +259,13 @@ func _press(key: Key, shift := false) -> void:
 	_key(key, false, shift)
 
 
-func _key(key: Key, pressed: bool, shift := false) -> void:
+func _key(key: Key, pressed: bool, shift := false, echo := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.physical_keycode = key
 	event.shift_pressed = shift
 	event.pressed = pressed
+	event.echo = echo
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
