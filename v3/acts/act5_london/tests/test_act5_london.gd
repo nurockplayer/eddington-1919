@@ -77,10 +77,7 @@ func _run() -> void:
 		_expect(not director._act_next.disabled and SaveState.new(path).journey_completed
 			and root.gui_get_focus_owner() == director._act_next
 			and director.state.unlocked_act == 4, "board saves journey completion and enables Continue")
-		if locale == "ja":
-			_click(director._act_next)
-		else:
-			_press_accept()
+		_press_accept()
 		while director.phase == director.Phase.INTERLUDE:
 			await process_frame
 		_expect(director.phase == director.Phase.TITLE and director.active_scene == null,
@@ -101,16 +98,6 @@ func _press_accept() -> void:
 	root.push_input(event)
 	event.pressed = false
 	root.push_input(event)
-
-
-func _click(button: Button) -> void:
-	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.position = button.get_global_rect().get_center()
-	event.pressed = true
-	root.push_input(event, true)
-	event.pressed = false
-	root.push_input(event, true)
 
 
 func _expect(condition: bool, description: String) -> void:
