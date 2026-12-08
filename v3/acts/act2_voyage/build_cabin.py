@@ -13,7 +13,7 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 materials = {name: bpy.data.materials.new(name) for name in (
     "Paint", "Sole", "Deck", "Varnish", "Steel", "CreamSteel", "Brass", "Shade",
-    "Reflector", "GlassBulb", "Filament", "Wool", "Paper",
+    "Reflector", "GlassBulb", "Filament", "Wool", "Paper", "ChartPaper", "SideRivets",
 )}
 
 
@@ -113,7 +113,7 @@ def shell():
     for y in [0.18, 1.02]:
         box("Side wall stringer", "CreamSteel", (-0.778, y, -0.69), (0.05, 0.09, 2.77))
         for i in range(15):
-            oval("Side rivet", "CreamSteel", (-0.748, y, -1.98 + i * 0.18),
+            oval("Side rivet", "SideRivets", (-0.748, y, -1.98 + i * 0.18),
                  (0.006, 0.012, 0.012))
 
 
@@ -350,7 +350,7 @@ def sheet():
             vertices.append((x1+(x2-x1)*t+serration, 0.945,
                              z1+(z2-z1)*t+serration))
     faces = [(0, 1+(i+1)%96, 1+i) for i in range(96)]
-    page = surface("Chart paper", "Paper", vertices, faces,
+    page = surface("Chart paper", "ChartPaper", vertices, faces,
                    [(x+0.5, z+0.5) for x, _, z in vertices])
     for face in page.data.polygons:
         face.use_smooth = False

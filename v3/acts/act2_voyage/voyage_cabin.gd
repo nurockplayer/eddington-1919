@@ -125,6 +125,10 @@ func _cabin_finishes() -> Dictionary:
 		preload("res://slice3d/assets/ledger/paper001_color.jpg"), null,
 		preload("res://slice3d/assets/ledger/paper001_roughness.jpg"))
 	paper.metallic_specular = 0.13
+	var chart_paper := paper.duplicate() as StandardMaterial3D
+	# Keep the hand's shading while removing its detached shadow from the page.
+	chart_paper.disable_receive_shadows = true
+	var cream_steel := _finish(Color("#aaa18d"), 0.65, 0.12, null, steel_normal, steel_roughness)
 	var varnish := _finish(Color("#514a48"), 0.57, 0.0,
 		preload("res://slice3d/assets/wood/wood_table_large_diff_2k.jpg"),
 		preload("res://slice3d/assets/wood/wood_table_large_nor_gl_2k.jpg"),
@@ -146,7 +150,8 @@ func _cabin_finishes() -> Dictionary:
 		"Sole": sole,
 		"Varnish": varnish,
 		"Steel": _finish(Color("#66717e"), 0.62, 0.40, null, steel_normal, steel_roughness),
-		"CreamSteel": _finish(Color("#aaa18d"), 0.65, 0.12, null, steel_normal, steel_roughness),
+		"CreamSteel": cream_steel,
+		"SideRivets": cream_steel,
 		# The bench's lacquered brass colour, over a restrained scan for micro-surface detail.
 		"Brass": _finish(Color(0.745, 0.588, 0.333), 0.43, 0.72, null, steel_normal, steel_roughness),
 		"Shade": _finish(Color("#333633"), 0.62, 0.39, null, steel_normal, steel_roughness),
@@ -155,6 +160,7 @@ func _cabin_finishes() -> Dictionary:
 		"Filament": filament,
 		"Wool": wool,
 		"Paper": paper,
+		"ChartPaper": chart_paper,
 	}
 
 
@@ -183,7 +189,7 @@ func _apply_finishes(model: Node3D, materials: Dictionary,
 			mesh.set_surface_override_material(index, materials[finish_name])
 			if finish_name in ["GlassBulb", "Filament", "Reflector"]:
 				mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			if finish_name in ["GlassBulb", "Filament", "Reflector", "Paper"]:
+			if finish_name in ["GlassBulb", "Filament", "Reflector", "Paper", "ChartPaper", "SideRivets"]:
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -303,6 +309,7 @@ func _ink(mesh: PrimitiveMesh, at: Vector3, color: Color) -> StandardMaterial3D:
 	var instance := MeshInstance3D.new()
 	var material := _finish(color, 1.0)
 	material.metallic_specular = 0.0
+	material.disable_receive_shadows = true
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at

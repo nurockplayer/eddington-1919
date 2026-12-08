@@ -113,6 +113,13 @@ func _check_cabin_finishes(voyage: Node) -> void:
 		for mesh: MeshInstance3D in leg.find_children("*", "MeshInstance3D", true, false):
 			legs_cast_shadows = legs_cast_shadows or mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_expect(not legs_cast_shadows, "the thin divider points do not seed speckle in the area-light shadow")
+	var chart := fittings.get_node_or_null("ChartPaper") as MeshInstance3D
+	_expect(chart != null and chart.get_active_material(0).disable_receive_shadows,
+		"the chart paper does not receive the detached hand shadow")
+	var rivets := fittings.get_node_or_null("SideRivets") as MeshInstance3D
+	_expect(rivets != null and rivets.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and fittings.get_node("CreamSteel").cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"the side rail bolt heads do not cast stipple and the rest of the steel still casts shadows")
 
 
 func _press(action: StringName) -> void:
