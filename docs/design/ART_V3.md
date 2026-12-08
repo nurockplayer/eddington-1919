@@ -4715,3 +4715,40 @@ The caption reads "The dividers span the gap to Aldebaran. Newton predicts 0.87�
 Nothing goes to the later list. With v128 this closes what was owed since v119 and v121.
 
 Open after today, all on the later list: Act 5's lantern as a modelled asset (v116), the streamers on Act 4's small plate (v109), the two marks on Act 1's desk (v126). The card of Act 4 I see drawn at the next journey capture.
+
+## v130 — 2026-12-08 20:03 JST — Act 1's brass under the lamp: accepted in one round; the later list's line is closed (draft PR #1267, head 7f23a926)
+
+Frames, from the running game at native 1920×1080, en, frame A on the moonless night with the lamp on: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act1-brass-20261208-1935/{main/attempt-a26io3yw,candidate-r2/attempt-ensb8vb2}/wide-a-moonless-on.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-later-act1-metal/7f23a926d9e27ac2226298325b601c4a2d09a83e/index.md`. My difference map and crop: the candidate folder's `edd-art/`.
+
+This is v103's later item: the metal in one flat tone, reading as painted card.
+
+1. **Technical regression:** none. 0.44% of the frame moves by more than 2 levels, all of it on the instrument's metal: the eye end, the straps, and the bolts of the bearing at the top. Nothing else in frame A moves.
+2. **The change: accepted.** It may merge, and I ask for no second round. The eye end's plate now falls from 42 on the lamp's side to 23 on the far side (main: 23 across), as a soft warm sheen. At 3× it reads as metal that catches a lamp; at the player's distance it is a faint warm fall, as edd-lead says, which is as much as an eye end of 130 px can carry. The peak on the metal is 71, so nothing glints. The bearing's bolts are (9, 4, 3) and no longer blue.
+3. **Scene readiness:** unchanged.
+
+The other half of v103's item, the probe on a moonlit night: edd-lead reports that the player cannot reach one (the director starts the act with `moonlit` false). It needs nothing, and the line of v107 is closed with this one.
+
+Seen and left: two small blue points at the centres of the eye end's round caps, in main and here alike, too small to see at the player's distance.
+
+Image: `art_v3/v130-eye-end-3x.jpg` (the eye end at 3×, main on the left).
+
+## v131 — 2026-12-08 20:25 JST — Act 5's lantern as a modelled asset: accepted in one look; the later list's line is closed (draft PR #1271, head 8e464399)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act5-lantern-20261208-1957/{main/attempt-yml_etak,candidate/attempt-umqtmki4}/{seat-before,seat-after,result-scale-1.2}.png`. The asset alone: `projection-lantern-preview-r2.png` in that folder. The lane's viewer answer: `blind-viewer.txt` there. My measures and crop: the candidate folder's `edd-art/`.
+
+This is v116's line: a lantern modelled in Blender from a photograph of the period, judged once in the seat frame by the viewer's unprompted answer.
+
+1. **Technical regression:** none. Outside the lantern's corner of the frame, no pixel moves by more than 2 levels in either seat still.
+2. **The change: accepted.** It may merge.
+   - The viewer, told nothing, on the seat frame: "It's a magic lantern, an early type of slide projector." That is the test of v116, and it is met.
+   - What I see: a sheet-metal lamp house with slatted sides, a chimney with its cap standing on a gap, and a housing in front of it. The two upper louvre gaps glow at 166 and the slats beside them catch the leak (up to 84). On main the same corner is a black block with three orange lines.
+   - The body is 20–35 and warm, lit from inside the lantern. No light stands outside it.
+3. **Scene readiness:** unchanged.
+
+edd-lead's two questions:
+- **The result block is not shifted.** At 1.0 its text runs from x 904 to 1,742, and at 1.2 from 823 to 1,823, the same as in v128's stills. The lantern ends at about x 730, so at 1.2 the block is clear of it by 90 px.
+- **The lens barrel is not seen from the seat**, as edd-lead says: the front of the lantern is dark, and main's glint on the front glass is gone. I leave it. The lantern is named without it, and the beam still starts at the front glass.
+
+Seen and left: the lowest louvre gap is dark (14, the others 166). It reads as a slot the arc does not reach.
+
+Image: `art_v3/v131-lantern-main-candidate.jpg` (the lantern before the slide seats, at native size, main on the left).
