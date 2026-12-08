@@ -134,13 +134,6 @@ func _run() -> void:
 	glance.make_current()
 	await _still("totality-glance", "Mid-totality, thin", mid)
 	var late: float = act.c3 * 0.91
-	if OS.get_cmdline_user_args().has("v34"):
-		wide.make_current()
-		await _still("totality-late-wide", "Last third of totality, thinning cloud", late)
-		sea.make_current()
-		await _still("totality-sea", "Mid-totality, sea outlook at 30°", mid)
-		_finish()
-		return
 	# Twenty one-second samples across the half-open 20-second interval.
 	var previous := Image.new()
 	var last_luma := INF
@@ -222,6 +215,8 @@ func _run() -> void:
 	if not _check_sea_reflection(sea, outlook):
 		quit(1)
 		return
+	if args.has("v34"):
+		_save_still(outlook, "totality-sea", "Mid-totality, sea outlook at 30°")
 
 	glance.make_current()
 	for contact in [[-2.0, "C2 −2 s"], [-1.0, "C2 −1 s"], [act.c3, "C3"]]:

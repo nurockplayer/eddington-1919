@@ -1,5 +1,7 @@
 extends "../capture.gd"
 
+signal late_thinning_sampled(expected: float, uploaded: float)
+
 var failures := 0
 var checks := 0
 
@@ -171,7 +173,9 @@ func _check_rendered_horizon() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
-	act.get_node("WorldEnvironment").compositor = null
+	var world := act.get_node("WorldEnvironment") as WorldEnvironment
+	var compositor := world.compositor
+	world.compositor = null
 	var water := act.get_node("Stage/Atlantic") as MeshInstance3D
 	water.layers = 1 << 19
 	var camera := Camera3D.new()
@@ -193,11 +197,31 @@ func _check_rendered_horizon() -> void:
 	await _check_horizon_opacity(act.sky_material, water.material_override)
 	receipt.append("")
 	await _check_horizon_shadow_steps()
+	world.compositor = compositor
+	await _check_late_thinning_upload()
 	var status := _write_receipt(output.path_join("index.md"))
 	_check(status == OK, "Write horizon shader receipt: %s" % error_string(status))
 	print("Act 3 horizon shader: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	print("CAPTURE done")
 	quit(0 if failures == 0 else 1)
+
+
+func _check_late_thinning_upload() -> void:
+	var clouds: SunshineCloudsGD = act.cloud_deck.effect
+	if not clouds.enabled:
+		await act.cloud_deck.textures_ready
+	await RenderingServer.frame_post_draw
+	await _picture(act.c3 * 0.95)
+	RenderingServer.call_on_render_thread(func() -> void:
+		# GenericData in CloudsInc.comp places horizon_light.w at std140 byte 284.
+		var weather := clouds.rd.buffer_get_data(clouds.general_data_buffer, 284, 4)
+		call_deferred("emit_signal", &"late_thinning_sampled", clouds.late_thinning, weather.decode_float(0))
+	)
+	var sample: Array = await late_thinning_sampled
+	var summary := "Late-thinning GPU uniform %.6f (compositor %.6f)" % [sample[1], sample[0]]
+	print(summary)
+	receipt.append(summary)
+	_check(sample[0] > 0.8 and is_equal_approx(sample[1], sample[0]), summary)
 
 
 func _check_horizon_opacity(sky: ShaderMaterial, sea: ShaderMaterial) -> void:
