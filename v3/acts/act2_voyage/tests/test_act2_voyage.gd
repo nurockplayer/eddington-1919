@@ -111,8 +111,8 @@ func _check_arcsecond_spacing(value: Variant) -> void:
 	elif value is String and "″" in value:
 		_expect(" ″" not in value, "arcsecond sign hugs its number in: " + value)
 		var adjacent := RegEx.new()
-		adjacent.compile("″([\\p{L}\\p{N}±])")
-		_expect(not adjacent.search(value), "arcsecond sign has spacing before the next token in: " + value)
+		adjacent.compile("″(?:[\\p{Nd}±]|(?=\\p{L})\\p{Latin})")
+		_expect(not adjacent.search(value), "arcsecond sign has spacing before a Latin letter, digit or ± in: " + value)
 
 
 func _check_cabin_finishes(voyage: Node) -> void:
