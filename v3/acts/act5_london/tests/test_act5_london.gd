@@ -77,7 +77,7 @@ func _run() -> void:
 		_expect(not director._act_next.disabled and SaveState.new(path).journey_completed
 			and root.gui_get_focus_owner() == director._act_next
 			and director.state.unlocked_act == 4, "board saves journey completion and enables Continue")
-		if locale == "en":
+		if locale == "ja":
 			_click(director._act_next)
 		else:
 			_press_accept()
