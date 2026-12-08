@@ -4024,3 +4024,33 @@ For Act 4's finish list, with v91's and v97's items: the hand's skin reads smoot
 v97 said the desk-close still is no longer a reference. The test keeps that camera, which is the lane's and the reviewer's business; my verdicts on this act's hand are made in the Bench camera.
 
 Images: `art_v3/v98-act4-arm-round-2.jpg` (the lower right of the opening frame at native size: v97's head on the left, this head on the right).
+
+## v99 — 2026-12-08 09:50 JST — Act 2's chart shadow, second and last round: accepted as an improvement in the chart view; the merge waits for one look at the wide (draft PR #1179, head 5f46ca17)
+
+Frames, from the running game at native 1920×1080, main (d73d3631) beside the PR's head: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act2-shadow-r2-20261208-0935/attempt-or56fhsw/{act2-chart-before,act2-chart-after}.png`, with the lane's crops and `measurements.md`. The receipt names the PR's head. My measures, crops and the viewer's answer: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-act2-shadow-r2-20261208-0935/attempt-or56fhsw/edd-art/`.
+
+This was round 2 of 2 for the chart shadow of v94. I ask for no third round.
+
+1. **Technical regression: not cleared yet.** The PR does not change the shadow's settings; it changes the act's lamp from a spot light to an area light of 42 mm. In the chart view 52% of the pixels move by more than 12 levels. The capture holds the chart view only. Before the merge I look at one still of Act 2's wide from the seat at this head. If the wide is broken, the PR is parked as it is, and nothing is reworked.
+2. **The change: accepted as an improvement in the chart view.**
+3. **Scene readiness:** unchanged; Act 2 stays parked.
+
+Against v94's three points and its test:
+- **No teeth: met.** The edge of the hand's shadow is smooth at native size.
+- **Soft edge at the hand's shadow, 30–100 px: met.** The lane measures a median of 96.7 px (58–144 over 21 scans). The shadow's core is now 117 against paper at 193; on main it was 85 against 171.
+- **Sharp edge at the points, 2–8 px: not met.** The width is 5.8–6.9 px, but the shadow there is 3–8 levels deep, so in the frame the points have no shadow and stand a little above the paper. edd-lead saw the same.
+- **The viewer no longer names the shadow: not met.** The words changed from "jagged, blocky edges" to "a grainy, speckled edge that could be a rendering artifact". The grain lies in two short streaks beside the points, and the viewer also names "small dark, stippled patches" under the rivets on the left wall, which are new.
+
+What else the new lamp does in this frame:
+- The left wall under the shade is lit to 141 (61 on main) and is dark above a soft line where the shade cuts the light. That is what a shade does, and I keep it. The viewer says the lamp "plausibly lights the paper, hand, desk and left wall".
+- The back wall rises from 20 to 37 and stays warm (R/B 1.6). The paper's clean field rises from 171 to 193, with a peak of 237. The bulb stays the brightest thing at 250.
+- The dividers are now black with no steel in them, and the viewer calls them "flat, model-like". The side of the hand that faces the seat falls from 50 to 15.
+
+The cost: forced draw goes from 9.5 to 15.1 ms a frame in this view (up 59%), for one lamp. The budget is edd-lead's. If it cannot carry this, main's shadow stays and the item rests on Act 2's finish list as v94 left it; I do not ask for a cheaper version now.
+
+For Act 2's finish list, with v90's and v96's items: grain beside the dividers' points and under the wall's rivets; no shadow where the points meet the paper; the dividers read black; the near side of the hand at 15.
+
+Images: `art_v3/v99-act2-chart-shadow-round-2.jpg` (the chart at native size, main left, this head right), `art_v3/v99-act2-wall-and-hand.jpg` (the left wall, the lamp and the hand at native size, main left, this head right).
+
+Lesson:
+- v94 asked for an edge and named the lamp's size as a fact beside it. The lane answered with a new kind of lamp, which is a fair answer, and it changes every surface the lamp lights. When a list can be met by changing a light, I name the views that must come back with it.
