@@ -92,10 +92,14 @@ def main():
     finally:
         subprocess.run([*git, "remove", "--force", str(baseline)], check=True)
 
+    regions = [json.loads((folder / "regions.json").read_text(encoding="utf-8")) for folder in (before, after)]
+    return write_receipt(base, head, before, after, acceptance, regions, shlex.join([sys.executable, *sys.argv]))
+
+
+def write_receipt(base, head, before, after, acceptance, regions, command):
     acceptance.mkdir(parents=True, exist_ok=True)
     strip(before, acceptance / "main-strip.png")
     strip(after, acceptance / "candidate-strip.png")
-    regions = [json.loads((folder / "regions.json").read_text(encoding="utf-8")) for folder in (before, after)]
     shots = [(f"{shot}.png", [outline for run in regions for outlines in run[shot].values() for outline in outlines])
              for shot in ("bench-entry", "drum-plate")]
     shots.extend((f"arrival-{frame}.png", []) for frame in range(35, 41))
@@ -105,7 +109,7 @@ def main():
     with index.open("w", encoding="utf-8") as receipt, \
             (before / "visibility.tsv").open() as main_rows, (after / "visibility.tsv").open() as candidate_rows:
         print(f"# Act IV · Eyepiece arrival and Oxford carrier\n\n{now}\n", file=receipt)
-        print(f"`{shlex.join([sys.executable, *sys.argv])}`\n", file=receipt)
+        print(f"`{command}`\n", file=receipt)
         print(f"Main `{base}` [native frames and command](<{before / 'index.md'}>) · [strip](main-strip.png)\n", file=receipt)
         print(f"Candidate `{head}` [native frames and command](<{after / 'index.md'}>) · [strip](candidate-strip.png)\n", file=receipt)
         print("en · native 1920×1080 · fixed 60 fps · text scale 1.0 · reduced motion off.\n", file=receipt)
@@ -121,7 +125,7 @@ def main():
             print(f"| {frame} | {float(a[2]):.3f} / {float(b[2]):.3f} | {left[0]} | {right[0]} | "
                   f"{left[1]} / {right[1]} | {left[2]} | {right[2]} |", file=receipt)
         print("\nProtected RGB comparison. Bench masks cover the projected carrier, engraving and their "
-              "physical shadow footprints from the desk lamp, with a 6 px margin. "
+              "physical shadow footprints on the bench and bearing, with a 6 px margin. "
               "The settled comparison covers the whole frame.\n", file=receipt)
         print("| Still | Main | Candidate | Max Δ | Pixels above 2 |\n|---|---|---|---:|---:|", file=receipt)
         for shot, outlines in shots:

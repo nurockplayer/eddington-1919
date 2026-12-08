@@ -112,6 +112,14 @@ func _carrier_regions(bench: Node, camera: Camera3D) -> Dictionary:
 	var key := bench.get_node("Lamp/Shade/Key") as SpotLight3D
 	var table := bench.get_node("BenchTop") as MeshInstance3D
 	var table_bounds := table.get_aabb()
+	var bearing := bench.get_node("Attachments/ComparatorBase/Comparator/Bed/Bearing") as MeshInstance3D
+	var bearing_bounds: AABB = bearing.global_transform * bearing.get_aabb()
+	var bearing_x := [table.to_local(bearing_bounds.position).x, table.to_local(bearing_bounds.end).x]
+	var bearing_points := PackedVector2Array()
+	var vertices: PackedVector3Array = bearing.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex in vertices:
+		bearing_points.append(camera.unproject_position(bearing.to_global(vertex)))
+	var bearing_outline := Geometry2D.convex_hull(bearing_points)
 	var sources := PackedVector3Array()
 	# Enclose the penumbra from the practical's finite light source.
 	for uv in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
@@ -123,12 +131,16 @@ func _carrier_regions(bench: Node, camera: Camera3D) -> Dictionary:
 		var bounds := part.get_aabb()
 		var points := PackedVector2Array()
 		var shadow_points := PackedVector2Array()
+		var bearing_shadow_points := PackedVector2Array()
 		for index in 8:
 			var corner := part.to_global(bounds.get_endpoint(index))
 			points.append(camera.unproject_position(corner))
 			var local := table.to_local(corner)
 			for source in sources:
 				var ray := local - source
+				for x: float in bearing_x:
+					var intercept := source + ray * ((x - source.x) / ray.x)
+					bearing_shadow_points.append(camera.unproject_position(table.to_global(intercept)))
 				var hit := source + ray * ((table_bounds.end.y - source.y) / ray.y)
 				if hit.z > table_bounds.end.z:
 					hit = source + ray * ((table_bounds.end.z - source.z) / ray.z)
@@ -136,6 +148,9 @@ func _carrier_regions(bench: Node, camera: Camera3D) -> Dictionary:
 				shadow_points.append(camera.unproject_position(table.to_global(hit)))
 		outlines.append(_outline(points))
 		shadows.append(_outline(shadow_points))
+		# Clip the carrier's shadow volume to the nearby bearing silhouette.
+		for polygon in Geometry2D.intersect_polygons(bearing_outline, Geometry2D.convex_hull(bearing_shadow_points)):
+			shadows.append(_outline(polygon))
 	return {"parts": outlines, "shadows": shadows}
 
 
