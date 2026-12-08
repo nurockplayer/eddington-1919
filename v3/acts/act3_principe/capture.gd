@@ -518,21 +518,23 @@ uniform float probe_edge_width;
 
 void fragment() {
 	float angle = (1.0 - UV.y) * radians(3.8) - 0.010;
-	vec3 sight = vec3(0.0, sin(angle), cos(angle));
+	// Point at the centre of each mask column across the 46.5-degree strip.
+	float bearing = 0.142 + (0.565 - UV.x) * radians(46.5) - 2.32;
+	vec3 sight = vec3(cos(angle) * sin(bearing), sin(angle), cos(angle) * cos(bearing));
 	COLOR = vec4(horizon_srgb(paint_horizon(vec3(probe_air), sight, probe_edge_width, 1.0)), 1.0);
 }
 """
 	var masks := [Color8(0, 96, 0, 76), Color8(255, 255, 0, 0), Color8(255, 255, 0, 64), Color8(255, 255, 0, 128),
 		Color8(255, 255, 0, 255), Color8(121, 255, 0, 255), Color8(121, 255, 0, 128)]
-	var texels := Image.create_empty(1, masks.size(), false, Image.FORMAT_RGBA8)
+	var texels := Image.create_empty(2, masks.size(), false, Image.FORMAT_RGBA8)
 	for row in masks.size():
 		texels.set_pixel(0, row, masks[row])
+		texels.set_pixel(1, row, Color(1.0, 1.0, 0.0, 0.0))
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	var air := Color(0.10, 0.10, 0.10).srgb_to_linear()
 	var bank_tint := Color(0.25, 0.25, 0.25).srgb_to_linear()
 	var edge_width := 0.008
-	var egress_edge := 0.5
 	material.set_shader_parameter("probe_air", air.r)
 	material.set_shader_parameter("probe_edge_width", edge_width)
 	material.set_shader_parameter("horizon_bank_tint", Vector3(bank_tint.r, bank_tint.g, bank_tint.b))
@@ -542,7 +544,6 @@ void fragment() {
 	material.set_shader_parameter("horizon_strip", ImageTexture.create_from_image(transparent_strip))
 	material.set_shader_parameter("horizon_closure", 1.0)
 	material.set_shader_parameter("horizon_exposure", 1.0)
-	material.set_shader_parameter("horizon_egress_edge", egress_edge)
 	material.set_shader_parameter("horizon_opening_tint", Vector3(0.85, 0.85, 0.85))
 	var probe := SubViewport.new()
 	# Sample between mask texels as well as near the tapered horizon edge.
@@ -554,31 +555,36 @@ void fragment() {
 	root.add_child(probe)
 	var max_error := 0.0
 	var samples := PackedStringArray()
-	for pale_opacity: float in [1.0, 0.028, 0.5]:
-		# Full closure and zero strip opacity reduce pale_opacity to 1 - horizon_egress_grade.
-		material.set_shader_parameter("horizon_egress_grade", 1.0 - pale_opacity)
-		probe.render_target_update_mode = SubViewport.UPDATE_ONCE
-		await RenderingServer.frame_post_draw
-		var image := probe.get_texture().get_image()
-		var behind := air.lerp(bank_tint, pale_opacity).linear_to_srgb().r
-		for row in probe.size.y:
-			var v := (row + 0.5) / probe.size.y
-			var texel := clampf(v * masks.size() - 0.5, 0.0, masks.size() - 1)
-			var mask: Color = masks[floori(texel)].lerp(masks[ceili(texel)], fmod(texel, 1.0))
-			var height := (1.0 - v) * deg_to_rad(3.8)
-			var edge := smoothstep(0.0, edge_width, height)
-			var taper := clampf((height / edge_width - 0.75) / 9.25, 0.0, 1.0)
-			var fade := lerpf(taper, 1.0, egress_edge)
-			var pale := lerpf(behind * mask.g, 0.85, mask.r)
-			var expected := lerpf(behind, pale, mask.a * edge * pale_opacity * fade)
-			var pixel := image.get_pixel(0, row)
-			max_error = maxf(max_error, maxf(absf(pixel.r - expected),
-				maxf(absf(pixel.g - expected), absf(pixel.b - expected))))
-			if row % 3 == 1:
-				samples.append("opacity=%.3f R=%d A=%d → %.3f" % [pale_opacity, mask.r8, mask.a8, pixel.r])
+	for egress_edge: float in [0.0, 0.5]:
+		material.set_shader_parameter("horizon_egress_edge", egress_edge)
+		for pale_opacity: float in [1.0, 0.028, 0.5]:
+			# Full closure and zero strip opacity reduce pale_opacity to 1 - horizon_egress_grade.
+			material.set_shader_parameter("horizon_egress_grade", 1.0 - pale_opacity)
+			probe.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			var image := probe.get_texture().get_image()
+			var behind := air.lerp(bank_tint, pale_opacity).linear_to_srgb().r
+			for row in probe.size.y:
+				var v := (row + 0.5) / probe.size.y
+				var texel := clampf(v * masks.size() - 0.5, 0.0, masks.size() - 1)
+				var mask: Color = masks[floori(texel)].lerp(masks[ceili(texel)], fmod(texel, 1.0))
+				var height := (1.0 - v) * deg_to_rad(3.8)
+				var edge := smoothstep(0.0, edge_width, height)
+				var taper := clampf((height / edge_width - 0.75) / 9.25, 0.0, 1.0)
+				var fade := lerpf(taper, 1.0, egress_edge)
+				var pale := lerpf(behind * mask.g, 0.85, mask.r)
+				var expected := lerpf(behind, pale, mask.a * edge * pale_opacity * fade)
+				for column in probe.size.x:
+					var pixel := image.get_pixel(column, row)
+					var target := expected if column == 0 else behind
+					max_error = maxf(max_error, maxf(absf(pixel.r - target),
+						maxf(absf(pixel.g - target), absf(pixel.b - target))))
+				if row % 3 == 1:
+					samples.append("edge=%.1f opacity=%.3f R=%d A=%d → %.3f" % [
+						egress_edge, pale_opacity, mask.r8, mask.a8, image.get_pixel(0, row).r])
 	probe.free()
 	var passed := max_error <= 2.0 / 255.0
-	var summary := "%s · Pale mask blend is proportional to opening, alpha and opacity (max RGB error %.2f/255, limit 2/255; %s)." % [
+	var summary := "%s · Pale mask follows strip UV, opening, alpha, opacity and taper (max RGB error %.2f/255, limit 2/255; %s)." % [
 		"PASS" if passed else "FAIL", max_error * 255.0, ", ".join(samples)]
 	print("CAPTURE ", summary)
 	receipt.append("")
