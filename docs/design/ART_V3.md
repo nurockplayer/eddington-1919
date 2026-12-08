@@ -4685,3 +4685,23 @@ How is the lane's. The other four are not touched again. My second and last look
 Outside this PR, from the viewer: the plate "looks opaque white" and "almost self-lit". That is the lit stage under the plate, which v14 chose. I ask for nothing.
 
 Images: `art_v3/v127-bulb-telegram.jpg` (the lamp at 2× and the paper on the sill at 4×, main on the left), `art_v3/v127-ledger-main-candidate.jpg` (the ledger, main on the left).
+
+## v128 — 2026-12-08 19:48 JST — Act 4's room, second and last look: accepted, the later list's line is closed; and Act 5's result seen with its spacing mended (draft PR #1260, head 80939858; PR #1266)
+
+Frames, from the running game at native 1920×1080, en:
+- Act 4: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-later-act4-bulb-809398581a9bc41812b2cd482c7485b6e13dc874/{main/attempt-vuxr8nwd,candidate/attempt-fgm_npwm}/bench-entry.png`, beside round one's still (v127).
+- Act 5's result at text scale 1.0 and 1.2, from the spacing lane: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/arcsec-spacing-20261208-2040/act5/attempt-4g0g0uvq/result-{1.0,1.2}.png`.
+
+My measures and crops: the Act 4 candidate folder's `edd-art/`.
+
+**PR #1260, Act 4's room.**
+
+1. **Technical regression:** none. Against round one, only the 68 × 69 px where the bulb was has changed.
+2. **The change: accepted.** It may merge. The lane took the second of v127's two ways: no bulb shows from the bench entry, and the lamp is as on main. Labels, sheet, ledger and the paper on the sill are as accepted in v127.
+3. **Scene readiness:** unchanged.
+
+**The stills owed since v119, for Act 5: seen, and nothing goes to the later list.** The result has the caption face of #1252, stands at the lower right as #1245 placed it, and has the hall light of #1257 behind it. At 1.0 and at 1.2 all six lines are whole, clear of the lantern and on dark ground. At 1.2 the longest line ends 97 px from the frame's right edge. The spacing is mended: each ″ sits against its number and the ± has a space on both sides, "1.98″ ± 0.12″". edd-lead found the cause of Act 2's "0.87 ″at": the English text was right, and the bad drawing came from the fallback font that #1252 replaced.
+
+Still owed: Act 2's dividers still with its caption, which the spacing lane is taking again.
+
+Images: `art_v3/v128-lamp-main-r1-r2.jpg` (the lamp at 2×: main, round one, round two), `art_v3/v128-result-1.0-1.2.jpg` (the result at native size, text scale 1.0 above and 1.2 below).
