@@ -4098,3 +4098,17 @@ Images: `art_v3/v101-act5-audience.jpg` (the audience in the wide above, the nea
 
 Lesson:
 - v97's lesson came back within the hour. v96 passed Act 5's hand on a close still; the first wide I saw with that hand shows a sleeve and no hand. Each act's play camera goes into the capture list of anything that puts an object in front of the player.
+
+## v102 — 2026-12-08 10:43 JST — Act 3's roof linen, the mipmap check: accepted; the PR changes no pixel (draft PR #1184, head 1490470e, issue #1129)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-roof-mips-20261208-1015/{before,after}/{storm-daylight-wide,totality-wide}.png`. My difference maps and roof crops: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-roof-mips-20261208-1015/edd-art/`.
+
+What the PR is: the three linen maps already have mipmaps on main (since #1132). The PR changes one test file, so that losing mipmaps on any of the three is reported. "After" is main as it stands; "before" is a made state with the diffuse map's mipmaps taken away, to show what the test guards.
+
+1. **Technical regression:** none. The PR changes no rendered pixel.
+2. **The change: accepted.** It may merge.
+3. **Scene readiness:** unchanged.
+
+I looked at both after frames whole and at the roof at native size. The linen is smooth in the storm daylight and in totality, with no speckle toward the far edge (v80's fault). Between before and after, every pixel that moves by more than 2 levels lies on the roof (2.4% of the daylight frame, 0.05% of the totality frame), and the largest move is 8 levels. Outside the roof nothing moves.
+
+I did not run the blind viewer: these frames are main's, and no one would see the difference at a glance.
