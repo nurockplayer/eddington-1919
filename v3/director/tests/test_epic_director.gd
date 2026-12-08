@@ -4,6 +4,12 @@ const TITLE := "res://v3/director/scenes/title_cosmos.tscn"
 const FIXTURE := "res://v3/director/tests/act_fixture.tscn"
 const IDS := ["act1_cambridge", "act2_voyage", "act3_principe", "act4_darkroom", "act5_london"]
 const LOCALES := ["en", "ja", "zh_TW", "ko"]
+const ACT4_CARDS := {
+	"en": "CAMBRIDGE DARKROOM · AUGUST 1919",
+	"ja": "ケンブリッジの暗室 · 1919年8月",
+	"zh_TW": "劍橋暗房 · 1919 年 8 月",
+	"ko": "케임브리지 암실 · 1919년 8월",
+}
 
 var _passed := 0
 var _failed := 0
@@ -42,6 +48,8 @@ func _run() -> void:
 		_expect(not act.coordinates.is_empty(), "coordinates for " + act.id)
 		for locale: String in LOCALES:
 			_expect(not act.cards[locale].is_empty(), "%s interlude for %s" % [locale, act.id])
+			if act.id == "act4_darkroom":
+				_expect(act.cards[locale] == ACT4_CARDS[locale], "Act 4 card names August 1919 in " + locale)
 	_expect(ids == IDS, "five acts ordered by the manifest")
 
 	var labels: Array[String] = []

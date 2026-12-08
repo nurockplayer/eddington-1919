@@ -6,28 +6,28 @@ const WORDS := {
 		"comparison": "The numbers after ± are the report’s probable errors.",
 		"action": "Seat the lantern slide",
 		"board": "Deflection at the Sun’s limb\nNewtonian  %s    Einstein  %s\nSobral (4-inch)  %s\nPríncipe  %s",
-		"reading": "Your Act 4 measurement  %.2f″",
+		"reading": "Your measurement (plate W)  %.2f″",
 	},
 	"ja": {
 		"meeting": "バーリントン・ハウス · 王立協会と王立天文学会の合同会合",
 		"comparison": "± に続く数値は、報告書に記載された確率誤差です。",
 		"action": "幻灯機にスライドを差し込む",
 		"board": "太陽の縁での光の偏向\nニュートン  %s    アインシュタイン  %s\nソブラル（4インチ）  %s\nプリンシペ島  %s",
-		"reading": "第4幕での測定値  %.2f″",
+		"reading": "あなたの測定（乾板W）  %.2f″",
 	},
 	"zh_TW": {
 		"meeting": "伯靈頓宮 · 皇家學會與皇家天文學會聯合會議",
 		"comparison": "± 後的數字是報告所列的概然誤差。",
 		"action": "插入幻燈片",
 		"board": "太陽邊緣的光線偏折\n牛頓理論  %s    愛因斯坦  %s\n索布拉爾（4 吋）  %s\n普林西比島  %s",
-		"reading": "你在第四幕的測量值  %.2f″",
+		"reading": "你的測量（底片 W）  %.2f″",
 	},
 	"ko": {
 		"meeting": "벌링턴 하우스 · 왕립학회와 왕립천문학회 합동 회의",
 		"comparison": "± 뒤의 숫자는 보고서에 적힌 확률오차입니다.",
 		"action": "환등기에 슬라이드 끼우기",
 		"board": "태양 가장자리에서의 빛의 편향\n뉴턴 이론  %s    아인슈타인  %s\n소브랄(4인치)  %s\n프린시페섬  %s",
-		"reading": "4막에서 측정한 값  %.2f″",
+		"reading": "당신의 측정 (건판 W)  %.2f″",
 	},
 }
 # Dyson, Eddington & Davidson (1920), §§1 and 39, doi:10.1098/rsta.1920.0009.
