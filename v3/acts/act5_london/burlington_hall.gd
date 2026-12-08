@@ -35,7 +35,6 @@ const FIGURES := ["0.87″", "1.75″", "1.98″ ± 0.12″", "1.61″ ± 0.30�
 
 var deflection_arcsec: Variant = null
 var slide_change: Tween
-var _caption_key := "meeting"
 @onready var _words: Dictionary = WORDS[L.current()]
 @onready var _bus: EpicEventBus = $EpicEventBus
 @onready var _caption: Label = $HUD/Caption
@@ -45,15 +44,7 @@ var _caption_key := "meeting"
 
 func _ready() -> void:
 	_build_hall()
-	GameSettings.track_font(_caption, 25)
-	GameSettings.track_font(_action, 23)
-	V2Palette.bind_caption(_caption, V2Palette.serif_font,
-		func() -> String:
-			if _caption_key == "comparison":
-				return _results.text + "\n" + _words.comparison
-			return _words[_caption_key])
 	_action.text = _words.action
-	_action.add_theme_font_override("font", V2Palette.serif_font())
 	_action.pressed.connect(_seat_slide)
 	_bus.caption_requested.connect(_show_caption)
 	_bus.enter_act(EpicEventBus.Act.LONDON)
@@ -61,8 +52,7 @@ func _ready() -> void:
 
 
 func _show_caption(key: String, _act: EpicEventBus.Act) -> void:
-	_caption_key = key
-	V2Palette.refresh_caption(_caption)
+	_caption.text = _results.text + "\n" + _words.comparison if key == "comparison" else _words[key]
 
 
 func _seat_slide() -> void:
@@ -84,5 +74,4 @@ func _finish_seating() -> void:
 	_results.text = _words.board % FIGURES
 	if deflection_arcsec != null:
 		_results.text += "\n" + (_words.reading % deflection_arcsec)
-	_caption.offset_top = -250.0
 	_bus.caption_requested.emit("comparison", EpicEventBus.Act.LONDON)

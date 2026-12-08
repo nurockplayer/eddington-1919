@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://v3/bridge/scripts/epic_event_bus.gd" id="2"]
 [ext_resource type="PackedScene" path="res://v3/acts/act2_voyage/assets/cabin.glb" id="3"]
 [ext_resource type="Shader" path="res://v3/acts/act2_voyage/night_sea.gdshader" id="4"]
+[ext_resource type="PackedScene" path="res://v3/director/scenes/caption_stack.tscn" id="5"]
 
 [sub_resource type="Environment" id="CabinEnvironment"]
 background_mode = 1
@@ -94,22 +95,7 @@ directional_shadow_max_distance = 9.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="Controls" type="VBoxContainer" parent="HUD"]
-auto_translate_mode = 2
-anchor_left = 0.1
-anchor_top = 1.0
-anchor_right = 0.9
-anchor_bottom = 1.0
-offset_bottom = -22.0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 9
-
-[node name="Caption" type="Label" parent="HUD/Controls"]
-horizontal_alignment = 1
-autowrap_mode = 3
-theme_override_constants/outline_size = 7
-theme_override_colors/font_outline_color = Color(0.025, 0.025, 0.032, 1)
+[node name="Controls" parent="HUD" instance=ExtResource("5")]
 
 [node name="ChartAction" type="Button" parent="HUD/Controls"]
 size_flags_horizontal = 4

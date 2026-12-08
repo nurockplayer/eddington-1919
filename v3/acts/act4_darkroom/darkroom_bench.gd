@@ -1,8 +1,10 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
 const DISPLAY_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_negative.png")
+const DRUM_REPEAT_USEC := 75_000
 
 var _turn_inputs := {}
+var _repeat_at_usec := 0
 var _application_focused := true
 var _window_focused := true
 
@@ -127,6 +129,22 @@ func _turn_input(source: Variant, direction: int) -> void:
 		_arrow(direction, true)
 	elif _held_turn != 0:
 		_held_turn = 0 if _turn_inputs.is_empty() else _turn_inputs.values().back()
+
+
+func _arrow(direction: int, pressed: bool) -> void:
+	super._arrow(direction, pressed)
+	if pressed and _held_turn == direction:
+		_repeat_at_usec = Time.get_ticks_usec() + roundi(_repeat_in * 1_000_000.0)
+
+
+func _process(_delta: float) -> void:
+	if _held_turn == 0:
+		return
+	var now := Time.get_ticks_usec()
+	if now >= _repeat_at_usec:
+		# Count the time since the press across slow frames, and skip missed repeats.
+		_repeat_at_usec = now + DRUM_REPEAT_USEC - (now - _repeat_at_usec) % DRUM_REPEAT_USEC
+		_machine.turn_drum(_held_turn)
 
 
 func _arrive(pose: StringName) -> void:
