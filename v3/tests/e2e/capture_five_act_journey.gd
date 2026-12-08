@@ -1,0 +1,245 @@
+extends SceneTree
+
+const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
+# Keep the Act III scene cached so its deferred cloud volumes generate before the director instantiates it.
+const PRINCIPE := preload("res://v3/acts/act3_principe/act3.tscn")
+const SIZE := Vector2i(1920, 1080)
+const FPS := 60
+const HOLD_SECONDS := 0.5
+const ECLIPSE_CENTER := 15
+const ACTS := ["I", "II", "III", "IV", "V"]
+
+var _output := OS.get_environment("EDD_CAPTURE_DIR")
+var _movie := Engine.get_write_movie_path()
+var _director: Node
+var _receipt: FileAccess
+var _frame := -1
+var _eyepiece_reached := false
+
+
+func _init() -> void:
+	# Movie Maker reads these before SceneTree._initialize(), regardless of --resolution.
+	ProjectSettings.set_setting("display/window/size/window_width_override", SIZE.x)
+	ProjectSettings.set_setting("display/window/size/window_height_override", SIZE.y)
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("CAPTURE staging")
+	root.size = SIZE
+	GameSettings.load_settings()
+	_director = TITLE.instantiate()
+	_director.save_path = GameSettings.settings_path()
+	root.add_child(_director)
+	_director.set_locale("en")
+	_receipt = FileAccess.open(_output.path_join("index.md"), FileAccess.WRITE)
+	_receipt.store_line("# Five-act journey\n")
+	var args := OS.get_cmdline_user_args()
+	_receipt.store_line("Commit `%s`\n" % args[0])
+	_receipt.store_line("Launcher `%s%s`\n" % [
+		"EDD_LOCALE=en " if OS.get_environment("EDD_LOCALE") == "en" else "",
+		OS.get_environment("EDD_CAPTURE_COMMAND")])
+	_receipt.store_line("Godot `%s`\n" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
+	_receipt.store_line("1920×1080 at 60 fps, locale %s, text scale %s, reduced motion %s.\n" % [
+		TranslationServer.get_locale(), GameSettings.text_scale, "on" if GameSettings.reduced_motion else "off"])
+	_receipt.store_line("Shipped fades (%.2f s) and cards (%.2f s). Act III runs at up to 120× through third contact, landing on the requested eclipse times. Receipt time is measured from the first captured title frame.\n" % [
+		_director.fade_seconds, _director.card_seconds])
+	if _movie.is_empty():
+		_receipt.store_line("Movie omitted for disk budget. Each hand-off has a contiguous PNG sequence.\n")
+	else:
+		_receipt.store_line("[Whole journey movie](<%s>)\n" % _movie)
+
+	RenderingServer.frame_post_draw.connect(func() -> void: _frame += 1)
+	print("CAPTURE draw expected")
+	await RenderingServer.frame_post_draw
+	_save("title-start", "Title", "Fresh expedition")
+	print("CAPTURE first frame saved")
+	await create_timer(HOLD_SECONDS).timeout
+	_director.get_node("%Begin").pressed.emit()
+	while _director.phase == _director.Phase.INTERLUDE:
+		await process_frame
+
+	# Follow test_five_act_journey.gd's route. In the dome, let the shutter finish
+	# before leaving Establishing so the open, lamp-on frame is in the journey.
+	var dome: Node = _director.active_scene
+	await dome.get_node("ShutterAnimation").animation_finished
+	await RenderingServer.frame_post_draw
+	_save("act1-lamp-on", "I", "Shutter fully open, lamp on; eye end, hour circle, cradle bearing and probe")
+	await create_timer(HOLD_SECONDS).timeout
+	_press_action(&"ui_accept")
+	await create_timer(HOLD_SECONDS).timeout
+	_press_action(&"ui_accept")
+	await create_timer(HOLD_SECONDS).timeout
+	await _handoff(0)
+
+	# Voyage: tab to the chart, set the dividers, then finish the comparison.
+	_press_action(&"ui_focus_next")
+	_press_action(&"ui_focus_next")
+	_press_action(&"ui_accept")
+	await create_timer(HOLD_SECONDS).timeout
+	_press_action(&"ui_accept")
+	await create_timer(HOLD_SECONDS).timeout
+	await _handoff(1)
+
+	var eclipse: Node = _director.active_scene
+	var cloud_state: String = ["Thinnest", "Thin", "Thick"][eclipse.cloud_state]
+	_receipt.store_line("\nAct III uses one cloud preset throughout the title-driven journey, **%s**.\n" % cloud_state)
+	for shot: Array in [
+		["act3-c2", "C2", eclipse.C2],
+		["act3-mid-totality", "Mid-totality", (eclipse.C2 + eclipse.c3) * 0.5],
+		["act3-c3", "C3", eclipse.c3],
+	]:
+		while eclipse._clock < shot[2]:
+			# Land just past the target so the real _process crossing still completes the act at C3.
+			Engine.time_scale = minf(120.0, (shot[2] - eclipse._clock + 0.00001) * FPS)
+			await RenderingServer.frame_post_draw
+		_save(shot[0], "III", "%s, %s cloud preset, C2 %+.3f s" % [shot[1], cloud_state, eclipse._clock])
+	Engine.time_scale = 120.0
+	await create_timer(2.0).timeout
+	Engine.time_scale = 1.0
+	# Let a frame at normal speed pass so the fade tween never sees the 120x delta.
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	await _handoff(2)
+
+	var bench: Node = _director.active_scene.get_node("BenchMount/Bench")
+	var rig: Node = bench.get_node("Rig")
+	var instrument: Node = bench.get_node("Attachments/ComparatorBase/Comparator")
+	await create_timer(HOLD_SECONDS).timeout
+	await RenderingServer.frame_post_draw
+	_save("act4-bench-entry", "IV", "Bench, hand and forearm, Plate W untouched", "Bench")
+	_use_prop()
+	await create_timer(0.6).timeout
+	await _capture_eyepiece_move(rig)
+	_turn_to(instrument, ECLIPSE_CENTER)
+	_use_prop()
+	await create_timer(0.0).timeout
+	_turn_to(instrument, 0)
+	await create_timer(HOLD_SECONDS + rig.DOLLY_SECONDS).timeout
+	await _handoff(3)
+
+	_press_action(&"ui_accept")
+	while _director._act_next.disabled or root.gui_get_focus_owner() != _director._act_next:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	_save("act5-seat-lit", "V", "Slide seated, screen lit, saved deflection on the board")
+	await create_timer(HOLD_SECONDS).timeout
+	_press_action(&"ui_accept")
+	while _director.phase == _director.Phase.INTERLUDE:
+		await process_frame
+	await create_timer(HOLD_SECONDS).timeout
+	if _director.phase != _director.Phase.TITLE or not _director.state.journey_completed \
+			or _director.state.deflection_arcsec == null \
+			or not is_equal_approx(_director.state.deflection_arcsec, 1.75):
+		push_error("Journey capture did not return to title with the 1.75 arcsecond result")
+		quit(1)
+		return
+	_receipt.close()
+	var error := DirAccess.copy_absolute(_output.path_join("index.md"), args[1])
+	if error != OK:
+		push_error("Could not publish the journey receipt: %s" % error_string(error))
+		quit(1)
+		return
+	print("CAPTURE done")
+	quit()
+
+
+func _handoff(from: int) -> void:
+	var path := "handoff-%d" % (from + 1)
+	var acts := "%s → %s" % [ACTS[from], ACTS[from + 1]]
+	if _director._act_next.disabled:
+		push_error("Continue is still locked at hand-off %s" % acts)
+		quit(1)
+		return
+	_director._act_next.pressed.emit()
+	await RenderingServer.frame_post_draw
+	_save(path + "-first", acts, "First frame of outgoing fade")
+	var card_saved := false
+	while _director.phase == _director.Phase.INTERLUDE:
+		await RenderingServer.frame_post_draw
+		if _director.phase == _director.Phase.ACT:
+			break
+		var card: bool = _director._card.visible
+		if card and not card_saved and _director._veil.color.a == 0.0:
+			_save(path + "-card", acts, "Destination card at full visibility")
+			card_saved = true
+		elif _movie.is_empty():
+			_save(path + "-sequence", acts, "Card and veil" if card else "Scene and veil")
+	_save(path + "-last", acts, "Last frame of incoming fade, destination ready")
+
+
+func _capture_eyepiece_move(rig: Node) -> void:
+	rig.pose_reached.connect(func(pose: StringName) -> void:
+		if pose == &"Eyepiece":
+			_eyepiece_reached = true)
+	await RenderingServer.frame_post_draw
+	_save("act4-pull-start", "IV", "Before reseating Plate W and moving", "Bench")
+	_use_prop()
+	var reseat_wait := create_timer(1.4)
+	while reseat_wait.time_left > 0.0:
+		await RenderingServer.frame_post_draw
+		var view := "Bench"
+		if rig._dolly != null:
+			view = "Drum" if rig._settled else "Bench → Drum"
+		_save("act4-pull", "IV", "Reseat and Bench → Drum", view)
+	_use_prop()
+	var pull_wait := create_timer(0.9)
+	while not _eyepiece_reached:
+		await RenderingServer.frame_post_draw
+		if not _eyepiece_reached:
+			_save("act4-pull", "IV", "Optical pull", "Drum → Eyepiece")
+	_save("act4-pull-arrival", "IV", "Eyepiece arrival", "Eyepiece")
+	for i in range(1, 3):
+		await RenderingServer.frame_post_draw
+		_save("act4-pull-settled-%d" % i, "IV", "Settled eyepiece frame %d of 2" % i, "Eyepiece")
+	if pull_wait.time_left > 0.0:
+		await pull_wait.timeout
+
+
+func _save(label: String, act: String, state: String, view := "") -> void:
+	var camera := root.get_camera_3d()
+	if view.is_empty():
+		view = str(camera.name) if camera else "Card (2D)"
+	var path := _output.path_join("%06d-%s.png" % [_frame, label])
+	var image := root.get_texture().get_image()
+	if image.get_size() != SIZE or image.save_png(path) != OK:
+		push_error("Could not write native 1920×1080 frame %s (got %s)" % [path, image.get_size()])
+		quit(1)
+		return
+	var jst := Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) + 9 * 3600, true)
+	_receipt.store_line("- [%s](<%s>) · %s · %s · %s · frame %d (%.3f s) · %s JST" % [
+		path.get_file(), path, act, state, view, _frame, float(_frame) / FPS, jst])
+
+
+func _use_prop() -> void:
+	_press_key(KEY_TAB)
+	_press_key(KEY_ENTER)
+
+
+func _turn_to(instrument: Node, steps: int) -> void:
+	var delta: int = steps - instrument.setting_steps
+	var key := KEY_RIGHT if delta > 0 else KEY_LEFT
+	for i in absi(delta):
+		_press_key(key)
+
+
+func _press_key(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func _press_action(action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)

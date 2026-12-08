@@ -74,6 +74,16 @@ class RealtimeCaptureTest(unittest.TestCase):
             "--script", "res://legacy.gd", "--", "legacy-arg",
         ])
 
+    def test_fixed_rate_window_uses_only_the_explicit_resolution(self):
+        status, phases, _ = self.invoke(
+            ["--engine-arg=--resolution", "--engine-arg=1920x1080"], ["res://journey.gd"],
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(phases["windowed run"][3:], [
+            "--windowed", "--fixed-fps", "60", "--always-on-top", "--resolution", "1920x1080",
+            "--script", "res://journey.gd", "--",
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()
