@@ -6,6 +6,7 @@
 | Oak furniture, joinery and panelling | [Wood Table Large](https://polyhaven.com/a/wood_table_large), Dimitrios Savva / Poly Haven. 2K diffuse, normal and roughness maps referenced from the bench. | CC0 1.0 | 2026-12-08 JST |
 | Buff envelope and unlettered telegram form | [Paper 001](https://ambientcg.com/view?id=Paper001), ambientCG. 2K colour and roughness referenced from the bench. | CC0 1.0 | 2026-12-08 JST |
 | Indirect surface lighting | Original by Codex. [Surface shader](bounced_finish.gdshader). | CC0 1.0 | 2026-12-08 JST |
+| Eclipse image on Plate W | Eddington 1919 contributors. [Shared display negative and Sobral reference](../act5_london/LICENSES.md). | CC0 1.0 | 2026-12-08 JST |
 
 The comparator, lamp, ledger, plate density maps and the eyepiece are the game's existing bench assets. [Bench credits](../../../slice3d/LICENSES.md).
 

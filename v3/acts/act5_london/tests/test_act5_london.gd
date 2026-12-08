@@ -10,6 +10,7 @@ const READINGS := {
 	"zh_TW": "你的測量（底片 W）  1.68″",
 	"ko": "당신의 측정 (건판 W)  1.68″",
 }
+const PLATE_DATA := preload("res://slice3d/assets/plates/principe_oxford.json")
 
 var _passed := 0
 var _failed := 0
@@ -88,6 +89,8 @@ func _run() -> void:
 			_expect(hall.slide_change == null and slide != null and is_zero_approx(slide.position.x) and screen != null
 				and is_equal_approx(screen.material_override.get_shader_parameter("projection"), 1.0),
 				"reduced motion seats the slide and restores the projection immediately")
+			var negative: Texture2D = projection.get_shader_parameter("negative")
+			_test_plate_picture(negative.get_image())
 		_expect("0.87″" in board.text and "1.75″" in board.text
 			and "1.98″ ± 0.12″" in board.text and "1.61″ ± 0.30″" in board.text,
 			"board displays the published predictions and measurements")
@@ -114,6 +117,53 @@ func _run() -> void:
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
 	print("Act 5 London: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _test_plate_picture(image: Image) -> void:
+	var calibration: Dictionary = PLATE_DATA.data.calibration
+	var scale := image.get_width() / float(calibration.plate_span_px)
+	var center := Vector2(calibration.solar_center_px[0], calibration.solar_center_px[1]) * scale
+	var radius := float(calibration.solar_radius_px) * scale
+	var field_dark := _patch_level(image, center + Vector2.RIGHT * radius * 2.65)
+	var field_light := _patch_level(image, center + Vector2.ONE * radius * 4.2)
+	_expect(field_light - field_dark >= 14.0 and field_light - field_dark <= 28.0,
+		"the negative's encoded field gradually lightens away from the corona")
+	var grain := 0.0
+	for y in range(24):
+		for x in range(24):
+			var p := Vector2i(40 + x, 40 + y)
+			grain += absf(image.get_pixelv(p).r - image.get_pixelv(p + Vector2i(3, 0)).r)
+	_expect(grain * 255.0 / (24 * 24) >= 0.6, "the clear field contains fine grain")
+
+	var deepest := INF
+	var lightest := -INF
+	var strongest := 0.0
+	var outer_difference := 0.0
+	for i in range(32):
+		var ray := Vector2.from_angle(TAU * i / 32.0) * radius
+		var inner := _patch_level(image, center + ray * 1.07)
+		var middle := _patch_level(image, center + ray * 1.58)
+		deepest = minf(deepest, middle)
+		lightest = maxf(lightest, middle)
+		strongest = maxf(strongest, field_dark - inner)
+		outer_difference = maxf(outer_difference, absf(_patch_level(image, center + ray * 2.5)
+			- _patch_level(image, center + ray * 2.65)))
+	_expect(strongest >= 100.0 and strongest <= 145.0,
+		"the encoded corona is deepest at the lunar limb (%.1f levels)" % strongest)
+	_expect(lightest - deepest >= 18.0 and outer_difference <= 6.0,
+		"the corona has uneven streamers and falls into the field by 2.5 disc radii")
+	for xy: Array in PLATE_DATA.data.eclipse_centroids_px:
+		var star := Vector2(xy[0], xy[1]) * scale
+		_expect(_patch_level(image, star + Vector2(4.0 * scale, 0.0)) - _patch_level(image, star) > 35.0,
+			"the projected negative registers a star at plate coordinates %s" % [xy])
+
+
+func _patch_level(image: Image, center: Vector2) -> float:
+	var sum := 0.0
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			sum += image.get_pixelv(Vector2i(center) + Vector2i(x, y)).r
+	return sum * 255.0 / 25.0
 
 
 func _press_accept() -> void:
