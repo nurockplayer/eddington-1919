@@ -4365,3 +4365,17 @@ Two facts, neither held:
 Images: `art_v3/v111-door-deck-before-after.jpg` (the doorway at native size, main left, this PR at frame 90 right), `art_v3/v111-left-before-after.jpg` (the upper left at native size, the same order), `art_v3/v111-table-back-before-after-2x.jpg` (the back of the table at 2×, the same order).
 
 Lesson: v107's item named the deck's patches, so the receipt measured those patches and nothing else. An item I write for one part of a frame also says that the rest of the frame stays as on main, and how that is shown.
+
+## v112 — 2026-12-08 17:14 JST — One caption style, second and last look: accepted; v107's item is closed (draft PR #1238, stills at c2993f47, head a06821ac)
+
+Frames, from the running game at native 1920×1080 and text scale 1.0: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/captions-shadow-20261208-1700/attempt-uxjkyygc/{en-act2,ja-act2,en-act4,en-act5}.png`. The lane's measures: `ring.md` in that folder. My crops: its `edd-art/`. The head has one commit after the captured one; it changes only `v3/acts/act4_darkroom/darkroom_bench.gd` (the timing of the drum's repeats) and no caption file.
+
+1. **Technical regression:** none. Above the caption's band, Acts 2, 4 and 5 are the same as in v110's stills to the pixel (largest difference 3 levels, on 1 pixel). The regression of v110 is mended: in Act 2 both lines read at once on the lit chart, in English and in Japanese.
+2. **The change: accepted.** It may merge. The letters are (231, 207, 165) on a soft dark shadow; the paper within 3 px of them has a median of 84–91 by the lane's measure, against 138–151 bare. The shadow has no edge and does not read as a box. In Acts 4 and 5, on dark ground, it cannot be seen as a shape. By the diff, the captions added to Acts 1 and 3 are gone.
+3. **Scene readiness:** unchanged.
+
+Not held: in Act 5 the lantern's glint still shows through the dot between "Burlington House" and "Joint"; the words read.
+
+Later list, from v110: the caption's face ships with the game.
+
+Image: `art_v3/v112-captions-shadow.jpg` (at native size, from the top: Act 2 en, Act 2 ja, Act 4 en, Act 5 en).
