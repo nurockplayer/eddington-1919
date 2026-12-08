@@ -17,6 +17,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	await _gamepad_measurement()
 	var director := TITLE.instantiate()
 	director.save_path = "user://act4_darkroom_test_%d.cfg" % OS.get_process_id()
 	var progress_path: String = director.save_path.get_basename() + "_progress.cfg"
@@ -85,6 +86,17 @@ func _run() -> void:
 		await _use_prop(1.4) # Seat the plate and move to the drum.
 		await _use_prop(0.9) # Look through the eyepiece.
 		_expect(optics.is_visible_in_tree(), "keyboard controls reach the bench eyepiece")
+		_key(KEY_RIGHT, true)
+		var before_exit: int = instrument.setting_steps
+		_press(KEY_UP)
+		_expect(root.gui_get_focus_owner() == director._act_title, "Up leaves the eyepiece during a drum turn")
+		_expect(bench._held_turn == 0, "leaving focus stops the drum before the held arrow is released")
+		_key(KEY_RIGHT, false)
+		await create_timer(0.5).timeout
+		_expect(instrument.setting_steps == before_exit, "the drum stays still after releasing the arrow off the bench")
+		_press(KEY_TAB)
+		_expect(root.gui_get_focus_owner() == director.active_scene.get_node("BenchFocus"),
+			"Tab returns to the eyepiece after leaving during a turn")
 		_turn_to(instrument, ECLIPSE_CENTER)
 		_expect(instrument.blink_armed, "centring the eclipse plate arms the blink lever")
 		await _use_prop(0.0)
@@ -114,9 +126,63 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 
-func _use_prop(seconds: float) -> void:
-	_press(KEY_TAB)
-	_press(KEY_ENTER)
+func _gamepad_measurement() -> void:
+	var director := TITLE.instantiate()
+	director.save_path = "user://act4_darkroom_pad_%d.cfg" % OS.get_process_id()
+	director.fade_seconds = 0.01
+	director.card_seconds = 0.01
+	root.add_child(director)
+	director.set_reduced_motion(true)
+	director.state.unlock_act(ACT4)
+	await director.enter_act(ACT4)
+	var bench_focus := root.gui_get_focus_owner()
+	_pad(JOY_BUTTON_DPAD_UP)
+	_expect(root.gui_get_focus_owner() == director._act_title,
+		"D-pad Up reaches Return to Title before measuring")
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_expect(root.gui_get_focus_owner() == bench_focus, "D-pad Down returns to the bench")
+
+	var bench: Node = director.active_scene.get_node("BenchMount/Bench")
+	var instrument := bench.get_node("Attachments/ComparatorBase/Comparator")
+	await _use_prop(0.6, true)
+	await _use_prop(1.4, true)
+	await _use_prop(0.9, true)
+	var before_turn: int = instrument.setting_steps
+	_stick(1.0)
+	_expect(instrument.setting_steps == before_turn + 1, "the left stick turns the drum at the eyepiece")
+	_stick(0.0)
+	_expect(bench._held_turn == 0, "releasing the stick stops the drum in the same frame")
+	await create_timer(0.5).timeout
+	_expect(instrument.setting_steps == before_turn + 1, "the drum stays still with the stick centred")
+	_stick(1.0)
+	_pad(JOY_BUTTON_DPAD_UP)
+	_expect(root.gui_get_focus_owner() == director._act_title and bench._held_turn == 0,
+		"D-pad Up leaves the eyepiece and stops a held stick turn in the same frame")
+	_stick(0.0)
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_expect(root.gui_get_focus_owner() == bench_focus, "D-pad Down returns to the eyepiece")
+	for step in range(instrument.setting_steps, ECLIPSE_CENTER):
+		_pad(JOY_BUTTON_DPAD_RIGHT)
+	_expect(instrument.blink_armed, "gamepad drum controls arm the blink lever")
+	await _use_prop(0.0, true)
+	_expect(instrument.blink_state, "gamepad controls switch to the Oxford plate")
+	for step in instrument.setting_steps:
+		_pad(JOY_BUTTON_DPAD_LEFT)
+	var reading: Variant = director.state.deflection_arcsec
+	_expect(reading is float and is_equal_approx(reading, 1.75) and not director._act_next.disabled,
+		"gamepad controls finish the measurement and unlock Continue")
+	var progress_path: String = director.save_path.get_basename() + "_progress.cfg"
+	director.free()
+	DirAccess.remove_absolute(progress_path)
+
+
+func _use_prop(seconds: float, gamepad := false) -> void:
+	if gamepad:
+		_pad(JOY_BUTTON_DPAD_DOWN)
+		_pad(JOY_BUTTON_A)
+	else:
+		_press(KEY_TAB)
+		_press(KEY_ENTER)
 	await create_timer(seconds).timeout
 
 
@@ -128,16 +194,34 @@ func _turn_to(instrument: Node, steps: int) -> void:
 
 
 func _press(key: Key, shift := false) -> void:
+	_key(key, true, shift)
+	_key(key, false, shift)
+
+
+func _key(key: Key, pressed: bool, shift := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.physical_keycode = key
 	event.shift_pressed = shift
-	event.pressed = true
+	event.pressed = pressed
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
-	var release := event.duplicate() as InputEventKey
-	release.pressed = false
-	Input.parse_input_event(release)
+
+
+func _pad(button: JoyButton) -> void:
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func _stick(value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_LEFT_X
+	event.axis_value = value
+	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
 
