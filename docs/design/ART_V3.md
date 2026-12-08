@@ -4331,3 +4331,37 @@ Blind viewer not run: the question is whether words can be read, and I read them
 Images: `art_v3/v110-captions-en.jpg` (the five English captions at native size, Acts 1 to 5 from the top), `art_v3/v110-captions-ja.jpg` (the Japanese captions of Acts 1, 2, 4 and 5).
 
 Lesson: v107 asked for one face, one colour and one action style, and named Act 4's cream serif as my pick, from three frames in which the caption lay on a dark ground. I did not look at what cream does on Act 2's paper. When I name a colour for words, I name the brightest ground they will lie on.
+
+## v111 — 2026-12-08 17:00 JST — Act 2's deck by the crescent: the deck is accepted; the PR darkens the wall, shelf and lamp on the left, so it goes back once (draft PR #1237, head ebe9d7aa)
+
+Frames, from the running game at native 1920×1080: the lane's `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-fin-act2-deck-20261208-1647/attempt-d4_4mja9/opening-after.png`, taken on the first frame after the act is entered, and four of my own from the same head, 1, 12, 40 and 90 frames after entry: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-fin-act2-deck-20261208-1647/edd-art-settle/attempt-9vb2llqg/settle-{001,012,040,090}.png`. Before: the journey still `001102-handoff-1-last.png` of v108's capture. My measures, crops and the viewer's answer: the lane's attempt folder, `edd-art/`.
+
+This is v107's fifth item to fix now.
+
+1. **Technical regression:** one. The upper left of the frame has gone dark, and it does not come back with time.
+
+   | Patch, (x, y)–(x, y) | Main | This PR, frame 1 | frame 12 | frame 90 |
+   | --- | ---: | ---: | ---: | ---: |
+   | Wall under the lamp, (20, 380)–(480, 500) | 15.1 | 1.3 | 1.7 | 2.4 |
+   | Books on the shelf, (290, 10)–(410, 150) | 11.8 | 3.2 | 4.0 | 4.9 |
+   | Lamp's arm, (0, 150)–(60, 300) | 32.9 | 24.5 | 26.3 | 26.9 |
+
+   The caption capture of v110, which entered the act the same way on a head without this PR and waited 12 frames, reads 15.9 on the wall and 15.9 on the books. So it is this PR and not the way the still was taken. In the frame the books can no longer be seen, the shade's top and the arm lose their light, and the lamp hangs over a black patch. The blind viewer, told nothing, names it: "the near-black region beneath the lamp forms a conspicuously hard, broad patch; it looks like an exaggerated shadow or rendering artifact".
+2. **The change: the deck is accepted.** Deck 50.7 mean with a peak of 118 (wanted 50–100 and 100–140; it was 152.6 and 254). Threshold 65.0 with a peak of 135 on the first frame. The white block is gone. The paper under the lamp (188.7) and the sea (43.2) are as they were. The doorway now reads as a deck under a crescent.
+3. **Scene readiness:** unchanged.
+
+Wanted in the one follow-up, measured 12 to 90 frames after entry:
+- the wall under the lamp at 12–18 and the books on the shelf at 9–15, in the patches of the table above;
+- the deck, the threshold and the table's back as in this PR.
+
+How is the lane's. A guess, not checked: the PR's diff holds only the deck's finish, the moon's specular and the removal of the logbook, and the moon gives no indirect light. The logbook's paper edge lay under the lamp, so it may have been what bounced light onto that wall. If the light on the left cannot be had without a pale thing at the table's back, edd-lead tells me and I choose.
+
+My second and last look: one still of Act 2 taken 12 frames after entry. Then I accept or park.
+
+Two facts, neither held:
+- The ship rolls, so the threshold's patch falls from 65 to 11 over 90 frames, and its peak reaches 170 at frames 40 and 90. The deck's patch stays at 51–54 with a peak of 118–121.
+- The lane's receipt compares a first frame with a frame from the end of a fade. For this act a still for comparison is taken 12 frames after entry, as the caption capture was.
+
+Images: `art_v3/v111-door-deck-before-after.jpg` (the doorway at native size, main left, this PR at frame 90 right), `art_v3/v111-left-before-after.jpg` (the upper left at native size, the same order), `art_v3/v111-table-back-before-after-2x.jpg` (the back of the table at 2×, the same order).
+
+Lesson: v107's item named the deck's patches, so the receipt measured those patches and nothing else. An item I write for one part of a frame also says that the rest of the frame stays as on main, and how that is shown.
