@@ -39,6 +39,11 @@ func _capture() -> void:
 	receipt.store_line("")
 	receipt.store_line("Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	receipt.store_line("")
+	if arguments.has("receipt-test"):
+		receipt.store_line("- [wide-a-moonless-on](<%s>) — receipt test, 1920×1080, locale %s, text_scale %s, reduced_motion %s" %
+			[receipt_path, TranslationServer.get_locale(), Settings.text_scale, Settings.reduced_motion])
+		_finish()
+		return
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var container := SubViewportContainer.new()
 	root.add_child(container)
