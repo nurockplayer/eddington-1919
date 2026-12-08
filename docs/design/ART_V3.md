@@ -4207,3 +4207,55 @@ Not seen, and wanted in the journey capture that follows the merge:
 Image: `art_v3/v106-act3-player-wide.jpg` (the player's still, whole).
 
 Lesson: since the cloud pass came in I have judged Act 3 on a capture viewport that the shipped title did not use. The v97 and v101 lessons were about the player's camera; this is the player's path. One still per act taken through the title belongs beside the capture's stills, and the receipt should name the viewport's anti-aliasing for both.
+
+## v107 — 2026-12-08 16:26 JST — The five acts end to end: the one finish-list pass (draft PR #1226, head e92eec6e)
+
+Frames, from the shipped title on Metal Forward+ at native 1920×1080, fixed 60 frames a second, en, with the shipped fades and cards: the 142 stills and receipt in `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/journey5-20261208-1612/attempt-h64zyxbg/`, and the movie of the whole run beside it (`journey5.ogv`, lossy, used only for what no still shows). My measures, sheets, crops and the five viewer answers: that folder's `edd-art/`. I looked at 12 stills whole at native size: the title, Act 1 with the lamp on, Act 2's first frame, Act 3's first frame, second contact, mid-totality and third contact, Act 4 at the bench, at the eyepiece and at the ledger, and Act 5 before and after the slide seats. The cards and the rest I looked at on a sheet. The run ended on a failed last check (the return to the title); every frame here is before it.
+
+This is the pass the Owner's rule of 2026-12-07 set: the acts' finish lists judged once, when five acts play end to end. Each item gets one of three verdicts. **Fix now**: a first-time player sees it as a fault, or a fact is wrong. **Later**: it stays on the list and waits. **Accept**: closed.
+
+1. **Technical regression:** none to judge. The PR adds the capture's driver and changes the capture tool; no file a player's frame comes from.
+2. **The change: accepted.** The capture is what I asked for in v106 and it may merge.
+3. **Whole-game readiness:** all five acts render through the title with no black gap inside an act and no missing sky. Not accepted as finished; five items to fix now, below.
+
+### Fix now, in order
+
+1. **Act 3 ends on a cut to black.** Frame 1593 is third contact. Frame 1594, which the receipt calls the first frame of the outgoing fade, is 0 on every pixel. The first frame of the other three hand-offs still shows its scene (frame means 27, 49 and 44). So the one act that ends on the Sun's return is the one act that does not fade. Wanted: Act 3 goes out with the same fade as the others.
+2. **Act 4's card gives the wrong month.** It reads "CAMBRIDGE DARKROOM · JUNE 1919" (`v3/director/data/acts_manifest.json`, all four languages). v88 records edd-lead's decision from the fact check: Act 4 is the Cambridge Observatory in late August 1919, where plate W was measured on 22–23 August, and the act's window is built for an August dusk. Wanted: the card agrees with v88. The words are edd-lead's.
+3. **The plate's picture on Act 5's screen.** It is the game's last image and the viewer calls it "a simple flat circle and a blurry smudge rather than a detailed eclipse image". On the screen the field is 148 with a spread of 0.0, the disc is 160, and the corona beside the disc is 112–131: a soft halo 20–36 levels under the field. On Act 4's stage the same plate has a corona at 125 against a field of 196, with lobes, and there the viewer still cannot say what the mark is. Wanted, in the one picture both acts show:
+   - the corona as a negative has it: densest at the Moon's edge, 60–100 levels under the field on Act 5's screen, falling to the field's value between 1.5 and 2.5 disc radii out, uneven round the disc, with streamers;
+   - a field that is not one value: a slow change of 10–20 levels across the plate, densest toward the corona (v01's line for the plate), with grain;
+   - the stars where the game's plate data puts them.
+   Kept: Act 5's screen is the brightest large thing in its frame (field 140–160), and Act 4's seated plate is the brightest thing in its frame (field 185–205). Test: the viewer, shown Act 5's seat frame with the result text hidden, says the screen shows a photograph or a negative of a solar eclipse. One round, judged in Act 5's seat frame and Act 4's bench frame together.
+4. **Three caption styles in five acts.** Act 2: a rounded sans in white with a dark outline, and the action in a filled grey box. Act 4: a serif in cream, no box. Act 5: the rounded sans again, and the action in a box with a white outline. Seen one after another they read as three games. Wanted: one face, one colour and one action style for captions in all five acts. My pick is Act 4's cream serif, which sits with the period; the rounded face stays on the title, the cards and the two controls. If a serif for ja, zh_TW and ko is a cost, the choice of face is edd-lead's; what I hold is that there is one.
+5. **Act 2's deck is floodlit.** The deck and the threshold outside the door are 153 on average with peaks of 254, under a thin crescent; the paper under the lamp is 189. v90 asked for 50–100. The viewer names it unasked: "bright, sharply defined blue patches … seem strong for a thin crescent". Wanted: deck and threshold at 50–100 on average, with peaks of 100–140. In the same PR the white block at the back of the table goes (v90's item 6: it gets a name or it goes).
+
+### Later (stays on the list, first in line first)
+
+- **Act 5, the lamp house.** The largest thing in the foreground. The viewer: "a crude building model or lantern", its openings "flat, solid-coloured rectangles".
+- **Act 1, the observing book.** Blank pages, and the brightest surface in the frame (161). The viewer names it first.
+- **Act 5, the light.** Better than v92: the end wall is 30 (was 66) and the backs are 8–13 (were 1.4). But 45% of the frame is at 8 or darker, and the viewer says the screen "casts surprisingly little obvious light on the nearby audience". Also: the crowd reads as copies; one jagged hair mask at the right edge near (1900, 655); the oval shadows round the ceiling fittings.
+- **Act 2.** Grain on the chart beside the points ("looks like rendering noise"); the coat at 3; the floor at the lower right at 2; the bulb as a flat disc; the dividers long and stiff in the hand.
+- **Act 4.** The lever and caption landing in one frame and the wires drawn in pieces (v105); the OXFORD label and the box carrier (v104); the pale wedge on the sill, which is the telegram and does not read as one; the outline round the sheet under the hand; the shadow bands on the ledger; the storage boxes' blank black labels; the lamp with no bulb to see.
+- **Act 1.** The instrument's metal in one flat tone (v103). The probe on a moonlit night: only if the player can reach one, and then it needs its own still.
+- **Act 3.** At totality the sea is one flat tone (43, spread 0.2) and is brighter than the sky above it (35). The ground, bench, walls, roof and rig of v83 and v74 are not in this capture, which holds the Wide throughout; they wait for a capture that shows them.
+
+### Accept (closed)
+
+- **Title and cards.** They read. (Card 4's month is above.)
+- **The two controls** at the upper right. Small and quiet in every act.
+- **Act 1.** The blue bolts: not to be seen at the player's distance.
+- **Act 2.** The names are now spelt right and the viewer reads them so. The hand and arm, the sea's bands, the points' missing shadow, the hand's faint shadow in the wide.
+- **Act 3.** The clouds are there from the first frame of the fade in; nothing appears at a stroke (v106's question). Second contact, mid-totality and third contact through the title are as accepted; the frame is darkest at second contact and rises as the eye adapts, as designed. The eclipse's small size in the wide and the corner post stay as decided; I close my open question to Neon about the post with my own call, keep.
+- **Act 4.** The room as lit, the hand and forearm, the drum, the plate off the stage, the patch at the eyepiece's lower left. The rain: 9.5% of the window's pixels change between two frames 0.6 s apart (v91 found 504 pixels of the frame in 5 s).
+- **Act 5.** The screen is blank until the slide seats, which settles v92's staging question. The slide reads as a slide in the hand, the hand is in the player's frame (v101's miss), and the heads' size.
+
+One line for edd-lead on words, which are edd-lead's: Act 5's result reads "Your Act 4 measurement 1.75″", which names the game's own structure inside the room.
+
+Viewer, one frame per act, told nothing. Act 1: "inside a domed observatory at night". Act 2: "a small cabin or chart room aboard a vessel … holding dividers over what looks like a star chart". Act 3 at mid-totality: "dusk or dawn … a small pale glow around a dark spot high in the sky, possibly the moon or an obscured sun". Act 4: "a study or laboratory, at a wooden desk with a scientific instrument". Act 5: "a dark lecture or assembly hall, looking over a seated audience toward a screen". Four of five places are named at first sight. Act 3's eclipse is not, from the wide alone; that is the decided size of the Sun in that view and I do not reopen it.
+
+Images: `art_v3/v107-journey-sheet.jpg` (the 23 key stills in order), `art_v3/v107-act3-end-cut.jpg` (the movie at Act 3's end, one tile every three frames: totality, then black, then the card), `art_v3/v107-plate-picture-act4-act5.jpg` (the plate on Act 4's stage at 3× and on Act 5's screen at native size), `art_v3/v107-captions-act2-act4-act5.jpg` (the captions of Acts 2, 4 and 5 at native size).
+
+Lessons:
+- Three of the five things to fix now were in no act's list: the cut at third contact, the card's month and the captions. Each lies between acts, and no act's own capture could show it. A hand-off and a card belong to no lane, so the journey capture is where they get judged, and it should run whenever a hand-off, a card or the director's interface changes.
+- v88 recorded the August decision; the card still says June, and I saw no card until today. A decided fact that a player reads needs the place it is shown named in the entry that records it.
