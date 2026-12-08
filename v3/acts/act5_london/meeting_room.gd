@@ -258,13 +258,13 @@ func _light_lantern(lantern: Node3D) -> void:
 	var offset := arc.position - reflector.position
 	reflector_material.set_shader_parameter("arc_xy", Vector2(offset.x, offset.y))
 	reflector.material_override = reflector_material
-	var spill := _light(housing, arc.position, Color("#ffc18b"), 0.027, 0.34, 1.0)
+	var spill := _light(housing, Vector3(0.014, -0.010, -0.027), Color("#ffc18b"), 0.027, 0.34, 1.0)
 	spill.light_specular = 0.0
 
 	# Light returned by the lip of the open cowl stays on the apparatus.
 	for part: MeshInstance3D in lantern.find_children("*", "MeshInstance3D", true, false):
 		part.layers |= LANTERN_SPILL_LAYER
-	var bounce := _light(lantern, Vector3(0.145, 0.115, 0.255), Color("#ffd8a9"), 0.78, 0.48, 0.79)
+	var bounce := _light(lantern, Vector3(0.145, 0.115, 0.255), Color("#ffdfbf"), 0.32, 0.48, 0.79)
 	bounce.light_cull_mask = LANTERN_SPILL_LAYER
 	meter_points["vent glow"] = housing.to_global(Vector3(0.02, 0.0, 0.051))
 
