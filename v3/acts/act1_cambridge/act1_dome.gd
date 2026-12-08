@@ -500,15 +500,17 @@ func _build_desk() -> void:
 				_box(slot, Vector3(x * 0.20, 0, z * 0.179), Vector3(0.004, 0.001, 0.048), zinc)
 	else:
 		slot.add_child((load(orrery_path) as PackedScene).instantiate())
-	var paper := _finish(Color(0.79, 0.79, 0.71) if moonlit else Color(0.43, 0.425, 0.33))
-	paper.albedo_texture = preload("res://slice3d/assets/ledger/paper001_color.jpg")
+	var paper := _finish(Color(0.79, 0.79, 0.71) if moonlit else Color(0.23, 0.227, 0.176))
 	paper.roughness_texture = preload("res://slice3d/assets/ledger/paper001_roughness.jpg")
 	paper.texture_filter = timber.texture_filter
 	if not moonlit:
 		paper.metallic_specular = 0.16
 	_box(desk, Vector3(0.045, 0.798, LEDGER_Z) + lift, Vector3(0.39, 0.011, 0.27), iron, "LedgerCover")
-	for x in [-0.047, 0.137]:
-		_box(desk, Vector3(x, 0.807, LEDGER_Z) + lift, Vector3(0.178, 0.010, 0.252), paper, "LedgerPage")
+	var left := paper.duplicate() as StandardMaterial3D
+	left.albedo_texture = preload("assets/observing_book_left.png")
+	paper.albedo_texture = preload("assets/observing_book_right.png")
+	_box(desk, Vector3(-0.047, 0.807, LEDGER_Z) + lift, Vector3(0.178, 0.010, 0.252), paper, "LedgerRightPage")
+	_box(desk, Vector3(0.137, 0.807, LEDGER_Z) + lift, Vector3(0.178, 0.010, 0.252), left, "LedgerLeftPage")
 	_beam(desk, Vector3(0.069, 0.818, LEDGER_Z - 0.044) + lift,
 		Vector3(0.163, 0.818, LEDGER_Z + 0.037) + lift, 0.008, 0.008, iron)
 	var lamp := LAMP.instantiate() as Node3D
