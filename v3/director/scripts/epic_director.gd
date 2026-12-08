@@ -90,6 +90,10 @@ func record_deflection(arcsec: float) -> void:
 func enter_act(index: int) -> void:
 	if phase == Phase.INTERLUDE or index > state.unlocked_act:
 		return
+	if phase == Phase.ACT and acts[current_act].id == "act4_darkroom" and index == current_act + 1:
+		phase = Phase.INTERLUDE
+		var bench := active_scene.get_node("BenchMount/Bench")
+		await bench.finish_ledger_ink()
 	await _fade_to_black()
 	_camera.clear_current(false)
 	_observatory.environment = null

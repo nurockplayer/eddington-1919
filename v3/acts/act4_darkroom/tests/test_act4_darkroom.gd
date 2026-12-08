@@ -125,19 +125,55 @@ func _run() -> void:
 		_expect(saved.unlocked_act == ACT5, "completing the measurement unlocks Act V in the save")
 		_expect(director._act_actions.visible and not director._act_next.disabled,
 			"the director offers Continue after the measurement")
-		if not director._act_next.disabled:
-			_press(KEY_ENTER)
-			while director.phase == director.Phase.INTERLUDE:
-				await process_frame
-			_expect(director.current_act == ACT5 and director.phase == director.Phase.ACT
-				and not director.get_node("%PreviewCard").visible
-				and director.active_scene.scene_file_path == HALL,
-				"Continue opens the playable Burlington House scene")
+		await bench._rig._dolly.finished
+		var ledger: Node = bench._ledger
+		_test_ledger_layout(ledger.layout)
+		var ink: Tween = ledger._inking
+		var pressed_during_ink: bool = float(ledger.page_faces.get_shader_parameter("ink_reveal")) < 1.0
+		var handoff_deadline := create_timer(5.0)
+		_press(KEY_ENTER)
+		var waiting_for_ink: bool = director.phase == director.Phase.INTERLUDE
+		var full_before_fade := false
+		while director.phase == director.Phase.INTERLUDE and director._veil.color.a == 0.0 \
+				and handoff_deadline.time_left > 0.0:
+			full_before_fade = is_equal_approx(ledger.page_faces.get_shader_parameter("ink_reveal"), 1.0) \
+				and ledger.layout.entry[2] == "At the Sun's limb 1.75″"
+			await process_frame
+		_expect(pressed_during_ink and waiting_for_ink and not ink.is_running(),
+			"Continue pressed during inking starts the fade only once the ink finishes")
+		_expect(full_before_fade, "the last clear frame shows the full limb entry and its number")
+		while director.phase == director.Phase.INTERLUDE and handoff_deadline.time_left > 0.0:
+			await process_frame
+		_expect(director.current_act == ACT5 and director.phase == director.Phase.ACT
+			and not director.get_node("%PreviewCard").visible
+			and director.active_scene.scene_file_path == HALL,
+			"Continue opens the playable Burlington House scene")
 
 	director.free()
 	DirAccess.remove_absolute(progress_path)
 	print("Act IV darkroom: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _test_ledger_layout(layout: Node) -> void:
+	var gap := 0.0
+	var equal_gaps := true
+	for row: int in layout.CHECKS.size():
+		var plate_width: float = layout.HAND.get_string_size(
+			layout.CHECKS[row][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
+		var measured: float = layout.check_column_x(row, 1) - layout.check_column_x(row, 0) - plate_width
+		if row == 0:
+			gap = measured
+		equal_gaps = equal_gaps and is_equal_approx(measured, gap)
+	_expect(equal_gaps and gap > 0.0, "all six plate-to-star layout gaps match")
+	var prime := "″".unicode_at(0)
+	var shipped_print_glyph: bool = layout.TYPE.has_char(prime)
+	for face: FontFile in layout._reference_type.fallbacks:
+		if face.has_char(prime):
+			shipped_print_glyph = face.resource_path.begins_with("res://assets/fonts/")
+			break
+	_expect(shipped_print_glyph and layout.HAND.has_char(prime),
+		"the printed and handwritten double primes use shipped glyphs")
 
 
 func _test_surround_blend() -> void:
@@ -317,6 +353,24 @@ func _gamepad_measurement() -> void:
 	var reading: Variant = director.state.deflection_arcsec
 	_expect(reading is float and is_equal_approx(reading, 1.75) and not director._act_next.disabled,
 		"gamepad controls finish the measurement and unlock Continue")
+	await bench._rig._dolly.finished
+	var ledger: Node = bench._ledger
+	var escaped_during_ink: bool = float(ledger.page_faces.get_shader_parameter("ink_reveal")) < 1.0
+	bench_focus.grab_focus()
+	_press(KEY_ESCAPE)
+	await bench._rig._dolly.finished
+	var saved: RefCounted = director.SaveState.new(director.save_path)
+	_expect(escaped_during_ink and bench._optics.is_visible_in_tree()
+		and ledger._inking.is_running() and saved.unlocked_act == ACT5 and not director._act_next.disabled,
+		"Escape during inking leaves Act V unlocked and Continue enabled at the eyepiece")
+	director._act_next.grab_focus()
+	_pad(JOY_BUTTON_A)
+	_expect(director.phase == director.Phase.INTERLUDE and ledger._inking.is_running()
+		and director._veil.mouse_filter == Control.MOUSE_FILTER_STOP,
+		"Continue at the eyepiece starts the fade immediately while ink runs offscreen")
+	while director.phase == director.Phase.INTERLUDE:
+		await process_frame
+	_expect(director.current_act == ACT5, "Continue from the measured eyepiece reaches Act V")
 	var progress_path: String = director.save_path.get_basename() + "_progress.cfg"
 	director.free()
 	DirAccess.remove_absolute(progress_path)

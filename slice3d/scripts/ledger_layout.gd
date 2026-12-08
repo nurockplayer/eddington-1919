@@ -3,6 +3,9 @@ extends Node2D
 
 const HAND := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
 const TYPE := preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf")
+const PRIME_FACE := preload("res://assets/fonts/NotoSerifJP-Game.otf")
+const CHECK_SIZE := 52
+const PLATE_STAR_GAP := 30.0
 const REFERENCES := [
 	"1919 Príncipe reduction 1.61″ ± 0.30″ (probable error)",
 	"Historical plates measured film to film",
@@ -25,7 +28,7 @@ var _reference_type := FontVariation.new()
 
 func _ready() -> void:
 	_reference_type.base_font = TYPE
-	_reference_type.fallbacks = [HAND]
+	_reference_type.fallbacks = [PRIME_FACE, HAND]
 
 
 func _draw() -> void:
@@ -43,12 +46,20 @@ func _draw() -> void:
 	_centred(HAND, "Check-star practice · divisions", 385, 285, 47, PRINT)
 	for row in CHECKS.size():
 		for column in range(3):
-			var at := Vector2(110 + column * 193, 359 + row * 90)
-			draw_string_outline(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, 52, 3, INK)
-			draw_string(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, 52, INK)
+			var at := Vector2(check_column_x(row, column), 359 + row * 90)
+			draw_string_outline(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_SIZE, 3, INK)
+			draw_string(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_SIZE, INK)
 	for line in entry.size():
 		draw_string(HAND, Vector2(869, 365 + line * 90), entry[line],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 63, INK)
+
+
+func check_column_x(row: int, column: int) -> float:
+	if column == 1:
+		var plate_width := HAND.get_string_size(
+			CHECKS[row][0], HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_SIZE).x
+		return 110.0 + plate_width + PLATE_STAR_GAP
+	return 110 + column * 193
 
 
 func _heading(x: float, title: String) -> void:

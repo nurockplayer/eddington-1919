@@ -271,6 +271,20 @@ func _arrow(direction: int, pressed: bool) -> void:
 		_repeat_at_usec = Time.get_ticks_usec() + roundi(_repeat_in * 1_000_000.0)
 
 
+func finish_ledger_ink() -> void:
+	var approaching_ledger := not _reading.is_empty()
+	if not approaching_ledger:
+		if _moving or POSES[_pose] != &"Ledger" or not _ledger._inking.is_running():
+			return
+	set_process_input(false)
+	_mouse_events.clear()
+	if approaching_ledger:
+		await _rig._dolly.finished
+	await _ledger._inking.finished
+	# Give the fully written page a frame before the director starts the fade.
+	await get_tree().process_frame
+
+
 func _process(_delta: float) -> void:
 	if _moving and _optics.visible:
 		var opacity := clampf((1.0 - _reticle.transparency) / 0.99, 0.0, 1.0)
