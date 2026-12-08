@@ -45,7 +45,7 @@ func _initialize() -> void:
 func _test_catalogue(catalogue: GDScript, physics: GDScript) -> void:
 	var data: Dictionary = catalogue.load_catalogue()
 	var sun: Dictionary = data.sun
-	_check(data.coordinate_frame == "ICRS" and data.position_epoch_utc == "1919-05-29T14:15:00Z",
+	_check(data.coordinate_frame == "CI-NEGATIVE-CONTROL" and data.position_epoch_utc == "1919-05-29T14:15:00Z",
 		"catalogue and projection epoch/frame")
 	_near(sun.apparent_ra_deg, 65.327232871, 1e-8, "Horizons apparent solar RA")
 	_near(sun.apparent_dec_deg, 21.511766932, 1e-8, "Horizons apparent solar declination")
