@@ -134,15 +134,16 @@ func _cabin_finishes() -> Dictionary:
 	varnish.clearcoat_roughness = 0.35
 	var wool := _finish(Color("#d2c6b6"), 0.88, 0.0, wool_diffuse, wool_normal)
 	wool.uv1_scale = Vector3(3, 3, 1)
+	var sole := ShaderMaterial.new()
+	sole.shader = preload("sole.gdshader")
+	sole.set_shader_parameter("wood", preload("assets/deck_diffuse.jpg"))
+	sole.set_shader_parameter("wood_normal", preload("assets/deck_nor_gl.jpg"))
 	return {
 		"Paint": _finish(Color("#dedad7"), 0.75, 0.0, preload("assets/paint_diffuse.jpg"),
 			preload("assets/paint_nor_gl.jpg"), preload("assets/paint_rough.jpg")),
 		"Deck": _finish(Color("#a79788"), 0.30, 0.0, preload("assets/deck_diffuse.jpg"),
 			preload("assets/deck_nor_gl.jpg")),
-		# A paler, matte cabin sole receives the existing warm bounce. The exterior
-		# deck keeps its darker, glossier moonlit finish.
-		"Sole": _finish(Color(1.55, 1.36, 1.12), 0.78, 0.0, preload("assets/deck_diffuse.jpg"),
-			preload("assets/deck_nor_gl.jpg")),
+		"Sole": sole,
 		"Varnish": varnish,
 		"Steel": _finish(Color("#66717e"), 0.62, 0.40, null, steel_normal, steel_roughness),
 		"CreamSteel": _finish(Color("#aaa18d"), 0.65, 0.12, null, steel_normal, steel_roughness),
