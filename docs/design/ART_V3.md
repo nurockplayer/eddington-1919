@@ -4186,3 +4186,24 @@ Not seen: the move away from the eyepiece. The code hides the field at once when
 Images: `art_v3/v105-act4-eyepiece-before-strip.jpg` (the lane's strip of main, frames 24 to 35), `art_v3/v105-act4-eyepiece-after-16-27.jpg` (this head, frames 16 to 27, each at a quarter of native size), `art_v3/v105-act4-eyepiece-wires.jpg` (the wires at native size on frames 26, 30, 34 and 35), `art_v3/v105-act4-eyepiece-lever.jpg` (the lower left at native size, frame 34 and frame 35).
 
 Lesson: a strip of a transition has to begin before the first changed frame. This one began five frames after it, and the two frames with the largest change in the field (frames 20 and 21, 40 and 50 levels, against the lane's own limit of 41) fell outside both the strip and the lane's measured window of the last 11 pairs. That change is the fade itself and I accept it; the number on the PR, 8.9, is the largest of the last 11 pairs and not of the move. For a transition I ask for the frame where the change starts and read the single frames from there.
+
+## v106 — 2026-12-08 16:00 JST — Act 3 in the player's own path on macOS: the frame is the accepted one; accepted (draft PR #1227, head bdaa69a5)
+
+Frames, from the shipped title on Metal Forward+ at native 1920×1080, en, entered through the director as a player does: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-metal-msaa-20261208-1551/attempt-cdr8csgy/{player-act3-wide,player-act3-wide-comparison}.png` (Stage/Wide, thin cloud, 150 s before second contact; the second still has the director's two controls hidden). Compared with the still I accepted in v102: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-roof-mips-20261208-1015/after/attempt-7k_qt2qu/storm-daylight-wide.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/act3-metal-msaa/bdaa69a5ea2b523440caa89386c5806fc3bf1d5d/index.md`. My measure: the capture folder's `edd-art/`.
+
+What happened, as edd-lead reports it: the five-act journey capture found that the title runs every act at 4× MSAA, and at 4× MSAA Act 3's cloud pass does not compile on Metal. Every accepted Act 3 frame came from a capture viewport with MSAA off. So the frames I accepted were not the frames a player on a Mac got. This PR makes Act 3 set the capture's viewport settings (MSAA off, no screen-space pass) when it is entered and put the title's settings back when it is left.
+
+1. **Technical regression:** none. With the controls hidden, 485 of 2,073,600 pixels differ from the v102 still, 22 of them by more than 2 levels, none by more than 4. They lie at the lower right, x 1423–1620, y 1028–1067.
+2. **The change: accepted.** It may merge. The player's frame is now the accepted frame: clouds, horizon, sea, shelter and instrument as in v102.
+3. **Scene readiness:** unchanged.
+
+Blind viewer not run: the frame is the accepted one to within 4 levels on 22 pixels.
+
+Not seen, and wanted in the journey capture that follows the merge:
+- **Totality and the other cloud states in the player's path.** One state is in this capture. The pass and the viewport are now the capture's, so I expect them as accepted; the journey frames are where I look.
+- **The first frames of Act 3.** The cloud pass now waits for its noise volume on a cold entry. Whether the sky stands bare and the clouds then appear in one frame is a thing only the entry's frames show. The journey strip of Act 3 should begin at the first frame the player sees.
+- **The two controls at the upper right** ("Return to Title", "Continue") are in the player's still. They belong to the director and are not this PR's; I judge them once in the journey pass.
+
+Image: `art_v3/v106-act3-player-wide.jpg` (the player's still, whole).
+
+Lesson: since the cloud pass came in I have judged Act 3 on a capture viewport that the shipped title did not use. The v97 and v101 lessons were about the player's camera; this is the player's path. One still per act taken through the title belongs beside the capture's stills, and the receipt should name the viewport's anti-aliasing for both.
