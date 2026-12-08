@@ -8,6 +8,8 @@ const WOOD_NORMAL := preload("res://slice3d/assets/wood/wood_table_large_nor_gl_
 const WOOD_ROUGH := preload("res://slice3d/assets/wood/wood_table_large_rough_2k.jpg")
 const PAPER := preload("res://slice3d/assets/ledger/paper001_color.jpg")
 const PAPER_ROUGH := preload("res://slice3d/assets/ledger/paper001_roughness.jpg")
+const TELEGRAM_PRINT := preload("res://v3/acts/act4_darkroom/telegram.png")
+const BOX_LABEL_PRINT := preload("res://v3/acts/act4_darkroom/plate_labels.png")
 const PlayerHand := preload("res://v3/assets/player_hand/player_hand.tscn")
 
 const WINDOW := Vector3(1.27, 0.46, -2.58)
@@ -95,9 +97,7 @@ func _build_sash() -> void:
 		_box(WINDOW + Vector3(0, y, 0.057), Vector3(0.023, 0.49, 0.043), painted_wood, 0.004)
 	_box(WINDOW + Vector3(0, -0.545, 0.088), Vector3(1.33, 0.064, 0.28), sill_wood, 0.008)
 
-	var form := _box(WINDOW + Vector3(0.46, -0.511, 0.173),
-		Vector3(0.181, 0.0015, 0.113), buff, 0.0005)
-	form.rotation_degrees.y = -11
+	_build_telegram()
 
 	# Sky spill begins at the opening and falls off across the room.
 	var sky := OmniLight3D.new()
@@ -113,17 +113,49 @@ func _build_sash() -> void:
 	add_child(sky)
 
 
+func _build_telegram() -> void:
+	var fold := Node3D.new()
+	fold.name = "TelegramFold"
+	fold.position = WINDOW + Vector3(0.46, -0.511, 0.173)
+	fold.rotation_degrees.y = -11.0
+	add_child(fold)
+	var base := _box(Vector3.ZERO, Vector3(0.181, 0.001, 0.113), buff, 0.0002, fold)
+	var back := _box(Vector3(0, 0.0155, -0.054), Vector3(0.181, 0.0008, 0.031), buff, 0.0002, fold)
+	back.rotation_degrees.x = -87.0
+	var printed := _printed_paper(TELEGRAM_PRINT)
+	var form := _box(Vector3(0, 0.016, 0), Vector3(0.181, 0.0008, 0.113), printed, 0.0002, fold)
+	form.material_override = printed
+	form.rotation_degrees.x = 16.0
+	form.name = "Telegram"
+	for panel in [base, back, form]:
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _build_furniture() -> void:
 	for shelf_y: float in [0.26, 0.54]:
 		_box(Vector3(-0.36, shelf_y, -2.40), Vector3(1.73, 0.034, 0.31), oak, 0.006)
 		for x: float in [-1.15, 0.43]:
 			_box(Vector3(x, shelf_y - 0.087, -2.459), Vector3(0.051, 0.147, 0.189), moulding, 0.021)
+	var label_index := 0
 	for offset: Vector3 in [Vector3(-1.02, 0.277, -2.43), Vector3(-0.56, 0.277, -2.40),
 			Vector3(-0.30, 0.277, -2.42), Vector3(0.20, 0.277, -2.43),
 			Vector3(-0.81, 0.557, -2.45), Vector3(0.27, 0.557, -2.42)]:
 		_box(offset + Vector3(0, 0.047, 0), Vector3(0.22, 0.094, 0.207), boxwood, 0.004)
 		_box(offset + Vector3(0, 0.099, 0), Vector3(0.232, 0.02, 0.217), oak, 0.004)
-		_box(offset + Vector3(0.014, 0.056, 0.105), Vector3(0.077, 0.029, 0.002), buff, 0.0005)
+		var label := MeshInstance3D.new()
+		label.name = "PlateBoxLabel%d" % label_index
+		label.position = offset + Vector3(0.014, 0.056, 0.105)
+		label.layers = ROOM_LAYER
+		label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.077, 0.029)
+		label.mesh = quad
+		var print_finish := _printed_paper(BOX_LABEL_PRINT)
+		print_finish.uv1_scale = Vector3(1.0 / 3.0, 0.5, 1.0)
+		print_finish.uv1_offset = Vector3(label_index % 3 / 3.0, floorf(label_index / 3.0) * 0.5, 0.0)
+		label.material_override = print_finish
+		add_child(label)
+		label_index += 1
 
 	var desk := Vector3(-0.11, -0.075, -2.15)
 	_box(desk, Vector3(1.61, 0.055, 0.62), oak, 0.008)
@@ -158,15 +190,14 @@ func _build_spare_plate() -> void:
 	sleeve.rotation_degrees.y = -9.0
 	add_child(sleeve)
 	var paper := _box(Vector3.ZERO, Vector3(0.206, 0.0020, 0.199), buff, 0.0007, sleeve)
-	var flap := _box(Vector3(0.0, 0.0014, -0.066), Vector3(0.201, 0.0009, 0.061),
-		buff, 0.0003, sleeve)
+	paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	paper.layers |= 1
-	flap.layers |= 1
 
 	var face := ShaderMaterial.new()
 	face.shader = preload("res://v3/acts/act4_darkroom/spare_plate.gdshader")
 	face.set_shader_parameter("negative", preload("res://slice3d/assets/plates/oxford.png"))
-	var edge := _finish(Color(0.19, 0.32, 0.23))
+	var edge := _finish(Color(0.25, 0.22, 0.16, 0.06))
+	edge.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	edge.roughness = 0.22
 	var glass := Slab.new()
 	glass.size = Vector3(0.160, 0.002, 0.160)
@@ -174,7 +205,7 @@ func _build_spare_plate() -> void:
 	glass.corner_cut = 0.0012
 	glass.top_material = face
 	glass.edge_material = edge
-	# The lower face is coplanar with the sleeve, which is visible through the upper face.
+	# The buff sleeve transmits through both the faces and the thin glass perimeter.
 	glass.bottom_material = face
 	glass.layers = ROOM_LAYER | 1
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -266,4 +297,16 @@ func _room_finish(color: Color, wood := true) -> ShaderMaterial:
 	material.set_shader_parameter("finish", color)
 	material.set_shader_parameter("grain", WOOD)
 	material.set_shader_parameter("wood", wood)
+	return material
+
+
+func _printed_paper(print_texture: Texture2D) -> StandardMaterial3D:
+	var material := _finish(Color.WHITE, print_texture)
+	material.metallic_specular = 0.0
+	# The same dim ceiling return that lets the shelf's oak read in the dusk.
+	material.emission_enabled = true
+	material.emission = Color.WHITE
+	material.emission_texture = print_texture
+	material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	material.emission_energy_multiplier = 0.026
 	return material

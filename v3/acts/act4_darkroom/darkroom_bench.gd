@@ -2,6 +2,8 @@ extends "res://slice3d/scripts/bench_flow.gd"
 
 const DISPLAY_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_negative.png")
 const DRUM_REPEAT_USEC := 75_000
+const LEDGER_PAGES_LAYER := 1 << 6
+const LEDGER_CASTER_LAYER := 1 << 7
 
 var _turn_inputs := {}
 var _repeat_at_usec := 0
@@ -52,10 +54,8 @@ func _ready() -> void:
 	var liner_finish := liner.material_override.duplicate() as ShaderMaterial
 	liner_finish.set_shader_parameter("emission_scale", 0.31)
 	liner.material_override = liner_finish
-	var bulb := $Lamp/Shade/Bulb as MeshInstance3D
-	var bulb_finish := bulb.mesh.material.duplicate() as ShaderMaterial
-	bulb_finish.set_shader_parameter("emission_scale", 0.06)
-	bulb.material_override = bulb_finish
+	_fit_bulb()
+	_fit_ledger_shadow()
 
 	var underlight := SpotLight3D.new()
 	underlight.name = "LightBoxSpill"
@@ -66,6 +66,69 @@ func _ready() -> void:
 	underlight.spot_range = 0.18
 	underlight.spot_angle = 70.0
 	_stage.add_child(underlight)
+
+
+func _fit_bulb() -> void:
+	var bulb := $Lamp/Shade/Bulb as MeshInstance3D
+	var glass := SphereMesh.new()
+	glass.radius = 0.017
+	glass.height = 0.055
+	bulb.mesh = glass
+	bulb.position.y = -0.121
+	var glass_finish := ShaderMaterial.new()
+	glass_finish.shader = preload("res://v3/acts/act4_darkroom/bulb_glass.gdshader")
+	bulb.material_override = glass_finish
+
+	var holder := $Lamp/Shade/BulbHolder as MeshInstance3D
+	var socket := holder.mesh.duplicate() as CylinderMesh
+	socket.height = 0.086
+	holder.mesh = socket
+	holder.position.y = -0.053
+
+	var filament := MeshInstance3D.new()
+	filament.name = "Filament"
+	filament.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	filament.rotation.x = PI / 2.0
+	var loop := TorusMesh.new()
+	loop.inner_radius = 0.0042
+	loop.outer_radius = 0.0057
+	filament.mesh = loop
+	var hot_wire := StandardMaterial3D.new()
+	hot_wire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot_wire.albedo_color = Color(1.0, 0.75, 0.44)
+	hot_wire.emission_enabled = true
+	hot_wire.emission = Color(1.0, 0.64, 0.27)
+	hot_wire.emission_energy_multiplier = 7.0
+	filament.material_override = hot_wire
+	bulb.add_child(filament)
+
+
+func _fit_ledger_shadow() -> void:
+	var key := $Lamp/Shade/Key as SpotLight3D
+	var ledger_key := key.duplicate(0) as SpotLight3D
+	ledger_key.name = "LedgerKey"
+	ledger_key.transform = Transform3D.IDENTITY
+	ledger_key.light_cull_mask = LEDGER_PAGES_LAYER
+	ledger_key.shadow_caster_mask = LEDGER_CASTER_LAYER
+	ledger_key.light_size = 0.108
+	ledger_key.shadow_normal_bias = 0.035
+	key.add_child(ledger_key)
+	$Attachments/LedgerSpread/Ledger/Leaves.layers = LEDGER_PAGES_LAYER
+
+	# Close the gaps between the comparator's carriage and rails in its shadow
+	# on the open pages. The desk and the rest of the room see the original casters.
+	var caster := MeshInstance3D.new()
+	caster.name = "LedgerShadow"
+	caster.position = Vector3(0.051, 0.119, -0.082)
+	caster.layers = LEDGER_CASTER_LAYER
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var silhouette := BoxMesh.new()
+	silhouette.size = Vector3(0.136, 0.112, 0.080)
+	caster.mesh = silhouette
+	$Attachments/ComparatorBase/Comparator/Carriage.add_child(caster)
+	key.shadow_caster_mask &= ~LEDGER_CASTER_LAYER
+	$ComparatorKey.shadow_caster_mask &= ~LEDGER_CASTER_LAYER
+	$"../../Room/WindowSpill".shadow_caster_mask &= ~LEDGER_CASTER_LAYER
 
 
 func _notification(what: int) -> void:
