@@ -323,6 +323,11 @@ func _establishing(dome: Node3D) -> void:
 	var ledger_width := (ledger_right - ledger_left) * 1920.0 / size.x
 	_check(ledger_width >= 170.0, "ledger is at least 170 px wide at 1080p: %.1f" % ledger_width)
 	var slot := dome.get_node("Desk/OrrerySlot") as Node3D
+	var visible_slot_meshes := 0
+	for mesh: MeshInstance3D in slot.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_visible_in_tree():
+			visible_slot_meshes += 1
+	_check(visible_slot_meshes == 0, "an empty orrery slot has no visible mesh descendants")
 	for marker: MeshInstance3D in slot.find_children("*", "MeshInstance3D", false, false):
 		_check(marker.position.x < 0.0, "the two orrery placeholders beside the book are absent")
 	for x in [-0.20, 0.20]:
