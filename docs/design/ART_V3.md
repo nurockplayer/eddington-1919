@@ -4019,7 +4019,7 @@ In the frame: the hand lies flat at the front of the bench, half on the paper, a
 
 The viewer, asked twice in separate sessions: one answer names nothing about the hand; the other says "the hand has a smooth, plastic-like appearance, and its contact with the desk and paper looks slightly awkward". At this size the hand's skin shows more than it did in v96's stills.
 
-For Act 4's finish list, with v91's and v97's items: the hand's skin reads smooth at this size, and its contact with the bench and the paper has no shadow under the palm. That is judged once at the end, with the shared hand's skin in all acts.
+For Act 4's finish list, with v91's and v97's items: the hand's skin reads smooth at this size. The contact the viewer calls awkward I looked at at 3× (`contact-3x.png`): the palm and the thumb do cast a shadow on the bench, and the paper's edge runs under the heel of the hand. Both are judged once at the end, with the shared hand's skin in all acts.
 
 v97 said the desk-close still is no longer a reference. The test keeps that camera, which is the lane's and the reviewer's business; my verdicts on this act's hand are made in the Bench camera.
 
