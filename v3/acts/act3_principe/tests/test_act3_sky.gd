@@ -29,6 +29,10 @@ func _run() -> void:
 		root.add_child(viewport)
 		viewport.add_child(act)
 	_check(act.c3 == 302.0, "Totality must last 302 seconds")
+	_check(_panel_blocks_axis_at_offset(0.15),
+		"A binding edge 0.15 m above the barrel centerline blocks the clearance check")
+	_check(not _canvas_luma_ok(33.8, 26.5), "Canvas brighter than holder panel fails capture")
+	_check(_canvas_luma_ok(26.5, 33.8), "Canvas no brighter than holder panel passes capture")
 
 	# Sample the actual shader and Environment inputs used by the scene.
 	var lit := false
@@ -148,6 +152,7 @@ func _check_shelter_sky() -> void:
 			"%s receives the shared opening light" % panel.name)
 		var faces := panel.mesh.get_faces()
 		for offset in [Vector3.ZERO, Vector3.UP * 0.12, Vector3.DOWN * 0.12,
+				Vector3.UP * 0.15,
 				tube_axis.cross(Vector3.UP) * 0.12, tube_axis.cross(Vector3.DOWN) * 0.12]:
 			var start: Vector3 = panel.to_local(tube.global_position + offset)
 			var direction := panel.global_basis.inverse() * tube_axis
@@ -570,6 +575,23 @@ func _check_horizon_stills(directory: String, targets: String) -> void:
 
 func _direct_light() -> float:
 	return (act.get_node("Sun") as DirectionalLight3D).light_energy
+
+
+func _panel_blocks_axis_at_offset(edge_height: float) -> bool:
+	var faces := PackedVector3Array([
+		Vector3(1.0, edge_height - 0.005, -0.2),
+		Vector3(1.0, edge_height + 0.005, -0.2),
+		Vector3(1.0, edge_height + 0.005, 0.2),
+		Vector3(1.0, edge_height - 0.005, -0.2),
+		Vector3(1.0, edge_height + 0.005, 0.2),
+		Vector3(1.0, edge_height - 0.005, 0.2),
+	])
+	for offset in [Vector3.ZERO, Vector3.UP * 0.12, Vector3.DOWN * 0.12,
+			Vector3.UP * 0.15, Vector3(0.0, 0.0, 0.12), Vector3(0.0, 0.0, -0.12)]:
+		if Geometry3D.ray_intersects_triangle(offset, Vector3.RIGHT, faces[0], faces[1], faces[2]) != null \
+				or Geometry3D.ray_intersects_triangle(offset, Vector3.RIGHT, faces[3], faces[4], faces[5]) != null:
+			return true
+	return false
 
 
 func _check(condition: bool, message: String) -> void:
