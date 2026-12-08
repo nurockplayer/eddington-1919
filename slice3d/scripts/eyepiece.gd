@@ -109,6 +109,8 @@ func _on_pose_reached(pose: StringName) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _instrument == null:
+		return
 	var pull: float = _surround.get_shader_parameter("pull")
 	# Blend over the surround until arrival restores the original opaque draw.
 	_reticle.transparency = 1.0 - 0.99 * smoothstep(0.60, 1.0, pull)

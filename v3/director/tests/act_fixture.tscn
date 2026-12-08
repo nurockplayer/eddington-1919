@@ -1,10 +1,6 @@
 [gd_scene format=3]
 
-[sub_resource type="GDScript" id="GDScript_comparison_signal"]
-script/source = "extends Node
-
-signal comparison_measured(reference_steps: int, difference_steps: int, limb_arcsec: float)
-"
+[ext_resource type="PackedScene" path="res://slice3d/scenes/eyepiece.tscn" id="1"]
 
 [node name="ActFixture" type="Node3D"]
 
@@ -19,5 +15,6 @@ current = true
 
 [node name="Camera3D" type="Camera3D" parent="BenchMount/Bench/Rig"]
 
-[node name="OpticalComparison" type="Node" parent="BenchMount/Bench/Rig/Camera3D"]
-script = SubResource("GDScript_comparison_signal")
+[node name="FocusSurround" type="MeshInstance3D" parent="BenchMount/Bench/Rig/Camera3D"]
+
+[node name="OpticalComparison" parent="BenchMount/Bench/Rig/Camera3D" instance=ExtResource("1")]
