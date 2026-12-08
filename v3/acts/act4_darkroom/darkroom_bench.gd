@@ -1,6 +1,8 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
 var _turn_inputs := {}
+var _application_focused := true
+var _window_focused := true
 
 @onready var _bench_focus: Control = $"../../BenchFocus"
 
@@ -60,6 +62,19 @@ func _ready() -> void:
 	_stage.add_child(underlight)
 
 
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_application_focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
+		NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			_window_focused = what == NOTIFICATION_WM_WINDOW_FOCUS_IN
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		# Godot can clear keys on focus loss without sending key-up events.
+		for key in [KEY_LEFT, KEY_RIGHT]:
+			if not Input.is_key_pressed(key):
+				_turn_input(key, 0)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		super._input(event)
@@ -80,7 +95,9 @@ func _input(event: InputEvent) -> void:
 		var direction := int(signf(event.axis_value)) if absf(event.axis_value) >= 0.5 else 0
 		_turn_input(&"stick", direction)
 	elif event is InputEventKey and event.keycode in [KEY_LEFT, KEY_RIGHT]:
-		if not event.echo:
+		# An arrow still held on return may first arrive as an echo.
+		if _application_focused and _window_focused and (
+				not event.echo or not Input.is_key_pressed(event.keycode)):
 			var direction := -1 if event.keycode == KEY_LEFT else 1
 			_turn_input(event.keycode, direction if event.pressed else 0)
 	elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
