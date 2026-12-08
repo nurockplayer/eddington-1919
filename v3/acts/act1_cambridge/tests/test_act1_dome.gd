@@ -80,7 +80,14 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 	_check(_blocked(roof, camera.position, lower_ray) and lower.basis.is_equal_approx(Basis.IDENTITY)
 		and not is_zero_approx(roof.get_node("UpperShutter").rotation.x),
 		"upper shutter opens first while the lower shutter remains closed")
+	var slit_light := dome.get_node("SkyLight") as Light3D
+	var opening_energy := slit_light.light_energy
+	animation.advance(animation.current_animation_length * 0.5 - 1.0)
+	var midway_energy := slit_light.light_energy
 	animation.advance(animation.current_animation_length - 1.0)
+	var open_energy := slit_light.light_energy
+	_check(opening_energy < midway_energy and midway_energy < open_energy,
+		"slit light energy rises monotonically during opening: %.3f, %.3f, %.3f" % [opening_energy, midway_energy, open_energy])
 	_check(not _blocked(roof, camera.position, direction), "animation clears the slit")
 
 	var width := _edge(roof, 1.0) - _edge(roof, -1.0)
@@ -243,8 +250,8 @@ func _establishing(dome: Node3D) -> void:
 	var forward := -camera.global_basis.z
 	var pitch := rad_to_deg(asin(forward.y))
 	print("Establishing eye %.2f m, pitch %.2f°, vertical FOV %.2f°" % [eye.y, pitch, fov])
-	_check(eye.y >= 1.3 and eye.y <= 1.5 and pitch >= 13.0 and pitch <= 17.0,
-		"establishing eye is 1.3–1.5 m high with 13–17° pitch")
+	_check(is_equal_approx(eye.y, 1.40) and absf(pitch - 15.0) <= 0.1,
+		"accepted establishing eye is 1.40 m high with 15° pitch")
 	_check(camera.keep_aspect == Camera3D.KEEP_HEIGHT and fov >= 62.0 and fov <= 67.0,
 		"establishing lens is 62–67° vertical")
 	_check(eye.is_equal_approx(Vector3(2.90, 1.40, -1.70))
@@ -272,13 +279,13 @@ func _establishing(dome: Node3D) -> void:
 	var ledger_left := INF
 	var ledger_right := -INF
 	var cover := desk.get_node("LedgerCover") as MeshInstance3D
-	for x in [-0.150, 0.240]:
-		for z in [-0.135, 0.135]:
-			var corner := Vector3(x, tabletop_y + 0.0205, cover.position.z + z)
-			pool_and_ledger.append(corner)
-			var projected := camera.unproject_position(desk.to_global(corner)).x
-			ledger_left = minf(ledger_left, projected)
-			ledger_right = maxf(ledger_right, projected)
+	var cover_bounds := cover.get_aabb()
+	for corner_index in 8:
+		var corner := cover.to_global(cover_bounds.get_endpoint(corner_index))
+		pool_and_ledger.append(corner)
+		var projected := camera.unproject_position(corner).x
+		ledger_left = minf(ledger_left, projected)
+		ledger_right = maxf(ledger_right, projected)
 	var ledger_width := (ledger_right - ledger_left) * 1920.0 / size.x
 	_check(ledger_width >= 170.0, "ledger is at least 170 px wide at 1080p: %.1f" % ledger_width)
 	var slot := dome.get_node("Desk/OrrerySlot") as Node3D
