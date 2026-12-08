@@ -21,7 +21,9 @@ func _run() -> void:
 	var rig := scene.instantiate()
 	root.add_child(rig)
 	for part: String in MOVING_PARTS:
-		check(rig.find_child(part, true, false) is Node3D, "Missing moving node " + part)
+		var moving_node := rig.find_child(part, true, false) as Node3D
+		check(moving_node != null, "Missing moving node " + part)
+		check(has_visible_mesh(moving_node), "Moving node has no visible mesh: " + part)
 
 	var mirror := rig.find_child("mirror_surface", true, false) as MeshInstance3D
 	var plate := rig.find_child("glass_plate", true, false) as MeshInstance3D
@@ -89,6 +91,15 @@ func check(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func has_visible_mesh(node: Node) -> bool:
+	if node is MeshInstance3D and node.mesh != null and not node.get_aabb().size.is_zero_approx():
+		return true
+	for child in node.get_children():
+		if has_visible_mesh(child):
+			return true
+	return false
 
 
 func triangle_count(node: Node) -> int:
