@@ -118,6 +118,19 @@ func _run() -> void:
 		_expect(director.state.deflection_arcsec == null and director._act_next.disabled,
 			"the eclipse centre and blink do not complete the measurement")
 		_turn_to(instrument, 0)
+		_expect(director._act_next.disabled and director.state.unlocked_act == ACT4,
+			"finishing the optical measurement does not complete Act IV")
+		await bench._rig._dolly.finished
+		var ledger: Node = bench._ledger
+		_expect(float(ledger.page_faces.get_shader_parameter("ink_reveal")) < 1.0
+			and director._act_next.disabled and director.state.unlocked_act == ACT4,
+			"Act IV remains incomplete while the ledger line is still inking")
+		_test_ledger_layout(ledger.layout)
+		await ledger._inking.finished
+		await process_frame
+		_expect(is_equal_approx(ledger.page_faces.get_shader_parameter("ink_reveal"), 1.0)
+			and ledger.layout.entry[2] == "At the Sun's limb 1.75″",
+			"the completed ink shows the full limb reading with its number")
 
 		var saved: RefCounted = director.SaveState.new(director.save_path)
 		var reading: Variant = saved.deflection_arcsec
@@ -138,6 +151,27 @@ func _run() -> void:
 	DirAccess.remove_absolute(progress_path)
 	print("Act IV darkroom: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _test_ledger_layout(layout: Node) -> void:
+	var gap := 0.0
+	var equal_gaps := true
+	for row: int in layout.CHECKS.size():
+		var plate_width: float = layout.HAND.get_string_size(
+			layout.CHECKS[row][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
+		var measured: float = layout.check_column_x(row, 1) - layout.check_column_x(row, 0) - plate_width
+		if row == 0:
+			gap = measured
+		equal_gaps = equal_gaps and is_equal_approx(measured, gap)
+	_expect(equal_gaps and gap > 0.0, "all six plate-to-star layout gaps match")
+	var prime := "″".unicode_at(0)
+	var shipped_print_glyph: bool = layout.TYPE.has_char(prime)
+	for face: FontFile in layout._reference_type.fallbacks:
+		if face.has_char(prime):
+			shipped_print_glyph = face.resource_path.begins_with("res://assets/fonts/")
+			break
+	_expect(shipped_print_glyph and layout.HAND.has_char(prime),
+		"the printed and handwritten double primes use shipped glyphs")
 
 
 func _test_surround_blend() -> void:
@@ -314,6 +348,9 @@ func _gamepad_measurement() -> void:
 	_expect(instrument.blink_state, "gamepad controls switch to the Oxford plate")
 	for step in instrument.setting_steps:
 		_pad(JOY_BUTTON_DPAD_LEFT)
+	await bench._rig._dolly.finished
+	await bench._ledger._inking.finished
+	await process_frame
 	var reading: Variant = director.state.deflection_arcsec
 	_expect(reading is float and is_equal_approx(reading, 1.75) and not director._act_next.disabled,
 		"gamepad controls finish the measurement and unlock Continue")

@@ -122,6 +122,11 @@ func enter_act(index: int) -> void:
 			optics.connect("comparison_measured",
 				func(_reference: int, _difference: int, reading: float) -> void:
 					record_deflection(reading)
+					if bench_focus:
+						_act_next.disabled = true)
+			if bench_focus:
+				var bench := active_scene.get_node("BenchMount/Bench")
+				bench.connect("reading_inked", func() -> void:
 					if state.unlocked_act == index:
 						state.unlock_act(index + 1)
 					_act_next.disabled = false

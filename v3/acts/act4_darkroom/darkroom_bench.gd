@@ -1,5 +1,7 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
+signal reading_inked
+
 const DISPLAY_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_negative.png")
 const FIELD := preload("res://v3/acts/act4_darkroom/arrival_field.gdshader")
 const WIRES := preload("res://v3/acts/act4_darkroom/arrival_wires.gdshader")
@@ -291,9 +293,13 @@ func _arrive(pose: StringName) -> void:
 		_caption.set_opacity(1.0)
 		_arrival_wires.hide()
 		(_reticle.material_override as ShaderMaterial).set_shader_parameter("draw_wires", true)
+	var writing := pose == &"Ledger" and not _reading.is_empty()
 	super._arrive(pose)
 	if pose == &"Eyepiece" and not _turn_inputs.is_empty():
 		_arrow(_turn_inputs.values().back(), true)
+	if writing:
+		await _ledger._inking.finished
+		reading_inked.emit()
 
 
 # Plate W opens lying on the light box, so its pickup sits inside the stage's
