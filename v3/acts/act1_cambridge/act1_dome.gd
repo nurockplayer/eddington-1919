@@ -19,6 +19,7 @@ const LEDGER_Z := -0.023
 const LAMP_ENERGY := 1.95
 const BOUNCE_ENERGY := 0.52
 const ROOM_BOUNCE_ENERGY := 0.16
+const INSTRUMENT_REFLECTION_ENERGY := 2.4
 const LAMP_DOWN := 0.16
 const SKY_ENERGIES := [1.54, 1.11]
 const SLIT_SHADOW_LAYER := 1 << 2
@@ -26,6 +27,7 @@ const DESK_BOUNCE_LAYER := 1 << 3
 const ROOF_LAYER := 1 << 4
 const WALL_LAYER := 1 << 5
 const SLIT_RIM_LAYER := 1 << 6
+const INSTRUMENT_REFLECTION_LAYER := 1 << 18
 
 @export var moonlit := false
 @export_file("*.glb") var orrery_path: String
@@ -80,6 +82,8 @@ func _ready() -> void:
 	_build_roof(hyades.y)
 	_build_telescope()
 	_build_desk()
+	if not moonlit:
+		_build_instrument_reflections()
 	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_position", get_node("Desk/Lamp/Shade/Key").global_position)
 	_build_sky_light()
@@ -126,6 +130,7 @@ func dim_lamp() -> Tween:
 		mesh.material_override = finish
 	if moonlit:
 		return null
+	$InstrumentReflections.intensity = INSTRUMENT_REFLECTION_ENERGY * LAMP_DOWN
 	for paint in shell_paints:
 		paint.set_shader_parameter("lamp_level", LAMP_DOWN)
 	(get_node("Desk/Bounce") as OmniLight3D).light_energy = BOUNCE_ENERGY * LAMP_DOWN
@@ -438,6 +443,26 @@ func _build_telescope() -> void:
 	if not moonlit:
 		for member: MeshInstance3D in scope.find_children("*", "MeshInstance3D", true, false):
 			member.layers |= SLIT_SHADOW_LAYER
+
+
+func _build_instrument_reflections() -> void:
+	for member: MeshInstance3D in $Telescope.find_children("*", "MeshInstance3D", true, false):
+		for surface in member.mesh.get_surface_count():
+			var finish := member.get_active_material(surface) as StandardMaterial3D
+			if finish != null and finish.metallic > 0.0:
+				member.layers |= INSTRUMENT_REFLECTION_LAYER
+				break
+	# Capture the desk's lit pool and its bounce on the masonry for the metal alone.
+	var probe := ReflectionProbe.new()
+	probe.name = "InstrumentReflections"
+	probe.position = Vector3(0.0, 2.1, 0.0)
+	probe.size = Vector3(6.0, 5.0, 6.0)
+	probe.interior = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	probe.cull_mask = DESK_BOUNCE_LAYER | WALL_LAYER
+	probe.reflection_mask = INSTRUMENT_REFLECTION_LAYER
+	probe.intensity = INSTRUMENT_REFLECTION_ENERGY
+	add_child(probe)
 
 
 func _build_desk() -> void:
