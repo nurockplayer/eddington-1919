@@ -60,6 +60,10 @@ func _run() -> void:
 	_check(zenith_before.get_luminance() >= 10.0 * zenith.get_luminance(),
 		"Zenith loses at least 10× between C2−1 and C2+1")
 	_check(zenith.b > zenith.r and zenith.b > 0.0, "Totality zenith is indigo")
+	var sky_horizon: Vector3 = act.sky_material.get_shader_parameter("sky_horizon")
+	_check(sky_horizon.x > sky_horizon.y and sky_horizon.y > sky_horizon.z,
+		"Totality sky horizon is amber (linear RGB %.4f / %.4f / %.4f)" % [
+			sky_horizon.x, sky_horizon.y, sky_horizon.z])
 	var sea_material: ShaderMaterial = act.get_node("Stage/Atlantic").material_override
 	var horizon_light: Vector3 = sea_material.get_shader_parameter("horizon_fill")
 	_check(horizon_light.x > horizon_light.z, "Totality sea horizon lighting is amber")

@@ -4,6 +4,7 @@ const Act := preload("res://v3/acts/act3_principe/act3.tscn")
 const SIZE := Vector2i(1920, 1080)
 const RAY_SECTORS := 72
 const MIN_RAY_CONTRAST := 1.0
+const OPENING_CHROMA := 16
 const STAND_INS := ["Tube", "Metronome", "CarrierStack"]
 # Brass slide pull in the fixed 1920×1080 plate-changing pose used for #1132.
 const BRASS_PULL := Rect2i(345, 560, 67, 25)
@@ -211,6 +212,9 @@ func _run() -> void:
 	var mid_luma := _cloud_luma(wide, totality_wide, sky_only, cloudless)
 	var ninth_luma := _cloud_luma(wide, ninth_wide, ninth_sky, ninth_clear)
 	if not _check_totality_pixels(mid_luma, ninth_luma, aureoles):
+		quit(1)
+		return
+	if not _check_wide_horizon_peak(wide, totality_wide) or not _check_horizon_openings(wide, sky_only):
 		quit(1)
 		return
 	sea.make_current()
@@ -697,6 +701,62 @@ func _check_wide_horizon_peak(camera: Camera3D, frame: Image) -> bool:
 	return peak <= 235
 
 
+func _check_horizon_openings(camera: Camera3D, frame: Image) -> bool:
+	# Use the sky-only wide so shelter silhouettes cannot become opening edges.
+	var profile: Array[Vector2i] = []
+	for x in range(0, SIZE.x, 4):
+		var column := Vector2i.ZERO
+		for y in range(0, SIZE.y, 2):
+			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
+			if altitude >= -0.010 and altitude <= 0.040:
+				var pixel := frame.get_pixel(x, y)
+				var chroma := pixel.r8 - pixel.b8
+				column.x = maxi(column.x, chroma)
+				if chroma >= OPENING_CHROMA:
+					column.y = maxi(column.y, pixel.r8)
+		profile.append(column)
+
+	var peaks := PackedInt32Array()
+	var shortest_fade := SIZE.x
+	var first := 0
+	for column in range(profile.size() + 1):
+		if column < profile.size() and profile[column].x >= OPENING_CHROMA:
+			continue
+		if column - first >= 3:
+			var peak := 0
+			for i in range(first, column):
+				peak = maxi(peak, profile[i].y)
+			peaks.append(peak)
+			shortest_fade = mini(shortest_fade, _opening_fade(profile, first, -1))
+			shortest_fade = mini(shortest_fade, _opening_fade(profile, column - 1, 1))
+		first = column + 1
+
+	peaks.sort()
+	var ratio := float(peaks[-1]) / peaks[0] if peaks.size() >= 2 else 0.0
+	var summary := "Horizon opening red peaks %s/255, ratio %.3f (2:1, rounded to RGB levels). Shortest end fade %d px (min 8)." % [
+		peaks, ratio, shortest_fade if not peaks.is_empty() else 0]
+	print("CAPTURE ", summary)
+	receipt.append("")
+	receipt.append(summary)
+	return peaks.size() >= 2 and peaks[0] <= ceili(peaks[-1] / 2.0) and shortest_fade >= 8
+
+
+func _opening_fade(profile: Array[Vector2i], edge: int, step: int) -> int:
+	# Stop at the first local valley, allowing two RGB levels of pixel variation.
+	var valley := edge
+	var column := edge + step
+	while column >= 0 and column < profile.size() and profile[column].x < OPENING_CHROMA:
+		var chroma := profile[column].x
+		if chroma > profile[valley].x + 2:
+			break
+		if chroma < profile[valley].x:
+			valley = column
+		if chroma <= 6:
+			break
+		column += step
+	return maxi(0, absi(valley - edge) - 1) * 4
+
+
 func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 	var glints := PackedVector4Array()
 	var brightest := 0
@@ -732,12 +792,24 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 				count += int(length >= 2)
 				length = 0
 		fragments = maxi(fragments, count + int(length >= 2))
-	var summary := ("Near-water glint fragments %d, minimum 3. Distant sea red excess %d/255, "
-		+ "must be below 4/255.") % [fragments, distant_excess]
+	# The bright core sets the endpoints. Only the water contributes to gaps inside them.
+	var first := glints.size()
+	var last := -1
+	for column in glints.size():
+		if glints[column].w >= maxf(15.0, 0.60 * brightest):
+			first = mini(first, column)
+			last = column
+	var gaps := 0
+	for column in range(first, last + 1):
+		var sample := glints[column]
+		gaps += int(maxf(sample.x, maxf(sample.y, sample.z)) < 4.0)
+	var span := maxi(0, last - first + 1)
+	var summary := ("Near-water glint fragments %d, minimum 3. %d missing columns across %d sampled columns. "
+		+ "Distant sea red excess %d/255, must be below 4/255.") % [fragments, gaps, span, distant_excess]
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)
-	return fragments >= 3 and distant_excess < 4
+	return fragments >= 3 and span >= 2 and gaps == 0 and distant_excess < 4
 
 
 func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:
