@@ -4,6 +4,12 @@ const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const Capture := preload("../capture.gd")
 const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
+const READINGS := {
+	"en": "Your measurement (plate W)  1.68″",
+	"ja": "あなたの測定（乾板W）  1.68″",
+	"zh_TW": "你的測量（底片 W）  1.68″",
+	"ko": "당신의 측정 (건판 W)  1.68″",
+}
 
 var _passed := 0
 var _failed := 0
@@ -84,6 +90,13 @@ func _run() -> void:
 			and "1.98″ ± 0.12″" in board.text and "1.61″ ± 0.30″" in board.text,
 			"board displays the published predictions and measurements")
 		_expect(("1.68″" in board.text) == (locale != "en"), "board includes the Act 4 reading when saved")
+		if locale != "en":
+			var reading: String = READINGS[locale]
+			_expect(reading in board.text, "board names plate W in " + locale)
+			for forbidden: String in ["Act 4", "第4幕", "第四幕", "4막"]:
+				_expect(forbidden not in board.text, "result card omits %s in %s" % [forbidden, locale])
+			_expect(hall._results.get_aabb().size.x * 1.2 < 8.0,
+				"result card reading fits board at text_scale 1.0 and 1.2 in " + locale)
 		_expect(not director._act_next.disabled and SaveState.new(path).journey_completed
 			and root.gui_get_focus_owner() == director._act_next
 			and director.state.unlocked_act == 4, "board saves journey completion and enables Continue")
