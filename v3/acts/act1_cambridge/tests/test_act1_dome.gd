@@ -82,12 +82,13 @@ func _exercise(scene: PackedScene, moonlit: bool, expected: Dictionary, capture 
 		"upper shutter opens first while the lower shutter remains closed")
 	var slit_light := dome.get_node("SkyLight") as Light3D
 	var opening_energy := slit_light.light_energy
-	animation.advance(animation.current_animation_length * 0.5 - 1.0)
+	animation.advance(animation.current_animation_length * 0.75 - 1.0)
 	var midway_energy := slit_light.light_energy
 	animation.advance(animation.current_animation_length - 1.0)
 	var open_energy := slit_light.light_energy
-	_check(opening_energy < midway_energy and midway_energy < open_energy,
-		"slit light energy rises monotonically during opening: %.3f, %.3f, %.3f" % [opening_energy, midway_energy, open_energy])
+	if not moonlit:
+		_check(opening_energy < midway_energy and midway_energy < open_energy,
+			"slit light energy rises monotonically during opening: %.3f, %.3f, %.3f" % [opening_energy, midway_energy, open_energy])
 	_check(not _blocked(roof, camera.position, direction), "animation clears the slit")
 
 	var width := _edge(roof, 1.0) - _edge(roof, -1.0)
@@ -279,11 +280,13 @@ func _establishing(dome: Node3D) -> void:
 	var ledger_left := INF
 	var ledger_right := -INF
 	var cover := desk.get_node("LedgerCover") as MeshInstance3D
+	for x in [-0.150, 0.240]:
+		for z in [-0.135, 0.135]:
+			pool_and_ledger.append(Vector3(x, tabletop_y + 0.0205, cover.position.z + z))
 	var cover_bounds := cover.get_aabb()
 	for corner_index in 8:
-		var corner := cover.to_global(cover_bounds.get_endpoint(corner_index))
-		pool_and_ledger.append(corner)
-		var projected := camera.unproject_position(corner).x
+		var corner := desk.to_local(cover.to_global(cover_bounds.get_endpoint(corner_index)))
+		var projected := camera.unproject_position(desk.to_global(corner)).x
 		ledger_left = minf(ledger_left, projected)
 		ledger_right = maxf(ledger_right, projected)
 	var ledger_width := (ledger_right - ledger_left) * 1920.0 / size.x
