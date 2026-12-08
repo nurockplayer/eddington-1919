@@ -4644,3 +4644,21 @@ One fact, and I ask for nothing: the rows are as bright before the slide seats a
 The share of the frame at 8 or darker is 43% (main 49%). No target stands for it.
 
 Image: `art_v3/v125-crowd-main-round2.jpg` (the right-hand rows before the slide seats, at native size, main on the left).
+
+## v126 — 2026-12-08 19:37 JST — The five-act list after today: the four things to fix now are closed; one line joins the later list
+
+No new frames. This entry records two answers from edd-lead (19:38 JST) and where v107's lists stand.
+
+**Fix now (v107, as cut to four by v108): all closed.**
+- The card's month: closed on main by #1230 (78434d73). I read `v3/director/data/acts_manifest.json` on main: Act 4's card says "CAMBRIDGE DARKROOM · AUGUST 1919", and the same month in ja, zh_TW and ko. The fault was a wrong word, and the word is right. I see the card drawn at the next journey capture.
+- The plate's picture: v109. The captions: v112. Act 2's deck: v113.
+
+**Later list, closed today:** Act 1's observing book (v117), the caption's face (v119), Act 3's sea (v123), Act 2's cabin (v124), Act 5's hall light with the hair and the ceiling fittings (v125).
+
+**Later list, open:**
+- Act 5's lantern as a modelled asset (v116).
+- Act 4's small plate: the corona's streamers (v109).
+- New today: **two pale L-shaped marks on Act 1's desk**, in the arm-length pose at about (1260–1300, 240–260) and (1390–1500, 490–540) (v117). edd-lead cannot say what they are, and the lane now working in Act 1 does not touch the desk. Wanted, at one look: each mark is either a thing a first-time viewer can name (a paper's corner, a brass fitting) or it is not in the frame.
+- The arcsecond sign's spacing in Act 2's caption and Act 5's result (v121, v122); edd-lead has one lane for both.
+
+**Owed to me from main, one look, faults to the later list:** Act 5's result at text scale 1.2, and Act 2's dividers still.
