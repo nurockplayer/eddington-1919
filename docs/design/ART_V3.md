@@ -4596,3 +4596,33 @@ Owed stills, first part. main's `after.png` here is the result at text scale 1.0
 Images: `art_v3/v122-crowd-main-candidate.jpg` (the right-hand rows before the slide seats, at native size, main on the left), `art_v3/v122-hair-fittings.jpg` (the hair at 3× and the fittings at 2×, main on the left).
 
 Lesson: a darkened hall is dark by design. I measured its darkness as a share of the frame, and that number asks for fill from anywhere. For a dark scene I say where light falls and what it comes from; I give no share.
+
+## v123 — 2026-12-08 19:19 JST — Act 3's sea, second and last look: accepted; the later list's line is closed (draft PR #1254, head c471a92a)
+
+Frames, from the running game at native 1920×1080, en, thin cloud, wide view: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act3-water-glow-20261208-1906/{main/attempt-7ja26flb,candidate/attempt-5fnceuoo}/water-{pre-eclipse,c2,mid-totality,mid-totality-plus-1,c3}.png`. The lane's table: `comparison.md` in that folder. My measures and crop: the candidate folder's `edd-art/`. The lane left the patch unmeasured; the numbers below are mine.
+
+1. **Technical regression:** none. Before the eclipse the frame is the same as main to the pixel, and in all five stills no pixel above the horizon differs from main.
+2. **The change: accepted.** It may merge. Under the glow the water now carries it:
+   - the patch of v120 (rows 908–920, x 700–1,000) is (79, 53, 43): luma 58, red 36 above blue (wanted 40–75 and 15–50);
+   - the warmth is gone 60 px below the horizon (wanted 50–90);
+   - it lies in broken streaks (spread 20), and the hard dark line is gone;
+   - away from the glow the sea is 22 under a sky of 43.
+3. **Scene readiness:** unchanged.
+
+One fact, and I ask for nothing: one second later the sea is almost the same still (2% of its pixels differ by more than 6 levels), while the cloud has moved. The swell drifts slowly. For water this far off that reads as right.
+
+Image: `art_v3/v123-sea-glow-main-candidate.jpg` (the horizon at mid-totality at native size, main on the left).
+
+## v124 — 2026-12-08 19:19 JST — Act 2's cabin, second and last look: accepted; the later list's line is closed (draft PR #1255, head d6eb796f)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act2-cabin-20261208-1823/candidate/attempt-gf1ng4xv/{first,dividers}.png`, beside round one (`attempt-tzatab71`) and main (`main/attempt-s55dsi7g`). Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1255/d6eb796fd414d06932ee0226a73b0365fd3e2429/index.md`. My measures and crops: the candidate folder's `edd-art/`.
+
+1. **Technical regression:** none. Against round one, both stills change only on the chart and along the rail. Bulb, coat and floor are as accepted in v121 (212, 9.6 and 4.0).
+2. **The change: accepted.** It may merge. The lane took the second of v121's two ways: the chart takes no shadow from the hand or the dividers. The patch is gone (128 → 177, beside paper of 169), and the chart is a clean lit sheet in both stills. The speckle under the rail's bolt heads is gone as well.
+3. **Scene readiness:** unchanged.
+
+What that way costs, seen and accepted: the sleeve and the bolt heads cast nothing on what is under them, and the paper under the caption is lighter (101 → 158 in the opening still). The caption still reads there; v112's shadow was made for paper this bright.
+
+Still open from v121 and not this PR's: the caption's "0.87 ″at", which goes to the lane edd-lead names for the result's spacing.
+
+Image: `art_v3/v124-chart-main-r1-r2.jpg` (the chart in the dividers still at native size: main, round one, round two).
