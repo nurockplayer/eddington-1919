@@ -129,3 +129,15 @@ def test_protected_still_masks_overlapping_replacement_geometry():
     mask.putpixel((1, 0), (255, 0, 0))
 
     assert checker.protected_changes(before, after, mask, mask, after, 0) == (1, 0, 1, 1, 80, 0, 0)
+
+
+@pytest.mark.parametrize("name", ["plate-changing", "plate-changing-totality"])
+@pytest.mark.parametrize("panel, canvas, passed", [(40, 30, True), (30, 30, True), (20, 30, False)])
+def test_plate_changing_luma(tmp_path, name, panel, canvas, passed):
+    frame = Image.new("RGB", (1920, 1080), (canvas,) * 3)
+    frame.paste((panel,) * 3, (290, 600, 470, 880))
+    frame.save(tmp_path / f"{name}.png")
+    checks = {}
+    checker.check_plate_changing(tmp_path, checks)
+
+    assert list(checks.values()) == [passed]

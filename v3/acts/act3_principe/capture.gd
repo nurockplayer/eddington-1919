@@ -318,6 +318,12 @@ func _rig_stills(mid: float, plate_light: bool) -> bool:
 	var canvas := _crop_luma(totality, Rect2i(1600, 400, 300, 200))
 	_save_still(totality, "plate-changing-totality" if plate_light else "plate-changing",
 		"C2 +151 s, thin, reconstructed breech eye, canvas %.2f / panel %.2f luma" % [canvas, panel])
+	if not plate_light:
+		print("CAPTURE first frame saved")
+	if not _canvas_luma_ok(canvas, panel):
+		canvas_order_failed = true
+		printerr("CAPTURE ERROR: Totality canvas luma %.2f exceeds holder panel luma %.2f" % [canvas, panel])
+		return false
 	if plate_light:
 		var probe: ReflectionProbe = act.get_node("Stage/ShelterReflections")
 		var intensity := probe.intensity
@@ -330,17 +336,18 @@ func _rig_stills(mid: float, plate_light: bool) -> bool:
 		print("CAPTURE ", summary)
 		receipt.append("")
 		receipt.append(summary)
-		if not _canvas_luma_ok(canvas, panel):
-			canvas_order_failed = true
-			printerr("Totality canvas luma %.2f exceeds holder panel luma %.2f" % [canvas, panel])
-			return false
 		return pull_delta >= 3.0
-	print("CAPTURE first frame saved")
 	camera.position = Vector3(1.25, 2.25, 4.75)
 	camera.look_at(rig.to_global(Vector3(2.0, 0.85, 0.0)))
 	camera.fov = 40.0
 	await _still("rig-wide", "C2 +151 s, thin, shelter and complete instrument", mid)
-	var reflection: Image = rig.reflection_view.get_texture().get_image()
+	var live_texture: ViewportTexture = rig.reflection_view.get_texture()
+	var mirror: MeshInstance3D = rig.mirror
+	var material := mirror.get_active_material(0) as ShaderMaterial
+	if material == null or material.get_shader_parameter("reflection") != live_texture:
+		printerr("CAPTURE ERROR: The rendered mirror is not bound to its live reflection texture")
+		return false
+	var reflection := live_texture.get_image()
 	if reflection == null or reflection.get_size() != Vector2i(768, 768):
 		printerr("The live mirror did not produce its 768×768 render")
 		return false
