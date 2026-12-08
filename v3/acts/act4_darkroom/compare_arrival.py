@@ -96,7 +96,8 @@ def main():
     strip(before, acceptance / "main-strip.png")
     strip(after, acceptance / "candidate-strip.png")
     regions = [json.loads((folder / "regions.json").read_text(encoding="utf-8")) for folder in (before, after)]
-    shots = [(f"{shot}.png", regions[0][shot] + regions[1][shot]) for shot in ("bench-entry", "drum-plate")]
+    shots = [(f"{shot}.png", [outline for run in regions for outlines in run[shot].values() for outline in outlines])
+             for shot in ("bench-entry", "drum-plate")]
     shots.extend((f"arrival-{frame}.png", []) for frame in range(35, 41))
     now = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y-%m-%d %H:%M %Z")
     index = acceptance / "index.md"
@@ -119,7 +120,8 @@ def main():
             right = visibility(frame_path(after, frame), b, regions[1]["lever"])
             print(f"| {frame} | {float(a[2]):.3f} / {float(b[2]):.3f} | {left[0]} | {right[0]} | "
                   f"{left[1]} / {right[1]} | {left[2]} | {right[2]} |", file=receipt)
-        print("\nProtected RGB comparison. Bench masks cover the projected carrier and engraving with a 6 px margin. "
+        print("\nProtected RGB comparison. Bench masks cover the projected carrier, engraving and their "
+              "physical shadow footprints from the desk lamp, with a 6 px margin. "
               "The settled comparison covers the whole frame.\n", file=receipt)
         print("| Still | Main | Candidate | Max Δ | Pixels above 2 |\n|---|---|---|---:|---:|", file=receipt)
         for shot, outlines in shots:

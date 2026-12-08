@@ -99,7 +99,7 @@ func _save(image: Image, shot: String, state: String) -> bool:
 	return true
 
 
-func _carrier_regions(bench: Node, camera: Camera3D) -> Array:
+func _carrier_regions(bench: Node, camera: Camera3D) -> Dictionary:
 	var carriage := bench.get_node("Attachments/ComparatorBase/Comparator/Carriage")
 	var slot := carriage.get_node("OxfordSlot")
 	var parts: Array[Node] = [slot.get_node("Label"), slot.get_node("Engraving")]
@@ -109,17 +109,41 @@ func _carrier_regions(bench: Node, camera: Camera3D) -> Array:
 	parts.append(carriage.get_node("ScrewNut"))
 	parts.append_array(carriage.get_node("ScrewNut").get_children())
 	parts.append_array(slot.get_node("Label").get_children())
+	var key := bench.get_node("Lamp/Shade/Key") as SpotLight3D
+	var table := bench.get_node("BenchTop") as MeshInstance3D
+	var table_bounds := table.get_aabb()
+	var sources := PackedVector3Array()
+	# Enclose the penumbra from the practical's finite light source.
+	for uv in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
+		var offset: Vector3 = (key.global_basis.x.normalized() * uv.x + key.global_basis.y.normalized() * uv.y) * key.light_size
+		sources.append(table.to_local(key.global_position + offset))
 	var outlines := []
+	var shadows := []
 	for part: MeshInstance3D in parts:
 		var bounds := part.get_aabb()
 		var points := PackedVector2Array()
+		var shadow_points := PackedVector2Array()
 		for index in 8:
-			points.append(camera.unproject_position(part.to_global(bounds.get_endpoint(index))))
-		var outline := []
-		for point in Geometry2D.convex_hull(points):
-			outline.append([roundi(point.x), roundi(point.y)])
-		outlines.append(outline)
-	return outlines
+			var corner := part.to_global(bounds.get_endpoint(index))
+			points.append(camera.unproject_position(corner))
+			var local := table.to_local(corner)
+			for source in sources:
+				var ray := local - source
+				var hit := source + ray * ((table_bounds.end.y - source.y) / ray.y)
+				if hit.z > table_bounds.end.z:
+					hit = source + ray * ((table_bounds.end.z - source.z) / ray.z)
+					hit.y = clampf(hit.y, table_bounds.position.y, table_bounds.end.y)
+				shadow_points.append(camera.unproject_position(table.to_global(hit)))
+		outlines.append(_outline(points))
+		shadows.append(_outline(shadow_points))
+	return {"parts": outlines, "shadows": shadows}
+
+
+func _outline(points: PackedVector2Array) -> Array:
+	var outline := []
+	for point in Geometry2D.convex_hull(points):
+		outline.append([roundi(point.x), roundi(point.y)])
+	return outline
 
 
 func _use_prop() -> void:

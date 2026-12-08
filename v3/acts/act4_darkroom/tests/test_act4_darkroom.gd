@@ -333,8 +333,21 @@ func _test_oxford_face(bench: Node) -> void:
 		"the whole engraving sits inside its brass face (text %s, face %s)" % [text, face])
 	var rule := slot.get_parent().get_node("MillimetreRule") as MeshInstance3D
 	var rule_bounds: AABB = rule.transform * rule.get_aabb()
-	_expect(face.end.y < rule_bounds.position.y and face.position.z > rule_bounds.end.z,
-		"the OXFORD face sits below and in front of the scale rather than crossing it")
+	var camera := bench._camera as Camera3D
+	var shaft := bench._machine.get_node("Drum/Screw") as MeshInstance3D
+	var letters := _project_mesh_outline(camera, engraving)
+	_expect(face.position.z > rule_bounds.end.z
+		and Geometry2D.intersect_polygons(letters, _project_mesh_outline(camera, rule)).is_empty()
+		and Geometry2D.intersect_polygons(letters, _project_mesh_outline(camera, shaft)).is_empty(),
+		"the whole OXFORD engraving clears both the rule and the shaft in the drum view")
+
+
+func _project_mesh_outline(camera: Camera3D, mesh: MeshInstance3D) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex in vertices:
+		points.append(camera.unproject_position(mesh.to_global(vertex)))
+	return Geometry2D.convex_hull(points)
 
 
 func _use_prop(seconds: float, gamepad := false) -> void:

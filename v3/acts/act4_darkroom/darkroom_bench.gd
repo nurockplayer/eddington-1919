@@ -93,7 +93,8 @@ func _fit_oxford_carrier() -> void:
 	var brass := old_face.material_override as ShaderMaterial
 	slot.remove_child(old_face)
 	old_face.queue_free()
-	var face := Part.cast(slot, "Label", Vector3(0.017, 0.0765, 0.118),
+	# The apron sits in front of the screw nut, with the lettering above the shaft.
+	var face := Part.cast(slot, "Label", Vector3(-0.027, 0.089, 0.131),
 		Vector3(0.056, 0.004, 0.012), 0.0007, brass)
 	face.rotation.x = PI / 2.0
 	var engraving := slot.get_node("Engraving") as MeshInstance3D
@@ -112,8 +113,6 @@ func _fit_oxford_carrier() -> void:
 	for x in [-0.115, 0.042]:
 		Part.cast(slot, "SlotCheek%s" % roundi(x * 1000), Vector3(x, 0.088, 0.091),
 			Vector3(0.006, 0.012, 0.009), 0.0009, brass)
-	Part.cast(nut, "MachinedCap", Vector3(0.0, 0.0125, 0.0),
-		Vector3(0.044, 0.0028, 0.041), 0.0010, brass)
 	Part.cast(nut, "LowerLip", Vector3(0.0, -0.009, 0.019),
 		Vector3(0.043, 0.004, 0.004), 0.0009, brass)
 
