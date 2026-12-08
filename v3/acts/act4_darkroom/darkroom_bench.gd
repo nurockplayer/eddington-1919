@@ -1,6 +1,6 @@
 extends "res://slice3d/scripts/bench_flow.gd"
 
-var _stick_turn := 0
+var _turn_inputs := {}
 
 @onready var _bench_focus: Control = $"../../BenchFocus"
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 	super._ready()
 	_bench_focus.focus_exited.connect(func() -> void:
 		_held_turn = 0
-		_stick_turn = 0)
+		_turn_inputs.clear())
 
 	# Plate W opens resting on the light box. The original pickup, reseat and
 	# measuring sequence then operates on this same piece of glass.
@@ -78,21 +78,40 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
 		var direction := int(signf(event.axis_value)) if absf(event.axis_value) >= 0.5 else 0
-		if direction != _stick_turn:
-			_arrow(_stick_turn, false)
-			_stick_turn = direction
-			if direction != 0:
-				_arrow(direction, true)
-		get_viewport().set_input_as_handled()
-		return
-
-	super._input(event)
+		_turn_input(&"stick", direction)
+	elif event is InputEventKey and event.keycode in [KEY_LEFT, KEY_RIGHT]:
+		if not event.echo:
+			var direction := -1 if event.keycode == KEY_LEFT else 1
+			_turn_input(event.keycode, direction if event.pressed else 0)
+	elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		var direction := -1 if event.button_index == JOY_BUTTON_DPAD_LEFT else 1
+		_turn_input(event.button_index, direction if event.pressed else 0)
+	else:
+		super._input(event)
 	# Forward Tab and drum arrows control the bench. Shift+Tab and the
 	# keyboard's vertical arrows can move focus back to the director.
-	if (event is InputEventKey and event.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT]
+	if (event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X
+			or event is InputEventKey and event.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT]
 			or event is InputEventJoypadButton and event.button_index in [
 				JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
 		get_viewport().set_input_as_handled()
+
+
+func _turn_input(source: Variant, direction: int) -> void:
+	if _turn_inputs.get(source, 0) == direction:
+		return
+	_turn_inputs.erase(source)
+	if direction != 0:
+		_turn_inputs[source] = direction
+		_arrow(direction, true)
+	elif _held_turn != 0:
+		_held_turn = 0 if _turn_inputs.is_empty() else _turn_inputs.values().back()
+
+
+func _arrive(pose: StringName) -> void:
+	super._arrive(pose)
+	if pose == &"Eyepiece" and not _turn_inputs.is_empty():
+		_arrow(_turn_inputs.values().back(), true)
 
 
 # Plate W opens lying on the light box, so its pickup sits inside the stage's
