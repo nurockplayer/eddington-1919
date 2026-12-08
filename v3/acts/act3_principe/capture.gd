@@ -16,6 +16,7 @@ var settings := ConfigFile.new()
 var foreground_pass := false
 var eclipse_centres := PackedStringArray()
 var rig_wide_mirror_pixels := 0
+var canvas_order_failed := false
 
 
 func _initialize() -> void:
@@ -79,7 +80,7 @@ func _run() -> void:
 	var rig_pass := true
 	if args.has("rig-gate") or plate_light:
 		rig_pass = await _rig_stills(mid, plate_light)
-		if not rig_pass and (not plate_light or not args.has("contact-gate")):
+		if canvas_order_failed or (not rig_pass and (not plate_light or not args.has("contact-gate"))):
 			_finish(1)
 			return
 		wide.make_current()
@@ -295,6 +296,10 @@ func _prepare_foreground_pass(mark_set: bool) -> void:
 				break
 
 
+func _canvas_luma_ok(canvas: float, panel: float) -> bool:
+	return canvas <= panel
+
+
 func _rig_stills(mid: float, plate_light: bool) -> bool:
 	var rig := act.get_node("Stage/PrincipeRig") as Node3D
 	var camera := Camera3D.new()
@@ -325,7 +330,8 @@ func _rig_stills(mid: float, plate_light: bool) -> bool:
 		print("CAPTURE ", summary)
 		receipt.append("")
 		receipt.append(summary)
-		if canvas > panel:
+		if not _canvas_luma_ok(canvas, panel):
+			canvas_order_failed = true
 			printerr("Totality canvas luma %.2f exceeds holder panel luma %.2f" % [canvas, panel])
 			return false
 		return pull_delta >= 3.0
