@@ -223,6 +223,7 @@ func _fade_to_black() -> void:
 
 func _fade(alpha: float) -> void:
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	tween.set_ignore_time_scale(true)
 	tween.tween_property(_veil, "color:a", alpha, fade_seconds)
 	await tween.finished
 

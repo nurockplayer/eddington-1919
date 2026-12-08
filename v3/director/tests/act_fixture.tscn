@@ -18,3 +18,4 @@ current = true
 [node name="FocusSurround" type="MeshInstance3D" parent="BenchMount/Bench/Rig/Camera3D"]
 
 [node name="OpticalComparison" parent="BenchMount/Bench/Rig/Camera3D" instance=ExtResource("1")]
+process_mode = 4

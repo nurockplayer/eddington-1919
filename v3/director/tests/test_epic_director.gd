@@ -95,6 +95,33 @@ func _run() -> void:
 	_expect(director.phase == director.Phase.TITLE and director.current_act == -1,
 		"the final act fades back to the title")
 
+	director.acts[2].scene = "res://v3/acts/act3_principe/act3.tscn"
+	await director.enter_act(2)
+	var eclipse: Node = director.active_scene
+	var max_fps := Engine.max_fps
+	Engine.max_fps = 60
+	eclipse.seek(eclipse.c3 - 0.01)
+	Engine.time_scale = 120.0
+	await create_timer(2.0).timeout
+	Engine.time_scale = 1.0
+	director.fade_seconds = 0.42
+	var outgoing_camera := root.get_camera_3d()
+	director._act_next.pressed.emit()
+	await process_frame
+	var first_alpha: float = director._veil.color.a
+	_expect(director.active_scene == eclipse and outgoing_camera != null
+		and root.get_camera_3d() == outgoing_camera and first_alpha < 1.0,
+		"Act III's first outgoing frame keeps the eclipse camera visible through the veil")
+	await process_frame
+	_expect(director._veil.color.a > first_alpha and director._veil.color.a < 1.0,
+		"Act III's outgoing fade darkens progressively")
+	while director.phase == director.Phase.INTERLUDE:
+		await process_frame
+	_expect(director.current_act == 3, "Act III Continue reaches the Act IV interlude")
+	director.fade_seconds = 0.01
+	Engine.max_fps = max_fps
+	await director.show_title()
+
 	director.acts[3].scene = FIXTURE
 	await director.enter_act(3)
 	_expect(director.phase == director.Phase.ACT and director.current_act == 3, "Act IV loads its comparison scene")
