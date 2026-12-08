@@ -3,6 +3,8 @@ extends SceneTree
 const TITLE := preload("res://v3/director/scenes/title_cosmos.tscn")
 const BENCH := "res://slice3d/scenes/bench.tscn"
 const OPTICS := "res://slice3d/scenes/eyepiece.tscn"
+const SURROUND := preload("res://slice3d/assets/plates/focus_surround.gdshader")
+const RIG := preload("res://slice3d/scripts/bench_rig.gd")
 const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
 const ACT4 := 3
 const ACT5 := 4
@@ -17,6 +19,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_test_surround_blend()
 	await _gamepad_measurement()
 	var director := TITLE.instantiate()
 	director.save_path = "user://act4_darkroom_test_%d.cfg" % OS.get_process_id()
@@ -126,6 +129,26 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 
+func _test_surround_blend() -> void:
+	var blend := RegEx.create_from_string("float final_mix = ([^;]+);").search(SURROUND.code)
+	var expression := Expression.new()
+	var parses := blend != null and expression.parse(blend.get_string(1), ["pull"]) == OK
+	_expect(parses, "the focus surround defines a dolly blend")
+	if not parses:
+		return
+	var frames := roundi(RIG.DOLLY_SECONDS * 60.0)
+	var previous := 0.0
+	var largest := 0.0
+	for frame in range(frames + 1):
+		var pull: float = Tween.interpolate_value(0.0, 1.0, frame, frames,
+			Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
+		var weight := float(expression.execute([pull]))
+		largest = maxf(largest, absf(weight - previous))
+		previous = weight
+	_expect(is_equal_approx(previous, 1.0), "the settled surround uses the full final composite")
+	_expect(largest <= 0.25, "the surround blend spreads across 60 fps frames (max change %.3f)" % largest)
+
+
 func _gamepad_measurement() -> void:
 	var director := TITLE.instantiate()
 	director.save_path = "user://act4_darkroom_pad_%d.cfg" % OS.get_process_id()
@@ -158,7 +181,18 @@ func _gamepad_measurement() -> void:
 		"app switching clears the pressed key while the bench retains control focus")
 	notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	var reticle := bench.get_node("Rig/Camera3D/OpticalComparison/Reticle") as MeshInstance3D
+	var optical_frames: Array[float] = []
+	var record_transparency := func() -> void:
+		if reticle.is_visible_in_tree():
+			optical_frames.append(reticle.transparency)
+	process_frame.connect(record_transparency)
 	await bench._rig.pose_reached
+	process_frame.disconnect(record_transparency)
+	_expect(optical_frames.any(func(value: float) -> bool: return value > 0.0 and value < 1.0),
+		"the optical field fades in before the eyepiece pose arrives")
+	_expect(reticle.is_visible_in_tree() and reticle.transparency == 0.0,
+		"the optical field is fully opaque at the eyepiece pose")
 	_expect(instrument.setting_steps == before_switch and bench._held_turn == 0,
 		"an arrow released while away does not turn the drum on arrival")
 	var before_fresh_press: int = instrument.setting_steps

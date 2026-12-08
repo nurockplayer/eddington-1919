@@ -24,6 +24,7 @@ var _graduation_px: float
 var _px_per_local_arcsec: float
 var _eclipse_steps: int
 var _reference_measured := false
+var _at_eyepiece := false
 
 @onready var _reticle := $Reticle as MeshInstance3D
 @onready var _field := _reticle.material_override as ShaderMaterial
@@ -69,6 +70,7 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	rig.pose_requested.connect(_on_pose_requested)
 	rig.pose_reached.connect(_on_pose_reached)
 	get_viewport().size_changed.connect(_fit_field)
+	set_process(false)
 
 
 func _plate_centroids(positions: Array, span: float) -> PackedVector2Array:
@@ -79,7 +81,11 @@ func _plate_centroids(positions: Array, span: float) -> PackedVector2Array:
 
 
 func _on_pose_requested(pose: StringName) -> void:
-	hide()
+	_at_eyepiece = false
+	visible = pose == &"Eyepiece"
+	_reticle.transparency = 1.0
+	_field.render_priority = _surround.render_priority + 1
+	set_process(visible)
 	_lever_arm.show()
 	_lever_head.show()
 	# At the ocular, the camera looks through the click target used to enter this pose.
@@ -87,12 +93,23 @@ func _on_pose_requested(pose: StringName) -> void:
 
 
 func _on_pose_reached(pose: StringName) -> void:
-	visible = pose == &"Eyepiece"
-	if visible:
+	set_process(false)
+	_at_eyepiece = pose == &"Eyepiece"
+	visible = _at_eyepiece
+	if _at_eyepiece:
+		_reticle.transparency = 0.0
+		_field.render_priority = 0
 		# The projection replaces these meshes in the defocused bench image.
 		_lever_arm.hide()
 		_lever_head.hide()
 		_fit_field()
+
+
+func _process(_delta: float) -> void:
+	var pull: float = _surround.get_shader_parameter("pull")
+	# Blend over the surround until arrival restores the original opaque draw.
+	_reticle.transparency = 1.0 - 0.99 * smoothstep(0.60, 1.0, pull)
+	_fit_field()
 
 
 func _fit_field() -> void:
@@ -107,7 +124,7 @@ func _fit_field() -> void:
 	var scale_xy := 2.0 * (edge.x - middle.x) / mesh.size.x
 	_reticle.position = Vector3(middle.x, middle.y, -depth)
 	_reticle.scale = Vector3(scale_xy, scale_xy, 1.0)
-	if visible:
+	if _at_eyepiece:
 		_project_lever()
 
 
@@ -146,7 +163,7 @@ func _update_sample() -> void:
 
 func _on_drum_clicked(_applied_steps: int) -> void:
 	_update_sample()
-	if not is_visible_in_tree() or _reference_measured:
+	if not _at_eyepiece or not is_visible_in_tree() or _reference_measured:
 		return
 	var steps := _instrument.setting_steps
 	if _instrument.blink_state:
