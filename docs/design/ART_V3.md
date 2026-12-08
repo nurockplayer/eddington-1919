@@ -4662,3 +4662,26 @@ No new frames. This entry records two answers from edd-lead (19:38 JST) and wher
 - The arcsecond sign's spacing in Act 2's caption and Act 5's result (v121, v122); edd-lead has one lane for both.
 
 **Owed to me from main, one look, faults to the later list:** Act 5's result at text scale 1.2, and Act 2's dividers still.
+
+## v127 — 2026-12-08 19:39 JST — Act 4's room: labels, sheet, ledger and the paper on the sill accepted; the bulb goes back once (draft PR #1260, head fc53fead)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-later-act4-room-20261208-1931/{main/attempt-hedbv7eb,candidate/attempt-qw_5zaua}/{bench-entry,ledger}.png`. Main is a2576e0e. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-later-act4-room/fc53fead521db736799bbfa0ee819c3940838517/index.md`. My crops, measures and the viewer's answer: the candidate folder's `edd-art/`. Round one of two.
+
+1. **Technical regression:** none. Outside the five things the PR changes, no pixel moves by more than 1 level in either still.
+2. **The change: four of five accepted; the PR goes back once for the bulb.**
+   - **Box labels: accepted, closed.** Six black blanks are six paper labels with small writing.
+   - **The sheet under the hand: accepted, closed.** The drawn outline is gone.
+   - **The ledger: accepted, closed.** Main has two dark stripes on the right-hand page with light between them. Here one soft shadow crosses the gutter from the left page to the right, and it reads as the instrument's shadow. That answers edd-lead's question: these are cast shadows, and the old stripes are gone. The two entries lie in it (paper 73) and read.
+   - **The paper on the sill: accepted, closed.** Main has a flat white wedge. Here it is a printed form with one edge lifted. At 90 px wide nobody can call it a telegram, as edd-lead says. From the bench it reads as a paper left on the sill, and that is enough for this view. If the telegram matters to the story it needs a view that goes to it; that is not this lane's work.
+   - **The bulb: not accepted.** A pale glass oval with a small orange ring hangs below the shade's rim, at about (255–320, 335–405). The wall shows through it, it joins nothing, and it is dimmer than the bench it is supposed to light (36 against 150 and more). The viewer, told nothing: "a translucent oval with a small orange ring, rather than a clearly glowing bulb", and "surprisingly dim". On main no bulb shows, and that reads better than this.
+3. **Scene readiness:** unchanged.
+
+Wanted in the one follow-up, either of two:
+- the bulb is in the shade: from the bench entry, what shows of it below the rim is a glowing body, 220–255 and warm, with its top inside the shade and nothing seen through it; or
+- no bulb shows from this camera, as on main.
+
+How is the lane's. The other four are not touched again. My second and last look: `bench-entry.png`.
+
+Outside this PR, from the viewer: the plate "looks opaque white" and "almost self-lit". That is the lit stage under the plate, which v14 chose. I ask for nothing.
+
+Images: `art_v3/v127-bulb-telegram.jpg` (the lamp at 2× and the paper on the sill at 4×, main on the left), `art_v3/v127-ledger-main-candidate.jpg` (the ledger, main on the left).
