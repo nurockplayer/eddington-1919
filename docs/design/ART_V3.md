@@ -4913,3 +4913,21 @@ One fact for edd-lead: the PR's title still says the beam "is light in the air",
 Also closed since v136, by edd-lead's evidence: Act 3's other views. On main the player cannot leave the Wide; the act's script reads no input. v107's line about the ground, bench, walls, roof and rig is closed.
 
 Image: `art_v3/v137-act5-beam-main-candidate.jpg` (the crowd under the screen at 1.5×, main on the left).
+
+## v138 — 2026-12-08 21:52 JST — Act 4's ledger reads whole before the act ends: accepted; v136's second item is closed (draft PR #1281, head 835fe9e3)
+
+Frames, from the shipped title with v136's driver at native 1920×1080, en: the journey's stills in `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1054-20261208-2130/attempt-_bm9lccj/`, of which I judged `002100-act4-ledger-pre-fade.png`, the last frame before Act 4 fades, against v136's `002070-handoff-4-first.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/fin2-act4-ledger/835fe9e33a59d7d80067b69160c71fa503cdd4e4/index.md`. My measures and crop: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none. In the ledger's frame the changed pixels are the six rows and the printed line on the left page, the entry on the right page, and the Continue control, which is now in its waiting state in this frame. In the bench frame only the ledger's left page moves. The eyepiece and Act 5's last frame are v136's to the pixel.
+2. **The change: accepted.** It may merge.
+   - The entry reads "Star A · demonstration", "Outward shift 0.56″", "At the Sun's limb 1.75″", whole, with its number, before the fade.
+   - "Plate III" stands clear of "Star" in rows 3 and 4, with the gap the other rows have. The value follows "Star b" more closely in row 3 than in row 1, and it reads.
+   - The printed line draws as "1.61″ ± 0.30″ (probable error)".
+   - Continue stays shut until the ink is done, so a player cannot leave on a half-written line either.
+3. **Scene readiness:** unchanged.
+
+The lane notes that the longer hold changes the sheen on the entry's first two lines. I see the ink a little drier there, and leave it.
+
+With v137 this closes both things v136 asked to fix now. What remains on my lists asks for no round: the action line underlined in Act 5 and plain in Act 2.
+
+Image: `art_v3/v138-act4-ledger-journey6-over-fix.jpg` (the ledger at native size, v136's still above, this head below).
