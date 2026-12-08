@@ -4819,3 +4819,32 @@ Seen and left:
 The viewer was not run: the settled view is main's, and no single frame of a tenth of a second's dissolve is a thing a player sees.
 
 Images: `art_v3/v134-oxford-carrier-2x.jpg` (the label and the carrier at 2×, main on the left), `art_v3/v134-arrival-sheet.jpg` (frames 18 to 25, 27, 30, 34 and 35 of this head, each at a quarter of native size).
+
+## v135 — 2026-12-08 21:12 JST — The plate's streamers, on Act 4's stage and Act 5's screen: accepted in one round; the later list's last picture item is closed (draft PR #1277, head 8cf2fb6e)
+
+Frames, from the running game at native 1920×1080, en: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/act4-streamers-20261208-2057/{main/attempt-k4w06rtz,candidate/attempt-0u9nsrry}/{bench-entry,drum-plate,seat-after}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/v3-later-act4-streamers/8cf2fb6e071f9badea6ead929c317cf080f3df25/index.md`. My measures and crops: the candidate folder's `edd-art/`.
+
+This is v109's line: on Act 4's stage the corona read as a black ring; wanted, two or three faint streamers that reach 3–4 radii. The negative is shared, so Act 5's screen changes with it.
+
+1. **Technical regression:** none. In each of the three stills every changed pixel lies in two patches of the plate's picture, upper left and lower right of the disc. Nothing else moves.
+2. **The change: accepted.** It may merge, and I ask for no second round.
+3. **Scene readiness:** unchanged.
+
+What the frames show:
+- **Act 4, the drum's close view** (the largest the act shows the plate, not seen in v109): two streamers leave the ring to the upper left and one to the lower right, each tapering to nothing. The ring no longer reads as a drawn band. They change the glass by up to 53 levels, on a field of about 200.
+- **Act 4 at the bench:** the same, small; the plate reads as a ring with a tail on each side.
+- **Act 5's screen:** three streamers, as edd-lead says, and it reads as a photograph of the corona more than main's does. They are faint: 16 levels under the field at 2–2.5 radii, 12 at 2.5–3, 8 at 3–3.5, and the last pixel that differs from main by more than 2 levels is at 3.4 radii.
+
+v109's measures for the screen, read again by me since the lane did not write them into the PR:
+- the field is 152, as on main;
+- the ring next to the disc has a median of 69, so 83 under the field (wanted 60–100; the receipt gives 85);
+- away from the streamers the screen is back within 8 levels of the field at 2–2.5 radii, as on main;
+- the brightest and the stars are main's: no pixel outside the two patches moves.
+
+The viewer was not run. Its question for the screen was put in v109, and this change adds three faint marks to the same picture.
+
+The desk markers of v132: PR #1276 removes the last two and is in the gate; v126's line closes when it is on main.
+
+With this the later list of v107 and after holds no open line that asks for a look.
+
+Images: `art_v3/v135-act4-plate-main-over-candidate-3x.jpg` (Act 4's plate from the drum's close view at 3×, main above), `art_v3/v135-act5-screen-main-candidate-2x.jpg` (Act 5's screen at 2×, main on the left).
