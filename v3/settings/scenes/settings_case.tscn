@@ -34,10 +34,10 @@ fov = 18.7
 near = 0.025
 
 [node name="DeskLight" type="SpotLight3D" parent="."]
-position = Vector3(-0.12, 0.81, 0.16)
-rotation_degrees = Vector3(-52, -11, 0)
+position = Vector3(-0.119, 0.868, 0.166)
+rotation_degrees = Vector3(-56.7, -9, 0)
 light_color = Color(1, 0.89, 0.76, 1)
-light_energy = 1.55
+light_energy = 1.53
 shadow_enabled = true
 spot_range = 1.5
 spot_angle = 55.0
