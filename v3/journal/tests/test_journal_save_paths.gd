@@ -20,14 +20,20 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		var marker := args[1] if args.size() > 1 else ""
+		var scratch_real := _real_path(marker.get_basename())
+		var user_real := _real_path(OS.get_user_data_dir())
 		if not marker.get_file().begins_with(SCRATCH_PREFIX) or not FileAccess.file_exists(marker) \
-				or not OS.get_user_data_dir().begins_with(marker.get_basename() + "/"):
+				or scratch_real.is_empty() or not user_real.begins_with(scratch_real + "/"):
 			printerr("FAIL: user:// is outside the scratch directory created by this test")
 			quit(1)
 			return
 	match args[0] if not args.is_empty() else "":
 		"seed":
-			var paths := [DEFAULT_PROGRESS] if args.has("normal") else [DEFAULT_PROGRESS, EPIC_PROGRESS]
+			var paths := [DEFAULT_PROGRESS, EPIC_PROGRESS]
+			if args.has("normal"):
+				paths = [DEFAULT_PROGRESS]
+			elif args.has("epic-only"):
+				paths = [EPIC_PROGRESS]
 			for path in paths:
 				var file := FileAccess.open(path, FileAccess.WRITE)
 				file.store_string(PLAYER_SAVE)
@@ -57,8 +63,12 @@ func _run() -> void:
 			var progress := ConfigFile.new()
 			_check(progress.load(DEFAULT_PROGRESS) == OK
 				and progress.get_value("expedition", "deflection_arcsec") == READING
-				and not FileAccess.file_exists(EPIC_PROGRESS),
+				and progress.get_value("expedition", "unlocked_act") == 3
+				and FileAccess.file_exists(EPIC_PROGRESS) == args.has("epic-only"),
 				"The epic director writes the new reading to the shared default progress file only")
+			if args.has("epic-only"):
+				_check(FileAccess.get_file_as_bytes(EPIC_PROGRESS) == PLAYER_SAVE.to_utf8_buffer(),
+					"Falling back leaves the old epic progress file byte-identical")
 			quit(int(_failures > 0))
 			return
 		"read":
@@ -99,6 +109,13 @@ func _run() -> void:
 		"Write a reading through the epic launcher")
 	_child(defaults, journal + ["read", marker],
 		"Read the epic director's reading through the journal launcher")
+	var fallback := scratch.path_join("fallback")
+	DirAccess.make_dir_absolute(fallback)
+	_child(fallback, godot + ["--script", TEST, "--", "seed", marker, "epic-only"],
+		"Seed only the old epic launcher progress file")
+	_child(fallback, epic + ["load", marker], "Epic launcher reads old epic progress when the default has none")
+	_child(fallback, epic + ["record", marker, "epic-only"],
+		"The next save after the fallback goes to the default path")
 	OS.execute("/bin/rm", ["-rf", scratch])
 	print("Journal save paths: %d/%d checks passed" % [_checks - _failures, _checks])
 	quit(int(_failures > 0))
@@ -117,6 +134,18 @@ func _child(scratch: String, command: Array, description: String, settings := ""
 	if not passed:
 		printerr(output[0])
 	return passed
+
+
+func _real_path(path: String) -> String:
+	# Follow symlinks through the deepest existing ancestor; the user-data dir may not exist yet.
+	var tail := ""
+	while not path.is_empty() and path != "/":
+		var output := []
+		if OS.execute("/usr/bin/env", ["realpath", path], output) == 0:
+			return String(output[0]).strip_edges() + tail
+		tail = "/" + path.get_file() + tail
+		path = path.get_base_dir()
+	return ""
 
 
 func _check(condition: bool, description: String) -> void:
