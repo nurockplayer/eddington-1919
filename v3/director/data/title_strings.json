@@ -1,24 +1,24 @@
 {
   "en": {
-    "heading": "AFTER THE\nCLOUDS", "subtitle": "A 1919 General Relativity Expedition",
+    "heading": "AFTER THE\nCLOUDS", "subtitle": "A General Relativity Expedition",
     "begin": "Begin Expedition", "select": "Select Act (I–V)", "language": "Language:",
     "motion": "Reduced Motion", "on": "On", "off": "Off", "back": "Back",
     "preview": "Scene preview", "continue": "Continue", "title": "Return to Title", "locked": "Locked"
   },
   "ja": {
-    "heading": "雲の彼方", "subtitle": "一九一九年、一般相対性理論の遠征",
+    "heading": "雲の彼方", "subtitle": "一般相対性理論の遠征",
     "begin": "遠征を始める", "select": "幕を選ぶ（I–V）", "language": "言語：",
     "motion": "動きを抑える", "on": "オン", "off": "オフ", "back": "戻る",
     "preview": "幕のプレビュー", "continue": "続ける", "title": "タイトルへ戻る", "locked": "未解放"
   },
   "zh_TW": {
-    "heading": "雲層之後", "subtitle": "一九一九年廣義相對論遠征",
+    "heading": "雲層之後", "subtitle": "廣義相對論遠征",
     "begin": "開始遠征", "select": "選擇幕次（I–V）", "language": "語言：",
     "motion": "減少動態效果", "on": "開啟", "off": "關閉", "back": "返回",
     "preview": "本幕預覽", "continue": "繼續", "title": "返回標題", "locked": "尚未解鎖"
   },
   "ko": {
-    "heading": "구름 너머", "subtitle": "1919년 일반 상대성 이론 원정",
+    "heading": "구름 너머", "subtitle": "일반 상대성 이론 원정",
     "begin": "원정 시작", "select": "막 선택 (I–V)", "language": "언어:",
     "motion": "동작 줄이기", "on": "켜기", "off": "끄기", "back": "뒤로",
     "preview": "막 미리보기", "continue": "계속", "title": "타이틀로 돌아가기", "locked": "잠김"

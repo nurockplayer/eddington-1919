@@ -4,6 +4,12 @@ const TITLE := "res://v3/director/scenes/title_cosmos.tscn"
 const FIXTURE := "res://v3/director/tests/act_fixture.tscn"
 const IDS := ["act1_cambridge", "act2_voyage", "act3_principe", "act4_darkroom", "act5_london"]
 const LOCALES := ["en", "ja", "zh_TW", "ko"]
+const SUBTITLES := {
+	"en": "A General Relativity Expedition",
+	"ja": "一般相対性理論の遠征",
+	"zh_TW": "廣義相對論遠征",
+	"ko": "일반 상대성 이론 원정",
+}
 const ACT4_CARDS := {
 	"en": "CAMBRIDGE DARKROOM · AUGUST 1919",
 	"ja": "ケンブリッジの暗室 · 1919年8月",
@@ -155,6 +161,12 @@ func _check_title_menu(director: Node) -> void:
 	for locale in LOCALES:
 		director.set_locale(locale)
 		await process_frame
+		_expect(director._year.text == "1919" and director._subtitle.text == SUBTITLES[locale],
+			"only the year line names 1919 in " + locale)
+		var title_font: Font = director._heading.get_theme_font("font")
+		for label: Control in [director._begin, director._select, director._language, director._motion] + director._language_buttons:
+			_expect(label.get_theme_font("font") == title_font,
+				"title menu text uses the heading serif in " + locale + ": " + label.text)
 		var previous: Control
 		for row: Control in options.get_children():
 			if previous:

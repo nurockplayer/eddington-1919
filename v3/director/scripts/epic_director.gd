@@ -23,6 +23,7 @@ var active_scene: Node
 
 var _time := 0.0
 var _theme := Theme.new()
+var _latin_title_font := FontVariation.new()
 var _menu: VBoxContainer
 var _heading: Label
 var _year: Label
@@ -277,8 +278,8 @@ func _show_picker(open: bool) -> void:
 func _refresh_menu() -> void:
 	var strings: Dictionary = STRINGS.data[state.locale]
 	_theme.default_font = V2Palette.serif_font()
-	var heading_font: Font = LATIN_TITLE_FONT if state.locale == "en" else _theme.default_font
-	for line in [_heading, _year, _subtitle]:
+	var heading_font: Font = _latin_title_font if state.locale == "en" else _theme.default_font
+	for line in [_heading, _year, _subtitle, _begin, _select, _language, _motion] + _language_buttons:
 		line.add_theme_font_override("font", heading_font)
 	_heading.text = strings.heading
 	_subtitle.text = strings.subtitle
@@ -305,6 +306,8 @@ func _refresh_menu() -> void:
 
 
 func _build_interface() -> void:
+	_latin_title_font.base_font = LATIN_TITLE_FONT
+	_latin_title_font.fallbacks = [Fonts.SERIF_FACES["zh_TW"]]
 	var ui := Control.new()
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
