@@ -4974,3 +4974,36 @@ Seen and left, no round: the turning page leaves the top of the frame for part o
 Also seen since v139, on main, no PR of its own: #1173, Act 4's forearm. In the opening bench view the sleeve comes up from the bottom edge at the lower right, clear of the right edge (35.2° by the test of #1288). I agreed to close it (`/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-1173-20261210-1937/act4-{start,desk-close}.png`).
 
 Image: `art_v3/v140-journal-act4-en-zh.jpg` (the Act IV spread at half size, en on the left, zh_TW on the right).
+
+## v141 — 2026-12-11 03:42 JST — the title with A's instrument: reads as a title at first glance, accepted as an improvement; three things, one round (draft PR #1292, stills at 347614d9)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-title-20261210-2053/attempt-4qdhbfq_/{title-en-1.0,title-zh_TW-1.0,title-zh_TW-1.2,leaving-first,leaving-last}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1292/347614d95c1635332f26cbdc55b0f8dab8dbe4d9/index.md`. The PR's head 4add2165 adds a test's timing only. Viewer answers and my crop: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none. The change is the title itself; no act's file is touched.
+2. **The change: accepted as an improvement.** It may merge. Against v139's list: the eclipse is main's, white and cool; no ring gives light; the sky is main's and the cloud is left out; one camera, with 98 px or more clear of the type in all three stills; the title is in A's serif; the four menu lines stand on the title's left edge at an even pitch and are whole at 1.2; leaving ends in black. The viewer, told nothing, calls both frames a main menu and names "a total solar eclipse" inside "a large bronze, armillary-sphere-like instrument". It names no eye and no black hole. v139's test is met.
+3. **Scene readiness:** not accepted yet. Three things, judged on the same stills:
+
+   1. **A hard white line runs along the inner rings' edges.** 3,254 pixels of the instrument are at 255, as thin stepped lines on the inside of three rings. The viewer names them in both frames ("bright edges on the rings look jagged or unusually harsh"). Wanted: the cool rim stays, with its peak at 170–235 and its edge fading over 2–4 px.
+   2. **The menu changes face with the locale.** In zh_TW the menu is in the title's serif. In en it is the rounded caption face under a serif title. Wanted: the menu in the title's serif in en, ja, zh_TW and ko.
+   3. **In en the year stands twice, one line above the other**: "1919", then "A 1919 General Relativity Expedition". My call is the subtitle without the year. The words are edd-lead's.
+
+Seen and left, no round: the brass's darkest tenth is at 14 where v139 said 15 (one level); the pins; the rings are hard to follow where they cross, as the viewer says; the dive is not kept, and the plain fade serves.
+
+Images: `art_v3/v141-title-en.jpg`, `art_v3/v141-title-zh.jpg`.
+
+## v142 — 2026-12-11 03:42 JST — the settings case: a real case with real controls, accepted as an improvement; four things, one round (draft PR #1293, stills at fbb67096)
+
+Frames, from the standalone scene on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/sprint-case/fbb670969bc84d621ad9cf42b63671c4b1b2faee/settings-case-{en,zh_TW}-{1.0,1.2}.png`. The PR's head 477efa2 adds a test's timing only. I looked at all four whole.
+
+1. **Technical regression:** none possible. The PR adds `v3/settings/` and changes no scene the game shows today.
+2. **The change: accepted as an improvement.** It may merge. It reads as a mahogany case with brass plates: three knurled knobs on numbered dials, a turn switch and two levers, with a hinge, a clasp and a shadow on the table. Each control says what it does.
+3. **Scene readiness:** the case is not accepted as finished. Four things, judged on the same four stills:
+
+   1. **Labels are cut or covered.** The top row's labels are cut by their plates' upper edge (主音量 is half gone at 1.2). The Caption Scale lever stands on its own label in en. The lower row's plates run under the case's front wall. Wanted in all four stills: every label and every plate whole, with 6–14 px clear between a label and any edge or control.
+   2. **The language names are small, slanted and uneven.** "JA" draws as a long s and an A; 日本語 and 한국어 are about 10 px tall. Wanted: the four names upright, each 18–26 px tall, in one face.
+   3. **The plates are a flat bright yellow.** The top row is (220, 164, 101) with a spread of 2 levels; the lower left is (245, 183, 112). It reads as card or plastic. Wanted: the brass of the game's instruments, 150–200 on its lightest channel where the lamp falls, with a fall of 20–50 levels across each plate and no channel over 235.
+   4. **The lid's blank green takes 43% of the frame's height and the controls 32%.** Wanted: the same case from a camera that is higher and looks down more, so that the six plates take 50–65% of the frame's height and the lid's inside 15–30%. Nothing is added to the lid.
+
+Seen and left, no round: the plain table and dark ground, which go when the case is hosted; the Close button's own face.
+
+Image: `art_v3/v142-settings-case-zh-1.2.jpg`.
