@@ -4931,3 +4931,26 @@ The lane notes that the longer hold changes the sheen on the entry's first two l
 With v137 this closes both things v136 asked to fix now. What remains on my lists asks for no round: the action line underlined in Act 5 and plain in Act 2.
 
 Image: `art_v3/v138-act4-ledger-journey6-over-fix.jpg` (the ledger at native size, v136's still above, this head below).
+
+## v139 — 2026-12-10 19:41 JST — the title: candidate A (#994) is the pick, built onto main's title; one closed list for its integration
+
+edd-lead asked for one pick for the v3 title's backdrop, by the Owner's sprint order of 2026-12-10 (land the 3D title on main). I looked again at #994's four stills (v35's, head 62e400ef) and at the title main shows today (`/Volumes/KIOXIA/eddington-1919-cache/v3-epic/journey6-20261208-2120/attempt-7e_m_vo_/000000-title-start.png`).
+
+**The pick is A, #994's brass instrument before the eclipse.** I do not ask for stills of B (#1003). v35 planned a best of two. B has never been rendered in a window, and by its own description it holds an astrolabe, an orrery, a woven spacetime well, Mercury's path and two prediction lines. v35's lesson was that finish came where the scope was one object. A is one object and one light idea, and it is already the most finished frame in v3. #1003 can be closed from the art side.
+
+Main's title already has what A lacked most: a white, cool corona on a plain dark sky. So the integration is A's instrument and A's type set into main's title, not A's whole scene.
+
+What the title frame must show (this is round one, and the whole list):
+
+1. **The eclipse is main's**: the black disc with the white, cool corona of `title_cosmos.tscn`. No orange and no brown anywhere round it.
+2. **The instrument is lit, and gives no light.** No glowing line on any ring. The rings take a cool rim from the corona behind them and warm light from one lamp at the front left. Brightest brass 170–235; the rings' shadow sides 15–50.
+3. **The sky is main's dark sky with its stars.** A's blue cloud may stay if nothing in it is above 70; the brown nebula goes.
+4. **One camera, A's camera 1**, with the eclipse inside the rings. No ring, pin or glow within 60 px of the title block or the menu. The showcase's hint line and its camera keys are not in the title.
+5. **The type**: the title, the year and the subtitle in A's serif hierarchy, in en, ja, zh_TW and ko. Under them main's four menu lines, all working as on main, on the title's left edge, with one equal pitch of 56–68 px between lines and the chosen line in main's amber. Every menu line whole at text scale 1.2.
+6. **Leaving the title**: Begin Expedition ends in the same fade the acts use. If A's dive into the corona is kept, it runs 1.5–3 s, and with Reduced Motion on it is replaced by the plain fade.
+
+Seen and left: the instrument is an armillary sphere, which the player never handles; the pins are ornate; the gold is one even tone. None of these gets a round.
+
+Test: the viewer, told nothing, shown the title frame, names a solar eclipse and a brass instrument, and does not name an eye or a black hole. Stills I judge: the title at en and at zh_TW at 1.0, zh_TW at 1.2, and the first and last frame of leaving it. One round, then I accept it as an improvement or park it.
+
+Owed from v138: that entry says Continue stays shut until the ink is done. #1281 merged with a different design: Continue opens at once, and the hand-off waits for the ink. The last frame before the fade is the one I accepted, to the pixel (`/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1054-20261208-2213/attempt-4emdj0jq/002099-act4-ledger-pre-fade.png`).
