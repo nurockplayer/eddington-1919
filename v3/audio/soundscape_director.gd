@@ -6,7 +6,7 @@ const RainSource := preload("res://scripts/v2/audio_director.gd")
 const TITLE := "res://v3/director/scenes/title_cosmos.tscn"
 const CROSSFADE := 0.75
 const DAY_LEVEL := 1.35
-const HUSH_LEVEL := 0.035
+const NIGHT_LEVEL := 0.36
 const MOTIF := preload("res://assets/music/departure_motif.ogg")
 const PROMISE := preload("res://assets/music/departure_promise.ogg")
 const MIXES := {
@@ -58,6 +58,7 @@ func _ready() -> void:
 	_add_ogg_bed("Cambridge", preload("res://assets/music/cambridge_rain.ogg"))
 	_add_ogg_bed("Voyage", preload("res://assets/sfx/bed_surf.ogg"))
 	_add_ogg_bed("Principe", preload("res://assets/sfx/bed_birds_lead_in.ogg"))
+	_add_ogg_bed("PrincipeNight", preload("res://assets/sfx/bed_insects.ogg"))
 	var rain := RainSource.new()
 	rain._rng.seed = 19190529
 	_beds["Rain"] = _player("BedRain", rain._synth_rain_loop())
@@ -87,7 +88,8 @@ func play_act(act: EpicEventBus.Act) -> void:
 
 func cue(contact: StringName) -> void:
 	var ingress := contact == &"c2"
-	_mix_beds({"Principe": HUSH_LEVEL if ingress else DAY_LEVEL}, 0.12 if ingress else 0.65)
+	_mix_beds({"PrincipeNight": NIGHT_LEVEL} if ingress else {"Principe": DAY_LEVEL},
+		0.12 if ingress else 0.65)
 	_show_beat("act3." + contact)
 
 

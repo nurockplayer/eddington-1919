@@ -72,11 +72,15 @@ func _run() -> void:
 	_check(_visible(captions) and "Príncipe" in captions.text, "Príncipe has one arrival caption")
 	eclipse.seek(eclipse.C2 - 0.05)
 	_check(is_equal_approx(island.volume_linear, day), "the bed stays at daylight level before C2")
+	var daylight_rms := _music_rms(eclipse.C2 - eclipse.START - 10.0, 10.0)
 	_tick_eclipse(eclipse)
 	_check(_visible(captions) and "Second contact" in captions.text, "the simulator's C2 replaces the arrival line")
 	await create_timer(0.3).timeout
-	_check(island.playing and island.volume_linear > 0.0 and island.volume_linear < day * 0.1,
-		"C2 drops the daylight bed to a hush")
+	var totality_rms := _music_rms(5.0, eclipse.c3 - eclipse.C2 - 10.0)
+	print("Príncipe Music RMS: %.2f dBFS before C2, %.2f dBFS during totality (%.2f dB drop)"
+		% [daylight_rms, totality_rms, daylight_rms - totality_rms])
+	_check(totality_rms >= -45.0 and totality_rms <= -32.0, "totality has an audible Music bed")
+	_check(daylight_rms - totality_rms >= 6.0, "C2 drops the Music bed by at least 6 dB")
 	eclipse.seek(eclipse.c3 - 0.05)
 	_tick_eclipse(eclipse)
 	_check(_visible(captions) and "third contact" in captions.text and cue.playing,
@@ -138,6 +142,34 @@ func _transition(outgoing: AudioStreamPlayer, next: String, index: int) -> void:
 
 func _bed(id: String) -> AudioStreamPlayer:
 	return _sound.get_node_or_null("Bed" + id) as AudioStreamPlayer if _sound else null
+
+
+func _music_rms(start: float, seconds: float) -> float:
+	# Render the settled Music mix offline so the full interval needs no wall-clock wait.
+	var playbacks: Array[AudioStreamPlayback] = []
+	var gains: Array[float] = []
+	for node in _sound.get_children():
+		var player := node as AudioStreamPlayer
+		if player and player.playing and player.bus == &"Music":
+			var playback := player.stream.instantiate_playback()
+			playback.start(fposmod(start, player.stream.get_length()))
+			playbacks.append(playback)
+			gains.append(player.volume_linear)
+	var bus := AudioServer.get_bus_index(&"Music")
+	var gain := 0.0 if AudioServer.is_bus_mute(bus) else AudioServer.get_bus_volume_linear(bus)
+	var frames := roundi(seconds * AudioServer.get_mix_rate())
+	var power := 0.0
+	for offset in range(0, frames, 4096):
+		var count := mini(4096, frames - offset)
+		var mix := PackedVector2Array()
+		mix.resize(count)
+		for i in playbacks.size():
+			var samples := playbacks[i].mix_audio(1.0, count)
+			for frame in samples.size():
+				mix[frame] += samples[frame] * gains[i]
+		for sample in mix:
+			power += sample.length_squared()
+	return linear_to_db(sqrt(power / (2.0 * frames)) * gain)
 
 
 func _live(player: AudioStreamPlayer) -> bool:
