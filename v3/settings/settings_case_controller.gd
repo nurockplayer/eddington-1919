@@ -213,6 +213,8 @@ func _press_control(offset: Vector3, pointer: Vector2, raised: bool) -> void:
 		if offset.z > 0.0:
 			detent = 3 - detent
 		_set_detent(3, detent)
+	elif _focus == 4 and absf(offset.x) > 0.025:
+		_set_detent(4, int(offset.x > 0.0))
 	elif _focus == 5:
 		_set_detent(5, clampi(roundi(offset.x / 0.048) + 1, 0, 2))
 	else:

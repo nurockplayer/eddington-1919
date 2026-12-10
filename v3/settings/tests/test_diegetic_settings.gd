@@ -114,6 +114,35 @@ func _run() -> void:
 	check(GameSettings.text_scale == 1.2, "mouse selects the 1.2 scale detent")
 	mouse(MOUSE_BUTTON_LEFT, camera.unproject_position(Vector3(0.03, 0.106, 0.139)))
 	check(GameSettings.reduced_motion, "mouse toggles reduced motion")
+	var stored := ConfigFile.new()
+	for starting in [false, true]:
+		for target in [false, true]:
+			GameSettings.reduced_motion = starting
+			check(GameSettings.save_settings() == OK, "seed reduced motion %s" % starting)
+			var name := "On" if target else "Off"
+			var detent := case.get_node("Dolly/Labels/" + name) as Label3D
+			var point := camera.unproject_position(detent.global_position)
+			for click in range(1, 3):
+				mouse(MOUSE_BUTTON_LEFT, point)
+				mouse(MOUSE_BUTTON_LEFT, point, false)
+				check(stored.load(settings_path) == OK and stored.get_value("ui", "reduced_motion") == target,
+					"%s click %d from %s saves %s" % [name, click, starting, target])
+	for detent in [["SmallScale", 0.85], ["NormalScale", 1.0], ["LargeScale", 1.2]]:
+		var scale_label := case.get_node("Dolly/Labels/" + detent[0]) as Label3D
+		var point := camera.unproject_position(scale_label.global_position)
+		for click in range(1, 3):
+			mouse(MOUSE_BUTTON_LEFT, point)
+			mouse(MOUSE_BUTTON_LEFT, point, false)
+			check(stored.load(settings_path) == OK and stored.get_value("ui", "text_scale") == detent[1],
+				"%s click %d saves %s" % [detent[0], click, detent[1]])
+	for detent in [["EN", "en"], ["繁中", "zh_TW"], ["한국어", "ko"], ["日本語", "ja"]]:
+		var language_label := case.find_child(detent[0], true, false) as Node3D
+		var point := camera.unproject_position(language_label.global_position)
+		for click in range(1, 3):
+			mouse(MOUSE_BUTTON_LEFT, point)
+			mouse(MOUSE_BUTTON_LEFT, point, false)
+			check(stored.load(settings_path) == OK and stored.get_value("ui", "language") == detent[1],
+				"%s click %d saves %s" % [detent[0], click, detent[1]])
 	var close_button := case.get_node("HUD/Close") as Button
 	await process_frame
 	var close_point := close_button.get_global_rect().get_center()
