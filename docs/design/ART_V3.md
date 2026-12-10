@@ -5022,3 +5022,25 @@ Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1
 Parked for the finish pass, no round: the brass came back duller with the rim. Its lit tenth fell from 120 to 89 and its mean from 66 to 51, so the instrument now reads as dark bronze. At the finish I want the warm side back at v141's level without the white lines. Also parked: the three pixels at 255 and the two rim widths a little under 2 px, which no eye finds.
 
 Image: `art_v3/v143-title-en.jpg`.
+
+## v144 — 2026-12-11 04:40 JST — the settings case, second and last look: accepted as an improvement; the rest is parked (draft PR #1301, head 4c322a8d)
+
+Frames, from the standalone scene at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/case-art-r1/4c322a8d047683c040c60441dc1d0438e25ff70b/settings-case-{en,zh_TW}-{1.0,1.2}.png`, with the lane's measures in `index.md` there. #1293, the first round, is merged; this PR carries v142's list.
+
+1. **Technical regression:** none in the game. Only `v3/settings/` changes.
+2. **The change: accepted as an improvement.** It may merge. All four things of v142 are in the frames:
+   - Every label and every plate is whole in both locales at 1.0 and at 1.2.
+   - The four language names are upright, 21–24 px tall, in one face.
+   - The plates are no longer a flat yellow: 165–188 on the lightest channel, falling 25–44 levels across a plate.
+   - The six plates take 52% of the frame's height and the lid's inside 28%.
+3. **Scene readiness:** the case can go into the playable build as it is. It is not finished. The case's rounds are over; what follows is parked for the finish pass.
+
+Parked, no round:
+- **The view from straight above flattens the controls** (my doing, see the lesson). The knobs are flat peach discs, and each lever is a dot in a hole with a short stub, so the side it leans to is hard to see. At the finish: a camera between v142's and this one, at which a knob shows its side and a lever its length, with the plates still whole.
+- **The plates read as painted card.** They have the tone and the fall, and no sheen. At the finish: the brass of the game's instruments, with one soft reflection of the lamp across each plate.
+- 한국어 sits against the lower left screw of its plate.
+
+Lesson:
+- v142 asked for "a camera that is higher and looks down more" and gave shares of the frame's height. The lane met the shares by going to straight overhead, where a knob and a lever lose their form. This is v15's lesson again: a range with one open end is taken to that end. When I move a camera I give the angle as a range with both ends, and I say what the controls must still show from it.
+
+Image: `art_v3/v144-settings-case-zh-1.2.jpg`.
