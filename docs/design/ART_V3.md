@@ -4954,3 +4954,23 @@ Seen and left: the instrument is an armillary sphere, which the player never han
 Test: the viewer, told nothing, shown the title frame, names a solar eclipse and a brass instrument, and does not name an eye or a black hole. Stills I judge: the title at en and at zh_TW at 1.0, zh_TW at 1.2, and the first and last frame of leaving it. One round, then I accept it as an improvement or park it.
 
 Owed from v138: that entry says Continue stays shut until the ink is done. #1281 merged with a different design: Continue opens at once, and the hand-off waits for the ink. The last frame before the fade is the one I accepted, to the pixel (`/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1054-20261208-2213/attempt-4emdj0jq/002099-act4-ledger-pre-fade.png`).
+
+## v140 — 2026-12-11 03:38 JST — the field journal: reads as a book, accepted as an improvement; one list of five for the frame (draft PR #1294, head 1dd3bd46)
+
+Frames, from the standalone scene on Metal Forward+ at native 1920×1080, text scale 1.0: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-journal-20261210-2059/attempt-bzfj8d68/{en,zh_TW}-{closed,act-iv,mid-turn}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/sprint-journal/1dd3bd466b30ca98a9ef7738bab1219890b2a877/index.md`. I looked at all six whole. My measures: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none possible. The PR adds `v3/journal/` and changes no scene the game shows today.
+2. **The change: accepted as an improvement.** It may merge. It is a book: boards, brass corners, a page block, a ribbon, ruled pages, and a turning page that curls and throws a shadow on the spread. The saved value stands on its page in both locales.
+3. **Scene readiness:** the journal is not accepted as finished. Five things, one round, judged on the same six stills:
+
+   1. **The pages are blown.** Red is at 255 over both pages, and the paper is (255, 254, 196) at the top of the left page and (255, 231, 182) at the foot of the right. It is the brightest thing in the game and a flat yellow. Wanted: paper of 185–225 on its lightest channel with no channel at 255, red 25–45 above blue, and a fall of 15–30 levels from the top of the spread to its foot.
+   2. **The figures change face with the locale.** In en the value and the page numbers are in the old-style hand; in zh_TW they fall to a plain sans. Wanted: the value, the arcsecond sign and the page numbers in en's face in every locale. The Chinese headings stay as they are.
+   3. **Act IV's left page has a heading and nothing else**, where Act III's has a line. Wanted: one written line on it, as on Act III's page. The words are edd-lead's.
+   4. **The button sits on the book.** "Close journal" covers the lower right brass corner, and "Open journal" covers the closed book's foot and ribbon. Wanted: 24–60 px of clear ground between the button and the book in all three states.
+   5. **Six decimals read as a computer's number.** The ledger of Act 4 writes 1.75″. Wanted: the journal writes the value to two decimals, 1.62″. This one is edd-lead's call, since the PR says the exact value is meant.
+
+Seen and left, no round: the turning page leaves the top of the frame for part of the turn; the cover's lettering is about 8 px tall in the closed state and cannot be read; the plain dark ground, which goes when the book is hosted from the title or the pause.
+
+Also seen since v139, on main, no PR of its own: #1173, Act 4's forearm. In the opening bench view the sleeve comes up from the bottom edge at the lower right, clear of the right edge (35.2° by the test of #1288). I agreed to close it (`/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-1173-20261210-1937/act4-{start,desk-close}.png`).
+
+Image: `art_v3/v140-journal-act4-en-zh.jpg` (the Act IV spread at half size, en on the left, zh_TW on the right).
