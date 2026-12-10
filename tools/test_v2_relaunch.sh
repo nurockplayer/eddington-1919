@@ -1,5 +1,5 @@
 #!/bin/bash
-# Each phase starts and normally quits the configured main scene.
+# Each phase starts and normally quits the v2 game.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -20,7 +20,7 @@ run_godot() {
 run_phase() {
   local series=$1
   shift
-  run_godot "$series" --fixed-fps 60 --main-loop V2RelaunchDriver -- "$@"
+  run_godot "$series" --fixed-fps 60 --main-loop V2RelaunchDriver res://scenes/v2/game_root.tscn -- "$@"
 }
 
 # Refresh Godot's global class cache so --main-loop can find V2RelaunchDriver.

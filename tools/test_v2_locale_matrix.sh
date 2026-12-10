@@ -21,8 +21,8 @@ for locale in en ja zh_TW ko; do
   # Start in a different locale so the selector must change and save it.
   initial=en
   if [ "$locale" = en ]; then initial=zh_TW; fi
-  EDD_LOCALE="$initial" run_godot --main-loop V2LocaleMatrix -- select "$locale"
-  run_godot --main-loop V2LocaleMatrix -- usable "$locale"
-  run_godot --main-loop V2LocaleMatrix -- no-results "$locale"
+  EDD_LOCALE="$initial" run_godot --main-loop V2LocaleMatrix res://scenes/v2/game_root.tscn -- select "$locale"
+  run_godot --main-loop V2LocaleMatrix res://scenes/v2/game_root.tscn -- usable "$locale"
+  run_godot --main-loop V2LocaleMatrix res://scenes/v2/game_root.tscn -- no-results "$locale"
 done
 echo 'v2 locale route matrix: 4 selections, 8 relaunched routes passed'

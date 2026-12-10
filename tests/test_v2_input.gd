@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	OS.set_environment("EDD_SETTINGS_PATH", "res://.godot/v2-input-%d.cfg" % OS.get_process_id())
 	Engine.time_scale = 8.0
-	var main: String = ProjectSettings.get_setting("application/run/main_scene")
+	var main := "res://scenes/v2/game_root.tscn"
 	if change_scene_to_file(main) != OK:
 		quit(1)
 		return
