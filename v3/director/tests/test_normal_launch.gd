@@ -68,7 +68,8 @@ func _run() -> void:
 		return
 	print("PASS: 7 normal-launch checks before synthetic close")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-	await create_timer(0.1).timeout
+	# A timer can expire in this same frame, before Godot acts on quit().
+	await process_frame
 	_expect(false, "synthetic window close quits the configured title")
 
 
