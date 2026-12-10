@@ -1,0 +1,176 @@
+extends SceneTree
+
+var _director: Node
+var _sound: Node
+var _passes := 0
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var path := OS.get_temp_dir().path_join("edd_audio_%d.cfg" % OS.get_process_id())
+	OS.set_environment("EDD_SETTINGS_PATH", path)
+	OS.unset_environment("EDD_LOCALE")
+	L.apply("en")
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	await scene_changed
+	_director = current_scene
+	_director.set_reduced_motion(true)
+	var enter := _enter_pressed()
+	root.push_input(enter)
+	enter.pressed = false
+	root.push_input(enter)
+	while _director.phase == _director.Phase.INTERLUDE:
+		await process_frame
+
+	_sound = _director.get_node_or_null("Soundscape")
+	var cambridge := _bed("Cambridge")
+	_check(_director.phase == _director.Phase.ACT and _director.current_act == 0
+		and _live(cambridge) and cambridge.bus == &"Music",
+		"New Game starts a Cambridge bed by the first visible frame with reduced motion on")
+	if cambridge == null:
+		_finish(path)
+		return
+
+	var captions: Label = _sound.get_node("CinemaCaptions/Caption")
+	var cue: AudioStreamPlayer = _sound.get_node("Cue")
+	_check(_visible(captions) and "Cambridge" in captions.text, "Cambridge has one arrival caption")
+	var opening_line := captions.text
+	var dome: Node = _director.active_scene
+	dome.get_node("ShutterAnimation").advance(10.0)
+	_check(_visible(captions) and captions.text != opening_line and "Hyades" in captions.text and cue.playing,
+		"the shutter finish replaces the arrival caption and plays an accent")
+	dome._unhandled_input(_enter_pressed())
+	dome._unhandled_input(_enter_pressed())
+	_check(not _director._act_next.disabled, "the dome interaction enables Continue")
+
+	await _transition(cambridge, "Voyage", 1)
+	var voyage: Node = _director.active_scene
+	var chart: Label = voyage.get_node("HUD/Controls/Caption")
+	var action: Button = voyage.get_node("HUD/Controls/ChartAction")
+	_check(_visible(chart) and not _visible(captions) and "Hyades" in chart.text,
+		"Voyage reuses its one chart caption")
+	action.pressed.emit()
+	_check(_visible(chart) and "0.87″" in chart.text and cue.playing,
+		"setting the dividers captions Newton's prediction and plays an accent")
+	action.pressed.emit()
+	_check(_visible(chart) and "1.75″" in chart.text and not _visible(captions) and cue.playing,
+		"the comparison replaces the previous line with one caption and plays an accent")
+	Engine.time_scale = 16.0
+	await create_timer(5.1).timeout
+	Engine.time_scale = 1.0
+	_check(not _visible(chart), "the chart caption clears after its reading time")
+
+	await _transition(_bed("Voyage"), "Principe", 2)
+	var eclipse: Node = _director.active_scene
+	eclipse.playing = false
+	var island := _bed("Principe")
+	var day := island.volume_linear
+	_check(_visible(captions) and "Príncipe" in captions.text, "Príncipe has one arrival caption")
+	eclipse.seek(eclipse.C2 - 0.05)
+	_check(is_equal_approx(island.volume_linear, day), "the bed stays at daylight level before C2")
+	_tick_eclipse(eclipse)
+	_check(_visible(captions) and "Second contact" in captions.text, "the simulator's C2 replaces the arrival line")
+	await create_timer(0.3).timeout
+	_check(island.playing and island.volume_linear > 0.0 and island.volume_linear < day * 0.1,
+		"C2 drops the daylight bed to a hush")
+	eclipse.seek(eclipse.c3 - 0.05)
+	_tick_eclipse(eclipse)
+	_check(_visible(captions) and "third contact" in captions.text and cue.playing,
+		"the simulator's C3 replaces the C2 line and plays an accent")
+	await create_timer(1.0).timeout
+	_check(is_equal_approx(island.volume_linear, day), "the C3 return restores the daylight bed")
+
+	for localized: Array in [["ja", "第三接触"], ["zh_TW", "第三接觸"], ["ko", "제3접촉"], ["en", "third contact"]]:
+		_director.set_locale(localized[0])
+		await process_frame
+		await process_frame
+		_check(_visible(captions) and localized[1] in captions.text,
+			"the current beat has one caption in " + localized[0])
+	var size := captions.get_theme_font_size("font_size")
+	GameSettings.cycle_text_scale(path)
+	await process_frame
+	await process_frame
+	_check(captions.get_theme_font_size("font_size") > size, "caption follows GameSettings text scale")
+	GameSettings.set_volume("Music", 0.0, path)
+	_check(island.bus == &"Music" and AudioServer.is_bus_mute(AudioServer.get_bus_index(island.bus)),
+		"GameSettings mutes the live bed immediately")
+	await _director.show_title()
+	await create_timer(1.0).timeout
+	_check(not island.playing and not _visible(captions), "returning to title clears the act sound and caption")
+	_finish(path)
+
+
+func _transition(outgoing: AudioStreamPlayer, next: String, index: int) -> void:
+	var previous_level := outgoing.volume_linear
+	var longest_gap := 0.0
+	var gap := 0.0
+	var overlap := false
+	var overlapping_levels: Array[Vector2] = []
+	var elapsed := 0.0
+	_director._act_next.pressed.emit()
+	var incoming := _bed(next)
+	while elapsed < 6.0:
+		await process_frame
+		var step := _director.get_process_delta_time()
+		elapsed += step
+		if _live(incoming) or _live(outgoing):
+			gap = 0.0
+		else:
+			gap += step
+			longest_gap = maxf(longest_gap, gap)
+		if _live(incoming) and _live(outgoing):
+			overlap = true
+			overlapping_levels.append(Vector2(outgoing.volume_linear, incoming.volume_linear))
+		if _director.phase == _director.Phase.ACT and not outgoing.playing:
+			break
+	var both_full := false
+	for levels in overlapping_levels:
+		both_full = both_full or (levels.x >= previous_level * 0.99
+			and levels.y >= incoming.volume_linear * 0.99)
+	_check(_director.current_act == index and _live(incoming) and not outgoing.playing
+		and overlap and not both_full and longest_gap <= 0.5,
+		"transition to " + next + " overlaps beds without full-level stacking or a gap over 0.5 s")
+
+
+func _bed(id: String) -> AudioStreamPlayer:
+	return _sound.get_node_or_null("Bed" + id) as AudioStreamPlayer if _sound else null
+
+
+func _live(player: AudioStreamPlayer) -> bool:
+	return player != null and player.playing and player.volume_linear > 0.001
+
+
+func _visible(label: Label) -> bool:
+	return label.is_visible_in_tree() and label.self_modulate.a > 0.0 and not label.text.is_empty()
+
+
+func _tick_eclipse(eclipse: Node) -> void:
+	eclipse.playing = true
+	eclipse._process(0.1)
+	eclipse.playing = false
+
+
+func _enter_pressed() -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ENTER
+	event.pressed = true
+	return event
+
+
+func _check(ok: bool, message: String) -> void:
+	if ok:
+		_passes += 1
+	else:
+		_failures += 1
+		printerr("FAIL: " + message)
+
+
+func _finish(path: String) -> void:
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
+	print("Acts I–III audio: %d passed, %d failed" % [_passes, _failures])
+	quit(int(_failures != 0))
