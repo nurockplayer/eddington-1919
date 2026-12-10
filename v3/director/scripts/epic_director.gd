@@ -64,6 +64,11 @@ func _ready() -> void:
 		_smoke_title_to_cambridge.call_deferred()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		get_tree().quit()
+
+
 func _smoke_title_to_cambridge() -> void:
 	print("PACKAGE_SMOKE v3_title")
 	await enter_act(0)

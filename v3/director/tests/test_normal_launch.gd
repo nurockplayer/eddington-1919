@@ -13,8 +13,23 @@ func _initialize() -> void:
 func _run() -> void:
 	var settings := OS.get_temp_dir().path_join("eddington_launch_%d.cfg" % OS.get_process_id())
 	OS.set_environment("EDD_SETTINGS_PATH", settings)
+	OS.unset_environment("EDD_LOCALE")
+	# Exercise normal startup locale selection instead of its --script locale.
+	L.apply(L._startup_locale([], [], "", "zh_TW"))
 	if not await _launch():
 		return
+	if not _expect(current_scene.get_node("%Begin").text == "開始遠征",
+			"fresh title uses the detected zh_TW locale"):
+		return
+	print("PASS: fresh title uses the detected zh_TW locale")
+
+	SaveState.new(settings).set_locale("en")
+	if not await _launch():
+		return
+	if not _expect(current_scene.get_node("%Begin").text == "Begin Expedition",
+			"saved English choice overrides the detected zh_TW locale"):
+		return
+	print("PASS: saved English choice overrides the detected zh_TW locale")
 	print("PASS: normal launch focuses Begin Expedition on the v3 title")
 
 	var enter := InputEventKey.new()
@@ -48,8 +63,13 @@ func _run() -> void:
 	if not await _expect_act(LONDON, "resuming the saved expedition loads Act V London"):
 		return
 
-	print("PASS: 4 normal-launch checks")
-	quit()
+	DirAccess.remove_absolute(settings)
+	if not await _launch():
+		return
+	print("PASS: 7 normal-launch checks before synthetic close")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await create_timer(0.1).timeout
+	_expect(false, "synthetic window close quits the configured title")
 
 
 func _launch() -> bool:
@@ -57,8 +77,7 @@ func _launch() -> bool:
 	if not _expect(change_scene_to_file(entry) == OK, "load configured main scene: " + entry):
 		return false
 	await scene_changed
-	return (_expect(current_scene.scene_file_path == TITLE,
-			"configured main scene should launch the v3 title, got " + current_scene.scene_file_path)
+	return (_expect(current_scene.scene_file_path == TITLE, "Boot configured main scene")
 		and _expect(root.gui_get_focus_owner() == current_scene.get_node("%Begin"),
 			"the title focuses Begin Expedition"))
 

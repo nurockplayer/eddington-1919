@@ -13,6 +13,8 @@ on:
       - docs/ASSET_RIGHTS_V2.md
       - scenes/v2/**
       - scripts/v2/**
+      - v3/director/**
+      - v3/acts/act1_cambridge/**
       - scripts/settings.gd
       - export_presets.cfg
       - project.godot
