@@ -65,8 +65,9 @@ func _ready() -> void:
 	rain.free()
 	_cue = _player("Cue", null)
 
-	_captions = CAPTIONS.instantiate()
-	add_child(_captions)
+	if not _voyage_caption:
+		_captions = CAPTIONS.instantiate()
+		add_child(_captions)
 	_caption_hold = Timer.new()
 	_caption_hold.one_shot = true
 	_caption_hold.wait_time = 5.0

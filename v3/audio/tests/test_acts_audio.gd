@@ -49,6 +49,7 @@ func _run() -> void:
 
 	await _transition(cambridge, "Voyage", 1)
 	var voyage: Node = _director.active_scene
+	_check(_sound.get_node_or_null("CinemaCaptions") == null, "Voyage does not mount a second caption layer")
 	var chart: Label = voyage.get_node("HUD/Controls/Caption")
 	var action: Button = voyage.get_node("HUD/Controls/ChartAction")
 	_check(_visible(chart) and not _visible(captions) and "Hyades" in chart.text,
