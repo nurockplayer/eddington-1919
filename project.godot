@@ -11,7 +11,7 @@ config/icon="res://icon.svg"
 config/description="A 1919 copperplate-engraving narrative adventure: from a rainy Cambridge light box to the 302 seconds of the Príncipe eclipse."
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Eddington1919"
-run/main_scene="res://scenes/v2/game_root.tscn"
+run/main_scene="res://v3/director/scenes/title_cosmos.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
