@@ -1,0 +1,73 @@
+extends SceneTree
+
+const CASE := preload("res://v3/settings/scenes/settings_case.tscn")
+const MEASURE := preload("res://v3/settings/case_measurements.gd")
+const NAME_FACE := preload("res://assets/fonts/NotoSansKR-Regular.otf")
+
+var checks := 0
+var failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var path := "user://v3_case_layout_%d.cfg" % OS.get_process_id()
+	OS.set_environment("EDD_SETTINGS_PATH", path)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1920, 1080)
+	root.add_child(viewport)
+	for locale in ["en", "zh_TW"]:
+		for caption_scale in [1.0, 1.2]:
+			GameSettings.language = locale
+			GameSettings.text_scale = caption_scale
+			GameSettings.reduced_motion = false
+			check(GameSettings.save_settings() == OK, "save isolated settings")
+			var case := CASE.instantiate()
+			viewport.add_child(case)
+			await case.get("_motion").finished
+			var camera := case.get_node("Camera3D") as Camera3D
+			var instrument := case.get_node("Dolly/Instrument") as Node3D
+			var labels := case.get_node("Dolly/Labels") as Node3D
+			var front := instrument.get_node("Long mahogany rail") as MeshInstance3D
+			var front_edge := MEASURE.bounds(camera, front, front.get_aabb()).position.y
+			for i in MEASURE.PLATES.size():
+				var plate := instrument.get_node(MEASURE.PLATES[i] + " escutcheon") as MeshInstance3D
+				var plate_rect := MEASURE.bounds(camera, plate, MEASURE.face(plate))
+				var state := "%s %.1f %s" % [locale, caption_scale, plate.name]
+				check(plate_rect.end.y <= front_edge, "%s clear of the front wall" % state)
+				var outlines := MEASURE.control_outlines(camera, instrument, i)
+				for label_name in [MEASURE.TITLES[i]] + MEASURE.DETENTS[i]:
+					var label := labels.get_node_or_null(NodePath(label_name)) as Label3D
+					check(label != null, "%s %s is typeset" % [state, label_name])
+					if label == null:
+						continue
+					var ink := MEASURE.glyph_bounds(camera, label)
+					var gap := MEASURE.label_gap(plate_rect, ink, outlines)
+					check(ink.has_area() and gap >= 6.0 and gap <= 14.0,
+						"%s %s clearance %.1f px" % [state, label_name, gap])
+			for name_text in MEASURE.DETENTS[3]:
+				var label := labels.get_node_or_null(NodePath(name_text)) as Label3D
+				check(label != null, "%s %.1f %s is typeset" % [locale, caption_scale, name_text])
+				if label == null:
+					continue
+				var height := MEASURE.glyph_bounds(camera, label).size.y
+				check(height >= 18.0 and height <= 26.0,
+					"%s %.1f %s height %.1f px" % [locale, caption_scale, name_text, height])
+				check(label.text == name_text and label.font == NAME_FACE
+					and label.rotation_degrees.is_equal_approx(Vector3(-90, 0, 0)),
+					"%s uses the upright face" % name_text)
+				for letter in name_text:
+					check(NAME_FACE.has_char(letter.unicode_at(0)), "%s glyph is in the face" % letter)
+			case.free()
+	check(DirAccess.remove_absolute(path) == OK, "remove isolated settings")
+	print("Settings case layout: %d/%d passed" % [checks - failures, checks])
+	quit(1 if failures else 0)
+
+
+func check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		printerr("FAIL ", message)
