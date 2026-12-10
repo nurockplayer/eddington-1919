@@ -3,6 +3,7 @@ extends Node
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const MANIFEST := preload("res://v3/director/data/acts_manifest.json")
 const STRINGS := preload("res://v3/director/data/title_strings.json")
+const LATIN_TITLE_FONT := preload("res://assets/fonts/LibreBaskerville-Regular.ttf")
 const NUMERALS := ["I", "II", "III", "IV", "V"]
 const LANGUAGE_NAMES := ["EN", "JA", "繁中", "KO"]
 const IVORY := Color("#e6e2d8")
@@ -23,6 +24,9 @@ var active_scene: Node
 var _time := 0.0
 var _theme := Theme.new()
 var _menu: VBoxContainer
+var _heading: Label
+var _year: Label
+var _subtitle: Label
 var _options: VBoxContainer
 var _picker: VBoxContainer
 var _act_buttons: Array[Button] = []
@@ -45,6 +49,7 @@ var _act_title: Button
 var _veil: ColorRect
 
 @onready var _camera: Camera3D = %ObservatoryCamera
+@onready var _instrument: Node3D = %TitleInstrument
 @onready var _observatory: WorldEnvironment = %Observatory
 @onready var _sky: Environment = _observatory.environment
 @onready var _camera_rest: Vector3 = _camera.rotation
@@ -52,11 +57,17 @@ var _veil: ColorRect
 
 func _ready() -> void:
 	state = SaveState.new(save_path)
+	GameSettings.load_settings(save_path)
 	var locale_override := OS.get_environment("EDD_LOCALE")
 	if not locale_override.is_empty():
 		state.locale = L.resolve(locale_override)
 	L.apply(state.locale)
 	GameSettings.reduced_motion = state.reduced_motion
+	# The original camera 1 still uses this pose of the four graduated rings.
+	%Armillary.get_node("Horizon").rotation = Vector3(-0.1912, 0.4172, 0.2084)
+	%Armillary.get_node("Meridian").rotation = Vector3(0.6052, -0.8484, -0.3884)
+	%Armillary.get_node("Equatorial").rotation = Vector3(-0.8836, 0.3332, 1.0472)
+	%Armillary.get_node("Declination").rotation = Vector3(0.2872, 1.2784, -0.7368)
 	_build_interface()
 	_refresh_menu()
 	_begin.grab_focus()
@@ -215,6 +226,7 @@ func show_title() -> void:
 	current_act = -1
 	_observatory.environment = _sky
 	_camera.make_current()
+	_instrument.show()
 	_menu.show()
 	_picker.hide()
 	_options.show()
@@ -234,6 +246,7 @@ func _fade_to_black() -> void:
 	if active_scene:
 		active_scene.process_mode = Node.PROCESS_MODE_DISABLED
 	await _fade(1.0)
+	_instrument.hide()
 	_menu.hide()
 	_card.hide()
 	_preview_note.hide()
@@ -264,6 +277,11 @@ func _show_picker(open: bool) -> void:
 func _refresh_menu() -> void:
 	var strings: Dictionary = STRINGS.data[state.locale]
 	_theme.default_font = V2Palette.serif_font()
+	var heading_font: Font = LATIN_TITLE_FONT if state.locale == "en" else _theme.default_font
+	for line in [_heading, _year, _subtitle]:
+		line.add_theme_font_override("font", heading_font)
+	_heading.text = strings.heading
+	_subtitle.text = strings.subtitle
 	_begin.text = strings.begin
 	_select.text = strings.select
 	_language.text = strings.language
@@ -305,12 +323,21 @@ func _build_interface() -> void:
 
 	_menu = VBoxContainer.new()
 	ui.add_child(_menu)
-	_menu.set_anchor_and_offset(SIDE_LEFT, 0.080, 0, true)
-	_menu.set_anchor_and_offset(SIDE_TOP, 0.294, 0, true)
-	_menu.add_theme_constant_override("separation", 31)
-	_label(_menu, "AFTER THE CLOUDS · 1919", 52)
+	_menu.set_anchor_and_offset(SIDE_LEFT, 0.075, 0, true)
+	_menu.set_anchor_and_offset(SIDE_TOP, 0.20, 0, true)
+	_menu.add_theme_constant_override("separation", 19)
+	var heading := VBoxContainer.new()
+	heading.add_theme_constant_override("separation", 0)
+	_menu.add_child(heading)
+	_heading = _label(heading, "", 66)
+	_heading.add_theme_constant_override("line_spacing", -9)
+	_year = _label(heading, "1919", 66)
+	_subtitle = _label(heading, "", 26)
+	_heading.add_theme_color_override("font_color", Color("#f4e6cf"))
+	_year.add_theme_color_override("font_color", Color("#f4e6cf"))
+	_subtitle.add_theme_color_override("font_color", Color("#e1c7a4"))
 	_options = VBoxContainer.new()
-	_options.add_theme_constant_override("separation", 14)
+	_options.add_theme_constant_override("separation", 0)
 	_menu.add_child(_options)
 	_begin = _action(_options, func() -> void: enter_act(0), 30)
 	_begin.name = "Begin"
@@ -326,6 +353,11 @@ func _build_interface() -> void:
 		option.text = LANGUAGE_NAMES[index]
 		_language_buttons.append(option)
 	_motion = _action(_options, func() -> void: set_reduced_motion(not state.reduced_motion), 23)
+	for row: Control in _options.get_children():
+		# 56 canvas pixels are 67.2 pixels in the 1920×1080 title.
+		row.custom_minimum_size.y = 56
+	for line in [_heading, _year, _subtitle, _begin, _select, _language, _motion] + _language_buttons:
+		GameSettings.track_font(line, line.get_theme_font_size("font_size"))
 	_picker = VBoxContainer.new()
 	_picker.add_theme_constant_override("separation", 12)
 	_menu.add_child(_picker)

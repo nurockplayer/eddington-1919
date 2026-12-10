@@ -9,7 +9,9 @@ const vec3 HYADES[13] = {
 	vec3(0.860, 1.321, 5.5), vec3(-1.261, -0.160, 5.5), vec3(-1.311, -0.918, 5.5),
 	vec3(0.089, 1.007, 8.0)
 };
-const float CHART_UNIT = 0.0145444;
+// Reframe the original chart from the 2.65° sky camera into the 42° armillary camera.
+const float CHART_UNIT = 0.2413807;
+const vec2 ECLIPSE_DIRECTION = vec2(0.0, -0.24 / 8.95);
 const float SOLAR_RADIUS = 0.31553;
 const float MOON_RADIUS = SOLAR_RADIUS * 1.066;
 // 1.75 arcseconds at the limb. A 24x display gain makes the shift visible in the title.
@@ -17,8 +19,8 @@ const float LENS = (1.75 / 3000.0) * SOLAR_RADIUS * 24.0;
 
 void sky() {
 	COLOR = vec3(0.0025, 0.0045, 0.011);
-	if (!AT_CUBEMAP_PASS && EYEDIR.z < -0.99) {
-		vec2 field = EYEDIR.xy / (-EYEDIR.z * CHART_UNIT);
+	if (!AT_CUBEMAP_PASS && EYEDIR.z < 0.0) {
+		vec2 field = (EYEDIR.xy / -EYEDIR.z - ECLIPSE_DIRECTION) / CHART_UNIT;
 		float r = length(field);
 		float pixel = max(fwidth(r), 0.0001);
 		float limb = r - MOON_RADIUS;
