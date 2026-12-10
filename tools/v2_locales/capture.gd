@@ -8,7 +8,7 @@ var _frames := 0
 func _run() -> void:
 	print("CAPTURE staging")
 	Engine.time_scale = 8.0
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://scenes/v2/game_root.tscn")
 	await scene_changed
 	var catalog := load("res://locale/%s.po" % L.current()) as Translation
 	var passed := await _play_route(catalog, true)
