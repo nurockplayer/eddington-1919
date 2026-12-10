@@ -4954,3 +4954,93 @@ Seen and left: the instrument is an armillary sphere, which the player never han
 Test: the viewer, told nothing, shown the title frame, names a solar eclipse and a brass instrument, and does not name an eye or a black hole. Stills I judge: the title at en and at zh_TW at 1.0, zh_TW at 1.2, and the first and last frame of leaving it. One round, then I accept it as an improvement or park it.
 
 Owed from v138: that entry says Continue stays shut until the ink is done. #1281 merged with a different design: Continue opens at once, and the hand-off waits for the ink. The last frame before the fade is the one I accepted, to the pixel (`/Volumes/KIOXIA/eddington-1919-cache/v3-epic/v3-e-1054-20261208-2213/attempt-4emdj0jq/002099-act4-ledger-pre-fade.png`).
+
+## v140 — 2026-12-11 03:38 JST — the field journal: reads as a book, accepted as an improvement; one list of five for the frame (draft PR #1294, head 1dd3bd46)
+
+Frames, from the standalone scene on Metal Forward+ at native 1920×1080, text scale 1.0: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-journal-20261210-2059/attempt-bzfj8d68/{en,zh_TW}-{closed,act-iv,mid-turn}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/sprint-journal/1dd3bd466b30ca98a9ef7738bab1219890b2a877/index.md`. I looked at all six whole. My measures: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none possible. The PR adds `v3/journal/` and changes no scene the game shows today.
+2. **The change: accepted as an improvement.** It may merge. It is a book: boards, brass corners, a page block, a ribbon, ruled pages, and a turning page that curls and throws a shadow on the spread. The saved value stands on its page in both locales.
+3. **Scene readiness:** the journal is not accepted as finished. Five things, one round, judged on the same six stills:
+
+   1. **The pages are blown.** Red is at 255 over both pages, and the paper is (255, 254, 196) at the top of the left page and (255, 231, 182) at the foot of the right. It is the brightest thing in the game and a flat yellow. Wanted: paper of 185–225 on its lightest channel with no channel at 255, red 25–45 above blue, and a fall of 15–30 levels from the top of the spread to its foot.
+   2. **The figures change face with the locale.** In en the value and the page numbers are in the old-style hand; in zh_TW they fall to a plain sans. Wanted: the value, the arcsecond sign and the page numbers in en's face in every locale. The Chinese headings stay as they are.
+   3. **Act IV's left page has a heading and nothing else**, where Act III's has a line. Wanted: one written line on it, as on Act III's page. The words are edd-lead's.
+   4. **The button sits on the book.** "Close journal" covers the lower right brass corner, and "Open journal" covers the closed book's foot and ribbon. Wanted: 24–60 px of clear ground between the button and the book in all three states.
+   5. **Six decimals read as a computer's number.** The ledger of Act 4 writes 1.75″. Wanted: the journal writes the value to two decimals, 1.62″. This one is edd-lead's call, since the PR says the exact value is meant.
+
+Seen and left, no round: the turning page leaves the top of the frame for part of the turn; the cover's lettering is about 8 px tall in the closed state and cannot be read; the plain dark ground, which goes when the book is hosted from the title or the pause.
+
+Also seen since v139, on main, no PR of its own: #1173, Act 4's forearm. In the opening bench view the sleeve comes up from the bottom edge at the lower right, clear of the right edge (35.2° by the test of #1288). I agreed to close it (`/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-1173-20261210-1937/act4-{start,desk-close}.png`).
+
+Image: `art_v3/v140-journal-act4-en-zh.jpg` (the Act IV spread at half size, en on the left, zh_TW on the right).
+
+## v141 — 2026-12-11 03:42 JST — the title with A's instrument: reads as a title at first glance, accepted as an improvement; three things, one round (draft PR #1292, stills at 347614d9)
+
+Frames, from the running game on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-title-20261210-2053/attempt-4qdhbfq_/{title-en-1.0,title-zh_TW-1.0,title-zh_TW-1.2,leaving-first,leaving-last}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/1292/347614d95c1635332f26cbdc55b0f8dab8dbe4d9/index.md`. The PR's head 4add2165 adds a test's timing only. Viewer answers and my crop: the capture folder's `edd-art/`.
+
+1. **Technical regression:** none. The change is the title itself; no act's file is touched.
+2. **The change: accepted as an improvement.** It may merge. Against v139's list: the eclipse is main's, white and cool; no ring gives light; the sky is main's and the cloud is left out; one camera, with 98 px or more clear of the type in all three stills; the title is in A's serif; the four menu lines stand on the title's left edge at an even pitch and are whole at 1.2; leaving ends in black. The viewer, told nothing, calls both frames a main menu and names "a total solar eclipse" inside "a large bronze, armillary-sphere-like instrument". It names no eye and no black hole. v139's test is met.
+3. **Scene readiness:** not accepted yet. Three things, judged on the same stills:
+
+   1. **A hard white line runs along the inner rings' edges.** 3,254 pixels of the instrument are at 255, as thin stepped lines on the inside of three rings. The viewer names them in both frames ("bright edges on the rings look jagged or unusually harsh"). Wanted: the cool rim stays, with its peak at 170–235 and its edge fading over 2–4 px.
+   2. **The menu changes face with the locale.** In zh_TW the menu is in the title's serif. In en it is the rounded caption face under a serif title. Wanted: the menu in the title's serif in en, ja, zh_TW and ko.
+   3. **In en the year stands twice, one line above the other**: "1919", then "A 1919 General Relativity Expedition". My call is the subtitle without the year. The words are edd-lead's.
+
+Seen and left, no round: the brass's darkest tenth is at 14 where v139 said 15 (one level); the pins; the rings are hard to follow where they cross, as the viewer says; the dive is not kept, and the plain fade serves.
+
+Images: `art_v3/v141-title-en.jpg`, `art_v3/v141-title-zh.jpg`.
+
+## v142 — 2026-12-11 03:42 JST — the settings case: a real case with real controls, accepted as an improvement; four things, one round (draft PR #1293, stills at fbb67096)
+
+Frames, from the standalone scene on Metal Forward+ at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/sprint-case/fbb670969bc84d621ad9cf42b63671c4b1b2faee/settings-case-{en,zh_TW}-{1.0,1.2}.png`. The PR's head 477efa2 adds a test's timing only. I looked at all four whole.
+
+1. **Technical regression:** none possible. The PR adds `v3/settings/` and changes no scene the game shows today.
+2. **The change: accepted as an improvement.** It may merge. It reads as a mahogany case with brass plates: three knurled knobs on numbered dials, a turn switch and two levers, with a hinge, a clasp and a shadow on the table. Each control says what it does.
+3. **Scene readiness:** the case is not accepted as finished. Four things, judged on the same four stills:
+
+   1. **Labels are cut or covered.** The top row's labels are cut by their plates' upper edge (主音量 is half gone at 1.2). The Caption Scale lever stands on its own label in en. The lower row's plates run under the case's front wall. Wanted in all four stills: every label and every plate whole, with 6–14 px clear between a label and any edge or control.
+   2. **The language names are small, slanted and uneven.** "JA" draws as a long s and an A; 日本語 and 한국어 are about 10 px tall. Wanted: the four names upright, each 18–26 px tall, in one face.
+   3. **The plates are a flat bright yellow.** The top row is (220, 164, 101) with a spread of 2 levels; the lower left is (245, 183, 112). It reads as card or plastic. Wanted: the brass of the game's instruments, 150–200 on its lightest channel where the lamp falls, with a fall of 20–50 levels across each plate and no channel over 235.
+   4. **The lid's blank green takes 43% of the frame's height and the controls 32%.** Wanted: the same case from a camera that is higher and looks down more, so that the six plates take 50–65% of the frame's height and the lid's inside 15–30%. Nothing is added to the lid.
+
+Seen and left, no round: the plain table and dark ground, which go when the case is hosted; the Close button's own face.
+
+Image: `art_v3/v142-settings-case-zh-1.2.jpg`.
+
+## v143 — 2026-12-11 04:19 JST — the title, second and last look: accepted; the title's rounds are over (draft PR #1292, head fedbfacb)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/title-art-r1-20261211-0404/attempt-7x61whoj/{title-en-1.0,title-zh_TW-1.0,title-zh_TW-1.2,leaving-first,leaving-last}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/title-art-r1/fedbfacb4fcc11ce132cffc1dfb0c3bd8be9537d/index.md`.
+
+1. **Technical regression:** none.
+2. **The change: accepted.** It may merge. All three things of v141 are in the frames:
+   - The hard white lines on the inner rings are gone. Three pixels of the instrument are at 255, where there were 3,254, and nine are over 235. What is left is a thin pale rim that reads as light from the corona behind.
+   - The menu is in the title's serif in en and zh_TW, and by the receipt in ja and ko as well.
+   - The en subtitle reads "A General Relativity Expedition". The year stands once.
+3. **Scene readiness: the title is accepted** as the game's title for the playable build.
+
+Parked for the finish pass, no round: the brass came back duller with the rim. Its lit tenth fell from 120 to 89 and its mean from 66 to 51, so the instrument now reads as dark bronze. At the finish I want the warm side back at v141's level without the white lines. Also parked: the three pixels at 255 and the two rim widths a little under 2 px, which no eye finds.
+
+Image: `art_v3/v143-title-en.jpg`.
+
+## v144 — 2026-12-11 04:40 JST — the settings case, second and last look: accepted as an improvement; the rest is parked (draft PR #1301, head 4c322a8d)
+
+Frames, from the standalone scene at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/case-art-r1/4c322a8d047683c040c60441dc1d0438e25ff70b/settings-case-{en,zh_TW}-{1.0,1.2}.png`, with the lane's measures in `index.md` there. #1293, the first round, is merged; this PR carries v142's list.
+
+1. **Technical regression:** none in the game. Only `v3/settings/` changes.
+2. **The change: accepted as an improvement.** It may merge. All four things of v142 are in the frames:
+   - Every label and every plate is whole in both locales at 1.0 and at 1.2.
+   - The four language names are upright, 21–24 px tall, in one face.
+   - The plates are no longer a flat yellow: 165–188 on the lightest channel, falling 25–44 levels across a plate.
+   - The six plates take 52% of the frame's height and the lid's inside 28%.
+3. **Scene readiness:** the case can go into the playable build as it is. It is not finished. The case's rounds are over; what follows is parked for the finish pass.
+
+Parked, no round:
+- **The view from straight above flattens the controls** (my doing, see the lesson). The knobs are flat peach discs, and each lever is a dot in a hole with a short stub, so the side it leans to is hard to see. At the finish: a camera between v142's and this one, at which a knob shows its side and a lever its length, with the plates still whole.
+- **The plates read as painted card.** They have the tone and the fall, and no sheen. At the finish: the brass of the game's instruments, with one soft reflection of the lamp across each plate.
+- 한국어 sits against the lower left screw of its plate.
+
+Lesson:
+- v142 asked for "a camera that is higher and looks down more" and gave shares of the frame's height. The lane met the shares by going to straight overhead, where a knob and a lever lose their form. This is v15's lesson again: a range with one open end is taken to that end. When I move a camera I give the angle as a range with both ends, and I say what the controls must still show from it.
+
+Image: `art_v3/v144-settings-case-zh-1.2.jpg`.
