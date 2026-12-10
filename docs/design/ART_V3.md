@@ -5007,3 +5007,18 @@ Frames, from the standalone scene on Metal Forward+ at native 1920×1080: `/Volu
 Seen and left, no round: the plain table and dark ground, which go when the case is hosted; the Close button's own face.
 
 Image: `art_v3/v142-settings-case-zh-1.2.jpg`.
+
+## v143 — 2026-12-11 04:19 JST — the title, second and last look: accepted; the title's rounds are over (draft PR #1292, head fedbfacb)
+
+Frames, from the running game at native 1920×1080: `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/title-art-r1-20261211-0404/attempt-7x61whoj/{title-en-1.0,title-zh_TW-1.0,title-zh_TW-1.2,leaving-first,leaving-last}.png`. Receipt: `/Volumes/KIOXIA/eddington-1919-cache/director/accept/title-art-r1/fedbfacb4fcc11ce132cffc1dfb0c3bd8be9537d/index.md`.
+
+1. **Technical regression:** none.
+2. **The change: accepted.** It may merge. All three things of v141 are in the frames:
+   - The hard white lines on the inner rings are gone. Three pixels of the instrument are at 255, where there were 3,254, and nine are over 235. What is left is a thin pale rim that reads as light from the corona behind.
+   - The menu is in the title's serif in en and zh_TW, and by the receipt in ja and ko as well.
+   - The en subtitle reads "A General Relativity Expedition". The year stands once.
+3. **Scene readiness: the title is accepted** as the game's title for the playable build.
+
+Parked for the finish pass, no round: the brass came back duller with the rim. Its lit tenth fell from 120 to 89 and its mean from 66 to 51, so the instrument now reads as dark bronze. At the finish I want the warm side back at v141's level without the white lines. Also parked: the three pixels at 255 and the two rim widths a little under 2 px, which no eye finds.
+
+Image: `art_v3/v143-title-en.jpg`.
