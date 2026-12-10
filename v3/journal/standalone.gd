@@ -2,7 +2,7 @@ extends Node
 
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
 
-var save_path := SaveState.settings_path()
+var save_path := GameSettings.settings_path()
 
 
 func _enter_tree() -> void:
