@@ -4,6 +4,12 @@ const TITLE := "res://v3/director/scenes/title_cosmos.tscn"
 const FIXTURE := "res://v3/director/tests/act_fixture.tscn"
 const IDS := ["act1_cambridge", "act2_voyage", "act3_principe", "act4_darkroom", "act5_london"]
 const LOCALES := ["en", "ja", "zh_TW", "ko"]
+const SUBTITLES := {
+	"en": "A General Relativity Expedition",
+	"ja": "一般相対性理論の遠征",
+	"zh_TW": "廣義相對論遠征",
+	"ko": "일반 상대성 이론 원정",
+}
 const ACT4_CARDS := {
 	"en": "CAMBRIDGE DARKROOM · AUGUST 1919",
 	"ja": "ケンブリッジの暗室 · 1919年8月",
@@ -59,6 +65,7 @@ func _run() -> void:
 		_expect(director.state.locale == locale and TranslationServer.get_locale() == locale,
 			"locale applied to title and act translations: " + locale)
 	_expect(labels == ["Begin Expedition", "遠征を始める", "開始遠征", "원정 시작"], "four localized title actions")
+	await _check_title_menu(director)
 
 	var camera: Camera3D = director.get_node("%ObservatoryCamera")
 	var initial := camera.transform
@@ -78,8 +85,10 @@ func _run() -> void:
 	director.acts[0].scene = FIXTURE
 	for index: int in range(1, IDS.size()):
 		director.acts[index].scene = "res://v3/director/tests/absent_act.tscn"
-	director.enter_act(0)
+	director.get_node("%Begin").pressed.emit()
 	_expect(director.phase == director.Phase.INTERLUDE, "begin enters the interlude")
+	_expect(camera.transform == still and not director._card.visible,
+		"reduced motion leaves by the existing fade without moving the camera")
 	while director.phase == director.Phase.INTERLUDE:
 		await process_frame
 	_expect(director.phase == director.Phase.ACT and director.active_scene.name == &"ActFixture",
@@ -134,6 +143,64 @@ func _run() -> void:
 	if FileAccess.file_exists(progress_path):
 		DirAccess.remove_absolute(progress_path)
 	_finish()
+
+
+func _check_title_menu(director: Node) -> void:
+	var options: VBoxContainer = director._options
+	_expect(options.get_children() == [
+		director._begin, director._select, director._language.get_parent(), director._motion,
+	], "the title has exactly the four main menu lines")
+	var heading := director._menu.get_child(0) as VBoxContainer
+	_expect(heading != null and heading.get_child_count() == 3,
+		"the title, year and subtitle form a three-level heading")
+	_expect(director._menu.get_children() == [heading, options, director._picker],
+		"there is no showcase hint line")
+	var text_scale := GameSettings.text_scale
+	GameSettings.text_scale = 1.2
+	GameSettings.refresh_fonts(self)
+	for locale in LOCALES:
+		director.set_locale(locale)
+		await process_frame
+		_expect(director._year.text == "1919" and director._subtitle.text == SUBTITLES[locale],
+			"only the year line names 1919 in " + locale)
+		var title_font: Font = director._heading.get_theme_font("font")
+		for label: Control in [director._begin, director._select, director._language, director._motion] + director._language_buttons:
+			_expect(label.get_theme_font("font") == title_font,
+				"title menu text uses the heading serif in " + locale + ": " + label.text)
+		var previous: Control
+		for row: Control in options.get_children():
+			if previous:
+				var pitch := row.get_global_rect().get_center().y - previous.get_global_rect().get_center().y
+				_expect(is_equal_approx(pitch, 56.0), "equal 56 px title menu pitch in " + locale)
+			_expect(root.get_visible_rect().encloses(row.get_global_rect()),
+				"the whole menu line fits at text scale 1.2 in " + locale)
+			previous = row
+	_expect(director._begin.get_theme_font_size("font_size") == GameSettings.fs(30),
+		"the title menu uses the accessibility text scale")
+	GameSettings.text_scale = text_scale
+	GameSettings.refresh_fonts(self)
+	director._select.pressed.emit()
+	_expect(director._picker.visible and director._act_buttons.size() == 5
+		and not director._act_buttons[0].disabled and director._act_buttons[4].disabled,
+		"Select Act opens the five-act picker with unlocks applied")
+	director._back.pressed.emit()
+	_expect(options.visible and not director._picker.visible, "Back restores the title menu")
+	director._language_buttons[0].pressed.emit()
+	_expect(director.state.locale == "en", "the Language row switches locale")
+	director._language_buttons[3].pressed.emit()
+	director._motion.pressed.emit()
+	_expect(director.state.reduced_motion, "the fourth menu line toggles Reduced Motion")
+	var camera: Camera3D = director.get_node("%ObservatoryCamera")
+	var still := camera.transform
+	for key in [KEY_1, KEY_2, KEY_3, KEY_4]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = true
+		root.push_input(event)
+	await process_frame
+	_expect(camera.transform == still and root.get_camera_3d() == camera,
+		"showcase camera keys leave the title camera unchanged")
+	director._motion.pressed.emit()
 
 
 func _press_tab(backwards := false) -> void:

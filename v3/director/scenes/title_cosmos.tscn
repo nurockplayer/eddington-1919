@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://v3/director/scripts/epic_director.gd" id="1"]
 [ext_resource type="Shader" path="res://v3/director/shaders/cosmic_title.gdshader" id="2"]
+[ext_resource type="PackedScene" path="res://v3/director/assets/armillary.glb" id="3"]
 
 [sub_resource type="ShaderMaterial" id="CosmicMaterial"]
 shader = ExtResource("2")
@@ -13,8 +14,11 @@ sky_material = SubResource("CosmicMaterial")
 [sub_resource type="Environment" id="CosmicEnvironment"]
 background_mode = 2
 sky = SubResource("CosmicSky")
-ambient_light_source = 1
-reflected_light_source = 2
+ambient_light_source = 2
+ambient_light_color = Color(0.46, 0.54, 0.65, 1)
+ambient_light_energy = 0.43
+ambient_light_sky_contribution = 0.0
+reflected_light_source = 1
 
 [node name="EpicDirector" type="Node"]
 script = ExtResource("1")
@@ -25,9 +29,31 @@ environment = SubResource("CosmicEnvironment")
 
 [node name="ObservatoryCamera" type="Camera3D" parent="."]
 unique_name_in_owner = true
-rotation = Vector3(-0.0035, 0.0205, 0)
+position = Vector3(0, 0.24, 8.95)
+rotation = Vector3(-0.023984736, 0.21985168, 0)
 current = true
-fov = 2.65
+fov = 42.0
+
+[node name="TitleInstrument" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Armillary" parent="TitleInstrument" instance=ExtResource("3")]
+unique_name_in_owner = true
+
+[node name="WorkingLamp" type="OmniLight3D" parent="TitleInstrument"]
+position = Vector3(-3.2, 3.2, 4.5)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 2.15
+light_specular = 0.115
+omni_range = 12.0
+
+[node name="CoronaLight" type="OmniLight3D" parent="TitleInstrument"]
+position = Vector3(0, 0, -3.6)
+light_color = Color(0.72, 0.84, 1, 1)
+light_energy = 1.25
+light_specular = 0.041
+light_size = 0.38
+omni_range = 10.0
 
 [node name="Interface" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
