@@ -45,6 +45,10 @@ static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null) -
 		host.add_child(mix)
 	else:
 		mix._voyage_caption = voyage_caption
+		if voyage_caption and mix._captions:
+			mix.remove_child(mix._captions)
+			mix._captions.queue_free()
+			mix._captions = null
 	bus.act_entered.connect(mix.play_act)
 	bus.caption_requested.connect(mix._show_beat.unbind(1))
 	bus.audio_cue_requested.connect(mix.cue.unbind(1))
