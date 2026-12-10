@@ -183,6 +183,8 @@ in the linked act, slice, or add-on licence record.
 | `v3/assets/models/orrery_a_Polished dark hardwood-roughness.png` | [Dark Wood and model finish record](../v3/tools/blender_gen/orrery_a/LICENSES.md) | Dimitrios Savva, Dario Barresi and Rico Cilliers / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `v3/assets/models/orrery_a_Polished wheel brass-albedo.png` | [Brass Pan 01 and model finish record](../v3/tools/blender_gen/orrery_a/LICENSES.md) | Rico Cilliers / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 | `v3/assets/models/orrery_a_Polished wheel brass-roughness.png` | [Brass Pan 01 and model finish record](../v3/tools/blender_gen/orrery_a/LICENSES.md) | Rico Cilliers / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
+| `v3/settings/settings_case_dark_wood_diff_2k.jpg` | [Dark Wood](https://polyhaven.com/a/dark_wood), [settings case asset record](../v3/settings/LICENSES.md) | Dimitrios Savva, Dario Barresi and Rico Cilliers / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
+| `v3/settings/settings_case_dark_wood_rough_1k.png` | [Dark Wood](https://polyhaven.com/a/dark_wood), [settings case asset record](../v3/settings/LICENSES.md) | Dimitrios Savva, Dario Barresi and Rico Cilliers / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
 
 The [depth plate record](../assets/art/depth/PROVENANCE.md) and
 [#721](https://github.com/nurockplayer/eddington-1919/pull/721) document
