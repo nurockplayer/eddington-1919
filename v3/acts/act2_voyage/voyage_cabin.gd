@@ -62,6 +62,7 @@ func _ready() -> void:
 	_bus.settings_updated.connect(_apply_settings)
 	_bus.caption_requested.connect(_show_caption)
 	_sync_settings()
+	V3Soundscape.attach(self, _bus, _caption)
 	_bus.enter_act(EpicEventBus.Act.VOYAGE)
 	_bus.caption_requested.emit(CAPTION_KEYS[0], EpicEventBus.Act.VOYAGE)
 

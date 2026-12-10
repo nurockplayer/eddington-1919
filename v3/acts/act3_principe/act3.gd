@@ -142,13 +142,19 @@ func _ready() -> void:
 	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
 	mirror_cloud_deck.install(_rig.reflected_camera)
 	seek(START)
+	V3Soundscape.attach(self, _bus)
+	_bus.enter_act(EpicEventBus.Act.PRINCIPE)
+	_bus.caption_requested.emit("act3.day", EpicEventBus.Act.PRINCIPE)
 
 
 func _process(delta: float) -> void:
 	if playing and _clock < c3 + 30.0:
-		var before_third_contact := _clock < c3
+		var previous := _clock
 		seek(_clock + delta)
-		if before_third_contact and _clock >= c3:
+		if previous < C2 and _clock >= C2:
+			_bus.audio_cue_requested.emit(&"c2", {})
+		if previous < c3 and _clock >= c3:
+			_bus.audio_cue_requested.emit(&"c3", {})
 			_bus.complete_act(EpicEventBus.Act.PRINCIPE, {})
 
 

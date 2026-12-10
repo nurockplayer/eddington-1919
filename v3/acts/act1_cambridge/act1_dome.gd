@@ -92,6 +92,9 @@ func _ready() -> void:
 	_build_cameras()
 	_build_animation()
 	show_pose("Establishing")
+	V3Soundscape.attach(self, _bus)
+	_bus.enter_act(EpicEventBus.Act.CAMBRIDGE)
+	_bus.caption_requested.emit("act1.dome", EpicEventBus.Act.CAMBRIDGE)
 
 
 func _process(_delta: float) -> void:
@@ -605,6 +608,8 @@ func _build_animation() -> void:
 	var library := AnimationLibrary.new()
 	library.add_animation("open", opening)
 	player.add_animation_library("", library)
+	player.animation_finished.connect(func(_animation: StringName) -> void:
+		_bus.caption_requested.emit("act1.hyades", EpicEventBus.Act.CAMBRIDGE))
 	player.play("open")
 	player.advance(0)
 
