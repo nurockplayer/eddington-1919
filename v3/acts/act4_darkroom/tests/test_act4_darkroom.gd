@@ -21,6 +21,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.size = Vector2i(1920, 1080)
 	var fixture := DIRECTOR_FIXTURE.instantiate()
 	root.add_child(fixture)
 	await process_frame
@@ -42,6 +43,8 @@ func _run() -> void:
 		"Act IV opens as a playable scene through the director")
 	if director.active_scene != null:
 		var room: Node = director.active_scene.get_node("Room")
+		var opening_camera := director.active_scene.get_node("BenchMount/Bench/Rig/Camera3D") as Camera3D
+		_test_opening_forearm(opening_camera, room.find_child("CoatSleeve", true, false) as MeshInstance3D)
 		var rain_material: ShaderMaterial = room.get_node("RainGlass").material_override
 		director.set_reduced_motion(false)
 		await process_frame
@@ -374,6 +377,37 @@ func _gamepad_measurement() -> void:
 	var progress_path: String = director.save_path.get_basename() + "_progress.cfg"
 	director.free()
 	DirAccess.remove_absolute(progress_path)
+
+
+func _test_opening_forearm(camera: Camera3D, sleeve: MeshInstance3D) -> void:
+	var frame := root.get_visible_rect().size
+	_expect(root.get_camera_3d() == camera and frame.x * 9.0 == frame.y * 16.0,
+		"Act IV starts in the 16:9 Bench camera (%s)" % frame)
+	var cuff := camera.unproject_position(sleeve.to_global(Vector3(0.0, -0.008, 0.043)))
+	var elbow := camera.unproject_position(sleeve.to_global(Vector3(0.0, -0.026, 0.220)))
+	var angle := -rad_to_deg(Vector2.DOWN.angle_to(elbow - cuff))
+	_expect(angle >= 15.0 and angle <= 40.0,
+		"the opening forearm angles down and right by 15–40 degrees (%.1f)" % angle)
+
+	# Clip the sleeve triangles to measure the edges they actually touch on screen.
+	var faces := sleeve.mesh.get_faces()
+	var frustum := camera.get_frustum()
+	var rightmost_x := 0.0
+	var bottom_right := false
+	for i in range(0, faces.size(), 3):
+		var triangle := PackedVector3Array([
+			sleeve.to_global(faces[i]), sleeve.to_global(faces[i + 1]), sleeve.to_global(faces[i + 2]),
+		])
+		for plane in frustum:
+			triangle = Geometry3D.clip_polygon(triangle, plane)
+		for vertex in triangle:
+			var pixel := camera.unproject_position(vertex)
+			rightmost_x = maxf(rightmost_x, pixel.x)
+			bottom_right = bottom_right or (pixel.y >= frame.y - 0.01 and pixel.x > frame.x * 0.5)
+	print("Act IV opening forearm: %.1f degrees from vertical; right edge clearance %.1f px" %
+		[angle, frame.x - rightmost_x])
+	_expect(bottom_right and rightmost_x < frame.x - 0.01,
+		"the sleeve enters at the lower right and clears the right edge (rightmost x=%.1f)" % rightmost_x)
 
 
 func _test_oxford_face(bench: Node) -> void:
