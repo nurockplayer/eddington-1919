@@ -11,6 +11,8 @@ const LABEL_NAMES := ["Master", "Music", "SFX", "Language", "ReducedMotion", "Te
 	"Off", "On", "SmallScale", "NormalScale", "LargeScale"]
 const ENGRAVINGS := ["MASTER", "AMBIENCE", "FOLEY", "LANGUAGE", "REDUCED MOTION",
 	"CAPTION SCALE", "OFF", "ON", "1.0×", "1.1×", "1.2×"]
+const LANGUAGE_NAMES := ["EN", "日本語", "繁中", "한국어"]
+const LANGUAGE_FACE := preload("res://assets/fonts/NotoSansKR-Regular.otf")
 const CAPTIONS := {
 	"en": ["Master", "Music", "SFX", "Language", "Reduced Motion", "Caption Scale", "Off", "On", "Close"],
 	"ja": ["マスター", "音楽", "効果音", "言語", "動きの軽減", "字幕サイズ", "オフ", "オン", "閉じる"],
@@ -49,18 +51,23 @@ func _ready() -> void:
 	_selected_brass.metallic = 0.57
 	_selected_brass.roughness = 0.27
 	for i in ENGRAVINGS.size():
-		var engraving := _instrument.find_child(ENGRAVINGS[i].validate_node_name(), true, false) as Node3D
-		var label := Label3D.new()
-		label.name = LABEL_NAMES[i]
-		label.position = $Dolly.to_local(engraving.global_position) + Vector3.UP * 0.001
-		label.rotation_degrees.x = -90.0
-		label.pixel_size = 0.00032
-		label.modulate = Color("#251c14")
-		label.outline_size = 0
-		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		$Dolly/Labels.add_child(label)
+		var label := _engrave(ENGRAVINGS[i], LABEL_NAMES[i])
+		if i < 3:
+			label.position.z = -0.194
+		elif i < 6:
+			label.position.z = 0.077
+		else:
+			label.position.z = 0.190
 		_labels.append(label)
-		engraving.hide()
+	_instrument.get_node("JA").hide()
+	_instrument.get_node("KO").hide()
+	for i in LANGUAGE_NAMES.size():
+		var label := _engrave(LANGUAGE_NAMES[i], LANGUAGE_NAMES[i])
+		label.text = LANGUAGE_NAMES[i]
+		label.font = LANGUAGE_FACE
+		label.font_size = 63 if i == 0 else 54
+		label.position.x = [-0.248, -0.145, -0.149, -0.265][i]
+		label.position.z = [0.112, 0.112, 0.186, 0.187][i]
 	_close_button.pressed.connect(close_case)
 	GameSettings.load_settings()
 	GameSettings.apply_audio()
@@ -69,6 +76,21 @@ func _ready() -> void:
 	_update_controls()
 	_dolly.position = PARKED_POSITION
 	open_case()
+
+
+func _engrave(anchor: String, label_name: String) -> Label3D:
+	var engraving := _instrument.get_node(anchor.validate_node_name()) as Node3D
+	var label := Label3D.new()
+	label.name = label_name
+	label.position = $Dolly.to_local(engraving.global_position) + Vector3.UP * 0.001
+	label.rotation_degrees.x = -90.0
+	label.pixel_size = 0.00032
+	label.modulate = Color("#251c14")
+	label.outline_size = 0
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	$Dolly/Labels.add_child(label)
+	engraving.hide()
+	return label
 
 
 func get_preferences() -> Dictionary:
