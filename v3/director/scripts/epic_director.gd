@@ -52,11 +52,32 @@ var _veil: ColorRect
 
 func _ready() -> void:
 	state = SaveState.new(save_path)
+	var locale_override := OS.get_environment("EDD_LOCALE")
+	if not locale_override.is_empty():
+		state.locale = L.resolve(locale_override)
 	L.apply(state.locale)
 	GameSettings.reduced_motion = state.reduced_motion
 	_build_interface()
 	_refresh_menu()
 	_begin.grab_focus()
+	if "--package-smoke" in OS.get_cmdline_user_args():
+		_smoke_title_to_cambridge.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		get_tree().quit()
+
+
+func _smoke_title_to_cambridge() -> void:
+	print("PACKAGE_SMOKE v3_title")
+	await enter_act(0)
+	if phase != Phase.ACT or active_scene.scene_file_path != "res://v3/acts/act1_cambridge/act1_dome.tscn":
+		push_error("Package smoke did not reach Act I Cambridge")
+		get_tree().quit(1)
+		return
+	print("PACKAGE_SMOKE cambridge")
+	get_tree().quit()
 
 
 func _process(delta: float) -> void:

@@ -2,7 +2,7 @@ extends RefCounted
 
 const LOCALES := ["en", "ja", "zh_TW", "ko"]
 
-var locale := "en"
+var locale := L.current()
 var reduced_motion := false
 var deflection_arcsec: Variant = null
 var unlocked_act := 0
@@ -18,7 +18,7 @@ func _init(path: String) -> void:
 	_progress_path = path.get_basename() + "_progress.cfg"
 	var preferences := _load_config(_preferences_path)
 	if preferences != null:
-		var saved_locale: String = preferences.get_value("ui", "language", "en")
+		var saved_locale: String = preferences.get_value("ui", "language", "")
 		if saved_locale in LOCALES:
 			locale = saved_locale
 		reduced_motion = preferences.get_value("ui", "reduced_motion", false)

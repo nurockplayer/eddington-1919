@@ -1,5 +1,5 @@
 extends SceneTree
-## Play the configured game through its on-screen controls and keyboard shortcuts.
+## Play v2 through its on-screen controls and keyboard shortcuts.
 
 const Checkpoint := preload("res://scripts/checkpoint.gd")
 const Judgment := preload("res://scripts/judgment.gd")
@@ -35,7 +35,7 @@ func _run() -> void:
 			print("Title to London: %s, %d exposures" % [locale, shots])
 			var catalog := load("res://locale/%s.po" % locale) as Translation
 			Checkpoint.clear()
-			if not _check(change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) == OK, "Boot configured main scene"):
+			if not _check(change_scene_to_file("res://scenes/v2/game_root.tscn") == OK, "Boot pinned v2 root"):
 				quit(1)
 				return
 			await scene_changed
