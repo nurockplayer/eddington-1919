@@ -4,6 +4,7 @@ const CASE := preload("res://v3/settings/scenes/settings_case.tscn")
 const BUSES := ["Master", "Music", "SFX"]
 const RIMS := ["MasterRim", "AmbienceRim", "FoleyRim", "LanguageRim", "ReducedMotionRim", "TextScaleRim"]
 const PATH_ENV := "EDD_SETTINGS_PATH"
+const TRANSITION_TIMEOUT_MS := 2000
 
 var case: Node3D
 var settings_path := "user://v3_settings_case_test_%d.cfg" % OS.get_process_id()
@@ -27,6 +28,7 @@ func _run() -> void:
 
 	case = CASE.instantiate()
 	root.add_child(case)
+	var dolly := case.get_node("Dolly") as Node3D
 	case.case_closed.connect(func(): closes += 1)
 	check(case.is_case_open(), "instancing opens the case")
 	check_bus_volumes([0.65, 0.5, 0.8], "opening loads settings")
@@ -94,11 +96,12 @@ func _run() -> void:
 	pad(JOY_BUTTON_DPAD_UP)
 	check_focus(5, "pad wraps backwards")
 	pad(JOY_BUTTON_B)
-	await create_timer(0.4).timeout
-	check(not case.is_case_open() and closes == 2, "pad back closes the animated case")
+	await wait_for_transition(func(): return closes == 2)
+	check(not case.is_case_open() and not dolly.visible and closes == 2,
+		"pad back closes the animated case")
 
 	case.open_case()
-	await create_timer(0.4).timeout
+	await wait_for_transition(func(): return dolly.position == Vector3.ZERO)
 	root.notify_mouse_entered()
 	var camera := case.get_node("Camera3D") as Camera3D
 	var music := camera.unproject_position(Vector3(0, 0.103, -0.088))
@@ -116,7 +119,7 @@ func _run() -> void:
 	var close_point := close_button.get_global_rect().get_center()
 	mouse(MOUSE_BUTTON_LEFT, close_point)
 	mouse(MOUSE_BUTTON_LEFT, close_point, false)
-	check(not case.is_case_open() and closes == 3, "mouse closes the case")
+	check(not case.is_case_open() and not dolly.visible and closes == 3, "mouse closes the case")
 
 	case.free()
 	case = null
@@ -130,6 +133,13 @@ func _run() -> void:
 	check(GameSettings.language == "ja" and GameSettings.reduced_motion and GameSettings.text_scale == 1.2,
 		"GameSettings reload restores language, reduced motion and caption scale")
 	finish()
+
+
+func wait_for_transition(completed: Callable) -> void:
+	# A SceneTree timer can time out before the tween is processed on the same frame.
+	var deadline := Time.get_ticks_msec() + TRANSITION_TIMEOUT_MS
+	while not completed.call() and Time.get_ticks_msec() < deadline:
+		await process_frame
 
 
 func check_bus_volumes(expected: Array, action: String) -> void:
