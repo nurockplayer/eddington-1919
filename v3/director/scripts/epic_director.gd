@@ -14,7 +14,7 @@ enum Phase { TITLE, INTERLUDE, ACT, PREVIEW }
 
 @export var fade_seconds := 0.42
 @export var card_seconds := 1.65
-var save_path := GameSettings.settings_path()
+var save_path := SaveState.settings_path()
 var acts: Array = MANIFEST.data.duplicate(true)
 var state: SaveState
 var phase := Phase.TITLE
@@ -57,6 +57,9 @@ var _veil: ColorRect
 
 
 func _ready() -> void:
+	if OS.get_environment("EDD_SETTINGS_PATH").is_empty():
+		OS.set_environment("EDD_SETTINGS_PATH", SaveState.settings_path())
+		L.apply(L._startup_locale())
 	state = SaveState.new(save_path)
 	GameSettings.load_settings(save_path)
 	var locale_override := OS.get_environment("EDD_LOCALE")

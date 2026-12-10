@@ -13,6 +13,11 @@ var _progress_path: String
 var _legacy_progress: ConfigFile
 
 
+static func settings_path() -> String:
+	var override := OS.get_environment("EDD_SETTINGS_PATH")
+	return override if not override.is_empty() else "user://epic_v3.cfg"
+
+
 func _init(path: String) -> void:
 	_preferences_path = path
 	_progress_path = path.get_basename() + "_progress.cfg"

@@ -6,15 +6,25 @@ const READING := 1.624875
 
 var _output := OS.get_environment("EDD_CAPTURE_DIR")
 var _rows := PackedStringArray()
+var _scratch: FileAccess
 
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 
+func _finalize() -> void:
+	if _scratch != null:
+		DirAccess.remove_absolute(_scratch.get_path_absolute().get_basename() + "_progress.cfg")
+
+
 func _run() -> void:
 	print("CAPTURE staging")
-	var settings := GameSettings.settings_path()
+	_scratch = FileAccess.create_temp(FileAccess.WRITE, "edd-journal-capture", "cfg")
+	if _scratch == null:
+		_fail("Creating the capture save", FileAccess.get_open_error())
+		return
+	var settings := _scratch.get_path_absolute()
 	var save := SaveState.new(settings)
 	save.unlock_act(3)
 	save.record_deflection(READING)
@@ -24,6 +34,7 @@ func _run() -> void:
 		OS.set_environment("EDD_LOCALE", locale)
 		save.set_locale(locale)
 		var standalone := SCENE.instantiate()
+		standalone.save_path = settings
 		root.add_child(standalone)
 		var book := standalone.get_node("ExpeditionJournal")
 		if locale == "en":
