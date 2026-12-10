@@ -41,8 +41,10 @@ static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null) -
 		mix = V3Soundscape.new()
 		mix.name = "Soundscape"
 		mix._director = director
+		mix._voyage_caption = voyage_caption
 		host.add_child(mix)
-	mix._voyage_caption = voyage_caption
+	else:
+		mix._voyage_caption = voyage_caption
 	bus.act_entered.connect(mix.play_act)
 	bus.caption_requested.connect(mix._show_beat.unbind(1))
 	bus.audio_cue_requested.connect(mix.cue.unbind(1))
