@@ -35,12 +35,19 @@ func _run() -> void:
 	for probe: ReflectionProbe in act.find_children("*", "ReflectionProbe", true, false):
 		_check(probe.update_mode != ReflectionProbe.UPDATE_ALWAYS, "%s uses a cached reflection" % probe.name)
 	_check(reflection_requests == 1, "The initial daylight requests a shelter reflection")
+	var phases: PackedFloat64Array = act._reflection_phase_starts
+	_check(phases.slice(0, phases.bsearch(act.c3)) == PackedFloat64Array(
+		[-120.0, -10.0, -1.25, 0.0, 1.25, 2.5, 9.0, act.c3 * 2.0 / 3.0]),
+		"The reflection schedule before C3 is unchanged")
 
 	var sun := act.get_node("Sun") as DirectionalLight3D
 	for sample: Array in [[-149.0, false, false], [-75.0, true, true], [-1.0, true, true],
 			[0.0, false, true], [1.0, false, false], [1.25, false, true], [151.0, false, true],
 			[152.0, false, false], [act.c3, true, true], [act.c3 + 2.5, false, true],
-			[act.c3 + 3.0, false, false], [-75.0, true, true]]:
+			[act.c3 + 3.0, false, false], [act.c3 + 10.0, false, true],
+			[act.c3 + 20.0, false, true], [act.c3 + 29.99, false, false],
+			[act.c3 + 30.0, false, true], [act.c3 + 31.0, false, false],
+			[-75.0, true, true]]:
 		var previous := reflection_requests
 		act.seek(sample[0])
 		_check((sun.light_energy > 0.0) == sample[1] and sun.shadow_enabled == sample[1],
