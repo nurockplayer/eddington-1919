@@ -6,10 +6,6 @@ const EFFECT := preload("res://addons/SunshineClouds2/SunshineClouds.gd")
 const SETTLED_COMPUTE := preload("res://addons/SunshineClouds2/SunshineCloudsCompute.glsl")
 const ARRIVAL_COMPUTE := preload("res://v3/acts/act3_principe/cloud_deck.glsl")
 const HEIGHT := preload("res://v3/acts/act3_principe/cloud_height.tres")
-const WEATHER := preload("res://addons/SunshineClouds2/NoiseTextures/ExtraLargeScaleNoise.tres")
-const LARGE := preload("res://addons/SunshineClouds2/NoiseTextures/LargeScaleNoise.tres")
-const MEDIUM := preload("res://addons/SunshineClouds2/NoiseTextures/MediumScaleNoise.tres")
-const SMALL := preload("res://addons/SunshineClouds2/NoiseTextures/SmallScaleNoise.tres")
 
 const WIND := Vector3(0.48, 0.0, -0.877)
 const LOWER_CENTRE := Vector3(-1330.0, 1510.0, -730.0)
@@ -50,19 +46,21 @@ func install(target: Node, resolution_scale: int) -> void:
 	effect.blur_power = 0.7
 	effect.ambient_occlusion_color = Color(0.26, 0.31, 0.42, 0.75)
 	effect.height_gradient = HEIGHT
-	effect.extra_large_noise_patterns = WEATHER
-	effect.large_scale_noise = LARGE
-	effect.medium_scale_noise = MEDIUM
-	effect.small_scale_noise = SMALL
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [effect]
 	target.compositor = compositor
 
 	if not _has_render_device:
 		return
-	if WEATHER.get_image() == null:
-		await WEATHER.changed
-	for volume in [LARGE, MEDIUM, SMALL]:
+	# Loading these textures starts procedural noise generation even in headless runs.
+	effect.extra_large_noise_patterns = load("res://addons/SunshineClouds2/NoiseTextures/ExtraLargeScaleNoise.tres")
+	effect.large_scale_noise = load("res://addons/SunshineClouds2/NoiseTextures/LargeScaleNoise.tres")
+	effect.medium_scale_noise = load("res://addons/SunshineClouds2/NoiseTextures/MediumScaleNoise.tres")
+	effect.small_scale_noise = load("res://addons/SunshineClouds2/NoiseTextures/SmallScaleNoise.tres")
+	var weather := effect.extra_large_noise_patterns
+	if weather.get_image() == null:
+		await weather.changed
+	for volume in [effect.large_scale_noise, effect.medium_scale_noise, effect.small_scale_noise]:
 		# Claim the placeholder before reading a volume that is still generating.
 		volume.get_rid()
 		if volume.get_data().size() != volume.get_depth():

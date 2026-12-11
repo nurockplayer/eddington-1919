@@ -7,7 +7,16 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	node_added.connect(_time_principe_ready)
 	_run.call_deferred()
+
+
+func _time_principe_ready(node: Node) -> void:
+	if node.name == &"PrincipeSky":
+		var start := Time.get_ticks_usec()
+		node.ready.connect(func() -> void:
+			print("Príncipe _ready (including children): %.3f s" % ((Time.get_ticks_usec() - start) / 1e6)),
+			CONNECT_ONE_SHOT)
 
 
 func _run() -> void:
@@ -160,8 +169,13 @@ func _ending(island: AudioStreamPlayer, path: String) -> void:
 	var caption: Label = bench.get_node("Caption/Stack/Caption")
 	_check(caption.text == "Turn the drum to move Star A on the Oxford plate halfway between the two fine lines.",
 		"the darkroom's measurement caption is unchanged")
+	var eyepiece_dolly: Tween = bench._rig._dolly
 	instrument.turn_drum(-instrument.setting_steps)
-	await create_timer(0.7).timeout
+	assert(bench._rig._dolly != eyepiece_dolly, "Centring the Oxford plate must start the move to the ledger")
+	var ledger_bound: float = bench._rig.DOLLY_SECONDS + 0.25
+	var ledger_move := await _pose_within(bench._rig, ledger_bound)
+	_check(ledger_move <= ledger_bound, "the move to the ledger arrives within its %.2f s dolly (took %.3f s of game time)"
+		% [bench._rig.DOLLY_SECONDS, ledger_move])
 	_check(bench._ledger.layout.entry[-1] == "At the Sun's limb 1.75″", "the measured reading is unchanged")
 	await _transition(darkroom, "London", 4)
 	var london := _bed("London")
@@ -231,6 +245,19 @@ func _transition(outgoing: AudioStreamPlayer, next: String, index: int) -> void:
 	_check(_director.current_act == index and _live(incoming) and outgoing != null and not outgoing.playing
 		and overlap and not both_full and longest_gap <= 0.5 and incoming_elapsed <= 1.0,
 		"transition to " + next + " overlaps beds without full-level stacking or a gap over 0.5 s")
+
+
+## Waits for the rig's arrival signal, counting game time (the delta the tween itself runs on)
+## rather than wall-clock. Returns the game seconds taken; it stops waiting once the bound is passed, so a late arrival reads above it.
+func _pose_within(rig: Node, limit: float) -> float:
+	var state := {"reached": false}
+	rig.pose_reached.connect(func(_pose: StringName) -> void: state.reached = true, CONNECT_ONE_SHOT)
+	var elapsed := 0.0
+	while not state.reached and elapsed <= limit:
+		await process_frame
+		elapsed += rig.get_process_delta_time()
+	print("pose move: %.3f s game time (bound %.2f s)" % [elapsed, limit])
+	return elapsed
 
 
 func _bed(id: String) -> AudioStreamPlayer:
