@@ -7,7 +7,16 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	node_added.connect(_time_principe_ready)
 	_run.call_deferred()
+
+
+func _time_principe_ready(node: Node) -> void:
+	if node.name == &"PrincipeSky":
+		var start := Time.get_ticks_usec()
+		node.ready.connect(func() -> void:
+			print("Príncipe _ready (including children): %.3f s" % ((Time.get_ticks_usec() - start) / 1e6)),
+			CONNECT_ONE_SHOT)
 
 
 func _run() -> void:
