@@ -78,7 +78,10 @@ def check_foreground_visibility(old, new, checks):
     )
     for frame in sorted(new.glob("*.png")):
         name = frame.stem
-        added = ImageChops.subtract(foreground_mask(new, name), foreground_mask(old, name))
+        baseline_name = name.replace("cloud-wide-thinnest", "cloud-wide-clear").replace(
+            "cloud-glance-thinnest", "cloud-glance-clear"
+        )
+        added = ImageChops.subtract(foreground_mask(new, name), foreground_mask(old, baseline_name))
         if name not in centres:
             checks[f"{name} retains the sea outlook"] = added.getbbox() is None
             continue
