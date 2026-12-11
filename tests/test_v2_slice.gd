@@ -8,6 +8,7 @@ extends SceneTree
 ## 4. Verifies menu and window quit requests drain audio before exiting.
 
 const Sim := preload("res://scripts/eclipse_sim.gd")
+const FullChart := preload("res://tests/fixtures/darkroom_full_chart.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 const OverlayMath := preload("res://scripts/cambridge/overlay_math.gd")
 const Judgment := preload("res://scripts/judgment.gd")
@@ -1254,13 +1255,13 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 	var original_locale := L.current()
 	# Shortcut, inclusion, failed tray, cable reason, and the wider cable range.
 	var copy := {
-		"en": ["Finish developing now", "Use this plate's reading", "There aren't five stars to measure.",
+		"en": ["Finish developing now", "Include in result", "There aren't five stars to measure.",
 			"We couldn't find five star images to measure.", "twice the bench's margin"],
-		"ja": ["現像をすぐ終える", "この乾板の読みを採用", "測るのに要る星が五つそろわない。",
+		"ja": ["現像をすぐ終える", "結果に含める", "測るのに要る星が五つそろわない。",
 			"測るのに要る星像が五つそろいませんでした。", "測定の倍の幅"],
-		"zh_TW": ["直接完成顯影", "採用這張的讀數", "五顆星都湊不齊。這裡量不出數字。",
+		"zh_TW": ["直接完成顯影", "納入結果", "五顆星都湊不齊。這裡量不出數字。",
 			"找不齊五顆星，沒有足夠的星點可量。", "兩倍的量測餘地"],
-		"ko": ["현상 바로 마치기", "이 건판의 측정값 채택", "잴 수 있는 별이 다섯 개가 안 되는군.",
+		"ko": ["현상 바로 마치기", "결과에 포함", "잴 수 있는 별이 다섯 개가 안 되는군.",
 			"측정에 필요한 별 다섯 개를 찾지 못했습니다.", "측정할 때의 두 배"],
 	}
 	var plate_copy := {
@@ -1403,19 +1404,22 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 			and darkroom._summary.text == (summary % [combined, value]), "%s measured caption and combined value" % locale)
 		await _check_darkroom_layout(darkroom, "%s combined result" % locale)
 		var captions: Dictionary = darkroom._chart_captions([clear])
-		var references := [String(catalog.get_message("v2.ledger.no_bend")), String(catalog.get_message("v2.ledger.half")), full]
+		var references := [String(catalog.get_message("v2.ledger.no_bend")),
+			String(ui.call("chart.newton")), String(ui.call("chart.einstein"))]
 		_check(captions.references == references and captions.ticks == ["0.0″", "0.87″", "1.75″", "2.6″"]
 			and captions.rows == ["#1"] and captions.combined == combined, "%s canvas text and numeric ticks" % locale)
-		for caption: String in captions.references:
-			_check(V2Palette.sans_font().get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= 74.0,
-				"%s chart reference fits its 74 px slot: %s" % [locale, caption])
+		for i in captions.references.size():
+			var caption: String = captions.references[i]
+			var width: int = darkroom.PREDICTION_LABEL_WIDTHS[i]
+			_check(V2Palette.sans_font().get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= width,
+				"%s chart reference fits its %d px slot: %s" % [locale, width, caption])
 		for symbol in "″±σ→←✓×":
 			_check(V2Palette.sans_font().has_char(symbol.unicode_at(0)) and V2Palette.serif_font().has_char(symbol.unicode_at(0)),
 				"%s darkroom fonts cover %s" % [locale, symbol])
 		darkroom._inclusions[0].button_pressed = false
 		var excluded := _finish_dialogue(dialogue)
 		_check(excluded.contains(story.call("exclude.cambridge"))
-			and darkroom._summary.text == (summary % [combined, ui.call("chart.no_readings")]), "%s exclusion and empty chart" % locale)
+			and darkroom._summary.text == ui.call("chart.no_selected"), "%s exclusion and empty chart" % locale)
 		darkroom._inclusions[0].button_pressed = true
 		darkroom._lock_result()
 		_check(_finish_dialogue(dialogue) == String(catalog.get_message("v2.story.telegram.readers.cambridge")) + "\n",
@@ -1452,8 +1456,39 @@ func _test_darkroom_locales(audio: Node, dialogue: Control) -> void:
 			"%s development shortcut reports the glass before the no-measure handoff" % locale)
 		_finish_dialogue(dialogue)
 		await _check_telegram_replies(darkroom, dialogue, audio, catalog, clear, clouded)
+		if locale in ["en", "ja"]:
+			await _check_full_darkroom_chart(darkroom, dialogue, audio, locale)
 		darkroom.free()
 	L.apply(original_locale)
+
+
+func _check_full_darkroom_chart(darkroom: Control, dialogue: Control, audio: Node, locale: String) -> void:
+	var sim := FullChart.make_sim()
+	var original_scale := GameSettings.text_scale
+	GameSettings.text_scale = 1.2
+	darkroom.size = Vector2(1280, 720)
+	darkroom.start_act(sim, dialogue, audio, 1)
+	_finish_dialogue(dialogue)
+	darkroom._skip_develop()
+	_finish_dialogue(dialogue)
+	darkroom._blink.button_pressed = true
+	darkroom._blink.button_pressed = false
+	_finish_dialogue(dialogue)
+	GameSettings.refresh_fonts(self)
+	await process_frame
+	await process_frame
+	var state := "%s full chart at 1280x720, 1.2x" % locale
+	var first: Dictionary = sim.measurement(sim.plates[0])
+	var x: float = darkroom._chart_x(first.value + first.sigma)
+	_check(sim.plates.size() == FullChart.Station.MAX_HOLDERS and sim.plates.all(func(p): return p.read)
+		and sim.combined().n == FullChart.Station.MAX_HOLDERS / 2.0
+		and first.value - first.sigma < darkroom.AXIS_END and first.value > darkroom.AXIS_END
+		and is_equal_approx(x, darkroom._chart_x(darkroom.AXIS_END)),
+		state + " has the full set, mixed inclusion, and a whisker pinned at the right edge")
+	_check(darkroom.get_global_rect().encloses(darkroom._chart.get_global_rect()), state + " fits the bench")
+	_check_darkroom_drawing(darkroom, state)
+	GameSettings.text_scale = original_scale
+	GameSettings.refresh_fonts(self)
 
 
 func _check_telegram_replies(darkroom: Control, dialogue: Control, audio: Node, catalog: Translation, clear: Dictionary, clouded: Dictionary) -> void:
@@ -1565,8 +1600,72 @@ func _check_darkroom_layout(darkroom: Control, state: String) -> void:
 					or (caption is Label and caption.get_visible_line_count() < caption.get_line_count()):
 				clipped.append(caption.text)
 		_check(clipped.is_empty(), "%s at %s has no clipped captions: %s" % [state, dimensions, clipped])
+		if dimensions.x == 1280 and state.ends_with("combined result"):
+			_check_darkroom_drawing(darkroom, state)
 	GameSettings.text_scale = original_scale
 	GameSettings.refresh_fonts(self)
+
+
+func _check_darkroom_drawing(darkroom: Control, state: String) -> void:
+	var viewer: Control = darkroom._viewer
+	var holder: Rect2 = darkroom._plate_square().grow(darkroom.Engraving.HOLDER_RIM)
+	holder.position += viewer.global_position
+	holder.size.y += darkroom.Engraving.HOLDER_SHADOW
+	var tools: Control = darkroom._blink.get_parent()
+	var desk: Control = viewer.get_parent().get_parent().get_parent()
+	var divider: Control = desk.get_child(desk.get_child_count() - 2)
+	_check(holder.position.y > divider.get_global_rect().end.y and holder.end.y < tools.global_position.y,
+		state + " plate frame clears the header divider and Blink/Loupe row")
+
+	var readings: Array = darkroom._sim.plates.filter(func(p): return p.read)
+	var total: Dictionary = darkroom._sim.combined()
+	var lanes: Dictionary = darkroom._chart_lanes(readings.size())
+	var captions: Dictionary = darkroom._chart_captions(readings)
+	var chart: Control = darkroom._chart
+	var labels: Array[Rect2] = []
+	var ink: Array[Rect2] = []
+	for i in lanes.names.size():
+		var x: float = darkroom._chart_x(darkroom.PREDICTIONS[i])
+		var label := _chart_text_rect(captions.references[i], Vector2(x, lanes.names[i]), 14)
+		label.position.x -= label.size.x * 0.5
+		labels.append(label)
+	for i in captions.ticks.size():
+		var x: float = darkroom._chart_x((darkroom.PREDICTIONS + [darkroom.AXIS_END])[i])
+		var tick := _chart_text_rect(captions.ticks[i], Vector2(x, lanes.axis + 18.0), 14)
+		tick.position.x -= tick.size.x - 11.0 if i == captions.ticks.size() - 1 else tick.size.x * 0.5
+		ink.append(tick)
+	for i in readings.size():
+		var y: float = lanes.rows[i]
+		labels.append(_chart_text_rect(captions.rows[i], Vector2(3, y + 5.0), 15))
+		var measurement: Dictionary = darkroom._sim.measurement(readings[i])
+		var lo: float = darkroom._chart_x(measurement.value - measurement.sigma)
+		var hi: float = darkroom._chart_x(measurement.value + measurement.sigma)
+		ink.append(Rect2(lo - 4.0, y - 4.0, hi - lo + 8.0, 8.0))
+	labels.append(_chart_text_rect(captions.combined, Vector2(3, lanes.combined_label), 15))
+	var lo: float = darkroom._chart_x(total.value - 2.0 * total.sigma)
+	var hi: float = darkroom._chart_x(total.value + 2.0 * total.sigma)
+	ink.append(Rect2(lo - 5.0, lanes.combined_whisker - lanes.combined_rise - 5.0,
+		hi - lo + 10.0, lanes.combined_rise + 10.0))
+	var bounds := Rect2(Vector2.ZERO, chart.size)
+	var clear := true
+	for i in labels.size():
+		var caption := labels[i]
+		clear = clear and bounds.encloses(caption)
+		for j in range(i):
+			clear = clear and not caption.intersects(labels[j])
+		for mark in ink:
+			clear = clear and not caption.intersects(mark)
+	for i in ink.size():
+		clear = clear and bounds.encloses(ink[i])
+		for j in range(i):
+			clear = clear and not ink[i].intersects(ink[j])
+	_check(clear, state + " chart captions, numbers, and whiskers stay separate")
+
+
+func _chart_text_rect(caption: String, baseline: Vector2, font_size: int) -> Rect2:
+	var font := V2Palette.sans_font()
+	return Rect2(baseline - Vector2(0, font.get_ascent(font_size)),
+		font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size))
 
 
 func _test_zero_exposure_darkroom(dialogue: Control, audio: Node) -> void:
@@ -1826,7 +1925,9 @@ func _test_full_scene_boot_and_flow() -> void:
 	_check(darkroom._stage == darkroom.Stage.MEASURE, "Developed plates reach the measurement desk")
 	_check(not dialogue.active, "The desk is quiet until the plates are compared")
 	darkroom._blink.button_pressed = true
-	_check(darkroom._blink.text.contains("牛津參考片"), "Blink tool names the photo it displays")
+	_check(darkroom._plate_view.text == ZH_CATALOG.get_message("v2.darkroom.viewer.showing_oxford")
+		and darkroom._blink.text == ZH_CATALOG.get_message("v2.darkroom.viewer.oxford"),
+		"Bench names the displayed Oxford plate and Blink offers the eclipse plate")
 	_check(not dialogue.active, "Nothing is said until the player comes back to the eclipse plate")
 	darkroom._blink.button_pressed = false
 	_check(dialogue.active and darkroom._locked, "The first back-and-forth stops the desk for the outward jump")
@@ -1839,7 +1940,8 @@ func _test_full_scene_boot_and_flow() -> void:
 	darkroom._dial.value = sim.plates[0].value
 	darkroom._record_reading()
 	var comb := sim.combined()
-	_check(comb.n == 1 and darkroom._summary.text.begins_with("合起來") and darkroom._summary.text.contains("±"),
+	_check(comb.n == 1 and darkroom._summary.text == (String(ZH_CATALOG.get_message("v2.darkroom.chart.summary")) % [
+		ZH_CATALOG.get_message("v2.darkroom.chart.combined"), "%.2f″ ± %.2f″" % [comb.value, comb.sigma]]),
 		"Combined measurement includes player's read plate")
 	_check(darkroom._last_recorded_plate == sim.plates[0].number, "Measurement reveal tracks the recorded plate number")
 	darkroom._inclusions[0].button_pressed = false
