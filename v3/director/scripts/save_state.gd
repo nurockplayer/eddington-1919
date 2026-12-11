@@ -1,11 +1,13 @@
 extends RefCounted
 
 const LOCALES := ["en", "ja", "zh_TW", "ko"]
+const PROGRESS_VERSION := 1
 
 var locale := L.current()
 var reduced_motion := false
 var deflection_arcsec: Variant = null
 var unlocked_act := 0
+var last_act := -1
 var journey_completed := false
 
 var _preferences_path: String
@@ -31,6 +33,8 @@ func _init(path: String) -> void:
 	if progress != null:
 		unlocked_act = progress.get_value("expedition", "unlocked_act", 0)
 		journey_completed = progress.get_value("expedition", "journey_completed", false)
+		# A completed legacy journey is known to have reached its unlocked final act.
+		last_act = progress.get_value("expedition", "last_act", unlocked_act if journey_completed else -1)
 		if progress.has_section_key("expedition", "deflection_arcsec"):
 			deflection_arcsec = progress.get_value("expedition", "deflection_arcsec")
 
@@ -53,6 +57,26 @@ func record_deflection(arcsec: float) -> void:
 func complete_journey() -> void:
 	journey_completed = true
 	_save_value(_progress_path, "expedition", "journey_completed", true)
+
+
+func start_new_game() -> void:
+	var config := _load_config(_progress_path)
+	if config == null:
+		return
+	unlocked_act = 0
+	last_act = -1
+	deflection_arcsec = null
+	journey_completed = false
+	config.set_value("expedition", "unlocked_act", unlocked_act)
+	config.set_value("expedition", "last_act", last_act)
+	config.set_value("expedition", "deflection_arcsec", null)
+	config.set_value("expedition", "journey_completed", journey_completed)
+	_save_config(config, _progress_path)
+
+
+func reach_act(index: int) -> void:
+	last_act = index
+	_save_value(_progress_path, "expedition", "last_act", index)
 
 
 func unlock_act(index: int) -> void:
@@ -81,6 +105,11 @@ func _load_config(path: String) -> ConfigFile:
 	var error := config.load(path)
 	if error == ERR_FILE_NOT_FOUND and path == _progress_path and _legacy_progress != null:
 		return _legacy_progress
+	if error == OK and path == _progress_path:
+		var version: int = config.get_value("expedition", "version", 0)
+		if version not in [0, PROGRESS_VERSION]:
+			push_error("Unsupported expedition save version %d at %s" % [version, path])
+			return null
 	if error == OK or error == ERR_FILE_NOT_FOUND:
 		return config
 	push_error("Cannot load expedition state at %s: %s" % [path, error_string(error)])
@@ -88,6 +117,8 @@ func _load_config(path: String) -> ConfigFile:
 
 
 func _save_config(config: ConfigFile, path: String) -> void:
+	if path == _progress_path:
+		config.set_value("expedition", "version", PROGRESS_VERSION)
 	var temporary := "%s.%d.tmp" % [path, OS.get_process_id()]
 	var contents := config.encode_to_text().to_utf8_buffer()
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
