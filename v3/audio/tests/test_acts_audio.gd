@@ -27,8 +27,6 @@ func _run() -> void:
 		title = _bed("Title")
 	_check(_director.phase == _director.Phase.TITLE and _live(title) and title.bus == &"Music"
 		and Time.get_ticks_msec() <= deadline, "cold-launch title plays ambience on Music within two seconds")
-	_director.fade_seconds = 0.05
-	_director.card_seconds = 0.05
 	_director.set_reduced_motion(true)
 	var enter := _enter_pressed()
 	root.push_input(enter)
@@ -115,6 +113,11 @@ func _run() -> void:
 	_check(island.bus == &"Music" and AudioServer.is_bus_mute(AudioServer.get_bus_index(island.bus)),
 		"GameSettings mutes the live bed immediately")
 	GameSettings.set_volume("Music", 1.0, path)
+	await _director.show_title()
+	await create_timer(1.0).timeout
+	_check(_director.phase == _director.Phase.TITLE and not island.playing and not _visible(captions),
+		"returning from Príncipe to title clears the act sound and caption")
+	await _director.enter_act(2)
 	await _ending(island, path)
 	_finish(path)
 
