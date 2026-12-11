@@ -24,6 +24,7 @@ const DETENT_SIZE := 34
 const PARKED_POSITION := Vector3(0, 0, 0.93)
 const TRAVEL_TIME := 0.32
 const VOLUME_STEP := 0.05
+const REFERENCE_ASPECT := 16.0 / 9.0
 
 var _open := false
 var _focus := 0
@@ -38,12 +39,15 @@ var _selected_brass := StandardMaterial3D.new()
 
 @onready var _dolly: Node3D = $Dolly
 @onready var _camera: Camera3D = $Camera3D
+@onready var _reference_fov := _camera.fov
 @onready var _instrument: Node3D = $Dolly/Instrument
 @onready var _hud: CanvasLayer = $HUD
 @onready var _close_button: Button = $HUD/Close
 
 
 func _ready() -> void:
+	get_viewport().size_changed.connect(_frame_camera)
+	_frame_camera()
 	for control in CONTROLS:
 		_shafts.append(_instrument.find_child(control, true, false) as Node3D)
 		_rims.append(_instrument.find_child(control + "Rim", true, false) as MeshInstance3D)
@@ -76,6 +80,17 @@ func _ready() -> void:
 	_update_controls()
 	_dolly.position = PARKED_POSITION
 	open_case()
+
+
+func _frame_camera() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.aspect()
+	if aspect <= REFERENCE_ASPECT:
+		_camera.fov = _reference_fov
+	else:
+		# KEEP_WIDTH uses horizontal FOV. Widen it to retain the 16:9 vertical FOV.
+		var half_width := tan(deg_to_rad(_reference_fov * 0.5))
+		_camera.fov = rad_to_deg(2.0 * atan(half_width * aspect / REFERENCE_ASPECT))
 
 
 func _engrave(anchor: String, label_name: String) -> Label3D:
