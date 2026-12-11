@@ -332,7 +332,9 @@ def main():
         before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{capture_name}.png")
         if args.foreground_masks:
             old_mask, new_mask, revealed_reference = (
-                rgb(path / f"{capture_name}.png") for path in args.foreground_masks
+                rgb(args.foreground_masks[0] / f"{name}.png"),
+                rgb(args.foreground_masks[1] / f"{capture_name}.png"),
+                rgb(args.foreground_masks[2] / f"{capture_name}.png"),
             )
         else:
             old_mask = new_mask = Image.new("RGB", before.size)
