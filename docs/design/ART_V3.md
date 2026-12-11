@@ -5084,3 +5084,19 @@ I diffed all 27 stills that have a counterpart in main's capture `fu-1262-check-
 Also noted, no entry of its own: PR #1313 widens the settings case's view only above 16:9; 16:9 is asserted the same as v144. Nobody has looked at a 21:9 frame; that look waits for the finish pass with the case's parked items.
 
 Step 2 (cloud march at lower resolution) will change the clouds and comes to me as its own look.
+
+## v147 — 2026-12-12 01:41 JST — PR #1318 Príncipe render work, step 2 (cloud march 480×270 → 240×135): stills accepted, one moving check owed
+
+Head 65c078c5. Full-frame p95 23.75 → 14.53 ms; Príncipe is inside the 16.67 ms budget for the first time.
+
+I diffed the 31 stills shared with main's capture `fu-1262-check-20261209-0024/attempt-bqeh7e29` over rows 0–960 and looked at storm-daylight-wide and c2-minus-10 whole, and at the most-changed cloud area at twice size, main beside the PR.
+
+![Storm cloud, main left, PR right, 2×](art_v3/v147-storm-cloud-main-left-pr-right.jpg)
+
+**Verdict: ACCEPTED AS AN IMPROVEMENT on the stills; may merge.**
+
+- Technical regression: none in the stills. Outside storm daylight no pair has a pixel more than 14 levels off and at most 228 px more than 6 off.
+- The change: storm daylight is the one view where it shows: 2,755 px more than 6 levels off, 239 more than 15, greatest 48, all on cloud edges. At twice size the wisps are a little softer and the shapes are the same; at native size the frame reads as the same sky. Totality, the contact run and the sea are unchanged to the eye.
+- Scene readiness: unchanged by the stills.
+
+OWED, one check, not a round on the look: a still cannot show whether the coarser march crawls or flickers when the view turns. I asked for 20 consecutive frames at 60 fps while the view turns at 8–12 degrees a second, in storm daylight and at C2 −10 s, from main and from this head. I measure frame-to-frame change on the cloud edges; if this head's is no more than 1.5 times main's the matter is closed, otherwise that is this change's one item.
