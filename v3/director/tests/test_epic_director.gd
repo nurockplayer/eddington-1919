@@ -146,15 +146,28 @@ func _run() -> void:
 
 
 func _check_title_menu(director: Node) -> void:
+	director._menu.queue_sort()
+	await process_frame
 	var options: VBoxContainer = director._options
-	_expect(options.get_children() == [
+	var option_rows: Array[Control] = [
 		director._begin, director._select, director._language.get_parent(), director._motion,
-	], "the title has exactly the four main menu lines")
-	var heading := director._menu.get_child(0) as VBoxContainer
-	_expect(heading != null and heading.get_child_count() == 3,
-		"the title, year and subtitle form a three-level heading")
-	_expect(director._menu.get_children() == [heading, options, director._picker],
-		"there is no showcase hint line")
+	]
+	_expect(options.get_children() == option_rows,
+		"the title has exactly the four main menu lines")
+	for row: Control in option_rows:
+		_expect(row.is_visible_in_tree() and _has_focusable_control(row),
+			"each main menu line is visible and focusable")
+	var heading_labels: Array[Label] = [director._heading, director._year, director._subtitle]
+	for index in heading_labels.size():
+		_expect(heading_labels[index].is_visible_in_tree(), "title heading line is visible: " + heading_labels[index].text)
+		if index > 0:
+			_expect(heading_labels[index].get_global_rect().position.y > heading_labels[index - 1].get_global_rect().position.y,
+				"title heading lines appear top to bottom")
+	_expect(director._heading.text != "" and director._year.text == "1919" and director._subtitle.text != "",
+		"the title, year and subtitle are present")
+	var visible_labels := _visible_labels(director._menu)
+	_expect(visible_labels == [director._heading, director._year, director._subtitle, director._language],
+		"there is no visible showcase hint line")
 	var text_scale := GameSettings.text_scale
 	GameSettings.text_scale = 1.2
 	GameSettings.refresh_fonts(self)
@@ -201,6 +214,24 @@ func _check_title_menu(director: Node) -> void:
 	_expect(camera.transform == still and root.get_camera_3d() == camera,
 		"showcase camera keys leave the title camera unchanged")
 	director._motion.pressed.emit()
+
+
+func _visible_labels(node: Node) -> Array[Label]:
+	var labels: Array[Label] = []
+	if node is Label and node.is_visible_in_tree():
+		labels.append(node)
+	for child: Node in node.get_children():
+		labels.append_array(_visible_labels(child))
+	return labels
+
+
+func _has_focusable_control(node: Node) -> bool:
+	if node is Control and node.focus_mode != Control.FOCUS_NONE:
+		return true
+	for child: Node in node.get_children():
+		if _has_focusable_control(child):
+			return true
+	return false
 
 
 func _press_tab(backwards := false) -> void:
