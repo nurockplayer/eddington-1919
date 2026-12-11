@@ -154,6 +154,11 @@ func _check_title_menu(director: Node) -> void:
 	]
 	_expect(options.get_children() == option_rows,
 		"the title has exactly the four main menu lines")
+	var heading := director._menu.get_child(0) as VBoxContainer
+	_expect(heading != null and heading.get_child_count() == 3,
+		"the title, year and subtitle form a three-level heading")
+	_expect(director._menu.get_children() == [heading, options, director._picker],
+		"there is no showcase hint line")
 	for row: Control in option_rows:
 		_expect(row.is_visible_in_tree() and _has_focusable_control(row),
 			"each main menu line is visible and focusable")
