@@ -326,9 +326,14 @@ def main():
                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea"]
     accepted += [f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick")]
     for name in accepted:
-        before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{name}.png")
+        capture_name = name.replace("cloud-wide-clear", "cloud-wide-thinnest").replace(
+            "cloud-glance-clear", "cloud-glance-thinnest"
+        )
+        before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{capture_name}.png")
         if args.foreground_masks:
-            old_mask, new_mask, revealed_reference = (rgb(path / f"{name}.png") for path in args.foreground_masks)
+            old_mask, new_mask, revealed_reference = (
+                rgb(path / f"{capture_name}.png") for path in args.foreground_masks
+            )
         else:
             old_mask = new_mask = Image.new("RGB", before.size)
             revealed_reference = before

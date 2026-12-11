@@ -154,7 +154,9 @@ def test_receipt_listed_missing_plate_still_fails(tmp_path):
 
 def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
     attempt = tmp_path / "attempt"
+    baseline = tmp_path / "baseline"
     attempt.mkdir()
+    baseline.mkdir()
     receipt = attempt / "index.md"
     receipt.write_text("| Still |\n| --- |\n| `plate-changing.png` |\n", encoding="utf-8")
 
@@ -181,14 +183,21 @@ def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
     for name in ("contacts-c2-before", "contacts-c2-at", "contacts-sea-c3--1",
                  "contacts-sea-c3-+0", "contacts-sea-c3-+1", plate.stem):
         frame.save(attempt / f"{name}.png")
-    for name in ("storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
-                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea",
-                 *(f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick"))):
-        Image.new("RGB", (1, 1)).save(attempt / f"{name}.png")
+    accepted_names = ("storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
+                      "totality-wide", "totality-glance", "totality-late-wide", "totality-sea",
+                      *(f"cloud-{view}-{cloud}" for view in ("wide", "glance")
+                        for cloud in ("clear", "thin", "thick")))
+    for name in accepted_names:
+        Image.new("RGB", (1, 1)).save(baseline / f"{name}.png")
+        capture_name = name.replace("-clear", "-thinnest")
+        Image.new("RGB", (1, 1)).save(attempt / f"{capture_name}.png")
 
-    command = [sys.executable, checker.__file__, str(attempt), str(attempt)]
+    command = [sys.executable, checker.__file__, str(attempt), str(baseline)]
     complete = subprocess.run([*command, str(tmp_path / "complete.md")], capture_output=True, text=True)
     assert complete.returncode == 0, complete.stdout + complete.stderr
+    report_text = (tmp_path / "complete.md").read_text(encoding="utf-8")
+    assert "| cloud-wide-clear |" in report_text
+    assert "| cloud-glance-clear |" in report_text
 
     plate.unlink()
     report = tmp_path / "missing.md"
