@@ -166,6 +166,8 @@ func _check_title_menu(director: Node) -> void:
 	for label: Label in heading_labels:
 		_expect(label.get_global_rect().end.y <= option_rows[0].get_global_rect().position.y,
 			"title heading line sits above the first menu option: " + label.text)
+	_expect(_visible_content_controls(director._heading.get_parent(), false).size() == 3,
+		"the title heading holds exactly three content controls, hidden or not")
 	_expect(director._heading.text != "" and director._year.text == "1919" and director._subtitle.text != "",
 		"the title, year and subtitle are present")
 	var expected_content: Array[Control] = [
@@ -224,12 +226,12 @@ func _check_title_menu(director: Node) -> void:
 	director._motion.pressed.emit()
 
 
-func _visible_content_controls(node: Node) -> Array[Control]:
+func _visible_content_controls(node: Node, visible_only := true) -> Array[Control]:
 	var controls: Array[Control] = []
-	if node is Control and not node is Container and node.is_visible_in_tree():
+	if node is Control and not node is Container and (node.is_visible_in_tree() or not visible_only):
 		controls.append(node)
 	for child: Node in node.get_children():
-		controls.append_array(_visible_content_controls(child))
+		controls.append_array(_visible_content_controls(child, visible_only))
 	return controls
 
 
