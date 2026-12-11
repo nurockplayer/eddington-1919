@@ -169,8 +169,10 @@ func _ending(island: AudioStreamPlayer, path: String) -> void:
 	var caption: Label = bench.get_node("Caption/Stack/Caption")
 	_check(caption.text == "Turn the drum to move Star A on the Oxford plate halfway between the two fine lines.",
 		"the darkroom's measurement caption is unchanged")
+	var eyepiece_dolly: Tween = bench._rig._dolly
 	instrument.turn_drum(-instrument.setting_steps)
-	await create_timer(0.7).timeout
+	assert(bench._rig._dolly != eyepiece_dolly, "Centring the Oxford plate must start the move to the ledger")
+	await bench._rig.pose_reached
 	_check(bench._ledger.layout.entry[-1] == "At the Sun's limb 1.75″", "the measured reading is unchanged")
 	await _transition(darkroom, "London", 4)
 	var london := _bed("London")
