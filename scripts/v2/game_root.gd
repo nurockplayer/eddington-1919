@@ -26,6 +26,7 @@ var _bet_1917 := -1
 var _kit_page: int
 var _resume_button: Button
 var _stage_focus: Control
+var _notes_opener: Control
 var _settings_done: Button
 var _display_mode_option: OptionButton
 var _resolution_option: OptionButton
@@ -49,7 +50,7 @@ func _ready() -> void:
 	GameSettings.apply_startup()
 	_dialogue.audio_director = _audio
 	_dialogue.line_shown.connect(_show_dialogue)
-	_notes.closed.connect(_sync_overlays)
+	_notes.closed.connect(_on_notes_closed)
 	_build_pause()
 	_build_settings()
 	_show_title()
@@ -304,8 +305,16 @@ func _toggle_pause() -> void:
 
 
 func _open_notes() -> void:
+	_notes_opener = get_viewport().gui_get_focus_owner()
 	_notes.open()
 	_sync_overlays()
+
+
+func _on_notes_closed() -> void:
+	_sync_overlays()
+	if is_instance_valid(_notes_opener) and _notes_opener.is_visible_in_tree():
+		_notes_opener.grab_focus()
+	_notes_opener = null
 
 
 func _open_settings() -> void:
