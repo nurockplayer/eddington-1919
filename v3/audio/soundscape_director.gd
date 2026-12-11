@@ -4,6 +4,7 @@ extends Node
 const CAPTIONS := preload("captions/cinema_captions.tscn")
 const RainSource := preload("res://scripts/v2/audio_director.gd")
 const TITLE := "res://v3/director/scenes/title_cosmos.tscn"
+const TITLE_LEVEL := 0.08
 const CROSSFADE := 0.75
 const DAY_LEVEL := 1.35
 const NIGHT_LEVEL := 0.36
@@ -60,7 +61,6 @@ static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null,
 			bus.caption_requested.connect(mix._show_beat.unbind(1))
 		bus.audio_cue_requested.connect(mix.cue.unbind(1))
 	if director:
-		mix._director = director
 		act.tree_exiting.connect(mix._leave_act)
 	return mix
 
@@ -86,22 +86,31 @@ func _ready() -> void:
 	_caption_hold.wait_time = 5.0
 	_caption_hold.timeout.connect(_clear_caption)
 	add_child(_caption_hold)
+	if get_parent() == get_tree().root:
+		get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if node.scene_file_path != TITLE:
+		return
+	_director = node
+	node.ready.connect(func() -> void:
+		GameSettings.apply_audio()
+		GameSettings.refresh_fonts(get_tree())
+		var wind := _beds["Title"]
+		wind.volume_linear = TITLE_LEVEL
+		wind.play()
+		_playing_title = true, CONNECT_ONE_SHOT)
 
 
 func _process(_delta: float) -> void:
-	if not _director and get_parent() == get_tree().root:
-		var scene := get_tree().current_scene
-		if scene and scene.scene_file_path == TITLE:
-			_director = scene
-			GameSettings.apply_audio()
-			GameSettings.refresh_fonts(get_tree())
 	if not _director:
 		return
 	var at_title: bool = _director.phase == _director.Phase.TITLE
 	if at_title and not _playing_title:
 		_playing_act = false
 		_playing_title = true
-		_mix_beds({"Title": 0.08}, CROSSFADE)
+		_mix_beds({"Title": TITLE_LEVEL}, CROSSFADE)
 	elif not at_title and _playing_title:
 		_playing_title = false
 		_mix_beds({"Rain": 0.20}, _director.fade_seconds)
