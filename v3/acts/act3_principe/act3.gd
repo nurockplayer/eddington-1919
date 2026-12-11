@@ -13,6 +13,7 @@ const CONTACT_FALL := -10.0
 const C2_CROSSOVER := 1.25
 const CORONA_ARRIVAL := 2.5
 const C3_CROSSOVER := 2.5
+const C3_DAYLIGHT_RESTORED := 30.0
 const STAGE_AZIMUTH := 319.0
 
 @export var playing := true
@@ -65,7 +66,8 @@ func _ready() -> void:
 	_c2_gmt = contacts["c2"]
 	c3 = float(contacts["c3"]) - _c2_gmt
 	_reflection_phase_starts = [-120.0, CONTACT_FALL, -C2_CROSSOVER, C2, C2_CROSSOVER,
-		CORONA_ARRIVAL, 9.0, c3 * 2.0 / 3.0, c3, c3 + 1.25, c3 + C3_CROSSOVER]
+		CORONA_ARRIVAL, 9.0, c3 * 2.0 / 3.0, c3, c3 + 1.25, c3 + C3_CROSSOVER,
+		c3 + 10.0, c3 + 20.0, c3 + C3_DAYLIGHT_RESTORED]
 	_latitude = deg_to_rad(_data["latitude_deg"])
 	$Stage.rotation.y = -deg_to_rad(STAGE_AZIMUTH)
 
@@ -168,7 +170,7 @@ func _process(delta: float) -> void:
 
 
 func seek(seconds: float) -> void:
-	_clock = clampf(seconds, START, c3 + 30.0)
+	_clock = clampf(seconds, START, c3 + C3_DAYLIGHT_RESTORED)
 	_rig.set_clock_elapsed(_clock - c3 * 0.5)
 	var gmt := _c2_gmt + _clock
 	var totality := _clock >= C2 and _clock < c3
@@ -194,7 +196,7 @@ func seek(seconds: float) -> void:
 		ray = smoothstep(-120.0, -88.0, _clock) * (0.20 + 0.25 * smoothstep(-88.0, C2, _clock))
 		ray *= daylight
 	elif _clock >= c3:
-		daylight = lerpf(0.38, 0.68, smoothstep(c3 + C3_CROSSOVER, c3 + 30.0, _clock))
+		daylight = lerpf(0.38, 0.68, smoothstep(c3 + C3_CROSSOVER, c3 + C3_DAYLIGHT_RESTORED, _clock))
 		diamond = 1.0 - smoothstep(c3, c3 + 1.25, _clock)
 	ray += 0.38 * diamond
 

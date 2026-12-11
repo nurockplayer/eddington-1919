@@ -82,6 +82,15 @@ func _run() -> void:
 	print("CAPTURE draw expected")
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
+	if args.has("egress-hold"):
+		wide.make_current()
+		await _still("egress-c3-plus-02.5", "C3 +2.5 s, thin, wide", act.c3 + 2.5)
+		print("CAPTURE first frame saved")
+		await _still("egress-c3-plus-10", "C3 +10 s, thin, wide", act.c3 + 10.0)
+		await _still("egress-c3-plus-20", "C3 +20 s, thin, wide", act.c3 + 20.0)
+		await _still("final-hold-wide", "C3 +30 s, restored daylight, thin, wide", act.c3 + 30.0)
+		_finish()
+		return
 	if args.has("totality-water"):
 		wide.make_current()
 		await _capture_totality_water(storm, mid)
