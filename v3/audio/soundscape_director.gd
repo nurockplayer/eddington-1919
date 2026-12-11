@@ -9,16 +9,19 @@ const DAY_LEVEL := 1.35
 const NIGHT_LEVEL := 0.36
 const MOTIF := preload("res://assets/music/departure_motif.ogg")
 const PROMISE := preload("res://assets/music/departure_promise.ogg")
+const CODA := preload("res://assets/music/coda_resolution.ogg")
 const MIXES := {
 	EpicEventBus.Act.CAMBRIDGE: {"Cambridge": 0.60, "Rain": 0.65},
 	EpicEventBus.Act.VOYAGE: {"Voyage": 0.45},
 	EpicEventBus.Act.PRINCIPE: {"Principe": DAY_LEVEL},
+	EpicEventBus.Act.DARKROOM: {"Darkroom": 0.16},
+	EpicEventBus.Act.LONDON: {"London": 0.19},
 }
 const ACCENTS := {
-	"act1.hyades": [PROMISE, 1.5],
-	"voyage.newton": [MOTIF, 0.0],
-	"voyage.comparison": [MOTIF, 4.0],
-	"act3.c3": [PROMISE, 6.0],
+	"act1.hyades": [PROMISE, 1.5, 0.26],
+	"voyage.newton": [MOTIF, 0.0, 0.32],
+	"voyage.comparison": [MOTIF, 4.0, 0.42],
+	"act3.c3": [PROMISE, 6.0, 0.29],
 }
 
 var _director: Node
@@ -26,13 +29,15 @@ var _beds: Dictionary[String, AudioStreamPlayer] = {}
 var _bed_fade: Tween
 var _cue_fade: Tween
 var _playing_act := false
+var _playing_title := false
 var _cue: AudioStreamPlayer
 var _captions: CanvasLayer
 var _voyage_caption: Label
 var _caption_hold: Timer
 
 
-static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null) -> void:
+static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null,
+		owns_captions := false) -> V3Soundscape:
 	var parent := act.get_parent()
 	var director := parent if parent.scene_file_path == TITLE else null
 	var host := director if director else act
@@ -41,20 +46,23 @@ static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null) -
 		mix = V3Soundscape.new()
 		mix.name = "Soundscape"
 		mix._director = director
-		mix._voyage_caption = voyage_caption
 		host.add_child(mix)
-	else:
-		mix._voyage_caption = voyage_caption
-		if voyage_caption and mix._captions:
-			mix.remove_child(mix._captions)
-		elif not voyage_caption and (not mix._captions or not mix._captions.get_parent()):
-			if not mix._captions:
-				mix._captions = CAPTIONS.instantiate()
+	mix._voyage_caption = voyage_caption
+	if not voyage_caption and not owns_captions:
+		if not mix._captions:
+			mix._captions = CAPTIONS.instantiate()
+		if not mix._captions.get_parent():
 			mix.add_child(mix._captions)
-	bus.act_entered.connect(mix.play_act)
-	bus.caption_requested.connect(mix._show_beat.unbind(1))
-	bus.audio_cue_requested.connect(mix.cue.unbind(1))
-	act.tree_exiting.connect(mix._leave_act)
+	elif mix._captions and mix._captions.get_parent():
+		mix.remove_child(mix._captions)
+	if bus:
+		bus.act_entered.connect(mix.play_act)
+		if not owns_captions:
+			bus.caption_requested.connect(mix._show_beat.unbind(1))
+		bus.audio_cue_requested.connect(mix.cue.unbind(1))
+	if director:
+		act.tree_exiting.connect(mix._leave_act)
+	return mix
 
 
 func _ready() -> void:
@@ -67,15 +75,15 @@ func _ready() -> void:
 	_add_ogg_bed("Voyage", preload("res://assets/sfx/bed_surf.ogg"))
 	_add_ogg_bed("Principe", preload("res://assets/sfx/bed_birds_lead_in.ogg"))
 	_add_ogg_bed("PrincipeNight", preload("res://assets/sfx/bed_insects.ogg"))
+	_add_ogg_bed("Darkroom", preload("stems/night_rain.ogg"))
+	_add_ogg_bed("London", preload("stems/hall.ogg"))
+	_add_ogg_bed("Title", preload("stems/dome_wind.ogg"))
 	var rain := RainSource.new()
 	rain._rng.seed = 19190529
 	_beds["Rain"] = _player("BedRain", rain._synth_rain_loop())
 	rain.free()
 	_cue = _player("Cue", null)
 
-	if not _voyage_caption:
-		_captions = CAPTIONS.instantiate()
-		add_child(_captions)
 	_caption_hold = Timer.new()
 	_caption_hold.one_shot = true
 	_caption_hold.wait_time = 5.0
@@ -84,10 +92,25 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	# Carry the outgoing bed through the director's intertitle until the new act enters.
-	if _playing_act and _director and (_director.current_act < 0 or _director.current_act >= MIXES.size()):
+	if not _director:
+		return
+	var at_title: bool = _director.phase == _director.Phase.TITLE
+	if at_title and not _playing_title:
+		_playing_act = false
+		_playing_title = true
+		_mix_beds({"Title": 0.08}, CROSSFADE)
+	elif not at_title and _playing_title:
+		_playing_title = false
+		_mix_beds({"Rain": 0.20}, _director.fade_seconds)
+	elif _playing_act and _director.current_act < 0:
+		# The outgoing act has left the tree and the menu is fading back in.
 		_playing_act = false
 		_mix_beds({}, CROSSFADE)
+
+
+func _exit_tree() -> void:
+	if _captions and not _captions.get_parent():
+		_captions.free()
 
 
 func play_act(act: EpicEventBus.Act) -> void:
@@ -96,6 +119,9 @@ func play_act(act: EpicEventBus.Act) -> void:
 
 
 func cue(contact: StringName) -> void:
+	if contact == &"announcement":
+		_start_cue(CODA, 0.0, 0.52)
+		return
 	var ingress := contact == &"c2"
 	_mix_beds({"PrincipeNight": NIGHT_LEVEL} if ingress else {"Principe": DAY_LEVEL},
 		0.12 if ingress else 0.65)
@@ -141,22 +167,26 @@ func _show_beat(key: String) -> void:
 	_caption_hold.start()
 	if key in ACCENTS:
 		var accent: Array = ACCENTS[key]
-		if _cue_fade:
-			_cue_fade.kill()
-		_cue.stream = accent[0]
-		_cue.volume_linear = 0.0
-		_cue.play(accent[1])
-		_cue_fade = create_tween()
-		_cue_fade.tween_property(_cue, "volume_linear", 0.32, 0.12)
+		_start_cue(accent[0], accent[1], accent[2])
 		_cue_fade.tween_interval(2.48)
 		_cue_fade.tween_property(_cue, "volume_linear", 0.0, 0.6)
 		_cue_fade.tween_callback(_cue.stop)
 
 
+func _start_cue(stream: AudioStream, offset: float, gain: float) -> void:
+	if _cue_fade:
+		_cue_fade.kill()
+	_cue.stream = stream
+	_cue.volume_linear = 0.0
+	_cue.play(offset)
+	_cue_fade = create_tween()
+	_cue_fade.tween_property(_cue, "volume_linear", gain, 0.12)
+
+
 func _clear_caption() -> void:
 	if _voyage_caption:
 		_voyage_caption.self_modulate.a = 0.0
-	else:
+	elif _captions and _captions.is_inside_tree():
 		_captions.clear_caption()
 
 
@@ -164,4 +194,10 @@ func _leave_act() -> void:
 	_caption_hold.stop()
 	_clear_caption()
 	_voyage_caption = null
-	_cue.stop()
+	if _cue.playing and _cue.stream == CODA:
+		_cue_fade.kill()
+		_cue_fade = create_tween()
+		_cue_fade.tween_property(_cue, "volume_linear", 0.0, CROSSFADE)
+		_cue_fade.tween_callback(_cue.stop)
+	else:
+		_cue.stop()
