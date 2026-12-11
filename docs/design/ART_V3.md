@@ -5044,3 +5044,27 @@ Lesson:
 - v142 asked for "a camera that is higher and looks down more" and gave shares of the frame's height. The lane met the shares by going to straight overhead, where a knob and a lever lose their form. This is v15's lesson again: a range with one open end is taken to that end. When I move a camera I give the angle as a range with both ends, and I say what the controls must still show from it.
 
 Image: `art_v3/v144-settings-case-zh-1.2.jpg`.
+
+## v145 — 2026-12-11 19:10 JST — PR #1306 field journal, second and last look: accepted
+
+Head 42e523ee. Six stills at 1920×1080 (en and zh_TW: closed, Act IV, mid-turn), all seen whole; receipt `director/accept/journal-art-r1/42e523ee…/index.md`.
+
+![Act IV spread, zh_TW](art_v3/v145-journal-act-iv.jpg)
+![Mid-turn, zh_TW](art_v3/v145-journal-mid-turn.jpg)
+
+**Verdict: ACCEPTED. The journal's rounds are over; it can go into the playable build as it is.**
+
+- Technical regression: none seen; the PR touches `v3/journal` only.
+- The change, against v140's five:
+  1. Paper: my samples read (220,209,178) at the top of the left page down to (192,185,162) at the foot of the right; lightest channel 192–220, red 30–42 above blue, fall 20–28. It reads as cream paper under a lamp, no longer a lit screen. Met.
+  2. The figure, its arcsecond sign and the page numbers are one face in en and zh_TW. Met.
+  3. Act IV's left page carries one line ("The plates are measured. The stars have moved." / 「底片量畢，星光確實偏移了。」). Met.
+  4. The button stands beside the book with 42–44 px of ground between. Met.
+  5. The page writes 1.62″. Met.
+- Scene readiness: the journal reads at first glance as a ruled field book with a measured figure in it, in both locales.
+
+PARKED for the finish pass, no round:
+- The back of the turning leaf shows stray figures (a mirrored 07, "15", "16" and a broken glyph near the foot). A turning page should show its own back, blank or with its real writing.
+- The leaf's shadow on the right page is cold grey-blue, (113,122,124), on warm paper; at finish a warm shadow.
+- About 8,000 px still at 255 on the open spread: the bright page-edge line down the gutter and the button's white outline and type, not the paper.
+- Carried from v140: curl leaves the top of frame, cover lettering about 8 px tall, plain ground until the journal is hosted in a scene.
