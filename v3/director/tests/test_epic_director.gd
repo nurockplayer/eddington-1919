@@ -163,6 +163,9 @@ func _check_title_menu(director: Node) -> void:
 		if index > 0:
 			_expect(heading_labels[index].get_global_rect().position.y > heading_labels[index - 1].get_global_rect().position.y,
 				"title heading lines appear top to bottom")
+	for label: Label in heading_labels:
+		_expect(label.get_global_rect().end.y <= option_rows[0].get_global_rect().position.y,
+			"title heading line sits above the first menu option: " + label.text)
 	_expect(director._heading.text != "" and director._year.text == "1919" and director._subtitle.text != "",
 		"the title, year and subtitle are present")
 	var expected_content: Array[Control] = [
