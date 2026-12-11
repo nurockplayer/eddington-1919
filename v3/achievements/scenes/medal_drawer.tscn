@@ -1,0 +1,81 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://v3/achievements/scenes/medal_drawer.gd" id="1"]
+
+[sub_resource type="FastNoiseLite" id="GrainNoise"]
+frequency = 0.033
+fractal_octaves = 3
+
+[sub_resource type="Gradient" id="GrainTones"]
+colors = PackedColorArray(0.23, 0.136, 0.102, 1, 0.30, 0.18, 0.126, 1)
+
+[sub_resource type="NoiseTexture2D" id="Grain"]
+width = 256
+height = 256
+seamless = true
+color_ramp = SubResource("GrainTones")
+noise = SubResource("GrainNoise")
+
+[sub_resource type="StandardMaterial3D" id="Mahogany"]
+albedo_texture = SubResource("Grain")
+roughness = 0.42
+uv1_scale = Vector3(1, 16, 1)
+
+[sub_resource type="ProceduralSkyMaterial" id="RoomReflection"]
+sky_top_color = Color(0.44, 0.49, 0.59, 1)
+sky_horizon_color = Color(0.63, 0.62, 0.575, 1)
+ground_horizon_color = Color(0.28, 0.22, 0.19, 1)
+ground_bottom_color = Color(0.085, 0.055, 0.045, 1)
+
+[sub_resource type="Sky" id="RoomSky"]
+sky_material = SubResource("RoomReflection")
+
+[sub_resource type="Environment" id="Room"]
+background_mode = 1
+background_color = Color(0.075, 0.082, 0.09, 1)
+sky = SubResource("RoomSky")
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.84, 0.93, 1)
+ambient_light_energy = 0.37
+reflected_light_source = 2
+
+[sub_resource type="StandardMaterial3D" id="DeskSurface"]
+albedo_color = Color(0.105, 0.087, 0.077, 1)
+roughness = 0.72
+
+[sub_resource type="PlaneMesh" id="Desk"]
+material = SubResource("DeskSurface")
+size = Vector2(12, 12)
+
+[node name="MedalDrawer" type="Node3D"]
+script = ExtResource("1")
+mahogany = SubResource("Mahogany")
+
+[node name="Seats" type="Node3D" parent="."]
+
+[node name="Medals" type="Node3D" parent="."]
+
+[node name="Desk" type="MeshInstance3D" parent="."]
+mesh = SubResource("Desk")
+
+[node name="Room" type="WorldEnvironment" parent="."]
+environment = SubResource("Room")
+
+[node name="Lamp" type="OmniLight3D" parent="."]
+position = Vector3(-0.29, 0.59, 0.18)
+light_color = Color(1, 0.883, 0.722, 1)
+light_energy = 1.7
+shadow_enabled = true
+omni_range = 1.45
+
+[node name="WindowLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-41, 142, 0)
+light_color = Color(0.69, 0.78, 0.95, 1)
+light_energy = 0.32
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 0.91, 0.72)
+keep_aspect = 0
+projection = 1
+current = true
+size = 1.15
