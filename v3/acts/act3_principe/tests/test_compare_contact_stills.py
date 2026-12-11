@@ -155,8 +155,14 @@ def test_receipt_listed_missing_plate_still_fails(tmp_path):
 def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
     attempt = tmp_path / "attempt"
     baseline = tmp_path / "baseline"
+    old_masks = tmp_path / "old-masks"
+    new_masks = tmp_path / "new-masks"
+    reveal_reference = tmp_path / "reveal-reference"
     attempt.mkdir()
     baseline.mkdir()
+    old_masks.mkdir()
+    new_masks.mkdir()
+    reveal_reference.mkdir()
     receipt = attempt / "index.md"
     receipt.write_text("| Still |\n| --- |\n| `plate-changing.png` |\n", encoding="utf-8")
 
@@ -191,8 +197,15 @@ def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
         Image.new("RGB", (1, 1)).save(baseline / f"{name}.png")
         capture_name = name.replace("-clear", "-thinnest")
         Image.new("RGB", (1, 1)).save(attempt / f"{capture_name}.png")
+        Image.new("RGB", (1, 1)).save(old_masks / f"{name}.png")
+        if capture_name != name:
+            Image.new("RGB", (1, 1), "white").save(old_masks / f"{capture_name}.png")
+        Image.new("RGB", (1, 1)).save(new_masks / f"{capture_name}.png")
+        Image.new("RGB", (1, 1)).save(reveal_reference / f"{capture_name}.png")
+    (new_masks / "eclipse-centres.txt").write_text("", encoding="utf-8")
 
-    command = [sys.executable, checker.__file__, str(attempt), str(baseline)]
+    command = [sys.executable, checker.__file__, str(attempt), str(baseline),
+               "--foreground-masks", str(old_masks), str(new_masks), str(reveal_reference)]
     complete = subprocess.run([*command, str(tmp_path / "complete.md")], capture_output=True, text=True)
     assert complete.returncode == 0, complete.stdout + complete.stderr
     report_text = (tmp_path / "complete.md").read_text(encoding="utf-8")
