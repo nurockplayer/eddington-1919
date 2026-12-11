@@ -18,9 +18,10 @@ use a separate settings path in the output directory.
 Each repeat measures the first forced draw, settles for 20 draws, then
 samples for 22 seconds. Automatic drawing and VSync are disabled. Forced
 draws skip presentation and the timing includes node processing for the
-sampled frames. The separate viewport GPU p95 uses GPU timestamps, while
-draw calls and primitives count all rendered viewports. GPU pass timings in
-`gpu.log` are labeled by scene, repeat and eclipse checkpoint. Render
+sampled frames. Draw calls and primitives count all rendered viewports.
+Godot 4.7 Metal lacks GPU timestamps, so the GPU p95 is null there. With
+`--gpu-profile`, each repeat also reports sampled render-pass CPU time
+from Godot's timestamp markers. Render
 pipeline caches can persist across scene loads and runs, so the first draw
 and draw-time compilation counts describe the observed run.
 

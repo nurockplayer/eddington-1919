@@ -162,6 +162,9 @@ func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_
 	var gpu := PackedFloat64Array()
 	var calls := PackedFloat64Array()
 	var primitives := PackedFloat64Array()
+	var render_pass_us := {}
+	var profile_frames := 0
+	var device := RenderingServer.get_rendering_device()
 	var start := Time.get_ticks_usec()
 	var seconds := 0.0
 	var checkpoint := -1
@@ -184,22 +187,42 @@ func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_
 		if compiles > last_compiles:
 			compile_hitch = maxf(elapsed, 0.0 if compile_hitch == null else compile_hitch)
 		last_compiles = compiles
-		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
+		var gpu_ms := RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+		if gpu_ms > 0.0:
+			gpu.append(gpu_ms)
 		calls.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		primitives.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		if times.size() % 30 == 0 and _sample_render_passes(device, render_pass_us):
+			profile_frames += 1
 
-	var gpu_p95 := _percentile(gpu, 0.95)
 	var draw_calls := _percentile(calls, 0.95)
-	if gpu_p95 <= 0.0 or draw_calls <= 0.0 or (index == 3 and checkpoint != 2):
-		_fail("Missing rendered GPU samples or totality checkpoint in " + scene.scene_file_path)
+	if draw_calls <= 0.0 or (index == 3 and checkpoint != 2):
+		_fail("Missing rendered draw calls or totality checkpoint in " + scene.scene_file_path)
 		return {}
+	var cpu_render_pass_ms := {}
+	for pass_name: String in render_pass_us:
+		cpu_render_pass_ms[pass_name] = render_pass_us[pass_name] / (1000.0 * profile_frames)
 	return {
 		"samples": times.size(), "seconds": seconds, "p50_ms": _percentile(times, 0.5),
 		"p95_ms": _percentile(times, 0.95), "p99_ms": _percentile(times, 0.99),
 		"worst_ms": worst, "first_frame_ms": first,
 		"draw_compile_hitch_ms": compile_hitch, "draw_compiles": last_compiles - compile_start,
-		"draw_calls": draw_calls, "primitives": _percentile(primitives, 0.95), "gpu_p95_ms": gpu_p95,
+		"draw_calls": draw_calls, "primitives": _percentile(primitives, 0.95),
+		"gpu_p95_ms": null if gpu.is_empty() else _percentile(gpu, 0.95),
+		"cpu_render_pass_ms": cpu_render_pass_ms, "profile_frames": profile_frames,
 	}
+
+
+func _sample_render_passes(device: RenderingDevice, totals: Dictionary) -> bool:
+	var count := device.get_captured_timestamps_count()
+	for index in range(count - 1):
+		var pass_name := device.get_captured_timestamp_name(index)
+		if pass_name.begins_with("<") or pass_name.begins_with(">") or pass_name.begins_with("vp_"):
+			continue
+		var elapsed := device.get_captured_timestamp_cpu_time(index + 1) \
+			- device.get_captured_timestamp_cpu_time(index)
+		totals[pass_name] = totals.get(pass_name, 0) + elapsed
+	return count > 1
 
 
 func _draw(start: int) -> float:
@@ -230,7 +253,7 @@ func _markdown(report: Dictionary) -> String:
 	else:
 		table += "%s %s · %s · %s (%s) · Godot %s · 1920×1080 Forward+\n\n" % [
 			report.os, report.os_version, report.cpu, report.gpu, report.driver, report.engine]
-		table += "Median of three 22 s reps. Frame time covers scene processing and forced draw with no buffer presentation. GPU p95 is the root viewport's timestamp measurement. Draw calls and primitives are p95 across all viewports. Worst is the longest observed frame across reps. Compile hitch is the median of reps with a draw-time pipeline compilation. First draw may use cached shaders.\n\n"
+		table += "Median of three 22 s reps. Frame time covers scene processing and forced draw with no buffer presentation. GPU p95 uses root viewport timestamps when available. An em dash means no timestamp was available. Draw calls and primitives are p95 across all viewports. Worst is the longest observed frame across reps. Compile hitch is the median of reps with a draw-time pipeline compilation. First draw may use cached shaders.\n\n"
 	table += "| Scene | p50 ms | p95 ms | p99 ms | Worst ms | First draw ms | Compile hitch ms | Draw compiles | Draw calls | Primitives | GPU p95 ms |\n"
 	table += "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
 	for scene: Dictionary in report.scenes:
