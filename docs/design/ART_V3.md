@@ -5068,3 +5068,19 @@ PARKED for the finish pass, no round:
 - The leaf's shadow on the right page is cold grey-blue, (113,122,124), on warm paper; at finish a warm shadow.
 - About 8,000 px still at 255 on the open spread: the bright page-edge line down the gutter and the button's white outline and type, not the paper.
 - Carried from v140: curl leaves the top of frame, cover lettering about 8 px tall, plain ground until the journal is hosted in a scene.
+
+## v146 — 2026-12-12 01:26 JST — PR #1314 Príncipe render work, step 1: accepted, look unchanged
+
+Head 4fec352d. A performance PR (unused motion vectors dropped, Sun shadows off while the Sun gives no light, shelter probe cached); full-frame p95 72.33 → 23.75 ms on the Mac. Its claim to me is that the picture does not change.
+
+I diffed all 27 stills that have a counterpart in main's capture `fu-1262-check-20261209-0024/attempt-bqeh7e29`, whole frame, and looked at storm-daylight-wide, c2-plus-00 and totality-wide whole.
+
+**Verdict: ACCEPTED. No change to the look.**
+
+- Technical regression: none. Rows 0–960 of every one of the 27 pairs differ by at most 1 level; totality-sea is the same over the whole frame.
+- The change: the only differences are (a) the caption line, present in these captures and absent in main's (the capture now waits longer before reading back), and (b) in the wide views about 200 px along the instrument's edge at the bottom right, inside the 6 px I tolerate.
+- Scene readiness: as before; nothing here moves it.
+
+Also noted, no entry of its own: PR #1313 widens the settings case's view only above 16:9; 16:9 is asserted the same as v144. Nobody has looked at a 21:9 frame; that look waits for the finish pass with the case's parked items.
+
+Step 2 (cloud march at lower resolution) will change the clouds and comes to me as its own look.
