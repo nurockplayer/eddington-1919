@@ -95,14 +95,15 @@ func _run() -> void:
 				row.reps.append(measured)
 			root.remove_child(scene)
 			scene.free()
+		var valid: bool = row.reps.all(func(rep: Dictionary) -> bool: return rep.valid)
 		for key: String in METRICS:
 			var values := PackedFloat64Array()
 			for rep: Dictionary in row.reps:
-				if rep[key] != null:
+				if valid and rep[key] != null:
 					values.append(rep[key])
 			row.metrics[key] = null if values.is_empty() else _median(values)
 		row.metrics.worst_observed_ms = null
-		if not dry:
+		if not dry and valid:
 			row.metrics.worst_observed_ms = maxf(row.reps[0].worst_ms,
 				maxf(row.reps[1].worst_ms, row.reps[2].worst_ms))
 		report.scenes.append(row)
@@ -139,7 +140,9 @@ func _eclipse_checkpoint(scene: Node) -> String:
 func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_start: int) -> Dictionary:
 	var base_offset := camera.h_offset
 	_pose(scene, camera, base_offset, index, 0.0)
-	var first := _draw(Time.get_ticks_usec())
+	var draw_start := Time.get_ticks_usec()
+	_draw()
+	var first := (Time.get_ticks_usec() - draw_start) / 1000.0
 	# The Window's ViewportTexture size includes canvas stretch. Read the pixels
 	# outside the timed draw to verify the backing buffer dimensions.
 	var rendered_size := root.get_texture().get_image().get_size()
@@ -151,7 +154,9 @@ func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_
 	var compile_hitch: Variant = first if last_compiles > compile_start else null
 	for frame in SETTLE_FRAMES:
 		await process_frame
-		var elapsed := _draw(Time.get_ticks_usec())
+		draw_start = Time.get_ticks_usec()
+		_draw()
+		var elapsed := (Time.get_ticks_usec() - draw_start) / 1000.0
 		worst = maxf(worst, elapsed)
 		var compiles := _draw_compiles()
 		if compiles > last_compiles:
@@ -165,35 +170,39 @@ func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_
 	var render_pass_us := {}
 	var profile_frames := 0
 	var device := RenderingServer.get_rendering_device()
+	await process_frame
 	var start := Time.get_ticks_usec()
+	var frame_start := start
 	var seconds := 0.0
 	var checkpoint := -1
 	while seconds < SECONDS:
-		await process_frame
-		seconds = (Time.get_ticks_usec() - start) / 1000000.0
 		if index == 3:
 			var current := 0 if seconds < 7.0 else (1 if seconds < 12.0 else 2)
 			if current != checkpoint:
 				checkpoint = current
 				print("PERF phase %s" % CHECKPOINTS[checkpoint])
-		var frame_start := Time.get_ticks_usec()
 		_pose(scene, camera, base_offset, index, seconds)
-		# SceneTreeTimer runs after node processing. Keep display/event-loop wait out of the sample.
+		# Draw after node processing, then measure through the next frame boundary.
 		await create_timer(0.0).timeout
-		var elapsed := _draw(frame_start)
-		times.append(elapsed)
-		worst = maxf(worst, elapsed)
+		_draw()
 		var compiles := _draw_compiles()
-		if compiles > last_compiles:
-			compile_hitch = maxf(elapsed, 0.0 if compile_hitch == null else compile_hitch)
-		last_compiles = compiles
 		var gpu_ms := RenderingServer.viewport_get_measured_render_time_gpu(viewport)
 		if gpu_ms > 0.0:
 			gpu.append(gpu_ms)
 		calls.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		primitives.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-		if times.size() % 30 == 0 and _sample_render_passes(device, render_pass_us):
+		if (times.size() + 1) % 30 == 0 and _sample_render_passes(device, render_pass_us):
 			profile_frames += 1
+		await process_frame
+		var frame_end := Time.get_ticks_usec()
+		var elapsed := (frame_end - frame_start) / 1000.0
+		times.append(elapsed)
+		worst = maxf(worst, elapsed)
+		if compiles > last_compiles:
+			compile_hitch = maxf(elapsed, 0.0 if compile_hitch == null else compile_hitch)
+		last_compiles = compiles
+		frame_start = frame_end
+		seconds = (frame_end - start) / 1000000.0
 
 	var draw_calls := _percentile(calls, 0.95)
 	if draw_calls <= 0.0 or (index == 3 and checkpoint != 2):
@@ -202,7 +211,7 @@ func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_
 	var cpu_render_pass_ms := {}
 	for pass_name: String in render_pass_us:
 		cpu_render_pass_ms[pass_name] = render_pass_us[pass_name] / (1000.0 * profile_frames)
-	return {
+	return _rep_coverage(times, seconds).merged({
 		"samples": times.size(), "seconds": seconds, "p50_ms": _percentile(times, 0.5),
 		"p95_ms": _percentile(times, 0.95), "p99_ms": _percentile(times, 0.99),
 		"worst_ms": worst, "first_frame_ms": first,
@@ -210,7 +219,15 @@ func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_
 		"draw_calls": draw_calls, "primitives": _percentile(primitives, 0.95),
 		"gpu_p95_ms": null if gpu.is_empty() else _percentile(gpu, 0.95),
 		"cpu_render_pass_ms": cpu_render_pass_ms, "profile_frames": profile_frames,
-	}
+	})
+
+
+static func _rep_coverage(times: PackedFloat64Array, wall_s: float) -> Dictionary:
+	var sampled_ms := 0.0
+	for elapsed in times:
+		sampled_ms += elapsed
+	var sampled_s := sampled_ms / 1000.0
+	return {"wall_s": wall_s, "sampled_s": sampled_s, "valid": sampled_s >= 0.9 * wall_s}
 
 
 func _sample_render_passes(device: RenderingDevice, totals: Dictionary) -> bool:
@@ -225,10 +242,9 @@ func _sample_render_passes(device: RenderingDevice, totals: Dictionary) -> bool:
 	return count > 1
 
 
-func _draw(start: int) -> float:
+func _draw() -> void:
 	RenderingServer.force_draw(false, root.get_process_delta_time())
 	RenderingServer.force_sync()
-	return (Time.get_ticks_usec() - start) / 1000.0
 
 
 func _draw_compiles() -> int:
@@ -246,14 +262,14 @@ func _median(values: PackedFloat64Array) -> float:
 	return (values[upper] + values[(values.size() - 1) >> 1]) * 0.5
 
 
-func _markdown(report: Dictionary) -> String:
+static func _markdown(report: Dictionary) -> String:
 	var table := "# v3 scene benchmark\n\n"
 	if report.mode == "dry-run":
 		table += "Headless scene-load check. No GPU measurements.\n\n"
 	else:
 		table += "%s %s · %s · %s (%s) · Godot %s · 1920×1080 Forward+\n\n" % [
 			report.os, report.os_version, report.cpu, report.gpu, report.driver, report.engine]
-		table += "Median of three 22 s reps. Frame time covers scene processing and forced draw with no buffer presentation. GPU p95 uses root viewport timestamps when available. An em dash means no timestamp was available. Draw calls and primitives are p95 across all viewports. Worst is the longest observed frame across reps. Compile hitch is the median of reps with a draw-time pipeline compilation. First draw may use cached shaders.\n\n"
+		table += "Median of three 22 s reps. Frame time is the full uncapped main-loop interval with forced draw and no buffer presentation. GPU p95 uses root viewport timestamps when available. Draw calls and primitives are p95 across all viewports. Worst includes sampled frames and warm-up draws. Compile hitch is the median of reps with a draw-time pipeline compilation. First draw may use cached shaders. Scenes with an invalid rep have no summary.\n\n"
 	table += "| Scene | p50 ms | p95 ms | p99 ms | Worst ms | First draw ms | Compile hitch ms | Draw compiles | Draw calls | Primitives | GPU p95 ms |\n"
 	table += "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
 	for scene: Dictionary in report.scenes:
@@ -262,6 +278,13 @@ func _markdown(report: Dictionary) -> String:
 			var metric: Variant = scene.metrics.get("worst_observed_ms") if key == "worst_ms" else scene.metrics[key]
 			cells.append("—" if metric == null else ("%d" if key in ["draw_compiles", "draw_calls", "primitives"] else "%.2f") % metric)
 		table += "| " + " | ".join(cells) + " |\n"
+	if report.mode == "gpu":
+		table += "\nFrame-time coverage (sampled seconds / wall seconds)\n\n"
+		for scene: Dictionary in report.scenes:
+			for index in scene.reps.size():
+				var rep: Dictionary = scene.reps[index]
+				table += "- %s rep %d: %.1f%%%s\n" % [scene.label, index + 1,
+					100.0 * rep.sampled_s / rep.wall_s, "" if rep.valid else " (invalid)"]
 	return table
 
 

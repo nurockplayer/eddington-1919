@@ -27,7 +27,7 @@ func _run() -> void:
 		push_error(problem)
 		quit(1)
 		return
-	print("PASS: six v3 scenes and Príncipe totality dry-run checkpoints, JSON schema, Markdown output")
+	print("PASS: six v3 scenes, Príncipe checkpoints, JSON and Markdown, 90% frame-time coverage gate")
 	quit()
 
 
@@ -49,4 +49,20 @@ func _check(output: String, status: int, log: Array) -> String:
 				return "%s must be null in the dry run for %s" % [metric, scene.id]
 	if report.scenes[3].checkpoints != ["daylight", "C2 ingress", "mid-totality"]:
 		return "Dry run did not exercise the daylight and totality checkpoints"
+	var sweep: GDScript = load(SWEEP)
+	if not sweep.has_method("_rep_coverage"):
+		return "Sweep does not report per-rep frame-time coverage"
+	var reps: Array = []
+	for sampled_ms: float in [17000.0, 18000.0]:
+		reps.append(sweep.call("_rep_coverage", PackedFloat64Array([8000.0, sampled_ms - 8000.0]), 20.0))
+	var json_reps: Array = JSON.parse_string(JSON.stringify(reps))
+	if json_reps[0].get("wall_s") != 20.0 or json_reps[0].get("sampled_s") != 17.0 \
+			or json_reps[0].get("valid") != false or json_reps[1].get("valid") != true:
+		return "Per-rep JSON must carry wall and sampled seconds and reject coverage below 90%"
+	report.mode = "gpu"
+	report.scenes[0].reps = json_reps
+	var gpu_table: String = sweep.call("_markdown", report)
+	if not gpu_table.contains("Title rep 1: 85.0% (invalid)") \
+			or not gpu_table.contains("Title rep 2: 90.0%\n"):
+		return "Markdown must flag only the rep below 90% coverage"
 	return ""
