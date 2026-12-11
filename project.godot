@@ -53,6 +53,20 @@ pause={
 "events": [Object(InputEventKey,"keycode":4194305),
 Object(InputEventJoypadButton,"device":-1,"button_index":6)]
 }
+v3_adjust_left={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
+}
+v3_adjust_right={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
+}
+v3_fine_adjust={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194325),
+Object(InputEventJoypadButton,"device":-1,"button_index":9),
+Object(InputEventJoypadButton,"device":-1,"button_index":10)]
+}
 open_log={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"keycode":4194306),
