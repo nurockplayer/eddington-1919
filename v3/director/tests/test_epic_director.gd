@@ -183,6 +183,15 @@ func _check_title_menu(director: Node) -> void:
 	var visible_content := _visible_content_controls(director._menu)
 	_expect(visible_content.size() == expected_content.size() and expected_content.all(visible_content.has),
 		"the title menu contains exactly the expected visible content controls")
+	var tab_hint := TabContainer.new()
+	var tab_page := Control.new()
+	tab_hint.add_child(tab_page)
+	tab_hint.set_tab_title(0, "Hint")
+	director._menu.add_child(tab_hint)
+	_expect(_visible_content_controls(director._menu).has(tab_hint),
+		"visible tab titles count as title menu content")
+	director._menu.remove_child(tab_hint)
+	tab_hint.free()
 	var text_scale := GameSettings.text_scale
 	GameSettings.text_scale = 1.2
 	GameSettings.refresh_fonts(self)
@@ -233,7 +242,13 @@ func _check_title_menu(director: Node) -> void:
 
 func _visible_content_controls(node: Node, visible_only := true) -> Array[Control]:
 	var controls: Array[Control] = []
-	if node is Control and not node is Container and (node.is_visible_in_tree() or not visible_only):
+	var container_draws_tabs := false
+	if node is TabContainer and node.tabs_visible:
+		for index in node.get_tab_count():
+			if not node.is_tab_hidden(index) and node.get_tab_title(index) != "":
+				container_draws_tabs = true
+				break
+	if node is Control and (not node is Container or container_draws_tabs) and (node.is_visible_in_tree() or not visible_only):
 		controls.append(node)
 	for child: Node in node.get_children():
 		controls.append_array(_visible_content_controls(child, visible_only))
