@@ -197,10 +197,12 @@ def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
         Image.new("RGB", (1, 1)).save(baseline / f"{name}.png")
         capture_name = name.replace("-clear", "-thinnest")
         Image.new("RGB", (1, 1)).save(attempt / f"{capture_name}.png")
-        Image.new("RGB", (1, 1)).save(old_masks / f"{name}.png")
+        old_mask_color = "white" if capture_name != name else "black"
+        Image.new("RGB", (1, 1), old_mask_color).save(old_masks / f"{name}.png")
         if capture_name != name:
-            Image.new("RGB", (1, 1), "white").save(old_masks / f"{capture_name}.png")
-        Image.new("RGB", (1, 1)).save(new_masks / f"{capture_name}.png")
+            Image.new("RGB", (1, 1), "black").save(old_masks / f"{capture_name}.png")
+        new_mask_color = "white" if capture_name != name else "black"
+        Image.new("RGB", (1, 1), new_mask_color).save(new_masks / f"{capture_name}.png")
         Image.new("RGB", (1, 1)).save(reveal_reference / f"{capture_name}.png")
     (new_masks / "eclipse-centres.txt").write_text("", encoding="utf-8")
 
