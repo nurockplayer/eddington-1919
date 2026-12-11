@@ -3,6 +3,8 @@ extends SceneTree
 const CASE := preload("res://v3/settings/scenes/settings_case.tscn")
 const MEASURE := preload("res://v3/settings/case_measurements.gd")
 const NAME_FACE := preload("res://assets/fonts/NotoSansKR-Regular.otf")
+const FRAME_SIZES := [Vector2i(1024, 768), Vector2i(1280, 720), Vector2i(2560, 1080),
+	Vector2i(3440, 1440), Vector2i(1920, 1080)]
 
 var checks := 0
 var failures := 0
@@ -60,10 +62,43 @@ func _run() -> void:
 					"%s uses the upright face" % name_text)
 				for letter in name_text:
 					check(NAME_FACE.has_char(letter.unicode_at(0)), "%s glyph is in the face" % letter)
+			_check_framing(viewport, camera, instrument, labels, "%s %.1f" % [locale, caption_scale])
 			case.free()
 	check(DirAccess.remove_absolute(path) == OK, "remove isolated settings")
 	print("Settings case layout: %d/%d passed" % [checks - failures, checks])
 	quit(1 if failures else 0)
+
+
+func _check_framing(viewport: SubViewport, camera: Camera3D, instrument: Node3D,
+		labels: Node3D, state: String) -> void:
+	# Camera values from the accepted v144 scene on main.
+	var baseline := Camera3D.new()
+	baseline.position = Vector3(0, 4.3, 0.272)
+	baseline.rotation_degrees = Vector3(-85, 0, 0)
+	baseline.keep_aspect = Camera3D.KEEP_WIDTH
+	baseline.fov = 18.7
+	for size in FRAME_SIZES:
+		viewport.size = size
+		if size == Vector2i(1920, 1080):
+			check(camera.transform == baseline.transform and camera.fov == baseline.fov
+				and camera.keep_aspect == baseline.keep_aspect, "%s keeps the v144 camera" % state)
+		var frame := Rect2(Vector2.ZERO, viewport.get_visible_rect().size)
+		for name_text in MEASURE.PLATES:
+			var plate := instrument.get_node(name_text + " escutcheon") as MeshInstance3D
+			_check_in_frame(camera, frame, plate, plate.get_aabb(), state)
+		for label: Label3D in labels.get_children():
+			_check_in_frame(camera, frame, label, MEASURE.glyph_box(label), state)
+	baseline.free()
+
+
+func _check_in_frame(camera: Camera3D, frame: Rect2, part: Node3D, box: AABB, state: String) -> void:
+	var in_front := true
+	for i in range(8):
+		if camera.is_position_behind(part.to_global(box.get_endpoint(i))):
+			in_front = false
+	var margin := MEASURE.edge_gap(frame, MEASURE.bounds(camera, part, box))
+	check(box.has_surface() and in_front and margin >= 8.0,
+		"%s %dx%d %s margin %.2f px" % [state, frame.size.x, frame.size.y, part.name, margin])
 
 
 func check(condition: bool, message: String) -> void:
