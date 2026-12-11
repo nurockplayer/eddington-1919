@@ -57,12 +57,10 @@ func _run() -> void:
 	_check(not _director._act_next.disabled, "the dome interaction enables Continue")
 
 	await _transition(cambridge, "Voyage", 1)
-	# Only the Cambridge -> Voyage hand-off and the Príncipe -> title return are measured at the
-	# shipped fade and card timing; the rest of the journey uses short ones to fit the deadline.
+	# The existing timing checks (Cambridge -> Voyage, Voyage -> Príncipe, Príncipe -> title) run at
+	# the shipped fade and card timing; the rest of the journey uses short ones to fit the deadline.
 	var shipped_fade: float = _director.fade_seconds
 	var shipped_card: float = _director.card_seconds
-	_director.fade_seconds = 0.05
-	_director.card_seconds = 0.05
 	var voyage: Node = _director.active_scene
 	_check(_sound.get_node_or_null("CinemaCaptions") == null, "Voyage does not mount a second caption layer")
 	var chart: Label = voyage.get_node("HUD/Controls/Caption")
@@ -81,6 +79,8 @@ func _run() -> void:
 	_check(not _visible(chart), "the chart caption clears after its reading time")
 
 	await _transition(_bed("Voyage"), "Principe", 2)
+	_director.fade_seconds = 0.05
+	_director.card_seconds = 0.05
 	var eclipse: Node = _director.active_scene
 	eclipse.playing = false
 	var island := _bed("Principe")
