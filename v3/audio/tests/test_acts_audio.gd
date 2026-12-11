@@ -27,6 +27,8 @@ func _run() -> void:
 		title = _bed("Title")
 	_check(_director.phase == _director.Phase.TITLE and _live(title) and title.bus == &"Music"
 		and Time.get_ticks_msec() <= deadline, "cold-launch title plays ambience on Music within two seconds")
+	_director.fade_seconds = 0.05
+	_director.card_seconds = 0.05
 	_director.set_reduced_motion(true)
 	var enter := _enter_pressed()
 	root.push_input(enter)
@@ -118,8 +120,6 @@ func _run() -> void:
 
 
 func _ending(island: AudioStreamPlayer, path: String) -> void:
-	_director.fade_seconds = 0.05
-	_director.card_seconds = 0.05
 	await _transition(island, "Darkroom", 3)
 	var darkroom := _bed("Darkroom")
 	_check(_sound.get_node_or_null("CinemaCaptions") == null, "the darkroom owns its one caption")
