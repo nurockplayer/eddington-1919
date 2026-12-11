@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
+const Ink := preload("res://v3/journal/page_ink.gd")
 const SCENE := "res://v3/journal/scenes/standalone.tscn"
 const LEAF := "View/World/Book/Binding/TurnLeaf"
 const LEFT := "View/World/PaperLeft/Ink"
@@ -46,7 +47,19 @@ func _run() -> void:
 	_check(_left_note(journal) == "Totality ended at third contact.", "Act III shows the saved completion fact")
 	_check(journal.get_node(RIGHT).plate_row(0)[1].is_empty(), "No Act III plate reading was recorded")
 	_press_key(KEY_RIGHT)
-	_check(_right_note(journal) == "1.624875″", "Act IV inks the exact reading loaded from disk")
+	_check(_right_note(journal) == "1.62″", "Act IV writes the saved reading to two decimals")
+	_check(SaveState.new(path).deflection_arcsec == READING, "The saved reading keeps its full precision")
+	var observations := {
+		"en": "The plates are measured. The stars have moved.",
+		"ja": "乾板の測定を終えた。星の位置がずれていた。",
+		"zh_TW": "底片量畢，星光確實偏移了。",
+		"ko": "건판 측정을 마쳤다. 별의 위치가 달라졌다.",
+	}
+	for locale: String in observations:
+		journal.set_locale(locale)
+		_check(_left_note(journal) == observations[locale], "%s has the Act IV observation" % locale)
+		_check(_right_note(journal) == "1.62″", "%s writes the same reading" % locale)
+		_check_page_fonts(journal.get_node(RIGHT), locale)
 	_check(not journal.get_node(LEAF).visible, "Saved reduced motion cuts directly to Act IV")
 	recorded.free()
 
@@ -66,7 +79,7 @@ func _run() -> void:
 	journal.reduced_motion = true
 	_press_pad(JOY_BUTTON_DPAD_RIGHT)
 	_press_pad(JOY_BUTTON_DPAD_RIGHT)
-	_check(_right_note(journal) == "0.0″", "A recorded zero stays visible")
+	_check(_right_note(journal) == "0.00″", "A recorded zero stays visible with two decimals")
 	zero.free()
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
 	print("Expedition journal: %d/%d checks passed" % [_checks - _failures, _checks])
@@ -154,6 +167,23 @@ func _left_note(journal: Node) -> String:
 
 func _right_note(journal: Node) -> String:
 	return journal.get_node(RIGHT).note()
+
+
+func _check_page_fonts(page: Node, locale: String) -> void:
+	if not page.has_method("_paragraph"):
+		_check(false, "%s selects its font for each kind of ink" % locale)
+		return
+	var text_server := TextServerManager.get_primary_interface()
+	var heading: String = page.heading()
+	for text: String in ["08", "1.62″", heading]:
+		var figures := text != heading
+		var language := "en" if figures else locale
+		var expected := TextParagraph.new()
+		expected.add_string(text, Ink.FONTS[language], 42, language)
+		var paragraph: TextParagraph = page._paragraph(text, 42, figures)
+		var glyphs := text_server.shaped_text_get_glyphs(paragraph.get_line_rid(0))
+		var reference := text_server.shaped_text_get_glyphs(expected.get_line_rid(0))
+		_check(not glyphs.is_empty() and glyphs == reference, "%s uses the expected face for %s" % [locale, text])
 
 
 func _check(condition: bool, description: String) -> void:

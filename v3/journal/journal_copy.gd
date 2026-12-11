@@ -14,13 +14,17 @@ const SPREADS := {
 
 const OBSERVATIONS := {
 	"en": ["The observatory dome opened.", "The dividers spanned the gap to Aldebaran.",
-		"Totality ended at third contact.", "Newton 0.87″     Einstein 1.75″"],
+		"Totality ended at third contact.", "The plates are measured. The stars have moved.",
+		"Newton 0.87″     Einstein 1.75″"],
 	"ja": ["天文台のドームが開いた。", "ディバイダーでアルデバランまでの間隔を取った。",
-		"第3接触で皆既が終わった。", "ニュートン 0.87″     アインシュタイン 1.75″"],
+		"第3接触で皆既が終わった。", "乾板の測定を終えた。星の位置がずれていた。",
+		"ニュートン 0.87″     アインシュタイン 1.75″"],
 	"zh_TW": ["天文台的圓頂已開啟。", "以分規量出至畢宿五的間距。",
-		"第三接觸時，全食結束。", "牛頓 0.87″     愛因斯坦 1.75″"],
+		"第三接觸時，全食結束。", "底片量畢，星光確實偏移了。",
+		"牛頓 0.87″     愛因斯坦 1.75″"],
 	"ko": ["천문대의 돔이 열렸다.", "디바이더로 알데바란까지의 간격을 쟀다.",
-		"제3접촉에서 개기일식이 끝났다.", "뉴턴 0.87″     아인슈타인 1.75″"],
+		"제3접촉에서 개기일식이 끝났다.", "건판 측정을 마쳤다. 별의 위치가 달라졌다.",
+		"뉴턴 0.87″     아인슈타인 1.75″"],
 }
 
 # Journal title, plate, transmission, open action, close action.
