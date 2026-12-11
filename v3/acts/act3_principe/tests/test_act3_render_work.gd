@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ACT := preload("res://v3/acts/act3_principe/act3.tscn")
+const SIZE := Vector2i(1920, 1080)
 
 var failures := 0
 var checks := 0
@@ -16,7 +17,19 @@ func _run() -> void:
 	act.playing = false
 	if act.has_signal(&"shelter_reflection_update_requested"):
 		act.connect(&"shelter_reflection_update_requested", func() -> void: reflection_requests += 1)
-	root.add_child(act)
+	var viewport := SubViewport.new()
+	viewport.size = SIZE
+	viewport.msaa_3d = Viewport.MSAA_4X
+	root.add_child(viewport)
+	viewport.add_child(act)
+	_check(viewport.size == SIZE, "Act 3 keeps the native 1920 × 1080 view")
+	_check(is_equal_approx(viewport.scaling_3d_scale, 1.0), "Act 3 keeps native 3D scaling")
+	_check(viewport.msaa_3d == Viewport.MSAA_DISABLED, "Act 3 disables main-view MSAA")
+	var compositor := (act.get_node("WorldEnvironment") as WorldEnvironment).compositor
+	_check(compositor.compositor_effects == [act.cloud_deck.effect], "One broad cloud march with no separate detail rays")
+	var cloud_size: Vector2i = viewport.size / (1 << act.cloud_deck.effect.resolution_scale)
+	_check(cloud_size == Vector2i(240, 135) and cloud_size.x * cloud_size.y <= 48600,
+		"Main cloud march fits the 240 × 135 broad ray budget, got %s" % cloud_size)
 	_check(not act.cloud_deck.effect.needs_motion_vectors, "The main cloud pass does not request motion vectors")
 	_check(not act.mirror_cloud_deck.effect.needs_motion_vectors, "The mirror cloud pass does not request motion vectors")
 	for probe: ReflectionProbe in act.find_children("*", "ReflectionProbe", true, false):
@@ -35,7 +48,7 @@ func _run() -> void:
 		_check(reflection_requests - previous == int(sample[2]),
 			"Expected shelter reflection requests at C2 %+.2f s: %d" % [sample[0], int(sample[2])])
 
-	act.free()
+	viewport.free()
 	print("Act 3 render work: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
 

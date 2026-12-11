@@ -100,7 +100,8 @@ func _ready() -> void:
 	environment.glow_hdr_threshold = 1.05
 	environment.glow_intensity = 0.38
 	$WorldEnvironment.environment = environment
-	cloud_deck.install($WorldEnvironment)
+	# March the main cloud field at 240 × 135 in the native view.
+	cloud_deck.install($WorldEnvironment, 3)
 	var interior_layer := _sea_opening.light_cull_mask
 	for light: DirectionalLight3D in [_sun, $CoronaFill, $HorizonRim]:
 		light.light_cull_mask &= ~interior_layer
@@ -148,7 +149,7 @@ func _ready() -> void:
 					materials[key] = material
 				mesh.set_surface_override_material(surface, materials[key])
 	# The cloud effect owns viewport-sized buffers. The reflected camera needs its own.
-	mirror_cloud_deck.install(_rig.reflected_camera)
+	mirror_cloud_deck.install(_rig.reflected_camera, 2)
 	seek(START)
 	V3Soundscape.attach(self, _bus)
 	_bus.enter_act(EpicEventBus.Act.PRINCIPE)

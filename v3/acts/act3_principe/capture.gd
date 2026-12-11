@@ -61,8 +61,8 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
-	if (not foreground_pass and cloud_size != SIZE / 4) or storm.get_size() != SIZE:
-		printerr("Expected %s quarter-resolution play cloud pixels, got %s" % [SIZE / 4, cloud_size])
+	if (not foreground_pass and cloud_size != SIZE / 8) or storm.get_size() != SIZE:
+		printerr("Expected render %s and cloud march %s, got %s and %s" % [SIZE, SIZE / 8, storm.get_size(), cloud_size])
 		quit(1)
 		return
 
@@ -475,7 +475,7 @@ func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> 
 		var shot := "wide" if view == wide else "glance"
 		for cloud in range(3):
 			act.cloud_state = cloud
-			var label: String = ["clear", "thin", "thick"][cloud]
+			var label: String = ["thinnest", "thin", "thick"][cloud]
 			await _still("cloud-%s-%s" % [shot, label],
 				"Mid-totality, C2 +%.1f s, %s" % [mid, label], mid)
 	act.cloud_state = 1

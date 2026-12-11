@@ -19,7 +19,7 @@ var effect := EFFECT.new()
 var _has_render_device := RenderingServer.get_rendering_device() != null
 
 
-func install(target: Node) -> void:
+func install(target: Node, resolution_scale: int) -> void:
 	effect.enabled = false
 	effect.compute_shader = SETTLED_COMPUTE
 	effect.accumulation_decay = 0.0
@@ -41,7 +41,7 @@ func install(target: Node) -> void:
 	effect.curl_noise_strength = 380.0
 	effect.wind_direction = WIND
 	effect.wind_swept_range = 0.5
-	effect.resolution_scale = 2
+	effect.resolution_scale = resolution_scale
 	effect.max_step_count = 120.0
 	effect.max_lighting_steps = 10.0
 	effect.min_step_distance = 75.0
