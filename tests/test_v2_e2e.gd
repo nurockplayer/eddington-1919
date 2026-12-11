@@ -294,6 +294,23 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 
 
 func _reach_principe(usable := false) -> bool:
+	if not await _reach_voyage(usable):
+		return false
+	var pages := _stages.get_node("InterludeVoyage/Pages")
+	for card in 5:
+		await _observe(["voyage", "voyage-deflection", "", "", ""][card])
+		if not await _press(_stages, L.t("v2.voyage.continue")):
+			return false
+		if card < 4 and not await _expect("Voyage page %d settles" % (card + 2),
+				func(): return pages.get_child_count() == 1):
+			return false
+
+	if not await _arrive("Voyage → Príncipe", "act2_principe"):
+		return false
+	return await _finish_dialogue("Príncipe arrival")
+
+
+func _reach_voyage(usable := false) -> bool:
 	_stages = current_scene.get_node("StageContainer")
 	_curtain = current_scene.get_node("FadeCurtain")
 	_dialogue = current_scene.get_node("DialogueBar")
@@ -342,20 +359,7 @@ func _reach_principe(usable := false) -> bool:
 	if not await _finish_dialogue("Cambridge prediction"):
 		return false
 
-	if not await _arrive("Cambridge → Voyage", "interlude_voyage"):
-		return false
-	var pages := _stages.get_node("InterludeVoyage/Pages")
-	for card in 5:
-		await _observe("voyage" if card == 0 else "")
-		if not await _press(_stages, L.t("v2.voyage.continue")):
-			return false
-		if card < 4 and not await _expect("Voyage page %d settles" % (card + 2),
-				func(): return pages.get_child_count() == 1):
-			return false
-
-	if not await _arrive("Voyage → Príncipe", "act2_principe"):
-		return false
-	return await _finish_dialogue("Príncipe arrival")
+	return await _arrive("Cambridge → Voyage", "interlude_voyage")
 
 
 func _play_measurable_route() -> bool:

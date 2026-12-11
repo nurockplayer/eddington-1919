@@ -6514,6 +6514,18 @@ msgstr "あなたの作業帳"
 msgid "v2.voyage.workbook.body"
 msgstr "二つの隊が同じ船に乗った。船では砂糖が配給じゃない。\nスプーンに半分だけすくった。砂糖はまだいっぱいだ。\nアシュビー先生は見送りに来なかった。拡大鏡は私のポケットにある。"
 
+msgid "v2.voyage.diagram.flat"
+msgstr "0″\n偏向なし"
+
+msgid "v2.voyage.diagram.newton"
+msgstr "0.87″\nニュートン"
+
+msgid "v2.voyage.diagram.einstein"
+msgstr "1.75″\nアインシュタイン"
+
+msgid "v2.voyage.diagram.legend"
+msgstr "偏向角は拡大して表示。点線の先が星の見かけの位置。"
+
 msgid "v2.voyage.funchal.date"
 msgstr "1919年3月14日・フンシャル"
 
