@@ -5100,3 +5100,15 @@ I diffed the 31 stills shared with main's capture `fu-1262-check-20261209-0024/a
 - Scene readiness: unchanged by the stills.
 
 OWED, one check, not a round on the look: a still cannot show whether the coarser march crawls or flickers when the view turns. I asked for 20 consecutive frames at 60 fps while the view turns at 8–12 degrees a second, in storm daylight and at C2 −10 s, from main and from this head. I measure frame-to-frame change on the cloud edges; if this head's is no more than 1.5 times main's the matter is closed, otherwise that is this change's one item.
+
+## v148 — 2026-12-12 07:59 JST — PR #1331 Act 3 reflections follow the daylight return: accepted
+
+Head cbdf4119. Since #1314 the shelter's reflection probe is cached; this PR refreshes it at C3 +10, +20 and +30 s so what the shelter reflects brightens with the returning day. Four stills at 1920×1080 (C3 +2.5, +10, +20, final hold), each seen whole. There is no main-side pair; I judged the run of four on its own.
+
+**Verdict: ACCEPTED. No further shots needed.**
+
+- Technical regression: none seen. No step, band or flash in any of the four; nothing before C3 is touched.
+- The change: everything in the frame rises together and in order. Mean tone at +2.5 / +10 / +20 / final: canvas 51 / 55 / 64 / 69 (red), sky 40 / 43 / 51 / 55, sea 54 / 58 / 67 / 72, telescope tube 30 / 32 / 39 / 42, its wood 18 / 20 / 24 / 26. The tube and wood, which carry the reflection, climb in step with the sky instead of staying at their totality level. As edd-lead says, they are a corner of the frame, so the change is small in this view; that is the right size for it.
+- Scene readiness: unchanged.
+
+Noted, no round: all four stills carry the act's opening caption ("Príncipe · 29 May 1919. Rain in the morning."), as the #1314 and #1318 captures did. I take it as the capture script's caption; if the game itself shows that line at the final hold, it is wrong there.
