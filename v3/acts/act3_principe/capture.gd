@@ -11,13 +11,19 @@ const BRASS_PULL := Rect2i(345, 560, 67, 25)
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
 var viewport: SubViewport
-var act: Node3D
+var act: Node3D:
+	set(value):
+		act = value
+		act.shelter_reflection_update_requested.connect(func() -> void:
+			# Allow two eight-frame captures if a previous phase is still being filtered.
+			_reflection_ready_frame = Engine.get_frames_drawn() + 16)
 var receipt := PackedStringArray()
 var settings := ConfigFile.new()
 var foreground_pass := false
 var eclipse_centres := PackedStringArray()
 var rig_wide_mirror_pixels := 0
 var canvas_order_failed := false
+var _reflection_ready_frame := 0
 
 
 func _initialize() -> void:
@@ -494,7 +500,8 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 	var count := radius * 120 + 1
 	var sun_centres := PackedStringArray()
 	for frame in range(count):
-		var picture := await _picture(centre - radius + frame / 60.0)
+		act.seek(centre - radius + frame / 60.0)
+		var picture := await _draw_picture()
 		if contact == "c3":
 			var sun := _sun_centre()
 			sun_centres.append("%d %d" % [sun.x, sun.y])
@@ -541,6 +548,8 @@ func _finish(exit_code: int = 0) -> void:
 
 func _picture(seconds: float) -> Image:
 	act.seek(seconds)
+	while Engine.get_frames_drawn() < _reflection_ready_frame:
+		await RenderingServer.frame_post_draw
 	return await _draw_picture()
 
 
