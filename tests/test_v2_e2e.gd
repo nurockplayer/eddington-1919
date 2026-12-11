@@ -6,6 +6,15 @@ const Judgment := preload("res://scripts/judgment.gd")
 const Sim := preload("res://scripts/eclipse_sim.gd")
 const StoryScript := preload("res://scripts/v2/story_script_zh.gd")
 
+class PreviewLogger extends Logger:
+	var errors := 0
+
+	func _log_error(function: String, _file: String, _line: int, _code: String,
+			_rationale: String, _editor_notify: bool, error_type: int,
+			_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == Logger.ERROR_TYPE_ERROR or function == "normalize":
+			errors += 1
+
 var _stages: Control
 var _curtain: Control
 var _dialogue: Control
@@ -325,14 +334,11 @@ func _reach_principe(usable := false) -> bool:
 		return false
 	if not await _press(_stages, L.t("v2.cambridge.lightbox.report")):
 		return false
-	if not await _finish_dialogue("Cambridge proposal"):
-		return false
-	var preview := _stages.get_node_or_null("Act1Cambridge/DeskLightbox/DeflectionControls") as Control
-	if not _check(preview != null and preview.is_visible_in_tree()
-			and _dialogue._current.get("key") != "bet_1917",
-			"Aligned Plate 14 returns before Ashby opens the ledger"):
-		return false
-	if not await _press(preview, L.t("v2.cambridge.deflection.continue")):
+	var logger := PreviewLogger.new()
+	OS.add_logger(logger)
+	var continued := await _play_deflection_preview(desk)
+	OS.remove_logger(logger)
+	if not _check(logger.errors == 0, "Plate 14 preview opens and continues without engine errors") or not continued:
 		return false
 	if usable:
 		if not await _finish_dialogue("Cambridge prediction", "bet_1917"):
@@ -356,6 +362,37 @@ func _reach_principe(usable := false) -> bool:
 	if not await _arrive("Voyage → Príncipe", "act2_principe"):
 		return false
 	return await _finish_dialogue("Príncipe arrival")
+
+
+func _play_deflection_preview(desk: Control) -> bool:
+	if not await _finish_dialogue("Cambridge proposal"):
+		return false
+	var preview: Control = desk._preview_row
+	if not _check(preview.is_visible_in_tree() and _dialogue._current.get("key") != "bet_1917",
+			"Aligned Plate 14 returns before Ashby opens the ledger"):
+		return false
+	await process_frame
+	var plate_size := desk.size
+	# Reproduce the collapsed canvas on the same aligned plate.
+	desk.size = Vector2.ZERO
+	var unlaid_strokes: Dictionary = desk._preview_strokes()
+	await process_frame
+	desk.size = plate_size
+	var strokes: Dictionary = desk._preview_strokes()
+	var valid := _check(unlaid_strokes.is_empty() and _valid_preview_strokes(strokes) and not strokes.glyphs.is_empty(),
+		"Plate 14 emits finite, nondegenerate stroke pairs once laid out")
+	var continued := await _press(preview, L.t("v2.cambridge.deflection.continue"))
+	return valid and continued
+
+
+func _valid_preview_strokes(strokes: Dictionary) -> bool:
+	for points: PackedVector2Array in strokes.values():
+		if points.size() % 2 != 0:
+			return false
+		for i in range(0, points.size(), 2):
+			if not points[i].is_finite() or not points[i + 1].is_finite() or points[i] == points[i + 1]:
+				return false
+	return true
 
 
 func _play_measurable_route() -> bool:
