@@ -165,9 +165,14 @@ func _check_title_menu(director: Node) -> void:
 				"title heading lines appear top to bottom")
 	_expect(director._heading.text != "" and director._year.text == "1919" and director._subtitle.text != "",
 		"the title, year and subtitle are present")
-	var visible_labels := _visible_labels(director._menu)
-	_expect(visible_labels == [director._heading, director._year, director._subtitle, director._language],
-		"there is no visible showcase hint line")
+	var expected_content: Array[Control] = [
+		director._heading, director._year, director._subtitle,
+		director._begin, director._select, director._language, director._motion,
+	]
+	expected_content.append_array(director._language_buttons)
+	var visible_content := _visible_content_controls(director._menu)
+	_expect(visible_content.size() == expected_content.size() and expected_content.all(visible_content.has),
+		"the title menu contains exactly the expected visible content controls")
 	var text_scale := GameSettings.text_scale
 	GameSettings.text_scale = 1.2
 	GameSettings.refresh_fonts(self)
@@ -216,13 +221,13 @@ func _check_title_menu(director: Node) -> void:
 	director._motion.pressed.emit()
 
 
-func _visible_labels(node: Node) -> Array[Label]:
-	var labels: Array[Label] = []
-	if node is Label and node.is_visible_in_tree():
-		labels.append(node)
+func _visible_content_controls(node: Node) -> Array[Control]:
+	var controls: Array[Control] = []
+	if node is Control and not node is Container and node.is_visible_in_tree():
+		controls.append(node)
 	for child: Node in node.get_children():
-		labels.append_array(_visible_labels(child))
-	return labels
+		controls.append_array(_visible_content_controls(child))
+	return controls
 
 
 func _has_focusable_control(node: Node) -> bool:
