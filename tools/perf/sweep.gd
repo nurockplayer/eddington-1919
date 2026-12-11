@@ -140,8 +140,11 @@ func _measure(scene: Node, camera: Camera3D, index: int, viewport: RID, compile_
 	var base_offset := camera.h_offset
 	_pose(scene, camera, base_offset, index, 0.0)
 	var first := _draw(Time.get_ticks_usec())
-	if Vector2i(root.get_texture().get_size()) != SIZE:
-		_fail("Expected a 1920×1080 render target, got %s." % root.get_texture().get_size())
+	# The Window's ViewportTexture size includes canvas stretch. Read the pixels
+	# outside the timed draw to verify the backing buffer dimensions.
+	var rendered_size := root.get_texture().get_image().get_size()
+	if rendered_size != SIZE:
+		_fail("Expected a 1920×1080 render target, got %s." % rendered_size)
 		return {}
 	var worst := first
 	var last_compiles := _draw_compiles()
