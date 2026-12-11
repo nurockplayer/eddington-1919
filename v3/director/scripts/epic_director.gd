@@ -3,6 +3,8 @@ extends Node
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const MANIFEST := preload("res://v3/director/data/acts_manifest.json")
 const STRINGS := preload("res://v3/director/data/title_strings.json")
+const SETTINGS_CASE := "res://v3/settings/scenes/settings_case.tscn"
+const CAPTION_THEME := preload("res://v3/director/scenes/caption_theme.tres")
 const LATIN_TITLE_FONT := preload("res://assets/fonts/LibreBaskerville-Regular.ttf")
 const NUMERALS := ["I", "II", "III", "IV", "V"]
 const LANGUAGE_NAMES := ["EN", "JA", "繁中", "KO"]
@@ -48,8 +50,16 @@ var _preview_title: Button
 var _act_actions: HBoxContainer
 var _act_next: Button
 var _act_title: Button
+var _slide_prompt: Label
 var _coda: Label
 var _veil: ColorRect
+var _pause_menu: VBoxContainer
+var _resume: Button
+var _settings: Button
+var _settings_case: Node3D
+var _paused_focus: Control
+var _paused_camera: Camera3D
+var _act_canvases: Array[CanvasLayer] = []
 
 @onready var _camera: Camera3D = %ObservatoryCamera
 @onready var _instrument: Node3D = %TitleInstrument
@@ -101,14 +111,76 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
-		return
-	if phase == Phase.CODA:
-		get_viewport().set_input_as_handled()
+	var back := event.is_action_pressed("ui_cancel")
+	if phase == Phase.ACT and (back or event.is_action_pressed("pause")):
+		if _pause_menu.visible:
+			_resume_act()
+		elif _settings_case == null:
+			_pause_act()
+	elif back and phase == Phase.CODA:
 		show_title()
-	elif phase == Phase.TITLE and _picker.visible:
+	elif back and phase == Phase.TITLE and _picker.visible:
 		_show_picker(false)
-		get_viewport().set_input_as_handled()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _pause_act() -> void:
+	_paused_focus = get_viewport().gui_get_focus_owner()
+	if _paused_focus == null:
+		_paused_focus = _act_title
+	_paused_camera = get_viewport().get_camera_3d()
+	active_scene.process_mode = Node.PROCESS_MODE_DISABLED
+	_act_actions.hide()
+	_show_pause_menu(_resume)
+
+
+func _show_pause_menu(focus: Button) -> void:
+	_veil.color.a = 0.75
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_menu.show()
+	focus.grab_focus()
+
+
+func _resume_act() -> void:
+	_pause_menu.hide()
+	_veil.color.a = 0.0
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	active_scene.process_mode = Node.PROCESS_MODE_INHERIT
+	_act_actions.show()
+	_paused_focus.grab_focus()
+
+
+func _open_settings() -> void:
+	_pause_menu.hide()
+	_veil.color.a = 0.0
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(active_scene as Node3D).hide()
+	for node in active_scene.find_children("*", "CanvasLayer", true, false):
+		if node.visible:
+			node.hide()
+			_act_canvases.append(node)
+	_settings_case = (load(SETTINGS_CASE) as PackedScene).instantiate()
+	_settings_case.preferences_path = save_path
+	_settings_case.initial_locale = state.locale
+	_settings_case.settings_changed.connect(func(prefs: Dictionary) -> void:
+		state.locale = prefs.locale
+		state.reduced_motion = prefs.reduced_motion
+		_refresh_menu())
+	_settings_case.case_closed.connect(_close_settings)
+	add_child(_settings_case)
+
+
+func _close_settings() -> void:
+	_settings_case.queue_free()
+	_settings_case = null
+	(active_scene as Node3D).show()
+	_paused_camera.make_current()
+	for canvas in _act_canvases:
+		canvas.show()
+	_act_canvases.clear()
+	_show_pause_menu(_settings)
 
 
 func set_locale(locale: String) -> void:
@@ -165,7 +237,7 @@ func enter_act(index: int) -> void:
 		var scene: PackedScene = load(act.scene)
 		active_scene = scene.instantiate()
 		_act_next.disabled = false
-		_act_actions.focus_mode = Control.FOCUS_ALL if act.id == "act1_cambridge" else Control.FOCUS_CLICK
+		_act_actions.focus_mode = Control.FOCUS_ALL
 		var act_action: Button
 		var bench_focus: Control
 		if act.id == "act4_darkroom":
@@ -200,17 +272,15 @@ func enter_act(index: int) -> void:
 				_act_next.grab_focus())
 		add_child(active_scene)
 		state.reach_act(index)
-		if act_action:
-			# Explicit Tab links cross the director and act canvas layers.
-			_act_title.focus_next = act_action.get_path()
-			act_action.focus_previous = _act_title.get_path()
-			act_action.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
-		if bench_focus:
-			_act_title.focus_next = bench_focus.get_path()
-			bench_focus.focus_previous = _act_title.get_path()
-			bench_focus.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
-			bench_focus.focus_neighbor_top = _act_title.get_path()
-			bench_focus.focus_neighbor_bottom = _act_title.get_path()
+		var interaction: Control = act_action if act_action else bench_focus
+		if interaction:
+			# Explicit links cross the director and act canvas layers.
+			_act_title.focus_next = interaction.get_path()
+			_act_title.focus_neighbor_bottom = interaction.get_path()
+			_act_actions.focus_neighbor_bottom = interaction.get_path()
+			interaction.focus_previous = _act_title.get_path()
+			interaction.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
+			interaction.focus_neighbor_top = _act_title.get_path()
 		await _fade(0.0)
 		phase = Phase.ACT
 		_act_actions.show()
@@ -292,6 +362,8 @@ func _fade_to_black(cut := false) -> void:
 	_act_title.show()
 	_act_next.text = STRINGS.data[state.locale].continue
 	_act_title.focus_next = NodePath()
+	_act_title.focus_neighbor_bottom = NodePath()
+	_act_actions.focus_neighbor_bottom = _act_title.get_path()
 	if active_scene:
 		remove_child(active_scene)
 		active_scene.queue_free()
@@ -337,6 +409,9 @@ func _refresh_menu() -> void:
 	_coda.text = strings.coda
 	_preview_title.text = strings.title
 	_act_title.text = strings.title
+	_slide_prompt.text = strings.slide
+	_resume.text = strings.resume
+	_settings.text = strings.settings
 	for index in _language_buttons.size():
 		_language_buttons[index].add_theme_color_override("font_color",
 			GOLD if SaveState.LOCALES[index] == state.locale else SILVER)
@@ -363,8 +438,11 @@ func _build_interface() -> void:
 	_theme.set_color("font_disabled_color", "Button", Color("#788396"))
 	_theme.set_color("font_outline_color", "Button", Color("#090c16"))
 	_theme.set_constant("outline_size", "Button", 4)
-	for key in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+	for key in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		_theme.set_stylebox(key, "Button", StyleBoxEmpty.new())
+	var focus_line := CAPTION_THEME.get_stylebox("focus", "Button").duplicate() as StyleBoxFlat
+	focus_line.border_width_bottom = 2
+	_theme.set_stylebox("focus", "Button", focus_line)
 	for key in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		_theme.set_color(key, "Button", GOLD)
 
@@ -412,6 +490,14 @@ func _build_interface() -> void:
 		option.text = LANGUAGE_NAMES[index]
 		_language_buttons.append(option)
 	_motion = _action(_options, func() -> void: set_reduced_motion(not state.reduced_motion), 23)
+	_begin.focus_neighbor_bottom = _select.get_path()
+	_continue.focus_neighbor_bottom = _select.get_path()
+	_select.focus_neighbor_top = _begin.get_path()
+	_select.focus_neighbor_bottom = _language_buttons[0].get_path()
+	for option in _language_buttons:
+		option.focus_neighbor_top = _select.get_path()
+		option.focus_neighbor_bottom = _motion.get_path()
+	_motion.focus_neighbor_top = _language_buttons[0].get_path()
 	_motion.focus_next = _continue.get_path()
 	_continue.focus_previous = _motion.get_path()
 	_continue.focus_next = _begin.get_path()
@@ -429,16 +515,31 @@ func _build_interface() -> void:
 	_picker.hide()
 
 	_act_actions = HBoxContainer.new()
-	# Start Tab traversal here and leave Enter and Space available to the act.
-	_act_actions.focus_mode = Control.FOCUS_CLICK
+	# Start traversal here and leave confirm available to the scene.
+	_act_actions.focus_mode = Control.FOCUS_ALL
 	_act_actions.alignment = BoxContainer.ALIGNMENT_END
 	_act_actions.add_theme_constant_override("separation", 24)
 	ui.add_child(_act_actions)
 	_act_actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_act_actions.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_act_actions.position -= Vector2(38, -30)
+	_slide_prompt = _label(_act_actions, "", 19)
+	_slide_prompt.hide()
 	_act_title = _action(_act_actions, show_title, 19)
 	_act_next = _action(_act_actions, advance, 19)
+	_act_actions.focus_next = _act_title.get_path()
+	_act_actions.focus_neighbor_right = _act_title.get_path()
+	_act_actions.focus_neighbor_bottom = _act_title.get_path()
+	_act_actions.draw.connect(func() -> void:
+		if _act_actions.has_focus():
+			_act_actions.draw_style_box(focus_line, Rect2(Vector2(0, 5), _act_actions.size)))
+	_act_actions.focus_entered.connect(func() -> void:
+		_slide_prompt.visible = current_act == 2
+		_act_actions.queue_redraw())
+	_act_actions.focus_exited.connect(func() -> void:
+		_slide_prompt.hide()
+		_act_actions.queue_redraw())
+	_act_actions.gui_input.connect(_act_input)
 	_act_actions.hide()
 
 	_coda = _label(ui, "", 24)
@@ -490,6 +591,28 @@ func _build_interface() -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(_veil)
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_pause_menu = VBoxContainer.new()
+	_pause_menu.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pause_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_pause_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_pause_menu.add_theme_constant_override("separation", 16)
+	ui.add_child(_pause_menu)
+	_pause_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_resume = _action(_pause_menu, _resume_act, 30)
+	_resume.name = "PauseResume"
+	_settings = _action(_pause_menu, _open_settings, 30)
+	for button in [_resume, _settings]:
+		button.custom_minimum_size.y = 48
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		GameSettings.track_font(button, 30)
+	_pause_menu.hide()
+
+
+func _act_input(event: InputEvent) -> void:
+	if phase == Phase.ACT and current_act == 2 and event.is_action_pressed("ui_accept"):
+		active_scene.toggle_dark_slide()
+		_act_actions.accept_event()
 
 
 func _action(parent: Control, handler: Callable, size: int) -> Button:

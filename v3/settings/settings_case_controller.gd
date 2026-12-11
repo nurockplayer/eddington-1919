@@ -25,8 +25,12 @@ const PARKED_POSITION := Vector3(0, 0, 0.93)
 const TRAVEL_TIME := 0.32
 const VOLUME_STEP := 0.05
 
+var preferences_path := GameSettings.settings_path()
+var initial_locale := ""
 var _open := false
 var _focus := 0
+var _stick := 0.0
+var _volume_delta := 0.0
 var _dragging := -1
 var _drag_origin: Vector2
 var _drag_volume: float
@@ -69,7 +73,9 @@ func _ready() -> void:
 		label.position.x = [-0.248, -0.145, -0.149, -0.265][i]
 		label.position.z = [0.112, 0.112, 0.186, 0.187][i]
 	_close_button.pressed.connect(close_case)
-	GameSettings.load_settings()
+	GameSettings.load_settings(preferences_path)
+	if not initial_locale.is_empty():
+		GameSettings.language = initial_locale
 	GameSettings.apply_audio()
 	GameSettings.track_font(_close_button, 24)
 	L.apply(_locale())
@@ -125,6 +131,7 @@ func close_case() -> void:
 		return
 	_open = false
 	_dragging = -1
+	_stick = 0.0
 	_hud.hide()
 	_move_case(PARKED_POSITION)
 
@@ -151,21 +158,42 @@ func _finish_close() -> void:
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		close_case()
-	elif event.is_action_pressed("ui_up", true, true) or event.is_action_pressed("ui_focus_prev", true, true):
+	elif event.is_action_pressed("ui_focus_prev", true, true):
+		_select(posmod(_focus - 1, CONTROLS.size() + 1))
+	elif event.is_action_pressed("ui_focus_next", true, true):
+		_select(posmod(_focus + 1, CONTROLS.size() + 1))
+	elif event.is_action_pressed("ui_up", true):
 		_select(posmod(_focus - 1, CONTROLS.size()))
-	elif event.is_action_pressed("ui_down", true, true) or event.is_action_pressed("ui_focus_next", true, true):
+	elif event.is_action_pressed("ui_down", true):
 		_select(posmod(_focus + 1, CONTROLS.size()))
-	elif event.is_action_pressed("ui_left", true, true):
+	elif _close_button.has_focus() and not event is InputEventMouse:
+		return
+	elif event.is_action("v3_adjust_left") or event.is_action("v3_adjust_right"):
+		_stick = event.get_action_strength("v3_adjust_right", true) - event.get_action_strength("v3_adjust_left", true)
+		if is_zero_approx(_stick):
+			_volume_delta = 0.0
+	elif event.is_action_pressed("ui_left", true):
 		_adjust(-1)
-	elif event.is_action_pressed("ui_right", true, true):
+	elif event.is_action_pressed("ui_right", true):
 		_adjust(1)
 	elif event.is_action_pressed("ui_accept"):
 		_adjust(1, true)
 	elif not (event is InputEventMouse and _handle_mouse(event)):
 		return
 	get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if not _open or is_zero_approx(_stick) or _focus >= BUSES.size():
+		return
+	var rate := 0.10 if Input.is_action_pressed("v3_fine_adjust") else 0.50
+	_volume_delta += _stick * delta * rate
+	var steps := int(_volume_delta * 100.0)
+	if steps != 0:
+		_volume_delta -= steps * 0.01
+		_set_volume(_focus, GameSettings.volumes[BUSES[_focus]] + steps * 0.01)
 
 
 func _handle_mouse(event: InputEventMouse) -> bool:
@@ -244,15 +272,23 @@ func _press_control(offset: Vector3, pointer: Vector2, raised: bool) -> void:
 
 
 func _select(index: int) -> void:
-	_rims[_focus].material_override = null
+	if _focus < CONTROLS.size():
+		_rims[_focus].material_override = null
 	_focus = index
-	_rims[_focus].material_override = _selected_brass
+	_stick = 0.0
+	_volume_delta = 0.0
+	if _focus == CONTROLS.size():
+		_close_button.grab_focus()
+	else:
+		_close_button.release_focus()
+		_rims[_focus].material_override = _selected_brass
 
 
 func _adjust(direction: int, activate := false) -> void:
 	match _focus:
 		0, 1, 2:
-			_set_volume(_focus, GameSettings.volumes[BUSES[_focus]] + direction * VOLUME_STEP)
+			var step := 0.01 if Input.is_action_pressed("v3_fine_adjust") else VOLUME_STEP
+			_set_volume(_focus, GameSettings.volumes[BUSES[_focus]] + direction * step)
 		3:
 			_set_detent(3, posmod(LOCALES.find(_locale()) + direction, LOCALES.size()))
 		4:
@@ -267,7 +303,7 @@ func _set_volume(index: int, value: float) -> void:
 	var rounded := roundf(clampf(value, 0.0, 1.0) * 100.0) / 100.0
 	if is_equal_approx(rounded, GameSettings.volumes[bus]):
 		return
-	_settings_changed(GameSettings.set_volume(bus, rounded))
+	_settings_changed(GameSettings.set_volume(bus, rounded, preferences_path))
 
 
 func _set_detent(index: int, value: int) -> void:
@@ -275,14 +311,14 @@ func _set_detent(index: int, value: int) -> void:
 		3:
 			GameSettings.language = LOCALES[value]
 			L.apply(GameSettings.language)
-			_settings_changed(GameSettings.save_language())
+			_settings_changed(GameSettings.save_language(preferences_path))
 		4:
 			GameSettings.reduced_motion = bool(value)
-			_settings_changed(GameSettings.save_settings())
+			_settings_changed(GameSettings.save_settings(preferences_path))
 		5:
 			GameSettings.text_scale = GameSettings.TEXT_SCALES[value]
 			GameSettings.refresh_fonts(get_tree())
-			_settings_changed(GameSettings.save_settings())
+			_settings_changed(GameSettings.save_settings(preferences_path))
 
 
 func _settings_changed(result: Error) -> void:

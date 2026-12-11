@@ -9,6 +9,7 @@ const LEDGER_PAGES_LAYER := 1 << 6
 const LEDGER_CASTER_LAYER := 1 << 7
 
 var _turn_inputs := {}
+var _stick_strength := 0.0
 var _repeat_at_usec := 0
 var _application_focused := true
 var _window_focused := true
@@ -32,7 +33,9 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	(_reticle.material_override as ShaderMaterial).shader = FIELD
 	super._ready()
+	_bench_focus.focus_entered.connect(_highlight_prop)
 	_bench_focus.focus_exited.connect(func() -> void:
+		_focus = null
 		_held_turn = 0
 		_turn_inputs.clear())
 
@@ -220,38 +223,31 @@ func _input(event: InputEvent) -> void:
 		super._input(event)
 		return
 	if not _bench_focus.has_focus():
-		if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_DOWN and event.pressed:
-			var focused := get_viewport().gui_get_focus_owner()
-			if focused and focused.get_path() == _bench_focus.focus_previous:
-				_bench_focus.grab_focus()
-				get_viewport().set_input_as_handled()
 		return
-	if event.is_action("ui_focus_prev", true):
-		return
-	# Leave Up to the director's focus neighbor. Down still selects bench props.
-	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_UP:
-		return
-	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
-		var direction := int(signf(event.axis_value)) if absf(event.axis_value) >= 0.5 else 0
-		_turn_input(&"stick", direction)
-	elif event is InputEventKey and event.keycode in [KEY_LEFT, KEY_RIGHT]:
-		# An arrow still held on return may first arrive as an echo.
-		if _application_focused and _window_focused and (
-				not event.echo or not Input.is_key_pressed(event.keycode)):
-			var direction := -1 if event.keycode == KEY_LEFT else 1
-			_turn_input(event.keycode, direction if event.pressed else 0)
-	elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
-		var direction := -1 if event.button_index == JOY_BUTTON_DPAD_LEFT else 1
-		_turn_input(event.button_index, direction if event.pressed else 0)
+	if event.is_action("v3_adjust_left") or event.is_action("v3_adjust_right"):
+		var axis := event.get_action_strength("v3_adjust_right", true) - event.get_action_strength("v3_adjust_left", true)
+		_stick_strength = absf(axis)
+		_turn_input(&"stick", int(signf(axis)))
+	elif event.is_action("ui_left") or event.is_action("ui_right"):
+		var direction := -1 if event.is_action("ui_left") else 1
+		if event is InputEventKey:
+			# An arrow still held on return may first arrive as an echo.
+			if _application_focused and _window_focused and (
+					not event.echo or not Input.is_key_pressed(event.keycode)):
+				_turn_input(event.keycode, direction if event.pressed else 0)
+		elif event is InputEventJoypadButton:
+			_turn_input(event.button_index, direction if event.pressed else 0)
+	elif event.is_action_pressed("ui_focus_next", false, true) or event.is_action_pressed("ui_down"):
+		_navigate(1, true)
+	elif event.is_action_pressed("ui_accept"):
+		if not _focus in _available():
+			_navigate(1, true)
+		_use_focus(true)
+	elif event.is_action_pressed("ui_cancel") and not _moving and _pose > 0:
+		_back()
 	else:
-		super._input(event)
-	# Forward Tab and drum arrows control the bench. Shift+Tab and the
-	# keyboard's vertical arrows can move focus back to the director.
-	if (event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X
-			or event is InputEventKey and event.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT]
-			or event is InputEventJoypadButton and event.button_index in [
-				JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
-		get_viewport().set_input_as_handled()
+		return
+	get_viewport().set_input_as_handled()
 
 
 func _turn_input(source: Variant, direction: int) -> void:
@@ -263,6 +259,19 @@ func _turn_input(source: Variant, direction: int) -> void:
 		_arrow(direction, true)
 	elif _held_turn != 0:
 		_held_turn = 0 if _turn_inputs.is_empty() else _turn_inputs.values().back()
+
+
+func _update_hint() -> void:
+	super._update_hint()
+	if _bench_focus.has_focus():
+		_highlight_prop()
+
+
+func _highlight_prop() -> void:
+	var props := _available()
+	if props.size() == 1:
+		_mouse_mode = false
+		_focus = props[0]
 
 
 func _arrow(direction: int, pressed: bool) -> void:
@@ -295,8 +304,12 @@ func _process(_delta: float) -> void:
 		return
 	var now := Time.get_ticks_usec()
 	if now >= _repeat_at_usec:
+		var strength := _stick_strength if _turn_inputs.keys().back() == &"stick" else 1.0
+		if Input.is_action_pressed("v3_fine_adjust"):
+			strength *= 0.25
+		var repeat := roundi(DRUM_REPEAT_USEC / maxf(0.15, strength))
 		# Count the time since the press across slow frames, and skip missed repeats.
-		_repeat_at_usec = now + DRUM_REPEAT_USEC - (now - _repeat_at_usec) % DRUM_REPEAT_USEC
+		_repeat_at_usec = now + repeat - (now - _repeat_at_usec) % repeat
 		_machine.turn_drum(_held_turn)
 
 

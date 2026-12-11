@@ -18,6 +18,7 @@ const STAGE_AZIMUTH := 319.0
 
 var c3: float
 var sky_material := ShaderMaterial.new()
+var plate_exposure_seconds := 0.0
 var environment := Environment.new()
 var cloud_deck := CLOUD_DECK.new()
 var mirror_cloud_deck := CLOUD_DECK.new()
@@ -25,6 +26,7 @@ var mirror_cloud_deck := CLOUD_DECK.new()
 var _data: Dictionary
 var _c2_gmt: float
 var _clock := START
+var _slide_opened_at := -1.0
 var _latitude: float
 var _moon_at_c2: Vector2
 var _moon_at_c3: Vector2
@@ -34,6 +36,8 @@ var _previous_screen_space_aa: Viewport.ScreenSpaceAA
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 @onready var _rig = $Stage/PrincipeRig
+@onready var _dark_slide := _rig.find_child("dark_slide", true, false) as Node3D
+@onready var _slide_rest := _dark_slide.position
 @onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
 @onready var _bus: EpicEventBus = $EpicEventBus
 
@@ -154,8 +158,26 @@ func _process(delta: float) -> void:
 		if previous < C2 and _clock >= C2:
 			_bus.audio_cue_requested.emit(&"c2", {})
 		if previous < c3 and _clock >= c3:
+			if _slide_opened_at >= 0.0:
+				_close_dark_slide()
 			_bus.audio_cue_requested.emit(&"c3", {})
 			_bus.complete_act(EpicEventBus.Act.PRINCIPE, {})
+
+
+func toggle_dark_slide() -> void:
+	if _clock < C2 or _clock >= c3:
+		return
+	if _slide_opened_at >= 0.0:
+		_close_dark_slide()
+	else:
+		_slide_opened_at = _clock
+		_dark_slide.position = _slide_rest + Vector3.BACK * 0.10
+
+
+func _close_dark_slide() -> void:
+	plate_exposure_seconds += minf(_clock, c3) - _slide_opened_at
+	_slide_opened_at = -1.0
+	_dark_slide.position = _slide_rest
 
 
 func seek(seconds: float) -> void:
