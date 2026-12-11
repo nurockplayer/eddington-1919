@@ -57,6 +57,12 @@ func _run() -> void:
 	_check(not _director._act_next.disabled, "the dome interaction enables Continue")
 
 	await _transition(cambridge, "Voyage", 1)
+	# Only the Cambridge -> Voyage hand-off and the Príncipe -> title return are measured at the
+	# shipped fade and card timing; the rest of the journey uses short ones to fit the deadline.
+	var shipped_fade: float = _director.fade_seconds
+	var shipped_card: float = _director.card_seconds
+	_director.fade_seconds = 0.05
+	_director.card_seconds = 0.05
 	var voyage: Node = _director.active_scene
 	_check(_sound.get_node_or_null("CinemaCaptions") == null, "Voyage does not mount a second caption layer")
 	var chart: Label = voyage.get_node("HUD/Controls/Caption")
@@ -113,10 +119,14 @@ func _run() -> void:
 	_check(island.bus == &"Music" and AudioServer.is_bus_mute(AudioServer.get_bus_index(island.bus)),
 		"GameSettings mutes the live bed immediately")
 	GameSettings.set_volume("Music", 1.0, path)
+	_director.fade_seconds = shipped_fade
+	_director.card_seconds = shipped_card
 	await _director.show_title()
 	await create_timer(1.0).timeout
 	_check(_director.phase == _director.Phase.TITLE and not island.playing and not _visible(captions),
 		"returning from Príncipe to title clears the act sound and caption")
+	_director.fade_seconds = 0.05
+	_director.card_seconds = 0.05
 	await _director.enter_act(2)
 	await _ending(island, path)
 	_finish(path)
