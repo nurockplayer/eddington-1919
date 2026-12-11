@@ -40,13 +40,12 @@ static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null,
 		owns_captions := false) -> V3Soundscape:
 	var parent := act.get_parent()
 	var director := parent if parent.scene_file_path == TITLE else null
-	var host := director if director else act
-	var mix := host.get_node_or_null("Soundscape") as V3Soundscape
+	var mix := (act.get_tree().root.get_node("Soundscape") if director
+		else act.get_node_or_null("Soundscape")) as V3Soundscape
 	if mix == null:
 		mix = V3Soundscape.new()
 		mix.name = "Soundscape"
-		mix._director = director
-		host.add_child(mix)
+		act.add_child(mix)
 	mix._voyage_caption = voyage_caption
 	if not voyage_caption and not owns_captions:
 		if not mix._captions:
@@ -61,14 +60,12 @@ static func attach(act: Node, bus: EpicEventBus, voyage_caption: Label = null,
 			bus.caption_requested.connect(mix._show_beat.unbind(1))
 		bus.audio_cue_requested.connect(mix.cue.unbind(1))
 	if director:
+		mix._director = director
 		act.tree_exiting.connect(mix._leave_act)
 	return mix
 
 
 func _ready() -> void:
-	if _director:
-		GameSettings.load_settings(_director.save_path)
-		GameSettings.refresh_fonts(get_tree())
 	GameSettings.apply_audio()
 
 	_add_ogg_bed("Cambridge", preload("res://assets/music/cambridge_rain.ogg"))
@@ -92,6 +89,12 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if not _director and get_parent() == get_tree().root:
+		var scene := get_tree().current_scene
+		if scene and scene.scene_file_path == TITLE:
+			_director = scene
+			GameSettings.apply_audio()
+			GameSettings.refresh_fonts(get_tree())
 	if not _director:
 		return
 	var at_title: bool = _director.phase == _director.Phase.TITLE

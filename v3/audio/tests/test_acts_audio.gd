@@ -18,6 +18,15 @@ func _run() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	_director = current_scene
+	_sound = root.find_child("Soundscape", true, false)
+	var title := _bed("Title")
+	var deadline := Time.get_ticks_msec() + 2000
+	while not _live(title) and Time.get_ticks_msec() < deadline:
+		await process_frame
+		_sound = root.find_child("Soundscape", true, false)
+		title = _bed("Title")
+	_check(_director.phase == _director.Phase.TITLE and _live(title) and title.bus == &"Music"
+		and Time.get_ticks_msec() <= deadline, "cold-launch title plays ambience on Music within two seconds")
 	_director.set_reduced_motion(true)
 	var enter := _enter_pressed()
 	root.push_input(enter)
@@ -26,7 +35,7 @@ func _run() -> void:
 	while _director.phase == _director.Phase.INTERLUDE:
 		await process_frame
 
-	_sound = _director.get_node_or_null("Soundscape")
+	_sound = root.find_child("Soundscape", true, false)
 	var cambridge := _bed("Cambridge")
 	_check(_director.phase == _director.Phase.ACT and _director.current_act == 0
 		and _live(cambridge) and cambridge.bus == &"Music",
