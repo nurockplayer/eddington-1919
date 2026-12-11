@@ -1,5 +1,7 @@
 extends Node3D
 
+signal shelter_reflection_update_requested
+
 const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
 const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
 const SKY_SHADER := preload("res://v3/acts/act3_principe/principe.gdshader")
@@ -30,11 +32,15 @@ var _moon_at_c2: Vector2
 var _moon_at_c3: Vector2
 var _previous_msaa_3d: Viewport.MSAA
 var _previous_screen_space_aa: Viewport.ScreenSpaceAA
+var _reflection_phase_starts: PackedFloat64Array
+var _reflection_phase := -1
+var _reflection_cloud_state := -1
 
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _sea_material: ShaderMaterial = $Stage/Atlantic.material_override
 @onready var _rig = $Stage/PrincipeRig
 @onready var _sea_opening: AreaLight3D = $Stage/SeaOpening
+@onready var _shelter_reflections: ReflectionProbe = $Stage/ShelterReflections
 @onready var _bus: EpicEventBus = $EpicEventBus
 
 
@@ -58,6 +64,8 @@ func _ready() -> void:
 	var contacts: Dictionary = _data["contact_gmt_seconds"]
 	_c2_gmt = contacts["c2"]
 	c3 = float(contacts["c3"]) - _c2_gmt
+	_reflection_phase_starts = [-120.0, CONTACT_FALL, -C2_CROSSOVER, C2, C2_CROSSOVER,
+		CORONA_ARRIVAL, 9.0, c3 * 2.0 / 3.0, c3, c3 + 1.25, c3 + C3_CROSSOVER]
 	_latitude = deg_to_rad(_data["latitude_deg"])
 	$Stage.rotation.y = -deg_to_rad(STAGE_AZIMUTH)
 
@@ -267,6 +275,9 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("diamond", diamond)
 	_sun.look_at(-sun, Vector3.UP)
 	_sun.light_energy = 0.52 * ray
+	var sun_casts_shadows := _sun.light_energy > 0.0
+	if _sun.shadow_enabled != sun_casts_shadows:
+		_sun.shadow_enabled = sun_casts_shadows
 	$CoronaFill.look_at(-sun, Vector3.UP)
 	$CoronaFill.light_energy = corona_light
 	$HorizonRim.look_at(Vector3(-sun.x, -0.09, -sun.z), Vector3.UP)
@@ -281,6 +292,13 @@ func seek(seconds: float) -> void:
 		* lerpf(4.75, 3.275, opening_twilight) \
 		* (1.0 - lerpf(0.30, 0.22, opening_twilight) * (weather.x - 0.91))
 	$Stage.set_sea_light(zenith * day_gain, horizon * day_gain, sun, _clock)
+	var reflection_phase := _reflection_phase_starts.bsearch(_clock, false)
+	if reflection_phase != _reflection_phase or cloud_state != _reflection_cloud_state:
+		_reflection_phase = reflection_phase
+		_reflection_cloud_state = cloud_state
+		# Reapplying UPDATE_ONCE marks the Godot probe dirty without changing its mode.
+		_shelter_reflections.update_mode = ReflectionProbe.UPDATE_ONCE
+		shelter_reflection_update_requested.emit()
 	var limb := moon_offset.normalized() * sin(deg_to_rad(_data["sun_semidiameter_deg"]))
 	var bead := (sun - (east * limb.x + north * limb.y)).normalized()
 	for deck in [cloud_deck, mirror_cloud_deck]:
