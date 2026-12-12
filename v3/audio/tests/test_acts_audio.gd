@@ -77,10 +77,11 @@ func _run() -> void:
 	_check(_visible(chart) and not _visible(captions) and "Hyades" in chart.text,
 		"Voyage reuses its one chart caption")
 	action.pressed.emit()
-	_check(_visible(chart) and "0.87″" in chart.text and cue.playing,
-		"setting the dividers captions Newton's prediction and plays an accent")
+	_check(_visible(chart) and "Aldebaran" in chart.text and "0.87″" not in chart.text and cue.playing,
+		"setting the dividers captions why stars near the Sun matter and plays an accent")
 	action.pressed.emit()
-	_check(_visible(chart) and "1.75″" in chart.text and not _visible(captions) and cue.playing,
+	_check(_visible(chart) and "0.87″" in chart.text and "1.75″" in chart.text and not _visible(captions)
+		and cue.playing,
 		"the comparison replaces the previous line with one caption and plays an accent")
 	Engine.time_scale = 16.0
 	await create_timer(5.1).timeout
