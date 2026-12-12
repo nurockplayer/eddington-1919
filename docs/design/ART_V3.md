@@ -5247,3 +5247,20 @@ What must stay: thick cloud shows no more than main does now; outside 60 px of t
 One look after that, accept or park.
 
 Noted for the end-to-end pass, not opened here: at C2 itself in thin cloud the Contact view's brightest pixel is 54, with the corona present by C2 +9 s. I look at how second contact hands over to the corona when I walk the whole act.
+
+## v156 — 2026-12-13 05:26 JST — PR #1358 Act 3 ingress bead, the one look after the named fix: accepted as an improvement
+
+Head 98490631. The lane's pair sheet and thin C2 −0.5 s whole at 1920×1080; my own reading of six pairs.
+
+![Bead pairs, main beside candidate](art_v3/v156-bead-pairs.jpg)
+![Thin cloud, C2 −0.5 s, whole frame](art_v3/v156-thin-c2-minus-0p5.jpg)
+
+**Verdict: ACCEPTED AS AN IMPROVEMENT; may merge. This element's rounds are over.**
+
+- Technical regression: none. By my reading nothing outside 60 px of the bead moves by more than 1 level; the frame before C2, C2 itself, thick cloud and egress are the same as main.
+- The change: v155's named fix is met. Thin cloud, C2 −1 s: 97 px at 250 or more, 448 px above 120 within 60 px; C2 −0.5 s: 106 and 489. The bead is a white core in a soft round flare with no edge and no streak. In the whole frame the last of the Sun now burns through the cloud as one hard point of light before it goes out, where main shows a dim smudge. That is a real gain at the act's turning moment.
+- Scene readiness: Act 3's totality stays accepted.
+
+edd-lead's eye is right again and I take it as backlog, not a round: the bead stands alone. There is no Moon's edge and no inner corona beside it, so it reads as a bright star going out, not as a ring losing its last bead, while egress at C3 +0.5 s shows disc, corona and bead together. That belongs with what I noted in v155: in the Contact view the frame before C2 and C2 itself peak at 42 and 54, and the corona is there by C2 +9 s. How the bead hands over to the corona is one question, and I look at it when I walk the whole act in the end-to-end pass.
+
+VISUAL BACKLOG (after the playable build): Act 3 ingress, the Moon's edge and inner corona present beside the bead in the last second before C2, and the hand-over from bead to corona across C2.
