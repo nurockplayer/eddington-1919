@@ -3,28 +3,28 @@ extends "meeting_room.gd"
 const WORDS := {
 	"en": {
 		"meeting": "Burlington House · Joint meeting of the Royal Society and Royal Astronomical Society",
-		"comparison": "The numbers after ± are the report’s probable errors.",
+		"comparison": "± is the report’s probable error.\nDyson: “…there can be no doubt that they confirm Einstein’s prediction.”",
 		"action": "Seat the lantern slide",
 		"board": "Deflection at the Sun’s limb\nNewtonian  %s    Einstein  %s\nSobral (4-inch)  %s\nPríncipe  %s",
 		"reading": "Your measurement (plate W)  %.2f″",
 	},
 	"ja": {
 		"meeting": "バーリントン・ハウス · 王立協会と王立天文学会の合同会合",
-		"comparison": "± に続く数値は、報告書に記載された確率誤差です。",
+		"comparison": "± は報告書の確率誤差。\nダイソン「……乾板がアインシュタインの予測を裏づけていることに、疑いの余地はない。」",
 		"action": "幻灯機にスライドを差し込む",
 		"board": "太陽の縁での光の偏向\nニュートン  %s    アインシュタイン  %s\nソブラル（4インチ）  %s\nプリンシペ島  %s",
 		"reading": "あなたの測定（乾板W）  %.2f″",
 	},
 	"zh_TW": {
-		"meeting": "伯靈頓宮 · 皇家學會與皇家天文學會聯合會議",
-		"comparison": "± 後的數字是報告所列的概然誤差。",
+		"meeting": "伯靈頓府 · 皇家學會與皇家天文學會聯合會議",
+		"comparison": "± 為報告所列的或然誤差。\n戴森：「……毫無疑問，這些底片證實了愛因斯坦的預測。」",
 		"action": "插入幻燈片",
 		"board": "太陽邊緣的光線偏折\n牛頓理論  %s    愛因斯坦  %s\n索布拉爾（4 吋）  %s\n普林西比島  %s",
 		"reading": "你的測量（底片 W）  %.2f″",
 	},
 	"ko": {
 		"meeting": "벌링턴 하우스 · 왕립학회와 왕립천문학회 합동 회의",
-		"comparison": "± 뒤의 숫자는 보고서에 적힌 확률오차입니다.",
+		"comparison": "±는 보고서의 확률오차입니다.\n다이슨: “…이 건판들이 아인슈타인의 예측을 확인해 준다는 데 의심의 여지가 없습니다.”",
 		"action": "환등기에 슬라이드 끼우기",
 		"board": "태양 가장자리에서의 빛의 편향\n뉴턴 이론  %s    아인슈타인  %s\n소브랄(4인치)  %s\n프린시페섬  %s",
 		"reading": "당신의 측정 (건판 W)  %.2f″",
