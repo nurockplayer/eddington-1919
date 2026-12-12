@@ -43,15 +43,15 @@ unique_name_in_owner = true
 [node name="WorkingLamp" type="OmniLight3D" parent="TitleInstrument"]
 position = Vector3(-3.2, 3.2, 4.5)
 light_color = Color(1, 0.88, 0.72, 1)
-light_energy = 2.15
-light_specular = 0.115
+light_energy = 12.8
+light_specular = 0.0118
 omni_range = 12.0
 
 [node name="CoronaLight" type="OmniLight3D" parent="TitleInstrument"]
 position = Vector3(0, 0, -3.6)
 light_color = Color(0.72, 0.84, 1, 1)
 light_energy = 1.25
-light_specular = 0.041
+light_specular = 0.021
 light_size = 0.38
 omni_range = 10.0
 
