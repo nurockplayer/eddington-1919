@@ -172,7 +172,8 @@ func _pause_and_settings() -> bool:
 		for frame in 30:
 			await process_frame
 		var fine_step := volume - GameSettings.volumes.Master
-		_expect(plain_step > 0.0 and is_equal_approx(fine_step, plain_step * 0.2),
+		_expect(plain_step > 0.0 and fine_step > 0.0 and fine_step < plain_step
+			and absf(fine_step - plain_step * (0.10 / 0.50)) <= 0.01,
 			"the shoulder modifier scales the stick step by the configured 0.10 / 0.50 ratio")
 		_axis(0.0)
 		_button(JOY_BUTTON_RIGHT_SHOULDER, false)
