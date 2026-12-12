@@ -108,7 +108,7 @@ func _run() -> void:
 	var lamp := journal.get_node("View/World/Lamp") as SpotLight3D
 	_check(leaf.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		and lamp.shadow_enabled and is_equal_approx(lamp.shadow_opacity, 1.0),
-		"The midpoint leaf casts the journal lamp's full shadow")
+		"The midpoint leaf and lamp keep full shadow casting enabled")
 	turn.play()
 	await create_timer(0.72).timeout
 	_check(not journal.get_node(LEAF).visible and journal.spread_index == 1,

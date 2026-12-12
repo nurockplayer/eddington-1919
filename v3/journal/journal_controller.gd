@@ -189,6 +189,8 @@ func _turn(direction: int) -> void:
 
 func _set_turn_progress(value: float) -> void:
 	_curl.set_shader_parameter("progress", value)
+	# Shader-only movement does not invalidate the spotlight's cached shadow.
+	_lamp.shadow_enabled = _lamp.shadow_enabled
 
 
 func _finish_turn() -> void:
