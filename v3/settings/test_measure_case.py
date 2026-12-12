@@ -65,8 +65,11 @@ class BrassWindowTests(unittest.TestCase):
             normal = run()
             self.assertEqual(normal.returncode, 0, normal.stderr)
             report = (attempt / "measures.md").read_text(encoding="utf-8")
-            self.assertIn("Plate 1 reflection", report)
-            self.assertIn("Unmeasurable — side strip 2 window is empty", report)
+            self.assertIn(
+                "| Plate 1 reflection / pixels at 255 | 1 band / 0 px | "
+                "Unmeasurable — side strip 2 window is empty / 0 |",
+                report,
+            )
             self.assertIn("Plate 2 brass base / peak", report)
             strict = run("--strict")
             self.assertEqual(strict.returncode, 1)

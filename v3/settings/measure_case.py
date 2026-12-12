@@ -166,10 +166,11 @@ def measurements(directory):
                 row(f"{title} brass base / peak", "150–200 / 190–235", f"{base} / {peak}")
             if empty_windows:
                 unmeasurable.extend(f"{title} reflection ({window})" for window in empty_windows)
-                row(f"{title} reflection / pixels at 255", "1 band / 0 px",
-                    f"Unmeasurable — {', '.join(empty_windows)} window is empty")
+                reflection = f"Unmeasurable — {', '.join(empty_windows)} window is empty"
             else:
-                row(f"{title} reflection / pixels at 255", "1 band / 0 px", f"{lobes} / {clipped}")
+                reflection = str(lobes)
+            clipping = "Unmeasurable — plate interior window is empty" if clipped is None else str(clipped)
+            row(f"{title} reflection / pixels at 255", "1 band / 0 px", f"{reflection} / {clipping}")
         yield f"### {name}\n\n| Measure | Target | Measured |\n| --- | --- | --- |\n" + "\n".join(rows) + "\n"
     measurements.unmeasurable = unmeasurable
 
