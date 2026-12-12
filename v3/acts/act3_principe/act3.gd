@@ -11,6 +11,9 @@ const START := -150.0
 const C2 := 0.0
 const CONTACT_FALL := -10.0
 const C2_CROSSOVER := 1.25
+const INGRESS_BEAD_GAINS := [5.5, 18.5, 1.0]
+# Gaussian width, start of the outer taper and cutoff, in solar radii.
+const INGRESS_FLARE_FALLOFF := Vector3(1.42, 2.2, 3.55)
 const CORONA_ARRIVAL := 2.5
 const C3_CROSSOVER := 2.5
 const C3_DAYLIGHT_RESTORED := 30.0
@@ -275,7 +278,19 @@ func seek(seconds: float) -> void:
 	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return, returning)
 	var day_gain := cloud_day_gain if _clock < C2 or returning else 1.0
 	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, day_gain))
-	sky_material.set_shader_parameter("diamond", diamond)
+	# Thin cloud attenuates the glint. Add a soft halo around the same limb point,
+	# and fade the enhanced core and halo together before totality.
+	var bead_gain := 1.0
+	var flare_energy := 0.0
+	if _clock < C2:
+		var rise := smoothstep(-C2_CROSSOVER, -1.0, _clock)
+		var fall := 1.0 - smoothstep(-0.5, C2, _clock)
+		bead_gain = lerpf(1.0, INGRESS_BEAD_GAINS[cloud_state], rise * fall)
+		if cloud_state == 1:
+			flare_energy = 0.40 * diamond * (bead_gain - 1.0)
+	sky_material.set_shader_parameter("diamond", diamond * bead_gain)
+	sky_material.set_shader_parameter("ingress_flare", Vector4(flare_energy,
+		INGRESS_FLARE_FALLOFF.x, INGRESS_FLARE_FALLOFF.y, INGRESS_FLARE_FALLOFF.z))
 	_sun.look_at(-sun, Vector3.UP)
 	_sun.light_energy = 0.52 * ray
 	var sun_casts_shadows := _sun.light_energy > 0.0

@@ -11,6 +11,8 @@ uniform float corona_scale = 1.0;
 uniform float corona_visibility = 0.0;
 uniform vec2 arrival_sky_gain = vec2(1.0);
 uniform float diamond;
+// Energy, Gaussian width, taper start and cutoff (radii relative to the Sun).
+uniform vec4 ingress_flare;
 uniform vec3 sun_direction;
 uniform vec3 celestial_east;
 uniform vec3 celestial_north;
@@ -113,6 +115,11 @@ void sky() {
 					float bead = length(point + normalize(moon_offset));
 					float falloff = exp(-bead * bead / 0.24);
 					COLOR += vec3(1.0, 0.93, 0.79) * 2.5 * diamond * falloff;
+					if (ingress_flare.x > 0.0 && bead < ingress_flare.w) {
+						float radius = bead / ingress_flare.y;
+						float taper = 1.0 - smoothstep(ingress_flare.z, ingress_flare.w, bead);
+						COLOR += vec3(0.82, 0.87, 0.87) * ingress_flare.x * exp(-radius * radius) * taper;
+					}
 				}
 			}
 		}
