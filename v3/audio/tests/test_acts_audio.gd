@@ -77,10 +77,11 @@ func _run() -> void:
 	_check(_visible(chart) and not _visible(captions) and "Hyades" in chart.text,
 		"Voyage reuses its one chart caption")
 	action.pressed.emit()
-	_check(_visible(chart) and "0.87″" in chart.text and cue.playing,
-		"setting the dividers captions Newton's prediction and plays an accent")
+	_check(_visible(chart) and "Aldebaran" in chart.text and "0.87″" not in chart.text and cue.playing,
+		"setting the dividers captions why stars near the Sun matter and plays an accent")
 	action.pressed.emit()
-	_check(_visible(chart) and "1.75″" in chart.text and not _visible(captions) and cue.playing,
+	_check(_visible(chart) and "0.87″" in chart.text and "1.75″" in chart.text and not _visible(captions)
+		and cue.playing,
 		"the comparison replaces the previous line with one caption and plays an accent")
 	Engine.time_scale = 16.0
 	await create_timer(5.1).timeout
@@ -176,7 +177,7 @@ func _ending(island: AudioStreamPlayer, path: String) -> void:
 	var ledger_move := await _pose_within(bench._rig, ledger_bound)
 	_check(ledger_move <= ledger_bound, "the move to the ledger arrives within its %.2f s dolly (took %.3f s of game time)"
 		% [bench._rig.DOLLY_SECONDS, ledger_move])
-	_check(bench._ledger.layout.entry[-1] == "At the Sun's limb 1.75″", "the measured reading is unchanged")
+	_check(bench._ledger.layout.entry[-1] == "At the Sun’s limb 1.75″", "the measured reading is unchanged")
 	await _transition(darkroom, "London", 4)
 	var london := _bed("London")
 	var hall: Node = _director.active_scene

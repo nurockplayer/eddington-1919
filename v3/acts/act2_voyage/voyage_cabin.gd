@@ -15,23 +15,23 @@ const CAPTION_KEYS := ["voyage.chart", "voyage.newton", "voyage.comparison"]
 const WORDS := {
 	"en": [
 		["The May eclipse puts the Sun among the Hyades.", "Set the dividers"],
-		["The dividers span the gap to Aldebaran. Newton predicts 0.87″ at the Sun’s limb.", "Compare with Einstein"],
-		["At the Sun’s limb, Newton predicts 0.87″ and Einstein predicts 1.75″."],
+		["Dividers span the Sun to Aldebaran. Nearer the Sun, light should bend more.", "Compare the predictions"],
+		["At the Sun’s limb: Newton’s law gives 0.87″; Einstein’s theory, 1.75″."],
 	],
 	"ja": [
 		["5月の日食では、太陽はヒアデス星団の中に見える。", "ディバイダーを置く"],
-		["ディバイダーでアルデバランまでの間隔を取る。太陽の縁でのニュートンの予測は 0.87″。", "アインシュタインの予測と比べる"],
-		["太陽の縁での予測はニュートンが 0.87″、アインシュタインが 1.75″。"],
+		["ディバイダーは太陽からアルデバランまで。太陽に近い星ほど、光は大きく曲がるはず。", "二つの予測を比べる"],
+		["太陽の縁で、ニュートンの法則では 0.87″、アインシュタインの理論では 1.75″。"],
 	],
 	"zh_TW": [
 		["五月日食時，太陽會出現在畢宿星團中。", "放置分規"],
-		["分規取的是到畢宿五的間距。牛頓預測太陽邊緣的偏折為 0.87″。", "比較愛因斯坦的預測"],
-		["在太陽邊緣，牛頓預測的偏折為 0.87″，愛因斯坦則為 1.75″。"],
+		["分規量出太陽到畢宿五的距離。離太陽越近，星光應偏折越多。", "比較兩種預測"],
+		["在太陽邊緣：牛頓定律推得 0.87″，愛因斯坦理論推得 1.75″。"],
 	],
 	"ko": [
 		["5월 일식 때 태양은 히아데스 성단 사이에 놓입니다.", "디바이더 놓기"],
-		["디바이더로 알데바란까지의 간격을 잽니다. 태양 가장자리에서 뉴턴의 예측은 0.87″입니다.", "아인슈타인의 예측과 비교"],
-		["태양 가장자리에서 뉴턴은 0.87″, 아인슈타인은 1.75″의 편향을 예측합니다."],
+		["디바이더로 태양에서 알데바란까지 잽니다. 태양에 가까울수록 빛이 더 휘어야 합니다.", "두 예측 비교"],
+		["태양 가장자리에서 뉴턴 법칙으로는 0.87″, 아인슈타인 이론으로는 1.75″입니다."],
 	],
 }
 

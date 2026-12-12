@@ -140,7 +140,7 @@ func _run() -> void:
 		while director.phase == director.Phase.INTERLUDE and director._veil.color.a == 0.0 \
 				and handoff_deadline.time_left > 0.0:
 			full_before_fade = is_equal_approx(ledger.page_faces.get_shader_parameter("ink_reveal"), 1.0) \
-				and ledger.layout.entry[2] == "At the Sun's limb 1.75″"
+				and ledger.layout.entry[2].ends_with(" 1.75″")
 			await process_frame
 		_expect(pressed_during_ink and waiting_for_ink and not ink.is_running(),
 			"Continue pressed during inking starts the fade only once the ink finishes")

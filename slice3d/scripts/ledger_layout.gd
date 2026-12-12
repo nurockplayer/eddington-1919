@@ -5,6 +5,7 @@ const HAND := preload("res://slice3d/assets/ledger/PinyonScript-Regular.ttf")
 const TYPE := preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf")
 const PRIME_FACE := preload("res://assets/fonts/NotoSerifJP-Game.otf")
 const CHECK_SIZE := 52
+const ENTRY_SIZE := 63
 const PLATE_STAR_GAP := 30.0
 const REFERENCES := [
 	"1919 Príncipe reduction 1.61″ ± 0.30″ (probable error)",
@@ -23,6 +24,8 @@ const INK := Color.GREEN
 const RULING := Color.BLUE
 
 var entry := PackedStringArray()
+var entry_font: Font = HAND
+var entry_size := ENTRY_SIZE
 var _reference_type := FontVariation.new()
 
 
@@ -50,8 +53,8 @@ func _draw() -> void:
 			draw_string_outline(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_SIZE, 3, INK)
 			draw_string(HAND, at, CHECKS[row][column], HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_SIZE, INK)
 	for line in entry.size():
-		draw_string(HAND, Vector2(869, 365 + line * 90), entry[line],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 63, INK)
+		draw_string(entry_font, Vector2(869, 365 + line * 90), entry[line],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, entry_size, INK)
 
 
 func check_column_x(row: int, column: int) -> float:

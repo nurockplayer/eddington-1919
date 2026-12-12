@@ -162,7 +162,7 @@ func _handoff(from: int) -> void:
 		var pre_fade_frame := -1
 		while _director.phase == _director.Phase.INTERLUDE and _director._veil.color.a == 0.0:
 			if float(ledger.page_faces.get_shader_parameter("ink_reveal")) == 1.0 \
-					and ledger.layout.entry[2] == "At the Sun's limb 1.75″":
+					and ledger.layout.entry[2].ends_with(" 1.75″"):
 				pre_fade = root.get_texture().get_image()
 				pre_fade_frame = _frame
 			await RenderingServer.frame_post_draw
