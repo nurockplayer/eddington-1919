@@ -258,6 +258,7 @@ func enter_act(index: int) -> void:
 		var scene: PackedScene = load(act.scene)
 		active_scene = scene.instantiate()
 		_act_next.disabled = false
+		_act_next.focus_mode = Control.FOCUS_ALL
 		_act_actions.focus_mode = Control.FOCUS_ALL
 		var act_action: Button
 		var bench_focus: Control
@@ -290,6 +291,7 @@ func enter_act(index: int) -> void:
 					state.unlock_act(index + 1)
 				_act_title.focus_next = NodePath()
 				_act_next.disabled = false
+				_act_next.focus_mode = Control.FOCUS_ALL
 				_act_next.grab_focus())
 		add_child(active_scene)
 		state.reach_act(index)
@@ -310,6 +312,8 @@ func enter_act(index: int) -> void:
 		if act.id == "act5_london":
 			act_action.grab_focus()
 		elif act.id == "act3_principe":
+			if _act_next.disabled:
+				_act_next.focus_mode = Control.FOCUS_NONE
 			active_scene.dark_slide_availability_changed.connect(_set_slide_available)
 			var slide_available: bool = active_scene.can_toggle_dark_slide()
 			_set_slide_available(slide_available)
