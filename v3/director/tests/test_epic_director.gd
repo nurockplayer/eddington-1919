@@ -165,6 +165,10 @@ func _check_title_menu(director: Node) -> void:
 	for row: Control in option_rows:
 		_expect(row.is_visible_in_tree() and _has_focusable_control(row),
 			"each main menu line is visible and focusable")
+	_expect(director._begin.is_visible_in_tree() and director._begin.focus_mode == Control.FOCUS_ALL,
+		"Begin Expedition is visible and focusable")
+	_expect(director._continue.is_visible_in_tree() and director._continue.focus_mode == Control.FOCUS_ALL,
+		"Continue is visible and focusable")
 	var heading_labels: Array[Label] = [director._heading, director._year, director._subtitle]
 	for index in heading_labels.size():
 		_expect(heading_labels[index].is_visible_in_tree(), "title heading line is visible: " + heading_labels[index].text)
