@@ -129,6 +129,7 @@ func _journey() -> void:
 
 func _arrive(index: int) -> bool:
 	var director := current_scene
+	await _close_journal_between_acts(director, index)
 	if director.phase == director.Phase.INTERLUDE:
 		if await _until(func() -> bool: return director.get_node("%PreviewCard").visible, "Act %d intertitle" % (index + 1)):
 			await _screen("Act %d intertitle" % (index + 1), false)
@@ -332,3 +333,13 @@ func _expect(condition: bool, label: String) -> bool:
 		_failed += 1
 		printerr("FAIL %s: %s" % [_route, label])
 	return condition
+
+
+func _close_journal_between_acts(director: Node, index: int) -> void:
+	# #1340 option A: Continue opens the finished act's journal; Close reaches the next act.
+	while not director.has_node("ExpeditionJournal") \
+			and not (director.phase == director.Phase.ACT and director.current_act == index):
+		await process_frame
+	var book := director.get_node_or_null("ExpeditionJournal")
+	if book and book.is_open:
+		book.close_journal()

@@ -179,6 +179,7 @@ func _launch() -> void:
 
 func _wait_for_act(index: int) -> void:
 	var director := current_scene
+	await _close_journal_between_acts(director, index)
 	while director.phase == director.Phase.INTERLUDE:
 		await process_frame
 	_expect(director.current_act == index and director.phase == director.Phase.ACT
@@ -212,3 +213,13 @@ func _expect(condition: bool, label: String) -> void:
 	if not condition:
 		_failed += 1
 		printerr("FAIL: " + label)
+
+
+func _close_journal_between_acts(director: Node, index: int) -> void:
+	# #1340 option A: Continue opens the finished act's journal; Close reaches the next act.
+	while not director.has_node("ExpeditionJournal") \
+			and not (director.phase == director.Phase.ACT and director.current_act == index):
+		await process_frame
+	var book := director.get_node_or_null("ExpeditionJournal")
+	if book and book.is_open:
+		book.close_journal()
