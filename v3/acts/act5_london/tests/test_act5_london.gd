@@ -64,8 +64,10 @@ func _run() -> void:
 		if locale == "en":
 			_test_screen_spill(hall, screen)
 			_test_hall_light_positions(hall, screen)
-			_expect(director._act_next.disabled and not director.state.journey_completed
-				and board.text.is_empty(), "the board must be set before the journey completes")
+			_expect(director._act_next.disabled and board.text.is_empty(),
+				"the board starts blank and Continue waits for the slide on each visit")
+			_expect(director.state.journey_completed == measured,
+				"the journey starts incomplete and retains completion on the English revisit")
 			_expect(slide != null and slide.position.x > 0.08, "the lantern slide starts in the hand")
 			var lantern := hall.get_node("Lantern") as Node3D
 			_expect(lantern.scene_file_path.ends_with("/projection_lantern.glb"),
