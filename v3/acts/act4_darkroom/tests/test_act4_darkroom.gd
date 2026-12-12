@@ -49,6 +49,7 @@ func _run() -> void:
 		var rain_material: ShaderMaterial = room.get_node("RainGlass").material_override
 		director.set_reduced_motion(false)
 		await process_frame
+		await process_frame
 		var moving_rain_time: Variant = rain_material.get_shader_parameter("rain_time")
 		_expect(moving_rain_time is float and moving_rain_time > 0.0,
 			"the real darkroom window advances its rain frame")
@@ -213,65 +214,107 @@ func _test_surround_blend() -> void:
 
 
 func _bench_cancel() -> void:
+	for gamepad in [false, true]:
+		await _bench_cancel_for_device(gamepad)
+
+
+func _bench_cancel_for_device(gamepad: bool) -> void:
 	var director := TITLE.instantiate()
 	director.save_path = "user://act4_darkroom_cancel_%d.cfg" % OS.get_process_id()
 	director.fade_seconds = 0.01
 	director.card_seconds = 0.01
 	root.add_child(director)
-	director.set_reduced_motion(true)
 	director.state.unlock_act(ACT4)
 	await director.enter_act(ACT4)
 	var bench: Node = director.active_scene.get_node("BenchMount/Bench")
 	var bench_focus: Control = director.active_scene.get_node("BenchFocus")
-	for gamepad in [false, true]:
-		var cancel := func() -> void:
-			if gamepad:
-				_pad(JOY_BUTTON_B)
-			else:
-				_press(KEY_ESCAPE)
-		for pose in bench.POSES:
-			if bench.POSES[bench._pose] != pose:
-				await bench._rig.move_to(pose).finished
-			var label := "%s at %s" % ["pad B" if gamepad else "Escape", pose]
+	var label := "pad B" if gamepad else "Escape"
+	var cancel := func() -> void:
+		if gamepad:
+			_pad(JOY_BUTTON_B)
+		else:
+			_press(KEY_ESCAPE)
+	var accept := func() -> void:
+		if gamepad:
+			_pad(JOY_BUTTON_A)
+		else:
+			_press(KEY_ENTER)
+
+	await _use_prop(0.6, gamepad) # Pick up the plate.
+	await _use_prop(1.4, gamepad) # Seat the plate and move to the drum.
+	await _use_prop(0.9, gamepad) # Look through the eyepiece.
+	_expect(not bench._moving and bench.POSES[bench._pose] == &"Eyepiece",
+		label + " starts at the settled eyepiece")
+	if gamepad:
+		_pad(JOY_BUTTON_START)
+		_expect(not director._pause_menu.visible and not bench._moving and bench.POSES[bench._pose] == &"Eyepiece",
+			"pad Start leaves the eyepiece in play")
+	for pose in [&"Drum", &"Bench"]:
+		cancel.call()
+		if bench._moving:
+			await bench._rig._dolly.finished
+		_expect(not director._pause_menu.visible and not bench._moving and bench.POSES[bench._pose] == pose,
+			"%s backs out to the settled %s" % [label, pose])
+
+	var previous_focus := root.gui_get_focus_owner()
+	_expect(previous_focus == bench_focus, label + " has bench focus before pausing")
+	cancel.call()
+	_expect(director._pause_menu.visible and director._resume.has_focus(),
+		label + " opens pause from the wide bench")
+	if director._pause_menu.visible:
+		if gamepad:
+			_pad(JOY_BUTTON_DPAD_DOWN)
+		else:
+			_press(KEY_DOWN)
+		accept.call()
+		var settings: Node = director._settings_case
+		_expect(settings != null, label + " can open Settings from pause")
+		if settings != null:
+			var travel_time: float = settings.TRAVEL_TIME
+			await create_timer(travel_time).timeout
 			cancel.call()
-			if pose != &"Bench":
-				_expect(not director._pause_menu.visible and bench._moving,
-					label + " backs out of the sub-control first")
-				# Repeat before the dolly settles into another active control.
-				await process_frame
-				cancel.call()
-			_expect(director._resume.has_focus(), label + " reaches pause from the bench")
-			if not director._pause_menu.visible:
-				continue
-			if gamepad:
-				_pad(JOY_BUTTON_DPAD_DOWN)
-				_pad(JOY_BUTTON_A)
-			else:
-				_press(KEY_DOWN)
-				_press(KEY_ENTER)
-			_expect(director._settings_case != null, label + " can open Settings from pause")
+			await create_timer(travel_time).timeout
+			await process_frame
+			_expect(director._settings_case == null and director._pause_menu.visible and director._settings.has_focus(),
+				label + " closes Settings and returns focus to the pause menu")
 			cancel.call()
-			if gamepad:
-				_pad(JOY_BUTTON_DPAD_UP)
-				_pad(JOY_BUTTON_A)
-			else:
-				_press(KEY_UP)
-				_press(KEY_ENTER)
-			_expect(bench_focus.has_focus(), label + " restores bench focus after Settings and resume")
-			if bench._moving:
-				await bench._rig._dolly.finished
-			if pose == &"Eyepiece":
-				_expect(bench.POSES[bench._pose] == &"Drum", label + " resumes at the drum")
-				cancel.call()
-				_expect(not director._pause_menu.visible and bench._moving,
-					label + " backs out from the resumed drum")
-				if bench._moving:
-					await bench._rig._dolly.finished
-				_expect(bench.POSES[bench._pose] == &"Bench", label + " returns to the wide bench")
-				cancel.call()
-				_expect(director._resume.has_focus(), label + " can pause from the wide bench")
-				if director._pause_menu.visible:
-					cancel.call()
+			_expect(not director._pause_menu.visible and bench.can_process()
+				and root.gui_get_focus_owner() == previous_focus,
+				label + " resumes play and restores the previous bench focus")
+
+	if bench.can_process():
+		# Recreate the r2 paused-at-Drum state without sending Cancel during a dolly.
+		await bench._rig.move_to(&"Drum").finished
+		director._pause_act()
+		accept.call()
+		_expect(bench_focus.has_focus() and not director._pause_menu.visible
+			and not bench._moving and bench.POSES[bench._pose] == &"Drum",
+			label + " uses the settled drum after Resume")
+		cancel.call()
+		if bench._moving:
+			await bench._rig._dolly.finished
+		_expect(not director._pause_menu.visible and not bench._moving and bench.POSES[bench._pose] == &"Bench",
+			label + " backs out from the resumed drum to the wide bench")
+		cancel.call()
+		_expect(director._pause_menu.visible and director._resume.has_focus(),
+			label + " opens pause on the next press after leaving the resumed drum")
+		if director._pause_menu.visible:
+			cancel.call()
+			_expect(bench_focus.has_focus(), label + " restores bench focus again")
+
+	if bench.can_process():
+		await bench._rig.move_to(&"Ledger").finished
+		if gamepad:
+			_pad(JOY_BUTTON_DPAD_UP)
+		else:
+			_press(KEY_UP)
+		_expect(director._act_title.has_focus(), label + " can start with focus off the bench")
+		cancel.call()
+		if bench._moving:
+			await bench._rig._dolly.finished
+		_expect(not director._pause_menu.visible and not bench._moving and bench.POSES[bench._pose] == &"Eyepiece",
+			label + " backs out of the ledger even when an act action has focus")
+
 	var settings_path: String = director.save_path
 	director.free()
 	DirAccess.remove_absolute(settings_path)
