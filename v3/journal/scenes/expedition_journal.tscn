@@ -53,7 +53,7 @@ spot_angle_attenuation = 0.59
 [node name="Book" parent="View/World" instance=ExtResource("2")]
 
 [node name="CoverLettering" type="Label3D" parent="View/World"]
-transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, -0.111, -0.041, -0.018)
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, -0.124, -0.041, -0.018)
 text = "EXPEDITION\nFIELD JOURNAL\n1919"
 font = ExtResource("5")
 font_size = 64

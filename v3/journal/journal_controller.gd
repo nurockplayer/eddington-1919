@@ -107,6 +107,8 @@ func set_locale(language: String) -> void:
 func _refresh_locale() -> void:
 	var font: Font = Ink.FONTS[_locale]
 	_cover.font = font
+	_cover.font_size = 58 if _locale == "en" else 64
+	_cover.scale.x = 0.60 if _locale == "en" else 1.0
 	_cover.text = "EXPEDITION\nFIELD JOURNAL\n1919" if _locale == "en" else "%s\n1919" % Copy.LABELS[_locale][0]
 	_action.add_theme_font_override("font", font)
 
@@ -114,7 +116,7 @@ func _refresh_locale() -> void:
 func _refresh_action() -> void:
 	var anchor := 0.0 if is_open else 0.633333
 	var top := 24.0 if is_open else -45.0
-	_action.set_anchor_and_offset(SIDE_TOP, anchor, top)
+	_action.set_anchor_and_offset(SIDE_TOP, anchor, top, true)
 	_action.set_anchor_and_offset(SIDE_BOTTOM, anchor, top + 45.0)
 	_action.text = Copy.LABELS[_locale][4 if is_open else 3]
 	for edge in _page_edges:
