@@ -38,6 +38,8 @@ func _init(path: String, fallback_progress := "") -> void:
 	if progress != null:
 		unlocked_act = progress.get_value("expedition", "unlocked_act", 0)
 		journey_completed = progress.get_value("expedition", "journey_completed", false)
+		# A completed legacy journey is known to have reached its unlocked final act.
+		last_act = progress.get_value("expedition", "last_act", unlocked_act if journey_completed else -1)
 		if progress.has_section_key("expedition", "deflection_arcsec"):
 			deflection_arcsec = progress.get_value("expedition", "deflection_arcsec")
 		# Older saves recorded unlocks, the reading, and completion without recording act entry.
