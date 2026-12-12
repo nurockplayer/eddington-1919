@@ -7,6 +7,7 @@ const FAINT_INK := Color("#746352")
 const RULE := Color(0.36, 0.29, 0.22, 0.20)
 const RED := Color("#894736")
 const INK_WIDTH := 594.0
+const FIGURE_FONT := preload("res://v3/journal/assets/JournalFigures-Regular.ttf")
 const FONTS := {
 	"en": preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf"),
 	"ja": preload("res://assets/fonts/NotoSansJP-Regular.otf"),
@@ -102,12 +103,14 @@ func _arrow(from: Vector2, to: Vector2) -> void:
 
 func _write(value: String, position: Vector2, size: int, color: Color, figures := false) -> void:
 	var language := "en" if figures else locale
-	draw_text(value, position, size, color, FONTS[language], language)
+	var font: Font = FIGURE_FONT if figures else FONTS[language]
+	draw_text(value, position, size, color, font, language)
 
 
-func draw_text(value: String, position: Vector2, size: int, color: Color, font: Font, language: String) -> void:
+func draw_text(value: String, position: Vector2, size: int, color: Color, font: Font, language: String) -> TextParagraph:
 	var paragraph := TextParagraph.new()
 	paragraph.width = INK_WIDTH
 	paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	paragraph.add_string(value, font, size, language)
 	paragraph.draw(get_canvas_item(), position, color)
+	return paragraph

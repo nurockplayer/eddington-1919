@@ -8,7 +8,7 @@ const LEAF := "View/World/Book/Binding/TurnLeaf"
 const LEFT := "View/World/PaperLeft/Ink"
 const RIGHT := "View/World/PaperRight/Ink"
 const READING := 1.624875
-const FIGURE_FONT := preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf")
+const FIGURE_FONT := preload("res://v3/journal/assets/JournalFigures-Regular.ttf")
 
 var _checks := 0
 var _failures := 0
@@ -16,10 +16,13 @@ var _failures := 0
 
 class FontProbe extends Ink:
 	var drawn_faces: Dictionary[String, Font] = {}
+	var drawn_paragraphs: Dictionary[String, TextParagraph] = {}
 
-	func draw_text(value: String, position: Vector2, size: int, color: Color, font: Font, language: String) -> void:
-		super.draw_text(value, position, size, color, font, language)
+	func draw_text(value: String, position: Vector2, size: int, color: Color, font: Font, language: String) -> TextParagraph:
+		var paragraph := super.draw_text(value, position, size, color, font, language)
 		drawn_faces[value] = font
+		drawn_paragraphs[value] = paragraph
+		return paragraph
 
 
 func _initialize() -> void:
@@ -72,6 +75,7 @@ func _run() -> void:
 	}
 	for locale: String in observations:
 		probe.drawn_faces.clear()
+		probe.drawn_paragraphs.clear()
 		journal.set_locale(locale)
 		_check(_left_note(journal) == observations[locale], "%s has the Act IV observation" % locale)
 		_check(_right_note(journal) == "1.62″", "%s writes the same reading" % locale)
@@ -252,6 +256,23 @@ func _check_page_fonts(page: FontProbe, locale: String) -> void:
 	_check(page.drawn_faces.get("08") == FIGURE_FONT, "%s draws page 08 with the figure face" % locale)
 	_check(page.drawn_faces.get("1.62″") == FIGURE_FONT, "%s draws 1.62″ with the figure face" % locale)
 	_check(page.drawn_faces.get(page.heading()) == Ink.FONTS[locale], "%s draws the heading with its locale face" % locale)
+	for value: String in ["08", "1.62″", page.heading()]:
+		_check(_uses_only_requested_face(page, value), "%s shapes %s entirely in the requested face" % [locale, value])
+
+
+func _uses_only_requested_face(page: FontProbe, value: String) -> bool:
+	var paragraph := page.drawn_paragraphs.get(value) as TextParagraph
+	if paragraph == null:
+		return false
+	var face_rid := page.drawn_faces[value].get_rids()[0]
+	var text_server := TextServerManager.get_primary_interface()
+	var glyphs := text_server.shaped_text_get_glyphs(paragraph.get_rid())
+	if glyphs.is_empty():
+		return false
+	for glyph in glyphs:
+		if glyph.font_rid != face_rid:
+			return false
+	return true
 
 
 func _check(condition: bool, description: String) -> void:
