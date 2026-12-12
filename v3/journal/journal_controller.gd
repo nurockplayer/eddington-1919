@@ -3,6 +3,7 @@ extends CanvasLayer
 const Copy := preload("res://v3/journal/journal_copy.gd")
 const Ink := preload("res://v3/journal/page_ink.gd")
 const PAGE_SHADER := preload("res://v3/journal/page_turn.gdshader")
+const PAGE_EDGE_SHADER := preload("res://v3/journal/page_edge.tres")
 const BenchFinish := preload("res://slice3d/assets/instrument/model.gd")
 const CLOSED_HINGE := -PI
 const HINGE_HEIGHT := 0.033
@@ -20,6 +21,7 @@ var _turn_tween: Tween
 var _left: ShaderMaterial
 var _right: ShaderMaterial
 var _curl: ShaderMaterial
+var _page_edges: Dictionary[MeshInstance3D, ShaderMaterial] = {}
 
 @onready var _surface: SubViewportContainer = $View
 @onready var _world: SubViewport = $View/World
@@ -51,6 +53,9 @@ func _ready() -> void:
 	_leaf.hide()
 	_world.size_changed.connect(_position_book)
 	_action.pressed.connect(_toggle_journal)
+	var focus := _action.get_theme_stylebox("focus").duplicate() as StyleBoxFlat
+	focus.border_color = Color("#d9d9d9")
+	_action.add_theme_stylebox_override("focus", focus)
 	_action.grab_focus()
 	_apply_pose(float(is_open))
 	_refresh_ink()
@@ -101,12 +106,20 @@ func set_locale(language: String) -> void:
 func _refresh_locale() -> void:
 	var font: Font = Ink.FONTS[_locale]
 	_cover.font = font
+	_cover.font_size = 58 if _locale == "en" else 64
+	_cover.scale.x = 0.60 if _locale == "en" else 1.0
 	_cover.text = "EXPEDITION\nFIELD JOURNAL\n1919" if _locale == "en" else "%s\n1919" % Copy.LABELS[_locale][0]
 	_action.add_theme_font_override("font", font)
 
 
 func _refresh_action() -> void:
+	var anchor := 0.0 if is_open else 0.633333
+	var top := 24.0 if is_open else -45.0
+	_action.set_anchor_and_offset(SIDE_TOP, anchor, top, true)
+	_action.set_anchor_and_offset(SIDE_BOTTOM, anchor, top + 45.0)
 	_action.text = Copy.LABELS[_locale][4 if is_open else 3]
+	for edge in _page_edges:
+		edge.material_override = _page_edges[edge] if is_open else null
 
 
 func _normalize_locale(language: String) -> String:
@@ -176,6 +189,8 @@ func _turn(direction: int) -> void:
 
 func _set_turn_progress(value: float) -> void:
 	_curl.set_shader_parameter("progress", value)
+	# Shader-only movement does not invalidate the spotlight's cached shadow.
+	_lamp.shadow_enabled = _lamp.shadow_enabled
 
 
 func _finish_turn() -> void:
@@ -263,10 +278,19 @@ func _apply_cover_finishes() -> void:
 	brass.set_shader_parameter("handled_brass", true)
 
 	var finishes := {"Worn brown leather": leather, "Dark brown bookcloth": cloth, "Lacquered brass": brass}
+	var page_edge_finishes: Dictionary[String, ShaderMaterial] = {}
 	for mesh: MeshInstance3D in _book.find_children("*", "MeshInstance3D"):
-		var name_ := mesh.mesh.surface_get_material(0).resource_name
+		var original := mesh.mesh.surface_get_material(0) as StandardMaterial3D
+		var name_ := original.resource_name
 		if finishes.has(name_):
 			mesh.material_override = finishes[name_]
+		elif mesh != _leaf and name_.begins_with("Paper edge"):
+			if not page_edge_finishes.has(name_):
+				var edge := ShaderMaterial.new()
+				edge.shader = PAGE_EDGE_SHADER
+				edge.set_shader_parameter("paper_color", original.albedo_color)
+				page_edge_finishes[name_] = edge
+			_page_edges[mesh] = page_edge_finishes[name_]
 
 
 func _input(event: InputEvent) -> void:
