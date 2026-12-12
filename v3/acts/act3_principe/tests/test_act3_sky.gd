@@ -584,7 +584,18 @@ func _check_c2_arrival() -> void:
 	_check(initial is float and growing is float and at_two is float and full is float
 		and initial > 0.0 and initial <= at_two / 3.0
 		and initial < growing and growing < at_two and at_two < full and full == 1.0,
-		"Corona grows from the contact bead to full size at C2+2.5 s")
+		"Outer corona and cloud scattering grow to full size at C2+2.5 s")
+	for cloud in [0, 1, 2]:
+		act.cloud_state = cloud
+		for second: float in [-1.0 / 60.0, 0.0, 1.0, 3.0, 9.0, act.c3 + 0.5]:
+			act.seek(second)
+			var gain: Variant = act.sky_material.get_shader_parameter("inner_corona_gain")
+			var expected := 1.0
+			if cloud < 2 and second >= 0.0 and second < 9.0:
+				expected = 4.2 / act.environment.tonemap_exposure
+			_check(gain is float and is_equal_approx(gain, expected),
+				"Inner corona uses settled exposure during arrival, cloud %d at C2 %+.3f s" % [cloud, second])
+	act.cloud_state = 1
 
 
 func _check_c3_return() -> void:

@@ -8,6 +8,7 @@ uniform vec3 sky_horizon;
 uniform float daylight;
 uniform bool totality;
 uniform float corona_scale = 1.0;
+uniform float inner_corona_gain = 1.0;
 uniform float corona_visibility = 0.0;
 uniform vec2 arrival_sky_gain = vec2(1.0);
 uniform float diamond;
@@ -98,6 +99,13 @@ void sky() {
 						+ corona(growing, length(growing)) * limb * corona_scale;
 				} else {
 					COLOR = mix(sky_light, sky_light * 0.42, moon) + corona(point, r) * limb;
+				}
+				if (inner_corona_gain > 1.0 && r < 2.0) {
+					// Reveal the full lunar disc and the inner corona at contact.
+					// Blend into the arriving streamers beyond the close limb.
+					vec3 inner = mix(sky_light, sky_light * 0.42, moon)
+						+ corona(point, r) * limb * inner_corona_gain;
+					COLOR = mix(COLOR, inner, 1.0 - smoothstep(1.45, 2.0, r));
 				}
 			} else {
 				if (corona_visibility > 0.0) {

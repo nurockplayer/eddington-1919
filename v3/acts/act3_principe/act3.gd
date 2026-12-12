@@ -16,6 +16,7 @@ const INGRESS_BEAD_GAINS := [5.5, 18.5, 1.0]
 # Gaussian width, start of the outer taper and cutoff, in solar radii.
 const INGRESS_FLARE_FALLOFF := Vector3(1.42, 2.2, 3.55)
 const CORONA_ARRIVAL := 2.5
+const TOTALITY_EXPOSURE := 4.2
 const C3_CROSSOVER := 2.5
 const C3_DAYLIGHT_RESTORED := 30.0
 const STAGE_AZIMUTH := 319.0
@@ -258,7 +259,8 @@ func seek(seconds: float) -> void:
 	sky_material.set_shader_parameter("celestial_north", north)
 	sky_material.set_shader_parameter("moon_offset", moon_offset)
 
-	var shadow_exposure := lerpf(0.85, 4.2, pow(adaptation, 0.75)) if totality else (0.85 if _clock < C2 else 4.2)
+	var shadow_exposure := lerpf(0.85, TOTALITY_EXPOSURE, pow(adaptation, 0.75)) if totality \
+		else (0.85 if _clock < C2 else TOTALITY_EXPOSURE)
 	environment.tonemap_exposure = shadow_exposure if totality else exposure
 	environment.ambient_light_energy = 0.010 if totality else 0.72 * daylight
 	environment.ambient_light_color = Color("#a2b9ed") if totality else Color("#c7d8ed")
@@ -273,7 +275,7 @@ func seek(seconds: float) -> void:
 		var ingress := smoothstep(-C2_CROSSOVER, C2, _clock)
 		var crossover := smoothstep(-C2_CROSSOVER, C2_CROSSOVER, _clock)
 		var display_exposure := lerpf(exposure, 1.95, ingress) if _clock < C2 \
-			else lerpf(1.95, 4.2, pow(adaptation, 0.80))
+			else lerpf(1.95, TOTALITY_EXPOSURE, pow(adaptation, 0.80))
 		environment.tonemap_exposure = display_exposure
 		sky_gain = lerpf(1.0, display_exposure / shadow_exposure, ingress)
 		var daylight_at_contact := daylight if _clock < C2 else 0.22
@@ -306,6 +308,11 @@ func seek(seconds: float) -> void:
 	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return, returning)
 	var day_gain := cloud_day_gain if _clock < C2 or returning else 1.0
 	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, day_gain))
+	# The inner corona arrives at C2 while the rest of the scene is still adapting.
+	# Thick cloud retains the existing arrival grade.
+	var inner_corona_gain := TOTALITY_EXPOSURE / environment.tonemap_exposure \
+		if totality and adaptation < 1.0 and cloud_state < 2 else 1.0
+	sky_material.set_shader_parameter("inner_corona_gain", inner_corona_gain)
 	# Thin cloud attenuates the glint. Add a soft halo around the same limb point,
 	# and fade the enhanced core and halo together before totality.
 	var bead_gain := 1.0

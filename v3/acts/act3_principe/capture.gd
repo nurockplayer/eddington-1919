@@ -69,6 +69,9 @@ func _run() -> void:
 	if args.has("ingress-bloom"):
 		await _capture_ingress_bloom()
 		return
+	if args.has("c2-corona"):
+		await _capture_c2_corona()
+		return
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
 	if (not foreground_pass and cloud_size != SIZE / 8) or storm.get_size() != SIZE:
@@ -544,6 +547,61 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 		settings.get_value("ui", "reduced_motion"), started,
 	])
 	return true
+
+
+func _capture_c2_corona() -> void:
+	act.get_node("Stage/Contact").make_current()
+	var args := OS.get_cmdline_user_args()
+	receipt.append_array([
+		"# Príncipe second-contact corona",
+		"",
+		"Candidate: `%s`. Main: `%s`." % [args[2], args[3]],
+		"Launcher: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"),
+		"Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"),
+		"",
+		"Contact camera. Main is on the left in each pair and uses the original sky path with inner corona gain set to 1.",
+		"",
+		"| Still | State | Locale | Text scale | Reduced motion | Size | Time |",
+		"| --- | --- | --- | --- | --- | --- | --- |",
+	])
+	var levels := PackedStringArray([
+		"",
+		"Peak and count use an aperture of 60 px about the projected Sun, covering the corona and its rim. Counts use any RGB channel >120.",
+		"",
+		"| State | Main peak | Main px >120 | Candidate peak | Candidate px >120 | Max RGB Δ outside 60 px | Max RGB Δ whole frame |",
+		"| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+	])
+	print("CAPTURE draw expected")
+	var protected_frames_match := true
+	for cloud in [1, 2]:
+		act.cloud_state = cloud
+		var weather := "thin" if cloud == 1 else "thick"
+		for second: float in [0.0, 1.0, 3.0, 9.0, -1.0, -0.5, -1.0 / 60.0]:
+			var candidate := await _picture(second)
+			act.sky_material.set_shader_parameter("inner_corona_gain", 1.0)
+			var main := await _draw_picture()
+			var centre := _sun_centre()
+			var stem := "%s-c2-%+.3f" % [weather, second]
+			var state := "%s, Contact camera, C2 %+.3f s" % [weather, second]
+			_save_still(main, stem + "-main", state)
+			_save_still(candidate, stem + "-candidate", state)
+			if cloud == 1 and second == 0.0:
+				print("CAPTURE first frame saved")
+			var main_levels := _ingress_levels(main, centre)
+			var candidate_levels := _ingress_levels(candidate, centre)
+			var delta := _ingress_frame_delta(main, candidate, centre)
+			var protected_delta: int = delta[2] if cloud == 2 or second < 0.0 or second >= 9.0 else delta[1]
+			if protected_delta > 2:
+				printerr("%s exceeds the two-level tolerance in protected pixels: %d" % [state, protected_delta])
+				protected_frames_match = false
+			var pair := Image.create_empty(SIZE.x * 2, SIZE.y, false, Image.FORMAT_RGB8)
+			pair.blit_rect(main, Rect2i(Vector2i.ZERO, SIZE), Vector2i.ZERO)
+			pair.blit_rect(candidate, Rect2i(Vector2i.ZERO, SIZE), Vector2i(SIZE.x, 0))
+			_save_still(pair, stem + "-pair", state)
+			levels.append("| %s | %d | %d | %d | %d | %d | %d |" % [state,
+				main_levels.x, main_levels.z, candidate_levels.x, candidate_levels.z, delta[1], delta[2]])
+	receipt.append_array(levels)
+	_finish(0 if protected_frames_match else 1)
 
 
 func _capture_ingress_bloom() -> void:
