@@ -144,14 +144,19 @@ func _run() -> void:
 		_press(KEY_ENTER)
 		var waiting_for_ink: bool = director.phase == director.Phase.INTERLUDE
 		var full_before_fade := false
+		var last_entry := PackedStringArray()
+		var limb_by_language := {"en": "At the Sun’s limb 1.57″", "ja": "太陽の縁で 1.57″",
+				"zh": "換算至太陽邊緣 1.57″", "ko": "태양 가장자리에서 1.57″"}
+		var expected_limb: String = limb_by_language[TranslationServer.get_locale().get_slice("_", 0)]
 		while director.phase == director.Phase.INTERLUDE and director._veil.color.a == 0.0 \
 				and handoff_deadline.time_left > 0.0:
+			last_entry = ledger.layout.entry
 			full_before_fade = is_equal_approx(ledger.page_faces.get_shader_parameter("ink_reveal"), 1.0) \
-				and ledger.layout.entry[2].ends_with(" 1.57″")
+				and ledger.layout.entry[2] == expected_limb
 			await process_frame
 		_expect(pressed_during_ink and waiting_for_ink and not ink.is_running(),
 			"Continue pressed during inking starts the fade only once the ink finishes")
-		_expect(full_before_fade, "the last clear frame shows the full limb entry and its number")
+		_expect(full_before_fade, "the last clear frame shows the full limb entry and its number, expected %s, got %s" % [expected_limb, last_entry])
 		while director.phase == director.Phase.INTERLUDE and handoff_deadline.time_left > 0.0:
 			await process_frame
 		_expect(director.current_act == ACT5 and director.phase == director.Phase.ACT

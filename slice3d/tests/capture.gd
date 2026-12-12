@@ -75,8 +75,11 @@ func _run() -> void:
 			await create_timer(0.12).timeout
 	await _rig.pose_reached
 	var readout: PackedStringArray = _ledger.layout.entry
+	var limb_by_language := {"en": "At the Sun’s limb 1.75″", "ja": "太陽の縁で 1.75″",
+			"zh": "換算至太陽邊緣 1.75″", "ko": "태양 가장자리에서 1.75″"}
+	var expected_limb: String = limb_by_language[TranslationServer.get_locale().get_slice("_", 0)]
 	if not _require(_pose == "Ledger" and _readings == 1 and readout.size() == 3
-			and readout[2].ends_with(" 1.75″"), "expected one Ledger entry at 1.75″"):
+			and readout[2] == expected_limb, "expected one Ledger entry at 1.75″"):
 		return
 	await create_timer(1.1).timeout
 	_mark("Ledger/hold")
