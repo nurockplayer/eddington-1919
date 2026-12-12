@@ -237,8 +237,8 @@ func _bench_cancel() -> void:
 			if pose != &"Bench":
 				_expect(not director._pause_menu.visible and bench._moving,
 					label + " backs out of the sub-control first")
-				if bench._moving:
-					await bench._rig._dolly.finished
+				# Repeat before the dolly settles into another active control.
+				await process_frame
 				cancel.call()
 			_expect(director._resume.has_focus(), label + " reaches pause from the bench")
 			if not director._pause_menu.visible:
@@ -251,8 +251,27 @@ func _bench_cancel() -> void:
 				_press(KEY_ENTER)
 			_expect(director._settings_case != null, label + " can open Settings from pause")
 			cancel.call()
-			cancel.call()
+			if gamepad:
+				_pad(JOY_BUTTON_DPAD_UP)
+				_pad(JOY_BUTTON_A)
+			else:
+				_press(KEY_UP)
+				_press(KEY_ENTER)
 			_expect(bench_focus.has_focus(), label + " restores bench focus after Settings and resume")
+			if bench._moving:
+				await bench._rig._dolly.finished
+			if pose == &"Eyepiece":
+				_expect(bench.POSES[bench._pose] == &"Drum", label + " resumes at the drum")
+				cancel.call()
+				_expect(not director._pause_menu.visible and bench._moving,
+					label + " backs out from the resumed drum")
+				if bench._moving:
+					await bench._rig._dolly.finished
+				_expect(bench.POSES[bench._pose] == &"Bench", label + " returns to the wide bench")
+				cancel.call()
+				_expect(director._resume.has_focus(), label + " can pause from the wide bench")
+				if director._pause_menu.visible:
+					cancel.call()
 	var settings_path: String = director.save_path
 	director.free()
 	DirAccess.remove_absolute(settings_path)

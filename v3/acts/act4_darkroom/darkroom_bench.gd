@@ -12,7 +12,6 @@ var _turn_inputs := {}
 var _stick_strength := 0.0
 var _application_focused := true
 var _window_focused := true
-var _cancel_backed_out := false
 var _arrival_wires := ColorRect.new()
 var _wire_finish := ShaderMaterial.new()
 
@@ -80,7 +79,6 @@ func _ready() -> void:
 	$Caption.add_child(_arrival_wires)
 	_arrival_wires.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rig.pose_requested.connect(_prepare_eyepiece_arrival)
-	_rig.pose_requested.connect(func(_pose_name: StringName) -> void: _cancel_backed_out = false)
 
 	var underlight := SpotLight3D.new()
 	underlight.name = "LightBoxSpill"
@@ -246,10 +244,8 @@ func _input(event: InputEvent) -> void:
 		if not _focus in _available():
 			_navigate(1, true)
 		_use_focus(true)
-	elif event.is_action_pressed("ui_cancel") and not _moving and _pose > 0 and not _cancel_backed_out:
+	elif event.is_action_pressed("ui_cancel") and not _moving and _pose > 0:
 		_back()
-		# The dolly request resets the flag. The next Cancel can reach pause even after arrival.
-		_cancel_backed_out = true
 	else:
 		return
 	get_viewport().set_input_as_handled()
