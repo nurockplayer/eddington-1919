@@ -88,6 +88,8 @@ func _run() -> void:
 	_press_pad(JOY_BUTTON_A)
 	await create_timer(0.65).timeout
 	_press_pad(JOY_BUTTON_DPAD_RIGHT)
+	_check(journal.get_node(LEAF).visible and journal.spread_index == 0,
+		"With motion enabled the page curls before the spread changes")
 	var turn: Tween = journal._turn_tween
 	turn.pause()
 	turn.custom_step(0.32)
