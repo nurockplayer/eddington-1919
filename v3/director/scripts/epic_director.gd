@@ -14,6 +14,7 @@ enum Phase { TITLE, INTERLUDE, ACT, PREVIEW }
 
 @export var fade_seconds := 0.42
 @export var card_seconds := 1.65
+# GameSettings honors EDD_SETTINGS_PATH for isolated developer and test runs.
 var save_path := GameSettings.settings_path()
 var acts: Array = MANIFEST.data.duplicate(true)
 var state: SaveState
@@ -58,6 +59,7 @@ var _veil: ColorRect
 
 func _ready() -> void:
 	# Progress made through the old epic launcher is read once; the next save writes the default path.
+	# Preserve progress from the old epic launcher until the next write migrates it.
 	state = SaveState.new(save_path, "user://epic_v3_progress.cfg" if save_path == GameSettings.settings_path() else "")
 	GameSettings.load_settings(save_path)
 	var locale_override := OS.get_environment("EDD_LOCALE")
