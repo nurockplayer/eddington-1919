@@ -549,47 +549,70 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 func _capture_ingress_bloom() -> void:
 	var glance: Camera3D = act.get_node("Stage/Contact")
 	glance.make_current()
-	var hdr := FileAccess.open(output.path_join("hdr.tsv"), FileAccess.WRITE)
-	var halo := FileAccess.open(output.path_join("halo.tsv"), FileAccess.WRITE)
-	hdr.store_line("still\tseconds_from_c2\tbead_x\tbead_y\tmax_linear_rgb\tdiamond\tthreshold")
-	halo.store_line("still\tmax_halo_rgb_gain")
+	var measure_path := output.path_join("measures.md")
+	var measures := FileAccess.open(measure_path, FileAccess.WRITE)
+	if measures == null:
+		printerr("Could not open %s: %s" % [measure_path, error_string(FileAccess.get_open_error())])
+		quit(1)
+		return
 	receipt.append_array([
 		"# Príncipe ingress diamond ring",
 		"",
+		"Candidate: `%s`" % OS.get_cmdline_user_args()[2],
 		"Launcher: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"),
 		"Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"),
+		"",
+		"[Measurements](<%s>)" % measure_path,
 		"",
 		"| Still | State | Locale | Text scale | Reduced motion | Size | Time |",
 		"| --- | --- | --- | --- | --- | --- | --- |",
 	])
+	measures.store_string("\n".join([
+		"# Príncipe ingress diamond ring measurements",
+		"",
+		"Draft PR #1358 · candidate `%s` · %s JST" % [
+			OS.get_cmdline_user_args()[2], Time.get_datetime_string_from_system(false, true)],
+		"",
+		"Native 1920×1080 SDR, Contact camera. Each main still restores the main bead with the same camera, sky and cloud weather.",
+		"Peak and counts use the 60 px disc around the projected limb bead. The white-core count requires every channel at 250 or more.",
+		"Above 120 is reported for both any channel and all channels. Count columns show main / candidate.",
+		"The sky radius is the farthest point that differs from main by more than two RGB levels inside the disc.",
+		"Radial deltas are maximum absolute RGB differences in 5 px rings beginning at 15 px.",
+		"",
+		"| Weather and time | Main | Candidate | Centre (px) | Peak | All ≥250 | Any >120 | All >120 | Sky radius (px) | Max Δ in rings 15–40 px | Max Δ outside 60 px | Max Δ whole frame |",
+		"| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |",
+	]) + "\n")
 	print("CAPTURE draw expected")
-	# Keep the native SDR stills. A second pass with the same linear tonemapper
-	# and glow disabled reads the exposed scene in an unclipped float target.
-	assert(act.environment.tonemap_mode == Environment.TONE_MAPPER_LINEAR)
-	for measure_hdr in [false, true]:
-		viewport.use_hdr_2d = measure_hdr
-		act.environment.glow_enabled = not measure_hdr
-		var measurements := hdr if measure_hdr else halo
-		for cloud: String in ["clear", "thin", "thick"]:
-			act.cloud_state = ["clear", "thin", "thick"].find(cloud)
-			for deck in [act.cloud_deck, act.mirror_cloud_deck]:
-				deck.effect.enabled = cloud != "clear"
-			await _ingress_bloom_pair("ingress-%s-c2-minus-1" % cloud, -1.0, measurements, measure_hdr)
-			if not measure_hdr and cloud == "clear":
-				print("CAPTURE first frame saved")
-			await _ingress_bloom_pair("ingress-%s-c2-minus-0p5" % cloud, -0.5, measurements, measure_hdr)
-			await _ingress_bloom_pair("ingress-%s-c2" % cloud, 0.0, measurements, measure_hdr)
-		act.cloud_state = 1
-		await _ingress_bloom_pair("control-thin-c2-plus-9", 9.0, measurements, measure_hdr)
-		await _ingress_bloom_pair("control-thin-c3-minus-frame", act.c3 - 1.0 / 60.0, measurements, measure_hdr)
-		await _ingress_bloom_pair("control-thin-c3", act.c3, measurements, measure_hdr)
-		await _ingress_bloom_pair("control-thin-c3-plus-0p5", act.c3 + 0.5, measurements, measure_hdr)
-		measurements.flush()
+	for cloud in [1, 2]:
+		act.cloud_state = cloud
+		var label := "thin" if cloud == 1 else "thick"
+		await _ingress_bloom_pair(label + "-c2-minus-1", -1.0, measures)
+		if cloud == 1:
+			print("CAPTURE first frame saved")
+		await _ingress_bloom_pair(label + "-c2-minus-0p5", -0.5, measures)
+		if cloud == 1:
+			await _ingress_bloom_pair(label + "-c2-minus-frame", -1.0 / 60.0, measures)
+		await _ingress_bloom_pair(label + "-c2", 0.0, measures)
+		await _ingress_bloom_pair(label + "-c3-plus-0p5", act.c3 + 0.5, measures)
+	measures.close()
+	var folder := output.get_base_dir()
+	var status := DirAccess.copy_absolute(measure_path, folder.path_join("measures.md"))
+	if status != OK:
+		printerr("Could not publish %s: %s" % [measure_path, error_string(status)])
+		_finish(1)
+		return
+	var archive := FileAccess.open(folder.path_join(".archive-pr"), FileAccess.WRITE)
+	if archive == null:
+		printerr("Could not write the archive marker: %s" % error_string(FileAccess.get_open_error()))
+		_finish(1)
+		return
+	archive.store_line("1358")
+	archive.close()
 	_finish()
 
 
-func _ingress_bloom_pair(stem: String, seconds: float, measurements: FileAccess, measure_hdr: bool) -> void:
-	var picture := await _picture(seconds)
+func _ingress_bloom_pair(stem: String, seconds: float, measures: FileAccess) -> void:
+	var candidate := await _picture(seconds)
 	var sky: ShaderMaterial = act.sky_material
 	var limb: Vector2 = sky.get_shader_parameter("moon_offset")
 	limb = limb.normalized() * float(sky.get_shader_parameter("sun_radius"))
@@ -599,39 +622,72 @@ func _ingress_bloom_pair(stem: String, seconds: float, measurements: FileAccess,
 	var bead := (sun - east * limb.x - north * limb.y).normalized()
 	var camera := viewport.get_camera_3d()
 	var centre := Vector2i(camera.unproject_position(camera.global_position + bead * 100.0))
-	for variant: String in ["candidate", "main"]:
-		var name := "%s-%s" % [stem, variant]
-		if variant == "main":
-			# Undo the only scene change. Both renders use the same camera, cloud
-			# field, exposure, lighting and eclipse clock as the main scene.
-			if seconds < 0.0:
-				sky.set_shader_parameter("diamond", act.cloud_deck.effect.contact_bead.w)
-			picture = await _draw_picture()
-		if measure_hdr:
-			assert(picture.get_format() == Image.FORMAT_RGBH, "Expected RGBH readback, got format %d" % picture.get_format())
-			var peak := 0.0
-			for y in range(-8, 9):
-				for x in range(-8, 9):
-					var pixel := picture.get_pixelv(centre + Vector2i(x, y))
-					peak = maxf(peak, maxf(pixel.r, maxf(pixel.g, pixel.b)))
-			measurements.store_line("%s\t%.6f\t%d\t%d\t%.5f\t%.6f\t%.3f" % [
-				name, seconds, centre.x, centre.y, peak, sky.get_shader_parameter("diamond"),
-				act.environment.glow_hdr_threshold])
-		else:
-			_save_still(picture, name, "%s, contact camera, C2 %+.3f s" % [stem, seconds])
-			if seconds < 0.0:
-				act.environment.glow_enabled = false
-				var no_glow := await _draw_picture()
-				act.environment.glow_enabled = true
-				var peak_gain := 0
-				for y in range(-24, 25):
-					for x in range(-24, 25):
-						var offset := Vector2i(x, y)
-						if offset.length_squared() >= 36 and offset.length_squared() <= 576:
-							var on := picture.get_pixelv(centre + offset)
-							var off := no_glow.get_pixelv(centre + offset)
-							peak_gain = maxi(peak_gain, maxi(on.r8 - off.r8, maxi(on.g8 - off.g8, on.b8 - off.b8)))
-				measurements.store_line("%s\t%d" % [name, peak_gain])
+	if seconds < 0.0:
+		sky.set_shader_parameter("diamond", act.cloud_deck.effect.contact_bead.w)
+		sky.set_shader_parameter("ingress_flare", Vector4.ZERO)
+	var main := await _draw_picture()
+	var main_name := stem + "-main"
+	var candidate_name := stem + "-candidate"
+	var state := "%s, Contact camera, C2 %+.3f s" % [stem, seconds]
+	_save_still(main, main_name, state)
+	_save_still(candidate, candidate_name, state)
+	var main_levels := _ingress_levels(main, centre)
+	var candidate_levels := _ingress_levels(candidate, centre)
+	var delta := _ingress_frame_delta(main, candidate, centre)
+	measures.store_line("| %s | [Main](<%s>) | [Candidate](<%s>) | %s | %d / %d | %d / %d | %d / %d | %d / %d | %.1f | %s | %d | %d |" % [
+		stem, output.path_join(main_name + ".png"), output.path_join(candidate_name + ".png"), centre,
+		main_levels.x, candidate_levels.x, main_levels.y, candidate_levels.y,
+		main_levels.z, candidate_levels.z, main_levels.w, candidate_levels.w,
+		sqrt(delta[0]), delta[3], delta[1], delta[2],
+	])
+
+
+func _ingress_levels(picture: Image, centre: Vector2i) -> Vector4i:
+	var levels := Vector4i.ZERO
+	for y in range(-60, 61):
+		for x in range(-60, 61):
+			var offset := Vector2i(x, y)
+			if offset.length_squared() > 3600:
+				continue
+			var pixel := picture.get_pixelv(centre + offset)
+			var high := maxi(pixel.r8, maxi(pixel.g8, pixel.b8))
+			var low := mini(pixel.r8, mini(pixel.g8, pixel.b8))
+			levels.x = maxi(levels.x, high)
+			levels.y += int(low >= 250)
+			levels.z += int(high > 120)
+			levels.w += int(low > 120)
+	return levels
+
+
+func _ingress_frame_delta(main: Image, candidate: Image, centre: Vector2i) -> Array:
+	main.convert(Image.FORMAT_RGB8)
+	candidate.convert(Image.FORMAT_RGB8)
+	var reference := main.get_data()
+	var actual := candidate.get_data()
+	var sky_radius_squared := 0
+	var outside := 0
+	var full := 0
+	var rings := PackedInt32Array([0, 0, 0, 0, 0])
+	var stride := 3 * SIZE.x
+	for y in SIZE.y:
+		var row := y * stride
+		if reference.slice(row, row + stride) == actual.slice(row, row + stride):
+			continue
+		for x in SIZE.x:
+			var channel := row + x * 3
+			var delta := maxi(absi(actual[channel] - reference[channel]),
+				maxi(absi(actual[channel + 1] - reference[channel + 1]),
+					absi(actual[channel + 2] - reference[channel + 2])))
+			full = maxi(full, delta)
+			var radius_squared := Vector2i(x, y).distance_squared_to(centre)
+			if radius_squared > 3600:
+				outside = maxi(outside, delta)
+			elif delta > 2:
+				sky_radius_squared = maxi(sky_radius_squared, radius_squared)
+			if radius_squared >= 225 and radius_squared < 1600:
+				var ring := floori((sqrt(radius_squared) - 15.0) / 5.0)
+				rings[ring] = maxi(rings[ring], delta)
+	return [sky_radius_squared, outside, full, rings]
 
 
 func _finish(exit_code: int = 0) -> void:

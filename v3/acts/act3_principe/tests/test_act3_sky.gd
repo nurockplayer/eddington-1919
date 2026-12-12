@@ -70,6 +70,19 @@ func _run() -> void:
 	_check(ingress_bead_peak > act.environment.glow_hdr_threshold,
 		"Clear-sky ingress bead source peaks above the glow threshold (%.3f > %.3f)" % [
 			ingress_bead_peak, act.environment.glow_hdr_threshold])
+	act.cloud_state = 1
+	for second: float in [-1.0, -0.5]:
+		act.seek(second)
+		var flare: Variant = act.sky_material.get_shader_parameter("ingress_flare")
+		_check(flare is Vector4 and flare.x > 0.0 and
+			Vector3(flare.y, flare.z, flare.w).is_equal_approx(Vector3(1.42, 2.2, 3.55)),
+			"Thin-cloud C2 %+.1f s has a Gaussian flare with a tapered outer radius" % second)
+	for sample: Vector2 in [Vector2(1, -2.0), Vector2(2, -0.5), Vector2(1, 0.0), Vector2(1, act.c3 + 0.5)]:
+		act.cloud_state = int(sample.x)
+		act.seek(sample.y)
+		var flare: Variant = act.sky_material.get_shader_parameter("ingress_flare")
+		_check(flare is Vector4 and flare.x == 0.0,
+			"Ingress flare is off for cloud %d at C2 %+.1f s" % [act.cloud_state, sample.y])
 	act.cloud_state = previous_cloud_state
 	act.seek(-1.0)
 	var ambient_before: float = act.environment.ambient_light_energy
