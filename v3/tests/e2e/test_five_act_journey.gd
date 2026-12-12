@@ -138,6 +138,7 @@ func _continue_to(next_index: int, label: String) -> void:
 		_expect(false, "%s Continue is enabled" % label)
 		return
 	_director._act_next.pressed.emit()
+	await _close_journal_between_acts(_director, next_index)
 	await _settle()
 	_expect(_director.current_act == next_index and _director.state.unlocked_act >= next_index,
 		"Continue from %s reaches act %d" % [label, next_index + 1])
@@ -190,3 +191,14 @@ func _expect(condition: bool, description: String) -> void:
 	else:
 		_failed += 1
 		printerr("FAIL: " + description)
+
+
+func _close_journal_between_acts(director: Node, index: int) -> void:
+	# #1340 option A: Continue opens the finished act's journal; Close reaches the next act.
+	# Stop at the destination's intertitle too, so its card checks still run (New Game opens no journal).
+	while not director.has_node("ExpeditionJournal") and not (director.current_act == index
+			and director.phase in [director.Phase.INTERLUDE, director.Phase.PREVIEW, director.Phase.ACT]):
+		await process_frame
+	var book := director.get_node_or_null("ExpeditionJournal")
+	if book and book.is_open:
+		book.close_journal()

@@ -221,6 +221,8 @@ func _transition(outgoing: AudioStreamPlayer, next: String, index: int) -> void:
 	var overlapping_levels: Array[Vector2] = []
 	var elapsed := 0.0
 	var incoming_elapsed := 0.0
+	var journal_elapsed := 0.0
+	var journal_samples := PackedStringArray()
 	_director._act_next.pressed.emit()
 	var incoming := _bed(next)
 	while elapsed < 6.0:
@@ -237,13 +239,29 @@ func _transition(outgoing: AudioStreamPlayer, next: String, index: int) -> void:
 			overlapping_levels.append(Vector2(outgoing.volume_linear, incoming.volume_linear))
 		if incoming != null and incoming.playing:
 			incoming_elapsed += step
+		if _director.phase == _director.Phase.JOURNAL:
+			if journal_elapsed >= journal_samples.size() * 0.25:
+				var levels := PackedStringArray()
+				for child in _sound.get_children():
+					var bed := child as AudioStreamPlayer
+					if bed and bed.playing and String(bed.name).begins_with("Bed"):
+						levels.append("%s=%.3f" % [bed.name, bed.volume_linear])
+				journal_samples.append("%.2fs [%s]" % [journal_elapsed, ", ".join(levels)])
+			if journal_elapsed >= 1.0:
+				_director.get_node("ExpeditionJournal/BookAction").pressed.emit()
+			else:
+				journal_elapsed += step
 		if _director.phase == _director.Phase.ACT and (outgoing == null or not outgoing.playing):
 			break
 	var both_full := false
 	for levels in overlapping_levels:
 		both_full = both_full or (levels.x >= previous_level * 0.99
 			and levels.y >= incoming.volume_linear * 0.99)
-	_check(_director.current_act == index and _live(incoming) and outgoing != null and not outgoing.playing
+	print("Journal before %s (playing beds, linear gains): %s; longest transition gap %.3fs"
+		% [next, "; ".join(journal_samples), longest_gap])
+	_check(journal_elapsed >= 1.0, "transition to " + next + " holds the journal open before Close")
+	_check(_director.phase == _director.Phase.ACT and _director.current_act == index
+		and _live(incoming) and outgoing != null and not outgoing.playing
 		and overlap and not both_full and longest_gap <= 0.5 and incoming_elapsed <= 1.0,
 		"transition to " + next + " overlaps beds without full-level stacking or a gap over 0.5 s")
 

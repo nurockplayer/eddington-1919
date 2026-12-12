@@ -14,4 +14,5 @@ func _enter_tree() -> void:
 	journal.update_expedition_data({
 		"unlocked_act": state.unlocked_act,
 		"deflection_arcsec": state.deflection_arcsec,
+		"journey_completed": state.journey_completed,
 	})

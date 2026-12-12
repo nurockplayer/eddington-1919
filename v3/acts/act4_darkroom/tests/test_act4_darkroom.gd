@@ -159,6 +159,11 @@ func _run() -> void:
 		_expect(full_before_fade, "the last clear frame shows the full limb entry and its number, expected %s, got %s" % [expected_limb, last_entry])
 		while director.phase == director.Phase.INTERLUDE and handoff_deadline.time_left > 0.0:
 			await process_frame
+		_expect(director.phase == director.Phase.JOURNAL
+			and director.get_node("ExpeditionJournal/BookAction").has_focus(), "the journal focuses Close")
+		_press(KEY_ENTER)
+		while director.phase == director.Phase.INTERLUDE and handoff_deadline.time_left > 0.0:
+			await process_frame
 		_expect(director.current_act == ACT5 and director.phase == director.Phase.ACT
 			and not director.get_node("%PreviewCard").visible
 			and director.active_scene.scene_file_path == HALL,
@@ -383,6 +388,11 @@ func _gamepad_measurement() -> void:
 	_expect(director.phase == director.Phase.INTERLUDE and ledger._inking.is_running()
 		and director._veil.mouse_filter == Control.MOUSE_FILTER_STOP,
 		"Continue at the eyepiece starts the fade immediately while ink runs offscreen")
+	while director.phase == director.Phase.INTERLUDE:
+		await process_frame
+	_expect(director.phase == director.Phase.JOURNAL
+		and director.get_node("ExpeditionJournal/BookAction").has_focus(), "the journal focuses Close")
+	_pad(JOY_BUTTON_A)
 	while director.phase == director.Phase.INTERLUDE:
 		await process_frame
 	_expect(director.current_act == ACT5, "Continue from the measured eyepiece reaches Act V")

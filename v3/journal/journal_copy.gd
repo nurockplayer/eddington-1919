@@ -1,15 +1,28 @@
 extends RefCounted
 
+const London := preload("res://v3/acts/act5_london/burlington_hall.gd")
+
 # The left and right page headings for each act.
 const SPREADS := {
 	"en": [["Act I · Cambridge", "Notes"], ["Act II · The voyage", "Predictions at the limb"],
-		["Act III · Príncipe", "Plate register"], ["Act IV · The darkroom", "Measured deflection"]],
+		["Act III · Príncipe", "Plate register"], ["Act IV · The darkroom", "Measured deflection"],
+		["Act V · Burlington House", "Verdict"]],
 	"ja": [["第1幕 · ケンブリッジ", "備考"], ["第2幕 · 航海", "太陽の縁での予測"],
-		["第3幕 · プリンシペ島", "乾板台帳"], ["第4幕 · 暗室", "測定した偏向"]],
+		["第3幕 · プリンシペ島", "乾板台帳"], ["第4幕 · 暗室", "測定した偏向"],
+		["第5幕 · バーリントン・ハウス", "結論"]],
 	"zh_TW": [["第一幕 · 劍橋", "備註"], ["第二幕 · 航海", "日緣偏折預測"],
-		["第三幕 · 普林西比島", "底片登記冊"], ["第四幕 · 暗房", "實測偏折"]],
+		["第三幕 · 普林西比島", "底片登記冊"], ["第四幕 · 暗房", "實測偏折"],
+		["第五幕 · 伯靈頓府", "結論"]],
 	"ko": [["제1막 · 케임브리지", "비고"], ["제2막 · 항해", "태양 가장자리의 예측"],
-		["제3막 · 프린시페섬", "건판 기록부"], ["제4막 · 암실", "측정한 편향"]],
+		["제3막 · 프린시페섬", "건판 기록부"], ["제4막 · 암실", "측정한 편향"],
+		["제5막 · 벌링턴 하우스", "결론"]],
+}
+
+const VERDICT_NOTES := {
+	"en": "6 November. The light bends as Einstein said.",
+	"ja": "11月6日。光はアインシュタインの予測どおりに曲がった。",
+	"zh_TW": "十一月六日。光線的偏折，如愛因斯坦所言。",
+	"ko": "11월 6일. 빛은 아인슈타인의 예측대로 휘었다.",
 }
 
 const OBSERVATIONS := {
@@ -34,3 +47,17 @@ const LABELS := {
 	"zh_TW": ["遠征日誌", "底片", "透光率", "打開日誌", "合上日誌"],
 	"ko": ["관측 일지", "건판", "투과율", "일지 열기", "일지 닫기"],
 }
+
+
+static func last_spread(record: Dictionary) -> int:
+	return 4 if record.get("journey_completed", false) else 3
+
+
+static func verdict(locale: String, reading: Variant) -> String:
+	var words: Dictionary = London.WORDS[locale]
+	# Give the two predictions separate lines on the narrower journal page.
+	var results: String = words.board % London.FIGURES
+	results = results.replace("    ", "\n")
+	if reading != null:
+		results += "\n" + (words.reading % reading)
+	return results + "\n" + words.comparison.get_slice("\n", 0)
