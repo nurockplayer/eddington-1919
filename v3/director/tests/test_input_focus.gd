@@ -1,6 +1,12 @@
 extends SceneTree
 
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
+const SLIDE_COPY := {
+	"en": "Dark slide · Confirm to open or close (totality only)",
+	"zh_TW": "片匣擋板 · 按確認開啟或關上（僅限全食期間）",
+	"ja": "引き蓋 · 決定で開閉（皆既中のみ）",
+	"ko": "건판 홀더 덮개 · 확인으로 열고 닫기 (개기식 동안만)",
+}
 
 var _checks := 0
 var _failures := 0
@@ -97,6 +103,18 @@ func _check_act_focus(director: Node, index: int) -> void:
 	var label := "Act %d" % (index + 1)
 	var title: Control = director._act_title
 	var scene: Node = director.active_scene
+	if index == 2:
+		scene.playing = false
+		_expect(scene._clock < scene.C2 and title.has_focus(), "Before C2, Return to Title starts focused")
+		_expect(not director._slide_prompt.is_visible_in_tree()
+			and director._act_actions.focus_mode == Control.FOCUS_NONE, "Before C2, the slide is hidden and skipped by focus")
+		scene.seek(scene.C2)
+		await process_frame
+		for locale: String in SLIDE_COPY:
+			director.set_locale(locale)
+			_expect(director._slide_prompt.is_visible_in_tree() and director._slide_prompt.text == SLIDE_COPY[locale],
+				"At C2, the dark-slide instruction is visible in " + locale)
+		director.set_locale("en")
 	var initial_focus := root.gui_get_focus_owner()
 	if index <= 2:
 		if not _expect(initial_focus == director._act_actions, label + " starts at the act control"):
@@ -129,8 +147,6 @@ func _check_act_focus(director: Node, index: int) -> void:
 		_press(KEY_DOWN, JOY_BUTTON_DPAD_DOWN)
 		if not _expect(interaction.has_focus(), label + " Down returns to the scene control"):
 			return
-	if index == 2:
-		scene.seek(scene.C2 + 1.0)
 	_press(KEY_SPACE, JOY_BUTTON_A)
 	match index:
 		0:
@@ -141,6 +157,11 @@ func _check_act_focus(director: Node, index: int) -> void:
 			_expect(scene._dark_slide.position != scene._slide_rest, label + " Confirm withdraws the dark slide")
 			_press(KEY_SPACE, JOY_BUTTON_A)
 			_expect(scene._dark_slide.position == scene._slide_rest, label + " Confirm seats the dark slide")
+			scene.seek(scene.c3)
+			await process_frame
+			_expect(not director._slide_prompt.is_visible_in_tree()
+				and director._act_actions.focus_mode == Control.FOCUS_NONE, "At C3, the slide is hidden and skipped by focus")
+			_expect(title.has_focus(), "At C3, focus leaves the dark slide")
 		3:
 			var bench := scene.get_node("BenchMount/Bench")
 			_expect(bench._busy or bench._lifted, label + " Confirm lifts the glass plate")

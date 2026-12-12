@@ -1,6 +1,7 @@
 extends Node3D
 
 signal shelter_reflection_update_requested
+signal dark_slide_availability_changed(available: bool)
 
 const DATA := preload("res://v3/acts/act3_principe/sky_1919.json")
 const CLOUD_DECK := preload("res://v3/acts/act3_principe/cloud_deck.gd")
@@ -178,8 +179,12 @@ func _process(delta: float) -> void:
 			_bus.complete_act(EpicEventBus.Act.PRINCIPE, {})
 
 
+func can_toggle_dark_slide() -> bool:
+	return _clock >= C2 and _clock < c3
+
+
 func toggle_dark_slide() -> void:
-	if _clock < C2 or _clock >= c3:
+	if not can_toggle_dark_slide():
 		return
 	if _slide_opened_at >= 0.0:
 		_close_dark_slide()
@@ -195,10 +200,11 @@ func _close_dark_slide() -> void:
 
 
 func seek(seconds: float) -> void:
+	var was_totality := can_toggle_dark_slide()
 	_clock = clampf(seconds, START, c3 + C3_DAYLIGHT_RESTORED)
 	_rig.set_clock_elapsed(_clock - c3 * 0.5)
 	var gmt := _c2_gmt + _clock
-	var totality := _clock >= C2 and _clock < c3
+	var totality := can_toggle_dark_slide()
 	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
 	var return_time := pow(clampf((_clock - c3) / C3_CROSSOVER, 0.0, 1.0), 1.3)
 	# Quintic easing leaves the return with zero slope at both ends.
@@ -345,6 +351,8 @@ func seek(seconds: float) -> void:
 		deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
 			Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
 			cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL, returning)
+	if totality != was_totality:
+		dark_slide_availability_changed.emit(totality)
 
 
 func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,
