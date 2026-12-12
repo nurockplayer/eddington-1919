@@ -5264,3 +5264,42 @@ Head 98490631. The lane's pair sheet and thin C2 −0.5 s whole at 1920×1080; m
 edd-lead's eye is right again and I take it as backlog, not a round: the bead stands alone. There is no Moon's edge and no inner corona beside it, so it reads as a bright star going out, not as a ring losing its last bead, while egress at C3 +0.5 s shows disc, corona and bead together. That belongs with what I noted in v155: in the Contact view the frame before C2 and C2 itself peak at 42 and 54, and the corona is there by C2 +9 s. How the bead hands over to the corona is one question, and I look at it when I walk the whole act in the end-to-end pass.
 
 VISUAL BACKLOG (after the playable build): Act 3 ingress, the Moon's edge and inner corona present beside the bead in the last second before C2, and the hand-over from bead to corona across C2.
+
+## v157 — 2026-12-13 06:50 JST — PR #1368 the journal in the five-act flow: accepted
+
+Head 5800c550. Six stills at 1920×1080, English and Traditional Chinese: the journal after Continue from Act I, after Act IV, and the coda's Act V spread. Looked at four whole.
+
+![Coda, Act V spread](art_v3/v157-coda-act-v.jpg)
+
+**Verdict: ACCEPTED; may merge.**
+
+- Technical regression: none seen; the book, the pages and the button are main's.
+- The change: the journal now opens where the player is. After Act I it shows the Cambridge page with its one line; after Act IV the darkroom page with the player's own 1.57″; in the coda the Burlington House page, with the verdict table set on the ruled lines and the player's measurement as its last row. Both locales hold their lines without overflow.
+- Scene readiness: the journal stays accepted (v152).
+
+One line for the backlog, not a round: the seconds mark on the large hand figure is two hairlines beside heavy digits; the 12-12 capture had it as heavy as the digits. It reads as arcseconds as it stands.
+
+![The figure: 12-12 capture, main en, this PR en, main zh, this PR zh](art_v3/v157-figure-crops.jpg)
+
+## v158 — 2026-12-13 06:50 JST — Third end-to-end pass: the five acts read as one journey; one fix first, three backlog rows
+
+Capture commit b2856920, 33 key stills per locale at 1920×1080. I looked at 27 English frames and 6 Traditional Chinese frames whole, plus the Contact-camera frame at C2 from #1358's capture.
+
+![Title, Act I, Act II, Act III, Act IV, coda](art_v3/v158-journey-six.jpg)
+
+**Verdict: the build is a complete journey from title to coda and back, in both locales. Nothing here blocks calling the five acts playable.** Title with Continue, each act's card, work and close, the journal, the settings case, the London board, the coda and the return all read at first glance. The Traditional Chinese set is clean: one serif throughout, no overflow.
+
+One list, in order. This is the whole list; nothing else from this pass is opened.
+
+1. **FIX FIRST. Act III, second contact: the sky is empty at the moment the caption announces totality.** In the Contact view at C2 the bead is gone and nothing has taken its place (brightest pixel 54); the corona is there by C2 +9 s. This is the game's turning moment and the frame shows nothing. What the frame must show: from the C2 frame on, the dark disc ringed by the inner corona, standing where the bead was, already as clear as it is at C2 +9 s through thin cloud; the outer streamers may grow in over the following seconds. What must stay: thick cloud shows no more than now; the bead frames before C2 and everything from C2 +9 s on are the same as main. This also answers v156's lone-star note: with the ring present at C2 the bead reads as its last light.
+
+![Contact view at C2, thin cloud](art_v3/v158-act3-c2-contact.jpg)
+
+2. Backlog. Act IV: the lifted plate travels through the air with no hand on it; the hand stays flat on the bench.
+
+![Act IV, plate lifted](art_v3/v158-act4-plate-no-hand.jpg)
+
+3. Backlog. English type: act cards and the top-right controls are in a rounded sans, and captions change serif by act (Acts I and III in the journal's old-style face, Acts II, IV, V and the coda in the title's serif). One serif for cards, controls and captions, the title's; the old-style face stays in the journal.
+4. Backlog. Act I: with the lamp lit, the caption lies across the lit notebook; and in the notebook view the lower half of the frame is the dark edge of the table.
+
+Not reopened: the title brass (v150), the journal leaf (v152), the ingress ring context (v156, now under row 1).
