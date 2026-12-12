@@ -258,6 +258,8 @@ func enter_act(index: int) -> void:
 		var scene: PackedScene = load(act.scene)
 		active_scene = scene.instantiate()
 		_act_next.disabled = false
+		_act_next.focus_mode = Control.FOCUS_ALL
+		_act_next.mouse_filter = Control.MOUSE_FILTER_STOP
 		_act_actions.focus_mode = Control.FOCUS_ALL
 		var act_action: Button
 		var bench_focus: Control
@@ -290,6 +292,8 @@ func enter_act(index: int) -> void:
 					state.unlock_act(index + 1)
 				_act_title.focus_next = NodePath()
 				_act_next.disabled = false
+				_act_next.focus_mode = Control.FOCUS_ALL
+				_act_next.mouse_filter = Control.MOUSE_FILTER_STOP
 				_act_next.grab_focus())
 		add_child(active_scene)
 		state.reach_act(index)
@@ -309,6 +313,14 @@ func enter_act(index: int) -> void:
 		_act_actions.show()
 		if act.id == "act5_london":
 			act_action.grab_focus()
+		elif act.id == "act3_principe":
+			if _act_next.disabled:
+				_act_next.focus_mode = Control.FOCUS_NONE
+				_act_next.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			active_scene.dark_slide_availability_changed.connect(_set_slide_available)
+			var slide_available: bool = active_scene.can_toggle_dark_slide()
+			_set_slide_available(slide_available)
+			(_act_actions if slide_available else _act_title).grab_focus()
 		else:
 			(bench_focus if bench_focus else _act_actions).grab_focus()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -544,6 +556,7 @@ func _build_interface() -> void:
 	_act_actions = HBoxContainer.new()
 	# Start traversal here and leave confirm available to the scene.
 	_act_actions.focus_mode = Control.FOCUS_ALL
+	_act_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_act_actions.alignment = BoxContainer.ALIGNMENT_END
 	_act_actions.add_theme_constant_override("separation", 24)
 	ui.add_child(_act_actions)
@@ -564,7 +577,7 @@ func _build_interface() -> void:
 		if _act_actions.has_focus():
 			_act_actions.draw_style_box(focus_line, Rect2(Vector2(0, 5), _act_actions.size)))
 	_act_actions.focus_entered.connect(func() -> void:
-		_slide_prompt.visible = current_act == 2
+		_slide_prompt.visible = current_act == 2 and active_scene.can_toggle_dark_slide()
 		_act_actions.queue_redraw())
 	_act_actions.focus_exited.connect(func() -> void:
 		_slide_prompt.hide()
@@ -639,6 +652,14 @@ func _build_interface() -> void:
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		GameSettings.track_font(button, 30)
 	_pause_menu.hide()
+
+
+func _set_slide_available(available: bool) -> void:
+	if not available and _act_actions.has_focus():
+		_act_title.grab_focus()
+	_act_actions.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
+	if available and _act_title.has_focus():
+		_act_actions.grab_focus()
 
 
 func _act_input(event: InputEvent) -> void:
