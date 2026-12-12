@@ -29,12 +29,23 @@ func _run() -> void:
 			return
 	match args[0] if not args.is_empty() else "":
 		"seed":
+			var outside_path := ""
+			if args.has("symlink"):
+				outside_path = args[args.find("symlink") + 1]
 			var paths := [DEFAULT_PROGRESS, EPIC_PROGRESS]
 			if args.has("normal"):
 				paths = [DEFAULT_PROGRESS]
 			elif args.has("epic-only"):
 				paths = [EPIC_PROGRESS]
+			if args.has("symlink"):
+				var save_path := ProjectSettings.globalize_path(DEFAULT_PROGRESS)
+				DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
+				DirAccess.open(save_path.get_base_dir()).create_link(outside_path, save_path)
 			for path in paths:
+				if FileAccess.is_link(path):
+					printerr("Refusing to seed symlinked save file: " + path)
+					quit(1)
+					return
 				var file := FileAccess.open(path, FileAccess.WRITE)
 				file.store_string(PLAYER_SAVE)
 			quit()
@@ -90,6 +101,14 @@ func _run() -> void:
 	var scratch := marker.get_basename()
 	DirAccess.make_dir_recursive_absolute(scratch)
 	var godot := [OS.get_executable_path(), "--headless", "--path", "."]
+	var outside_path := scratch + "_outside.cfg"
+	var outside_file := FileAccess.open(outside_path, FileAccess.WRITE)
+	outside_file.store_string("outside sentinel")
+	outside_file.close()
+	_child(scratch, godot + ["--script", TEST, "--", "seed", marker, "symlink", outside_path],
+		"Seed refuses a symlinked save filename", "", "", 1)
+	_check(FileAccess.get_file_as_string(outside_path) == "outside sentinel",
+		"Seed mode leaves a symlink target outside scratch unchanged")
 	for settings: String in ["", "user://epic_v3.cfg"]:
 		if not _child(scratch, godot + ["--script", TEST, "--", "seed", marker], "Seed the isolated player saves"):
 			break
@@ -117,11 +136,12 @@ func _run() -> void:
 	_child(fallback, epic + ["record", marker, "epic-only"],
 		"The next save after the fallback goes to the default path")
 	OS.execute("/bin/rm", ["-rf", scratch])
+	DirAccess.remove_absolute(outside_path)
 	print("Journal save paths: %d/%d checks passed" % [_checks - _failures, _checks])
 	quit(int(_failures > 0))
 
 
-func _child(scratch: String, command: Array, description: String, settings := "", expected := "") -> bool:
+func _child(scratch: String, command: Array, description: String, settings := "", expected := "", expected_exit := 0) -> bool:
 	# Godot resolves user:// via HOME on macOS and XDG_DATA_HOME on Linux.
 	var args := ["-u", "EDD_SETTINGS_PATH", "HOME=" + scratch, "XDG_DATA_HOME=" + scratch,
 		"TMPDIR=" + scratch, "EDD_CAPTURE_DIR=" + scratch, "EDD_TEST_DEADLINE=15", "EDD_LOCALE=en"]
@@ -129,7 +149,7 @@ func _child(scratch: String, command: Array, description: String, settings := ""
 		args.append("EDD_SETTINGS_PATH=" + settings)
 	var output := []
 	var result := OS.execute("/usr/bin/env", args + command, output, true)
-	var passed := result == 0 and (expected.is_empty() or String(output[0]).contains(expected))
+	var passed := result == expected_exit and (expected.is_empty() or String(output[0]).contains(expected))
 	_check(passed, description)
 	if not passed:
 		printerr(output[0])
