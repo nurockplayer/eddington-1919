@@ -4,27 +4,27 @@
     "act1.hyades": "The Hyades fill the slit.",
     "act3.day": "Príncipe · 29 May 1919. Rain in the morning.",
     "act3.c2": "Second contact. Five minutes and two seconds.",
-    "act3.c3": "At third contact, sunlight returns."
+    "act3.c3": "After third contact, Eddington cables Dyson: “Through cloud. Hopeful.”"
   },
   "ja": {
     "act1.dome": "ケンブリッジ。ドームの外は冷たい夜。",
     "act1.hyades": "細い観測窓いっぱいにヒアデス星団。",
     "act3.day": "プリンシペ · 1919年5月29日。朝は雨。",
     "act3.c2": "第二接触。ここから5分2秒。",
-    "act3.c3": "第三接触。日の光が戻る。"
+    "act3.c3": "第三接触の後、エディントンはダイソンに打電する。「雲越し。望みあり。」"
   },
   "zh_TW": {
     "act1.dome": "劍橋。圓頂之外，是冬夜。",
-    "act1.hyades": "畢宿星團恰好填滿觀測縫。",
+    "act1.hyades": "畢宿星團恰好填滿圓頂狹縫。",
     "act3.day": "普林西比 · 1919年5月29日。清晨有雨。",
     "act3.c2": "第二接觸。全食五分零二秒。",
-    "act3.c3": "第三接觸。日光回來了。"
+    "act3.c3": "第三接觸之後，愛丁頓發電報給戴森：「透過雲層。有望。」"
   },
   "ko": {
     "act1.dome": "케임브리지. 둥근 지붕 너머로 겨울밤.",
     "act1.hyades": "좁은 관측 틈을 히아데스 성단이 채운다.",
     "act3.day": "프린시페 · 1919년 5월 29일. 아침에는 비.",
     "act3.c2": "제2접촉. 여기서부터 5분 2초.",
-    "act3.c3": "제3접촉. 햇빛이 돌아온다."
+    "act3.c3": "제3접촉 후, 에딩턴이 다이슨에게 전보를 보낸다. “구름 사이로. 희망적.”"
   }
 }

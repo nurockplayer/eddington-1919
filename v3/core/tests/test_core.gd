@@ -222,7 +222,13 @@ func _check_embedded_cameras(stage: Node3D, viewport: SubViewport) -> void:
 	var model := stage.get_node("Turntable/Placement/ViewportCameraModel")
 	_expect(not model.get_node("MainCamera") is Camera3D
 		and viewport.get_camera_3d() == stage.get_node("Camera"), "only the stage camera drives its viewport")
+	_expect(model.has_node("Mirror"), "the model retains its mirror viewport")
+	if not model.has_node("Mirror"):
+		return
 	var mirror := model.get_node("Mirror") as SubViewport
+	_expect(mirror.has_node("MirrorCamera"), "the mirror viewport retains its camera")
+	if not mirror.has_node("MirrorCamera"):
+		return
 	var camera := mirror.get_node("MirrorCamera") as Camera3D
 	_expect(camera != null and mirror.get_camera_3d() == camera,
 		"the model's mirror camera still drives its own viewport")

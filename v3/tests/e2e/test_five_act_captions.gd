@@ -80,7 +80,7 @@ func _check_caption_glyphs(index: int, locale: String) -> void:
 	var packed: PackedScene = load(act.scene)
 	var scene := packed.instantiate()
 	if index == 4:
-		scene.deflection_arcsec = 1.75
+		scene.deflection_arcsec = 1.57
 	root.add_child(scene)
 	await process_frame
 	await process_frame

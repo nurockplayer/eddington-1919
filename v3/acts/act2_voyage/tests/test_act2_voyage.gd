@@ -56,8 +56,9 @@ func _run() -> void:
 		_expect(chart_focused, "Tab reaches the chart from the director's initial focus")
 		if chart_focused:
 			_press(&"ui_accept")
-		_expect("0.87″" in caption.text and director.state.unlocked_act == 1,
-			"setting the dividers shows Newton's prediction and leaves Act 3 locked")
+		_expect(caption.text == voyage.WORDS[L.current()][1][0] and "0.87″" not in caption.text
+			and director.state.unlocked_act == 1,
+			"setting the dividers shows why stars near the Sun matter and leaves Act 3 locked")
 		var sun := Vector3(-0.1136, 0.947, -0.0348)
 		var ald := Vector3(-0.2282, 0.947, 0.2243)
 		var limb_contact: Vector3 = voyage._legs[0].transform * (Vector3.DOWN * 0.5)

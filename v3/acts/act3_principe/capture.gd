@@ -11,13 +11,21 @@ const BRASS_PULL := Rect2i(345, 560, 67, 25)
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
 var viewport: SubViewport
-var act: Node3D
+var act: Node3D:
+	set(value):
+		act = value
+		act.shelter_reflection_update_requested.connect(func() -> void:
+			# Allow two eight-frame captures if a previous phase is still being filtered.
+			_reflection_ready_frame = Engine.get_frames_drawn() + 16)
 var receipt := PackedStringArray()
 var settings := ConfigFile.new()
 var foreground_pass := false
 var eclipse_centres := PackedStringArray()
 var rig_wide_mirror_pixels := 0
 var canvas_order_failed := false
+var _reflection_ready_frame := 0
+var _captions: CanvasLayer
+var _caption_seconds: float
 
 
 func _initialize() -> void:
@@ -39,6 +47,11 @@ func _run() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	var soundscape: V3Soundscape = act.get_node("Soundscape")
+	_captions = soundscape.get_node("CinemaCaptions")
+	_caption_seconds = soundscape._caption_hold.wait_time
+	# Stills seek the eclipse clock, so the caption follows that clock too.
+	soundscape._caption_hold.stop()
 	var args := OS.get_cmdline_user_args()
 	var set_light_mask := args.has("set-light-mask")
 	foreground_pass = args.has("foreground-mask") or set_light_mask
@@ -55,8 +68,8 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
-	if (not foreground_pass and cloud_size != SIZE / 4) or storm.get_size() != SIZE:
-		printerr("Expected %s quarter-resolution play cloud pixels, got %s" % [SIZE / 4, cloud_size])
+	if (not foreground_pass and cloud_size != SIZE / 8) or storm.get_size() != SIZE:
+		printerr("Expected render %s and cloud march %s, got %s and %s" % [SIZE, SIZE / 8, storm.get_size(), cloud_size])
 		quit(1)
 		return
 
@@ -76,6 +89,15 @@ func _run() -> void:
 	print("CAPTURE draw expected")
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
+	if args.has("egress-hold"):
+		wide.make_current()
+		await _still("egress-c3-plus-02.5", "C3 +2.5 s, thin, wide", act.c3 + 2.5)
+		print("CAPTURE first frame saved")
+		await _still("egress-c3-plus-10", "C3 +10 s, thin, wide", act.c3 + 10.0)
+		await _still("egress-c3-plus-20", "C3 +20 s, thin, wide", act.c3 + 20.0)
+		await _still("final-hold-wide", "C3 +30 s, restored daylight, thin, wide", act.c3 + 30.0)
+		_finish()
+		return
 	if args.has("totality-water"):
 		wide.make_current()
 		await _capture_totality_water(storm, mid)
@@ -156,7 +178,7 @@ func _run() -> void:
 		previous = picture
 		last_luma = luma
 	receipt.append("")
-	receipt.append("C2 glance mean rendered luma (8-bit scale): " + ", ".join(luma_trace))
+	receipt.append("C2 glance mean rendered luma above the caption area (8-bit scale): " + ", ".join(luma_trace))
 	var cloud_crops: Array[Image] = []
 	var glance_ends: Array[Image] = []
 	var aureoles: Array[Vector2] = []
@@ -220,8 +242,7 @@ func _run() -> void:
 	if not _check_sea_reflection(sea, outlook):
 		quit(1)
 		return
-	if args.has("v34"):
-		_save_still(outlook, "totality-sea", "Mid-totality, sea outlook at 30°")
+	_save_still(outlook, "totality-sea", "Mid-totality, sea outlook at 30°")
 
 	glance.make_current()
 	for contact in [[-2.0, "C2 −2 s"], [-1.0, "C2 −1 s"], [act.c3, "C3"]]:
@@ -469,7 +490,7 @@ func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> 
 		var shot := "wide" if view == wide else "glance"
 		for cloud in range(3):
 			act.cloud_state = cloud
-			var label: String = ["clear", "thin", "thick"][cloud]
+			var label: String = ["thinnest", "thin", "thick"][cloud]
 			await _still("cloud-%s-%s" % [shot, label],
 				"Mid-totality, C2 +%.1f s, %s" % [mid, label], mid)
 	act.cloud_state = 1
@@ -494,7 +515,8 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 	var count := radius * 120 + 1
 	var sun_centres := PackedStringArray()
 	for frame in range(count):
-		var picture := await _picture(centre - radius + frame / 60.0)
+		act.seek(centre - radius + frame / 60.0)
+		var picture := await _draw_picture()
 		if contact == "c3":
 			var sun := _sun_centre()
 			sun_centres.append("%d %d" % [sun.x, sun.y])
@@ -541,10 +563,21 @@ func _finish(exit_code: int = 0) -> void:
 
 func _picture(seconds: float) -> Image:
 	act.seek(seconds)
+	while Engine.get_frames_drawn() < _reflection_ready_frame:
+		await RenderingServer.frame_post_draw
 	return await _draw_picture()
 
 
 func _draw_picture() -> Image:
+	var seconds: float = act._clock
+	if seconds < act.START + _caption_seconds:
+		_captions.show_caption("act3.day")
+	elif seconds >= act.C2 and seconds < act.C2 + _caption_seconds:
+		_captions.show_caption("act3.c2")
+	elif seconds >= act.c3 and seconds < act.c3 + _caption_seconds:
+		_captions.show_caption("act3.c3")
+	else:
+		_captions.clear_caption()
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return viewport.get_texture().get_image()
@@ -816,34 +849,57 @@ func _opening_fade(profile: Array[Vector2i], edge: int, step: int) -> int:
 
 func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 	var glints := PackedVector4Array()
+	var crests := PackedInt32Array()
 	var brightest := 0
-	var distant_excess := 0
+	var unlit_excess := 0
+	var reflection_overage := 0
 	for x in range(0, SIZE.x, 4):
 		var near_red := Vector3i.ZERO
-		var distant_red := 0
+		var trough := Vector3i(255, 255, 255)
+		var crest := Vector3i.ZERO
+		var crest_bands := 0
+		var sea_excess := 0
+		var sky_excess := 0
 		var base_red := 0
 		var slit := 0
 		for y in range(0, SIZE.y, 2):
 			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
 			if altitude < -0.013 and altitude >= -0.034:
 				var band := clampi(int((-altitude - 0.013) / 0.007), 0, 2)
-				near_red[band] = maxi(near_red[band], frame.get_pixel(x, y).r8)
+				var red := frame.get_pixel(x, y).r8
+				near_red[band] = maxi(near_red[band], red)
+				# A glint rises and falls by four red levels within its band.
+				if red <= crest[band] - 4:
+					crest_bands |= 1 << band
+				if red >= trough[band] + 4:
+					crest[band] = maxi(crest[band], red)
+				trough[band] = mini(trough[band], red)
 			elif altitude < -0.046 and altitude > -0.085:
-				distant_red = maxi(distant_red, frame.get_pixel(x, y).r8)
+				var pixel := frame.get_pixel(x, y)
+				sea_excess = maxi(sea_excess, pixel.r8 - pixel.b8)
 			elif altitude < -0.085 and altitude > -0.104:
 				base_red = maxi(base_red, frame.get_pixel(x, y).r8)
-			elif altitude >= -0.010 and altitude < 0.018:
+			elif altitude >= -0.010 and altitude <= 0.040:
 				var pixel := frame.get_pixel(x, y)
-				slit = maxi(slit, pixel.r8 - pixel.b8)
+				var excess := pixel.r8 - pixel.b8
+				if altitude < 0.018:
+					slit = maxi(slit, excess)
+				if altitude >= 0.0:
+					sky_excess = maxi(sky_excess, excess)
 		brightest = maxi(brightest, slit)
 		glints.append(Vector4(near_red.x - base_red, near_red.y - base_red, near_red.z - base_red, slit))
-		distant_excess = maxi(distant_excess, distant_red - base_red)
+		crests.append(crest_bands)
+		if sky_excess > 0:
+			reflection_overage = maxi(reflection_overage, sea_excess - sky_excess)
+		else:
+			unlit_excess = maxi(unlit_excess, sea_excess)
 	var fragments := 0
 	for band in range(3):
 		var length := 0
 		var count := 0
-		for sample in glints:
-			if sample.w >= 0.48 * brightest and sample[band] >= 4.0:
+		for column in glints.size():
+			var sample := glints[column]
+			if sample.w >= 0.48 * brightest and sample[band] >= 4.0 and (crests[column] & (1 << band)) != 0:
 				length += 1
 			else:
 				count += int(length >= 2)
@@ -862,11 +918,13 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 		gaps += int(maxf(sample.x, maxf(sample.y, sample.z)) < 4.0)
 	var span := maxi(0, last - first + 1)
 	var summary := ("Near-water glint fragments %d, minimum 3. %d missing columns across %d sampled columns. "
-		+ "Distant sea red excess %d/255, must be below 4/255.") % [fragments, gaps, span, distant_excess]
+		+ "Distant sea red excess (R−B) outside glow %d/255, must be below 4/255. "
+		+ "Distant sea red excess above same-column sky glow %d/255, limit 0/255.") % [
+		fragments, gaps, span, unlit_excess, reflection_overage]
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)
-	return fragments >= 3 and span >= 2 and gaps == 0 and distant_excess < 4
+	return fragments >= 3 and span >= 2 and gaps == 0 and unlit_excess < 4 and reflection_overage == 0
 
 
 func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:
@@ -998,11 +1056,13 @@ func _check_totality_pixels(mid: Vector2, ninth: Vector2, aureoles: Array[Vector
 
 
 func _frame_luma(picture: Image) -> float:
+	# The caption starts at 87% of frame height. Leave room for its text and shadow.
+	var sample_height := SIZE.y * 4 / 5
 	var sum := 0.0
-	for y in range(0, SIZE.y, 8):
+	for y in range(0, sample_height, 8):
 		for x in range(0, SIZE.x, 8):
 			sum += picture.get_pixel(x, y).get_luminance()
-	return sum / (SIZE.x * SIZE.y / 64.0)
+	return sum / (SIZE.x * sample_height / 64.0)
 
 
 func _crop_luma(picture: Image, box: Rect2i) -> float:

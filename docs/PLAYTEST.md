@@ -1,5 +1,15 @@
 # 試玩與驗證紀錄
 
+## v3 macOS 本機試玩版
+
+在專案根目錄執行以下指令。全新的 worktree 請先用 `tachi-run --host --memory 4g -- godot --headless --path . --import` 匯入資源。macOS 匯出需要與本機 Godot 版本相符的匯出模板。
+
+```sh
+tachi-run --host --memory 4g -- tools/perf/build_macos.sh
+```
+
+指令使用 `macOS` 匯出預設，檢查 PCK 是否排除開發工具，並用無頭模式驗證打包後的標題畫面與 Act I 劍橋入口。完成後，在 Finder 開啟 `/Volumes/KIOXIA/eddington-1919-cache/builds/<YYYYmmdd-HHMM>/Eddington1919.app`，資料夾名稱採 JST。
+
 ## v0.1 — 第一個可玩切片（2026-10-19，Opus 5.5）
 
 **環境**：Godot 4.7.2.stable.official（Homebrew），macOS（Apple M2 Pro，Metal 4，Forward+），1600×900。

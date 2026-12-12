@@ -11,11 +11,13 @@ const LANGUAGE_NAMES := ["EN", "JA", "繁中", "KO"]
 const IVORY := Color("#e6e2d8")
 const SILVER := Color("#a5afc2")
 const GOLD := Color("#f2cc94")
+const CODA_INSET := 50.0
 
 enum Phase { TITLE, INTERLUDE, ACT, PREVIEW, CODA }
 
 @export var fade_seconds := 0.42
 @export var card_seconds := 1.65
+# GameSettings honors EDD_SETTINGS_PATH for isolated developer and test runs.
 var save_path := GameSettings.settings_path()
 var acts: Array = MANIFEST.data.duplicate(true)
 var state: SaveState
@@ -69,7 +71,9 @@ var _act_canvases: Array[CanvasLayer] = []
 
 
 func _ready() -> void:
-	state = SaveState.new(save_path)
+	# Progress made through the old epic launcher is read once; the next save writes the default path.
+	# Preserve progress from the old epic launcher until the next write migrates it.
+	state = SaveState.new(save_path, "user://epic_v3_progress.cfg" if save_path == GameSettings.settings_path() else "")
 	GameSettings.load_settings(save_path)
 	var locale_override := OS.get_environment("EDD_LOCALE")
 	if not locale_override.is_empty():
@@ -164,12 +168,20 @@ func _open_settings() -> void:
 	_settings_case = (load(SETTINGS_CASE) as PackedScene).instantiate()
 	_settings_case.preferences_path = save_path
 	_settings_case.initial_locale = state.locale
+	# The paused act still owns the viewport's world and compositor.
+	var case_world := _settings_case.get_node("WorldEnvironment") as WorldEnvironment
+	var case_camera := _settings_case.get_node("Camera3D") as Camera3D
+	case_camera.environment = case_world.environment
+	case_camera.compositor = Compositor.new()
+	case_world.environment = null
+	(_settings_case.get_node("HUD/Close") as Button).focus_mode = Control.FOCUS_ALL
 	_settings_case.settings_changed.connect(func(prefs: Dictionary) -> void:
 		state.locale = prefs.locale
 		state.reduced_motion = prefs.reduced_motion
 		_refresh_menu())
 	_settings_case.case_closed.connect(_close_settings)
 	add_child(_settings_case)
+	case_camera.make_current()
 
 
 func _close_settings() -> void:
@@ -464,18 +476,17 @@ func _build_interface() -> void:
 	_options = VBoxContainer.new()
 	_options.add_theme_constant_override("separation", 0)
 	_menu.add_child(_options)
-	_begin = _action(_options, _new_game, 30)
+	var expedition_actions := HBoxContainer.new()
+	expedition_actions.add_theme_constant_override("separation", 24)
+	_options.add_child(expedition_actions)
+	_begin = _action(expedition_actions, _new_game, 30)
 	_begin.name = "Begin"
 	_begin.owner = self
 	_begin.unique_name_in_owner = true
-	# Keep the two expedition actions on the same menu line.
-	_continue = _action(_begin, _continue_game, 30)
+	_continue = _action(expedition_actions, _continue_game, 30)
 	_continue.name = "Continue"
 	_continue.owner = self
 	_continue.unique_name_in_owner = true
-	_continue.set_anchor_and_offset(SIDE_LEFT, 1.0, 24.0)
-	_continue.set_anchor_and_offset(SIDE_RIGHT, 1.0, 24.0)
-	_continue.set_anchor_and_offset(SIDE_BOTTOM, 1.0, 0.0)
 	_select = _action(_options, _show_picker.bind(true), 25)
 	_begin.focus_neighbor_right = _continue.get_path()
 	_continue.focus_neighbor_left = _begin.get_path()
@@ -546,10 +557,10 @@ func _build_interface() -> void:
 	_coda.name = "Coda"
 	_coda.owner = self
 	_coda.unique_name_in_owner = true
-	_coda.set_anchor_and_offset(SIDE_LEFT, 0.04, 0.0)
 	_coda.set_anchor_and_offset(SIDE_RIGHT, 0.39, 0.0)
+	_coda.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -CODA_INSET)
 	_coda.set_anchor_and_offset(SIDE_TOP, 0.72, 0.0)
-	_coda.set_anchor_and_offset(SIDE_BOTTOM, 0.93, 0.0)
+	_coda.offset_left = CODA_INSET
 	_coda.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_coda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_coda.add_theme_color_override("font_shadow_color", Color("#080b12"))
@@ -602,6 +613,8 @@ func _build_interface() -> void:
 	_resume = _action(_pause_menu, _resume_act, 30)
 	_resume.name = "PauseResume"
 	_settings = _action(_pause_menu, _open_settings, 30)
+	_resume.focus_neighbor_bottom = _settings.get_path()
+	_settings.focus_neighbor_top = _resume.get_path()
 	for button in [_resume, _settings]:
 		button.custom_minimum_size.y = 48
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

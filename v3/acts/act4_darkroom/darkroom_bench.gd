@@ -32,6 +32,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	(_reticle.material_override as ShaderMaterial).shader = FIELD
+	_optics.plate_w = true
+	_optics.eclipse_uncentered.connect(_update_hint)
 	super._ready()
 	_bench_focus.focus_entered.connect(_highlight_prop)
 	_bench_focus.focus_exited.connect(func() -> void:

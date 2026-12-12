@@ -1,7 +1,46 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://v3/settings/settings_case_controller.gd" id="1"]
 [ext_resource type="PackedScene" path="res://v3/settings/settings_case.glb" id="2"]
+
+[ext_resource type="Texture2D" path="res://v3/assets/models/orrery_a_Lathe-turned brass-albedo.png" id="3"]
+
+[sub_resource type="Shader" id="Shader_plate_brass"]
+code = "shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled;
+
+uniform sampler2D brass_scan : source_color, filter_linear_mipmap;
+uniform vec3 lamp_position;
+varying float plate_depth;
+
+void vertex() {
+	plate_depth = VERTEX.z;
+}
+
+void fragment() {
+	vec3 brass = texture(brass_scan, UV).rgb;
+	ALBEDO = brass;
+	METALLIC = 0.68;
+	ROUGHNESS = 0.28;
+
+	// The desk lamp's wide liner returns one soft band in the lacquer.
+	vec3 lamp = normalize((VIEW_MATRIX * vec4(lamp_position, 1.0)).xyz - VERTEX);
+	float facing = max(dot(NORMAL, normalize(lamp + VIEW)), 0.0);
+	float band = (plate_depth + 0.006) / 0.035;
+	float reflection = exp(-band * band) * pow(facing, 2.0);
+	EMISSION = brass * 0.54 + mix(brass, vec3(0.75, 0.57, 0.38), 0.45) * (0.46 * reflection);
+}
+
+void light() {
+	float incidence = max(dot(NORMAL, LIGHT), 0.0);
+	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * (0.037 * incidence * ATTENUATION);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Material_plate_brass"]
+resource_local_to_scene = true
+shader = SubResource("Shader_plate_brass")
+shader_parameter/brass_scan = ExtResource("3")
 
 [sub_resource type="Environment" id="Environment_bench"]
 background_mode = 1
@@ -9,8 +48,6 @@ background_color = Color(0.075, 0.076, 0.074, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.74, 0.76, 0.79, 1)
 ambient_light_energy = 0.36
-
-[sub_resource type="Compositor" id="Compositor_bench"]
 
 [sub_resource type="StandardMaterial3D" id="Material_bench"]
 albedo_color = Color(0.29, 0.28, 0.25, 1)
@@ -23,14 +60,16 @@ size = Vector3(2.2, 0.068, 1.9)
 [node name="SettingsCase" type="Node3D"]
 process_mode = 3
 script = ExtResource("1")
+plate_brass = SubResource("Material_plate_brass")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_bench")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(0, 4.3, 0.272)
-rotation_degrees = Vector3(-85, 0, 0)
+position = Vector3(0, 3.082, 2.105)
+rotation_degrees = Vector3(-53, 0, 0)
 keep_aspect = 0
 current = true
-environment = SubResource("Environment_bench")
-compositor = SubResource("Compositor_bench")
 fov = 18.7
 near = 0.025
 
@@ -67,3 +106,4 @@ offset_right = -24.0
 offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 0
+focus_mode = 0
