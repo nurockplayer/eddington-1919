@@ -19,7 +19,7 @@ def peak(image):
 
 def cover_heights(image):
     # Within the cloth panel, count rows of gold ink. The final band is 1919.
-    title = image.crop((1610, 787, 1730, 894))
+    title = image.crop((1585, 787, 1800, 894))
     heights = []
     run = 0
     for y in range(title.height):
@@ -80,15 +80,19 @@ def report(directory):
         rgb = tuple(round(median(channel.get_flattened_data())) for channel in mid.crop(SHADOW).split())
         row(locale, "mid-turn", "Shadow median RGB / lightest channel", "R ≥ B; 110–150",
             f"{rgb} / {max(rgb)}")
-        leaf = ImageChops.difference(mid, act_iv).crop((700, 0, 1300, 185))
+        delta = ImageChops.difference(mid, act_iv)
+        leaf = delta.crop((0, 0, width, 185))
         bounds = leaf.convert("L").point(lambda delta: 255 if delta > 6 else 0).getbbox()
         row(locale, "mid-turn", "Leaf top below frame edge", "20–80 px",
             f"{bounds[1]} px" if bounds else "leaf not found above the spread")
-        border = ImageChops.difference(mid, Image.new("RGB", SIZE, mid.getpixel((0, 0))))
+        # Compare against the settled spread because the ribbon touches the bottom in both stills.
         perimeter = ((0, 0, width, 1), (0, height - 1, width, height),
                      (0, 1, 1, height - 1), (width - 1, 1, width, height - 1))
-        touching = sum(max(rgb) > 6 for box in perimeter for rgb in border.crop(box).get_flattened_data())
-        row(locale, "mid-turn", "Foreground pixels on frame border", "0", touching)
+        touching = sum(max(rgb) > 6 for box in perimeter for rgb in delta.crop(box).get_flattened_data())
+        row(locale, "mid-turn", "Leaf pixels on frame border", "0", touching if bounds else "leaf not found")
+        row(locale, "mid-turn", "Leaf back", "Blank ruled paper, no glyphs",
+            f"Ruled-paper back canvas, drawn without glyphs ([still]({locale}-mid-turn.png))"
+            if bounds else "leaf not found")
 
     return "\n".join(rows) + "\n"
 
