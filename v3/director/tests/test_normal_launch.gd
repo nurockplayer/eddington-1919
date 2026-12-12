@@ -21,6 +21,16 @@ func _run() -> void:
 	if not _expect(current_scene.get_node("%Begin").text == "開始遠征",
 			"fresh title uses the detected zh_TW locale"):
 		return
+	var tab := InputEventKey.new()
+	tab.keycode = KEY_TAB
+	var fresh_continue := current_scene.get_node("%Continue") as Button
+	if not _expect(fresh_continue.disabled, "fresh profile disables Continue"):
+		return
+	_press(tab)
+	if not _expect(root.gui_get_focus_owner() == current_scene.get_node("%SelectAct"),
+			"one Tab from Begin Expedition focuses Select Act when Continue is disabled"):
+		return
+	_press(tab)
 	print("PASS: fresh title uses the detected zh_TW locale")
 
 	SaveState.new(settings).set_locale("en")
@@ -58,12 +68,13 @@ func _run() -> void:
 	SaveState.new(settings).unlock_act(4)
 	if not await _launch("%Continue"):
 		return
-	var tab := InputEventKey.new()
-	tab.keycode = KEY_TAB
 	_press(tab)
+	if not _expect(root.gui_get_focus_owner() == current_scene.get_node("%Begin"),
+			"Tab from Continue focuses Begin Expedition"):
+		return
 	_press(tab)
-	if not _expect((root.gui_get_focus_owner() as Button).text == "Select Act (I–V)",
-			"Tab twice from Continue focuses the saved-act menu"):
+	if not _expect(root.gui_get_focus_owner() == current_scene.get_node("%SelectAct"),
+			"second Tab from Continue focuses Select Act"):
 		return
 	_press(enter)
 	_press(enter)
