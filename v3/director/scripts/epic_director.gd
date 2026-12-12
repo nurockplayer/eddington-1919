@@ -557,6 +557,9 @@ func _build_interface() -> void:
 	_act_actions.focus_next = _act_title.get_path()
 	_act_actions.focus_neighbor_right = _act_title.get_path()
 	_act_actions.focus_neighbor_bottom = _act_title.get_path()
+	# Directional focus search skips ancestors, including the act control.
+	_act_title.focus_neighbor_left = _act_actions.get_path()
+	_act_title.focus_neighbor_top = _act_actions.get_path()
 	_act_actions.draw.connect(func() -> void:
 		if _act_actions.has_focus():
 			_act_actions.draw_style_box(focus_line, Rect2(Vector2(0, 5), _act_actions.size)))
