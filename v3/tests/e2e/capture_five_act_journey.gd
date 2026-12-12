@@ -29,17 +29,18 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 3 or args[2] not in ["en", "zh_TW"]:
-		push_error("Usage: capture_five_act_journey.gd -- <commit> <receipt file> <en|zh_TW>")
+	if args.size() < 2 or args.size() > 3 or (args.size() == 3 and args[2] not in ["en", "zh_TW"]):
+		push_error("Usage: capture_five_act_journey.gd -- <commit> <receipt file> [<en|zh_TW>]")
 		quit(1)
 		return
+	var locale := "en" if args.size() == 2 else args[2]
 	print("CAPTURE staging")
 	root.size = SIZE
 	GameSettings.load_settings()
 	_director = TITLE.instantiate()
 	_director.save_path = GameSettings.settings_path()
 	root.add_child(_director)
-	_director.set_locale(args[2])
+	_director.set_locale(locale)
 	_receipt = FileAccess.open(_output.path_join("index.md"), FileAccess.WRITE)
 	_receipt.store_line("# Five-act journey\n")
 	_receipt.store_line("Commit `%s`\n" % args[0])
