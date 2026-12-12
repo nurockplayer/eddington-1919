@@ -2,6 +2,7 @@
 
 import json
 import math
+import argparse
 import shutil
 import sys
 from collections import defaultdict
@@ -54,6 +55,8 @@ def lever_ratio(points, axis):
 
 def knob_wall(cap, wall):
     outline = cap + wall
+    if not outline:
+        return None
     left, _, right, _ = bounds(outline)
     centre = (left + right) // 2
     full_columns = defaultdict(set)
@@ -62,9 +65,9 @@ def knob_wall(cap, wall):
         full_columns[x].add(y)
     for x, y in wall:
         wall_columns[x].add(y)
-    return 100 * median(
-        len(wall_columns[x]) / len(full_columns[x]) for x in range(centre - 2, centre + 3)
-    )
+    ratios = [len(wall_columns[x]) / len(full_columns[x]) for x in range(centre - 2, centre + 3)
+              if full_columns[x]]
+    return 100 * median(ratios) if ratios else None
 
 
 def brass_levels(image, pixels, strips):
@@ -74,10 +77,13 @@ def brass_levels(image, pixels, strips):
         if all((x + dx, y + dy) in face for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)])
     }
     lightest = image.getpixel
+    if not interior:
+        return None, None, None, None, ["plate interior", *[f"side strip {i}" for i in range(1, len(strips) + 1)]]
     values = sorted(max(lightest(pixel)) for pixel in interior)
     base = values[len(values) // 4]
     profile = []
-    for pair in strips:
+    empty_windows = []
+    for index, pair in enumerate(strips, 1):
         patch = []
         for x, y in pair:
             for dy in range(-2, 3):
@@ -85,14 +91,21 @@ def brass_levels(image, pixels, strips):
                     pixel = (round(x) + dx, round(y) + dy)
                     if pixel in interior:
                         patch.append(max(lightest(pixel)))
-        profile.append(median(patch))
+        if patch:
+            profile.append(median(patch))
+        else:
+            profile.append(None)
+            empty_windows.append(f"side strip {index}")
+    if empty_windows:
+        return base, values[-1], values.count(255), None, empty_windows
     bright = [value >= base + (max(profile) - base) / 2 for value in profile]
     lobes = sum(lit and (i == 0 or not bright[i - 1]) for i, lit in enumerate(bright))
-    return base, values[-1], values.count(255), lobes
+    return base, values[-1], values.count(255), lobes, []
 
 
 def measurements(directory):
     rows = []
+    unmeasurable = []
 
     def row(part, target, value):
         rows.append(f"| {part} | {target} | {value} |")
@@ -132,7 +145,12 @@ def measurements(directory):
             row(f"{title} plate", "Whole", f"{'Whole' if cropped < 4 and margin > 0 else 'Clipped'}, {margin} px to frame")
             if i < 4:
                 cap = 15 + 2 * i
-                row(f"{title} knob wall", "15–35%", f"{knob_wall(parts[cap], parts[cap + 1]):.1f}%")
+                wall = knob_wall(parts[cap], parts[cap + 1])
+                if wall is None:
+                    unmeasurable.append(f"{title} knob wall (central columns)")
+                    row(f"{title} knob wall", "15–35%", "Unmeasurable — central columns window is empty")
+                else:
+                    row(f"{title} knob wall", "15–35%", f"{wall:.1f}%")
             else:
                 ratio = lever_ratio(parts[23 + i - 4], geometry["levers"][i - 4])
                 row(f"{title} lever length ÷ width", "≥ 3×", f"{ratio:.2f}×")
@@ -140,17 +158,36 @@ def measurements(directory):
                 ink = parts[labels[label]]
                 gap = f"{ink_gap(mask, ink, i + 1):.1f} px" if ink else "Missing"
                 row(f"{title} · {label}", "6–14 px", gap)
-            base, peak, clipped, lobes = brass_levels(image, parts[i + 1], plate["strips"])
-            row(f"{title} brass base / peak", "150–200 / 190–235", f"{base} / {peak}")
-            row(f"{title} reflection / pixels at 255", "1 band / 0 px", f"{lobes} / {clipped}")
+            base, peak, clipped, lobes, empty_windows = brass_levels(image, parts[i + 1], plate["strips"])
+            if base is None:
+                unmeasurable.append(f"{title} brass base / peak (plate interior)")
+                row(f"{title} brass base / peak", "150–200 / 190–235", "Unmeasurable — plate interior window is empty")
+            else:
+                row(f"{title} brass base / peak", "150–200 / 190–235", f"{base} / {peak}")
+            if empty_windows:
+                unmeasurable.extend(f"{title} reflection ({window})" for window in empty_windows)
+                reflection = f"Unmeasurable — {', '.join(empty_windows)} window is empty"
+            else:
+                reflection = str(lobes)
+            clipping = "Unmeasurable — plate interior window is empty" if clipped is None else str(clipped)
+            row(f"{title} reflection / pixels at 255", "1 band / 0 px", f"{reflection} / {clipping}")
         yield f"### {name}\n\n| Measure | Target | Measured |\n| --- | --- | --- |\n" + "\n".join(rows) + "\n"
+    measurements.unmeasurable = unmeasurable
 
 
 if __name__ == "__main__":
-    attempt, review = (Path(arg) for arg in sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strict", action="store_true", help="exit non-zero if any measure is unmeasurable")
+    parser.add_argument("attempt", type=Path)
+    parser.add_argument("review", type=Path)
+    args = parser.parse_args()
+    attempt, review = args.attempt, args.review
     report = attempt / "measures.md"
-    report.write_text("\n".join(measurements(attempt)), encoding="utf-8")
+    output = measurements(attempt)
+    report.write_text("\n".join(output), encoding="utf-8")
     review.mkdir(parents=True, exist_ok=True)
     for path in [*attempt.glob("*.png"), attempt / "geometry.json", attempt / "index.md", report]:
         shutil.copy2(path, review / path.name)
     print(report)
+    if args.strict and measurements.unmeasurable:
+        sys.exit(1)
