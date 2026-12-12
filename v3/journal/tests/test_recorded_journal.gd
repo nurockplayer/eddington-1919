@@ -92,9 +92,12 @@ func _run() -> void:
 	_press_pad(JOY_BUTTON_A)
 	await create_timer(0.65).timeout
 	_press_pad(JOY_BUTTON_DPAD_RIGHT)
-	await create_timer(0.32).timeout
+	var turn_started_usec := Time.get_ticks_usec()
 	_check(journal.get_node(LEAF).visible and journal.spread_index == 0,
 		"With motion enabled the page curls before the spread changes")
+	var turn: Tween = journal._turn_tween
+	turn.pause()
+	turn.custom_step(0.32)
 	var leaf := journal.get_node(LEAF) as MeshInstance3D
 	var has_surface := leaf.mesh != null and leaf.mesh.get_surface_count() > 0
 	_check(has_surface and leaf.is_visible_in_tree() and journal.spread_index == 0,
@@ -113,7 +116,9 @@ func _run() -> void:
 	_check(leaf.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		and lamp.shadow_enabled and is_equal_approx(lamp.shadow_opacity, 1.0),
 		"The midpoint leaf and lamp keep full shadow casting enabled")
-	await create_timer(0.40).timeout
+	turn.play()
+	var elapsed := float(Time.get_ticks_usec() - turn_started_usec) / 1_000_000.0
+	await create_timer(maxf(0.0, 0.72 - elapsed)).timeout
 	_check(not journal.get_node(LEAF).visible and journal.spread_index == 1,
 		"The animated turn settles on the next spread")
 	journal.reduced_motion = true
