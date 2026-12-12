@@ -30,6 +30,7 @@ func _run() -> void:
 	match args[0] if not args.is_empty() else "":
 		"seed":
 			var outside_path := ""
+			var symlink_path := ""
 			if args.has("symlink"):
 				outside_path = args[args.find("symlink") + 1]
 			var paths := [DEFAULT_PROGRESS, EPIC_PROGRESS]
@@ -38,12 +39,14 @@ func _run() -> void:
 			elif args.has("epic-only"):
 				paths = [EPIC_PROGRESS]
 			if args.has("symlink"):
-				var save_path := ProjectSettings.globalize_path(DEFAULT_PROGRESS)
-				DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
-				DirAccess.open(save_path.get_base_dir()).create_link(outside_path, save_path)
+				symlink_path = ProjectSettings.globalize_path(DEFAULT_PROGRESS)
+				DirAccess.make_dir_recursive_absolute(symlink_path.get_base_dir())
+				DirAccess.open(symlink_path.get_base_dir()).create_link(outside_path, symlink_path)
 			for path in paths:
-				if FileAccess.is_link(path):
+				if DirAccess.open("user://").is_link(path.trim_prefix("user://")):
 					printerr("Refusing to seed symlinked save file: " + path)
+					if args.has("symlink"):
+						DirAccess.remove_absolute(symlink_path)
 					quit(1)
 					return
 				var file := FileAccess.open(path, FileAccess.WRITE)
