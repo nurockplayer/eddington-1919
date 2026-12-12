@@ -66,6 +66,9 @@ func _run() -> void:
 		await act.cloud_deck.textures_ready
 	# The first callback initializes the pipelines. The next one allocates and draws the cloud buffers.
 	await RenderingServer.frame_post_draw
+	if args.has("ingress-bloom"):
+		await _capture_ingress_bloom()
+		return
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
 	if (not foreground_pass and cloud_size != SIZE / 8) or storm.get_size() != SIZE:
@@ -541,6 +544,94 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 		settings.get_value("ui", "reduced_motion"), started,
 	])
 	return true
+
+
+func _capture_ingress_bloom() -> void:
+	var glance: Camera3D = act.get_node("Stage/Contact")
+	glance.make_current()
+	var hdr := FileAccess.open(output.path_join("hdr.tsv"), FileAccess.WRITE)
+	var halo := FileAccess.open(output.path_join("halo.tsv"), FileAccess.WRITE)
+	hdr.store_line("still\tseconds_from_c2\tbead_x\tbead_y\tmax_linear_rgb\tdiamond\tthreshold")
+	halo.store_line("still\tmax_halo_rgb_gain")
+	receipt.append_array([
+		"# Príncipe ingress diamond ring",
+		"",
+		"Launcher: `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"),
+		"Godot: `%s`" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"),
+		"",
+		"| Still | State | Locale | Text scale | Reduced motion | Size | Time |",
+		"| --- | --- | --- | --- | --- | --- | --- |",
+	])
+	print("CAPTURE draw expected")
+	# Keep the native SDR stills. A second pass with the same linear tonemapper
+	# and glow disabled reads the exposed scene in an unclipped float target.
+	assert(act.environment.tonemap_mode == Environment.TONE_MAPPER_LINEAR)
+	for measure_hdr in [false, true]:
+		viewport.use_hdr_2d = measure_hdr
+		act.environment.glow_enabled = not measure_hdr
+		for cloud: String in ["clear", "thin", "thick"]:
+			act.cloud_state = 2 if cloud == "thick" else 1
+			for deck in [act.cloud_deck, act.mirror_cloud_deck]:
+				deck.effect.enabled = cloud != "clear"
+			await _ingress_bloom_pair("ingress-%s-c2-minus-1" % cloud, -1.0, hdr if measure_hdr else halo, measure_hdr)
+			if not measure_hdr and cloud == "clear":
+				print("CAPTURE first frame saved")
+			await _ingress_bloom_pair("ingress-%s-c2-minus-0p5" % cloud, -0.5, hdr if measure_hdr else halo, measure_hdr)
+			await _ingress_bloom_pair("ingress-%s-c2" % cloud, 0.0, hdr if measure_hdr else halo, measure_hdr)
+		act.cloud_state = 1
+		var measurements := hdr if measure_hdr else halo
+		await _ingress_bloom_pair("control-thin-c2-plus-9", 9.0, measurements, measure_hdr)
+		await _ingress_bloom_pair("control-thin-c3-minus-frame", act.c3 - 1.0 / 60.0, measurements, measure_hdr)
+		await _ingress_bloom_pair("control-thin-c3", act.c3, measurements, measure_hdr)
+		await _ingress_bloom_pair("control-thin-c3-plus-0p5", act.c3 + 0.5, measurements, measure_hdr)
+	_finish()
+
+
+func _ingress_bloom_pair(stem: String, seconds: float, measurements: FileAccess, measure_hdr: bool) -> void:
+	var picture := await _picture(seconds)
+	var sky: ShaderMaterial = act.sky_material
+	var diamond: float = sky.get_shader_parameter("diamond")
+	var limb: Vector2 = sky.get_shader_parameter("moon_offset")
+	limb = limb.normalized() * float(sky.get_shader_parameter("sun_radius"))
+	var sun: Vector3 = sky.get_shader_parameter("sun_direction")
+	var east: Vector3 = sky.get_shader_parameter("celestial_east")
+	var north: Vector3 = sky.get_shader_parameter("celestial_north")
+	var bead := (sun - east * limb.x - north * limb.y).normalized()
+	var camera := viewport.get_camera_3d()
+	var centre := Vector2i(camera.unproject_position(camera.global_position + bead * 100.0))
+	for variant: String in ["candidate", "main"]:
+		var name := "%s-%s" % [stem, variant]
+		if variant == "main":
+			# Undo the only scene change. Both renders use the same camera, cloud
+			# field, exposure, lighting and eclipse clock as the main scene.
+			if seconds < 0.0:
+				sky.set_shader_parameter("diamond", diamond / act.INGRESS_BEAD_GAIN)
+			picture = await _draw_picture()
+		if measure_hdr:
+			assert(picture.get_format() == Image.FORMAT_RGBAH, "Expected a linear half-float HDR readback")
+			var peak := 0.0
+			for y in range(-8, 9):
+				for x in range(-8, 9):
+					var pixel := picture.get_pixelv(centre + Vector2i(x, y))
+					peak = maxf(peak, maxf(pixel.r, maxf(pixel.g, pixel.b)))
+			measurements.store_line("%s\t%.6f\t%d\t%d\t%.5f\t%.6f\t%.3f" % [
+				name, seconds, centre.x, centre.y, peak, sky.get_shader_parameter("diamond"),
+				act.environment.glow_hdr_threshold])
+		else:
+			_save_still(picture, name, "%s, contact camera, C2 %+.3f s" % [stem, seconds])
+			if seconds < 0.0:
+				act.environment.glow_enabled = false
+				var no_glow := await _draw_picture()
+				act.environment.glow_enabled = true
+				var peak_gain := 0
+				for y in range(-24, 25):
+					for x in range(-24, 25):
+						var offset := Vector2i(x, y)
+						if offset.length_squared() >= 36 and offset.length_squared() <= 576:
+							var on := picture.get_pixelv(centre + offset)
+							var off := no_glow.get_pixelv(centre + offset)
+							peak_gain = maxi(peak_gain, maxi(on.r8 - off.r8, maxi(on.g8 - off.g8, on.b8 - off.b8)))
+				measurements.store_line("%s\t%d" % [name, peak_gain])
 
 
 func _finish(exit_code: int = 0) -> void:

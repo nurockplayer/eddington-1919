@@ -59,6 +59,15 @@ func _run() -> void:
 		else:
 			lit = lit or light > 0.0
 	_check(lit, "Thin Sun supplies direct light")
+	var ingress_bead_peak := 0.0
+	for frame in range(-60, 0):
+		act.seek(frame / 60.0)
+		# principe.gdshader's red bead contribution at the centre (falloff = 1).
+		var diamond: float = act.sky_material.get_shader_parameter("diamond")
+		ingress_bead_peak = maxf(ingress_bead_peak, 2.5 * diamond * act.environment.tonemap_exposure)
+	_check(ingress_bead_peak > act.environment.glow_hdr_threshold,
+		"Clear-sky ingress bead source peaks above the glow threshold (%.3f > %.3f)" % [
+			ingress_bead_peak, act.environment.glow_hdr_threshold])
 	act.seek(-1.0)
 	var ambient_before: float = act.environment.ambient_light_energy
 	var zenith_before: Color = act.sky_colour(Vector3.UP)

@@ -11,6 +11,7 @@ const START := -150.0
 const C2 := 0.0
 const CONTACT_FALL := -10.0
 const C2_CROSSOVER := 1.25
+const INGRESS_BEAD_GAIN := 2.25
 const CORONA_ARRIVAL := 2.5
 const C3_CROSSOVER := 2.5
 const C3_DAYLIGHT_RESTORED := 30.0
@@ -275,7 +276,8 @@ func seek(seconds: float) -> void:
 	_grade_horizon(daylight * exposure, twilight, totality, adaptation, shadow_exposure, light_return, returning)
 	var day_gain := cloud_day_gain if _clock < C2 or returning else 1.0
 	sky_material.set_shader_parameter("arrival_sky_gain", Vector2(sky_gain, day_gain))
-	sky_material.set_shader_parameter("diamond", diamond)
+	# Lift only the visible ingress bead through the glow threshold.
+	sky_material.set_shader_parameter("diamond", diamond * INGRESS_BEAD_GAIN if _clock < C2 else diamond)
 	_sun.look_at(-sun, Vector3.UP)
 	_sun.light_energy = 0.52 * ray
 	var sun_casts_shadows := _sun.light_energy > 0.0
