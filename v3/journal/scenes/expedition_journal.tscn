@@ -57,7 +57,7 @@ transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, -0.111, -0.041, -0.018)
 text = "EXPEDITION\nFIELD JOURNAL\n1919"
 font = ExtResource("5")
 font_size = 64
-pixel_size = 0.00015
+pixel_size = 0.00039
 line_spacing = 12.0
 outline_size = 0
 modulate = Color(0.66, 0.53, 0.32, 1)
@@ -95,6 +95,15 @@ render_target_update_mode = 0
 [node name="Ink" type="Node2D" parent="View/World/IncomingRight"]
 script = ExtResource("3")
 
+[node name="LeafBack" type="SubViewport" parent="View/World"]
+disable_3d = true
+size = Vector2i(768, 1088)
+render_target_update_mode = 1
+
+[node name="Ink" type="Node2D" parent="View/World/LeafBack"]
+script = ExtResource("3")
+ruled_back = true
+
 [node name="PaperRustle" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("4")
 volume_db = -14.0
@@ -105,3 +114,8 @@ anchor_right = 1.0
 offset_left = -216.0
 offset_right = -24.0
 theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.87, 0.86, 0.83, 1)
+theme_override_colors/font_focus_color = Color(0.87, 0.86, 0.83, 1)
+theme_override_colors/font_hover_color = Color(0.87, 0.86, 0.83, 1)
+theme_override_colors/font_pressed_color = Color(0.87, 0.86, 0.83, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.87, 0.86, 0.83, 1)

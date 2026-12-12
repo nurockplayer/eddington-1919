@@ -17,9 +17,11 @@ void vertex() {
 	if (bend > 0.0001) {
 		section = vec2(sin(tangent) - sin(root), cos(root) - cos(tangent)) / bend;
 	}
+	// Keep the curl low over the gutter while the sheet is in motion.
+	float lift = turning ? 0.36 : 1.0;
 	VERTEX.x = 0.0025 * cos(angle) + 0.187 * section.x;
-	VERTEX.y += 0.187 * section.y + (turning ? 0.0015 : 0.0);
-	NORMAL = vec3(-sin(tangent), cos(tangent), 0.0);
+	VERTEX.y += 0.187 * section.y * lift + (turning ? 0.0015 : 0.0);
+	NORMAL = normalize(vec3(-lift * sin(tangent), cos(tangent), 0.0));
 }
 
 void fragment() {

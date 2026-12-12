@@ -3,6 +3,7 @@ extends CanvasLayer
 const Copy := preload("res://v3/journal/journal_copy.gd")
 const Ink := preload("res://v3/journal/page_ink.gd")
 const PAGE_SHADER := preload("res://v3/journal/page_turn.gdshader")
+const PAGE_EDGE_SHADER := preload("res://v3/journal/page_edge.tres")
 const BenchFinish := preload("res://slice3d/assets/instrument/model.gd")
 const CLOSED_HINGE := -PI
 const HINGE_HEIGHT := 0.033
@@ -20,6 +21,7 @@ var _turn_tween: Tween
 var _left: ShaderMaterial
 var _right: ShaderMaterial
 var _curl: ShaderMaterial
+var _page_edges: Dictionary[MeshInstance3D, ShaderMaterial] = {}
 
 @onready var _surface: SubViewportContainer = $View
 @onready var _world: SubViewport = $View/World
@@ -46,11 +48,15 @@ func _ready() -> void:
 	_right = _resting_page(_leaf.get_parent_node_3d(), 0.0, 0.0)
 	_curl = _paper_material(0.0)
 	_curl.set_shader_parameter("turning", true)
+	_curl.set_shader_parameter("back_ink", $View/World/LeafBack.get_texture())
 	_leaf.material_override = _curl
 	_leaf.custom_aabb = AABB(Vector3(-0.20, 0, -0.135), Vector3(0.40, 0.24, 0.27))
 	_leaf.hide()
 	_world.size_changed.connect(_position_book)
 	_action.pressed.connect(_toggle_journal)
+	var focus := _action.get_theme_stylebox("focus").duplicate() as StyleBoxFlat
+	focus.border_color = Color("#d9d9d9")
+	_action.add_theme_stylebox_override("focus", focus)
 	_action.grab_focus()
 	_apply_pose(float(is_open))
 	_refresh_ink()
@@ -111,6 +117,8 @@ func _refresh_action() -> void:
 	_action.set_anchor_and_offset(SIDE_TOP, anchor, top)
 	_action.set_anchor_and_offset(SIDE_BOTTOM, anchor, top + 45.0)
 	_action.text = Copy.LABELS[_locale][4 if is_open else 3]
+	for edge in _page_edges:
+		edge.material_override = _page_edges[edge] if is_open else null
 
 
 func _normalize_locale(language: String) -> String:
@@ -180,12 +188,14 @@ func _turn(direction: int) -> void:
 
 func _set_turn_progress(value: float) -> void:
 	_curl.set_shader_parameter("progress", value)
+	_lamp.shadow_opacity = 1.0 - 0.22 * sin(PI * value)
 
 
 func _finish_turn() -> void:
 	spread_index = _turn_target
 	_turn_target = -1
 	_leaf.hide()
+	_lamp.shadow_opacity = 1.0
 	_refresh_ink()
 
 
@@ -200,11 +210,9 @@ func _refresh_ink() -> void:
 		if _turn_target > spread_index:
 			right = _incoming_right.get_texture()
 			_curl.set_shader_parameter("front_ink", _right_ink.get_texture())
-			_curl.set_shader_parameter("back_ink", _incoming_left.get_texture())
 		else:
 			left = _incoming_left.get_texture()
 			_curl.set_shader_parameter("front_ink", _incoming_right.get_texture())
-			_curl.set_shader_parameter("back_ink", _left_ink.get_texture())
 	_left.set_shader_parameter("back_ink", left)
 	_left.set_shader_parameter("front_ink", left)
 	_right.set_shader_parameter("front_ink", right)
@@ -267,10 +275,19 @@ func _apply_cover_finishes() -> void:
 	brass.set_shader_parameter("handled_brass", true)
 
 	var finishes := {"Worn brown leather": leather, "Dark brown bookcloth": cloth, "Lacquered brass": brass}
+	var page_edge_finishes: Dictionary[String, ShaderMaterial] = {}
 	for mesh: MeshInstance3D in _book.find_children("*", "MeshInstance3D"):
-		var name_ := mesh.mesh.surface_get_material(0).resource_name
+		var original := mesh.mesh.surface_get_material(0) as StandardMaterial3D
+		var name_ := original.resource_name
 		if finishes.has(name_):
 			mesh.material_override = finishes[name_]
+		elif name_.begins_with("Paper edge"):
+			if not page_edge_finishes.has(name_):
+				var edge := ShaderMaterial.new()
+				edge.shader = PAGE_EDGE_SHADER
+				edge.set_shader_parameter("paper_color", original.albedo_color)
+				page_edge_finishes[name_] = edge
+			_page_edges[mesh] = page_edge_finishes[name_]
 
 
 func _input(event: InputEvent) -> void:
