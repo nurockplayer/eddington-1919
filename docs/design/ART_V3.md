@@ -5303,3 +5303,20 @@ One list, in order. This is the whole list; nothing else from this pass is opene
 4. Backlog. Act I: with the lamp lit, the caption lies across the lit notebook; and in the notebook view the lower half of the frame is the dark edge of the table.
 
 Not reopened: the title brass (v150), the journal leaf (v152), the ingress ring context (v156, now under row 1).
+
+## v159 — 2026-12-13 07:46 JST — PR #1372 Act III corona at second contact: accepted, v158 row 1 closed
+
+Head 9ad3d6b8. Fourteen pairs in the Contact view, thin and thick cloud, C2 −1 s to +9 s. I looked at thin C2 whole at 1920×1080 and at all fourteen pairs at twice size, and measured each.
+
+![Thin cloud, C2 −1 s to +9 s: main above, candidate below](art_v3/v159-c2-thin-main-above-candidate.jpg)
+![Thin cloud at C2, whole frame](art_v3/v159-c2-whole.jpg)
+
+**Verdict: ACCEPTED; may merge. v158 row 1 is closed and this element's rounds are over.**
+
+- Technical regression: none. Every thick-cloud pair, the three thin pairs before C2 and thin C2 +9 s are identical to main; outside 80 px of the disc nothing moves in any pair.
+- The change: at the frame where the caption announces totality the sky now holds a dark disc in a bright ring with a prominence on its edge (brightest pixel 54 → 255), where main is empty. At +1 s the ring stands clear where main is a grey smudge; by +3 s the two have met. The bead goes out and the ring is there: second contact now reads as an event.
+- Scene readiness: Act 3's totality stays accepted, and with this the act's turning moment is in place.
+
+Scale, as edd-lead notes: the disc is about 30 px across at 1080p. That is the Contact view's framing and is the same at egress and mid-totality; I do not open it.
+
+The v156 ring-context note is settled by this: the bead is followed at once by the ring it belonged to.
