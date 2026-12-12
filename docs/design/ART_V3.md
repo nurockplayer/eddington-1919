@@ -5044,3 +5044,149 @@ Lesson:
 - v142 asked for "a camera that is higher and looks down more" and gave shares of the frame's height. The lane met the shares by going to straight overhead, where a knob and a lever lose their form. This is v15's lesson again: a range with one open end is taken to that end. When I move a camera I give the angle as a range with both ends, and I say what the controls must still show from it.
 
 Image: `art_v3/v144-settings-case-zh-1.2.jpg`.
+
+## v145 — 2026-12-11 19:10 JST — PR #1306 field journal, second and last look: accepted
+
+Head 42e523ee. Six stills at 1920×1080 (en and zh_TW: closed, Act IV, mid-turn), all seen whole; receipt `director/accept/journal-art-r1/42e523ee…/index.md`.
+
+![Act IV spread, zh_TW](art_v3/v145-journal-act-iv.jpg)
+![Mid-turn, zh_TW](art_v3/v145-journal-mid-turn.jpg)
+
+**Verdict: ACCEPTED. The journal's rounds are over; it can go into the playable build as it is.**
+
+- Technical regression: none seen; the PR touches `v3/journal` only.
+- The change, against v140's five:
+  1. Paper: my samples read (220,209,178) at the top of the left page down to (192,185,162) at the foot of the right; lightest channel 192–220, red 30–42 above blue, fall 20–28. It reads as cream paper under a lamp, no longer a lit screen. Met.
+  2. The figure, its arcsecond sign and the page numbers are one face in en and zh_TW. Met.
+  3. Act IV's left page carries one line ("The plates are measured. The stars have moved." / 「底片量畢，星光確實偏移了。」). Met.
+  4. The button stands beside the book with 42–44 px of ground between. Met.
+  5. The page writes 1.62″. Met.
+- Scene readiness: the journal reads at first glance as a ruled field book with a measured figure in it, in both locales.
+
+PARKED for the finish pass, no round:
+- The back of the turning leaf shows stray figures (a mirrored 07, "15", "16" and a broken glyph near the foot). A turning page should show its own back, blank or with its real writing.
+- The leaf's shadow on the right page is cold grey-blue, (113,122,124), on warm paper; at finish a warm shadow.
+- About 8,000 px still at 255 on the open spread: the bright page-edge line down the gutter and the button's white outline and type, not the paper.
+- Carried from v140: curl leaves the top of frame, cover lettering about 8 px tall, plain ground until the journal is hosted in a scene.
+
+## v146 — 2026-12-12 01:26 JST — PR #1314 Príncipe render work, step 1: accepted, look unchanged
+
+Head 4fec352d. A performance PR (unused motion vectors dropped, Sun shadows off while the Sun gives no light, shelter probe cached); full-frame p95 72.33 → 23.75 ms on the Mac. Its claim to me is that the picture does not change.
+
+I diffed all 27 stills that have a counterpart in main's capture `fu-1262-check-20261209-0024/attempt-bqeh7e29`, whole frame, and looked at storm-daylight-wide, c2-plus-00 and totality-wide whole.
+
+**Verdict: ACCEPTED. No change to the look.**
+
+- Technical regression: none. Rows 0–960 of every one of the 27 pairs differ by at most 1 level; totality-sea is the same over the whole frame.
+- The change: the only differences are (a) the caption line, present in these captures and absent in main's (the capture now waits longer before reading back), and (b) in the wide views about 200 px along the instrument's edge at the bottom right, inside the 6 px I tolerate.
+- Scene readiness: as before; nothing here moves it.
+
+Also noted, no entry of its own: PR #1313 widens the settings case's view only above 16:9; 16:9 is asserted the same as v144. Nobody has looked at a 21:9 frame; that look waits for the finish pass with the case's parked items.
+
+Step 2 (cloud march at lower resolution) will change the clouds and comes to me as its own look.
+
+## v147 — 2026-12-12 01:41 JST — PR #1318 Príncipe render work, step 2 (cloud march 480×270 → 240×135): stills accepted, one moving check owed
+
+Head 65c078c5. Full-frame p95 23.75 → 14.53 ms; Príncipe is inside the 16.67 ms budget for the first time.
+
+I diffed the 31 stills shared with main's capture `fu-1262-check-20261209-0024/attempt-bqeh7e29` over rows 0–960 and looked at storm-daylight-wide and c2-minus-10 whole, and at the most-changed cloud area at twice size, main beside the PR.
+
+![Storm cloud, main left, PR right, 2×](art_v3/v147-storm-cloud-main-left-pr-right.jpg)
+
+**Verdict: ACCEPTED AS AN IMPROVEMENT on the stills; may merge.**
+
+- Technical regression: none in the stills. Outside storm daylight no pair has a pixel more than 14 levels off and at most 228 px more than 6 off.
+- The change: storm daylight is the one view where it shows: 2,755 px more than 6 levels off, 239 more than 15, greatest 48, all on cloud edges. At twice size the wisps are a little softer and the shapes are the same; at native size the frame reads as the same sky. Totality, the contact run and the sea are unchanged to the eye.
+- Scene readiness: unchanged by the stills.
+
+OWED, one check, not a round on the look: a still cannot show whether the coarser march crawls or flickers when the view turns. I asked for 20 consecutive frames at 60 fps while the view turns at 8–12 degrees a second, in storm daylight and at C2 −10 s, from main and from this head. I measure frame-to-frame change on the cloud edges; if this head's is no more than 1.5 times main's the matter is closed, otherwise that is this change's one item.
+
+## v148 — 2026-12-12 07:59 JST — PR #1331 Act 3 reflections follow the daylight return: accepted
+
+Head cbdf4119. Since #1314 the shelter's reflection probe is cached; this PR refreshes it at C3 +10, +20 and +30 s so what the shelter reflects brightens with the returning day. Four stills at 1920×1080 (C3 +2.5, +10, +20, final hold), each seen whole. There is no main-side pair; I judged the run of four on its own.
+
+**Verdict: ACCEPTED. No further shots needed.**
+
+- Technical regression: none seen. No step, band or flash in any of the four; nothing before C3 is touched.
+- The change: everything in the frame rises together and in order. Mean tone at +2.5 / +10 / +20 / final: canvas 51 / 55 / 64 / 69 (red), sky 40 / 43 / 51 / 55, sea 54 / 58 / 67 / 72, telescope tube 30 / 32 / 39 / 42, its wood 18 / 20 / 24 / 26. The tube and wood, which carry the reflection, climb in step with the sky instead of staying at their totality level. As edd-lead says, they are a corner of the frame, so the change is small in this view; that is the right size for it.
+- Scene readiness: unchanged.
+
+Noted, no round: all four stills carry the act's opening caption ("Príncipe · 29 May 1919. Rain in the morning."), as the #1314 and #1318 captures did. I take it as the capture script's caption; if the game itself shows that line at the final hold, it is wrong there.
+
+## v149 — 2026-12-12 18:56 JST — Finish pass opened by Neon (Wave 3B): the lists for title, settings case and field journal
+
+Neon (owner-workbench, board 2026-12-12 18:55 JST) opened the finish pass on what v143–v145 parked, the five acts and the ending now being on main or in gate. One list per element, each complete; then one look to accept or park. Nothing new is added to an element after this entry.
+
+**Title (parked in v143).** Same camera, same sky, same type.
+1. The brass's warm side is back at round one's level: the lit tenth of the instrument averages 110–130 (it is 89; round one was 120), the instrument's mean 60–72 (it is 51).
+2. No white lines come back: brightest brass 170–235, at most 10 px at 255 in the frame, and no stepped edge on any ring.
+3. Shadow sides stay 15–50.
+Stills: en 1.0, zh_TW 1.0.
+
+**Settings case (parked in v144).**
+1. Camera looks down at 45–60 degrees from level (round two was straight down at 90). In that view each knob shows its side wall for 15–35% of its drawn height and each lever shows a length at least 3 times its width.
+2. All six plates and every label stay whole, 6–14 px clear of any edge, control or screw; this includes the Korean language name.
+3. The six plates take 40–60% of the frame's height, the lid's inside 15–35%.
+4. Plates are the game's brass: base 150–200 on the lightest channel, one soft lamp reflection on each peaking at 190–235, no channel at 255.
+Stills: en, zh_TW and ko at 16:9, en at 21:9.
+
+**Field journal (parked in v145, with v140's left items).**
+1. The back of a turning leaf is blank ruled paper: no figures, no glyphs.
+2. The leaf's shadow on the page is warm: red at or above blue, lightest channel 110–150 (it is (113,122,124)).
+3. The gutter's page-edge line and the button's outline and type peak at 200–240; nothing in the open spread at 255.
+4. Mid-turn, the whole leaf is inside the frame, its top 20–80 px below the top edge.
+5. Closed, the cover's lettering has capitals 14–22 px tall and reads at arm's length.
+Stills: en and zh_TW, closed / Act IV / mid-turn.
+
+Left out on purpose: the journal's plain ground (it gets a ground when it is hosted in a scene) and the Act 5 underlined action line.
+
+For the end-to-end audit (Wave 3C) I do the art side as a third pass over the whole loop, after the ending and the controls PRs land: title, each act's first, middle and last frame, journal, settings case, ending, coda and the return to the title, in en and zh_TW at 1920×1080.
+
+## v150 — 2026-12-12 22:45 JST — PR #1343 title finish: PARKED, not to merge; the fault is in my list
+
+Head c32c41dd. Two stills at 1920×1080 (en, zh_TW), both seen whole; the rings at twice size beside main's.
+
+![Rings at 2×: main left, finish right](art_v3/v150-title-rings-main-left-finish-right.jpg)
+
+**Verdict: PARKED. Main's title (accepted in v143) stays as it is; #1343 does not merge.**
+
+- Technical regression: none. Type, sky, corona and camera are unchanged; 0 px at 255.
+- The change: every number in v149's title list is met (my own reading over the lane's mask: lit tenth 118, mean 69, shadow P10 28, nothing at 255). And the instrument is worse for it. The brass was raised as a whole: its darkest third went from 14 to 37 while the lit tenth went from 80 to 118, so light over dark fell from 5.9 to 3.2. In the frame the rings are one even tan with no gleam and no dark side; they read as painted wood, where main's read as dark metal catching a lamp. edd-lead's "a touch matte" is this.
+- Scene readiness: main's title stays accepted.
+
+This is my doing. I asked for averages and gave no word that the metal must stay metal; a lane can only meet such a list by lifting the base colour.
+
+Lesson: when I ask for something brighter, I also say what must stay dark and what the light must look like on the surface.
+
+If the title's brass is taken up again later (not now, its finish look is spent): the warm side comes from the lamp as a gleam along each ring, lit tenth 110–130, while the darkest third of the instrument stays at 10–25 and each ring shows a fall from light to dark across its width.
+
+## v151 — 2026-12-12 23:00 JST — PR #1342 settings case finish: accepted, the case is finished
+
+Stills captured at 47a50f47 (head 860ccc9d moves the 繁中 label a few pixels, checked headless only). Seen whole: en, ko at 1920×1080, en at 2560×1080, beside main's accepted frame.
+
+![Settings case, finish](art_v3/v151-settings-case-finish.jpg)
+
+**Verdict: ACCEPTED. The settings case is finished; nothing further is asked of it.**
+
+- Technical regression: none seen. Every plate and label whole in en and ko; the Korean language name has clear room; the 21:9 frame holds the whole case with nothing cut.
+- The change: the camera at 53 degrees gives the case back its depth. Each knob is a solid cap with a knurled side wall, each lever stands up with its length showing, the hinges and the lid's rim read as parts. This was the largest thing wrong with main's straight-down view and it is right now. The plates carry a brushed grain and a lighter band (158–215 down a plate by my reading, main's was a flat 165–188 with no grain), so they read as brushed brass sheet. edd-lead is right that it is not a gleam on a darker plate; it is still plainly better than main's painted-card plates, and unlike the title nothing was lost to get it.
+- Scene readiness: the case reads at first glance as an instrument case with six brass controls.
+
+Accepted as they are, no further look: knob side walls at 12.5% against my 15–35% (they read as solid caps); the 繁中 move on the head, not recaptured (a few pixels on a label that was already clear); the lighter wedges on the ground either side of the case.
+
+## v152 — 2026-12-13 04:02 JST — PR #1344 field journal finish: accepted on one named fix (the page turn must be main's); moving-cloud check closed
+
+Head 463c2d39. Seven stills seen whole: en and zh_TW closed / Act IV / mid-turn at 1920×1080, en closed at 4:3.
+
+![Covers: zh_TW main, zh_TW PR, en main, en PR](art_v3/v152-journal-covers-main-then-pr.jpg)
+![Mid-turn on this head: no leaf](art_v3/v152-journal-mid-turn-no-leaf.jpg)
+
+**Verdict: ACCEPTED once one named fix is in: the page turn in play is main's again. No further look from me if a mid-turn still shows the lifted leaf.**
+
+- Technical regression: one, and it is the named fix. The capture log says the leaf is visible at progress 0.508, and the frame shows no leaf and no shadow: a flat spread with page 05 on the left and 08 on the right. So on this head a page turn draws no turning page, where main's draws a curling leaf with its shadow (v145). The cause is in this PR's own page-turn changes (the lower curl in the page-turn shader, the new leaf back, the lamp shadow change). Take those back to main's. edd-lead's call to cut the leaf from this PR is right; the cut has to restore main's turn, not leave the turn without a leaf.
+- The change, accepted: the two #1335 regressions are gone (the button is one line, about 234×57, above the closed book at 16:9 and 4:3; the cover's title sits whole on the front board). The cover lettering now reads from where the book lies: 遠征日誌 at 20 px, EXPEDITION / FIELD JOURNAL at 15 px, against about 8 px before. Button outline and type peak at 217 / 222, the gutter line at 229, no paper at 255. The Close button moved to the top right corner, clear of the book.
+- Scene readiness: the journal stays accepted for the playable build.
+
+PARKED, visual backlog, no look now (v149's journal items 1, 2 and 4): blank back on the turning leaf, warm leaf shadow, whole leaf inside the frame. Seen and left: the zh_TW cover's year is in a different face from its title.
+
+**Moving-cloud check for #1318 (owed since v147): closed.** Job act3-moving-20261212-1929, 20 frames at 60 fps, 10 degrees a second, same mask on both builds: frame-to-frame change on the cloud edges is 0.88 times the old march's in storm daylight and 0.85 times at C2 −10 s, against my limit of 1.5. The coarser march moves more calmly than the old one. I did not rerun the measure; it is the one I asked for.

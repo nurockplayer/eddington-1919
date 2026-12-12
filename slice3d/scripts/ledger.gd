@@ -5,6 +5,19 @@ const HALF_DEPTH := 0.120
 const BLOCK_BOTTOM := 0.0045
 const WET := 0.16
 const MATTE := 0.82
+## The measured plate is plate W, as Act V names it; CJK entries use the locale's serif.
+const ENTRY := {
+	"en": ["Plate W · Star A", "Outward shift %.2f″", "At the Sun’s limb %.2f″"],
+	"ja": ["乾板W · 星A", "外向きのずれ %.2f″", "太陽の縁で %.2f″"],
+	"zh": ["底片 W · 星 A", "向外偏移 %.2f″", "換算至太陽邊緣 %.2f″"],
+	"ko": ["건판 W · 별 A", "바깥쪽 이동 %.2f″", "태양 가장자리에서 %.2f″"],
+}
+const SERIFS := {
+	"ja": preload("res://assets/fonts/NotoSerifJP-Game.otf"),
+	"zh": preload("res://assets/fonts/NotoSerifTC-Game.otf"),
+	"ko": preload("res://assets/fonts/NotoSerifKR-Game.otf"),
+}
+const CJK_ENTRY_SIZE := 48
 
 @export var page_faces: ShaderMaterial
 @export var page_edges: ShaderMaterial
@@ -19,15 +32,19 @@ func _ready() -> void:
 	$Leaves.mesh = _folded_pages()
 
 
-## Both payload values are in arcseconds. Each call inks the demonstration slot.
+## Both payload values are in arcseconds. Each call inks the plate W slot.
 func write_reading(payload: Dictionary) -> Tween:
 	if _inking:
 		_inking.kill()
+	var language := TranslationServer.get_locale().get_slice("_", 0)
+	var words: Array = ENTRY.get(language, ENTRY.en)
 	layout.entry = PackedStringArray([
-		"Star A · demonstration",
-		"Outward shift %.2f″" % payload["local_arcsec"],
-		"At the Sun's limb %.2f″" % payload["limb_arcsec"],
+		words[0],
+		words[1] % payload["local_arcsec"],
+		words[2] % payload["limb_arcsec"],
 	])
+	layout.entry_font = SERIFS.get(language, layout.HAND)
+	layout.entry_size = CJK_ENTRY_SIZE if SERIFS.has(language) else layout.ENTRY_SIZE
 	layout.queue_redraw()
 	page_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
 	page_faces.set_shader_parameter("ink_reveal", 0.0)

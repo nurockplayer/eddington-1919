@@ -154,7 +154,15 @@ def test_receipt_listed_missing_plate_still_fails(tmp_path):
 
 def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
     attempt = tmp_path / "attempt"
+    baseline = tmp_path / "baseline"
+    old_masks = tmp_path / "old-masks"
+    new_masks = tmp_path / "new-masks"
+    reveal_reference = tmp_path / "reveal-reference"
     attempt.mkdir()
+    baseline.mkdir()
+    old_masks.mkdir()
+    new_masks.mkdir()
+    reveal_reference.mkdir()
     receipt = attempt / "index.md"
     receipt.write_text("| Still |\n| --- |\n| `plate-changing.png` |\n", encoding="utf-8")
 
@@ -181,14 +189,30 @@ def test_comparator_reads_attempt_receipt_with_separate_report(tmp_path):
     for name in ("contacts-c2-before", "contacts-c2-at", "contacts-sea-c3--1",
                  "contacts-sea-c3-+0", "contacts-sea-c3-+1", plate.stem):
         frame.save(attempt / f"{name}.png")
-    for name in ("storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
-                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea",
-                 *(f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick"))):
-        Image.new("RGB", (1, 1)).save(attempt / f"{name}.png")
+    accepted_names = ("storm-daylight-wide", "c2-wide-+9", "c2-plus-09", "c3-wide--0.2",
+                      "totality-wide", "totality-glance", "totality-late-wide", "totality-sea",
+                      *(f"cloud-{view}-{cloud}" for view in ("wide", "glance")
+                        for cloud in ("clear", "thin", "thick")))
+    for name in accepted_names:
+        Image.new("RGB", (1, 1)).save(baseline / f"{name}.png")
+        capture_name = name.replace("-clear", "-thinnest")
+        Image.new("RGB", (1, 1)).save(attempt / f"{capture_name}.png")
+        old_mask_color = "white" if capture_name != name else "black"
+        Image.new("RGB", (1, 1), old_mask_color).save(old_masks / f"{name}.png")
+        if capture_name != name:
+            Image.new("RGB", (1, 1), "black").save(old_masks / f"{capture_name}.png")
+        new_mask_color = "white" if capture_name != name else "black"
+        Image.new("RGB", (1, 1), new_mask_color).save(new_masks / f"{capture_name}.png")
+        Image.new("RGB", (1, 1)).save(reveal_reference / f"{capture_name}.png")
+    (new_masks / "eclipse-centres.txt").write_text("", encoding="utf-8")
 
-    command = [sys.executable, checker.__file__, str(attempt), str(attempt)]
+    command = [sys.executable, checker.__file__, str(attempt), str(baseline),
+               "--foreground-masks", str(old_masks), str(new_masks), str(reveal_reference)]
     complete = subprocess.run([*command, str(tmp_path / "complete.md")], capture_output=True, text=True)
     assert complete.returncode == 0, complete.stdout + complete.stderr
+    report_text = (tmp_path / "complete.md").read_text(encoding="utf-8")
+    assert "| cloud-wide-clear |" in report_text
+    assert "| cloud-glance-clear |" in report_text
 
     plate.unlink()
     report = tmp_path / "missing.md"

@@ -24,6 +24,9 @@ const DETENT_SIZE := 34
 const PARKED_POSITION := Vector3(0, 0, 0.93)
 const TRAVEL_TIME := 0.32
 const VOLUME_STEP := 0.05
+const REFERENCE_ASPECT := 16.0 / 9.0
+
+@export var plate_brass: ShaderMaterial
 
 var _open := false
 var _focus := 0
@@ -38,12 +41,18 @@ var _selected_brass := StandardMaterial3D.new()
 
 @onready var _dolly: Node3D = $Dolly
 @onready var _camera: Camera3D = $Camera3D
+@onready var _reference_fov := _camera.fov
 @onready var _instrument: Node3D = $Dolly/Instrument
 @onready var _hud: CanvasLayer = $HUD
 @onready var _close_button: Button = $HUD/Close
 
 
 func _ready() -> void:
+	get_viewport().size_changed.connect(_frame_camera)
+	_frame_camera()
+	plate_brass.set_shader_parameter("lamp_position", $DeskLight.global_position)
+	for name_text in ["Master", "Ambience", "Foley", "Language", "Reduced Motion", "Caption Scale"]:
+		_instrument.get_node(name_text + " escutcheon").material_override = plate_brass
 	for control in CONTROLS:
 		_shafts.append(_instrument.find_child(control, true, false) as Node3D)
 		_rims.append(_instrument.find_child(control + "Rim", true, false) as MeshInstance3D)
@@ -53,11 +62,11 @@ func _ready() -> void:
 	for i in ENGRAVINGS.size():
 		var label := _engrave(ENGRAVINGS[i], LABEL_NAMES[i])
 		if i < 3:
-			label.position.z = -0.194
+			label.position.z = -0.192
 		elif i < 6:
-			label.position.z = 0.077
+			label.position.z = 0.071
 		else:
-			label.position.z = 0.190
+			label.position.z = 0.179
 		_labels.append(label)
 	_instrument.get_node("JA").hide()
 	_instrument.get_node("KO").hide()
@@ -66,8 +75,8 @@ func _ready() -> void:
 		label.text = LANGUAGE_NAMES[i]
 		label.font = LANGUAGE_FACE
 		label.font_size = 63 if i == 0 else 54
-		label.position.x = [-0.248, -0.145, -0.149, -0.265][i]
-		label.position.z = [0.112, 0.112, 0.186, 0.187][i]
+		label.position.x = [-0.248, -0.145, -0.149, -0.255][i]
+		label.position.z = [0.112, 0.112, 0.1738, 0.164][i]
 	_close_button.pressed.connect(close_case)
 	GameSettings.load_settings()
 	GameSettings.apply_audio()
@@ -76,6 +85,17 @@ func _ready() -> void:
 	_update_controls()
 	_dolly.position = PARKED_POSITION
 	open_case()
+
+
+func _frame_camera() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.aspect()
+	if aspect <= REFERENCE_ASPECT:
+		_camera.fov = _reference_fov
+	else:
+		# KEEP_WIDTH uses horizontal FOV. Widen it to retain the 16:9 vertical FOV.
+		var half_width := tan(deg_to_rad(_reference_fov * 0.5))
+		_camera.fov = rad_to_deg(2.0 * atan(half_width * aspect / REFERENCE_ASPECT))
 
 
 func _engrave(anchor: String, label_name: String) -> Label3D:

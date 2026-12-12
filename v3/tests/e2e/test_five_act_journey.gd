@@ -81,8 +81,8 @@ func _run() -> void:
 	await _use_prop(0.0)
 	_turn_to(instrument, 0)
 	var reading: Variant = SaveState.new(path).deflection_arcsec
-	_expect(reading is float and is_equal_approx(reading, 1.75),
-		"Act IV records the 1.75 arcsecond deflection in the save")
+	_expect(reading is float and is_equal_approx(reading, 1.57),
+		"Act IV records the 1.57 arcsecond deflection in the save")
 	_after_completion(4, "Act IV")
 	await _continue_to(4, "Act IV")
 
@@ -99,7 +99,7 @@ func _run() -> void:
 		await process_frame
 		waited += 1
 	var lines := board.text.split("\n")
-	_expect("1.75″" in lines[lines.size() - 1],
+	_expect("1.57″" in lines[lines.size() - 1],
 		"the board shows the Act IV reading on its last line")
 	_expect(SaveState.new(path).journey_completed and not _director._act_next.disabled,
 		"the board saves journey completion and enables Continue")
@@ -109,7 +109,7 @@ func _run() -> void:
 		and _director.current_act == -1, "Continue after Act V returns to the title")
 	var final := SaveState.new(path)
 	_expect(final.journey_completed and final.unlocked_act == 4 and final.deflection_arcsec != null
-		and is_equal_approx(final.deflection_arcsec, 1.75), "the finished journey is saved")
+		and is_equal_approx(final.deflection_arcsec, 1.57), "the finished journey is saved")
 
 	_director.free()
 	DirAccess.remove_absolute(path)

@@ -189,7 +189,6 @@ func _init():
 	effect_callback_type = CompositorEffect.EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT
 	access_resolved_depth = true
 	access_resolved_color = true
-	needs_motion_vectors = true
 
 func _notification(what):
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(self):

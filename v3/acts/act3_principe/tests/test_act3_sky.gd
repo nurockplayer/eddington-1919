@@ -47,6 +47,7 @@ func _run() -> void:
 		"A binding edge 0.15 m above the barrel centerline blocks the clearance check")
 	_check(not _canvas_luma_ok(33.8, 26.5), "Canvas brighter than holder panel fails capture")
 	_check(_canvas_luma_ok(26.5, 33.8), "Canvas no brighter than holder panel passes capture")
+	_check_sea_reflection_gate()
 
 	# Sample the actual shader and Environment inputs used by the scene.
 	var lit := false
@@ -123,6 +124,31 @@ func _run() -> void:
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_sea_reflection_gate() -> void:
+	var view := SubViewport.new()
+	view.size = SIZE
+	root.add_child(view)
+	var camera := Camera3D.new()
+	camera.fov = 30.0
+	view.add_child(camera)
+	var frame := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGB8)
+	frame.fill(Color8(20, 20, 20))
+	frame.fill_rect(Rect2i(560, 500, 160, 40), Color8(90, 60, 30))
+	# One continuous band covers the bright core. A shallower band contains three crests.
+	frame.fill_rect(Rect2i(560, 585, 160, 16), Color8(25, 25, 25))
+	for x in [576, 624, 672]:
+		frame.fill_rect(Rect2i(x, 572, 16, 4), Color8(40, 25, 20))
+	_check(_check_sea_reflection(camera, frame), "Glints over a neutral distant sea pass")
+	var tinted := frame.duplicate() as Image
+	tinted.fill_rect(Rect2i(0, 630, SIZE.x, SIZE.y - 630), Color8(20, 10, 0))
+	_check(not _check_sea_reflection(camera, tinted), "Tinting the entire distant sea red fails even with the same base red channel")
+	frame.fill_rect(Rect2i(560, 656, 160, 44), Color8(64, 50, 30))
+	_check(_check_sea_reflection(camera, frame), "A weaker reflection under the glow passes")
+	frame.fill_rect(Rect2i(560, 656, 160, 44), Color8(91, 60, 30))
+	_check(not _check_sea_reflection(camera, frame), "A reflection one red level stronger than its sky column fails")
+	view.free()
 
 
 func _check_totality_water(sea: ShaderMaterial) -> void:
