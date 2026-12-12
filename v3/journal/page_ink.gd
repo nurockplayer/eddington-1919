@@ -101,13 +101,13 @@ func _arrow(from: Vector2, to: Vector2) -> void:
 
 
 func _write(value: String, position: Vector2, size: int, color: Color, figures := false) -> void:
-	_paragraph(value, size, figures).draw(get_canvas_item(), position, color)
-
-
-func _paragraph(value: String, size: int, figures: bool) -> TextParagraph:
 	var language := "en" if figures else locale
+	draw_text(value, position, size, color, FONTS[language], language)
+
+
+func draw_text(value: String, position: Vector2, size: int, color: Color, font: Font, language: String) -> void:
 	var paragraph := TextParagraph.new()
 	paragraph.width = INK_WIDTH
 	paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	paragraph.add_string(value, FONTS[language], size, language)
-	return paragraph
+	paragraph.add_string(value, font, size, language)
+	paragraph.draw(get_canvas_item(), position, color)

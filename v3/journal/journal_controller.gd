@@ -106,6 +106,10 @@ func _refresh_locale() -> void:
 
 
 func _refresh_action() -> void:
+	var anchor := 0.0 if is_open else 0.633333
+	var top := 24.0 if is_open else -45.0
+	_action.set_anchor_and_offset(SIDE_TOP, anchor, top)
+	_action.set_anchor_and_offset(SIDE_BOTTOM, anchor, top + 45.0)
 	_action.text = Copy.LABELS[_locale][4 if is_open else 3]
 
 
