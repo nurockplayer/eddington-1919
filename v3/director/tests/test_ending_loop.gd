@@ -18,10 +18,12 @@ func _run() -> void:
 	OS.set_environment("EDD_LOCALE", "en")
 	if "--resume" in args:
 		await _launch()
-		await _check_title_layout()
-		_press(JOY_BUTTON_DPAD_RIGHT, true)
 		_expect(root.gui_get_focus_owner() == current_scene.get_node("%Continue"),
-			"the pad reaches the saved game's Continue on relaunch")
+			"a saved launch immediately focuses Continue")
+		if _failed:
+			quit(1)
+			return
+		await _check_title_layout()
 		_press(JOY_BUTTON_A, true)
 		await _wait_for_act(4)
 		var board := current_scene.active_scene.get_node("Board/Results") as Label3D
@@ -148,15 +150,22 @@ func _visible_menu_controls(parent: Control) -> Array[Control]:
 
 
 func _check_coda_layout(coda: Label) -> void:
+	var ledger := current_scene.active_scene.get_node("HUD/Caption") as Label
 	for frame: Vector2i in FRAMES:
 		root.size = frame
-		for locale in ["en", "zh_TW"]:
+		for locale: String in SaveState.LOCALES:
 			current_scene.set_locale(locale)
 			await process_frame
 			await process_frame
 			var safe := Rect2(Vector2.ZERO, Vector2(frame)).grow(-48.0)
 			var rect := root.get_stretch_transform() * coda.get_global_rect()
 			_expect(safe.encloses(rect), "coda stays 48 px inside %s at %s: %s" % [frame, locale, rect])
+			var coda_face := coda.get_theme_font("font") as FontVariation
+			var ledger_face := ledger.get_theme_font("font") as FontVariation
+			_expect(coda_face != null and ledger_face != null and coda_face.base_font == ledger_face.base_font
+				and (locale == "en" or coda_face.fallbacks == [V2Palette.NOTO_SERIF])
+				and coda.get_theme_font_size("font_size") == GameSettings.fs(24),
+				"coda uses the London caption face at its existing size in " + locale)
 	current_scene.set_locale("en")
 
 

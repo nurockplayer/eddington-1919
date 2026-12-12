@@ -38,25 +38,24 @@ func _run() -> void:
 	if not await _expect_act(CAMBRIDGE, "Enter starts Act I Cambridge"):
 		return
 
-	if not await _launch():
+	if not await _launch("%Continue"):
 		return
 	var pad_a := InputEventJoypadButton.new()
 	pad_a.button_index = JOY_BUTTON_A
 	_press(pad_a)
-	if not await _expect_act(CAMBRIDGE, "pad A starts Act I Cambridge"):
+	if not await _expect_act(CAMBRIDGE, "pad A resumes Act I Cambridge from focused Continue"):
 		return
 
 	# Advancing after Act IV persists Act V as the latest unlocked act.
 	SaveState.new(settings).unlock_act(4)
-	var launched := await _launch()
-	DirAccess.remove_absolute(settings.get_basename() + "_progress.cfg")
-	if not launched:
+	if not await _launch("%Continue"):
 		return
 	var tab := InputEventKey.new()
 	tab.keycode = KEY_TAB
 	_press(tab)
+	_press(tab)
 	if not _expect((root.gui_get_focus_owner() as Button).text == "Select Act (I–V)",
-			"Tab from Begin Expedition focuses the saved-act menu"):
+			"Tab twice from Continue focuses the saved-act menu"):
 		return
 	_press(enter)
 	_press(enter)
@@ -64,6 +63,7 @@ func _run() -> void:
 		return
 
 	DirAccess.remove_absolute(settings)
+	DirAccess.remove_absolute(settings.get_basename() + "_progress.cfg")
 	if not await _launch():
 		return
 	print("PASS: 7 normal-launch checks before synthetic close")
@@ -73,14 +73,14 @@ func _run() -> void:
 	_expect(false, "synthetic window close quits the configured title")
 
 
-func _launch() -> bool:
+func _launch(expected_focus := "%Begin") -> bool:
 	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
 	if not _expect(change_scene_to_file(entry) == OK, "load configured main scene: " + entry):
 		return false
 	await scene_changed
 	return (_expect(current_scene.scene_file_path == TITLE, "Boot configured main scene")
-		and _expect(root.gui_get_focus_owner() == current_scene.get_node("%Begin"),
-			"the title focuses Begin Expedition"))
+		and _expect(root.gui_get_focus_owner() == current_scene.get_node(expected_focus),
+			"the title focuses " + expected_focus))
 
 
 func _press(event: InputEvent) -> void:
