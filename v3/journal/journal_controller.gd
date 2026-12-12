@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+signal closed
+
 const Copy := preload("res://v3/journal/journal_copy.gd")
 const Ink := preload("res://v3/journal/page_ink.gd")
 const PAGE_SHADER := preload("res://v3/journal/page_turn.gdshader")
@@ -78,6 +80,7 @@ func close_journal() -> void:
 			_finish_turn()
 		_move_book(0.0)
 		_refresh_action()
+		closed.emit()
 
 
 func _toggle_journal() -> void:
@@ -168,7 +171,7 @@ func _position_book() -> void:
 
 func _turn(direction: int) -> void:
 	var target := spread_index + direction
-	if not is_open or _turn_target >= 0 or target < 0 or target >= Copy.SPREADS[_locale].size():
+	if not is_open or _turn_target >= 0 or target < 0 or target > Copy.last_spread(_record):
 		return
 	if _pose < 1.0 and not reduced_motion:
 		return
@@ -297,9 +300,13 @@ func _input(event: InputEvent) -> void:
 	if not _surface.is_visible_in_tree():
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+		get_viewport().set_input_as_handled()
 		_toggle_journal()
+		return
 	elif is_open and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		close_journal()
+		return
 	elif is_open and event.is_action_pressed("ui_left"):
 		turn_prev()
 	elif is_open and event.is_action_pressed("ui_right"):

@@ -4,6 +4,8 @@ const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const MANIFEST := preload("res://v3/director/data/acts_manifest.json")
 const STRINGS := preload("res://v3/director/data/title_strings.json")
 const CaptionStack := preload("res://v3/director/scripts/caption_stack.gd")
+const JOURNAL := preload("res://v3/journal/scenes/expedition_journal.tscn")
+const JournalCopy := preload("res://v3/journal/journal_copy.gd")
 const SETTINGS_CASE := "res://v3/settings/scenes/settings_case.tscn"
 const CAPTION_THEME := preload("res://v3/director/scenes/caption_theme.tres")
 const LATIN_TITLE_FONT := preload("res://assets/fonts/LibreBaskerville-Regular.ttf")
@@ -14,7 +16,7 @@ const SILVER := Color("#a5afc2")
 const GOLD := Color("#f2cc94")
 const CODA_INSET := 50.0
 
-enum Phase { TITLE, INTERLUDE, ACT, PREVIEW, CODA }
+enum Phase { TITLE, INTERLUDE, ACT, PREVIEW, CODA, JOURNAL }
 
 @export var fade_seconds := 0.42
 @export var card_seconds := 1.65
@@ -53,6 +55,7 @@ var _preview_title: Button
 var _act_actions: HBoxContainer
 var _act_next: Button
 var _act_title: Button
+var _act_journal: Button
 var _slide_prompt: Label
 var _coda: Label
 var _veil: ColorRect
@@ -229,8 +232,8 @@ func _continue_game() -> void:
 	enter_act(state.last_act)
 
 
-func enter_act(index: int) -> void:
-	if phase == Phase.INTERLUDE or index > state.unlocked_act:
+func enter_act(index: int, journal_previous := false) -> void:
+	if phase in [Phase.INTERLUDE, Phase.JOURNAL] or index > state.unlocked_act:
 		return
 	if phase == Phase.ACT and acts[current_act].id == "act4_darkroom" and index == current_act + 1:
 		phase = Phase.INTERLUDE
@@ -239,6 +242,12 @@ func enter_act(index: int) -> void:
 	await _fade_to_black()
 	_camera.clear_current(false)
 	_observatory.environment = null
+	if journal_previous:
+		# A quit from the journal resumes at the next act, even before its card appears.
+		state.reach_act(index)
+		await _read_journal(current_act)
+		phase = Phase.INTERLUDE
+		_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	current_act = index
 	var act: Dictionary = acts[index]
 	var has_scene := ResourceLoader.exists(act.scene, "PackedScene")
@@ -292,7 +301,8 @@ func enter_act(index: int) -> void:
 				_act_next.disabled = false
 				_act_next.grab_focus())
 		add_child(active_scene)
-		state.reach_act(index)
+		if not journal_previous:
+			state.reach_act(index)
 		var interaction: Control = act_action if act_action else bench_focus
 		if interaction:
 			# Explicit links cross the director and act canvas layers.
@@ -314,7 +324,7 @@ func enter_act(index: int) -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func advance() -> void:
+func advance(from_continue := false) -> void:
 	if phase == Phase.CODA:
 		await show_title()
 		return
@@ -328,12 +338,34 @@ func advance() -> void:
 		return
 	if next > state.unlocked_act:
 		state.unlock_act(next)
-	await enter_act(next)
+	await enter_act(next, from_continue and phase == Phase.ACT)
+
+
+func _read_journal(spread: int) -> void:
+	phase = Phase.JOURNAL
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var journal := JOURNAL.instantiate()
+	journal.spread_index = spread
+	journal.reduced_motion = state.reduced_motion
+	journal.set_locale(state.locale)
+	journal.update_expedition_data({
+		"unlocked_act": state.unlocked_act,
+		"deflection_arcsec": state.deflection_arcsec,
+		"journey_completed": state.journey_completed,
+	})
+	journal.is_open = true
+	add_child(journal)
+	await journal.closed
+	remove_child(journal)
+	journal.queue_free()
 
 
 func _show_coda() -> void:
 	phase = Phase.CODA
 	_act_title.hide()
+	_act_journal.show()
+	_act_next.focus_neighbor_left = _act_journal.get_path()
+	_act_next.focus_next = _act_journal.get_path()
 	_act_next.text = STRINGS.data[state.locale].title
 	_act_next.disabled = false
 	_act_next.grab_focus()
@@ -343,8 +375,18 @@ func _show_coda() -> void:
 		create_tween().tween_property(_coda, "modulate:a", 1.0, fade_seconds)
 
 
+func _read_coda_journal() -> void:
+	_act_actions.hide()
+	_veil.color.a = 1.0
+	await _read_journal(current_act)
+	_veil.color.a = 0.0
+	phase = Phase.CODA
+	_act_actions.show()
+	_act_next.grab_focus()
+
+
 func show_title() -> void:
-	if phase == Phase.INTERLUDE:
+	if phase in [Phase.INTERLUDE, Phase.JOURNAL]:
 		return
 	var cut := phase == Phase.CODA and state.reduced_motion
 	await _fade_to_black(cut)
@@ -383,7 +425,10 @@ func _fade_to_black(cut := false) -> void:
 	_act_actions.hide()
 	_coda.hide()
 	_act_title.show()
+	_act_journal.hide()
 	_act_next.text = STRINGS.data[state.locale].continue
+	_act_next.focus_neighbor_left = NodePath()
+	_act_next.focus_next = NodePath()
 	_act_title.focus_next = NodePath()
 	_act_title.focus_neighbor_bottom = NodePath()
 	_act_actions.focus_neighbor_bottom = _act_title.get_path()
@@ -437,6 +482,7 @@ func _refresh_menu() -> void:
 	_coda.add_theme_font_override("font", coda_face if coda_face else CAPTION_THEME.default_font)
 	_preview_title.text = strings.title
 	_act_title.text = strings.title
+	_act_journal.text = "Field Journal" if state.locale == "en" else JournalCopy.LABELS[state.locale][0]
 	_slide_prompt.text = strings.slide
 	_resume.text = strings.resume
 	_settings.text = strings.settings
@@ -553,7 +599,11 @@ func _build_interface() -> void:
 	_slide_prompt = _label(_act_actions, "", 19)
 	_slide_prompt.hide()
 	_act_title = _action(_act_actions, show_title, 19)
-	_act_next = _action(_act_actions, advance, 19)
+	_act_journal = _action(_act_actions, _read_coda_journal, 19)
+	_act_journal.name = "FieldJournal"
+	_act_journal.hide()
+	_act_next = _action(_act_actions, advance.bind(true), 19)
+	_act_journal.focus_neighbor_right = _act_next.get_path()
 	_act_actions.focus_next = _act_title.get_path()
 	_act_actions.focus_neighbor_right = _act_title.get_path()
 	_act_actions.focus_neighbor_bottom = _act_title.get_path()

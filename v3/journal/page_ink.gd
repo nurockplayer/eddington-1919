@@ -34,6 +34,8 @@ func heading() -> String:
 
 
 func note() -> String:
+	if spread == 4:
+		return Copy.verdict(locale, _record.get("deflection_arcsec")) if _right else Copy.VERDICT_NOTES[locale]
 	if spread == 3:
 		var reading: Variant = _record.get("deflection_arcsec")
 		if reading == null:
@@ -64,13 +66,20 @@ func _draw() -> void:
 	_write(Copy.LABELS[locale][0], Vector2(margin, 57), 26, FAINT_INK)
 	_write(heading(), Vector2(margin, 108), 42, INK)
 	_write("%02d" % (spread * 2 + 1 + int(_right)), Vector2(margin, 998), 28, FAINT_INK, true)
-	if (spread > 0 and not _right) or (spread < Copy.SPREADS[locale].size() - 1 and _right):
+	if (spread > 0 and not _right) or (spread < Copy.last_spread(_record) and _right):
 		var tip := Vector2(outer - 10, 1018)
 		var direction := 1.0 if _right else -1.0
 		_arrow(tip - Vector2(44 * direction, 0), tip)
 
 	if spread == 2 and _right:
 		_plate_register(margin)
+	elif spread == 4 and _right:
+		var face := FontVariation.new()
+		face.base_font = FONTS[locale]
+		face.fallbacks = [FIGURE_FONT, V2Palette.NOTO_SERIF]
+		var lines := note().split("\n")
+		for index in lines.size():
+			draw_text(lines[index], Vector2(margin, 239 + index * 70), 37, INK, face, locale)
 	else:
 		var value := note()
 		var figures := spread == 3 and _right
