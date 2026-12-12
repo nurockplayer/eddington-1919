@@ -177,7 +177,7 @@ func _ending(island: AudioStreamPlayer, path: String) -> void:
 	var ledger_move := await _pose_within(bench._rig, ledger_bound)
 	_check(ledger_move <= ledger_bound, "the move to the ledger arrives within its %.2f s dolly (took %.3f s of game time)"
 		% [bench._rig.DOLLY_SECONDS, ledger_move])
-	_check(bench._ledger.layout.entry[-1] == "At the Sun’s limb 1.75″", "the measured reading is unchanged")
+	_check(bench._ledger.layout.entry[-1] == "At the Sun’s limb 1.57″", "the measured reading is unchanged")
 	await _transition(darkroom, "London", 4)
 	var london := _bed("London")
 	var hall: Node = _director.active_scene
@@ -189,7 +189,7 @@ func _ending(island: AudioStreamPlayer, path: String) -> void:
 	_check(not cue.playing and arrival == announcement.text, "seating starts before the announcement cue")
 	await create_timer(1.9).timeout
 	_check(cue.playing and cue.stream == load("res://assets/music/coda_resolution.ogg")
-		and arrival != announcement.text and _visible(announcement) and "1.75″" in announcement.text
+		and arrival != announcement.text and _visible(announcement) and "1.57″" in announcement.text
 		and _sound.get_node_or_null("CinemaCaptions") == null,
 		"the seated slide announces the results with one caption and the closing cue")
 	GameSettings.set_volume("Music", 0.0, path)

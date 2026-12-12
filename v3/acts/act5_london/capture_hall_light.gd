@@ -33,7 +33,7 @@ func _capture() -> void:
 	director.save_path = GameSettings.settings_path()
 	root.add_child(director)
 	director.state.unlock_act(4)
-	director.record_deflection(1.75)
+	director.record_deflection(1.57)
 	print("CAPTURE draw expected")
 	await director.enter_act(4)
 	var hall: Node = director.active_scene

@@ -62,6 +62,7 @@
 		]
 	],
 	"limb_shift_arcsec": 1.75,
+	"plate_w_limb_shift_arcsec": 1.57,
 	"reference_centroids_px": [
 		[
 			173.12420654296875,

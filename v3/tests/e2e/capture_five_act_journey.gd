@@ -133,8 +133,8 @@ func _run() -> void:
 	await create_timer(HOLD_SECONDS).timeout
 	if _director.phase != _director.Phase.TITLE or not _director.state.journey_completed \
 			or _director.state.deflection_arcsec == null \
-			or not is_equal_approx(_director.state.deflection_arcsec, 1.75):
-		push_error("Journey capture did not return to title with the 1.75 arcsecond result")
+			or not is_equal_approx(_director.state.deflection_arcsec, 1.57):
+		push_error("Journey capture did not return to title with the 1.57 arcsecond result")
 		quit(1)
 		return
 	_receipt.close()
@@ -162,7 +162,7 @@ func _handoff(from: int) -> void:
 		var pre_fade_frame := -1
 		while _director.phase == _director.Phase.INTERLUDE and _director._veil.color.a == 0.0:
 			if float(ledger.page_faces.get_shader_parameter("ink_reveal")) == 1.0 \
-					and ledger.layout.entry[2].ends_with(" 1.75″"):
+					and ledger.layout.entry[2].ends_with(" 1.57″"):
 				pre_fade = root.get_texture().get_image()
 				pre_fade_frame = _frame
 			await RenderingServer.frame_post_draw
