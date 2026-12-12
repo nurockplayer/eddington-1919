@@ -129,9 +129,13 @@ func _journey() -> void:
 
 func _arrive(index: int) -> bool:
 	var director := current_scene
-	await _close_journal_between_acts(director, index)
+	# One 10 s intertitle budget, counted from the handoff: New Game's start, or the journal's Close.
+	var start := get_frame()
+	if await _close_journal_between_acts(director, index):
+		start = get_frame()
 	if director.phase == director.Phase.INTERLUDE:
-		if await _until(func() -> bool: return director.get_node("%PreviewCard").visible, "Act %d intertitle" % (index + 1)):
+		var left := maxf(10.0 - float(get_frame() - start) / Engine.max_fps, 0.0)
+		if await _until(func() -> bool: return director.get_node("%PreviewCard").visible, "Act %d intertitle" % (index + 1), left):
 			await _screen("Act %d intertitle" % (index + 1), false)
 	if not await _until(func() -> bool:
 			return director.phase == director.Phase.ACT and director.current_act == index,
@@ -335,12 +339,16 @@ func _expect(condition: bool, label: String) -> bool:
 	return condition
 
 
-func _close_journal_between_acts(director: Node, index: int) -> void:
+func _close_journal_between_acts(director: Node, index: int) -> bool:
 	# #1340 option A: Continue opens the finished act's journal; Close reaches the next act.
 	# Stop at the destination's intertitle too, so its card checks still run (New Game opens no journal).
-	while not director.has_node("ExpeditionJournal") and not (director.current_act == index
-			and director.phase in [director.Phase.INTERLUDE, director.Phase.PREVIEW, director.Phase.ACT]):
-		await process_frame
+	# Returns true when a journal was closed, so the caller restarts its intertitle budget there.
+	await _until(func() -> bool:
+			return director.has_node("ExpeditionJournal") or (director.current_act == index
+				and director.phase in [director.Phase.INTERLUDE, director.Phase.PREVIEW, director.Phase.ACT]),
+			"Act %d handoff or journal" % (index + 1))
 	var book := director.get_node_or_null("ExpeditionJournal")
 	if book and book.is_open:
 		book.close_journal()
+		return true
+	return false
