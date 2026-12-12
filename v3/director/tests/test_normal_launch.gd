@@ -75,8 +75,8 @@ func _run() -> void:
 			"Tab from Continue focuses Begin Expedition"):
 		return
 	_press(tab)
-	if not _expect(root.gui_get_focus_owner() == saved_select,
-			"second Tab from Continue focuses Select Act"):
+	if not _expect(root.gui_get_focus_owner() == saved_select and saved_select.text == "Select Act (I–V)",
+			"second Tab from Continue focuses the saved-act menu, Select Act (I–V)"):
 		return
 	_press(enter)
 	_press(enter)
