@@ -223,6 +223,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		super._input(event)
 		return
+	var back := event.is_action_pressed("ui_cancel")
+	if (_moving or _pose > 0) and (back or event.is_action_pressed("pause")):
+		if back:
+			_back()
+		get_viewport().set_input_as_handled()
+		return
 	if not _bench_focus.has_focus():
 		return
 	if event.is_action("v3_adjust_left") or event.is_action("v3_adjust_right"):
@@ -244,8 +250,6 @@ func _input(event: InputEvent) -> void:
 		if not _focus in _available():
 			_navigate(1, true)
 		_use_focus(true)
-	elif event.is_action_pressed("ui_cancel") and not _moving and _pose > 0:
-		_back()
 	else:
 		return
 	get_viewport().set_input_as_handled()
