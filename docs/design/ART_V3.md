@@ -5211,3 +5211,17 @@ Head 86bdd998. Six of the ten stills seen whole: London en, coda en / zh_TW / en
 Seen and left: the top-right action labels are in the interface face in every act (already so before this PR).
 
 Closed here: Act 3's final hold does not show the opening caption in play (test merged with #1345; the stills showed it because the still renderer did not follow seek time). The question from v148 is settled.
+
+## v154 — 2026-12-13 04:41 JST — PR #1310 keyboard and gamepad focus: accepted
+
+Head be32f499 (stacked on #1309). Four stills seen whole: title with Begin focused (1920×1080), title with Continue focused (4:3), Act I with the top-right action focused, the settings case open with the Master knob focused.
+
+![Settings case, Master knob focused](art_v3/v154-settings-focus.jpg)
+
+**Verdict: ACCEPTED; may merge after its restack. No named fix.**
+
+- Technical regression: none seen. Title, Act I and the case are the accepted frames (the case is v151's) with one mark added to each.
+- The change: every still carries exactly one focus mark and it is found at a glance. On the title and in the acts the focused line is amber with a thin amber rule under it; nothing shifts or overprints, at 16:9 and 4:3. In the case the focused knob stands in a warm ring of light on its plate, which reads as the lamp picking that control out and stays inside the case's own palette.
+- Scene readiness: unchanged; the focus marks belong to the frames they sit in.
+
+Seen and left: the act's top-right labels stay in the interface face (as before this PR); the dim Continue beside a focused Return to Title in Act I is the locked state, not a second mark.
