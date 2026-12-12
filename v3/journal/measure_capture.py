@@ -93,9 +93,13 @@ def report(directory):
         changed = delta.convert("L").point(
             lambda value: 255 if value > 6 else 0
         )
-        # Ignore thin dark contours: only count changed darkness at least 3 px
-        # inside the changed leaf silhouette, across the whole leaf.
-        interior = changed.filter(ImageFilter.MinFilter(7))
+        # Select only the changed component attached to the detected leaf top.
+        leaf_region = changed.copy()
+        seed = ((bounds[0] + bounds[2]) // 2, min(bounds[1] + 10, 184))
+        ImageDraw.floodfill(leaf_region, seed, 128)
+        leaf_region = leaf_region.point(lambda value: 255 if value == 128 else 0)
+        # Exclude the leaf's antialiased outline without eroding the ink itself.
+        interior = leaf_region.filter(ImageFilter.MinFilter(7))
         dark = mid.convert("L").point(
             lambda value: 255 if value < 95 else 0
         )

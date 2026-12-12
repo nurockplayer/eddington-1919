@@ -79,15 +79,32 @@ def _run_leaf_case(writing, stationary_shift=False, thin_ink=False):
         return result.stdout
 
 
-def main():
+def test_blank_antialiased_leaf_has_no_glyphs():
     blank = _run_leaf_case(False)
     assert "No dark ink pixels" in blank, "a blank leaf with a dark antialiased edge passed as written"
+
+
+def test_writing_below_old_crop_is_detected():
     written = _run_leaf_case(True)
     assert "glyphs present" in written, "writing below row 184 was not detected"
+
+
+def test_stationary_text_and_ribbon_do_not_count_as_leaf_ink():
     shifted_stationary = _run_leaf_case(False, stationary_shift=True)
     assert "No dark ink pixels" in shifted_stationary, "stationary page text or ribbon counted as leaf ink"
+
+
+def test_thin_antialiased_leaf_ink_is_detected():
     thin_ink = _run_leaf_case(False, thin_ink=True)
     assert "glyphs present" in thin_ink, "thin antialiased leaf ink was dropped"
+
+
+def main():
+    for check in (test_blank_antialiased_leaf_has_no_glyphs,
+                  test_writing_below_old_crop_is_detected,
+                  test_stationary_text_and_ribbon_do_not_count_as_leaf_ink,
+                  test_thin_antialiased_leaf_ink_is_detected):
+        check()
 
 
 if __name__ == "__main__":
