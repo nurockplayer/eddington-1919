@@ -13,7 +13,7 @@ const SUBTITLES := {
 const ACT4_CARDS := {
 	"en": "CAMBRIDGE DARKROOM · AUGUST 1919",
 	"ja": "ケンブリッジの暗室 · 1919年8月",
-	"zh_TW": "劍橋暗房 · 1919 年 8 月",
+	"zh_TW": "劍橋暗房 · 1919年8月",
 	"ko": "케임브리지 암실 · 1919년 8월",
 }
 
