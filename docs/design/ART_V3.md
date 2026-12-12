@@ -5159,3 +5159,17 @@ This is my doing. I asked for averages and gave no word that the metal must stay
 Lesson: when I ask for something brighter, I also say what must stay dark and what the light must look like on the surface.
 
 If the title's brass is taken up again later (not now, its finish look is spent): the warm side comes from the lamp as a gleam along each ring, lit tenth 110–130, while the darkest third of the instrument stays at 10–25 and each ring shows a fall from light to dark across its width.
+
+## v151 — 2026-12-12 23:00 JST — PR #1342 settings case finish: accepted, the case is finished
+
+Stills captured at 47a50f47 (head 860ccc9d moves the 繁中 label a few pixels, checked headless only). Seen whole: en, ko at 1920×1080, en at 2560×1080, beside main's accepted frame.
+
+![Settings case, finish](art_v3/v151-settings-case-finish.jpg)
+
+**Verdict: ACCEPTED. The settings case is finished; nothing further is asked of it.**
+
+- Technical regression: none seen. Every plate and label whole in en and ko; the Korean language name has clear room; the 21:9 frame holds the whole case with nothing cut.
+- The change: the camera at 53 degrees gives the case back its depth. Each knob is a solid cap with a knurled side wall, each lever stands up with its length showing, the hinges and the lid's rim read as parts. This was the largest thing wrong with main's straight-down view and it is right now. The plates carry a brushed grain and a lighter band (158–215 down a plate by my reading, main's was a flat 165–188 with no grain), so they read as brushed brass sheet. edd-lead is right that it is not a gleam on a darker plate; it is still plainly better than main's painted-card plates, and unlike the title nothing was lost to get it.
+- Scene readiness: the case reads at first glance as an instrument case with six brass controls.
+
+Accepted as they are, no further look: knob side walls at 12.5% against my 15–35% (they read as solid caps); the 繁中 move on the head, not recaptured (a few pixels on a label that was already clear); the lighter wedges on the ground either side of the case.
