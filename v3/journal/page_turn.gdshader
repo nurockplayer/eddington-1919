@@ -30,6 +30,6 @@ void fragment() {
 		ink = texture(back_ink, vec2(1.0 - UV.x, UV.y)).rgb;
 	}
 	float gutter = mix(0.66, 1.0, smoothstep(0.0, 0.11, UV.x));
-	ALBEDO = ink * gutter;
+	ALBEDO = ink * vec3(0.465, 0.60, 0.77) * gutter;
 	ROUGHNESS = 0.92;
 }

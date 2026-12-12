@@ -79,7 +79,7 @@ func _run() -> void:
 			journal.open_journal()
 			for page in range(3):
 				journal.turn_next()
-			var expected := "1.8″" if args.has("normal") else "1.73125″"
+			var expected := "1.80″" if args.has("normal") else "1.73″"
 			_check(journal.spread_index == 3 and journal.get_node("View/World/PaperRight/Ink").note() == expected,
 				"The default journal launcher shows %s on Act IV" % expected)
 			quit(int(_failures > 0))

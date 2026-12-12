@@ -6,6 +6,7 @@ const INK := Color("#342920")
 const FAINT_INK := Color("#746352")
 const RULE := Color(0.36, 0.29, 0.22, 0.20)
 const RED := Color("#894736")
+const INK_WIDTH := 594.0
 const FONTS := {
 	"en": preload("res://slice3d/assets/ledger/IMFeENrm28P.ttf"),
 	"ja": preload("res://assets/fonts/NotoSansJP-Regular.otf"),
@@ -32,15 +33,17 @@ func heading() -> String:
 
 
 func note() -> String:
-	if _right and spread == 3:
+	if spread == 3:
 		var reading: Variant = _record.get("deflection_arcsec")
-		return var_to_str(reading) + "″" if reading != null else ""
+		if reading == null:
+			return ""
+		return "%.2f″" % reading if _right else Copy.OBSERVATIONS[locale][spread]
 	if spread >= _record.get("unlocked_act", 0):
 		return ""
-	if not _right and spread < 3:
+	if not _right:
 		return Copy.OBSERVATIONS[locale][spread]
-	if _right and spread == 1:
-		return Copy.OBSERVATIONS[locale][3]
+	if spread == 1:
+		return Copy.OBSERVATIONS[locale][4]
 	return ""
 
 
@@ -59,7 +62,7 @@ func _draw() -> void:
 	draw_line(Vector2(margin, 183), Vector2(outer, 183), RED, 1.4)
 	_write(Copy.LABELS[locale][0], Vector2(margin, 57), 26, FAINT_INK)
 	_write(heading(), Vector2(margin, 108), 42, INK)
-	_write("%02d" % (spread * 2 + 1 + int(_right)), Vector2(margin, 998), 28, FAINT_INK)
+	_write("%02d" % (spread * 2 + 1 + int(_right)), Vector2(margin, 998), 28, FAINT_INK, true)
 	if (spread > 0 and not _right) or (spread < Copy.SPREADS[locale].size() - 1 and _right):
 		var tip := Vector2(outer - 10, 1018)
 		var direction := 1.0 if _right else -1.0
@@ -68,8 +71,15 @@ func _draw() -> void:
 	if spread == 2 and _right:
 		_plate_register(margin)
 	else:
-		var size := 72 if spread == 3 and _right else 39
-		_write(note(), Vector2(margin, 239), size, INK)
+		var value := note()
+		var figures := spread == 3 and _right
+		var size := 72 if figures else 39
+		if spread == 3 and not _right and not value.is_empty():
+			var font: Font = FONTS[locale]
+			var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			if width > INK_WIDTH:
+				size = floori(size * (INK_WIDTH - 8.0) / width)
+		_write(value, Vector2(margin, 239), size, INK, figures)
 
 
 func _plate_register(margin: float) -> void:
@@ -90,9 +100,14 @@ func _arrow(from: Vector2, to: Vector2) -> void:
 	draw_polyline(PackedVector2Array([to + back.rotated(0.46), to, to + back.rotated(-0.46)]), FAINT_INK, 2.1, true)
 
 
-func _write(value: String, position: Vector2, size: int, color: Color) -> void:
+func _write(value: String, position: Vector2, size: int, color: Color, figures := false) -> void:
+	_paragraph(value, size, figures).draw(get_canvas_item(), position, color)
+
+
+func _paragraph(value: String, size: int, figures: bool) -> TextParagraph:
+	var language := "en" if figures else locale
 	var paragraph := TextParagraph.new()
-	paragraph.width = 594
+	paragraph.width = INK_WIDTH
 	paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	paragraph.add_string(value, FONTS[locale], size, locale)
-	paragraph.draw(get_canvas_item(), position, color)
+	paragraph.add_string(value, FONTS[language], size, language)
+	return paragraph
