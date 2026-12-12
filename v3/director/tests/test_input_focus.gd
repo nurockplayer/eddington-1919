@@ -32,13 +32,12 @@ func _route() -> void:
 	director.card_seconds = 0.1
 	var begin := director.get_node("%Begin") as Button
 	var resume := director.get_node("%Continue") as Button
-	_expect(begin.has_focus() and not resume.has_focus() and not resume.disabled,
-		"Begin Expedition alone starts focused with Continue available")
-	_press(KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
-	_expect(resume.has_focus() and not begin.has_focus(), "Right focuses only Continue")
+	_expect(resume.has_focus() and not begin.has_focus() and not resume.disabled,
+		"Continue alone starts focused on a saved launch")
 	_press(KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
 	_expect(begin.has_focus() and not resume.has_focus(), "Left focuses only Begin Expedition")
 	_press(KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
+	_expect(resume.has_focus() and not begin.has_focus(), "Right focuses only Continue")
 	_press(KEY_SPACE, JOY_BUTTON_A)
 	for frame in 120:
 		if director.phase == director.Phase.ACT:

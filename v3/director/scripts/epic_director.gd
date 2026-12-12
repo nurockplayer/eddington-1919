@@ -3,6 +3,7 @@ extends Node
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const MANIFEST := preload("res://v3/director/data/acts_manifest.json")
 const STRINGS := preload("res://v3/director/data/title_strings.json")
+const CaptionStack := preload("res://v3/director/scripts/caption_stack.gd")
 const SETTINGS_CASE := "res://v3/settings/scenes/settings_case.tscn"
 const CAPTION_THEME := preload("res://v3/director/scenes/caption_theme.tres")
 const LATIN_TITLE_FONT := preload("res://assets/fonts/LibreBaskerville-Regular.ttf")
@@ -87,7 +88,7 @@ func _ready() -> void:
 	%Armillary.get_node("Declination").rotation = Vector3(0.2872, 1.2784, -0.7368)
 	_build_interface()
 	_refresh_menu()
-	_begin.grab_focus()
+	_focus_title_menu()
 	if "--package-smoke" in OS.get_cmdline_user_args():
 		_smoke_title_to_cambridge.call_deferred()
 
@@ -427,6 +428,11 @@ func _refresh_menu() -> void:
 	_preview_next.text = strings.continue
 	_act_next.text = strings.title if phase == Phase.CODA else strings.continue
 	_coda.text = strings.coda
+	var coda_face := CaptionStack.localized_face(state.locale)
+	if coda_face:
+		# The Japanese and Traditional Chinese subsets omit 幻.
+		coda_face.fallbacks = [V2Palette.NOTO_SERIF]
+	_coda.add_theme_font_override("font", coda_face if coda_face else CAPTION_THEME.default_font)
 	_preview_title.text = strings.title
 	_act_title.text = strings.title
 	_slide_prompt.text = strings.slide

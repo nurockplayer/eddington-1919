@@ -31,6 +31,9 @@ func _capture() -> void:
 	_receipt.store_line("Godot `%s`\n" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 
 	print("CAPTURE draw expected")
+	if not _require(resume.has_focus(), "Expected Continue focused on a saved launch"):
+		return
+	_press(KEY_LEFT)
 	if not _require(begin.has_focus() and not resume.disabled, "Expected Begin focused and Continue available"):
 		return
 	if not await _save("title-focus", "Title, Begin Expedition focused"):
