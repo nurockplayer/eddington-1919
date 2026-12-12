@@ -75,8 +75,11 @@ func _run() -> void:
 	await create_timer(HOLD_SECONDS).timeout
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act1-observation", "I", "First observation recorded")
+	await create_timer(HOLD_SECONDS).timeout
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act1-complete", "I", "Dome observation complete")
 	await _handoff(0)
 
 	# Voyage: tab to the chart, set the dividers, then finish the comparison.
@@ -84,15 +87,17 @@ func _run() -> void:
 	_press_action(&"ui_focus_next")
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act2-chart", "II", "Chart open for the comparison")
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act2-complete", "II", "Chart comparison complete")
 	await _handoff(1)
 
 	var eclipse: Node = _director.active_scene
 	var cloud_state: String = ["Thinnest", "Thin", "Thick"][eclipse.cloud_state]
 	_receipt.store_line("\nAct III uses one cloud preset throughout the title-driven journey, **%s**.\n" % cloud_state)
 	for shot: Array in [
-		["act3-c2", "C2", eclipse.C2],
+		["act3-c2-minus-1", "C2 − 1 s", eclipse.C2 - 1.0],
 		["act3-mid-totality", "Mid-totality", (eclipse.C2 + eclipse.c3) * 0.5],
 		["act3-c3", "C3", eclipse.c3],
 	]:
