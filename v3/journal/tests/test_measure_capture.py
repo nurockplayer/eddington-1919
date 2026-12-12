@@ -32,7 +32,7 @@ def _pixel(image, x, y, rgb):
     image[offset:offset + 3] = bytes(rgb)
 
 
-def _run_leaf_case(writing):
+def _run_leaf_case(writing, stationary_shift=False, thin_ink=False):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         closed = _image()
@@ -46,12 +46,29 @@ def _run_leaf_case(writing):
         for x in range(500, 1420):
             _pixel(mid, x, 60, (92, 91, 86))
             _pixel(mid, x, 61, (171, 168, 156))
+        if stationary_shift:
+            # Dense fine text and a ribbon, each shifted one pixel in mid-turn.
+            for y in range(260, 292):
+                for x in range(120, 184):
+                    color = (55, 50, 44) if (x + y) % 2 else (220, 218, 208)
+                    _pixel(act, x, y, color)
+                    _pixel(mid, x + 1, y, color)
+            for y in range(900, 928):
+                for x in range(1690, 1818):
+                    color = (65, 48, 38) if (x + y) % 2 else (196, 181, 161)
+                    _pixel(act, x, y, color)
+                    _pixel(mid, x + 1, y, color)
         if writing:
             # Ink below the former 184 px crop, surrounded by changed paper.
             for y in range(220, 231):
                 for x in range(720, 782):
                     if x in range(720, 726) or y in range(220, 224) or x in range(752, 758):
                         _pixel(mid, x, y, (75, 69, 60))
+        if thin_ink:
+            # One-pixel antialiased strokes on the turning leaf.
+            for y in range(220, 242):
+                _pixel(mid, 820 + y % 3, y, (72, 68, 61))
+                _pixel(mid, 850 + y % 3, y, (88, 83, 76))
         for locale in ("en", "zh_TW"):
             for state, pixels in (("closed", closed), ("act-iv", act), ("mid-turn", mid)):
                 _png(directory / f"{locale}-{state}.png", pixels)
@@ -67,6 +84,10 @@ def main():
     assert "No dark ink pixels" in blank, "a blank leaf with a dark antialiased edge passed as written"
     written = _run_leaf_case(True)
     assert "glyphs present" in written, "writing below row 184 was not detected"
+    shifted_stationary = _run_leaf_case(False, stationary_shift=True)
+    assert "No dark ink pixels" in shifted_stationary, "stationary page text or ribbon counted as leaf ink"
+    thin_ink = _run_leaf_case(False, thin_ink=True)
+    assert "glyphs present" in thin_ink, "thin antialiased leaf ink was dropped"
 
 
 if __name__ == "__main__":
