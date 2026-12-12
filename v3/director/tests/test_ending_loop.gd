@@ -3,6 +3,7 @@ extends SceneTree
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const ACTS := ["act1_cambridge", "act2_voyage", "act3_principe", "act4_darkroom", "act5_london"]
 const MEASUREMENT := 1.684
+const FRAMES := [Vector2i(1920, 1080), Vector2i(1600, 1200)]
 
 var _checks := 0
 var _failed := 0
@@ -17,6 +18,7 @@ func _run() -> void:
 	OS.set_environment("EDD_LOCALE", "en")
 	if "--resume" in args:
 		await _launch()
+		await _check_title_layout()
 		_press(JOY_BUTTON_DPAD_RIGHT, true)
 		_expect(root.gui_get_focus_owner() == current_scene.get_node("%Continue"),
 			"the pad reaches the saved game's Continue on relaunch")
@@ -55,6 +57,7 @@ func _test_loop() -> void:
 	if resume == null:
 		DirAccess.remove_absolute(settings)
 		return
+	await _check_title_layout()
 
 	_press(KEY_ENTER)
 	for index in range(ACTS.size()):
@@ -78,10 +81,12 @@ func _test_loop() -> void:
 		"the coda appears as a cut with reduced motion")
 	_expect((root.gui_get_focus_owner() as Button).text == "Return to Title",
 		"keyboard reaches the coda's Return to Title")
+	await _check_coda_layout(coda)
 	_press(KEY_ENTER)
 	await _wait_for_title()
 	_expect(root.gui_get_focus_owner() == resume and not resume.disabled,
 		"Return to Title focuses Continue")
+	await _check_title_layout()
 
 	var output: Array = []
 	var status := OS.execute(OS.get_executable_path(), ["--headless", "--path", ".",
@@ -108,6 +113,51 @@ func _test_loop() -> void:
 	for path in [settings, blank]:
 		DirAccess.remove_absolute(path)
 		DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
+
+
+func _check_title_layout() -> void:
+	var director := current_scene
+	var resume := director.get_node("%Continue") as Button
+	for frame: Vector2i in FRAMES:
+		root.size = frame
+		for locale in ["en", "zh_TW"]:
+			director.set_locale(locale)
+			await process_frame
+			await process_frame
+			var controls := _visible_menu_controls(director._options)
+			var context := "%s at %s (Continue disabled: %s)" % [locale, frame, resume.disabled]
+			_expect(controls.has(resume), "Continue is drawn in " + context)
+			var collisions: Array[String] = []
+			for first in controls.size():
+				for second in range(first + 1, controls.size()):
+					if controls[first].get_global_rect().intersects(controls[second].get_global_rect()):
+						collisions.append("%s / %s" % [controls[first].text, controls[second].text])
+			_expect(collisions.is_empty(), "title controls are separate in %s: %s" % [context, collisions])
+	director.set_locale("en")
+
+
+func _visible_menu_controls(parent: Control) -> Array[Control]:
+	var result: Array[Control] = []
+	for child: Control in parent.get_children():
+		if not child.is_visible_in_tree():
+			continue
+		if child is Button or child is Label:
+			result.append(child)
+		result.append_array(_visible_menu_controls(child))
+	return result
+
+
+func _check_coda_layout(coda: Label) -> void:
+	for frame: Vector2i in FRAMES:
+		root.size = frame
+		for locale in ["en", "zh_TW"]:
+			current_scene.set_locale(locale)
+			await process_frame
+			await process_frame
+			var safe := Rect2(Vector2.ZERO, Vector2(frame)).grow(-48.0)
+			var rect := root.get_stretch_transform() * coda.get_global_rect()
+			_expect(safe.encloses(rect), "coda stays 48 px inside %s at %s: %s" % [frame, locale, rect])
+	current_scene.set_locale("en")
 
 
 func _launch() -> void:

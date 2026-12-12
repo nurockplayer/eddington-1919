@@ -9,6 +9,7 @@ const LANGUAGE_NAMES := ["EN", "JA", "繁中", "KO"]
 const IVORY := Color("#e6e2d8")
 const SILVER := Color("#a5afc2")
 const GOLD := Color("#f2cc94")
+const CODA_INSET := 50.0
 
 enum Phase { TITLE, INTERLUDE, ACT, PREVIEW, CODA }
 
@@ -389,18 +390,17 @@ func _build_interface() -> void:
 	_options = VBoxContainer.new()
 	_options.add_theme_constant_override("separation", 0)
 	_menu.add_child(_options)
-	_begin = _action(_options, _new_game, 30)
+	var expedition_actions := HBoxContainer.new()
+	expedition_actions.add_theme_constant_override("separation", 24)
+	_options.add_child(expedition_actions)
+	_begin = _action(expedition_actions, _new_game, 30)
 	_begin.name = "Begin"
 	_begin.owner = self
 	_begin.unique_name_in_owner = true
-	# Keep the two expedition actions on the same menu line.
-	_continue = _action(_begin, _continue_game, 30)
+	_continue = _action(expedition_actions, _continue_game, 30)
 	_continue.name = "Continue"
 	_continue.owner = self
 	_continue.unique_name_in_owner = true
-	_continue.set_anchor_and_offset(SIDE_LEFT, 1.0, 24.0)
-	_continue.set_anchor_and_offset(SIDE_RIGHT, 1.0, 24.0)
-	_continue.set_anchor_and_offset(SIDE_BOTTOM, 1.0, 0.0)
 	_select = _action(_options, _show_picker.bind(true), 25)
 	_begin.focus_neighbor_right = _continue.get_path()
 	_continue.focus_neighbor_left = _begin.get_path()
@@ -448,10 +448,10 @@ func _build_interface() -> void:
 	_coda.name = "Coda"
 	_coda.owner = self
 	_coda.unique_name_in_owner = true
-	_coda.set_anchor_and_offset(SIDE_LEFT, 0.04, 0.0)
 	_coda.set_anchor_and_offset(SIDE_RIGHT, 0.39, 0.0)
+	_coda.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -CODA_INSET)
 	_coda.set_anchor_and_offset(SIDE_TOP, 0.72, 0.0)
-	_coda.set_anchor_and_offset(SIDE_BOTTOM, 0.93, 0.0)
+	_coda.offset_left = CODA_INSET
 	_coda.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_coda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_coda.add_theme_color_override("font_shadow_color", Color("#080b12"))
