@@ -60,12 +60,12 @@ func _run() -> void:
 	_turn_to(instrument, 0)
 	await create_timer(1.8).timeout
 	await RenderingServer.frame_post_draw
-	if not is_equal_approx(float(director.state.deflection_arcsec), 1.75) or not _camera.transform.is_equal_approx(
+	if not is_equal_approx(float(director.state.deflection_arcsec), 1.57) or not _camera.transform.is_equal_approx(
 			(rig.get_node("Poses/Ledger") as Marker3D).transform):
-		push_error("Act IV capture did not reach the ledger after the 1.75 arcsecond measurement")
+		push_error("Act IV capture did not reach the ledger after the 1.57 arcsecond measurement")
 		quit(1)
 		return
-	if not _save("ledger", "Ledger, reading written after the 1.75 arcsecond measurement"):
+	if not _save("ledger", "Ledger, reading written after the 1.57 arcsecond measurement"):
 		quit(1)
 		return
 	_receipt.close()

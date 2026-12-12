@@ -5,10 +5,10 @@ const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const Capture := preload("../capture.gd")
 const HALL := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
 const READINGS := {
-	"en": "Your measurement (plate W)  1.68″",
-	"ja": "あなたの測定（乾板W）  1.68″",
-	"zh_TW": "你的測量（底片 W）  1.68″",
-	"ko": "당신의 측정 (건판 W)  1.68″",
+	"en": "Your measurement (plate W)  1.57″",
+	"ja": "あなたの測定（乾板W）  1.57″",
+	"zh_TW": "你的測量（底片 W）  1.57″",
+	"ko": "당신의 측정 (건판 W)  1.57″",
 }
 const PLATE_DATA := preload("res://slice3d/assets/plates/principe_oxford.json")
 
@@ -39,7 +39,9 @@ func _run() -> void:
 	director.state.unlock_act(4)
 
 	var captions: Array[String] = []
-	for locale: String in SaveState.LOCALES:
+	# First view the board with no reading, then measure Plate W and check all four locales.
+	var measured := false
+	for locale: String in ["en"] + SaveState.LOCALES:
 		director.set_locale(locale)
 		director.set_reduced_motion(locale == "en")
 		await director.enter_act(4)
@@ -56,10 +58,9 @@ func _run() -> void:
 		var glass := hall.get_node("Lantern/FrontGlass") as MeshInstance3D
 		var screen := hall.get_node("Projection") as MeshInstance3D
 		var projection := screen.material_override as ShaderMaterial
-		_expect((hall._words.reading % 1.68) == READINGS[locale],
-			"localized plate W reading in " + locale)
-		_expect(not caption.text.is_empty() and caption.text not in captions, "localized caption in " + locale)
-		captions.append(caption.text)
+		if not measured or locale != "en":
+			_expect(not caption.text.is_empty() and caption.text not in captions, "localized caption in " + locale)
+			captions.append(caption.text)
 		if locale == "en":
 			_test_screen_spill(hall, screen)
 			_test_hall_light_positions(hall, screen)
@@ -120,7 +121,7 @@ func _run() -> void:
 		_expect("0.87″" in board.text and "1.75″" in board.text
 			and "1.98″ ± 0.12″" in board.text and "1.61″ ± 0.30″" in board.text,
 			"board displays the published predictions and measurements")
-		_expect(("1.68″" in board.text) == (locale != "en"), "board includes the Act 4 reading when saved")
+		_expect(("1.57″" in board.text) == measured, "board includes the Act 4 reading when saved")
 		var previous_scale := GameSettings.text_scale
 		var camera := hall.get_node("Seat") as Camera3D
 		var barrel := hall.get_node("Lantern/Lacquered objective and draw tube") as MeshInstance3D
@@ -143,7 +144,7 @@ func _run() -> void:
 				"%s caption starts beyond the glass and barrel at text scale %.2f" % [locale, text_scale])
 		GameSettings.text_scale = previous_scale
 		GameSettings.refresh_fonts(self)
-		if locale != "en":
+		if measured:
 			var reading: String = READINGS[locale]
 			_expect(reading in board.text, "board names plate W in " + locale)
 			for forbidden: String in ["Act 4", "第4幕", "第四幕", "4막"]:
@@ -158,13 +159,39 @@ func _run() -> void:
 			await process_frame
 		_expect(director.phase == director.Phase.TITLE and director.active_scene == null,
 			"Continue returns the completed journey to the title")
-		if locale == "en":
-			director.record_deflection(1.68)
+		if not measured:
+			await _measure_plate_w(director)
+			measured = true
 
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path.get_basename() + "_progress.cfg")
 	print("Act 5 London: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _measure_plate_w(director: Node) -> void:
+	await director.enter_act(3)
+	for seconds: float in [0.6, 1.4, 0.9]: # Pick up, seat, and look through the eyepiece.
+		_press_key(KEY_TAB)
+		_press_key(KEY_ENTER)
+		await create_timer(seconds).timeout
+	for division in 8:
+		_press_key(KEY_RIGHT)
+	_press_key(KEY_TAB)
+	_press_key(KEY_ENTER)
+	for division in 15:
+		_press_key(KEY_LEFT)
+	await director.show_title()
+
+
+func _press_key(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 
 
 func _test_hall_light_positions(hall: Node, screen: MeshInstance3D) -> void:
