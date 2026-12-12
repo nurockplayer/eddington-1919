@@ -80,7 +80,8 @@ func _run() -> void:
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
 	_save("act1-complete", "I", "Dome observation complete")
-	await _handoff(0)
+	if not await _handoff(0):
+		return
 
 	# Voyage: tab to the chart, set the dividers, then finish the comparison.
 	_press_action(&"ui_focus_next")
@@ -91,7 +92,8 @@ func _run() -> void:
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
 	_save("act2-complete", "II", "Chart comparison complete")
-	await _handoff(1)
+	if not await _handoff(1):
+		return
 
 	var eclipse: Node = _director.active_scene
 	var cloud_state: String = ["Thinnest", "Thin", "Thick"][eclipse.cloud_state]
@@ -112,7 +114,8 @@ func _run() -> void:
 	# Let a frame at normal speed pass so the fade tween never sees the 120x delta.
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	await _handoff(2)
+	if not await _handoff(2):
+		return
 
 	var bench: Node = _director.active_scene.get_node("BenchMount/Bench")
 	var rig: Node = bench.get_node("Rig")
@@ -128,7 +131,8 @@ func _run() -> void:
 	await create_timer(0.0).timeout
 	_turn_to(instrument, 0)
 	await create_timer(HOLD_SECONDS + rig.DOLLY_SECONDS).timeout
-	await _handoff(3)
+	if not await _handoff(3):
+		return
 
 	_press_action(&"ui_accept")
 	while _director._act_next.disabled or root.gui_get_focus_owner() != _director._act_next:
@@ -164,13 +168,14 @@ func _capture_opening_card(label: String, act: String) -> void:
 			return
 
 
-func _handoff(from: int) -> void:
+func _handoff(from: int) -> bool:
 	var path := "handoff-%d" % (from + 1)
-	var acts := "%s → %s" % [ACTS[from], ACTS[from + 1]]
+	var destination := from + 1
+	var acts := "%s → %s" % [ACTS[from], ACTS[destination]]
 	if _director._act_next.disabled:
 		push_error("Continue is still locked at hand-off %s" % acts)
 		quit(1)
-		return
+		return false
 	_director._act_next.pressed.emit()
 	await RenderingServer.frame_post_draw
 	if from == 3:
@@ -187,11 +192,26 @@ func _handoff(from: int) -> void:
 		if pre_fade_frame != _frame - 1:
 			push_error("The last frame before the Act IV fade must show the full limb reading")
 			quit(1)
-			return
+			return false
 		_write_frame(pre_fade, pre_fade_frame, "act4-ledger-pre-fade", "IV",
 			"Final frame before the outgoing fade", "Ledger")
 		_save_ledger_crops(pre_fade, pre_fade_frame)
 	_save(path + "-first", acts, "First frame of outgoing fade")
+	while _director.phase == _director.Phase.INTERLUDE:
+		await RenderingServer.frame_post_draw
+		if _director.phase == _director.Phase.INTERLUDE and _movie.is_empty():
+			_save(path + "-sequence", acts, "Outgoing scene and veil")
+	if _director.phase != _director.Phase.JOURNAL:
+		push_error("Continue did not open the journal at hand-off %s" % acts)
+		quit(1)
+		return false
+	if _movie.is_empty():
+		_save(path + "-sequence", ACTS[from], "Journal opens", "Journal")
+	# Give the journal's page viewports a draw before taking the spread still.
+	await RenderingServer.frame_post_draw
+	_save(path + "-journal", ACTS[from], "Completed act's journal spread", "Journal")
+	_director.get_node("ExpeditionJournal/BookAction").pressed.emit()
+
 	var card_saved := false
 	while _director.phase == _director.Phase.INTERLUDE:
 		await RenderingServer.frame_post_draw
@@ -199,11 +219,16 @@ func _handoff(from: int) -> void:
 			break
 		var card: bool = _director._card.visible
 		if card and not card_saved and _director._veil.color.a == 0.0:
-			_save(path + "-card", acts, "Destination card at full visibility")
+			_save(path + "-card", ACTS[destination], "Destination intertitle at full visibility")
 			card_saved = true
 		elif _movie.is_empty():
 			_save(path + "-sequence", acts, "Card and veil" if card else "Scene and veil")
-	_save(path + "-last", acts, "Last frame of incoming fade, destination ready")
+	if not card_saved or _director.phase != _director.Phase.ACT or _director.current_act != destination:
+		push_error("Hand-off %s did not capture the intertitle and reach the destination act" % acts)
+		quit(1)
+		return false
+	_save(path + "-last", ACTS[destination], "Last frame of incoming fade, destination ready")
+	return true
 
 
 func _capture_eyepiece_move(rig: Node) -> void:
