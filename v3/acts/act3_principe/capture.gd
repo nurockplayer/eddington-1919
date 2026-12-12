@@ -235,8 +235,7 @@ func _run() -> void:
 	if not _check_sea_reflection(sea, outlook):
 		quit(1)
 		return
-	if args.has("v34"):
-		_save_still(outlook, "totality-sea", "Mid-totality, sea outlook at 30°")
+	_save_still(outlook, "totality-sea", "Mid-totality, sea outlook at 30°")
 
 	glance.make_current()
 	for contact in [[-2.0, "C2 −2 s"], [-1.0, "C2 −1 s"], [act.c3, "C3"]]:
@@ -834,34 +833,57 @@ func _opening_fade(profile: Array[Vector2i], edge: int, step: int) -> int:
 
 func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 	var glints := PackedVector4Array()
+	var crests := PackedInt32Array()
 	var brightest := 0
-	var distant_excess := 0
+	var unlit_excess := 0
+	var reflection_overage := 0
 	for x in range(0, SIZE.x, 4):
 		var near_red := Vector3i.ZERO
-		var distant_red := 0
+		var trough := Vector3i(255, 255, 255)
+		var crest := Vector3i.ZERO
+		var crest_bands := 0
+		var sea_excess := 0
+		var sky_excess := 0
 		var base_red := 0
 		var slit := 0
 		for y in range(0, SIZE.y, 2):
 			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
 			if altitude < -0.013 and altitude >= -0.034:
 				var band := clampi(int((-altitude - 0.013) / 0.007), 0, 2)
-				near_red[band] = maxi(near_red[band], frame.get_pixel(x, y).r8)
+				var red := frame.get_pixel(x, y).r8
+				near_red[band] = maxi(near_red[band], red)
+				# A glint rises and falls by four red levels within its band.
+				if red <= crest[band] - 4:
+					crest_bands |= 1 << band
+				if red >= trough[band] + 4:
+					crest[band] = maxi(crest[band], red)
+				trough[band] = mini(trough[band], red)
 			elif altitude < -0.046 and altitude > -0.085:
-				distant_red = maxi(distant_red, frame.get_pixel(x, y).r8)
+				var pixel := frame.get_pixel(x, y)
+				sea_excess = maxi(sea_excess, pixel.r8 - pixel.b8)
 			elif altitude < -0.085 and altitude > -0.104:
 				base_red = maxi(base_red, frame.get_pixel(x, y).r8)
-			elif altitude >= -0.010 and altitude < 0.018:
+			elif altitude >= -0.010 and altitude <= 0.040:
 				var pixel := frame.get_pixel(x, y)
-				slit = maxi(slit, pixel.r8 - pixel.b8)
+				var excess := pixel.r8 - pixel.b8
+				if altitude < 0.018:
+					slit = maxi(slit, excess)
+				if altitude >= 0.0:
+					sky_excess = maxi(sky_excess, excess)
 		brightest = maxi(brightest, slit)
 		glints.append(Vector4(near_red.x - base_red, near_red.y - base_red, near_red.z - base_red, slit))
-		distant_excess = maxi(distant_excess, distant_red - base_red)
+		crests.append(crest_bands)
+		if sky_excess > 0:
+			reflection_overage = maxi(reflection_overage, sea_excess - sky_excess)
+		else:
+			unlit_excess = maxi(unlit_excess, sea_excess)
 	var fragments := 0
 	for band in range(3):
 		var length := 0
 		var count := 0
-		for sample in glints:
-			if sample.w >= 0.48 * brightest and sample[band] >= 4.0:
+		for column in glints.size():
+			var sample := glints[column]
+			if sample.w >= 0.48 * brightest and sample[band] >= 4.0 and (crests[column] & (1 << band)) != 0:
 				length += 1
 			else:
 				count += int(length >= 2)
@@ -880,11 +902,13 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 		gaps += int(maxf(sample.x, maxf(sample.y, sample.z)) < 4.0)
 	var span := maxi(0, last - first + 1)
 	var summary := ("Near-water glint fragments %d, minimum 3. %d missing columns across %d sampled columns. "
-		+ "Distant sea red excess %d/255, must be below 4/255.") % [fragments, gaps, span, distant_excess]
+		+ "Distant sea red excess (R−B) outside glow %d/255, must be below 4/255. "
+		+ "Distant sea red excess above same-column sky glow %d/255, limit 0/255.") % [
+		fragments, gaps, span, unlit_excess, reflection_overage]
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)
-	return fragments >= 3 and span >= 2 and gaps == 0 and distant_excess < 4
+	return fragments >= 3 and span >= 2 and gaps == 0 and unlit_excess < 4 and reflection_overage == 0
 
 
 func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:
