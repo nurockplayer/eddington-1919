@@ -10,7 +10,7 @@ const IVORY := Color("#e6e2d8")
 const SILVER := Color("#a5afc2")
 const GOLD := Color("#f2cc94")
 
-enum Phase { TITLE, INTERLUDE, ACT, PREVIEW }
+enum Phase { TITLE, INTERLUDE, ACT, PREVIEW, CODA }
 
 @export var fade_seconds := 0.42
 @export var card_seconds := 1.65
@@ -34,6 +34,7 @@ var _act_buttons: Array[Button] = []
 var _language_buttons: Array[Button] = []
 var _language: Label
 var _begin: Button
+var _continue: Button
 var _select: Button
 var _motion: Button
 var _back: Button
@@ -47,6 +48,7 @@ var _preview_title: Button
 var _act_actions: HBoxContainer
 var _act_next: Button
 var _act_title: Button
+var _coda: Label
 var _veil: ColorRect
 
 @onready var _camera: Camera3D = %ObservatoryCamera
@@ -100,7 +102,12 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if phase == Phase.TITLE and _picker.visible and event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if phase == Phase.CODA:
+		get_viewport().set_input_as_handled()
+		show_title()
+	elif phase == Phase.TITLE and _picker.visible:
 		_show_picker(false)
 		get_viewport().set_input_as_handled()
 
@@ -119,6 +126,15 @@ func set_reduced_motion(enabled: bool) -> void:
 
 func record_deflection(arcsec: float) -> void:
 	state.record_deflection(arcsec)
+
+
+func _new_game() -> void:
+	state.start_new_game()
+	enter_act(0)
+
+
+func _continue_game() -> void:
+	enter_act(state.last_act)
 
 
 func enter_act(index: int) -> void:
@@ -171,9 +187,7 @@ func enter_act(index: int) -> void:
 			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
 			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
 				state.complete_journey()
-				_act_title.focus_next = NodePath()
-				_act_next.disabled = false
-				_act_next.grab_focus())
+				_show_coda())
 		elif active_scene.has_node("EpicEventBus"):
 			_act_next.disabled = state.unlocked_act == index
 			if act.id == "act2_voyage":
@@ -186,6 +200,7 @@ func enter_act(index: int) -> void:
 				_act_next.disabled = false
 				_act_next.grab_focus())
 		add_child(active_scene)
+		state.reach_act(index)
 		if act_action:
 			# Explicit Tab links cross the director and act canvas layers.
 			_act_title.focus_next = act_action.get_path()
@@ -208,6 +223,9 @@ func enter_act(index: int) -> void:
 
 
 func advance() -> void:
+	if phase == Phase.CODA:
+		await show_title()
+		return
 	if phase != Phase.ACT and phase != Phase.PREVIEW:
 		return
 	if phase == Phase.ACT and _act_next.disabled:
@@ -221,10 +239,23 @@ func advance() -> void:
 	await enter_act(next)
 
 
+func _show_coda() -> void:
+	phase = Phase.CODA
+	_act_title.hide()
+	_act_next.text = STRINGS.data[state.locale].title
+	_act_next.disabled = false
+	_act_next.grab_focus()
+	_coda.modulate.a = 1.0 if state.reduced_motion else 0.0
+	_coda.show()
+	if not state.reduced_motion:
+		create_tween().tween_property(_coda, "modulate:a", 1.0, fade_seconds)
+
+
 func show_title() -> void:
 	if phase == Phase.INTERLUDE:
 		return
-	await _fade_to_black()
+	var cut := phase == Phase.CODA and state.reduced_motion
+	await _fade_to_black(cut)
 	current_act = -1
 	_observatory.environment = _sky
 	_camera.make_current()
@@ -233,13 +264,17 @@ func show_title() -> void:
 	_picker.hide()
 	_options.show()
 	_refresh_menu()
-	await _fade(0.0)
+	await _fade(0.0, cut)
 	phase = Phase.TITLE
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_begin.grab_focus()
+	_focus_title_menu()
 
 
-func _fade_to_black() -> void:
+func _focus_title_menu() -> void:
+	(_begin if _continue.disabled else _continue).grab_focus()
+
+
+func _fade_to_black(cut := false) -> void:
 	phase = Phase.INTERLUDE
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused:
@@ -247,13 +282,16 @@ func _fade_to_black() -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	if active_scene:
 		active_scene.process_mode = Node.PROCESS_MODE_DISABLED
-	await _fade(1.0)
+	await _fade(1.0, cut)
 	_instrument.hide()
 	_menu.hide()
 	_card.hide()
 	_preview_note.hide()
 	_preview_actions.hide()
 	_act_actions.hide()
+	_coda.hide()
+	_act_title.show()
+	_act_next.text = STRINGS.data[state.locale].continue
 	_act_title.focus_next = NodePath()
 	if active_scene:
 		remove_child(active_scene)
@@ -261,7 +299,10 @@ func _fade_to_black() -> void:
 		active_scene = null
 
 
-func _fade(alpha: float) -> void:
+func _fade(alpha: float, cut := false) -> void:
+	if cut:
+		_veil.color.a = alpha
+		return
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)
 	tween.tween_property(_veil, "color:a", alpha, fade_seconds)
 	await tween.finished
@@ -280,18 +321,21 @@ func _refresh_menu() -> void:
 	var strings: Dictionary = STRINGS.data[state.locale]
 	_theme.default_font = V2Palette.serif_font()
 	var heading_font: Font = _latin_title_font if state.locale == "en" else _theme.default_font
-	for line in [_heading, _year, _subtitle, _begin, _select, _language, _motion] + _language_buttons:
+	for line in [_heading, _year, _subtitle, _begin, _continue, _select, _language, _motion] + _language_buttons:
 		line.add_theme_font_override("font", heading_font)
 	_heading.text = strings.heading
 	_subtitle.text = strings.subtitle
 	_begin.text = strings.begin
+	_continue.text = strings.continue
+	_continue.disabled = state.last_act < 0
 	_select.text = strings.select
 	_language.text = strings.language
 	_motion.text = "%s · %s" % [strings.motion, strings.on if state.reduced_motion else strings.off]
 	_back.text = strings.back
 	_preview_note.text = strings.preview
 	_preview_next.text = strings.continue
-	_act_next.text = strings.continue
+	_act_next.text = strings.title if phase == Phase.CODA else strings.continue
+	_coda.text = strings.coda
 	_preview_title.text = strings.title
 	_act_title.text = strings.title
 	for index in _language_buttons.size():
@@ -343,11 +387,23 @@ func _build_interface() -> void:
 	_options = VBoxContainer.new()
 	_options.add_theme_constant_override("separation", 0)
 	_menu.add_child(_options)
-	_begin = _action(_options, func() -> void: enter_act(0), 30)
+	_begin = _action(_options, _new_game, 30)
 	_begin.name = "Begin"
 	_begin.owner = self
 	_begin.unique_name_in_owner = true
+	# Keep the two expedition actions on the same menu line.
+	_continue = _action(_begin, _continue_game, 30)
+	_continue.name = "Continue"
+	_continue.owner = self
+	_continue.unique_name_in_owner = true
+	_continue.set_anchor_and_offset(SIDE_LEFT, 1.0, 24.0)
+	_continue.set_anchor_and_offset(SIDE_RIGHT, 1.0, 24.0)
+	_continue.set_anchor_and_offset(SIDE_BOTTOM, 1.0, 0.0)
 	_select = _action(_options, _show_picker.bind(true), 25)
+	_begin.focus_neighbor_right = _continue.get_path()
+	_continue.focus_neighbor_left = _begin.get_path()
+	_begin.focus_next = _select.get_path()
+	_select.focus_previous = _begin.get_path()
 	var languages := HBoxContainer.new()
 	languages.add_theme_constant_override("separation", 14)
 	_options.add_child(languages)
@@ -357,10 +413,13 @@ func _build_interface() -> void:
 		option.text = LANGUAGE_NAMES[index]
 		_language_buttons.append(option)
 	_motion = _action(_options, func() -> void: set_reduced_motion(not state.reduced_motion), 23)
+	_motion.focus_next = _continue.get_path()
+	_continue.focus_previous = _motion.get_path()
+	_continue.focus_next = _begin.get_path()
 	for row: Control in _options.get_children():
 		# 56 canvas pixels are 67.2 pixels in the 1920×1080 title.
 		row.custom_minimum_size.y = 56
-	for line in [_heading, _year, _subtitle, _begin, _select, _language, _motion] + _language_buttons:
+	for line in [_heading, _year, _subtitle, _begin, _continue, _select, _language, _motion] + _language_buttons:
 		GameSettings.track_font(line, line.get_theme_font_size("font_size"))
 	_picker = VBoxContainer.new()
 	_picker.add_theme_constant_override("separation", 12)
@@ -382,6 +441,22 @@ func _build_interface() -> void:
 	_act_title = _action(_act_actions, show_title, 19)
 	_act_next = _action(_act_actions, advance, 19)
 	_act_actions.hide()
+
+	_coda = _label(ui, "", 24)
+	_coda.name = "Coda"
+	_coda.owner = self
+	_coda.unique_name_in_owner = true
+	_coda.set_anchor_and_offset(SIDE_LEFT, 0.04, 0.0)
+	_coda.set_anchor_and_offset(SIDE_RIGHT, 0.39, 0.0)
+	_coda.set_anchor_and_offset(SIDE_TOP, 0.72, 0.0)
+	_coda.set_anchor_and_offset(SIDE_BOTTOM, 0.93, 0.0)
+	_coda.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_coda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_coda.add_theme_color_override("font_shadow_color", Color("#080b12"))
+	_coda.add_theme_constant_override("shadow_offset_x", 2)
+	_coda.add_theme_constant_override("shadow_offset_y", 2)
+	GameSettings.track_font(_coda, 24)
+	_coda.hide()
 
 	_card = ColorRect.new()
 	_card.name = "PreviewCard"
