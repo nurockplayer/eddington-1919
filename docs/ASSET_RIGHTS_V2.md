@@ -188,6 +188,11 @@ in the linked act, slice, or add-on licence record.
 | `v3/audio/stems/dome_wind.ogg` | [`v3/audio/synthesize.py` (#978), observatory wind](audio/SOURCES.md) | Eddington 1919 project | Original | Covered | No |
 | `v3/audio/stems/hall.ogg` | [`v3/audio/synthesize.py` (#978), lecture-hall room tone](audio/SOURCES.md) | Eddington 1919 project | Original | Covered | No |
 | `v3/audio/stems/night_rain.ogg` | [`v3/audio/synthesize.py` (#978), night rain](audio/SOURCES.md) | Eddington 1919 project | Original | Covered | No |
+| `v3/journal/assets/brown_leather_albedo_1k.jpg` | [Brown Leather](https://polyhaven.com/a/brown_leather), [journal asset record](../v3/journal/LICENSES.md) | Rob Tuytel / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
+| `v3/journal/assets/brown_leather_nor_gl_1k.jpg` | [Brown Leather](https://polyhaven.com/a/brown_leather), [journal asset record](../v3/journal/LICENSES.md) | Rob Tuytel / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
+| `v3/journal/assets/brown_leather_rough_1k.jpg` | [Brown Leather](https://polyhaven.com/a/brown_leather), [journal asset record](../v3/journal/LICENSES.md) | Rob Tuytel / Poly Haven | [CC0 1.0](https://polyhaven.com/license) | Covered | No |
+| `v3/journal/assets/laid_paper.png` | `v3/tools/blender_gen/journal/build_journal.py` (#984), procedural laid paper, [journal asset record](../v3/journal/LICENSES.md) | Eddington 1919 project | Original | Covered | No |
+| `v3/journal/assets/paper_rustle.wav` | [`v3/tools/blender_gen/journal/build_journal.py` (#984), page-turn paper rustle](audio/SOURCES.md) | Eddington 1919 project | Original | Covered | No |
 
 The [depth plate record](../assets/art/depth/PROVENANCE.md) and
 [#721](https://github.com/nurockplayer/eddington-1919/pull/721) document
