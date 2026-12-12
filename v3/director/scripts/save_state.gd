@@ -13,7 +13,7 @@ var _progress_path: String
 var _legacy_progress: ConfigFile
 
 
-func _init(path: String) -> void:
+func _init(path: String, fallback_progress := "") -> void:
 	_preferences_path = path
 	_progress_path = path.get_basename() + "_progress.cfg"
 	var preferences := _load_config(_preferences_path)
@@ -26,6 +26,11 @@ func _init(path: String) -> void:
 			_legacy_progress = ConfigFile.new()
 			for key in preferences.get_section_keys("expedition"):
 				_legacy_progress.set_value("expedition", key, preferences.get_value("expedition", key))
+
+	if _legacy_progress == null and not fallback_progress.is_empty() and not FileAccess.file_exists(_progress_path):
+		var earlier := ConfigFile.new()
+		if earlier.load(fallback_progress) == OK and earlier.has_section("expedition"):
+			_legacy_progress = earlier
 
 	var progress := _load_config(_progress_path)
 	if progress != null:

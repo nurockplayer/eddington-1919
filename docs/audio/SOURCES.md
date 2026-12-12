@@ -68,6 +68,14 @@ Synthesised by `v3/audio/synthesize.py` at commit `5a7b1b3c` (#978) and encoded 
 | `v3/audio/stems/hall.ogg` | `v3/audio/synthesize.py` (#978), lecture-hall room tone | Eddington 1919 project | Original | `9225229ec44e521671c16a8d6c0469de142b1bf286e4bfe5b66d54d1f9cdbcc0` |
 | `v3/audio/stems/night_rain.ogg` | `v3/audio/synthesize.py` (#978), night rain | Eddington 1919 project | Original | `04694c2c673b857f80f49c31bb735da51fb3f2ebaf1d7f5d6ca510fbcb5fd837` |
 
+### v3 field journal
+
+Synthesised by `v3/tools/blender_gen/journal/build_journal.py` at commit `fc7d7a32` (#984) for the journal's page turn. No third-party material.
+
+| File | Source | Author | Licence class | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `v3/journal/assets/paper_rustle.wav` | `v3/tools/blender_gen/journal/build_journal.py` (#984), page-turn paper rustle | Eddington 1919 project | Original | `ef1d424b9ac1ce02bcc913b45c6fcc67495251d035f481566a6b787c767e7fd7` |
+
 ### Field recordings
 
 These recordings were downloaded on 2026-11-14 JST. Each excerpt was mixed to

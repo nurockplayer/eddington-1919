@@ -57,7 +57,8 @@ var _veil: ColorRect
 
 
 func _ready() -> void:
-	state = SaveState.new(save_path)
+	# Progress made through the old epic launcher is read once; the next save writes the default path.
+	state = SaveState.new(save_path, "user://epic_v3_progress.cfg" if save_path == GameSettings.settings_path() else "")
 	GameSettings.load_settings(save_path)
 	var locale_override := OS.get_environment("EDD_LOCALE")
 	if not locale_override.is_empty():
