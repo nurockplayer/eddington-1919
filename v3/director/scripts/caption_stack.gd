@@ -17,14 +17,18 @@ func _notification(what: int) -> void:
 
 
 func _refresh_face() -> void:
-	var locale := L.resolve(TranslationServer.get_locale())
-	var face: FontVariation
-	if Fonts.SERIF_FACES.has(locale):
-		face = FontVariation.new()
-		face.base_font = Fonts.SERIF_FACES[locale]
-		face.fallbacks = [Fonts.for_locale(locale)]
+	var face := localized_face(L.resolve(TranslationServer.get_locale()))
 	for line: Control in get_children():
 		if face:
 			line.add_theme_font_override("font", face)
 		else:
 			line.remove_theme_font_override("font")
+
+
+static func localized_face(locale: String) -> FontVariation:
+	if not Fonts.SERIF_FACES.has(locale):
+		return null
+	var face := FontVariation.new()
+	face.base_font = Fonts.SERIF_FACES[locale]
+	face.fallbacks = [Fonts.for_locale(locale)]
+	return face

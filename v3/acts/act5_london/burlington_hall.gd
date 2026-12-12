@@ -72,9 +72,9 @@ func _seat_slide() -> void:
 
 
 func _finish_seating() -> void:
-	_results.text = _words.board % FIGURES
+	_results.text = (_words.board % FIGURES) + "\n"
 	if deflection_arcsec != null:
-		_results.text += "\n" + (_words.reading % deflection_arcsec)
+		_results.text += _words.reading % deflection_arcsec
 	var stack := _caption.get_parent() as Control
 	stack.anchor_left = 0.41
 	stack.anchor_right = 0.97

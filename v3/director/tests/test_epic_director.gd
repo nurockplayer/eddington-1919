@@ -149,11 +149,14 @@ func _check_title_menu(director: Node) -> void:
 	director._menu.queue_sort()
 	await process_frame
 	var options: VBoxContainer = director._options
+	var expedition_actions := (director._begin as Button).get_parent() as HBoxContainer
 	var option_rows: Array[Control] = [
-		director._begin, director._select, director._language.get_parent(), director._motion,
+		expedition_actions, director._select, director._language.get_parent(), director._motion,
 	]
 	_expect(options.get_children() == option_rows,
 		"the title has exactly the four main menu lines")
+	_expect(expedition_actions != null and expedition_actions.get_children() == [director._begin, director._continue],
+		"the first line holds the separate expedition actions")
 	var heading := director._menu.get_child(0) as VBoxContainer
 	_expect(heading != null and heading.get_child_count() == 3,
 		"the title, year and subtitle form a three-level heading")
@@ -162,6 +165,10 @@ func _check_title_menu(director: Node) -> void:
 	for row: Control in option_rows:
 		_expect(row.is_visible_in_tree() and _has_focusable_control(row),
 			"each main menu line is visible and focusable")
+	_expect(director._begin.is_visible_in_tree() and director._begin.focus_mode == Control.FOCUS_ALL,
+		"Begin Expedition is visible and focusable")
+	_expect(director._continue.is_visible_in_tree() and director._continue.focus_mode == Control.FOCUS_ALL,
+		"Continue is visible and focusable")
 	var heading_labels: Array[Label] = [director._heading, director._year, director._subtitle]
 	for index in heading_labels.size():
 		_expect(heading_labels[index].is_visible_in_tree(), "title heading line is visible: " + heading_labels[index].text)
@@ -177,7 +184,7 @@ func _check_title_menu(director: Node) -> void:
 		"the title, year and subtitle are present")
 	var expected_content: Array[Control] = [
 		director._heading, director._year, director._subtitle,
-		director._begin, director._select, director._language, director._motion,
+		director._begin, director._continue, director._select, director._language, director._motion,
 	]
 	expected_content.append_array(director._language_buttons)
 	var visible_content := _visible_content_controls(director._menu)
@@ -201,7 +208,7 @@ func _check_title_menu(director: Node) -> void:
 		_expect(director._year.text == "1919" and director._subtitle.text == SUBTITLES[locale],
 			"only the year line names 1919 in " + locale)
 		var title_font: Font = director._heading.get_theme_font("font")
-		for label: Control in [director._begin, director._select, director._language, director._motion] + director._language_buttons:
+		for label: Control in [director._begin, director._continue, director._select, director._language, director._motion] + director._language_buttons:
 			_expect(label.get_theme_font("font") == title_font,
 				"title menu text uses the heading serif in " + locale + ": " + label.text)
 		var previous: Control
