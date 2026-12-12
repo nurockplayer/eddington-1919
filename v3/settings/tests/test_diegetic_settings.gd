@@ -161,7 +161,46 @@ func _run() -> void:
 		"GameSettings reload restores all three volumes")
 	check(GameSettings.language == "ja" and GameSettings.reduced_motion and GameSettings.text_scale == 1.2,
 		"GameSettings reload restores language, reduced motion and caption scale")
+	await check_stick_disconnect()
 	finish()
+
+
+func check_stick_disconnect() -> void:
+	case = CASE.instantiate()
+	root.add_child(case)
+	var device := 2
+	Input.joy_connection_changed.emit(device, true)
+	var starting: float = GameSettings.volumes.Master
+	stick(device, -1.0)
+	for frame in 12:
+		await process_frame
+	var at_disconnect: float = GameSettings.volumes.Master
+	check(at_disconnect > 0.0 and at_disconnect < starting, "held stick moves Master before disconnect")
+
+	Input.joy_connection_changed.emit(device, false)
+	await process_frame
+	check(GameSettings.volumes.Master == at_disconnect, "Master holds on the next frame")
+	for frame in 120:
+		await process_frame
+	check(GameSettings.volumes.Master == at_disconnect, "a disconnected stick leaves Master unchanged")
+	var stored := ConfigFile.new()
+	check(stored.load(settings_path) == OK and stored.get_value("audio", "master_db") == at_disconnect,
+		"Master on disk matches its value at disconnect")
+
+	Input.joy_connection_changed.emit(device, true)
+	stick(device, 1.0)
+	for frame in 12:
+		await process_frame
+	check(GameSettings.volumes.Master > at_disconnect, "a reconnected stick adjusts Master again")
+	stick(device, 0.0)
+
+
+func stick(device: int, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = device
+	event.axis = JOY_AXIS_LEFT_X
+	event.axis_value = value
+	root.push_input(event)
 
 
 func wait_for_transition(completed: Callable) -> void:

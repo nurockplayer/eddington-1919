@@ -29,6 +29,7 @@ func _run() -> void:
 	_expect(not fixture_optics.is_processing(), "unconfigured director fixture optics stay idle")
 	fixture.free()
 	_test_surround_blend()
+	await _bench_cancel()
 	await _gamepad_measurement()
 	var director := TITLE.instantiate()
 	director.save_path = "user://act4_darkroom_test_%d.cfg" % OS.get_process_id()
@@ -209,6 +210,53 @@ func _test_surround_blend() -> void:
 		previous = weight
 	_expect(is_equal_approx(previous, 1.0), "the settled surround uses the full final composite")
 	_expect(largest <= 0.25, "the surround blend spreads across 60 fps frames (max change %.3f)" % largest)
+
+
+func _bench_cancel() -> void:
+	var director := TITLE.instantiate()
+	director.save_path = "user://act4_darkroom_cancel_%d.cfg" % OS.get_process_id()
+	director.fade_seconds = 0.01
+	director.card_seconds = 0.01
+	root.add_child(director)
+	director.set_reduced_motion(true)
+	director.state.unlock_act(ACT4)
+	await director.enter_act(ACT4)
+	var bench: Node = director.active_scene.get_node("BenchMount/Bench")
+	var bench_focus: Control = director.active_scene.get_node("BenchFocus")
+	for gamepad in [false, true]:
+		var cancel := func() -> void:
+			if gamepad:
+				_pad(JOY_BUTTON_B)
+			else:
+				_press(KEY_ESCAPE)
+		for pose in bench.POSES:
+			if bench.POSES[bench._pose] != pose:
+				await bench._rig.move_to(pose).finished
+			var label := "%s at %s" % ["pad B" if gamepad else "Escape", pose]
+			cancel.call()
+			if pose != &"Bench":
+				_expect(not director._pause_menu.visible and bench._moving,
+					label + " backs out of the sub-control first")
+				if bench._moving:
+					await bench._rig._dolly.finished
+				cancel.call()
+			_expect(director._resume.has_focus(), label + " reaches pause from the bench")
+			if not director._pause_menu.visible:
+				continue
+			if gamepad:
+				_pad(JOY_BUTTON_DPAD_DOWN)
+				_pad(JOY_BUTTON_A)
+			else:
+				_press(KEY_DOWN)
+				_press(KEY_ENTER)
+			_expect(director._settings_case != null, label + " can open Settings from pause")
+			cancel.call()
+			cancel.call()
+			_expect(bench_focus.has_focus(), label + " restores bench focus after Settings and resume")
+	var settings_path: String = director.save_path
+	director.free()
+	DirAccess.remove_absolute(settings_path)
+	DirAccess.remove_absolute(settings_path.get_basename() + "_progress.cfg")
 
 
 func _gamepad_measurement() -> void:

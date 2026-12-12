@@ -33,6 +33,7 @@ var initial_locale := ""
 var _open := false
 var _focus := 0
 var _stick := 0.0
+var _stick_device := -1
 var _volume_delta := 0.0
 var _dragging := -1
 var _drag_origin: Vector2
@@ -53,6 +54,7 @@ var _selected_brass := StandardMaterial3D.new()
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_frame_camera)
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_frame_camera()
 	plate_brass.set_shader_parameter("lamp_position", $DeskLight.global_position)
 	for name_text in ["Master", "Ambience", "Foley", "Language", "Reduced Motion", "Caption Scale"]:
@@ -191,6 +193,7 @@ func _input(event: InputEvent) -> void:
 	elif _close_button.has_focus() and not event is InputEventMouse:
 		return
 	elif event.is_action("v3_adjust_left") or event.is_action("v3_adjust_right"):
+		_stick_device = event.device
 		_stick = event.get_action_strength("v3_adjust_right", true) - event.get_action_strength("v3_adjust_left", true)
 		if is_zero_approx(_stick):
 			_volume_delta = 0.0
@@ -203,6 +206,12 @@ func _input(event: InputEvent) -> void:
 	elif not (event is InputEventMouse and _handle_mouse(event)):
 		return
 	get_viewport().set_input_as_handled()
+
+
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if not connected and device == _stick_device:
+		_stick = 0.0
+		_volume_delta = 0.0
 
 
 func _process(delta: float) -> void:
