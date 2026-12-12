@@ -48,7 +48,6 @@ func _ready() -> void:
 	_right = _resting_page(_leaf.get_parent_node_3d(), 0.0, 0.0)
 	_curl = _paper_material(0.0)
 	_curl.set_shader_parameter("turning", true)
-	_curl.set_shader_parameter("back_ink", $View/World/LeafBack.get_texture())
 	_leaf.material_override = _curl
 	_leaf.custom_aabb = AABB(Vector3(-0.20, 0, -0.135), Vector3(0.40, 0.24, 0.27))
 	_leaf.hide()
@@ -190,14 +189,12 @@ func _turn(direction: int) -> void:
 
 func _set_turn_progress(value: float) -> void:
 	_curl.set_shader_parameter("progress", value)
-	_lamp.shadow_opacity = 1.0 - 0.22 * sin(PI * value)
 
 
 func _finish_turn() -> void:
 	spread_index = _turn_target
 	_turn_target = -1
 	_leaf.hide()
-	_lamp.shadow_opacity = 1.0
 	_refresh_ink()
 
 
@@ -212,9 +209,11 @@ func _refresh_ink() -> void:
 		if _turn_target > spread_index:
 			right = _incoming_right.get_texture()
 			_curl.set_shader_parameter("front_ink", _right_ink.get_texture())
+			_curl.set_shader_parameter("back_ink", _incoming_left.get_texture())
 		else:
 			left = _incoming_left.get_texture()
 			_curl.set_shader_parameter("front_ink", _incoming_right.get_texture())
+			_curl.set_shader_parameter("back_ink", _left_ink.get_texture())
 	_left.set_shader_parameter("back_ink", left)
 	_left.set_shader_parameter("front_ink", left)
 	_right.set_shader_parameter("front_ink", right)
@@ -283,7 +282,7 @@ func _apply_cover_finishes() -> void:
 		var name_ := original.resource_name
 		if finishes.has(name_):
 			mesh.material_override = finishes[name_]
-		elif name_.begins_with("Paper edge"):
+		elif mesh != _leaf and name_.begins_with("Paper edge"):
 			if not page_edge_finishes.has(name_):
 				var edge := ShaderMaterial.new()
 				edge.shader = PAGE_EDGE_SHADER
