@@ -2,9 +2,20 @@ extends SceneTree
 
 const CASE := preload("res://v3/settings/scenes/settings_case.tscn")
 const MEASURE := preload("res://v3/settings/case_measurements.gd")
-const SIZE := Vector2i(1920, 1080)
+const FRAMES := [[1920, "en"], [1920, "zh_TW"], [1920, "ko"], [2560, "en"]]
+const KNOB_MASK := """
+shader_type spatial;
+render_mode unshaded;
+uniform vec4 cap : source_color;
+uniform vec4 wall : source_color;
+varying float up;
+void vertex() { up = NORMAL.y; }
+void fragment() { ALBEDO = up > 0.65 ? cap.rgb : wall.rgb; }
+"""
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
+var materials: Array[StandardMaterial3D] = []
+var knob_mask := Shader.new()
 
 
 func _initialize() -> void:
@@ -13,134 +24,143 @@ func _initialize() -> void:
 
 func _run() -> void:
 	print("CAPTURE staging")
-	var args := OS.get_cmdline_user_args()
-	var review_dir := args[1]
-	var result := DirAccess.make_dir_recursive_absolute(review_dir)
-	if result != OK:
-		_fail(review_dir, result)
-		return
+	var commit := OS.get_cmdline_user_args()[0]
 	var receipt := FileAccess.open(output.path_join("index.md"), FileAccess.WRITE)
 	if receipt == null:
 		_fail("index.md", FileAccess.get_open_error())
 		return
-	receipt.store_line("# Settings case\n")
-	receipt.store_line("Commit `%s`" % args[0])
-	receipt.store_line("\nLauncher `%s`" % OS.get_environment("EDD_CAPTURE_COMMAND"))
-	receipt.store_line("\nGodot `%s`\n" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
-	receipt.store_line("Clearance is the nearest plate edge or projected control silhouette, measured from glyph bounds. Heights are projected glyph bounds. Frame shares use the vertical spans of the six plate faces together and the lid lining. Brass readings are median RGB from 5×5 px patches along both exposed side strips of each plate. Fall is the difference between the lightest channels in the brightest and darkest patches.\n")
+	receipt.store_string("# Settings case\n\nCommit `%s`\n\nLauncher `%s`\n\nGodot `%s`\n" %
+		[commit, OS.get_environment("EDD_CAPTURE_COMMAND"), OS.get_environment("EDD_CAPTURE_GODOT_COMMAND")])
+	var geometry := {}
+	knob_mask.code = KNOB_MASK
+	for index in 42:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = _id_color(index)
+		materials.append(material)
 
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var container := SubViewportContainer.new()
 	var viewport := SubViewport.new()
 	root.add_child(container)
 	container.add_child(viewport)
-	viewport.size = SIZE
 	viewport.own_world_3d = true
-	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-
 	print("CAPTURE draw expected")
-	var first := true
-	for locale in ["en", "zh_TW"]:
+
+	for frame in FRAMES:
+		viewport.size = Vector2i(frame[0], 1080)
 		for scale in [1.0, 1.2]:
-			GameSettings.language = locale
+			viewport.msaa_3d = Viewport.MSAA_4X
+			GameSettings.language = frame[1]
 			GameSettings.text_scale = scale
-			result = GameSettings.save_settings()
+			var result := GameSettings.save_settings()
 			if result != OK:
 				_fail("isolated GameSettings", result)
 				return
 			var case := CASE.instantiate()
 			viewport.add_child(case)
-			for frame in 26:
+			for step in 26:
 				await RenderingServer.frame_post_draw
-			var name := "settings-case-%s-%.1f.png" % [locale, scale]
-			var path := output.path_join(name)
-			var still := viewport.get_texture().get_image()
-			result = still.save_png(path)
-			if result == OK:
-				result = DirAccess.copy_absolute(path, review_dir.path_join(name))
+			var name := "%s-%d-%.1f.png" % [frame[1], frame[0], scale]
+			var still := "settings-case-" + name
+			result = viewport.get_texture().get_image().save_png(output.path_join(still))
 			if result != OK:
-				_fail(path, result)
+				_fail(still, result)
 				return
-			if first:
+			if geometry.is_empty():
 				print("CAPTURE first frame saved")
-				first = false
-			receipt.store_line("## [%s](%s)\n\nCase open, locale %s, text_scale %.1f, reduced_motion %s, %d×%d, %s JST" %
-				[name, name, locale, scale, GameSettings.reduced_motion, SIZE.x, SIZE.y,
+			receipt.store_line("\n- [%s](%s), open, %s, text scale %.1f, reduced motion %s, %d×1080, %s JST" %
+				[still, still, frame[1], scale, GameSettings.reduced_motion, frame[0],
 				Time.get_datetime_string_from_system(false, true)])
-			receipt.store_line("File size %d bytes." % FileAccess.open(path, FileAccess.READ).get_length())
-			_record_measurements(receipt, case, still)
+
+			geometry[still] = _mask(case)
+			viewport.msaa_3d = Viewport.MSAA_DISABLED
+			for step in 2:
+				await RenderingServer.frame_post_draw
+			var mask := "mask-" + name
+			result = viewport.get_texture().get_image().save_png(output.path_join(mask))
+			if result != OK:
+				_fail(mask, result)
+				return
 			case.free()
 
+	receipt.store_line("\n[Measurements](measures.md)")
 	receipt.close()
-	result = DirAccess.copy_absolute(output.path_join("index.md"), review_dir.path_join("index.md"))
-	if result != OK:
-		_fail("index.md", result)
-		return
+	var metadata := FileAccess.open(output.path_join("geometry.json"), FileAccess.WRITE)
+	metadata.store_string(JSON.stringify(geometry))
+	metadata.close()
 	print("CAPTURE done")
 	quit()
 
 
-func _record_measurements(receipt: FileAccess, case: Node3D, still: Image) -> void:
+func _mask(case: Node3D) -> Dictionary:
 	var camera := case.get_node("Camera3D") as Camera3D
 	var instrument := case.get_node("Dolly/Instrument") as Node3D
 	var labels := case.get_node("Dolly/Labels") as Node3D
+	case.get_node("HUD").hide()
+	for mesh: MeshInstance3D in case.find_children("*", "MeshInstance3D", true, false):
+		var is_screw := String(mesh.name).begins_with("Blued slotted screw") or String(mesh.name).begins_with("Screw slot")
+		mesh.material_override = materials[8 if is_screw else 0]
 	var lining := instrument.find_child("Lid velvet lining", true, false) as MeshInstance3D
-	var lining_rect := MEASURE.bounds(camera, lining, MEASURE.face(lining))
-	var parts: Array[Rect2] = []
-	receipt.store_line("\n| Plate | Label clearances (px) | Language name heights (px) | Lightest RGB | Darkest RGB | Fall | Peak sampled channel |")
-	receipt.store_line("| --- | --- | --- | --- | --- | ---: | ---: |")
+	lining.material_override = materials[7]
+	var plates := []
+	var levers := []
 	for i in MEASURE.PLATES.size():
 		var plate := instrument.get_node(MEASURE.PLATES[i] + " escutcheon") as MeshInstance3D
-		var surface := MEASURE.face(plate)
-		var plate_rect := MEASURE.bounds(camera, plate, surface)
-		parts.append(plate_rect)
-		var outlines := MEASURE.control_outlines(camera, instrument, i)
-		var gaps := PackedStringArray()
-		var heights := PackedStringArray()
+		plate.material_override = _face_mask(1 + i, 0)
+		var face := MEASURE.face(plate)
+		var outline: Array = []
+		for corner in [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)]:
+			outline.append(_project(camera, plate, face.position + face.size * corner))
+		var strips: Array = []
+		for step in 19:
+			var pair: Array = []
+			for side in [0.046, 0.954]:
+				var point := face.position + face.size * Vector3(side, 0, 0.13 + 0.74 * step / 18.0)
+				pair.append(_project(camera, plate, point))
+			strips.append(pair)
+		var shaft := instrument.get_node(MEASURE.CONTROLS[i]) as Node3D
+		for part: MeshInstance3D in shaft.get_children():
+			if i < 4:
+				var cap := 15 + 2 * i
+				part.material_override = materials[cap]
+				if String(part.name).begins_with("Diamond knurl") or part.name == "Selector spindle":
+					part.material_override = _face_mask(cap, cap + 1)
+			else:
+				part.material_override = materials[23 + i - 4]
+		instrument.get_node(MEASURE.CONTROLS[i] + "Rim").material_override = materials[9 + i]
+		if i < 3:
+			var scale_name := "Silvered 270 degree scale" + ("" if i == 0 else ".%03d" % i)
+			instrument.get_node(scale_name.validate_node_name()).material_override = materials[9 + i]
+		elif i > 3:
+			levers.append([_project(camera, shaft, Vector3.ZERO), _project(camera, shaft, Vector3.UP)])
+		var names: Array[String] = []
 		for label_name in [MEASURE.TITLES[i]] + MEASURE.DETENTS[i]:
 			var label := labels.get_node(label_name) as Label3D
-			var ink := MEASURE.glyph_bounds(camera, label)
-			gaps.append("%s %.1f" % [label.text, MEASURE.label_gap(plate_rect, ink, outlines)])
-			if i == 3 and label_name in MEASURE.DETENTS[3]:
-				heights.append("%s %.1f" % [label.text, ink.size.y])
-		var readings := _plate_readings(still, camera, plate, surface)
-		var light: Vector3i = readings[0]
-		var dark: Vector3i = readings[1]
-		receipt.store_line("| %s | %s | %s | %s | %s | %d | %d |" % [
-			MEASURE.PLATES[i], ", ".join(gaps), ", ".join(heights), light, dark,
-			_max_channel(light) - _max_channel(dark), readings[2]])
-	receipt.store_line("\nPlates %.1f%% of frame height. Lid lining %.1f%%.\n" % [
-		100.0 * (parts[5].end.y - parts[0].position.y) / SIZE.y,
-		100.0 * lining_rect.size.y / SIZE.y])
+			label.modulate = _id_color(26 + label.get_index())
+			label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+			names.append(label.text)
+		plates.append({"name": MEASURE.PLATES[i], "outline": outline, "strips": strips, "labels": names})
+	return {"pitch": -camera.rotation_degrees.x, "plates": plates, "levers": levers,
+		"label_order": labels.get_children().map(func(label: Label3D) -> String: return label.text)}
 
 
-func _plate_readings(still: Image, camera: Camera3D, plate: MeshInstance3D, surface: AABB) -> Array:
-	var light := Vector3i.ZERO
-	var dark := Vector3i(255, 255, 255)
-	var peak := 0
-	for side in [0.065, 0.935]:
-		for depth in [0.16, 0.27, 0.38, 0.50, 0.62, 0.73, 0.84]:
-			var point := surface.position + surface.size * Vector3(side, 0, depth)
-			var pixel := Vector2i(camera.unproject_position(plate.to_global(point)).round())
-			var patch: Array[Vector3i] = []
-			for y in range(-2, 3):
-				for x in range(-2, 3):
-					var color := still.get_pixelv(pixel + Vector2i(x, y))
-					var rgb := Vector3i(color.r8, color.g8, color.b8)
-					patch.append(rgb)
-					peak = maxi(peak, _max_channel(rgb))
-			patch.sort_custom(func(a: Vector3i, b: Vector3i): return _max_channel(a) < _max_channel(b))
-			var median := patch[12]
-			if _max_channel(median) > _max_channel(light):
-				light = median
-			if _max_channel(median) < _max_channel(dark):
-				dark = median
-	return [light, dark, peak]
+func _face_mask(cap: int, wall: int) -> ShaderMaterial:
+	var surface := ShaderMaterial.new()
+	surface.shader = knob_mask
+	surface.set_shader_parameter("cap", _id_color(cap))
+	surface.set_shader_parameter("wall", _id_color(wall))
+	return surface
 
 
-func _max_channel(rgb: Vector3i) -> int:
-	return maxi(rgb.x, maxi(rgb.y, rgb.z))
+func _id_color(id: int) -> Color:
+	return Color8(64 * (id & 3), 64 * ((id >> 2) & 3), 64 * ((id >> 4) & 3))
+
+
+func _project(camera: Camera3D, part: Node3D, local_point: Vector3) -> Array[float]:
+	var point := camera.unproject_position(part.to_global(local_point))
+	return [point.x, point.y]
 
 
 func _fail(path: String, result: Error) -> void:
