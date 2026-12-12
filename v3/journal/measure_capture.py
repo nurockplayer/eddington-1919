@@ -4,7 +4,7 @@ from pathlib import Path
 from statistics import median
 from sys import argv
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SIZE = (1920, 1080)
 LOCALES = ("en", "zh_TW")
@@ -90,13 +90,16 @@ def report(directory):
                      (0, 1, 1, height - 1), (width - 1, 1, width, height - 1))
         touching = sum(max(rgb) > 6 for box in perimeter for rgb in delta.crop(box).get_flattened_data())
         row(locale, "mid-turn", "Leaf pixels on frame border", "0", touching if bounds else "leaf not found")
-        changed = delta.crop((0, 0, width, 185)).convert("L").point(
+        changed = delta.convert("L").point(
             lambda value: 255 if value > 6 else 0
         )
-        dark = mid.crop((0, 0, width, 185)).convert("L").point(
+        # Ignore thin dark contours: only count changed darkness at least 3 px
+        # inside the changed leaf silhouette, across the whole leaf.
+        interior = changed.filter(ImageFilter.MinFilter(7))
+        dark = mid.convert("L").point(
             lambda value: 255 if value < 95 else 0
         )
-        ink_pixels = ImageChops.multiply(changed, dark).histogram()[255] if bounds else 0
+        ink_pixels = ImageChops.multiply(interior, dark).histogram()[255] if bounds else 0
         row(locale, "mid-turn", "Leaf back", "Blank ruled paper, no glyphs",
             f"{ink_pixels} dark ink pixels detected; glyphs present ([still]({locale}-mid-turn.png))"
             if ink_pixels else
