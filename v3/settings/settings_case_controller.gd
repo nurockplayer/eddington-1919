@@ -26,6 +26,8 @@ const TRAVEL_TIME := 0.32
 const VOLUME_STEP := 0.05
 const REFERENCE_ASPECT := 16.0 / 9.0
 
+@export var plate_brass: ShaderMaterial
+
 var _open := false
 var _focus := 0
 var _dragging := -1
@@ -48,6 +50,9 @@ var _selected_brass := StandardMaterial3D.new()
 func _ready() -> void:
 	get_viewport().size_changed.connect(_frame_camera)
 	_frame_camera()
+	plate_brass.set_shader_parameter("lamp_position", $DeskLight.global_position)
+	for name_text in ["Master", "Ambience", "Foley", "Language", "Reduced Motion", "Caption Scale"]:
+		_instrument.get_node(name_text + " escutcheon").material_override = plate_brass
 	for control in CONTROLS:
 		_shafts.append(_instrument.find_child(control, true, false) as Node3D)
 		_rims.append(_instrument.find_child(control + "Rim", true, false) as MeshInstance3D)
@@ -57,11 +62,11 @@ func _ready() -> void:
 	for i in ENGRAVINGS.size():
 		var label := _engrave(ENGRAVINGS[i], LABEL_NAMES[i])
 		if i < 3:
-			label.position.z = -0.194
+			label.position.z = -0.192
 		elif i < 6:
-			label.position.z = 0.077
+			label.position.z = 0.071
 		else:
-			label.position.z = 0.190
+			label.position.z = 0.179
 		_labels.append(label)
 	_instrument.get_node("JA").hide()
 	_instrument.get_node("KO").hide()
@@ -70,8 +75,8 @@ func _ready() -> void:
 		label.text = LANGUAGE_NAMES[i]
 		label.font = LANGUAGE_FACE
 		label.font_size = 63 if i == 0 else 54
-		label.position.x = [-0.248, -0.145, -0.149, -0.265][i]
-		label.position.z = [0.112, 0.112, 0.186, 0.187][i]
+		label.position.x = [-0.248, -0.145, -0.149, -0.255][i]
+		label.position.z = [0.112, 0.112, 0.163, 0.164][i]
 	_close_button.pressed.connect(close_case)
 	GameSettings.load_settings()
 	GameSettings.apply_audio()
