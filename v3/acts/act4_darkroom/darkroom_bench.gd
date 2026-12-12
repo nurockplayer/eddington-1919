@@ -306,7 +306,8 @@ func _process(_delta: float) -> void:
 		return
 	var now := Time.get_ticks_usec()
 	if now >= _repeat_at_usec:
-		var strength := _stick_strength if _turn_inputs.keys().back() == &"stick" else 1.0
+		var last_input: Variant = _turn_inputs.keys().back()
+		var strength := _stick_strength if last_input is StringName and last_input == &"stick" else 1.0
 		if Input.is_action_pressed("v3_fine_adjust"):
 			strength *= 0.25
 		var repeat := roundi(DRUM_REPEAT_USEC / maxf(0.15, strength))
