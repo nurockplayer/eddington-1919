@@ -5190,3 +5190,24 @@ Head 463c2d39. Seven stills seen whole: en and zh_TW closed / Act IV / mid-turn 
 PARKED, visual backlog, no look now (v149's journal items 1, 2 and 4): blank back on the turning leaf, warm leaf shadow, whole leaf inside the frame. Seen and left: the zh_TW cover's year is in a different face from its title.
 
 **Moving-cloud check for #1318 (owed since v147): closed.** Job act3-moving-20261212-1929, 20 frames at 60 fps, 10 degrees a second, same mask on both builds: frame-to-frame change on the cloud edges is 0.88 times the old march's in storm daylight and 0.85 times at C2 −10 s, against my limit of 1.5. The coarser march moves more calmly than the old one. I did not rerun the measure; it is the one I asked for.
+
+## v153 — 2026-12-13 04:16 JST — PR #1309 ending, coda and the return to the title: accepted as an improvement, one named fix
+
+Head 86bdd998. Six of the ten stills seen whole: London en, coda en / zh_TW / en 4:3, title after return en, title with a save zh_TW.
+
+![Coda, en](art_v3/v153-coda-en.jpg)
+![Title after the return, en](art_v3/v153-title-after-return-en.jpg)
+
+**Verdict: ACCEPTED AS AN IMPROVEMENT; may merge. The game now ends and comes back to its title.**
+
+- Technical regression: none seen. London is the hall accepted in v137 with the ledger of v138; the title is main's (the dark brass of v143, not the parked finish).
+- The change: the hall holds while the last line comes up at the lower left, about 60 px in, and the single action at the top right becomes Return to Title. On the title, Begin Expedition and Continue stand side by side on the first row as two labels with one in the title's amber; nothing overprints, in en and zh_TW, at 16:9 and 4:3.
+- Scene readiness: the loop reads end to end.
+
+**One named fix** (in this PR if it is quick, else a follow-up; no look from me if the still shows it): the coda is the game's last spoken line and it is set in the interface's rounded face, beside a ledger in the game's serif; in zh_TW likewise a gothic beside the ledger's Ming. Set the coda in the face the ledger and the acts' captions use, in all four locales, same size and place.
+
+**Answer on focus:** when a save exists, Continue is the focused line on every arrival at the title, launch and return alike. A player who comes back wants to go on, and confirm on the first press should not be the line that starts over.
+
+Seen and left: the top-right action labels are in the interface face in every act (already so before this PR).
+
+Closed here: Act 3's final hold does not show the opening caption in play (test merged with #1345; the stills showed it because the still renderer did not follow seek time). The question from v148 is settled.
