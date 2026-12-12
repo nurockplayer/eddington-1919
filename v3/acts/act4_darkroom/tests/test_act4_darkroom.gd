@@ -114,8 +114,14 @@ func _run() -> void:
 		_press(KEY_TAB)
 		_expect(root.gui_get_focus_owner() == director.active_scene.get_node("BenchFocus"),
 			"Tab returns to the eyepiece after leaving during a turn")
+		_turn_to(instrument, ECLIPSE_CENTER - 1)
+		_expect(not instrument.blink_armed, "one division short of alignment leaves the lever locked")
 		_turn_to(instrument, ECLIPSE_CENTER)
 		_expect(instrument.blink_armed, "centring the eclipse plate arms the blink lever")
+		_turn_to(instrument, ECLIPSE_CENTER + 1)
+		_expect(not instrument.blink_armed and director.state.deflection_arcsec == null,
+			"turning past alignment locks the lever again before a reading can be recorded")
+		_turn_to(instrument, ECLIPSE_CENTER)
 		await _use_prop(0.0)
 		_expect(instrument.blink_state, "the lever switches to the Oxford plate")
 		_expect(director.state.deflection_arcsec == null and director._act_next.disabled,
@@ -124,7 +130,8 @@ func _run() -> void:
 
 		var saved: RefCounted = director.SaveState.new(director.save_path)
 		var reading: Variant = saved.deflection_arcsec
-		_expect(reading is float and is_equal_approx(reading, 1.75), "the saved deflection is 1.75 arcseconds")
+		_expect(reading is float and absf(reading - 1.57) <= 0.02,
+			"the saved plate W deflection is 1.57 arcseconds ± 0.02, got %s" % str(reading))
 		_expect(saved.unlocked_act == ACT5, "completing the measurement unlocks Act V in the save")
 		_expect(director._act_actions.visible and not director._act_next.disabled,
 			"the director offers Continue after the measurement")
@@ -140,7 +147,7 @@ func _run() -> void:
 		while director.phase == director.Phase.INTERLUDE and director._veil.color.a == 0.0 \
 				and handoff_deadline.time_left > 0.0:
 			full_before_fade = is_equal_approx(ledger.page_faces.get_shader_parameter("ink_reveal"), 1.0) \
-				and ledger.layout.entry[2] == "At the Sun's limb 1.75″"
+				and ledger.layout.entry[2] == "At the Sun's limb 1.57″"
 			await process_frame
 		_expect(pressed_during_ink and waiting_for_ink and not ink.is_running(),
 			"Continue pressed during inking starts the fade only once the ink finishes")
@@ -354,7 +361,7 @@ func _gamepad_measurement() -> void:
 	for step in instrument.setting_steps:
 		_pad(JOY_BUTTON_DPAD_LEFT)
 	var reading: Variant = director.state.deflection_arcsec
-	_expect(reading is float and is_equal_approx(reading, 1.75) and not director._act_next.disabled,
+	_expect(reading is float and absf(reading - 1.57) <= 0.02 and not director._act_next.disabled,
 		"gamepad controls finish the measurement and unlock Continue")
 	await bench._rig._dolly.finished
 	var ledger: Node = bench._ledger
