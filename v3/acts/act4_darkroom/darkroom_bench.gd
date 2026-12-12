@@ -4,13 +4,12 @@ const DISPLAY_NEGATIVE := preload("res://v3/acts/act5_london/assets/eclipse_nega
 const FIELD := preload("res://v3/acts/act4_darkroom/arrival_field.gdshader")
 const WIRES := preload("res://v3/acts/act4_darkroom/arrival_wires.gdshader")
 const Part := preload("res://slice3d/assets/instrument/mesh.gd")
-const DRUM_REPEAT_USEC := 75_000
+const DRUM_REPEAT_SECONDS := 0.075
 const LEDGER_PAGES_LAYER := 1 << 6
 const LEDGER_CASTER_LAYER := 1 << 7
 
 var _turn_inputs := {}
 var _stick_strength := 0.0
-var _repeat_at_usec := 0
 var _application_focused := true
 var _window_focused := true
 var _arrival_wires := ColorRect.new()
@@ -276,12 +275,6 @@ func _highlight_prop() -> void:
 		_focus = props[0]
 
 
-func _arrow(direction: int, pressed: bool) -> void:
-	super._arrow(direction, pressed)
-	if pressed and _held_turn == direction:
-		_repeat_at_usec = Time.get_ticks_usec() + roundi(_repeat_in * 1_000_000.0)
-
-
 func finish_ledger_ink() -> void:
 	var approaching_ledger := not _reading.is_empty()
 	if not approaching_ledger:
@@ -296,7 +289,7 @@ func finish_ledger_ink() -> void:
 	await get_tree().process_frame
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _moving and _optics.visible:
 		var opacity := clampf((1.0 - _reticle.transparency) / 0.99, 0.0, 1.0)
 		_caption.set_opacity(opacity)
@@ -304,15 +297,15 @@ func _process(_delta: float) -> void:
 		_arrival_wires.visible = opacity > 0.0
 	if _held_turn == 0:
 		return
-	var now := Time.get_ticks_usec()
-	if now >= _repeat_at_usec:
+	_repeat_in -= delta / Engine.time_scale
+	if _repeat_in <= 0.0:
 		var last_input: Variant = _turn_inputs.keys().back()
 		var strength := _stick_strength if last_input is StringName and last_input == &"stick" else 1.0
 		if Input.is_action_pressed("v3_fine_adjust"):
 			strength *= 0.25
-		var repeat := roundi(DRUM_REPEAT_USEC / maxf(0.15, strength))
-		# Count the time since the press across slow frames, and skip missed repeats.
-		_repeat_at_usec = now + repeat - (now - _repeat_at_usec) % repeat
+		var repeat := DRUM_REPEAT_SECONDS / maxf(0.15, strength)
+		# Keep the cadence across slow frames without replaying missed steps.
+		_repeat_in = repeat - fmod(-_repeat_in, repeat)
 		_machine.turn_drum(_held_turn)
 
 
