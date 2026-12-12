@@ -35,6 +35,8 @@ var _data: Dictionary
 var _c2_gmt: float
 var _clock := START
 var _slide_opened_at := -1.0
+var _transmitted_seconds := 0.0
+var _plates: Dictionary = {}
 var _latitude: float
 var _moon_at_c2: Vector2
 var _moon_at_c3: Vector2
@@ -170,6 +172,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if playing and _clock < c3 + 30.0:
 		var previous := _clock
+		if _slide_opened_at >= 0.0:
+			var exposed := minf(delta, c3 - _clock)
+			# The optical veil attenuates the corona's light by this fraction.
+			var transmission := clampf(1.0 - cloud_conditions().x, 0.0, 1.0)
+			_transmitted_seconds += exposed * transmission
 		seek(_clock + delta)
 		if previous < C2 and _clock >= C2:
 			_bus.audio_cue_requested.emit(&"c2", {})
@@ -177,11 +184,15 @@ func _process(delta: float) -> void:
 			if _slide_opened_at >= 0.0:
 				_close_dark_slide()
 			_bus.audio_cue_requested.emit(&"c3", {})
-			_bus.complete_act(EpicEventBus.Act.PRINCIPE, {})
+			_bus.complete_act(EpicEventBus.Act.PRINCIPE, {"plates": _plates.duplicate()})
 
 
 func can_toggle_dark_slide() -> bool:
-	return _clock >= C2 and _clock < c3
+	return _clock >= C2 and _clock < c3 and _plates.size() < ExpeditionContext.PLATE_COUNT
+
+
+func active_plate_number() -> int:
+	return _plates.size() + 1
 
 
 func toggle_dark_slide() -> void:
@@ -189,23 +200,29 @@ func toggle_dark_slide() -> void:
 		return
 	if _slide_opened_at >= 0.0:
 		_close_dark_slide()
+		if not can_toggle_dark_slide():
+			dark_slide_availability_changed.emit(false)
 	else:
 		_slide_opened_at = _clock
+		_transmitted_seconds = 0.0
 		_dark_slide.position = _slide_rest + Vector3.BACK * 0.10
 
 
 func _close_dark_slide() -> void:
-	plate_exposure_seconds += minf(_clock, c3) - _slide_opened_at
+	var duration := minf(_clock, c3) - _slide_opened_at
+	if duration > 0.0:
+		_plates[active_plate_number()] = _transmitted_seconds / duration
+		plate_exposure_seconds += duration
 	_slide_opened_at = -1.0
 	_dark_slide.position = _slide_rest
 
 
 func seek(seconds: float) -> void:
-	var was_totality := can_toggle_dark_slide()
+	var slide_was_available := can_toggle_dark_slide()
 	_clock = clampf(seconds, START, c3 + C3_DAYLIGHT_RESTORED)
 	_rig.set_clock_elapsed(_clock - c3 * 0.5)
 	var gmt := _c2_gmt + _clock
-	var totality := can_toggle_dark_slide()
+	var totality := _clock >= C2 and _clock < c3
 	var returning := _clock >= c3 and _clock < c3 + C3_CROSSOVER
 	var return_time := pow(clampf((_clock - c3) / C3_CROSSOVER, 0.0, 1.0), 1.3)
 	# Quintic easing leaves the return with zero slope at both ends.
@@ -358,8 +375,9 @@ func seek(seconds: float) -> void:
 		deck.seek(_clock, c3, weather, sun, cloud_daylight, cloud_horizon,
 			Vector4(bead.x, bead.y, bead.z, -corona_scale if corona_scale < 1.0 else diamond),
 			cloud_day_gain, _clock > -C2_CROSSOVER and _clock < CORONA_ARRIVAL, returning)
-	if totality != was_totality:
-		dark_slide_availability_changed.emit(totality)
+	var slide_available := can_toggle_dark_slide()
+	if slide_available != slide_was_available:
+		dark_slide_availability_changed.emit(slide_available)
 
 
 func _grade_horizon(sunlight: float, twilight: Vector3, totality: bool, adaptation: float,

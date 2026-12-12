@@ -6,6 +6,7 @@ const PROGRESS_VERSION := 1
 var locale := L.current()
 var reduced_motion := false
 var deflection_arcsec: Variant = null
+var plates: Dictionary = {}
 var unlocked_act := 0
 var last_act := -1
 var journey_completed := false
@@ -42,6 +43,9 @@ func _init(path: String, fallback_progress := "") -> void:
 		last_act = progress.get_value("expedition", "last_act", unlocked_act if journey_completed else -1)
 		if progress.has_section_key("expedition", "deflection_arcsec"):
 			deflection_arcsec = progress.get_value("expedition", "deflection_arcsec")
+		var saved_plates: Variant = progress.get_value("expedition", "plates", {})
+		if saved_plates is Dictionary:
+			plates = saved_plates
 		# Older saves recorded unlocks, the reading, and completion without recording act entry.
 		var has_legacy_progress := unlocked_act > 0 or deflection_arcsec != null or journey_completed
 		last_act = progress.get_value("expedition", "last_act", unlocked_act if has_legacy_progress else -1)
@@ -62,6 +66,11 @@ func record_deflection(arcsec: float) -> void:
 	_save_value(_progress_path, "expedition", "deflection_arcsec", arcsec)
 
 
+func record_plates(snapshot: Dictionary) -> void:
+	plates = snapshot.duplicate()
+	_save_value(_progress_path, "expedition", "plates", plates)
+
+
 func complete_journey() -> void:
 	journey_completed = true
 	_save_value(_progress_path, "expedition", "journey_completed", true)
@@ -74,10 +83,12 @@ func start_new_game() -> void:
 	unlocked_act = 0
 	last_act = -1
 	deflection_arcsec = null
+	plates.clear()
 	journey_completed = false
 	config.set_value("expedition", "unlocked_act", unlocked_act)
 	config.set_value("expedition", "last_act", last_act)
 	config.set_value("expedition", "deflection_arcsec", null)
+	config.set_value("expedition", "plates", null)
 	config.set_value("expedition", "journey_completed", journey_completed)
 	_save_config(config, _progress_path)
 

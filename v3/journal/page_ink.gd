@@ -53,7 +53,9 @@ func note() -> String:
 func plate_row(row: int) -> Array[String]:
 	var plate := row + 1
 	var plates: Dictionary = _record.get("plates", {})
-	return ["%02d" % plate, "%d%%" % roundi(float(plates[plate]) * 100) if plates.has(plate) else ""]
+	if not plates.has(plate):
+		return ["", ""]
+	return ["%02d" % plate, "%d%%" % roundi(float(plates[plate]) * 100)]
 
 
 func _draw() -> void:
