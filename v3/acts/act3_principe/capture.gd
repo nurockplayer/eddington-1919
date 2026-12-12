@@ -24,6 +24,8 @@ var eclipse_centres := PackedStringArray()
 var rig_wide_mirror_pixels := 0
 var canvas_order_failed := false
 var _reflection_ready_frame := 0
+var _captions: CanvasLayer
+var _caption_seconds: float
 
 
 func _initialize() -> void:
@@ -45,6 +47,11 @@ func _run() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	var soundscape: V3Soundscape = act.get_node("Soundscape")
+	_captions = soundscape.get_node("CinemaCaptions")
+	_caption_seconds = soundscape._caption_hold.wait_time
+	# Stills seek the eclipse clock, so the caption follows that clock too.
+	soundscape._caption_hold.stop()
 	var args := OS.get_cmdline_user_args()
 	var set_light_mask := args.has("set-light-mask")
 	foreground_pass = args.has("foreground-mask") or set_light_mask
@@ -562,6 +569,15 @@ func _picture(seconds: float) -> Image:
 
 
 func _draw_picture() -> Image:
+	var seconds: float = act._clock
+	if seconds < act.START + _caption_seconds:
+		_captions.show_caption("act3.day")
+	elif seconds >= act.C2 and seconds < act.C2 + _caption_seconds:
+		_captions.show_caption("act3.c2")
+	elif seconds >= act.c3 and seconds < act.c3 + _caption_seconds:
+		_captions.show_caption("act3.c3")
+	else:
+		_captions.clear_caption()
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return viewport.get_texture().get_image()
