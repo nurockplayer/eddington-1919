@@ -92,6 +92,7 @@ func _run() -> void:
 	_press_pad(JOY_BUTTON_A)
 	await create_timer(0.65).timeout
 	_press_pad(JOY_BUTTON_DPAD_RIGHT)
+	var turn_started_usec := Time.get_ticks_usec()
 	_check(journal.get_node(LEAF).visible and journal.spread_index == 0,
 		"With motion enabled the page curls before the spread changes")
 	var turn: Tween = journal._turn_tween
@@ -116,7 +117,8 @@ func _run() -> void:
 		and lamp.shadow_enabled and is_equal_approx(lamp.shadow_opacity, 1.0),
 		"The midpoint leaf and lamp keep full shadow casting enabled")
 	turn.play()
-	await create_timer(0.72).timeout
+	var elapsed := float(Time.get_ticks_usec() - turn_started_usec) / 1_000_000.0
+	await create_timer(maxf(0.0, 0.72 - elapsed)).timeout
 	_check(not journal.get_node(LEAF).visible and journal.spread_index == 1,
 		"The animated turn settles on the next spread")
 	journal.reduced_motion = true

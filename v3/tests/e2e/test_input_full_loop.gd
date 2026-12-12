@@ -166,9 +166,20 @@ func _pause_and_settings() -> bool:
 		_press(KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT)
 		_expect(is_equal_approx(GameSettings.volumes.Master, volume + 0.05), "D-pad adjusts the Settings slider")
 		volume = GameSettings.volumes.Master
+		_axis(-0.8)
+		for frame in 30:
+			await process_frame
+		_axis(0.0)
+		var plain_step: float = volume - GameSettings.volumes.Master
+		volume = GameSettings.volumes.Master
 		_button(JOY_BUTTON_RIGHT_SHOULDER, true)
 		_axis(-0.8)
-		await _until(func() -> bool: return GameSettings.volumes.Master < volume, "the stick fine-adjusts Settings")
+		for frame in 30:
+			await process_frame
+		var fine_step: float = volume - GameSettings.volumes.Master
+		_expect(plain_step > 0.0 and fine_step > 0.0 and fine_step < plain_step
+			and absf(fine_step - plain_step * (0.10 / 0.50)) <= 0.01,
+			"the shoulder modifier scales the stick step by the configured 0.10 / 0.50 ratio")
 		_axis(0.0)
 		_button(JOY_BUTTON_RIGHT_SHOULDER, false)
 	else:
