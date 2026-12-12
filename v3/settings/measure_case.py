@@ -76,7 +76,7 @@ def brass_levels(image, pixels, strips):
     }
     lightest = image.getpixel
     if not interior:
-        return None, None, None, None, ["plate interior"]
+        return None, None, None, None, ["plate interior", *[f"side strip {i}" for i in range(1, len(strips) + 1)]]
     values = sorted(max(lightest(pixel)) for pixel in interior)
     base = values[len(values) // 4]
     profile = []
