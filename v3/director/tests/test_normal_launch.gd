@@ -38,10 +38,18 @@ func _run() -> void:
 	if not await _expect_act(CAMBRIDGE, "Enter starts Act I Cambridge"):
 		return
 
-	if not await _launch("%Continue"):
+	var progress_path := settings.get_basename() + "_progress.cfg"
+	DirAccess.remove_absolute(progress_path)
+	if not await _launch():
 		return
 	var pad_a := InputEventJoypadButton.new()
 	pad_a.button_index = JOY_BUTTON_A
+	_press(pad_a)
+	if not await _expect_act(CAMBRIDGE, "pad A starts Act I Cambridge"):
+		return
+
+	if not await _launch("%Continue"):
+		return
 	_press(pad_a)
 	if not await _expect_act(CAMBRIDGE, "pad A resumes Act I Cambridge from focused Continue"):
 		return
@@ -62,11 +70,34 @@ func _run() -> void:
 	if not await _expect_act(LONDON, "resuming the saved expedition loads Act V London"):
 		return
 
+	# Match the progress written by the previous release after the Act IV reading.
+	var legacy := "[expedition]\n\ndeflection_arcsec=1.61\nunlocked_act=4\n"
+	var file := FileAccess.open(progress_path, FileAccess.WRITE)
+	if not _expect(file != null, "open the old-format save fixture"):
+		return
+	file.store_string(legacy)
+	file.close()
+	if not await _launch(""):
+		return
+	var resume := current_scene.get_node("%Continue") as Button
+	var enabled := _expect(not resume.disabled, "old-format save enables Continue")
+	var focused := _expect(root.gui_get_focus_owner() == resume, "old-format save focuses Continue")
+	var unchanged := _expect(FileAccess.get_file_as_bytes(progress_path) == legacy.to_utf8_buffer(),
+		"reaching the title leaves the old-format save byte-for-byte unchanged")
+	if not (enabled and focused and unchanged):
+		DirAccess.remove_absolute(settings)
+		DirAccess.remove_absolute(progress_path)
+		return
+	print("PASS: old-format save enables and focuses Continue without rewriting the file")
+	_press(pad_a)
+	if not await _expect_act(LONDON, "pad A resumes the old-format save in Act V London"):
+		return
+
 	DirAccess.remove_absolute(settings)
-	DirAccess.remove_absolute(settings.get_basename() + "_progress.cfg")
+	DirAccess.remove_absolute(progress_path)
 	if not await _launch():
 		return
-	print("PASS: 7 normal-launch checks before synthetic close")
+	print("PASS: 12 normal-launch checks before synthetic close")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	# A timer can expire in this same frame, before Godot acts on quit().
 	await process_frame
@@ -79,8 +110,8 @@ func _launch(expected_focus := "%Begin") -> bool:
 		return false
 	await scene_changed
 	return (_expect(current_scene.scene_file_path == TITLE, "Boot configured main scene")
-		and _expect(root.gui_get_focus_owner() == current_scene.get_node(expected_focus),
-			"the title focuses " + expected_focus))
+		and (expected_focus.is_empty() or _expect(root.gui_get_focus_owner() == current_scene.get_node(expected_focus),
+			"the title focuses " + expected_focus)))
 
 
 func _press(event: InputEvent) -> void:

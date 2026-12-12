@@ -9,6 +9,6 @@ entered act as separate zero-based indices, a completion flag, and the measured
 deflection in arcseconds when present. Continue reopens the last entered scene
 from its beginning. Begin Expedition starts a fresh journey.
 
-Unversioned progress keeps its unlocked acts and reading. A completed legacy
-journey can resume at the final act. For other legacy progress, Select Act
-provides access to unlocked scenes until the director records an entry.
+For a save without a last entered act, an act unlock, a reading, or a
+completion flag makes Continue available. Continue opens the furthest
+unlocked act. Reaching the title leaves the save file as recorded.

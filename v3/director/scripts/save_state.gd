@@ -42,6 +42,9 @@ func _init(path: String, fallback_progress := "") -> void:
 		last_act = progress.get_value("expedition", "last_act", unlocked_act if journey_completed else -1)
 		if progress.has_section_key("expedition", "deflection_arcsec"):
 			deflection_arcsec = progress.get_value("expedition", "deflection_arcsec")
+		# Older saves recorded unlocks, the reading, and completion without recording act entry.
+		var has_legacy_progress := unlocked_act > 0 or deflection_arcsec != null or journey_completed
+		last_act = progress.get_value("expedition", "last_act", unlocked_act if has_legacy_progress else -1)
 
 
 func set_locale(value: String) -> void:

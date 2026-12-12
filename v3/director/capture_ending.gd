@@ -14,6 +14,34 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
+	var args := OS.get_cmdline_user_args()
+	if (args.size() < 2 or args.size() > 3 or args[0].strip_edges().is_empty()
+			or args[0].begins_with("--") or args[1].strip_edges().is_empty()
+			or args[1].begins_with("--") or (args.size() == 3 and args[2] != "--short")):
+		push_error("Usage: capture_ending.gd -- <commit> <receipt directory> [--short]")
+		quit(1)
+		return
+	if not _has_isolated_settings():
+		push_error("EDD_SETTINGS_PATH must name an isolated settings file outside the player profile.")
+		quit(1)
+		return
+	if _output.is_empty() or not DirAccess.dir_exists_absolute(_output):
+		push_error("EDD_CAPTURE_DIR must name an existing capture directory.")
+		quit(1)
+		return
+	var short_capture := args.size() == 3
+	var index := args[1].path_join("index.md")
+	var receipt_error := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
+	if receipt_error != OK:
+		push_error("Cannot create the capture receipt directory: " + error_string(receipt_error))
+		quit(1)
+		return
+	_receipt = FileAccess.open(index, FileAccess.WRITE)
+	if _receipt == null:
+		push_error("Cannot open the capture receipt: " + index)
+		quit(1)
+		return
+
 	print("CAPTURE staging")
 	root.size = SIZE
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -21,11 +49,6 @@ func _capture() -> void:
 	var director := current_scene
 	director.state.unlock_act(4)
 	director.record_deflection(1.57)
-	var args := OS.get_cmdline_user_args()
-	var short_capture := "--short" in args
-	var index := args[1].path_join("index.md")
-	DirAccess.make_dir_recursive_absolute(index.get_base_dir())
-	_receipt = FileAccess.open(index, FileAccess.WRITE)
 	_receipt.store_line("# London ending and return\n")
 	_receipt.store_line("Commit `%s`\n" % args[0])
 	_receipt.store_line("Launcher `%s`\n" % OS.get_environment("EDD_CAPTURE_COMMAND"))
@@ -83,6 +106,35 @@ func _capture() -> void:
 	archive.close()
 	print("CAPTURE done")
 	quit()
+
+
+func _has_isolated_settings() -> bool:
+	var override := OS.get_environment("EDD_SETTINGS_PATH")
+	if not override.is_absolute_path() or override.get_file().is_empty():
+		return false
+	var settings := ProjectSettings.globalize_path(override)
+	var parent := _real_directory(settings.get_base_dir())
+	var profile := _real_directory(OS.get_user_data_dir())
+	if parent.is_empty() or profile.is_empty():
+		return false
+	var directory := DirAccess.open(parent)
+	if directory == null or directory.dir_exists(settings.get_file()):
+		return false
+	# Both writable files must be local to the isolated directory.
+	var progress := settings.get_file().get_basename() + "_progress.cfg"
+	if directory.is_link(settings.get_file()) or directory.is_link(progress):
+		return false
+	if OS.get_name() == "macOS":
+		parent = parent.to_lower()
+		profile = profile.to_lower()
+	return parent != profile and not parent.begins_with(profile + "/")
+
+
+func _real_directory(path: String) -> String:
+	var output := []
+	if OS.execute("/usr/bin/env", ["realpath", path], output) != 0:
+		return ""
+	return String(output[0]).strip_edges()
 
 
 func _save(name: String, state: String, dimensions := SIZE) -> bool:

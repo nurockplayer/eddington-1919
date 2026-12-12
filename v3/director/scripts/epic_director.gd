@@ -302,6 +302,8 @@ func enter_act(index: int) -> void:
 			interaction.focus_previous = _act_title.get_path()
 			interaction.focus_next = (_act_title if _act_next.disabled else _act_next).get_path()
 			interaction.focus_neighbor_top = _act_title.get_path()
+		if bench_focus:
+			bench_focus.focus_neighbor_bottom = _act_title.get_path()
 		await _fade(0.0)
 		phase = Phase.ACT
 		_act_actions.show()
