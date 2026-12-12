@@ -119,7 +119,7 @@ func _journey() -> void:
 		return
 	await _screen("London ending")
 	var board: Label3D = director.active_scene.get_node("Board/Results")
-	_expect(board.text.contains("1.75″") and director.state.journey_completed,
+	_expect(board.text.get_slice("\n", 4).contains("1.57″") and director.state.journey_completed,
 		"London shows the player's reading and completes the expedition")
 	_accept()
 	if await _until(func() -> bool: return director.phase == director.Phase.TITLE, "Return to Title"):
@@ -224,7 +224,7 @@ func _bench() -> bool:
 	for index in absi(drum.setting_steps):
 		var go_right: bool = drum.setting_steps < 0
 		_press(KEY_RIGHT if go_right else KEY_LEFT, JOY_BUTTON_DPAD_RIGHT if go_right else JOY_BUTTON_DPAD_LEFT)
-	_expect(director.state.deflection_arcsec is float and is_equal_approx(director.state.deflection_arcsec, 1.75),
+	_expect(director.state.deflection_arcsec is float and is_equal_approx(director.state.deflection_arcsec, 1.57),
 		"centring the reference saves the real comparator reading")
 	if not await _until(func() -> bool: return bench.POSES[bench._pose] == &"Ledger" and not bench._moving,
 			"the comparator opens the ledger"):
