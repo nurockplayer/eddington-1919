@@ -76,7 +76,7 @@ func _ready() -> void:
 		label.font = LANGUAGE_FACE
 		label.font_size = 63 if i == 0 else 54
 		label.position.x = [-0.248, -0.145, -0.149, -0.255][i]
-		label.position.z = [0.112, 0.112, 0.163, 0.164][i]
+		label.position.z = [0.112, 0.112, 0.1738, 0.164][i]
 	_close_button.pressed.connect(close_case)
 	GameSettings.load_settings()
 	GameSettings.apply_audio()
