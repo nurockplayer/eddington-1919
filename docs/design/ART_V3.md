@@ -5173,3 +5173,20 @@ Stills captured at 47a50f47 (head 860ccc9d moves the 繁中 label a few pixels, 
 - Scene readiness: the case reads at first glance as an instrument case with six brass controls.
 
 Accepted as they are, no further look: knob side walls at 12.5% against my 15–35% (they read as solid caps); the 繁中 move on the head, not recaptured (a few pixels on a label that was already clear); the lighter wedges on the ground either side of the case.
+
+## v152 — 2026-12-13 04:02 JST — PR #1344 field journal finish: accepted on one named fix (the page turn must be main's); moving-cloud check closed
+
+Head 463c2d39. Seven stills seen whole: en and zh_TW closed / Act IV / mid-turn at 1920×1080, en closed at 4:3.
+
+![Covers: zh_TW main, zh_TW PR, en main, en PR](art_v3/v152-journal-covers-main-then-pr.jpg)
+![Mid-turn on this head: no leaf](art_v3/v152-journal-mid-turn-no-leaf.jpg)
+
+**Verdict: ACCEPTED once one named fix is in: the page turn in play is main's again. No further look from me if a mid-turn still shows the lifted leaf.**
+
+- Technical regression: one, and it is the named fix. The capture log says the leaf is visible at progress 0.508, and the frame shows no leaf and no shadow: a flat spread with page 05 on the left and 08 on the right. So on this head a page turn draws no turning page, where main's draws a curling leaf with its shadow (v145). The cause is in this PR's own page-turn changes (the lower curl in the page-turn shader, the new leaf back, the lamp shadow change). Take those back to main's. edd-lead's call to cut the leaf from this PR is right; the cut has to restore main's turn, not leave the turn without a leaf.
+- The change, accepted: the two #1335 regressions are gone (the button is one line, about 234×57, above the closed book at 16:9 and 4:3; the cover's title sits whole on the front board). The cover lettering now reads from where the book lies: 遠征日誌 at 20 px, EXPEDITION / FIELD JOURNAL at 15 px, against about 8 px before. Button outline and type peak at 217 / 222, the gutter line at 229, no paper at 255. The Close button moved to the top right corner, clear of the book.
+- Scene readiness: the journal stays accepted for the playable build.
+
+PARKED, visual backlog, no look now (v149's journal items 1, 2 and 4): blank back on the turning leaf, warm leaf shadow, whole leaf inside the frame. Seen and left: the zh_TW cover's year is in a different face from its title.
+
+**Moving-cloud check for #1318 (owed since v147): closed.** Job act3-moving-20261212-1929, 20 frames at 60 fps, 10 degrees a second, same mask on both builds: frame-to-frame change on the cloud edges is 0.88 times the old march's in storm daylight and 0.85 times at C2 −10 s, against my limit of 1.5. The coarser march moves more calmly than the old one. I did not rerun the measure; it is the one I asked for.
