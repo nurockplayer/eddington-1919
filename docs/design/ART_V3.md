@@ -5112,3 +5112,32 @@ Head cbdf4119. Since #1314 the shelter's reflection probe is cached; this PR ref
 - Scene readiness: unchanged.
 
 Noted, no round: all four stills carry the act's opening caption ("Príncipe · 29 May 1919. Rain in the morning."), as the #1314 and #1318 captures did. I take it as the capture script's caption; if the game itself shows that line at the final hold, it is wrong there.
+
+## v149 — 2026-12-12 18:56 JST — Finish pass opened by Neon (Wave 3B): the lists for title, settings case and field journal
+
+Neon (owner-workbench, board 2026-12-12 18:55 JST) opened the finish pass on what v143–v145 parked, the five acts and the ending now being on main or in gate. One list per element, each complete; then one look to accept or park. Nothing new is added to an element after this entry.
+
+**Title (parked in v143).** Same camera, same sky, same type.
+1. The brass's warm side is back at round one's level: the lit tenth of the instrument averages 110–130 (it is 89; round one was 120), the instrument's mean 60–72 (it is 51).
+2. No white lines come back: brightest brass 170–235, at most 10 px at 255 in the frame, and no stepped edge on any ring.
+3. Shadow sides stay 15–50.
+Stills: en 1.0, zh_TW 1.0.
+
+**Settings case (parked in v144).**
+1. Camera looks down at 45–60 degrees from level (round two was straight down at 90). In that view each knob shows its side wall for 15–35% of its drawn height and each lever shows a length at least 3 times its width.
+2. All six plates and every label stay whole, 6–14 px clear of any edge, control or screw; this includes the Korean language name.
+3. The six plates take 40–60% of the frame's height, the lid's inside 15–35%.
+4. Plates are the game's brass: base 150–200 on the lightest channel, one soft lamp reflection on each peaking at 190–235, no channel at 255.
+Stills: en, zh_TW and ko at 16:9, en at 21:9.
+
+**Field journal (parked in v145, with v140's left items).**
+1. The back of a turning leaf is blank ruled paper: no figures, no glyphs.
+2. The leaf's shadow on the page is warm: red at or above blue, lightest channel 110–150 (it is (113,122,124)).
+3. The gutter's page-edge line and the button's outline and type peak at 200–240; nothing in the open spread at 255.
+4. Mid-turn, the whole leaf is inside the frame, its top 20–80 px below the top edge.
+5. Closed, the cover's lettering has capitals 14–22 px tall and reads at arm's length.
+Stills: en and zh_TW, closed / Act IV / mid-turn.
+
+Left out on purpose: the journal's plain ground (it gets a ground when it is hosted in a scene) and the Act 5 underlined action line.
+
+For the end-to-end audit (Wave 3C) I do the art side as a third pass over the whole loop, after the ending and the controls PRs land: title, each act's first, middle and last frame, journal, settings case, ending, coda and the return to the title, in en and zh_TW at 1920×1080.
