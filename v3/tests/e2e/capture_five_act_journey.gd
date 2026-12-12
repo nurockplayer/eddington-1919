@@ -28,20 +28,23 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() < 2 or args.size() > 3 or (args.size() == 3 and args[2] not in ["en", "zh_TW"]):
+		push_error("Usage: capture_five_act_journey.gd -- <commit> <receipt file> [<en|zh_TW>]")
+		quit(1)
+		return
+	var locale := "en" if args.size() == 2 else args[2]
 	print("CAPTURE staging")
 	root.size = SIZE
 	GameSettings.load_settings()
 	_director = TITLE.instantiate()
 	_director.save_path = GameSettings.settings_path()
 	root.add_child(_director)
-	_director.set_locale("en")
+	_director.set_locale(locale)
 	_receipt = FileAccess.open(_output.path_join("index.md"), FileAccess.WRITE)
 	_receipt.store_line("# Five-act journey\n")
-	var args := OS.get_cmdline_user_args()
 	_receipt.store_line("Commit `%s`\n" % args[0])
-	_receipt.store_line("Launcher `%s%s`\n" % [
-		"EDD_LOCALE=en " if OS.get_environment("EDD_LOCALE") == "en" else "",
-		OS.get_environment("EDD_CAPTURE_COMMAND")])
+	_receipt.store_line("Launcher `%s`\n" % OS.get_environment("EDD_CAPTURE_COMMAND"))
 	_receipt.store_line("Godot `%s`\n" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	_receipt.store_line("1920×1080 at 60 fps, locale %s, text scale %s, reduced motion %s.\n" % [
 		TranslationServer.get_locale(), GameSettings.text_scale, "on" if GameSettings.reduced_motion else "off"])
@@ -59,8 +62,9 @@ func _run() -> void:
 	print("CAPTURE first frame saved")
 	await create_timer(HOLD_SECONDS).timeout
 	_director.get_node("%Begin").pressed.emit()
+	await _capture_opening_card("act1-card", "I")
 	while _director.phase == _director.Phase.INTERLUDE:
-		await process_frame
+		await RenderingServer.frame_post_draw
 
 	# Follow test_five_act_journey.gd's route. In the dome, let the shutter finish
 	# before leaving Establishing so the open, lamp-on frame is in the journey.
@@ -71,8 +75,11 @@ func _run() -> void:
 	await create_timer(HOLD_SECONDS).timeout
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act1-observation", "I", "First observation recorded")
+	await create_timer(HOLD_SECONDS).timeout
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act1-complete", "I", "Dome observation complete")
 	await _handoff(0)
 
 	# Voyage: tab to the chart, set the dividers, then finish the comparison.
@@ -80,15 +87,17 @@ func _run() -> void:
 	_press_action(&"ui_focus_next")
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act2-chart", "II", "Chart open for the comparison")
 	_press_action(&"ui_accept")
 	await create_timer(HOLD_SECONDS).timeout
+	_save("act2-complete", "II", "Chart comparison complete")
 	await _handoff(1)
 
 	var eclipse: Node = _director.active_scene
 	var cloud_state: String = ["Thinnest", "Thin", "Thick"][eclipse.cloud_state]
 	_receipt.store_line("\nAct III uses one cloud preset throughout the title-driven journey, **%s**.\n" % cloud_state)
 	for shot: Array in [
-		["act3-c2", "C2", eclipse.C2],
+		["act3-c2-minus-1", "C2 − 1 s", eclipse.C2 - 1.0],
 		["act3-mid-totality", "Mid-totality", (eclipse.C2 + eclipse.c3) * 0.5],
 		["act3-c3", "C3", eclipse.c3],
 	]:
@@ -147,6 +156,14 @@ func _run() -> void:
 	quit()
 
 
+func _capture_opening_card(label: String, act: String) -> void:
+	while _director.phase == _director.Phase.INTERLUDE:
+		await RenderingServer.frame_post_draw
+		if _director._card.visible and _director._veil.color.a == 0.0:
+			_save(label, act, "Opening card at full visibility")
+			return
+
+
 func _handoff(from: int) -> void:
 	var path := "handoff-%d" % (from + 1)
 	var acts := "%s → %s" % [ACTS[from], ACTS[from + 1]]
@@ -158,11 +175,12 @@ func _handoff(from: int) -> void:
 	await RenderingServer.frame_post_draw
 	if from == 3:
 		var ledger: Node = _director.active_scene.get_node("BenchMount/Bench")._ledger
+		var limb_reading := "換算至太陽邊緣 1.57″" if _director.state.locale == "zh_TW" else "At the Sun’s limb 1.57″"
 		var pre_fade: Image
 		var pre_fade_frame := -1
 		while _director.phase == _director.Phase.INTERLUDE and _director._veil.color.a == 0.0:
 			if float(ledger.page_faces.get_shader_parameter("ink_reveal")) == 1.0 \
-					and ledger.layout.entry[2] == "At the Sun’s limb 1.57″":
+					and ledger.layout.entry[2] == limb_reading:
 				pre_fade = root.get_texture().get_image()
 				pre_fade_frame = _frame
 			await RenderingServer.frame_post_draw

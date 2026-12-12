@@ -14,10 +14,11 @@ func _initialize() -> void:
 
 func _capture() -> void:
 	var args := OS.get_cmdline_user_args()
-	if (args.size() != 2 or args[0].strip_edges().is_empty()
+	if (args.size() < 2 or args.size() > 4 or args[0].strip_edges().is_empty()
 			or args[0].begins_with("--") or args[1].strip_edges().is_empty()
-			or args[1].begins_with("--")):
-		push_error("Usage: capture_input_focus.gd -- <commit> <receipt directory>")
+			or args[1].begins_with("--") or (args.size() >= 3 and args[2] != "--wide-only")
+			or (args.size() == 4 and args[3] not in ["en", "zh_TW"])):
+		push_error("Usage: capture_input_focus.gd -- <commit> <receipt directory> [--wide-only [en|zh_TW]]")
 		quit(1)
 		return
 	if not _has_isolated_settings():
@@ -42,7 +43,7 @@ func _capture() -> void:
 
 	print("CAPTURE staging")
 	root.size = SIZE
-	OS.set_environment("EDD_LOCALE", "en")
+	OS.set_environment("EDD_LOCALE", args[3] if args.size() == 4 else "en")
 	# Keep both title actions available using the launcher's isolated save.
 	SaveState.new(GameSettings.settings_path()).reach_act(0)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -66,10 +67,11 @@ func _capture() -> void:
 	_press(KEY_RIGHT)
 	if not _require(resume.has_focus(), "Right did not focus Continue"):
 		return
-	root.size = SIZE_4_3
-	if not await _save("title-focus-4x3", "Title, Continue focused", SIZE_4_3):
-		return
-	root.size = SIZE
+	if args.size() == 2:
+		root.size = SIZE_4_3
+		if not await _save("title-focus-4x3", "Title, Continue focused", SIZE_4_3):
+			return
+		root.size = SIZE
 	_press(KEY_SPACE)
 	for frame in 720:
 		if director.phase == director.Phase.ACT:
