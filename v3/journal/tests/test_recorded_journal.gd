@@ -2,6 +2,7 @@ extends SceneTree
 
 const SaveState := preload("res://v3/director/scripts/save_state.gd")
 const Ink := preload("res://v3/journal/page_ink.gd")
+const PAGE_SHADER := preload("res://v3/journal/page_turn.gdshader")
 const SCENE := "res://v3/journal/scenes/standalone.tscn"
 const LEAF := "View/World/Book/Binding/TurnLeaf"
 const LEFT := "View/World/PaperLeft/Ink"
@@ -89,6 +90,28 @@ func _run() -> void:
 	_press_pad(JOY_BUTTON_DPAD_RIGHT)
 	_check(journal.get_node(LEAF).visible and journal.spread_index == 0,
 		"With motion enabled the page curls before the spread changes")
+	var turn: Tween = journal._turn_tween
+	turn.pause()
+	turn.custom_step(0.32)
+	var leaf := journal.get_node(LEAF) as MeshInstance3D
+	var has_surface := leaf.mesh != null and leaf.mesh.get_surface_count() > 0
+	_check(has_surface and leaf.is_visible_in_tree() and journal.spread_index == 0,
+		"A leaf mesh is visible before the spread changes")
+	var material := leaf.get_active_material(0) as ShaderMaterial if has_surface else null
+	_check(material != null and material.shader == PAGE_SHADER
+		and material.get_shader_parameter("turning") == true
+		and absf(float(material.get_shader_parameter("progress")) - 0.5) < 0.01,
+		"The visible leaf uses the turning shader at mid-turn")
+	var front := journal.get_node("View/World/PaperRight") as SubViewport
+	var back := journal.get_node("View/World/IncomingLeft") as SubViewport
+	_check(material != null and material.get_shader_parameter("front_ink") == front.get_texture()
+		and material.get_shader_parameter("back_ink") == back.get_texture(),
+		"The forward-turn leaf uses the outgoing right and incoming left ink")
+	var lamp := journal.get_node("View/World/Lamp") as SpotLight3D
+	_check(leaf.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and lamp.shadow_enabled and is_equal_approx(lamp.shadow_opacity, 1.0),
+		"The midpoint leaf and lamp keep full shadow casting enabled")
+	turn.play()
 	await create_timer(0.72).timeout
 	_check(not journal.get_node(LEAF).visible and journal.spread_index == 1,
 		"The animated turn settles on the next spread")

@@ -30,7 +30,9 @@ func _run() -> void:
 	save.record_deflection(READING)
 	save.set_reduced_motion(false)
 
-	for locale in ["en", "zh_TW"]:
+	var args := OS.get_cmdline_user_args()
+	var closed_only := args.has("--closed-only")
+	for locale in (["en"] if closed_only else ["en", "zh_TW"]):
 		OS.set_environment("EDD_LOCALE", locale)
 		save.set_locale(locale)
 		var standalone := SCENE.instantiate()
@@ -43,6 +45,9 @@ func _run() -> void:
 			return
 		if locale == "en":
 			print("CAPTURE first frame saved")
+		if closed_only:
+			standalone.free()
+			break
 
 		book.open_journal()
 		await book._pose_tween.finished
@@ -52,14 +57,21 @@ func _run() -> void:
 		if not await _still("act-iv", locale):
 			return
 
+		await process_frame
 		book.turn_prev()
+		for frame in range(19):
+			await process_frame
 		book._turn_tween.pause()
-		book._turn_tween.custom_step(0.32)
+		var progress: float = book._curl.get_shader_parameter("progress")
+		if not book._leaf.visible or absf(progress - 0.5) > 0.06:
+			_fail("Staging the lifted leaf at mid-turn (progress %.3f)" % progress, ERR_INVALID_DATA)
+			return
+		print("Journal mid-turn (%s): leaf progress %.3f" % [locale, progress])
 		if not await _still("mid-turn", locale):
 			return
 		standalone.free()
 
-	var receipt_dir := OS.get_cmdline_user_args()[0]
+	var receipt_dir := args[0]
 	var error := DirAccess.make_dir_recursive_absolute(receipt_dir)
 	if error != OK:
 		_fail("Creating the receipt directory", error)

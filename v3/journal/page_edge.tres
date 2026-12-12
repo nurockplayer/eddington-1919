@@ -1,0 +1,19 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_disabled;
+
+uniform vec3 paper_color : source_color;
+varying float gutter_distance;
+
+void vertex() {
+	gutter_distance = (MODEL_MATRIX * vec4(VERTEX, 1.0)).x;
+}
+
+void fragment() {
+	float gutter_light = mix(0.32, 1.0, smoothstep(0.006, 0.015, abs(gutter_distance)));
+	ALBEDO = paper_color * gutter_light;
+	ROUGHNESS = 0.88;
+}
+"
