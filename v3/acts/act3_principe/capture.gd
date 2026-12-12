@@ -569,28 +569,28 @@ func _capture_ingress_bloom() -> void:
 	for measure_hdr in [false, true]:
 		viewport.use_hdr_2d = measure_hdr
 		act.environment.glow_enabled = not measure_hdr
+		var measurements := hdr if measure_hdr else halo
 		for cloud: String in ["clear", "thin", "thick"]:
-			act.cloud_state = 2 if cloud == "thick" else 1
+			act.cloud_state = ["clear", "thin", "thick"].find(cloud)
 			for deck in [act.cloud_deck, act.mirror_cloud_deck]:
 				deck.effect.enabled = cloud != "clear"
-			await _ingress_bloom_pair("ingress-%s-c2-minus-1" % cloud, -1.0, hdr if measure_hdr else halo, measure_hdr)
+			await _ingress_bloom_pair("ingress-%s-c2-minus-1" % cloud, -1.0, measurements, measure_hdr)
 			if not measure_hdr and cloud == "clear":
 				print("CAPTURE first frame saved")
-			await _ingress_bloom_pair("ingress-%s-c2-minus-0p5" % cloud, -0.5, hdr if measure_hdr else halo, measure_hdr)
-			await _ingress_bloom_pair("ingress-%s-c2" % cloud, 0.0, hdr if measure_hdr else halo, measure_hdr)
+			await _ingress_bloom_pair("ingress-%s-c2-minus-0p5" % cloud, -0.5, measurements, measure_hdr)
+			await _ingress_bloom_pair("ingress-%s-c2" % cloud, 0.0, measurements, measure_hdr)
 		act.cloud_state = 1
-		var measurements := hdr if measure_hdr else halo
 		await _ingress_bloom_pair("control-thin-c2-plus-9", 9.0, measurements, measure_hdr)
 		await _ingress_bloom_pair("control-thin-c3-minus-frame", act.c3 - 1.0 / 60.0, measurements, measure_hdr)
 		await _ingress_bloom_pair("control-thin-c3", act.c3, measurements, measure_hdr)
 		await _ingress_bloom_pair("control-thin-c3-plus-0p5", act.c3 + 0.5, measurements, measure_hdr)
+		measurements.flush()
 	_finish()
 
 
 func _ingress_bloom_pair(stem: String, seconds: float, measurements: FileAccess, measure_hdr: bool) -> void:
 	var picture := await _picture(seconds)
 	var sky: ShaderMaterial = act.sky_material
-	var diamond: float = sky.get_shader_parameter("diamond")
 	var limb: Vector2 = sky.get_shader_parameter("moon_offset")
 	limb = limb.normalized() * float(sky.get_shader_parameter("sun_radius"))
 	var sun: Vector3 = sky.get_shader_parameter("sun_direction")
@@ -605,10 +605,10 @@ func _ingress_bloom_pair(stem: String, seconds: float, measurements: FileAccess,
 			# Undo the only scene change. Both renders use the same camera, cloud
 			# field, exposure, lighting and eclipse clock as the main scene.
 			if seconds < 0.0:
-				sky.set_shader_parameter("diamond", diamond / act.INGRESS_BEAD_GAIN)
+				sky.set_shader_parameter("diamond", act.cloud_deck.effect.contact_bead.w)
 			picture = await _draw_picture()
 		if measure_hdr:
-			assert(picture.get_format() == Image.FORMAT_RGBAH, "Expected a linear half-float HDR readback")
+			assert(picture.get_format() == Image.FORMAT_RGBH, "Expected RGBH readback, got format %d" % picture.get_format())
 			var peak := 0.0
 			for y in range(-8, 9):
 				for x in range(-8, 9):

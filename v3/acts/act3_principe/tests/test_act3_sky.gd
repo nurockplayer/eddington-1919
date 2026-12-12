@@ -60,6 +60,8 @@ func _run() -> void:
 			lit = lit or light > 0.0
 	_check(lit, "Thin Sun supplies direct light")
 	var ingress_bead_peak := 0.0
+	var previous_cloud_state: int = act.cloud_state
+	act.cloud_state = 0
 	for frame in range(-60, 0):
 		act.seek(frame / 60.0)
 		# principe.gdshader's red bead contribution at the centre (falloff = 1).
@@ -68,6 +70,7 @@ func _run() -> void:
 	_check(ingress_bead_peak > act.environment.glow_hdr_threshold,
 		"Clear-sky ingress bead source peaks above the glow threshold (%.3f > %.3f)" % [
 			ingress_bead_peak, act.environment.glow_hdr_threshold])
+	act.cloud_state = previous_cloud_state
 	act.seek(-1.0)
 	var ambient_before: float = act.environment.ambient_light_energy
 	var zenith_before: Color = act.sky_colour(Vector3.UP)
