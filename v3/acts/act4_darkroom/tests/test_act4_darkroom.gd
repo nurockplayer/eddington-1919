@@ -49,7 +49,6 @@ func _run() -> void:
 		var rain_material: ShaderMaterial = room.get_node("RainGlass").material_override
 		director.set_reduced_motion(false)
 		await process_frame
-		await process_frame
 		var moving_rain_time: Variant = rain_material.get_shader_parameter("rain_time")
 		_expect(moving_rain_time is float and moving_rain_time > 0.0,
 			"the real darkroom window advances its rain frame")
@@ -258,29 +257,36 @@ func _bench_cancel_for_device(gamepad: bool) -> void:
 
 	var previous_focus := root.gui_get_focus_owner()
 	_expect(previous_focus == bench_focus, label + " has bench focus before pausing")
-	cancel.call()
-	_expect(director._pause_menu.visible and director._resume.has_focus(),
-		label + " opens pause from the wide bench")
-	if director._pause_menu.visible:
+	for reduced_motion: bool in [false, true]:
+		director.set_reduced_motion(reduced_motion)
+		var settings_label := label + (" with Reduced Motion" if reduced_motion else " with animated Settings")
+		cancel.call()
+		_expect(director._pause_menu.visible and director._resume.has_focus(),
+			settings_label + " opens pause from the wide bench")
+		if not director._pause_menu.visible:
+			break
 		if gamepad:
 			_pad(JOY_BUTTON_DPAD_DOWN)
 		else:
 			_press(KEY_DOWN)
 		accept.call()
 		var settings: Node = director._settings_case
-		_expect(settings != null, label + " can open Settings from pause")
-		if settings != null:
-			var travel_time: float = settings.TRAVEL_TIME
+		_expect(settings != null, settings_label + " can open Settings from pause")
+		if settings == null:
+			break
+		var travel_time: float = settings.TRAVEL_TIME
+		if not reduced_motion:
 			await create_timer(travel_time).timeout
-			cancel.call()
+		cancel.call()
+		if not reduced_motion:
 			await create_timer(travel_time).timeout
 			await process_frame
-			_expect(director._settings_case == null and director._pause_menu.visible and director._settings.has_focus(),
-				label + " closes Settings and returns focus to the pause menu")
-			cancel.call()
-			_expect(not director._pause_menu.visible and bench.can_process()
-				and root.gui_get_focus_owner() == previous_focus,
-				label + " resumes play and restores the previous bench focus")
+		_expect(director._settings_case == null and director._pause_menu.visible and director._settings.has_focus(),
+			settings_label + " closes Settings and returns focus to the pause menu")
+		cancel.call()
+		_expect(not director._pause_menu.visible and bench.can_process()
+			and root.gui_get_focus_owner() == previous_focus,
+			settings_label + " resumes play and restores the previous bench focus")
 
 	if bench.can_process():
 		# Recreate the r2 paused-at-Drum state without sending Cancel during a dolly.
