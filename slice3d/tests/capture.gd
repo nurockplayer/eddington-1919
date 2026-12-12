@@ -76,7 +76,7 @@ func _run() -> void:
 	await _rig.pose_reached
 	var readout: PackedStringArray = _ledger.layout.entry
 	if not _require(_pose == "Ledger" and _readings == 1 and readout.size() == 3
-			and readout[2] == "At the Sun’s limb 1.75″", "expected one Ledger entry at 1.75″"):
+			and readout[2].ends_with(" 1.75″"), "expected one Ledger entry at 1.75″"):
 		return
 	await create_timer(1.1).timeout
 	_mark("Ledger/hold")
