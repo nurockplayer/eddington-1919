@@ -71,17 +71,17 @@ func _run() -> void:
 
 func _check_framing(viewport: SubViewport, camera: Camera3D, instrument: Node3D,
 		labels: Node3D, state: String) -> void:
-	# Camera values from the accepted v144 scene on main.
+	# Returning to 1920×1080 restores the v149 framing.
 	var baseline := Camera3D.new()
-	baseline.position = Vector3(0, 4.3, 0.272)
-	baseline.rotation_degrees = Vector3(-85, 0, 0)
+	baseline.position = Vector3(0, 3.082, 2.105)
+	baseline.rotation_degrees = Vector3(-53, 0, 0)
 	baseline.keep_aspect = Camera3D.KEEP_WIDTH
 	baseline.fov = 18.7
 	for size in FRAME_SIZES:
 		viewport.size = size
 		if size == Vector2i(1920, 1080):
 			check(camera.transform == baseline.transform and camera.fov == baseline.fov
-				and camera.keep_aspect == baseline.keep_aspect, "%s keeps the v144 camera" % state)
+				and camera.keep_aspect == baseline.keep_aspect, "%s restores the v149 camera" % state)
 		var frame := Rect2(Vector2.ZERO, viewport.get_visible_rect().size)
 		for name_text in MEASURE.PLATES:
 			var plate := instrument.get_node(name_text + " escutcheon") as MeshInstance3D
