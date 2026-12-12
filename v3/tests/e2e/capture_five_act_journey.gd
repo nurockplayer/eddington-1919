@@ -28,19 +28,23 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 3 or args[2] not in ["en", "zh_TW"]:
+		push_error("Usage: capture_five_act_journey.gd -- <commit> <receipt file> <en|zh_TW>")
+		quit(1)
+		return
 	print("CAPTURE staging")
 	root.size = SIZE
 	GameSettings.load_settings()
 	_director = TITLE.instantiate()
 	_director.save_path = GameSettings.settings_path()
 	root.add_child(_director)
-	_director.set_locale("en")
+	_director.set_locale(args[2])
 	_receipt = FileAccess.open(_output.path_join("index.md"), FileAccess.WRITE)
 	_receipt.store_line("# Five-act journey\n")
-	var args := OS.get_cmdline_user_args()
 	_receipt.store_line("Commit `%s`\n" % args[0])
 	_receipt.store_line("Launcher `%s%s`\n" % [
-		"EDD_LOCALE=en " if OS.get_environment("EDD_LOCALE") == "en" else "",
+		"EDD_LOCALE=%s " % args[2],
 		OS.get_environment("EDD_CAPTURE_COMMAND")])
 	_receipt.store_line("Godot `%s`\n" % OS.get_environment("EDD_CAPTURE_GODOT_COMMAND"))
 	_receipt.store_line("1920×1080 at 60 fps, locale %s, text scale %s, reduced motion %s.\n" % [

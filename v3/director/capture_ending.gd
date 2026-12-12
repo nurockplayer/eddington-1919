@@ -17,8 +17,8 @@ func _capture() -> void:
 	var args := OS.get_cmdline_user_args()
 	if (args.size() < 2 or args.size() > 3 or args[0].strip_edges().is_empty()
 			or args[0].begins_with("--") or args[1].strip_edges().is_empty()
-			or args[1].begins_with("--") or (args.size() == 3 and args[2] != "--short")):
-		push_error("Usage: capture_ending.gd -- <commit> <receipt directory> [--short]")
+			or args[1].begins_with("--") or (args.size() == 3 and args[2] not in ["--short", "--wide-only"])):
+		push_error("Usage: capture_ending.gd -- <commit> <receipt directory> [--short|--wide-only]")
 		quit(1)
 		return
 	if not _has_isolated_settings():
@@ -29,7 +29,8 @@ func _capture() -> void:
 		push_error("EDD_CAPTURE_DIR must name an existing capture directory.")
 		quit(1)
 		return
-	var short_capture := args.size() == 3
+	var short_capture := args.size() == 3 and args[2] == "--short"
+	var wide_only := args.size() == 3 and args[2] == "--wide-only"
 	var index := args[1].path_join("index.md")
 	var receipt_error := DirAccess.make_dir_recursive_absolute(index.get_base_dir())
 	if receipt_error != OK:
@@ -76,7 +77,7 @@ func _capture() -> void:
 			return
 		if locale == "en" and short_capture:
 			print("CAPTURE first frame saved")
-		if locale == "en" and not short_capture:
+		if locale == "en" and not short_capture and not wide_only:
 			root.size = SIZE_4_3
 			if not await _save("coda-en-4x3", coda_state, SIZE_4_3):
 				return
@@ -86,7 +87,7 @@ func _capture() -> void:
 		if not short_capture:
 			var returned_state := "Title after return with Continue focused"
 			if locale == "en":
-				if not await _save("title-after-return-en-4x3", returned_state, SIZE_4_3):
+				if not wide_only and not await _save("title-after-return-en-4x3", returned_state, SIZE_4_3):
 					return
 				root.size = SIZE
 			if not await _save("title-after-return-en" if locale == "en" else "title-after-return", returned_state):
