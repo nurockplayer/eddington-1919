@@ -1,6 +1,7 @@
 extends Node3D
 
 signal eclipse_centered(setting_steps: int)
+signal eclipse_uncentered
 signal comparison_measured(reference_steps: int, difference_steps: int, limb_arcsec: float)
 
 const Rig := preload("res://slice3d/scripts/bench_rig.gd")
@@ -19,6 +20,7 @@ var _lever_head: MeshInstance3D
 var _reference_uv: Vector2
 var _step_uv: Vector2
 var _eclipse_center: int
+var plate_w := false
 var distance_solar_radii: float
 var _graduation_px: float
 var _px_per_local_arcsec: float
@@ -47,6 +49,13 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	var eclipsed := Vector2(data.eclipse_centroids_px[index][0], data.eclipse_centroids_px[index][1])
 	var span: float = calibration.plate_span_px
 	var graduation: float = calibration.graduation_px
+	var eclipse_centroids := _plate_centroids(data.eclipse_centroids_px, span)
+	if plate_w:
+		# Calibrate Star A and the drum together so the historic shift still lands on division 15.
+		var ratio: float = data.plate_w_limb_shift_arcsec / data.limb_shift_arcsec
+		eclipsed = reference.lerp(eclipsed, ratio)
+		eclipse_centroids[index] = eclipsed / span
+		graduation *= ratio
 	# Oxford defines the carriage zero. Each drum division scans one calibrated radial step.
 	_reference_uv = reference / span
 	_step_uv = axis * graduation / span
@@ -57,7 +66,7 @@ func configure(rig: Rig, instrument: Instrument, eclipse: GlassPlate, oxford: Gl
 	_field.set_shader_parameter("field_radius_uv", FIELD_RADIUS_PX / span)
 	_field.set_shader_parameter("star_a", index)
 	_field.set_shader_parameter("negative", eclipse.get_density_texture())
-	_field.set_shader_parameter("star_centers", _plate_centroids(data.eclipse_centroids_px, span))
+	_field.set_shader_parameter("star_centers", eclipse_centroids)
 	_oxford = oxford.get_density_texture()
 	_oxford_centroids = _plate_centroids(data.reference_centroids_px, span)
 
@@ -180,6 +189,9 @@ func _on_drum_clicked(_applied_steps: int) -> void:
 	elif not _instrument.blink_armed and steps == _eclipse_center:
 		_instrument.set_blink_armed(true)
 		eclipse_centered.emit(steps)
+	elif plate_w and _instrument.blink_armed and steps != _eclipse_center:
+		_instrument.set_blink_armed(false)
+		eclipse_uncentered.emit()
 
 
 func _on_thrown(_blinked: bool) -> void:
