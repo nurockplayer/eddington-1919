@@ -130,8 +130,8 @@ func _run() -> void:
 
 		var saved: RefCounted = director.SaveState.new(director.save_path)
 		var reading: Variant = saved.deflection_arcsec
-		_expect(reading is float and absf(reading - 1.57) <= 0.02,
-			"the saved plate W deflection is 1.57 arcseconds ± 0.02, got %s" % str(reading))
+		_expect(reading is float and is_equal_approx(reading, 1.57),
+			"the saved plate W deflection is 1.57 arcseconds, got %s" % str(reading))
 		_expect(saved.unlocked_act == ACT5, "completing the measurement unlocks Act V in the save")
 		_expect(director._act_actions.visible and not director._act_next.disabled,
 			"the director offers Continue after the measurement")
@@ -361,7 +361,7 @@ func _gamepad_measurement() -> void:
 	for step in instrument.setting_steps:
 		_pad(JOY_BUTTON_DPAD_LEFT)
 	var reading: Variant = director.state.deflection_arcsec
-	_expect(reading is float and absf(reading - 1.57) <= 0.02 and not director._act_next.disabled,
+	_expect(reading is float and is_equal_approx(reading, 1.57) and not director._act_next.disabled,
 		"gamepad controls finish the measurement and unlock Continue")
 	await bench._rig._dolly.finished
 	var ledger: Node = bench._ledger
