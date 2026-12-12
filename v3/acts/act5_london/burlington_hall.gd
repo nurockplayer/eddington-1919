@@ -47,6 +47,7 @@ func _ready() -> void:
 	_action.text = _words.action
 	_action.pressed.connect(_seat_slide)
 	_bus.caption_requested.connect(_show_caption)
+	V3Soundscape.attach(self, _bus, null, true)
 	_bus.enter_act(EpicEventBus.Act.LONDON)
 	_bus.caption_requested.emit("meeting", EpicEventBus.Act.LONDON)
 
@@ -81,3 +82,4 @@ func _finish_seating() -> void:
 	stack.offset_bottom = -18.0
 	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bus.caption_requested.emit("comparison", EpicEventBus.Act.LONDON)
+	_bus.audio_cue_requested.emit(&"announcement", {})

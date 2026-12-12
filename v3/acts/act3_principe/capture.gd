@@ -11,13 +11,19 @@ const BRASS_PULL := Rect2i(345, 560, 67, 25)
 
 var output := OS.get_environment("EDD_CAPTURE_DIR")
 var viewport: SubViewport
-var act: Node3D
+var act: Node3D:
+	set(value):
+		act = value
+		act.shelter_reflection_update_requested.connect(func() -> void:
+			# Allow two eight-frame captures if a previous phase is still being filtered.
+			_reflection_ready_frame = Engine.get_frames_drawn() + 16)
 var receipt := PackedStringArray()
 var settings := ConfigFile.new()
 var foreground_pass := false
 var eclipse_centres := PackedStringArray()
 var rig_wide_mirror_pixels := 0
 var canvas_order_failed := false
+var _reflection_ready_frame := 0
 
 
 func _initialize() -> void:
@@ -55,8 +61,8 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var storm := await _picture(-150.0)
 	var cloud_size: Vector2i = clouds.last_size / (1 << clouds.resolution_scale)
-	if (not foreground_pass and cloud_size != SIZE / 4) or storm.get_size() != SIZE:
-		printerr("Expected %s quarter-resolution play cloud pixels, got %s" % [SIZE / 4, cloud_size])
+	if (not foreground_pass and cloud_size != SIZE / 8) or storm.get_size() != SIZE:
+		printerr("Expected render %s and cloud march %s, got %s and %s" % [SIZE, SIZE / 8, storm.get_size(), cloud_size])
 		quit(1)
 		return
 
@@ -76,6 +82,15 @@ func _run() -> void:
 	print("CAPTURE draw expected")
 	var mid: float = act.c3 * 0.5
 	var wide: Camera3D = act.get_node("Stage/Wide")
+	if args.has("egress-hold"):
+		wide.make_current()
+		await _still("egress-c3-plus-02.5", "C3 +2.5 s, thin, wide", act.c3 + 2.5)
+		print("CAPTURE first frame saved")
+		await _still("egress-c3-plus-10", "C3 +10 s, thin, wide", act.c3 + 10.0)
+		await _still("egress-c3-plus-20", "C3 +20 s, thin, wide", act.c3 + 20.0)
+		await _still("final-hold-wide", "C3 +30 s, restored daylight, thin, wide", act.c3 + 30.0)
+		_finish()
+		return
 	if args.has("totality-water"):
 		wide.make_current()
 		await _capture_totality_water(storm, mid)
@@ -469,7 +484,7 @@ func _scene_gate(storm: Image, wide: Camera3D, glance: Camera3D, mid: float) -> 
 		var shot := "wide" if view == wide else "glance"
 		for cloud in range(3):
 			act.cloud_state = cloud
-			var label: String = ["clear", "thin", "thick"][cloud]
+			var label: String = ["thinnest", "thin", "thick"][cloud]
 			await _still("cloud-%s-%s" % [shot, label],
 				"Mid-totality, C2 +%.1f s, %s" % [mid, label], mid)
 	act.cloud_state = 1
@@ -494,7 +509,8 @@ func _contact_motion(contact: String, centre: float, radius: int) -> bool:
 	var count := radius * 120 + 1
 	var sun_centres := PackedStringArray()
 	for frame in range(count):
-		var picture := await _picture(centre - radius + frame / 60.0)
+		act.seek(centre - radius + frame / 60.0)
+		var picture := await _draw_picture()
 		if contact == "c3":
 			var sun := _sun_centre()
 			sun_centres.append("%d %d" % [sun.x, sun.y])
@@ -541,6 +557,8 @@ func _finish(exit_code: int = 0) -> void:
 
 func _picture(seconds: float) -> Image:
 	act.seek(seconds)
+	while Engine.get_frames_drawn() < _reflection_ready_frame:
+		await RenderingServer.frame_post_draw
 	return await _draw_picture()
 
 

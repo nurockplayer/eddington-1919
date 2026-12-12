@@ -22,6 +22,10 @@ static func face(mesh: MeshInstance3D) -> AABB:
 
 
 static func glyph_bounds(camera: Camera3D, label: Label3D) -> Rect2:
+	return bounds(camera, label, glyph_box(label))
+
+
+static func glyph_box(label: Label3D) -> AABB:
 	var line := TextLine.new()
 	line.add_string(label.text, label.font, label.font_size)
 	var server := TextServerManager.get_primary_interface()
@@ -39,7 +43,7 @@ static func glyph_bounds(camera: Camera3D, label: Label3D) -> Rect2:
 				ink = ink.merge(quad) if ink.has_area() else quad
 			pen.x += glyph.advance
 	var box := AABB(Vector3(ink.position.x, -ink.end.y, 0), Vector3(ink.size.x, ink.size.y, 0))
-	return bounds(camera, label, AABB(box.position * label.pixel_size, box.size * label.pixel_size))
+	return AABB(box.position * label.pixel_size, box.size * label.pixel_size)
 
 
 static func edge_gap(outer: Rect2, inner: Rect2) -> float:

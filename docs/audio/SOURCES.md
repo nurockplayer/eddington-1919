@@ -58,6 +58,16 @@ The harmonium is not sampled: `tools/music/reed.py` ports the reed voice from
 | `assets/music/departure_promise.ogg` | VSCO 2 CE `ViolaEnsSusVib.sfz`; VCSL `Upright Piano, Knight.sfz`; original harmonium synthesis (`tools/music/reed.py`). Composed by `tools/music/compose_cues.py`, rendered by `tools/music/render_cue.sh` (same patches and gains as the loop). | Eddington 1919 project; samples by Versilian Studios | Original + CC0 1.0 samples | `97ad014cd9f618cca69120a643569dd32a5c1e31708ed8713bebeba9fa10749d` |
 | `assets/music/coda_resolution.ogg` | VSCO 2 CE `SViolinVib.sfz`, `ViolaEnsSusVib.sfz`, `CelloEnsSusVib.sfz`; VCSL `Upright Piano, Knight.sfz`; original harmonium synthesis (`tools/music/reed.py`). Composed by `tools/music/compose_cues.py`, rendered by `tools/music/render_cue.sh` (same patches and gains as the loop). | Eddington 1919 project; samples by Versilian Studios | Original + CC0 1.0 samples | `ebc72e5da22840e995b031b1caa824ddf5939b36e9d0c0e8e645b45a6fe82a51` |
 
+### v3 ambience stems
+
+Synthesised by `v3/audio/synthesize.py` at commit `5a7b1b3c` (#978) and encoded to Vorbis for the five-act soundscape (#1308). No third-party material.
+
+| File | Source | Author | Licence class | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `v3/audio/stems/dome_wind.ogg` | `v3/audio/synthesize.py` (#978), observatory wind | Eddington 1919 project | Original | `cb481f81f8ca8cf8628b780474b091fc3f2e3527352f84b2397c5d0e6714ccd2` |
+| `v3/audio/stems/hall.ogg` | `v3/audio/synthesize.py` (#978), lecture-hall room tone | Eddington 1919 project | Original | `9225229ec44e521671c16a8d6c0469de142b1bf286e4bfe5b66d54d1f9cdbcc0` |
+| `v3/audio/stems/night_rain.ogg` | `v3/audio/synthesize.py` (#978), night rain | Eddington 1919 project | Original | `04694c2c673b857f80f49c31bb735da51fb3f2ebaf1d7f5d6ca510fbcb5fd837` |
+
 ### Field recordings
 
 These recordings were downloaded on 2026-11-14 JST. Each excerpt was mixed to

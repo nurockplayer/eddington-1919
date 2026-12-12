@@ -40,6 +40,10 @@ func _ready() -> void:
 	_build_furniture()
 	_build_spare_plate()
 	_build_arm()
+	var act := get_parent()
+	act.ready.connect(func() -> void:
+		V3Soundscape.attach(act, null, null, true).play_act(EpicEventBus.Act.DARKROOM),
+		CONNECT_ONE_SHOT)
 
 
 func _process(delta: float) -> void:

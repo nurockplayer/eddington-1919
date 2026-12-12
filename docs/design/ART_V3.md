@@ -5044,3 +5044,71 @@ Lesson:
 - v142 asked for "a camera that is higher and looks down more" and gave shares of the frame's height. The lane met the shares by going to straight overhead, where a knob and a lever lose their form. This is v15's lesson again: a range with one open end is taken to that end. When I move a camera I give the angle as a range with both ends, and I say what the controls must still show from it.
 
 Image: `art_v3/v144-settings-case-zh-1.2.jpg`.
+
+## v145 — 2026-12-11 19:10 JST — PR #1306 field journal, second and last look: accepted
+
+Head 42e523ee. Six stills at 1920×1080 (en and zh_TW: closed, Act IV, mid-turn), all seen whole; receipt `director/accept/journal-art-r1/42e523ee…/index.md`.
+
+![Act IV spread, zh_TW](art_v3/v145-journal-act-iv.jpg)
+![Mid-turn, zh_TW](art_v3/v145-journal-mid-turn.jpg)
+
+**Verdict: ACCEPTED. The journal's rounds are over; it can go into the playable build as it is.**
+
+- Technical regression: none seen; the PR touches `v3/journal` only.
+- The change, against v140's five:
+  1. Paper: my samples read (220,209,178) at the top of the left page down to (192,185,162) at the foot of the right; lightest channel 192–220, red 30–42 above blue, fall 20–28. It reads as cream paper under a lamp, no longer a lit screen. Met.
+  2. The figure, its arcsecond sign and the page numbers are one face in en and zh_TW. Met.
+  3. Act IV's left page carries one line ("The plates are measured. The stars have moved." / 「底片量畢，星光確實偏移了。」). Met.
+  4. The button stands beside the book with 42–44 px of ground between. Met.
+  5. The page writes 1.62″. Met.
+- Scene readiness: the journal reads at first glance as a ruled field book with a measured figure in it, in both locales.
+
+PARKED for the finish pass, no round:
+- The back of the turning leaf shows stray figures (a mirrored 07, "15", "16" and a broken glyph near the foot). A turning page should show its own back, blank or with its real writing.
+- The leaf's shadow on the right page is cold grey-blue, (113,122,124), on warm paper; at finish a warm shadow.
+- About 8,000 px still at 255 on the open spread: the bright page-edge line down the gutter and the button's white outline and type, not the paper.
+- Carried from v140: curl leaves the top of frame, cover lettering about 8 px tall, plain ground until the journal is hosted in a scene.
+
+## v146 — 2026-12-12 01:26 JST — PR #1314 Príncipe render work, step 1: accepted, look unchanged
+
+Head 4fec352d. A performance PR (unused motion vectors dropped, Sun shadows off while the Sun gives no light, shelter probe cached); full-frame p95 72.33 → 23.75 ms on the Mac. Its claim to me is that the picture does not change.
+
+I diffed all 27 stills that have a counterpart in main's capture `fu-1262-check-20261209-0024/attempt-bqeh7e29`, whole frame, and looked at storm-daylight-wide, c2-plus-00 and totality-wide whole.
+
+**Verdict: ACCEPTED. No change to the look.**
+
+- Technical regression: none. Rows 0–960 of every one of the 27 pairs differ by at most 1 level; totality-sea is the same over the whole frame.
+- The change: the only differences are (a) the caption line, present in these captures and absent in main's (the capture now waits longer before reading back), and (b) in the wide views about 200 px along the instrument's edge at the bottom right, inside the 6 px I tolerate.
+- Scene readiness: as before; nothing here moves it.
+
+Also noted, no entry of its own: PR #1313 widens the settings case's view only above 16:9; 16:9 is asserted the same as v144. Nobody has looked at a 21:9 frame; that look waits for the finish pass with the case's parked items.
+
+Step 2 (cloud march at lower resolution) will change the clouds and comes to me as its own look.
+
+## v147 — 2026-12-12 01:41 JST — PR #1318 Príncipe render work, step 2 (cloud march 480×270 → 240×135): stills accepted, one moving check owed
+
+Head 65c078c5. Full-frame p95 23.75 → 14.53 ms; Príncipe is inside the 16.67 ms budget for the first time.
+
+I diffed the 31 stills shared with main's capture `fu-1262-check-20261209-0024/attempt-bqeh7e29` over rows 0–960 and looked at storm-daylight-wide and c2-minus-10 whole, and at the most-changed cloud area at twice size, main beside the PR.
+
+![Storm cloud, main left, PR right, 2×](art_v3/v147-storm-cloud-main-left-pr-right.jpg)
+
+**Verdict: ACCEPTED AS AN IMPROVEMENT on the stills; may merge.**
+
+- Technical regression: none in the stills. Outside storm daylight no pair has a pixel more than 14 levels off and at most 228 px more than 6 off.
+- The change: storm daylight is the one view where it shows: 2,755 px more than 6 levels off, 239 more than 15, greatest 48, all on cloud edges. At twice size the wisps are a little softer and the shapes are the same; at native size the frame reads as the same sky. Totality, the contact run and the sea are unchanged to the eye.
+- Scene readiness: unchanged by the stills.
+
+OWED, one check, not a round on the look: a still cannot show whether the coarser march crawls or flickers when the view turns. I asked for 20 consecutive frames at 60 fps while the view turns at 8–12 degrees a second, in storm daylight and at C2 −10 s, from main and from this head. I measure frame-to-frame change on the cloud edges; if this head's is no more than 1.5 times main's the matter is closed, otherwise that is this change's one item.
+
+## v148 — 2026-12-12 07:59 JST — PR #1331 Act 3 reflections follow the daylight return: accepted
+
+Head cbdf4119. Since #1314 the shelter's reflection probe is cached; this PR refreshes it at C3 +10, +20 and +30 s so what the shelter reflects brightens with the returning day. Four stills at 1920×1080 (C3 +2.5, +10, +20, final hold), each seen whole. There is no main-side pair; I judged the run of four on its own.
+
+**Verdict: ACCEPTED. No further shots needed.**
+
+- Technical regression: none seen. No step, band or flash in any of the four; nothing before C3 is touched.
+- The change: everything in the frame rises together and in order. Mean tone at +2.5 / +10 / +20 / final: canvas 51 / 55 / 64 / 69 (red), sky 40 / 43 / 51 / 55, sea 54 / 58 / 67 / 72, telescope tube 30 / 32 / 39 / 42, its wood 18 / 20 / 24 / 26. The tube and wood, which carry the reflection, climb in step with the sky instead of staying at their totality level. As edd-lead says, they are a corner of the frame, so the change is small in this view; that is the right size for it.
+- Scene readiness: unchanged.
+
+Noted, no round: all four stills carry the act's opening caption ("Príncipe · 29 May 1919. Rain in the morning."), as the #1314 and #1318 captures did. I take it as the capture script's caption; if the game itself shows that line at the final hold, it is wrong there.

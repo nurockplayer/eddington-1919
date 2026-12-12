@@ -78,7 +78,10 @@ def check_foreground_visibility(old, new, checks):
     )
     for frame in sorted(new.glob("*.png")):
         name = frame.stem
-        added = ImageChops.subtract(foreground_mask(new, name), foreground_mask(old, name))
+        baseline_name = name.replace("cloud-wide-thinnest", "cloud-wide-clear").replace(
+            "cloud-glance-thinnest", "cloud-glance-clear"
+        )
+        added = ImageChops.subtract(foreground_mask(new, name), foreground_mask(old, baseline_name))
         if name not in centres:
             checks[f"{name} retains the sea outlook"] = added.getbbox() is None
             continue
@@ -326,9 +329,16 @@ def main():
                 "totality-wide", "totality-glance", "totality-late-wide", "totality-sea"]
     accepted += [f"cloud-{view}-{cloud}" for view in ("wide", "glance") for cloud in ("clear", "thin", "thick")]
     for name in accepted:
-        before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{name}.png")
+        capture_name = name.replace("cloud-wide-clear", "cloud-wide-thinnest").replace(
+            "cloud-glance-clear", "cloud-glance-thinnest"
+        )
+        before, after = rgb(baseline / f"{name}.png"), rgb(attempt / f"{capture_name}.png")
         if args.foreground_masks:
-            old_mask, new_mask, revealed_reference = (rgb(path / f"{name}.png") for path in args.foreground_masks)
+            old_mask, new_mask, revealed_reference = (
+                rgb(args.foreground_masks[0] / f"{name}.png"),
+                rgb(args.foreground_masks[1] / f"{capture_name}.png"),
+                rgb(args.foreground_masks[2] / f"{capture_name}.png"),
+            )
         else:
             old_mask = new_mask = Image.new("RGB", before.size)
             revealed_reference = before
