@@ -237,16 +237,6 @@ func _build_lantern() -> void:
 	slide_rig.transform = lantern.transform
 	add_child(slide_rig)
 	_build_slide(slide_rig)
-	var aperture := (lantern.get_node("FrontGlass") as Node3D).global_position
-	var beam_finish := _finish(Color(0.53, 0.65, 0.78, 0.014), 1.0)
-	beam_finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	beam_finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	beam_finish.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	var beam := _cylinder(self, (aperture + SCREEN) * 0.5, 0.108, 0.010,
-		aperture.distance_to(SCREEN), beam_finish)
-	beam.name = "ProjectionBeam"
-	beam.quaternion = Quaternion(Vector3.UP, (SCREEN - aperture).normalized())
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _light_lantern(lantern: Node3D) -> void:

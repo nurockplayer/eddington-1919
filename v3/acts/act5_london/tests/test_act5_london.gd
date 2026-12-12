@@ -85,12 +85,9 @@ func _run() -> void:
 				and (-lantern.global_basis.z).is_equal_approx(
 					(screen.global_position - lantern.global_position).normalized()),
 				"the foreground lantern keeps its position and optical axis toward the screen")
-			var beam := hall.get_node_or_null("ProjectionBeam") as MeshInstance3D
-			_expect(beam != null and is_zero_approx(glass.get_aabb().position.z)
-				and glass.position.is_equal_approx(Vector3(0, 0, -0.313))
-				and glass.global_position.is_equal_approx(
-					beam.to_global(Vector3.DOWN * (beam.mesh as CylinderMesh).height * 0.5)),
-				"the projection beam starts at the front glass")
+			_expect(is_zero_approx(glass.get_aabb().position.z)
+				and glass.position.is_equal_approx(Vector3(0, 0, -0.313)),
+				"the front glass stays at the lantern aperture")
 		_expect(root.gui_get_focus_owner() == action, "board is ready for keyboard input")
 		_expect(is_zero_approx(projection.get_shader_parameter("projection")),
 			"the lit screen shows only the blank field with the slide in hand")
@@ -114,6 +111,7 @@ func _run() -> void:
 			change.custom_step(0.02)
 			_expect(not hall._hand.visible, "the hand has finished withdrawing")
 		if locale == "en":
+			_expect(not hall.has_node("ProjectionBeam"), "no projection beam is drawn after the slide seats")
 			_expect(hall.slide_change == null and slide != null and is_zero_approx(slide.position.x) and screen != null
 				and is_equal_approx(screen.material_override.get_shader_parameter("projection"), 1.0),
 				"reduced motion seats the slide and restores the projection immediately")
