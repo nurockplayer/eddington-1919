@@ -14,6 +14,8 @@ const FONTS := {
 	"ko": preload("res://assets/fonts/NotoSansKR-Regular.otf"),
 }
 
+@export var ruled_back := false
+
 var locale := "en"
 var spread := 0
 var _right := false
@@ -59,6 +61,8 @@ func _draw() -> void:
 	draw_texture(PAPER, Vector2.ZERO)
 	for y in range(218, 973, 47):
 		draw_line(Vector2(margin, y), Vector2(outer, y), RULE, 1.0)
+	if ruled_back:
+		return
 	draw_line(Vector2(margin, 183), Vector2(outer, 183), RED, 1.4)
 	_write(Copy.LABELS[locale][0], Vector2(margin, 57), 26, FAINT_INK)
 	_write(heading(), Vector2(margin, 108), 42, INK)
