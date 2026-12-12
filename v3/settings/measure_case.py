@@ -55,6 +55,8 @@ def lever_ratio(points, axis):
 
 def knob_wall(cap, wall):
     outline = cap + wall
+    if not outline:
+        return None
     left, _, right, _ = bounds(outline)
     centre = (left + right) // 2
     full_columns = defaultdict(set)
@@ -98,7 +100,7 @@ def brass_levels(image, pixels, strips):
         return base, values[-1], values.count(255), None, empty_windows
     bright = [value >= base + (max(profile) - base) / 2 for value in profile]
     lobes = sum(lit and (i == 0 or not bright[i - 1]) for i, lit in enumerate(bright))
-    return base, values[-1], values.count(255), lobes
+    return base, values[-1], values.count(255), lobes, []
 
 
 def measurements(directory):
