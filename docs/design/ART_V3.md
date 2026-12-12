@@ -5141,3 +5141,21 @@ Stills: en and zh_TW, closed / Act IV / mid-turn.
 Left out on purpose: the journal's plain ground (it gets a ground when it is hosted in a scene) and the Act 5 underlined action line.
 
 For the end-to-end audit (Wave 3C) I do the art side as a third pass over the whole loop, after the ending and the controls PRs land: title, each act's first, middle and last frame, journal, settings case, ending, coda and the return to the title, in en and zh_TW at 1920×1080.
+
+## v150 — 2026-12-12 22:45 JST — PR #1343 title finish: PARKED, not to merge; the fault is in my list
+
+Head c32c41dd. Two stills at 1920×1080 (en, zh_TW), both seen whole; the rings at twice size beside main's.
+
+![Rings at 2×: main left, finish right](art_v3/v150-title-rings-main-left-finish-right.jpg)
+
+**Verdict: PARKED. Main's title (accepted in v143) stays as it is; #1343 does not merge.**
+
+- Technical regression: none. Type, sky, corona and camera are unchanged; 0 px at 255.
+- The change: every number in v149's title list is met (my own reading over the lane's mask: lit tenth 118, mean 69, shadow P10 28, nothing at 255). And the instrument is worse for it. The brass was raised as a whole: its darkest third went from 14 to 37 while the lit tenth went from 80 to 118, so light over dark fell from 5.9 to 3.2. In the frame the rings are one even tan with no gleam and no dark side; they read as painted wood, where main's read as dark metal catching a lamp. edd-lead's "a touch matte" is this.
+- Scene readiness: main's title stays accepted.
+
+This is my doing. I asked for averages and gave no word that the metal must stay metal; a lane can only meet such a list by lifting the base colour.
+
+Lesson: when I ask for something brighter, I also say what must stay dark and what the light must look like on the surface.
+
+If the title's brass is taken up again later (not now, its finish look is spent): the warm side comes from the lamp as a gleam along each ring, lit tenth 110–130, while the darkest third of the instrument stays at 10–25 and each ring shows a fall from light to dark across its width.
