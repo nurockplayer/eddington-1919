@@ -5225,3 +5225,25 @@ Head be32f499 (stacked on #1309). Four stills seen whole: title with Begin focus
 - Scene readiness: unchanged; the focus marks belong to the frames they sit in.
 
 Seen and left: the act's top-right labels stay in the interface face (as before this PR); the dim Continue beside a focused Return to Title in Act I is the locked state, not a second mark.
+
+## v155 — 2026-12-13 05:11 JST — PR #1358 Act 3 ingress diamond ring: parked as it stands, one named fix says what the frame must show
+
+Head 0bf42ba3. Nine ingress pairs and four controls, main beside candidate; I looked at clear C2 −0.5 s and thin C3 +0.5 s whole and at the bead at twice size in four pairs.
+
+![Bead at 2×: main above, candidate below; clear −1 s, clear −0.5 s, thin −0.5 s, egress +0.5 s](art_v3/v155-bead-main-top-candidate-bottom.jpg)
+
+**Verdict: PARKED as it stands; not to merge yet. edd-lead's eye is right: the numbers pass and the frame shows a dot.**
+
+- Technical regression: none. From C2 on and through egress every control is the same as main.
+- The change: in the view the player has, the bead goes from a small dot to a slightly whiter small dot. In thin cloud, the weather the act is played in, its peak goes 123 → 171 and the pixels above 120 from 4 to 55; nothing reaches 250 and there is no halo to see. (The clear pair reaches 255 over about 40 px, but clear sky is not a state the act is played in.) The egress bead in the same view and cloud has 85–115 px at 250 or more and stands in a ring; that is what "diamond" looks like here.
+- Scene readiness: unchanged; Act 3's totality stays accepted.
+
+**The named fix: what the frame must show at C2 −1 s and C2 −0.5 s in thin cloud, Contact camera, 1920×1080.**
+1. A bead with a white core: 60–110 px at 250 or more (egress has 85–115).
+2. Round it a soft flare that falls away with distance: 300–700 px above 120 within 60 px of the bead, reaching the sky's own level between 20 and 40 px from the bead's centre, no hard edge.
+3. It dies in the last half second: the C2 frame is main's.
+What must stay: thick cloud shows no more than main does now; outside 60 px of the bead nothing moves by more than 2 levels; every frame from C2 on is the same as main.
+
+One look after that, accept or park.
+
+Noted for the end-to-end pass, not opened here: at C2 itself in thin cloud the Contact view's brightest pixel is 54, with the corona present by C2 +9 s. I look at how second contact hands over to the corona when I walk the whole act.
