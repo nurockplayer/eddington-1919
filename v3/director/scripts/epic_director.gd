@@ -259,6 +259,7 @@ func enter_act(index: int) -> void:
 		active_scene = scene.instantiate()
 		_act_next.disabled = false
 		_act_next.focus_mode = Control.FOCUS_ALL
+		_act_next.mouse_filter = Control.MOUSE_FILTER_STOP
 		_act_actions.focus_mode = Control.FOCUS_ALL
 		var act_action: Button
 		var bench_focus: Control
@@ -292,6 +293,7 @@ func enter_act(index: int) -> void:
 				_act_title.focus_next = NodePath()
 				_act_next.disabled = false
 				_act_next.focus_mode = Control.FOCUS_ALL
+				_act_next.mouse_filter = Control.MOUSE_FILTER_STOP
 				_act_next.grab_focus())
 		add_child(active_scene)
 		state.reach_act(index)
@@ -314,6 +316,7 @@ func enter_act(index: int) -> void:
 		elif act.id == "act3_principe":
 			if _act_next.disabled:
 				_act_next.focus_mode = Control.FOCUS_NONE
+				_act_next.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			active_scene.dark_slide_availability_changed.connect(_set_slide_available)
 			var slide_available: bool = active_scene.can_toggle_dark_slide()
 			_set_slide_available(slide_available)
@@ -553,6 +556,7 @@ func _build_interface() -> void:
 	_act_actions = HBoxContainer.new()
 	# Start traversal here and leave confirm available to the scene.
 	_act_actions.focus_mode = Control.FOCUS_ALL
+	_act_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_act_actions.alignment = BoxContainer.ALIGNMENT_END
 	_act_actions.add_theme_constant_override("separation", 24)
 	ui.add_child(_act_actions)
