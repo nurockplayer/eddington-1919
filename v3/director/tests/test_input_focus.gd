@@ -49,6 +49,8 @@ func _route() -> void:
 		return
 	var act_camera := root.get_camera_3d()
 	var act_focus := root.gui_get_focus_owner()
+	var act_caption := root.get_node("Soundscape/CinemaCaptions") as CanvasLayer
+	_expect(act_caption.visible, "Cambridge captions are visible before pause")
 	_press(KEY_ESCAPE, JOY_BUTTON_START)
 	_expect(director._resume.has_focus(), "Pause focuses Resume in Cambridge")
 	_press(KEY_DOWN, JOY_BUTTON_DPAD_DOWN)
@@ -60,6 +62,7 @@ func _route() -> void:
 	var camera := settings.get_node("Camera3D") as Camera3D
 	_expect(settings.is_case_open() and root.get_camera_3d() == camera and camera.environment != null,
 		"the open Settings Case camera supplies its own environment")
+	_expect(not act_caption.visible, "Cambridge captions stay off the Settings Case")
 	_expect(_highlighted_controls(settings) == [0], "only Master is highlighted on entry")
 	_press(KEY_DOWN, JOY_BUTTON_DPAD_DOWN)
 	_expect(_highlighted_controls(settings) == [1], "Down moves the highlight to Ambience only")
@@ -75,6 +78,7 @@ func _route() -> void:
 		await process_frame
 	_expect(root.get_camera_3d() == act_camera and director._settings.has_focus(),
 		"Closing Settings restores the Act I camera and pause focus")
+	_expect(act_caption.visible, "Closing Settings restores the Cambridge caption layer")
 	_press(KEY_ESCAPE, JOY_BUTTON_B)
 	_expect(root.gui_get_focus_owner() == act_focus, "Resuming restores the original Act I focus")
 

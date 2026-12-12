@@ -51,7 +51,10 @@ func _capture() -> void:
 	if not _require(director.phase == director.Phase.ACT and director.current_act == 0
 			and director._act_actions.has_focus(), "Continue did not reach the focused Cambridge controls"):
 		return
-	if not await _save("act-focus", "Cambridge, observatory interaction focused"):
+	_press(KEY_TAB)
+	if not _require(director._act_title.has_focus(), "Tab did not focus Return to Title in Cambridge"):
+		return
+	if not await _save("act-focus", "Cambridge, Return to Title focused"):
 		return
 
 	_press(KEY_ESCAPE)

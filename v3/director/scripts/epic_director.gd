@@ -161,10 +161,14 @@ func _open_settings() -> void:
 	_veil.color.a = 0.0
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(active_scene as Node3D).hide()
-	for node in active_scene.find_children("*", "CanvasLayer", true, false):
-		if node.visible:
-			node.hide()
-			_act_canvases.append(node)
+	var canvases := active_scene.find_children("*", "CanvasLayer", true, false)
+	var act_caption := get_node_or_null("/root/Soundscape/CinemaCaptions")
+	if act_caption:
+		canvases.append(act_caption)
+	for canvas in canvases:
+		if canvas.visible:
+			canvas.hide()
+			_act_canvases.append(canvas)
 	_settings_case = (load(SETTINGS_CASE) as PackedScene).instantiate()
 	_settings_case.preferences_path = save_path
 	_settings_case.initial_locale = state.locale
@@ -175,6 +179,10 @@ func _open_settings() -> void:
 	case_camera.compositor = Compositor.new()
 	case_world.environment = null
 	(_settings_case.get_node("HUD/Close") as Button).focus_mode = Control.FOCUS_ALL
+	var selected_rim: StandardMaterial3D = _settings_case._selected_brass
+	selected_rim.emission_enabled = true
+	selected_rim.emission = GOLD
+	selected_rim.emission_energy_multiplier = 0.55
 	_settings_case.settings_changed.connect(func(prefs: Dictionary) -> void:
 		state.locale = prefs.locale
 		state.reduced_motion = prefs.reduced_motion
