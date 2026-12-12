@@ -178,7 +178,7 @@ func _run() -> void:
 		previous = picture
 		last_luma = luma
 	receipt.append("")
-	receipt.append("C2 glance mean rendered luma (8-bit scale): " + ", ".join(luma_trace))
+	receipt.append("C2 glance mean rendered luma above the caption area (8-bit scale): " + ", ".join(luma_trace))
 	var cloud_crops: Array[Image] = []
 	var glance_ends: Array[Image] = []
 	var aureoles: Array[Vector2] = []
@@ -1056,11 +1056,13 @@ func _check_totality_pixels(mid: Vector2, ninth: Vector2, aureoles: Array[Vector
 
 
 func _frame_luma(picture: Image) -> float:
+	# The caption starts at 87% of frame height. Leave room for its text and shadow.
+	var sample_height := SIZE.y * 4 / 5
 	var sum := 0.0
-	for y in range(0, SIZE.y, 8):
+	for y in range(0, sample_height, 8):
 		for x in range(0, SIZE.x, 8):
 			sum += picture.get_pixel(x, y).get_luminance()
-	return sum / (SIZE.x * SIZE.y / 64.0)
+	return sum / (SIZE.x * sample_height / 64.0)
 
 
 func _crop_luma(picture: Image, box: Rect2i) -> float:
