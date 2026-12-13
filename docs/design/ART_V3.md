@@ -5320,3 +5320,18 @@ Head 9ad3d6b8. Fourteen pairs in the Contact view, thin and thick cloud, C2 −1
 Scale, as edd-lead notes: the disc is about 30 px across at 1080p. That is the Contact view's framing and is the same at egress and mid-totality; I do not open it.
 
 The v156 ring-context note is settled by this: the bead is followed at once by the ring it belonged to.
+
+## v160 — 2026-12-13 09:13 JST — PR #1380 plate register and the numbered dark-slide prompt: accepted
+
+Head d45418ca. Four stills at 1920×1080, English and Traditional Chinese, all four looked at whole.
+
+![Plate register, English and Traditional Chinese](art_v3/v160-register-en-zh.jpg)
+![The prompt, English above Traditional Chinese](art_v3/v160-prompt-en-zh.jpg)
+
+**Verdict: ACCEPTED; may merge.**
+
+- Technical regression: none seen; the book and the Act III frame are main's.
+- The change: the journal's Act III spread now carries a plate register with only the plates the player exposed, each with what the cloud let through (28%, 0%, 9%), and the rest of the page left blank under its ruled column. It reads as a ledger kept during the act, and the 0% row tells the story of the cloud by itself. Both locales are legible at native size. The prompt names the plate in hand.
+- Scene readiness: the journal and Act 3 stay accepted.
+
+For backlog row 3 of v158 (the top-right controls), not a round: the prompt is now the longest line in the game's controls, about half the frame's width across the canopy, and the dot after the plate number sits tight to the number and loose to what follows, in both locales.
