@@ -1044,10 +1044,13 @@ func _opening_fade(profile: Array[Vector2i], edge: int, step: int) -> int:
 		var rebound := chroma - profile[valley].x
 		if rebound > 2:
 			break
-		# An isolated two-level rise can be pixel variation. A sustained rise ends the fade.
+		# Two levels can be pixel variation unless the rise takes two steps or holds.
 		var next := column + step
-		if rebound == 2 and next >= 0 and next < profile.size() and profile[next].x >= chroma:
-			break
+		if rebound == 2:
+			var climbed := profile[column - step].x == chroma - 1
+			var held := next >= 0 and next < profile.size() and profile[next].x >= chroma
+			if climbed or held:
+				break
 		if rebound < 0:
 			valley = column
 		if chroma <= 6:

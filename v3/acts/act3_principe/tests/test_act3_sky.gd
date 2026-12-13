@@ -161,6 +161,11 @@ func _check_opening_fade() -> void:
 	profile.remove_at(4)
 	fade = _opening_fade(profile, 0, 1)
 	_check(fade == 16, "An isolated two-level variation allows a 16 px fade, got %d px" % fade)
+	profile.clear()
+	for chroma: int in [24, 14, 8, 9, 10, 9, 7, 5]:
+		profile.append(Vector2i(chroma, 0))
+	fade = _opening_fade(profile, 0, 1)
+	_check(fade == 4, "A two-step horizon rebound ends the fade at 4 px, got %d px" % fade)
 
 
 func _check_sea_reflection_gate() -> void:
