@@ -47,6 +47,7 @@ func _run() -> void:
 		"A binding edge 0.15 m above the barrel centerline blocks the clearance check")
 	_check(not _canvas_luma_ok(33.8, 26.5), "Canvas brighter than holder panel fails capture")
 	_check(_canvas_luma_ok(26.5, 33.8), "Canvas no brighter than holder panel passes capture")
+	_check_opening_fade()
 	_check_sea_reflection_gate()
 
 	# Sample the actual shader and Environment inputs used by the scene.
@@ -149,6 +150,22 @@ func _run() -> void:
 	act.queue_free()
 	print("Act 3 sky: %d/%d checks passed (%d failures)" % [checks - failures, checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _check_opening_fade() -> void:
+	var profile: Array[Vector2i] = []
+	for chroma: int in [24, 14, 8, 10, 10, 7, 5]:
+		profile.append(Vector2i(chroma, 0))
+	var fade := _opening_fade(profile, 0, 1)
+	_check(fade == 4, "A two-level horizon rebound ends the fade at 4 px, got %d px" % fade)
+	profile.remove_at(4)
+	fade = _opening_fade(profile, 0, 1)
+	_check(fade == 16, "An isolated two-level variation allows a 16 px fade, got %d px" % fade)
+	profile.clear()
+	for chroma: int in [24, 14, 8, 9, 10, 9, 7, 5]:
+		profile.append(Vector2i(chroma, 0))
+	fade = _opening_fade(profile, 0, 1)
+	_check(fade == 4, "A two-step horizon rebound ends the fade at 4 px, got %d px" % fade)
 
 
 func _check_sea_reflection_gate() -> void:

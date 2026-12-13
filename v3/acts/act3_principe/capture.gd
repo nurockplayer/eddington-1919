@@ -1037,18 +1037,25 @@ func _check_horizon_openings(camera: Camera3D, frame: Image) -> bool:
 
 
 func _opening_fade(profile: Array[Vector2i], edge: int, step: int) -> int:
-	# Stop at the first local valley, allowing two RGB levels of pixel variation.
 	var valley := edge
 	var column := edge + step
 	while column >= 0 and column < profile.size() and profile[column].x < OPENING_CHROMA:
 		var chroma := profile[column].x
-		if chroma > profile[valley].x + 2:
+		var rebound := chroma - profile[valley].x
+		if rebound > 2:
 			break
-		if chroma < profile[valley].x:
+		# Two levels can be pixel variation unless the rise takes two steps or holds.
+		var next := column + step
+		if rebound == 2:
+			var climbed := profile[column - step].x == chroma - 1
+			var held := next >= 0 and next < profile.size() and profile[next].x >= chroma
+			if climbed or held:
+				break
+		if rebound < 0:
 			valley = column
 		if chroma <= 6:
 			break
-		column += step
+		column = next
 	return maxi(0, absi(valley - edge) - 1) * 4
 
 
