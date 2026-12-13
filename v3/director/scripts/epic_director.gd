@@ -57,6 +57,7 @@ var _act_next: Button
 var _act_title: Button
 var _act_journal: Button
 var _slide_prompt: Label
+var _slide_number: Label
 var _coda: Label
 var _veil: ColorRect
 var _pause_menu: VBoxContainer
@@ -296,7 +297,9 @@ func enter_act(index: int, journal_previous := false) -> void:
 			if act.id == "act2_voyage":
 				act_action = active_scene.get_node("HUD/Controls/ChartAction")
 			var bus := active_scene.get_node("EpicEventBus") as EpicEventBus
-			bus.act_completed.connect(func(_id: EpicEventBus.Act, _payload: Dictionary) -> void:
+			bus.act_completed.connect(func(id: EpicEventBus.Act, payload: Dictionary) -> void:
+				if id == EpicEventBus.Act.PRINCIPE and payload.has("plates"):
+					state.record_plates(payload.plates)
 				if state.unlocked_act == index:
 					state.unlock_act(index + 1)
 				_act_title.focus_next = NodePath()
@@ -363,6 +366,7 @@ func _read_journal(spread: int) -> void:
 	journal.update_expedition_data({
 		"unlocked_act": state.unlocked_act,
 		"deflection_arcsec": state.deflection_arcsec,
+		"plates": state.plates,
 		"journey_completed": state.journey_completed,
 	})
 	journal.is_open = true
@@ -496,6 +500,8 @@ func _refresh_menu() -> void:
 	_act_title.text = strings.title
 	_act_journal.text = "Field Journal" if state.locale == "en" else JournalCopy.LABELS[state.locale][0]
 	_slide_prompt.text = strings.slide
+	if _slide_number.is_visible_in_tree():
+		_refresh_slide_number()
 	_resume.text = strings.resume
 	_settings.text = strings.settings
 	for index in _language_buttons.size():
@@ -609,8 +615,12 @@ func _build_interface() -> void:
 	_act_actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_act_actions.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_act_actions.position -= Vector2(38, -30)
-	_slide_prompt = _label(_act_actions, "", 19)
-	_slide_prompt.hide()
+	var slide_hint := HBoxContainer.new()
+	slide_hint.add_theme_constant_override("separation", 12)
+	_act_actions.add_child(slide_hint)
+	_slide_number = _label(slide_hint, "", 19)
+	_slide_prompt = _label(slide_hint, "", 19)
+	slide_hint.hide()
 	_act_title = _action(_act_actions, show_title, 19)
 	_act_journal = _action(_act_actions, _read_coda_journal, 19)
 	_act_journal.name = "FieldJournal"
@@ -627,10 +637,12 @@ func _build_interface() -> void:
 		if _act_actions.has_focus():
 			_act_actions.draw_style_box(focus_line, Rect2(Vector2(0, 5), _act_actions.size)))
 	_act_actions.focus_entered.connect(func() -> void:
-		_slide_prompt.visible = current_act == 2 and active_scene.can_toggle_dark_slide()
+		slide_hint.visible = current_act == 2 and active_scene.can_toggle_dark_slide()
+		if slide_hint.visible:
+			_refresh_slide_number()
 		_act_actions.queue_redraw())
 	_act_actions.focus_exited.connect(func() -> void:
-		_slide_prompt.hide()
+		slide_hint.hide()
 		_act_actions.queue_redraw())
 	_act_actions.gui_input.connect(_act_input)
 	_act_actions.hide()
@@ -715,7 +727,13 @@ func _set_slide_available(available: bool) -> void:
 func _act_input(event: InputEvent) -> void:
 	if phase == Phase.ACT and current_act == 2 and event.is_action_pressed("ui_accept"):
 		active_scene.toggle_dark_slide()
+		if _slide_number.is_visible_in_tree():
+			_refresh_slide_number()
 		_act_actions.accept_event()
+
+
+func _refresh_slide_number() -> void:
+	_slide_number.text = "%s %d ·" % [JournalCopy.LABELS[state.locale][1], active_scene.active_plate_number()]
 
 
 func _action(parent: Control, handler: Callable, size: int) -> Button:
