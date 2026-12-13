@@ -14,10 +14,16 @@ import windowed_capture as capture
 
 ARTIFACTS = ("bench-wide.png", "drum-plate.png", "eyepiece-star-a.png", "perf.json")
 FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-first-view.png", "eyepiece-after-blink.png")
+COMPLETED_LOG = (
+    "CAPTURE staging\n"
+    "CAPTURE draw expected\n"
+    "CAPTURE first frame saved\n"
+    "CAPTURE done\n"
+)
 
 
 class RealtimeCaptureTest(unittest.TestCase):
-    def invoke(self, mode, script=(), empty=None):
+    def invoke(self, mode, script=(), empty=None, window_output=None):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "accept"
             argv = ["tools/windowed_capture.py", "--project", ".", *mode,
@@ -26,6 +32,7 @@ class RealtimeCaptureTest(unittest.TestCase):
                 argv.extend(["--expect", f"1:{name}"])
             argv.extend([str(output), *script])
             phases = {}
+            read_phase = capture.run_phase
 
             def run_phase(label, command, env, deadline, first_frame_seconds, interrupted, log):
                 phases[label] = command
@@ -36,6 +43,9 @@ class RealtimeCaptureTest(unittest.TestCase):
                     self.assertEqual(Path(env["EDD_SETTINGS_PATH"]), attempt / "settings.cfg")
                     for name in ARTIFACTS + FOCUS_STILLS:
                         (attempt / name).write_bytes(b"" if name == empty else b"artifact")
+                    if window_output is not None:
+                        read_phase(label, [sys.executable, "-c", f"print({window_output!r}, end='')"],
+                                   env, deadline, first_frame_seconds, interrupted, log)
 
             stderr = io.StringIO()
             with patch.object(sys, "argv", argv), patch.object(capture, "run_phase", run_phase), \
@@ -83,6 +93,23 @@ class RealtimeCaptureTest(unittest.TestCase):
             "--windowed", "--fixed-fps", "60", "--always-on-top", "--resolution", "1920x1080",
             "--script", "res://journey.gd", "--",
         ])
+
+    def test_clean_completed_capture_succeeds(self):
+        status, _, _ = self.invoke([], ["res://legacy.gd"], window_output=COMPLETED_LOG)
+        self.assertEqual(status, 0)
+
+    def test_shutdown_leaks_fail_completed_capture(self):
+        for diagnostic in (
+            "ERROR: 1 resource still in use at exit (run with --verbose for details).",
+            "ERROR: 2 RID allocations of type 'Texture' were leaked at exit.",
+            'WARNING: 2 RIDs of type "Pipeline" were leaked.',
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                status, _, log = self.invoke(
+                    [], ["res://legacy.gd"], window_output=COMPLETED_LOG + diagnostic + "\n",
+                )
+                self.assertEqual(status, 1)
+                self.assertIn(f"CAPTURE FAILED: windowed run: {diagnostic}", log)
 
 
 if __name__ == "__main__":
