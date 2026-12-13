@@ -762,11 +762,6 @@ func _finish(exit_code: int = 0) -> void:
 		printerr("Could not write Act 3 capture receipt: %s" % error_string(status))
 		quit(1)
 		return
-	# Release the capture compositor while the render thread can still free its RIDs.
-	var clouds = act.cloud_deck.effect
-	RenderingServer.call_on_render_thread(func() -> void:
-		clouds.enabled = false
-		clouds.clear_compute())
 	await RenderingServer.frame_post_draw
 	viewport.get_parent().free()
 	await RenderingServer.frame_post_draw
