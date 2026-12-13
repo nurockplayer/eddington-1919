@@ -142,7 +142,7 @@ def test_shaded_curl_ink_in_archived_capture_is_detected(tmp_path):
 
 
 def test_settled_page_serif_does_not_count_as_leaf_ink(tmp_path):
-    # Lossless native-pixel crops from attempt xewvd0lf, box (925, 0, 1100, 500).
+    # Lossless native-pixel crops from attempt xewvd0lf, box (925, 0, 1075, 370).
     fixtures = Path(__file__).with_name("fixtures")
     for locale in ("en", "zh_TW"):
         for state in ("act-iv", "mid-turn"):
@@ -156,6 +156,24 @@ def test_settled_page_serif_does_not_count_as_leaf_ink(tmp_path):
     result = subprocess.run([str(Path.home() / ".local/bin/python3"), str(MEASURE), str(tmp_path)], cwd=ROOT,
                             capture_output=True, text=True, check=True)
     assert result.stdout.count("No dark ink pixels") == 2, result.stdout
+
+
+def test_stationary_binding_does_not_count_as_leaf_ink(tmp_path):
+    # Lossless native-pixel crops from attempt bzfj8d68, box (950, 0, 1075, 325).
+    fixtures = Path(__file__).with_name("fixtures")
+    for state in ("act-iv", "mid-turn"):
+        frame = Image.new("RGB", SIZE, (14, 15, 21))
+        with Image.open(fixtures / f"bzfj8d68-en-{state}.webp") as crop:
+            frame.paste(crop, (950, 0))
+        for locale in ("en", "zh_TW"):
+            frame.save(tmp_path / f"{locale}-{state}.png")
+            if state == "act-iv":
+                frame.save(tmp_path / f"{locale}-closed.png")
+
+    result = subprocess.run([str(Path.home() / ".local/bin/python3"), str(MEASURE), str(tmp_path)], cwd=ROOT,
+                            capture_output=True, text=True, check=True)
+    leaf = next(line for line in result.stdout.splitlines() if line.startswith("| en | mid-turn | Leaf back |"))
+    assert "No dark ink pixels" in leaf, leaf
 
 
 def main():

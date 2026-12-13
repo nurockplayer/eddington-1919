@@ -33,7 +33,7 @@ def cover_heights(image):
     return heights[:-1]
 
 
-def follow_leaf_edges(mid, settled, delta, paper, top):
+def follow_leaf_edges(mid, delta, paper, top):
     # Above the spread the leaf is against the backdrop. Continue those two
     # edges into the spread, where the cast shadow touches the leaf silhouette.
     y = top[3] - 1
@@ -42,20 +42,13 @@ def follow_leaf_edges(mid, settled, delta, paper, top):
     draw = ImageDraw.Draw(gate)
     draw.rectangle((0, 0, mid.width - 1, y), fill=255)
     colors = mid.filter(ImageFilter.BoxBlur(2)).load()
-    reference = settled.filter(ImageFilter.BoxBlur(2)).load()
     changes = delta.filter(ImageFilter.BoxBlur(2)).load()
 
     def follow_edge(previous, row):
         def score(x):
             before = max(x - 2, 0)
             after = min(x + 1, mid.width - 1)
-            # A settled-page glyph can have a stronger edge than the leaf.
-            # Credit only the part of the visible RGB step that has changed.
-            rgb_step = 0
-            for a, b, settled_a, settled_b in zip(colors[before, row], colors[after, row],
-                                                  reference[before, row], reference[after, row]):
-                step = b - a
-                rgb_step += min(abs(step), abs(step - (settled_b - settled_a)))
+            rgb_step = sum(abs(a - b) for a, b in zip(colors[before, row], colors[after, row]))
             delta_step = abs(changes[before, row] - changes[after, row])
             # Prefer continuing a contour over jumping to a nearby printed line.
             return (rgb_step + delta_step / 3) / (1 + 0.14 * abs(x - previous))
@@ -83,23 +76,43 @@ def leaf_ink_pixels(mid, settled, delta, changed):
     if not top:
         return None
 
-    leaf = ImageChops.multiply(leaf, follow_leaf_edges(mid, settled, delta, leaf, top))
+    leaf = ImageChops.multiply(leaf, follow_leaf_edges(mid, delta, leaf, top))
     # Seed from a confirmed paper pixel on the top row, even for a slanted leaf.
     y = top[1]
     x = leaf.crop((0, y, leaf.width, y + 1)).getbbox()[0]
     ImageDraw.floodfill(leaf, (x, y), 128)
     leaf = leaf.point(lambda value: 255 if value == 128 else 0)
 
-    box = leaf.getbbox()
+    x0, y0, x1, y1 = leaf.getbbox()
+    # Include the settled pixels just beyond the contour.
+    box = (max(x0 - 2, 0), max(y0 - 2, 0), min(x1 + 2, mid.width), min(y1 + 2, mid.height))
     # Close 1–2 px gaps where thin ink meets the edge, then fill enclosed holes.
     # These operations shape the paper mask; darkness is measured in the original still.
     padded = ImageOps.expand(leaf.crop(box), border=2)
     padded = padded.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     ImageDraw.floodfill(padded, (0, 0), 128)
-    interior = padded.crop((2, 2, padded.width - 2, padded.height - 2))
-    interior = interior.point(lambda value: 255 if value != 128 else 0)
-    dark = gray.crop(box).point(lambda value: 255 if value < 95 else 0)
-    return ImageChops.multiply(interior, dark).histogram()[255]
+    interior = padded.point(lambda value: 255 if value != 128 else 0)
+    gray = ImageOps.expand(gray.crop(box), border=2, fill=255)
+    reference = ImageOps.expand(settled.crop(box).convert("L"), border=2, fill=255)
+    ink_levels = [255 if value < 95 else 0 for value in range(256)]
+    ink = ImageChops.multiply(interior, gray.point(ink_levels))
+    settled_dark = reference.point(ink_levels)
+    # Above the spread the leaf is against the backdrop, which can be dark.
+    ImageDraw.Draw(settled_dark).rectangle((0, 0, settled_dark.width - 1, SPREAD_TOP - box[1] + 1), fill=0)
+
+    # Trace settled strokes that enter the one-pixel leaf rim from outside.
+    # Flooding through the settled stroke tolerates gaps in mid-turn darkness
+    # caused by lighting. The leaf interior blocks the flood.
+    rim_and_exterior = ImageChops.invert(interior.filter(ImageFilter.MinFilter(3)))
+    exterior = ImageChops.invert(interior.filter(ImageFilter.MaxFilter(3)))
+    settled_strokes = ImageChops.multiply(settled_dark, rim_and_exterior)
+    reachable = ImageChops.lighter(exterior, settled_strokes)
+    ImageDraw.floodfill(reachable, (0, 0), 128)
+    anchored = reachable.point(lambda value: 255 if value == 128 else 0)
+    # Preserve every pixel that darkened in mid-turn, even on a settled stroke.
+    not_darkened = ImageChops.subtract(reference, gray).point(lambda value: 0 if value else 255)
+    stationary = ImageChops.multiply(anchored, not_darkened)
+    return ImageChops.subtract(ink, stationary).histogram()[255]
 
 
 def report(directory):
