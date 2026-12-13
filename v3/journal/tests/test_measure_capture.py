@@ -6,6 +6,8 @@ import tempfile
 import zlib
 from pathlib import Path
 
+from PIL import Image
+
 
 ROOT = Path(__file__).resolve().parents[3]
 MEASURE = ROOT / "v3/journal/measure_capture.py"
@@ -119,6 +121,24 @@ def test_touching_shadow_and_ribbon_do_not_count_as_leaf_ink():
     assert blank.count("No dark ink pixels") == 2, blank
     written = _run_leaf_case(False, thin_ink=True, touching_shadow_and_ribbon=True)
     assert written.count("glyphs present") == 2, written
+
+
+def test_shaded_curl_ink_in_archived_capture_is_detected(tmp_path):
+    # Lossless native-pixel crops from attempt 0xzfyqr4, box (925, 0, 1150, 971).
+    fixtures = Path(__file__).with_name("fixtures")
+    for state in ("act-iv", "mid-turn"):
+        frame = Image.new("RGB", SIZE, (14, 15, 21))
+        with Image.open(fixtures / f"0xzfyqr4-zh_TW-{state}.webp") as crop:
+            frame.paste(crop, (925, 0))
+        for locale in ("en", "zh_TW"):
+            frame.save(tmp_path / f"{locale}-{state}.png")
+            if state == "act-iv":
+                frame.save(tmp_path / f"{locale}-closed.png")
+
+    result = subprocess.run([str(Path.home() / ".local/bin/python3"), str(MEASURE), str(tmp_path)], cwd=ROOT,
+                            capture_output=True, text=True, check=True)
+    leaf = next(line for line in result.stdout.splitlines() if line.startswith("| zh_TW | mid-turn | Leaf back |"))
+    assert "glyphs present" in leaf, leaf
 
 
 def main():
