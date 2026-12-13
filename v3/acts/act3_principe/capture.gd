@@ -1086,6 +1086,8 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 	var reflection: Vector2 = material.get_shader_parameter("glow_reflection")
 	# sea.gdshader ends the reflection at -asin(sight.y) - 0.010 == glow_reflection.y.
 	var reflection_cutoff := -sin(0.010 + reflection.y)
+	# Rays that land on the clearing see the shore, not the sea.
+	var to_stage: Transform3D = act.get_node("Stage").global_transform.affine_inverse()
 	for x in range(0, SIZE.x, 4):
 		var near_red := Vector3i.ZERO
 		var trough := Vector3i(255, 255, 255)
@@ -1108,6 +1110,9 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 					crest[band] = maxi(crest[band], red)
 				trough[band] = mini(trough[band], red)
 			elif altitude < -0.034:
+				var at := Vector2(x + 0.5, y + 0.5)
+				if _lands_on_clearing(to_stage * camera.project_ray_origin(at), to_stage.basis * camera.project_ray_normal(at)):
+					continue
 				var pixel := frame.get_pixel(x, y)
 				var excess := pixel.r8 - pixel.b8
 				if altitude <= reflection_cutoff:
@@ -1163,6 +1168,14 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 	receipt.append("")
 	receipt.append(summary)
 	return fragments >= 3 and span >= 2 and gaps == 0 and unlit_excess < 4 and reflection_overage == 0
+
+
+func _lands_on_clearing(origin: Vector3, direction: Vector3) -> bool:
+	const SHELTER := preload("res://v3/acts/act3_principe/shelter.gd")
+	if direction.y >= 0.0:
+		return false
+	var hit := origin + direction * ((SHELTER.CLEARING_Y - origin.y) / direction.y)
+	return SHELTER.CLEARING_OUTER.has_point(Vector2(hit.x, hit.z))
 
 
 func _cloud_luma(camera: Camera3D, frame: Image, sky: Image, clear: Image) -> Vector2:

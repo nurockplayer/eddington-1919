@@ -11,6 +11,9 @@ const DEAL := preload("res://v3/acts/act3_principe/bench-deal.jpg")
 const MUD_DIFFUSE := preload("res://v3/acts/act3_principe/brown-mud-diffuse.jpg")
 const MUD_NORMAL := preload("res://v3/acts/act3_principe/brown-mud-normal.jpg")
 const MUD_ROUGHNESS := preload("res://v3/acts/act3_principe/brown-mud-roughness.jpg")
+# The clearing's outer edge in Stage space (x, z) and its height; beyond it the view drops to the sea.
+const CLEARING_OUTER := Rect2(-18.0, -7.0, 36.0, 24.0)
+const CLEARING_Y := -0.01
 const ROOF_X := Vector2(-0.195, 2.435)
 const ROOF_Z := Vector2(-1.525, 1.225)
 const CLOTH_REPEAT := 0.30
@@ -355,8 +358,10 @@ func _cloth_patch(label: String, steps: Vector2i, cloth: StandardMaterial3D,
 func _cut_clearing(earth: Material) -> void:
 	var pit := $PrincipeRig.find_child("weight_pit", true, false) as Node3D
 	# Keep the clearing's original outer triangles. The sea view sees their distant silhouette.
-	var outside := [Vector3(-18, -0.01, -7), Vector3(18, -0.01, -7),
-		Vector3(18, -0.01, 17), Vector3(-18, -0.01, 17)]
+	var near := CLEARING_OUTER.position
+	var far := CLEARING_OUTER.end
+	var outside := [Vector3(near.x, CLEARING_Y, near.y), Vector3(far.x, CLEARING_Y, near.y),
+		Vector3(far.x, CLEARING_Y, far.y), Vector3(near.x, CLEARING_Y, far.y)]
 	var inside: Array[Vector3] = []
 	for corner: Vector3 in [Vector3(-0.1405, -0.01, -0.1145), Vector3(0.1405, -0.01, -0.1145),
 			Vector3(0.1405, -0.01, 0.1145), Vector3(-0.1405, -0.01, 0.1145)]:
