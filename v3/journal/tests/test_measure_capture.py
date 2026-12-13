@@ -1,0 +1,123 @@
+"""Regression checks for the journal capture's leaf-back ink measurement."""
+
+import struct
+import subprocess
+import tempfile
+import zlib
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[3]
+MEASURE = ROOT / "v3/journal/measure_capture.py"
+SIZE = (1920, 1080)
+
+
+def _png(path, pixels):
+    width, height = SIZE
+    raw = b"".join(b"\0" + bytes(pixels[y * width * 3:(y + 1) * width * 3]) for y in range(height))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def _image():
+    return bytearray([238, 234, 220] * (SIZE[0] * SIZE[1]))
+
+
+def _pixel(image, x, y, rgb):
+    offset = (y * SIZE[0] + x) * 3
+    image[offset:offset + 3] = bytes(rgb)
+
+
+def _run_leaf_case(writing, stationary_shift=False, thin_ink=False):
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        closed = _image()
+        act = _image()
+        mid = bytearray(act)
+        # The turning leaf is a broad changed paper silhouette.
+        for y in range(60, 401):
+            for x in range(500, 1420):
+                _pixel(mid, x, y, (220, 218, 208))
+        # A dark antialiased leaf contour, with no writing.
+        for x in range(500, 1420):
+            _pixel(mid, x, 60, (92, 91, 86))
+            _pixel(mid, x, 61, (171, 168, 156))
+        if stationary_shift:
+            # Dense fine text and a ribbon, each shifted one pixel in mid-turn.
+            for y in range(260, 292):
+                for x in range(120, 184):
+                    color = (55, 50, 44) if (x + y) % 2 else (220, 218, 208)
+                    _pixel(act, x, y, color)
+                    _pixel(mid, x + 1, y, color)
+            for y in range(900, 928):
+                for x in range(1690, 1818):
+                    color = (65, 48, 38) if (x + y) % 2 else (196, 181, 161)
+                    _pixel(act, x, y, color)
+                    _pixel(mid, x + 1, y, color)
+        if writing:
+            # Ink below the former 184 px crop, surrounded by changed paper.
+            for y in range(220, 231):
+                for x in range(720, 782):
+                    if x in range(720, 726) or y in range(220, 224) or x in range(752, 758):
+                        _pixel(mid, x, y, (75, 69, 60))
+        if thin_ink:
+            # One-pixel antialiased strokes on the turning leaf.
+            for y in range(220, 242):
+                _pixel(mid, 820 + y % 3, y, (72, 68, 61))
+                _pixel(mid, 850 + y % 3, y, (88, 83, 76))
+        for locale in ("en", "zh_TW"):
+            for state, pixels in (("closed", closed), ("act-iv", act), ("mid-turn", mid)):
+                _png(directory / f"{locale}-{state}.png", pixels)
+        result = subprocess.run([str(Path.home() / ".local/bin/python3"), str(MEASURE), str(directory)], cwd=ROOT,
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise AssertionError(result.stderr)
+        return result.stdout
+
+
+def test_blank_antialiased_leaf_has_no_glyphs():
+    blank = _run_leaf_case(False)
+    assert "No dark ink pixels" in blank, "a blank leaf with a dark antialiased edge passed as written"
+
+
+def test_writing_below_old_crop_is_detected():
+    written = _run_leaf_case(True)
+    assert "glyphs present" in written, "writing below row 184 was not detected"
+
+
+def test_stationary_text_and_ribbon_do_not_count_as_leaf_ink():
+    shifted_stationary = _run_leaf_case(False, stationary_shift=True)
+    assert "No dark ink pixels" in shifted_stationary, "stationary page text or ribbon counted as leaf ink"
+
+
+def test_thin_antialiased_leaf_ink_is_detected():
+    thin_ink = _run_leaf_case(False, thin_ink=True)
+    assert "glyphs present" in thin_ink, "thin antialiased leaf ink was dropped"
+
+
+def main():
+    for check in (test_blank_antialiased_leaf_has_no_glyphs,
+                  test_writing_below_old_crop_is_detected,
+                  test_stationary_text_and_ribbon_do_not_count_as_leaf_ink,
+                  test_thin_antialiased_leaf_ink_is_detected):
+        check()
+
+
+if __name__ == "__main__":
+    main()
+
+
+def test_missing_leaf_is_reported_not_crashed():
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        for locale in ("en", "zh_TW"):
+            for state in ("closed", "act-iv", "mid-turn"):
+                _png(directory / f"{locale}-{state}.png", _image())
+        result = subprocess.run([str(Path.home() / ".local/bin/python3"), str(MEASURE), str(directory)], cwd=ROOT,
+                                capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        assert "leaf not found" in result.stdout
