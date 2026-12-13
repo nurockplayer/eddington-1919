@@ -192,6 +192,10 @@ func _check_sea_reflection_gate() -> void:
 	# These rows are below the shader's reflection cutoff, even under the lit sky columns.
 	tinted.fill_rect(Rect2i(560, 732, 160, 16), Color8(20, 16, 16))
 	_check(not _check_sea_reflection(camera, tinted), "Four red levels below the reflection fail even under lit sky")
+	tinted = frame.duplicate() as Image
+	# Near the bottom of the frame the rays are below the old -0.104 cutoff.
+	tinted.fill_rect(Rect2i(560, SIZE.y - 16, 160, 16), Color8(20, 16, 16))
+	_check(not _check_sea_reflection(camera, tinted), "Four red levels in lower distant water fail")
 	frame.fill_rect(Rect2i(560, 656, 160, 44), Color8(91, 60, 30))
 	_check(not _check_sea_reflection(camera, frame), "A reflection one red level stronger than its sky column fails")
 	view.free()

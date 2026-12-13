@@ -1107,14 +1107,15 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 				if red >= trough[band] + 4:
 					crest[band] = maxi(crest[band], red)
 				trough[band] = mini(trough[band], red)
-			elif altitude < -0.046 and altitude > -0.104:
+			elif altitude < -0.034:
 				var pixel := frame.get_pixel(x, y)
 				var excess := pixel.r8 - pixel.b8
 				if altitude <= reflection_cutoff:
 					unlit_excess = maxi(unlit_excess, excess)
 				if altitude > -0.085:
 					sea_excess = maxi(sea_excess, excess)
-				elif altitude < -0.085:
+				# Keep the glint baseline in its original depth band.
+				elif altitude < -0.085 and altitude > -0.104:
 					base_red = maxi(base_red, pixel.r8)
 			elif altitude >= -0.010 and altitude <= 0.040:
 				var pixel := frame.get_pixel(x, y)
