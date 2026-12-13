@@ -188,6 +188,10 @@ func _check_sea_reflection_gate() -> void:
 	_check(not _check_sea_reflection(camera, tinted), "Tinting the entire distant sea red fails even with the same base red channel")
 	frame.fill_rect(Rect2i(560, 656, 160, 44), Color8(64, 50, 30))
 	_check(_check_sea_reflection(camera, frame), "A weaker reflection under the glow passes")
+	tinted = frame.duplicate() as Image
+	# These rows are below the shader's reflection cutoff, even under the lit sky columns.
+	tinted.fill_rect(Rect2i(560, 732, 160, 16), Color8(20, 16, 16))
+	_check(not _check_sea_reflection(camera, tinted), "Four red levels below the reflection fail even under lit sky")
 	frame.fill_rect(Rect2i(560, 656, 160, 44), Color8(91, 60, 30))
 	_check(not _check_sea_reflection(camera, frame), "A reflection one red level stronger than its sky column fails")
 	view.free()
