@@ -109,3 +109,15 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def test_missing_leaf_is_reported_not_crashed():
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        for locale in ("en", "zh_TW"):
+            for state in ("closed", "act-iv", "mid-turn"):
+                _png(directory / f"{locale}-{state}.png", _image())
+        result = subprocess.run([str(Path.home() / ".local/bin/python3"), str(MEASURE), str(directory)], cwd=ROOT,
+                                capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        assert "leaf not found" in result.stdout
