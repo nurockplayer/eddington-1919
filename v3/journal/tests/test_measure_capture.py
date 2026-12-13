@@ -141,6 +141,23 @@ def test_shaded_curl_ink_in_archived_capture_is_detected(tmp_path):
     assert "glyphs present" in leaf, leaf
 
 
+def test_settled_page_serif_does_not_count_as_leaf_ink(tmp_path):
+    # Lossless native-pixel crops from attempt xewvd0lf, box (925, 0, 1100, 500).
+    fixtures = Path(__file__).with_name("fixtures")
+    for locale in ("en", "zh_TW"):
+        for state in ("act-iv", "mid-turn"):
+            frame = Image.new("RGB", SIZE, (14, 15, 21))
+            with Image.open(fixtures / f"xewvd0lf-{locale}-{state}.webp") as crop:
+                frame.paste(crop, (925, 0))
+            frame.save(tmp_path / f"{locale}-{state}.png")
+            if state == "act-iv":
+                frame.save(tmp_path / f"{locale}-closed.png")
+
+    result = subprocess.run([str(Path.home() / ".local/bin/python3"), str(MEASURE), str(tmp_path)], cwd=ROOT,
+                            capture_output=True, text=True, check=True)
+    assert result.stdout.count("No dark ink pixels") == 2, result.stdout
+
+
 def main():
     for check in (test_blank_antialiased_leaf_has_no_glyphs,
                   test_writing_below_old_crop_is_detected,

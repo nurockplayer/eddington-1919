@@ -33,7 +33,7 @@ def cover_heights(image):
     return heights[:-1]
 
 
-def follow_leaf_edges(mid, delta, paper, top):
+def follow_leaf_edges(mid, settled, delta, paper, top):
     # Above the spread the leaf is against the backdrop. Continue those two
     # edges into the spread, where the cast shadow touches the leaf silhouette.
     y = top[3] - 1
@@ -42,13 +42,20 @@ def follow_leaf_edges(mid, delta, paper, top):
     draw = ImageDraw.Draw(gate)
     draw.rectangle((0, 0, mid.width - 1, y), fill=255)
     colors = mid.filter(ImageFilter.BoxBlur(2)).load()
+    reference = settled.filter(ImageFilter.BoxBlur(2)).load()
     changes = delta.filter(ImageFilter.BoxBlur(2)).load()
 
     def follow_edge(previous, row):
         def score(x):
             before = max(x - 2, 0)
             after = min(x + 1, mid.width - 1)
-            rgb_step = sum(abs(a - b) for a, b in zip(colors[before, row], colors[after, row]))
+            # A settled-page glyph can have a stronger edge than the leaf.
+            # Credit only the part of the visible RGB step that has changed.
+            rgb_step = 0
+            for a, b, settled_a, settled_b in zip(colors[before, row], colors[after, row],
+                                                  reference[before, row], reference[after, row]):
+                step = b - a
+                rgb_step += min(abs(step), abs(step - (settled_b - settled_a)))
             delta_step = abs(changes[before, row] - changes[after, row])
             # Prefer continuing a contour over jumping to a nearby printed line.
             return (rgb_step + delta_step / 3) / (1 + 0.14 * abs(x - previous))
@@ -63,7 +70,7 @@ def follow_leaf_edges(mid, delta, paper, top):
     return gate
 
 
-def leaf_ink_pixels(mid, delta, changed):
+def leaf_ink_pixels(mid, settled, delta, changed):
     gray = mid.convert("L")
     red, _, blue = mid.split()
     warmth = ImageChops.subtract(red, blue, offset=128)
@@ -76,7 +83,7 @@ def leaf_ink_pixels(mid, delta, changed):
     if not top:
         return None
 
-    leaf = ImageChops.multiply(leaf, follow_leaf_edges(mid, delta, leaf, top))
+    leaf = ImageChops.multiply(leaf, follow_leaf_edges(mid, settled, delta, leaf, top))
     # Seed from a confirmed paper pixel on the top row, even for a slanted leaf.
     y = top[1]
     x = leaf.crop((0, y, leaf.width, y + 1)).getbbox()[0]
@@ -154,7 +161,7 @@ def report(directory):
                      (0, 1, 1, height - 1), (width - 1, 1, width, height - 1))
         touching = sum(max(rgb) > 6 for box in perimeter for rgb in delta.crop(box).get_flattened_data())
         row(locale, "mid-turn", "Leaf pixels on frame border", "0", touching if bounds else "leaf not found")
-        ink_pixels = leaf_ink_pixels(mid, delta_gray, changed)
+        ink_pixels = leaf_ink_pixels(mid, act_iv, delta_gray, changed)
         row(locale, "mid-turn", "Leaf back", "Blank ruled paper, no glyphs",
             f"{ink_pixels} dark ink pixels detected; glyphs present ([still]({locale}-mid-turn.png))"
             if ink_pixels else
