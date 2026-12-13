@@ -263,7 +263,7 @@ func _run() -> void:
 		receipt.append(result)
 		print("CAPTURE ", result)
 		if contact[0] == -1.0:
-			var width := "C2 −1 s bead diameter at 20%% of peak: %.1f px." % glint.y
+			var width := "C2 −1 s base bead diameter at 20%% of peak: %.1f px." % glint.y
 			print("CAPTURE ", width)
 			if glint.y < 10.0 or glint.y > 20.0:
 				printerr("C2 −1 s bead diameter must be 10–20 px")
@@ -762,6 +762,14 @@ func _finish(exit_code: int = 0) -> void:
 		printerr("Could not write Act 3 capture receipt: %s" % error_string(status))
 		quit(1)
 		return
+	# Release the capture compositor while the render thread can still free its RIDs.
+	var clouds = act.cloud_deck.effect
+	RenderingServer.call_on_render_thread(func() -> void:
+		clouds.enabled = false
+		clouds.clear_compute())
+	await RenderingServer.frame_post_draw
+	viewport.get_parent().free()
+	await RenderingServer.frame_post_draw
 	print("CAPTURE done")
 	quit(exit_code)
 
@@ -900,20 +908,29 @@ void fragment() {
 
 func _contact_glint_delta(seconds: float) -> Vector2:
 	var contact := _sun_crop(await _picture(seconds))
+	var core := contact
+	if seconds == -1.0:
+		# The 10–20 px gate measures the base bead. Keep the enhanced render for peak gain.
+		act.sky_material.set_shader_parameter("diamond", act.cloud_deck.effect.contact_bead.w)
+		act.sky_material.set_shader_parameter("ingress_flare", Vector4.ZERO)
+		core = _sun_crop(await _draw_picture())
 	# Leave the clock, cloud veil and direct scene lighting at the same state.
 	act.sky_material.set_shader_parameter("diamond", 0.0)
 	RenderingServer.call_on_render_thread(func() -> void: act.cloud_deck.effect.contact_bead = Vector4.ZERO)
 	var muted := _sun_crop(await _draw_picture())
 	var peak := 0.0
+	var core_peak := 0.0
 	var gains := PackedFloat32Array()
 	for y in range(contact.get_height()):
 		for x in range(contact.get_width()):
-			var increase := contact.get_pixel(x, y).get_luminance() - muted.get_pixel(x, y).get_luminance()
+			var background := muted.get_pixel(x, y).get_luminance()
+			var increase := core.get_pixel(x, y).get_luminance() - background
 			gains.append(increase)
-			peak = maxf(peak, increase)
+			core_peak = maxf(core_peak, increase)
+			peak = maxf(peak, contact.get_pixel(x, y).get_luminance() - background)
 	var area := 0
 	for gain in gains:
-		if gain > 0.20 * peak:
+		if gain > 0.20 * core_peak:
 			area += 1
 	return Vector2(peak, 2.0 * sqrt(area / PI))
 
@@ -1065,6 +1082,10 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 	var brightest := 0
 	var unlit_excess := 0
 	var reflection_overage := 0
+	var material: ShaderMaterial = act.get_node("Stage/Atlantic").material_override
+	var reflection: Vector2 = material.get_shader_parameter("glow_reflection")
+	# sea.gdshader ends the reflection at -asin(sight.y) - 0.010 == glow_reflection.y.
+	var reflection_cutoff := -sin(0.010 + reflection.y)
 	for x in range(0, SIZE.x, 4):
 		var near_red := Vector3i.ZERO
 		var trough := Vector3i(255, 255, 255)
@@ -1086,11 +1107,15 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 				if red >= trough[band] + 4:
 					crest[band] = maxi(crest[band], red)
 				trough[band] = mini(trough[band], red)
-			elif altitude < -0.046 and altitude > -0.085:
+			elif altitude < -0.046 and altitude > -0.104:
 				var pixel := frame.get_pixel(x, y)
-				sea_excess = maxi(sea_excess, pixel.r8 - pixel.b8)
-			elif altitude < -0.085 and altitude > -0.104:
-				base_red = maxi(base_red, frame.get_pixel(x, y).r8)
+				var excess := pixel.r8 - pixel.b8
+				if altitude <= reflection_cutoff:
+					unlit_excess = maxi(unlit_excess, excess)
+				if altitude > -0.085:
+					sea_excess = maxi(sea_excess, excess)
+				elif altitude < -0.085:
+					base_red = maxi(base_red, pixel.r8)
 			elif altitude >= -0.010 and altitude <= 0.040:
 				var pixel := frame.get_pixel(x, y)
 				var excess := pixel.r8 - pixel.b8
