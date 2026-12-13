@@ -479,6 +479,10 @@ func _render_callback(effect_callback_type, render_data):
 				initialize_compute()
 				initialize_raster_pipelines(buffers.get_color_layer(0, is_msaa_on), buffers.get_depth_layer(0, is_msaa_on))
 
+				# Free the previous size's textures before reallocating, or each resize leaks seven.
+				for item in accumulation_textures:
+					if item.is_valid():
+						rd.free_rid(item)
 				accumulation_textures.clear()
 				uniform_sets.clear()
 
