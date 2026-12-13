@@ -63,7 +63,7 @@ def follow_leaf_edges(mid, delta, paper, top):
     return gate
 
 
-def leaf_ink_pixels(mid, delta, changed):
+def leaf_ink_pixels(mid, settled, delta, changed):
     gray = mid.convert("L")
     red, _, blue = mid.split()
     warmth = ImageChops.subtract(red, blue, offset=128)
@@ -83,16 +83,36 @@ def leaf_ink_pixels(mid, delta, changed):
     ImageDraw.floodfill(leaf, (x, y), 128)
     leaf = leaf.point(lambda value: 255 if value == 128 else 0)
 
-    box = leaf.getbbox()
+    x0, y0, x1, y1 = leaf.getbbox()
+    # Include the settled pixels just beyond the contour.
+    box = (max(x0 - 2, 0), max(y0 - 2, 0), min(x1 + 2, mid.width), min(y1 + 2, mid.height))
     # Close 1–2 px gaps where thin ink meets the edge, then fill enclosed holes.
     # These operations shape the paper mask; darkness is measured in the original still.
     padded = ImageOps.expand(leaf.crop(box), border=2)
     padded = padded.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     ImageDraw.floodfill(padded, (0, 0), 128)
-    interior = padded.crop((2, 2, padded.width - 2, padded.height - 2))
-    interior = interior.point(lambda value: 255 if value != 128 else 0)
-    dark = gray.crop(box).point(lambda value: 255 if value < 95 else 0)
-    return ImageChops.multiply(interior, dark).histogram()[255]
+    interior = padded.point(lambda value: 255 if value != 128 else 0)
+    gray = ImageOps.expand(gray.crop(box), border=2, fill=255)
+    reference = ImageOps.expand(settled.crop(box).convert("L"), border=2, fill=255)
+    ink_levels = [255 if value < 95 else 0 for value in range(256)]
+    ink = ImageChops.multiply(interior, gray.point(ink_levels))
+    settled_dark = reference.point(ink_levels)
+    # Above the spread the leaf is against the backdrop, which can be dark.
+    ImageDraw.Draw(settled_dark).rectangle((0, 0, settled_dark.width - 1, SPREAD_TOP - box[1] + 1), fill=0)
+
+    # Trace settled strokes that enter the one-pixel leaf rim from outside.
+    # Flooding through the settled stroke tolerates gaps in mid-turn darkness
+    # caused by lighting. The leaf interior blocks the flood.
+    rim_and_exterior = ImageChops.invert(interior.filter(ImageFilter.MinFilter(3)))
+    exterior = ImageChops.invert(interior.filter(ImageFilter.MaxFilter(3)))
+    settled_strokes = ImageChops.multiply(settled_dark, rim_and_exterior)
+    reachable = ImageChops.lighter(exterior, settled_strokes)
+    ImageDraw.floodfill(reachable, (0, 0), 128)
+    anchored = reachable.point(lambda value: 255 if value == 128 else 0)
+    # Preserve every pixel that darkened in mid-turn, even on a settled stroke.
+    not_darkened = ImageChops.subtract(reference, gray).point(lambda value: 0 if value else 255)
+    stationary = ImageChops.multiply(anchored, not_darkened)
+    return ImageChops.subtract(ink, stationary).histogram()[255]
 
 
 def report(directory):
@@ -154,7 +174,7 @@ def report(directory):
                      (0, 1, 1, height - 1), (width - 1, 1, width, height - 1))
         touching = sum(max(rgb) > 6 for box in perimeter for rgb in delta.crop(box).get_flattened_data())
         row(locale, "mid-turn", "Leaf pixels on frame border", "0", touching if bounds else "leaf not found")
-        ink_pixels = leaf_ink_pixels(mid, delta_gray, changed)
+        ink_pixels = leaf_ink_pixels(mid, act_iv, delta_gray, changed)
         row(locale, "mid-turn", "Leaf back", "Blank ruled paper, no glyphs",
             f"{ink_pixels} dark ink pixels detected; glyphs present ([still]({locale}-mid-turn.png))"
             if ink_pixels else
