@@ -20,9 +20,8 @@ SLICE_SCRIPT = "res://slice3d/tests/capture.gd"
 SLICE_FOCUS_STILLS = ("eyepiece-before-pull.png", "eyepiece-first-view.png", "eyepiece-after-blink.png")
 STAGES = ("staging", "draw expected", "first frame saved", "done")
 ENGINE_ERRORS = ("SCRIPT ERROR:", "SHADER ERROR:", "STYLE ERROR:", "ERROR:")
-SHUTDOWN_LEAK_DIAGNOSTIC = re.compile(
-    r"ERROR: (?:\d+ resources? still in use at exit \(run with --verbose for details\)"
-    r"|\d+ RID allocations? of type '[^']+' (?:was|were) leaked at exit)\."
+SHUTDOWN_RID_WARNING = re.compile(
+    r'WARNING: \d+ RIDs? of type "[^"]+" (?:was|were) leaked\.'
 )
 
 
@@ -65,8 +64,8 @@ def run_phase(label, command, env, deadline, first_frame_seconds, interrupted, l
             log(text)
             if text.startswith("CAPTURE ERROR:"):
                 capture_error = text
-            if text.startswith(ENGINE_ERRORS) and not (
-                tuple(stages) == STAGES and SHUTDOWN_LEAK_DIAGNOSTIC.fullmatch(text)
+            if text.startswith(ENGINE_ERRORS) or (
+                tuple(stages) == STAGES and SHUTDOWN_RID_WARNING.fullmatch(text)
             ):
                 raise CaptureFailure(f"{label}: {text}")
             if label == "windowed run" and text.startswith("CAPTURE "):
