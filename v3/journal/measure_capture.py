@@ -4,7 +4,7 @@ from pathlib import Path
 from statistics import median
 from sys import argv
 
-from PIL import Image, ImageChops, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 SIZE = (1920, 1080)
 LOCALES = ("en", "zh_TW")
@@ -47,12 +47,15 @@ def leaf_ink_pixels(mid, changed):
     ImageDraw.floodfill(leaf, (x, y), 128)
     leaf = leaf.point(lambda value: 255 if value == 128 else 0)
 
-    # Fill holes in the paper silhouette so enclosed ink keeps every pixel.
-    padded = ImageOps.expand(leaf, border=1)
+    box = leaf.getbbox()
+    # Close 1–2 px gaps where thin ink meets the edge, then fill enclosed holes.
+    # These operations shape the paper mask; darkness is measured in the original still.
+    padded = ImageOps.expand(leaf.crop(box), border=2)
+    padded = padded.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     ImageDraw.floodfill(padded, (0, 0), 128)
-    interior = padded.crop((1, 1, leaf.width + 1, leaf.height + 1))
+    interior = padded.crop((2, 2, padded.width - 2, padded.height - 2))
     interior = interior.point(lambda value: 255 if value != 128 else 0)
-    dark = mid.point(lambda value: 255 if value < 95 else 0)
+    dark = mid.crop(box).point(lambda value: 255 if value < 95 else 0)
     return ImageChops.multiply(interior, dark).histogram()[255]
 
 

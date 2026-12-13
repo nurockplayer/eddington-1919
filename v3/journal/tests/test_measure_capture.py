@@ -74,7 +74,12 @@ def _run_leaf_case(writing, stationary_shift=False, thin_ink=False, touching_sha
                 for x in range(720, 782):
                     if x in range(720, 726) or y in range(220, 224) or x in range(752, 758):
                         _pixel(mid, x, y, (75, 69, 60))
-        if thin_ink:
+        if thin_ink and touching_shadow_and_ribbon:
+            # A thin stroke reaches the bottom edge of the paper.
+            for y in range(380, 401):
+                _pixel(mid, 1000, y, (72, 68, 61))
+                _pixel(mid, 1001, y, (88, 83, 76))
+        elif thin_ink:
             # One-pixel antialiased strokes on the turning leaf.
             for y in range(220, 242):
                 _pixel(mid, 820 + y % 3, y, (72, 68, 61))
@@ -112,6 +117,8 @@ def test_thin_antialiased_leaf_ink_is_detected():
 def test_touching_shadow_and_ribbon_do_not_count_as_leaf_ink():
     blank = _run_leaf_case(False, touching_shadow_and_ribbon=True)
     assert blank.count("No dark ink pixels") == 2, blank
+    written = _run_leaf_case(False, thin_ink=True, touching_shadow_and_ribbon=True)
+    assert written.count("glyphs present") == 2, written
 
 
 def main():
