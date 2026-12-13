@@ -4,13 +4,14 @@ from pathlib import Path
 from statistics import median
 from sys import argv
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 SIZE = (1920, 1080)
 LOCALES = ("en", "zh_TW")
 STATES = ("closed", "act-iv", "mid-turn")
 GUTTER = (944, 190, 976, 961)
 SHADOW = (1083, 450, 1097, 464)
+SPREAD_TOP = 185
 
 
 def peak(image):
@@ -30,6 +31,29 @@ def cover_heights(image):
             heights.append(run)
             run = 0
     return heights[:-1]
+
+
+def leaf_ink_pixels(mid, changed):
+    # The cast shadow and ribbon are below the paper's luminance range.
+    paper = mid.point(lambda value: 255 if value > 160 else 0)
+    leaf = ImageChops.multiply(changed, paper)
+    top = leaf.crop((0, 0, leaf.width, SPREAD_TOP)).getbbox()
+    if not top:
+        return None
+
+    # Seed from a confirmed paper pixel on the top row, even for a slanted leaf.
+    y = top[1]
+    x = leaf.crop((0, y, leaf.width, y + 1)).getbbox()[0]
+    ImageDraw.floodfill(leaf, (x, y), 128)
+    leaf = leaf.point(lambda value: 255 if value == 128 else 0)
+
+    # Fill holes in the paper silhouette so enclosed ink keeps every pixel.
+    padded = ImageOps.expand(leaf, border=1)
+    ImageDraw.floodfill(padded, (0, 0), 128)
+    interior = padded.crop((1, 1, leaf.width + 1, leaf.height + 1))
+    interior = interior.point(lambda value: 255 if value != 128 else 0)
+    dark = mid.point(lambda value: 255 if value < 95 else 0)
+    return ImageChops.multiply(interior, dark).histogram()[255]
 
 
 def report(directory):
@@ -81,8 +105,8 @@ def report(directory):
         row(locale, "mid-turn", "Shadow median RGB / lightest channel", "R ≥ B; 110–150",
             f"{rgb} / {max(rgb)}")
         delta = ImageChops.difference(mid, act_iv)
-        leaf = delta.crop((0, 0, width, 185))
-        bounds = leaf.convert("L").point(lambda delta: 255 if delta > 6 else 0).getbbox()
+        changed = delta.convert("L").point(lambda value: 255 if value > 6 else 0)
+        bounds = changed.crop((0, 0, width, SPREAD_TOP)).getbbox()
         row(locale, "mid-turn", "Leaf top below frame edge", "20–80 px",
             f"{bounds[1]} px" if bounds else "leaf not found above the spread")
         # Compare against the settled spread because the ribbon touches the bottom in both stills.
@@ -90,27 +114,12 @@ def report(directory):
                      (0, 1, 1, height - 1), (width - 1, 1, width, height - 1))
         touching = sum(max(rgb) > 6 for box in perimeter for rgb in delta.crop(box).get_flattened_data())
         row(locale, "mid-turn", "Leaf pixels on frame border", "0", touching if bounds else "leaf not found")
-        ink_pixels = 0
-        if bounds:
-            changed = delta.convert("L").point(
-                lambda value: 255 if value > 6 else 0
-            )
-            # Select only the changed component attached to the detected leaf top.
-            leaf_region = changed.copy()
-            seed = ((bounds[0] + bounds[2]) // 2, min(bounds[1] + 10, 184))
-            ImageDraw.floodfill(leaf_region, seed, 128)
-            leaf_region = leaf_region.point(lambda value: 255 if value == 128 else 0)
-            # Exclude the leaf's antialiased outline without eroding the ink itself.
-            interior = leaf_region.filter(ImageFilter.MinFilter(7))
-            dark = mid.convert("L").point(
-                lambda value: 255 if value < 95 else 0
-            )
-            ink_pixels = ImageChops.multiply(interior, dark).histogram()[255]
+        ink_pixels = leaf_ink_pixels(mid.convert("L"), changed)
         row(locale, "mid-turn", "Leaf back", "Blank ruled paper, no glyphs",
             f"{ink_pixels} dark ink pixels detected; glyphs present ([still]({locale}-mid-turn.png))"
             if ink_pixels else
             f"No dark ink pixels in the checked leaf-back region ([still]({locale}-mid-turn.png))"
-            if bounds else "leaf not found")
+            if ink_pixels == 0 else "leaf not found")
 
     return "\n".join(rows) + "\n"
 

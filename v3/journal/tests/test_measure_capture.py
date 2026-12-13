@@ -32,7 +32,7 @@ def _pixel(image, x, y, rgb):
     image[offset:offset + 3] = bytes(rgb)
 
 
-def _run_leaf_case(writing, stationary_shift=False, thin_ink=False):
+def _run_leaf_case(writing, stationary_shift=False, thin_ink=False, touching_shadow_and_ribbon=False):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         closed = _image()
@@ -46,6 +46,16 @@ def _run_leaf_case(writing, stationary_shift=False, thin_ink=False):
         for x in range(500, 1420):
             _pixel(mid, x, 60, (92, 91, 86))
             _pixel(mid, x, 61, (171, 168, 156))
+        if touching_shadow_and_ribbon:
+            # The shadow shares the right edge; the shifted ribbon touches the bottom.
+            for y in range(200, 401):
+                for x in range(1420, 1450):
+                    color = (130, 121, 110) if x in (1420, 1449) else (83, 77, 70)
+                    _pixel(mid, x, y, color)
+            for y in range(401, 460):
+                for x in range(1100, 1116):
+                    _pixel(act, x + 8, y, (65, 48, 38))
+                    _pixel(mid, x, y, (65, 48, 38))
         if stationary_shift:
             # Dense fine text and a ribbon, each shifted one pixel in mid-turn.
             for y in range(260, 292):
@@ -99,11 +109,17 @@ def test_thin_antialiased_leaf_ink_is_detected():
     assert "glyphs present" in thin_ink, "thin antialiased leaf ink was dropped"
 
 
+def test_touching_shadow_and_ribbon_do_not_count_as_leaf_ink():
+    blank = _run_leaf_case(False, touching_shadow_and_ribbon=True)
+    assert blank.count("No dark ink pixels") == 2, blank
+
+
 def main():
     for check in (test_blank_antialiased_leaf_has_no_glyphs,
                   test_writing_below_old_crop_is_detected,
                   test_stationary_text_and_ribbon_do_not_count_as_leaf_ink,
-                  test_thin_antialiased_leaf_ink_is_detected):
+                  test_thin_antialiased_leaf_ink_is_detected,
+                  test_touching_shadow_and_ribbon_do_not_count_as_leaf_ink):
         check()
 
 
