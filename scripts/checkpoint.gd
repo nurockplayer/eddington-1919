@@ -21,12 +21,14 @@ const LABELS := {
 	"departure": "繼續：出發前夜",
 	"principe": "繼續：普林西比",
 	"darkroom": "繼續：普林西比",
+	"v2_sobral": "繼續：索布拉爾",
 	"epilogue": "繼續：1919 年 10 月",
 }
 const SCENES := {
 	"departure": "res://scenes/departure.tscn",
 	"principe": "res://scenes/main.tscn",
 	"darkroom": "res://scenes/main.tscn",
+	"v2_sobral": "res://scenes/v2/game_root.tscn",
 	"epilogue": "res://scenes/epilogue.tscn",
 }
 const BOT_ARGS := ["autoplay", "prologue-autoplay", "benchmark"]
@@ -65,15 +67,15 @@ static func enabled() -> bool:
 	return true
 
 
-static func save(chapter: String, darkroom: Dictionary = {}) -> void:
+static func save(chapter: String, progress: Dictionary = {}) -> void:
 	if not enabled():
 		return
 	var story := _story()
 	if story == null:
 		return
 	var data := {"version": VERSION, "chapter": chapter, "story": story.to_save()}
-	if chapter == "darkroom":
-		data["darkroom"] = darkroom
+	if chapter in ["darkroom", "v2_sobral"]:
+		data[chapter] = progress
 	_write(data)
 
 
@@ -115,6 +117,8 @@ static func restore() -> String:
 	story.from_save(data["story"])
 	if chapter == "darkroom":
 		story.darkroom_resume = data["darkroom"]
+	elif chapter == "v2_sobral":
+		story.sobral_resume = data["v2_sobral"]
 	return chapter
 
 
@@ -153,7 +157,8 @@ static func _read() -> Dictionary:
 		return {}
 	if not value.get("story", null) is Dictionary:
 		return {}
-	if value.get("chapter") == "darkroom" and not value.get("darkroom") is Dictionary:
+	var chapter = value.get("chapter")
+	if chapter in ["darkroom", "v2_sobral"] and not value.get(chapter) is Dictionary:
 		return {}
 	return value
 

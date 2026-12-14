@@ -30,6 +30,7 @@ run_godot journey --check-only --script tests/relaunch_driver.gd
 run_phase journey journey-save | tee "$scratch/journey.log"
 checkpoint=$(sed -n 's/^RELAUNCH_CHECKPOINT //p' "$scratch/journey.log")
 run_phase journey journey-continue "$checkpoint"
+run_phase journey journey-archive-continue "$checkpoint"
 run_phase journey journey-complete
 
 run_phase video video-save

@@ -114,6 +114,11 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 
 	if not await _arrive("Príncipe → Darkroom", "act3_darkroom"):
 		return false
+	if shots == 0 and Checkpoint.force_enabled:
+		if not _check(Checkpoint.peek() == "darkroom", "Main-format darkroom checkpoint was saved"):
+			return false
+		if not await _reload_from_title("v2.title.continue_darkroom"):
+			return false
 	await _switch_locale("Darkroom")
 	if not await _finish_dialogue("Darkroom introduction"):
 		return false
@@ -184,13 +189,32 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	var wire: Dictionary = Judgment.TELEGRAMS[1 if usable else 3]
 	if not await _press(_stages, wire.text):
 		return false
-	if not await _press(_stages, Judgment.reasons_for(sim)[0 if usable else (1 if shots == 0 else 3)].text):
+	var reason: Dictionary = Judgment.reasons_for(sim)[0 if usable else (1 if shots == 0 else 3)]
+	if not await _press(_stages, reason.text):
 		return false
 	await _switch_locale("Telegram")
 	GameSettings.reduced_motion = true
 	if not await _send_telegram(darkroom, "joypad" if L.current() == "ko" else "keyboard", ".... ---" if usable else "-.-. .-.."):
 		return false
-	if not await _finish_dialogue("Telegram response", "london_annotation"):
+	var total := sim.combined()
+	if not await _finish_dialogue("Telegram response"):
+		return false
+	if not _check_sobral(darkroom, catalog):
+		return false
+	if Checkpoint.force_enabled and not _check(Checkpoint.peek() == "v2_sobral", "Sobral entry replaces the darkroom checkpoint"):
+		return false
+	if shots == 2 and Checkpoint.force_enabled:
+		if not await _reload_from_title("v2.title.continue_sobral"):
+			return false
+		GameSettings.reduced_motion = true
+		darkroom = _stages.get_child(0)
+		if not _check_sobral(darkroom, catalog) or not _check(
+				darkroom._sim.run_seed == sim.run_seed and darkroom._sim.plates == sim.plates
+				and darkroom._sim.combined() == total and darkroom._telegram == wire and darkroom._reason_id == reason.id,
+				"Archive Continue restores the same sky, measurements, cable and reason"):
+			return false
+	await _observe("sobral")
+	if not await _press(_stages, L.t("v2.sobral.continue")) or not await _finish_dialogue("London opening", "london_annotation"):
 		return false
 	var message := func(id: String) -> String: return catalog.get_message(id)
 	var annotation := "v2.story.london.annotation."
@@ -198,7 +222,7 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 		return false
 	var page: Control = darkroom._page
 	var actions: Control = page.get_node("LondonActions")
-	_london_check(not actions.visible and (not Checkpoint.force_enabled or Checkpoint.peek() == "darkroom"),
+	_london_check(not actions.visible and (not Checkpoint.force_enabled or Checkpoint.peek() == "v2_sobral"),
 		"At the annotation, the action row is hidden and the checkpoint is still available")
 	var count_id := "v2.london.own_plates"
 	var count_line: String = message.call(count_id) % [shots, usable_count]
@@ -242,7 +266,6 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 	if not await _press(page, message.call(newspaper_id)):
 		return false
 	_london_check(newspaper.visible and not ledger_folio.visible, "Mouse opens only Newspaper")
-	var total := sim.combined()
 	var result: String = "%.2f″ ± %.2f″" % [total.value, total.sigma] if usable else message.call("v2.london.no_reading")
 	var cable: String = wire.text if catalog.locale == "en" else message.call(wire.gloss)
 	var expected_news := [
@@ -290,7 +313,52 @@ func _play_route(catalog: Translation, usable := false, shots := 1) -> bool:
 		if not await _press(page, message.call(replay)) or not await _arrive("London replay → Príncipe", "act2_principe"):
 			return false
 		_london_check((current_scene._sim.run_seed == sim.run_seed) == (shots == 0), "Replay uses the requested sky")
+		if not await _finish_replay():
+			return false
 	return true
+
+
+func _check_sobral(darkroom: Control, catalog: Translation) -> bool:
+	var archive: Control = darkroom._page.get_node_or_null("SobralArchive")
+	var caption := String(catalog.get_message("v2.sobral.archive"))
+	return _check(archive != null and darkroom._stage == darkroom.Stage.SOBRAL and not caption.is_empty()
+		and _visible_labels(archive) == [caption] and _button(archive, catalog.get_message("v2.sobral.continue")) != null,
+		"Telegram reply opens the localized Sobral archive")
+
+
+func _reload_from_title(caption: String) -> bool:
+	await current_scene._audio.stop_and_drain()
+	if not _check(change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) == OK, "Relaunch the configured scene"):
+		return false
+	await scene_changed
+	_stages = current_scene.get_node("StageContainer")
+	_curtain = current_scene.get_node("FadeCurtain")
+	_dialogue = current_scene.get_node("DialogueBar")
+	GameSettings.text_scale = 1.2
+	GameSettings.refresh_fonts(self)
+	return await _press(_stages, L.t(caption)) and await _arrive("Title Continue → saved chapter", "act3_darkroom")
+
+
+func _finish_replay() -> bool:
+	if not await _finish_dialogue("Replay arrival") or not await _press(_stages, L.t("v2.principe.hotspot.coelostat")):
+		return false
+	var station: Control = current_scene._stage._station
+	if not await _press(station, L.t("v2.station.warmup.skip")) or not await _expect(
+			"Replay reaches totality", func(): return station._phase == station.Phase.TOTALITY):
+		return false
+	station._advance_totality(Sim.TOTALITY_S / Sim.TIME_SCALE)
+	if not await _expect("Replay reaches debrief", func(): return _dialogue.active) or not await _finish_dialogue("Replay debrief"):
+		return false
+	if not await _arrive("Replay reaches darkroom", "act3_darkroom") or not await _finish_dialogue("Replay darkroom"):
+		return false
+	if not await _press(_stages, "CLOUD. NO RESULTS.") or not await _press(_stages, L.t("v2.telegram.reason.no_plate")):
+		return false
+	if not await _press(_stages, L.t("v2.telegram.form.send")) or not await _expect("Replay telegram reply", func(): return _dialogue.active):
+		return false
+	if not await _finish_dialogue("Replay reply", "london_annotation"):
+		return false
+	return _check(current_scene._stage._stage == current_scene._stage.Stage.EPILOGUE
+		and Checkpoint.peek().is_empty(), "Replay telegram goes straight to London without a journey checkpoint")
 
 
 func _reach_principe(usable := false) -> bool:
