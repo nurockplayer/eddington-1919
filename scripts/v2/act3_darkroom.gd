@@ -25,6 +25,8 @@ const PLATE_DOWN := Vector2(78, 52)
 const TRAY_BASIN := [Vector2(8, 47), Vector2(152, 34), Vector2(246, 84), Vector2(87, 100)]
 
 const PREDICTIONS := [0.0, Sim.HALF, Sim.EINSTEIN]
+const PREDICTION_LABEL_WIDTHS := [74, 74, 116]
+const HOLDER_CLEARANCE := Engraving.HOLDER_RIM + Engraving.HOLDER_SHADOW + 4.0
 const AXIS_END := 2.6
 const REFERENCE_INK := Color("#274451")
 const MICROMETER_INK := Color("#6d331c")
@@ -74,8 +76,10 @@ var _slosh_wait := 0.0
 var _selected := 0
 var _oxford: Texture2D
 var _viewer: Control
+var _plate_view: Label
 var _chart: Control
 var _summary: Label
+var _reading_note: Label
 var _contemplation: CenterContainer
 var _plate_notes: Label
 var _select_buttons: Array[Button] = []
@@ -91,6 +95,7 @@ var _blink_spoken := false
 var _blink_from := -1
 var _loupe_plate := -1
 var _loupe: Panel
+var _loupe_legend: Label
 var _loupe_negatives: Array[Panel] = []
 var _loupe_ticks: Array[Label] = []
 var _loupe_overflow: Label
@@ -377,12 +382,15 @@ func _show_measure() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
+		margin.add_theme_constant_override("margin_" + side, 8 if side in ["top", "bottom"] else 16)
 	_page.add_child(margin)
-	var desk := _folio(margin, Color.TRANSPARENT, Color.TRANSPARENT)
+	var desk := _folio(margin, Color.TRANSPARENT, Color.TRANSPARENT, 12)
+	desk.add_theme_constant_override("separation", 5)
 	desk.draw.connect(Engraving.bench.bind(desk))
 	var title := P.make_label("v2.darkroom.measure.title", 27, P.PAPER)
 	desk.add_child(title)
+	desk.add_child(P.make_label("v2.darkroom.measure.purpose", 16, P.PAPER, false))
+	desk.add_child(P.make_label("v2.darkroom.measure.steps", 16, P.PAPER, false))
 	_prompt = P.make_label("", 15, P.PAPER, false)
 	P.bind_caption(_prompt, P.sans_font, func(): return L.t(
 		"v2.darkroom.measure.pad" if Actions.gamepad else "v2.darkroom.measure.keys"))
@@ -411,7 +419,7 @@ func _show_measure() -> void:
 
 func _build_plate_list(columns: HBoxContainer) -> void:
 	var left := _box(columns)
-	left.custom_minimum_size.x = 258
+	left.custom_minimum_size.x = 330
 	left.draw.connect(Engraving.plate_envelope.bind(left))
 	left.add_child(P.make_label("v2.darkroom.plates.title", 21))
 	var scroll := ScrollContainer.new()
@@ -465,18 +473,25 @@ func _build_plate_list(columns: HBoxContainer) -> void:
 	_plate_notes.hide()
 	left.add_child(_plate_notes)
 	notes.toggled.connect(_plate_notes.set_visible)
+	_reading_note = P.make_label("", 15, P.INK, false)
+	_reading_note.name = "ReadingNote"
+	P.bind_caption(_reading_note, P.sans_font, _reading_caption)
+	left.add_child(_reading_note)
 
 
 func _build_viewer(columns: HBoxContainer) -> void:
-	var middle := _box(columns)
+	var middle := _box(columns, 5)
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_oxford = Plate.render(_sim, null)
 	_viewer = Control.new()
-	_viewer.custom_minimum_size = Vector2(360, 360)
+	_viewer.custom_minimum_size = Vector2(360, 320)
 	_viewer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_viewer.draw.connect(_draw_viewer)
 	_viewer.resized.connect(_viewer.queue_redraw)
 	middle.add_child(_viewer)
+	_plate_view = P.make_label("", 15, P.PAPER, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_plate_view.autowrap_mode = TextServer.AUTOWRAP_OFF
+	middle.add_child(_plate_view)
 	var tools := HBoxContainer.new()
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
 	tools.add_theme_constant_override("separation", 8)
@@ -486,8 +501,11 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	_blink.toggle_mode = true
 	P.bind_caption(_blink, P.sans_font, func():
 		return L.t("v2.darkroom.viewer.oxford" if _blink.button_pressed else "v2.darkroom.viewer.blink"))
+	P.bind_caption(_plate_view, P.sans_font, func():
+		return L.t("v2.darkroom.viewer.showing_oxford" if _blink.button_pressed else "v2.darkroom.viewer.showing_eclipse"))
 	_blink.toggled.connect(func(oxford: bool):
 		P.refresh_caption(_blink)
+		P.refresh_caption(_plate_view)
 		_audio.play_sfx("blink")
 		_viewer.queue_redraw()
 		if oxford:
@@ -514,6 +532,7 @@ func _build_viewer(columns: HBoxContainer) -> void:
 	dial_row.add_theme_constant_override("separation", 10)
 	middle.add_child(dial_row)
 	_dial_label = P.make_label("", 16, P.PAPER, false)
+	_dial_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_dial_label.custom_minimum_size.x = 132
 	dial_row.add_child(_dial_label)
 	_dial = HSlider.new()
@@ -539,10 +558,13 @@ func _select_plate(index: int) -> void:
 	_selected = index
 	if _loupe_plate >= 0:
 		_loupe.visible = _selected == _loupe_plate
+		_loupe_legend.visible = _loupe.visible
 	_select_buttons[index].set_pressed_no_signal(true)
 	var p: Dictionary = _sim.plates[index]
 	_dial.set_value_no_signal(_sim.reading_value(p) if p.read else 0.0)
 	P.refresh_caption(_plate_notes)
+	P.refresh_caption(_reading_note)
+	_reading_note.visible = p.read
 	_update_dial()
 
 
@@ -642,7 +664,7 @@ func _repeat_dial(delta: float) -> void:
 
 
 func _plate_square() -> Rect2:
-	var side := minf(420.0, minf(_viewer.size.x, _viewer.size.y))
+	var side := minf(420.0, minf(_viewer.size.x, _viewer.size.y) - 2.0 * HOLDER_CLEARANCE)
 	return Rect2((_viewer.size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
 
 
@@ -652,10 +674,13 @@ func _show_displacement_loupe() -> void:
 	_loupe.name = "DisplacementLoupe"
 	_loupe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_loupe.add_theme_stylebox_override("panel", P.panel_box(P.PAPER, P.BRASS_DARK, 2, 0, 0, 3, 0))
-	# The results column has room for the inset even at the viewer's minimum width.
-	var results := _chart.get_parent() as VBoxContainer
-	results.add_child(_loupe)
-	results.move_child(_loupe, _chart.get_index())
+	var plates := _plate_notes.get_parent() as VBoxContainer
+	_loupe_legend = P.make_label("", 15, P.INK, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_loupe_legend.name = "LoupeLegend"
+	P.bind_caption(_loupe_legend, P.sans_font, func():
+		return L.t("v2.darkroom.viewer.legend") % _sim.plates[_loupe_plate].number)
+	plates.add_child(_loupe_legend)
+	plates.add_child(_loupe)
 	var caption := P.make_label("v2.darkroom.viewer.displacement", 16, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	caption.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -828,13 +853,27 @@ func _draw_viewer() -> void:
 		_viewer.draw_line(needle - tangent * 22, needle - tangent * 3, ink, width, true)
 		_viewer.draw_line(needle + tangent * 3, needle + tangent * 22, ink, width, true)
 		_viewer.draw_line(needle - radial * 5, needle + radial * 5, ink, width, true)
+	if _blink.button_pressed or _sim.plates[_selected].stars > 0:
+		var star := origin
+		if not _blink.button_pressed:
+			star += radial * float(_sim.reading_for_value(_sim.plates[_selected].value)) * scale
+		var tag := Rect2(star + Vector2(16, -10), Vector2(18, 20))
+		_viewer.draw_rect(tag, P.PAPER)
+		_viewer.draw_rect(tag, P.BRASS_DARK, false, 1.0)
+		_viewer.draw_string(P.sans_font(), tag.position + Vector2(0, 15), "A",
+			HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, 14, P.INK)
 
 
 func _build_chart(columns: HBoxContainer) -> void:
-	var right := _box(columns)
+	var right := _box(columns, 3)
 	right.custom_minimum_size.x = 340
 	right.draw.connect(Engraving.graph_sheet.bind(right))
 	right.add_child(P.make_label("v2.darkroom.chart.title", 21))
+	if _bet >= 0 and _bet < PREDICTIONS.size():
+		var wager := P.make_label("", 15, P.BRASS_DARK, false)
+		P.bind_caption(wager, P.sans_font, func():
+			return L.t("v2.darkroom.chart.bet_1917") % _prediction_names()[_bet])
+		right.add_child(wager)
 	right.add_child(P.make_divider())
 	_chart = Control.new()
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -847,23 +886,49 @@ func _build_chart(columns: HBoxContainer) -> void:
 	_chart.add_child(_contemplation)
 	_folio(_contemplation, P.PAPER_SOFT).add_child(P.make_label("v2.darkroom.chart.contemplation", 19))
 	_contemplation.hide()
-	_summary = P.make_label("", 22, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_summary = P.make_label("", 18, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var bold := FontVariation.new()
 	bold.variation_embolden = 0.45
 	var summary_font := func():
 		bold.base_font = P.serif_font()
 		return bold
 	P.bind_caption(_summary, summary_font, func():
+		if _sim.combined().n == 0:
+			var has_reading: bool = _sim.plates.any(func(p): return p.usable and p.read)
+			return L.t("v2.darkroom.chart.no_selected" if has_reading else "v2.darkroom.chart.no_readings")
 		return L.t("v2.darkroom.chart.summary") % [L.t("v2.darkroom.chart.combined"),
-			_combined_text(L.t("v2.darkroom.chart.no_readings"))])
+			_combined_text("")])
 	right.add_child(_summary)
 	Engraving.face(_button(right, "v2.darkroom.chart.lock", _lock_result, "primary"))
 	_refresh_chart()
 
 
 func _refresh_chart() -> void:
+	P.refresh_caption(_reading_note)
+	_reading_note.visible = _sim.plates[_selected].read
 	P.refresh_caption(_summary)
 	_chart.queue_redraw()
+
+
+func _reading_caption() -> String:
+	var plate: Dictionary = _sim.plates[_selected]
+	if not plate.read:
+		return ""
+	var reading: Dictionary = _sim.measurement(plate)
+	var value: float = reading.value
+	var sigma: float = reading.sigma
+	var near_newton := absf(value - Sim.HALF) <= sigma
+	var near_einstein := absf(value - Sim.EINSTEIN) <= sigma
+	var meaning := L.t("v2.darkroom.reading.outside")
+	if not plate.usable or (near_newton and near_einstein) or (near_newton and absf(value) <= sigma):
+		meaning = L.t("v2.darkroom.reading.uncertain")
+	elif near_einstein:
+		meaning = L.t("v2.darkroom.reading.einstein")
+	elif near_newton:
+		meaning = L.t("v2.darkroom.reading.newton")
+	elif value > Sim.HALF and value < Sim.EINSTEIN:
+		meaning = L.t("v2.darkroom.reading.between")
+	return L.t("v2.darkroom.reading.note") % [plate.number, value, sigma, meaning]
 
 
 func _chart_x(value: float) -> float:
@@ -873,43 +938,61 @@ func _chart_x(value: float) -> float:
 ## Text handed to the canvas, with numeric ticks and plate numbers kept verbatim.
 func _chart_captions(readings: Array) -> Dictionary:
 	return {
-		"references": ScriptZH.LEDGER_TERMS.map(func(id): return L.t(id)),
+		"references": _prediction_names(),
 		"ticks": ["0.0″", "0.87″", "1.75″", "2.6″"],
 		"rows": readings.map(func(p): return "#%d" % p.number),
 		"combined": L.t("v2.darkroom.chart.combined"),
 	}
 
 
+func _prediction_names() -> Array[String]:
+	return [L.t("v2.ledger.no_bend"), L.t("v2.darkroom.chart.newton"), L.t("v2.darkroom.chart.einstein")]
+
+
+func _chart_lanes(reading_count: int) -> Dictionary:
+	var axis := _chart.size.y - 24.0
+	var grid_top := 48.0
+	var row_start := grid_top + 1.0
+	var spacing := minf(31.0, (axis - 46.0 - row_start) / maxf(1.0, reading_count))
+	var rows: Array[float] = []
+	for i in reading_count:
+		rows.append(row_start + spacing * (i + 0.5))
+	return {"grid_top": grid_top, "names": [18.0, 36.0, 18.0], "axis": axis, "rows": rows,
+		"combined_label": axis - 29.0, "combined_whisker": axis - 13.0, "combined_rise": 4.0}
+
+
 func _draw_chart() -> void:
-	var bottom := _chart.size.y - 24.0
-	var grid := Rect2(1, 38, _chart.size.x - 2, bottom - 38)
+	var readings: Array = _sim.plates.filter(func(p): return p.read)
+	var lanes := _chart_lanes(readings.size())
+	var bottom: float = lanes.axis
+	var top: float = lanes.grid_top
+	var grid := Rect2(1, top, _chart.size.x - 2, bottom - top)
 	_chart.draw_rect(grid, Color("#f6edda"))
 	var ruling := Color(REFERENCE_INK, 0.20)
 	for x in range(8, int(grid.end.x), 16):
 		_chart.draw_line(Vector2(x, grid.position.y), Vector2(x, bottom), ruling, 1.0)
-	for y in range(38, int(bottom), 16):
+	for y in range(int(top), int(bottom), 16):
 		_chart.draw_line(Vector2(grid.position.x, y), Vector2(grid.end.x, y), ruling, 1.0)
 	_chart.draw_rect(grid, Color(REFERENCE_INK, 0.45), false, 1.0)
 	var font := P.sans_font()
-	var readings: Array = _sim.plates.filter(func(p): return p.read)
 	var captions := _chart_captions(readings)
 	for i in PREDICTIONS.size():
 		var x := _chart_x(PREDICTIONS[i])
-		_chart.draw_string(font, Vector2(x - 37, 18), captions.references[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
+		var name_width: int = PREDICTION_LABEL_WIDTHS[i]
+		_chart.draw_string(font, Vector2(x - name_width * 0.5, lanes.names[i]), captions.references[i],
+			HORIZONTAL_ALIGNMENT_CENTER, name_width, 14, P.INK_MUTED)
 		_chart.draw_string(font, Vector2(x - 37, bottom + 18), captions.ticks[i], HORIZONTAL_ALIGNMENT_CENTER, 74, 14, P.INK_MUTED)
 		var is_bet := _bet == i
-		_chart.draw_dashed_line(Vector2(x, 38), Vector2(x, bottom), P.BRASS_DARK if is_bet else P.INK_MUTED, 1.6 if is_bet else 1.0, 4.0)
+		_chart.draw_dashed_line(Vector2(x, top), Vector2(x, bottom), P.BRASS_DARK if is_bet else P.INK_MUTED, 1.6 if is_bet else 1.0, 4.0)
 		if is_bet:
-			var p := Vector2(x, 30)
+			var p := Vector2(x, top - 4.0)
 			_chart.draw_colored_polygon(PackedVector2Array([p + Vector2.UP * 4, p + Vector2.RIGHT * 4, p + Vector2.DOWN * 4, p + Vector2.LEFT * 4]), P.BRASS)
-			_chart.draw_string(font, p + Vector2(8, 4), L.t("v2.darkroom.chart.bet_1917"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.BRASS_DARK)
 	_chart.draw_line(Vector2(_chart_x(0.0), bottom), Vector2(_chart_x(AXIS_END), bottom), P.INK_MUTED, 1.0, true)
 	_chart.draw_string(font, Vector2(_chart_x(AXIS_END) - 32, bottom + 18), captions.ticks[3], HORIZONTAL_ALIGNMENT_RIGHT, 43, 14, P.INK_MUTED)
 
-	var spacing := minf(31.0, (bottom - 76.0) / maxf(1.0, readings.size()))
 	for i in readings.size():
 		var p: Dictionary = readings[i]
-		var y := 47.0 + spacing * (i + 0.5)
+		var y: float = lanes.rows[i]
 		var ink := P.INK_SOFT if p.included else Color(P.INK_MUTED, 0.48)
 		_chart.draw_string(font, Vector2(3, y + 5), captions.rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
 		var reading: Dictionary = _sim.measurement(p)
@@ -923,9 +1006,8 @@ func _draw_chart() -> void:
 
 	var total: Dictionary = _sim.combined()
 	if total.n > 0:
-		var y := bottom - 15.0
-		_chart.draw_string(font, Vector2(3, y + 5), captions.combined, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
-		y -= 8.0 * (1.0 - _plot_anim)
+		_chart.draw_string(font, Vector2(3, lanes.combined_label), captions.combined, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.INK)
+		var y: float = lanes.combined_whisker - lanes.combined_rise * (1.0 - _plot_anim)
 		var brass := Color(P.BRASS_DARK, _plot_anim)
 		_draw_error_bar(total.value, total.sigma * 2.0, y, brass, 1.0)
 		_draw_error_bar(total.value, total.sigma, y, brass, 4.0)

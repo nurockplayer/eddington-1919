@@ -1014,7 +1014,7 @@ msgstr ""
 "• [b]Ned[/b]　故事裡坐在鐘旁那張桌子的學生，1915 年去了法國，沒有回來。他和那張 14 號星圖都是創作的，讓人想起戰時從天文台走上前線的年輕人。"
 
 msgid "v2.darkroom.chart.bet_1917"
-msgstr "1917 押注"
+msgstr "你在 1917 年的預測 · %s"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "遊戲模擬與視覺註記"
@@ -1146,7 +1146,7 @@ msgid "v2.darkroom.plates.unmeasured"
 msgstr "待量測"
 
 msgid "v2.darkroom.plates.include"
-msgstr "採用這張的讀數"
+msgstr "納入結果"
 
 msgid "v2.darkroom.plates.notes"
 msgstr "檢視曝光筆記"
@@ -1167,16 +1167,16 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "星點拖長"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "來回換片"
+msgstr "切到牛津底片"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "牛津參考片"
+msgstr "切到日食底片"
 
 msgid "v2.darkroom.viewer.zoom"
 msgstr "放大鏡 ×2"
 
 msgid "v2.darkroom.viewer.displacement"
-msgstr "位移放大"
+msgstr "A 星 · 向外偏移 →"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "測微旋鈕  %+.2f″"
@@ -1191,16 +1191,16 @@ msgid "v2.darkroom.chart.contemplation"
 msgstr "這就是你的底片說的話。"
 
 msgid "v2.darkroom.chart.lock"
-msgstr "就寫這個數字，去發電報 →"
+msgstr "準備電報 →"
 
 msgid "v2.darkroom.chart.combined"
-msgstr "合起來"
+msgstr "合併結果"
 
 msgid "v2.darkroom.chart.summary"
 msgstr "%s：%s"
 
 msgid "v2.darkroom.chart.no_readings"
-msgstr "還沒有算進來的讀數"
+msgstr "先量一張底片並記下讀數"
 
 msgid "v2.darkroom.result.principe"
 msgstr "普林西比 · %s"
@@ -1644,3 +1644,45 @@ msgstr "測微器：←/→ · 換片：B · 放大鏡：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "測微器：十字鍵←/→ · 換片：X · 放大鏡：Y"
+
+msgid "v2.darkroom.measure.purpose"
+msgstr "比較同一批星：牛津底片拍攝時，太陽在別處；普林西比底片則拍下日食時太陽旁的星。"
+
+msgid "v2.darkroom.measure.steps"
+msgstr "來回切換底片，把準線對準日食底片上的 A 星，再記下讀數。"
+
+msgid "v2.darkroom.viewer.showing_eclipse"
+msgstr "日食底片"
+
+msgid "v2.darkroom.viewer.showing_oxford"
+msgstr "牛津參考底片"
+
+msgid "v2.darkroom.viewer.legend"
+msgstr "第 %d 號底片 · 牛津是空心圈，日食是實心點"
+
+msgid "v2.darkroom.chart.newton"
+msgstr "牛頓"
+
+msgid "v2.darkroom.chart.einstein"
+msgstr "愛因斯坦"
+
+msgid "v2.darkroom.chart.no_selected"
+msgstr "未選取任何已記錄的讀數"
+
+msgid "v2.darkroom.reading.note"
+msgstr "第 %d 號底片 · %.2f″ ± %.2f″\n%s"
+
+msgid "v2.darkroom.reading.einstein"
+msgstr "接近愛因斯坦的預測。"
+
+msgid "v2.darkroom.reading.newton"
+msgstr "接近牛頓的預測。"
+
+msgid "v2.darkroom.reading.between"
+msgstr "介於兩種預測之間。"
+
+msgid "v2.darkroom.reading.uncertain"
+msgstr "誤差太大，無法判定。"
+
+msgid "v2.darkroom.reading.outside"
+msgstr "兩種預測都不符合。"

@@ -6169,7 +6169,7 @@ msgstr ""
 "• [b]네드[/b]　이야기 속에서 시계 옆 책상에 앉던 학생. 1915년에 프랑스로 가서 돌아오지 못했다. 그와 14번 성도는 모두 지어낸 것으로, 전쟁 때 천문대를 떠나 전선으로 간 젊은이들을 떠올리게 한다."
 
 msgid "v2.darkroom.chart.bet_1917"
-msgstr "1917년 예측"
+msgstr "1917년에 건 예측 · %s"
 
 msgid "v2.notes.reconstruction.title"
 msgstr "시뮬레이션과 그림"
@@ -6301,7 +6301,7 @@ msgid "v2.darkroom.plates.unmeasured"
 msgstr "측정 전"
 
 msgid "v2.darkroom.plates.include"
-msgstr "이 건판의 측정값 채택"
+msgstr "결과에 포함"
 
 msgid "v2.darkroom.plates.notes"
 msgstr "노출 기록 보기"
@@ -6322,16 +6322,16 @@ msgid "v2.darkroom.plates.streaked"
 msgstr "길게 늘어진 별"
 
 msgid "v2.darkroom.viewer.blink"
-msgstr "건판 번갈아 보기"
+msgstr "옥스퍼드로 전환"
 
 msgid "v2.darkroom.viewer.oxford"
-msgstr "옥스퍼드 기준 건판"
+msgstr "일식으로 전환"
 
 msgid "v2.darkroom.viewer.zoom"
 msgstr "확대경 ×2"
 
 msgid "v2.darkroom.viewer.displacement"
-msgstr "변위 확대"
+msgstr "별 A · 태양에서 멀어진 각도 →"
 
 msgid "v2.darkroom.viewer.dial"
 msgstr "측미 나사  %+.2f″"
@@ -6346,16 +6346,16 @@ msgid "v2.darkroom.chart.contemplation"
 msgstr "자네 건판이 말해 주는 게 이거야."
 
 msgid "v2.darkroom.chart.lock"
-msgstr "이 결과로 전보 보내기 →"
+msgstr "전보 작성 →"
 
 msgid "v2.darkroom.chart.combined"
-msgstr "종합"
+msgstr "종합 결과"
 
 msgid "v2.darkroom.chart.summary"
 msgstr "%s: %s"
 
 msgid "v2.darkroom.chart.no_readings"
-msgstr "포함한 측정값 없음"
+msgstr "먼저 건판 하나를 측정해 기록한다"
 
 msgid "v2.darkroom.result.principe"
 msgstr "프린시페 · %s"
@@ -6802,3 +6802,45 @@ msgstr "눈금: ←/→ · 건판 전환: B · 확대경: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "눈금: 십자키 ←/→ · 건판 전환: X · 확대경: Y"
+
+msgid "v2.darkroom.measure.purpose"
+msgstr "같은 별들을 비교해 보자. 옥스퍼드에서는 태양이 다른 곳에 있을 때, 프린시페에서는 일식 중 태양 곁의 별을 찍었다."
+
+msgid "v2.darkroom.measure.steps"
+msgstr "두 건판을 번갈아 본 뒤, 일식 건판의 별 A에 십자선을 맞추고 눈금을 기록한다."
+
+msgid "v2.darkroom.viewer.showing_eclipse"
+msgstr "일식 건판"
+
+msgid "v2.darkroom.viewer.showing_oxford"
+msgstr "옥스퍼드 비교 건판"
+
+msgid "v2.darkroom.viewer.legend"
+msgstr "%d번 건판 · 옥스퍼드는 빈 원, 일식은 점"
+
+msgid "v2.darkroom.chart.newton"
+msgstr "뉴턴"
+
+msgid "v2.darkroom.chart.einstein"
+msgstr "아인슈타인"
+
+msgid "v2.darkroom.chart.no_selected"
+msgstr "결과에 포함한 측정값 없음"
+
+msgid "v2.darkroom.reading.note"
+msgstr "%d번 건판 · %.2f″ ± %.2f″\n%s"
+
+msgid "v2.darkroom.reading.einstein"
+msgstr "아인슈타인의 예측에 가깝다."
+
+msgid "v2.darkroom.reading.newton"
+msgstr "뉴턴의 예측에 가깝다."
+
+msgid "v2.darkroom.reading.between"
+msgstr "두 예측 사이에 있다."
+
+msgid "v2.darkroom.reading.uncertain"
+msgstr "오차가 커서 어느 쪽인지 가리기 어렵다."
+
+msgid "v2.darkroom.reading.outside"
+msgstr "두 예측 모두에서 벗어났다."
