@@ -6,6 +6,7 @@ render_mode unshaded;
 // Original procedural artwork. Room sampler reuses cambridge_study_night.jpg.
 // A two-swatch material study selected the denser cross-cuts for the walnut.
 uniform sampler2D study : source_color, repeat_disable, filter_linear;
+uniform bool room_behind = false;
 
 float grain(vec2 p) {
 	return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
@@ -27,6 +28,7 @@ vec3 walnut(vec2 wood, float light) {
 }
 
 void fragment() {
+	float fade = COLOR.a;
 	vec2 uv = UV;
 	vec2 p = uv * vec2(1600.0, 900.0);
 	// The pane follows DeskLightbox._glass() on the 1600 × 900 design canvas.
@@ -77,8 +79,8 @@ void fragment() {
 		float fog = 0.5 + 0.26 * sin(p.x * 0.018 + sin(p.y * 0.031))
 			+ 0.24 * sin(p.y * 0.023 + p.x * 0.024);
 		float silver = 0.022 * (grain(p) - 0.5) + 0.019 * fog;
-		float stipple = 0.016 * cut((p.x - 2.1 * p.y) / 6.4) * (1.0 - light);
-		surface = mix(vec3(0.57, 0.46, 0.33), vec3(1.0, 0.98, 0.89), light) + silver - stipple;
+		float hatch = 0.13 * cut((p.x - 2.1 * p.y) / 6.4) * (1.0 - light);
+		surface = mix(vec3(0.81, 0.74, 0.62), vec3(1.0, 0.98, 0.90), light) + silver - hatch;
 		// The rebate is dark. The polished bevel catches the light inside it.
 		float depth = -edge;
 		surface -= vec3(0.17, 0.13, 0.088) * (1.0 - smoothstep(1.0, 3.8, depth));
@@ -87,5 +89,13 @@ void fragment() {
 		surface = mix(surface, vec3(1.0, 0.93, 0.76), bevel * reflection);
 		surface -= vec3(0.065, 0.052, 0.035) * (1.0 - smoothstep(0.4, 1.9, abs(depth - 12.0)));
 	}
-	COLOR = vec4(surface, 1.0);
+	float opacity = 1.0;
+	if (room_behind) {
+		float case_edge = edge - ((p.y >= 414.0 && plate.y > 0.0) ? 34.0 : 25.0);
+		opacity = 1.0 - smoothstep(-1.0, 2.0, case_edge);
+		float shadow = 0.33 * (1.0 - smoothstep(0.0, 20.0, max(shadow_edge.x, shadow_edge.y)));
+		surface = mix(vec3(0.13, 0.087, 0.052), surface, opacity);
+		opacity = max(opacity, shadow);
+	}
+	COLOR = vec4(surface, opacity * fade);
 }

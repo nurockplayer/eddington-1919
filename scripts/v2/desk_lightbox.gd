@@ -128,6 +128,19 @@ func open_desk(p_audio: Node) -> void:
 	P.refresh_caption(_status)
 
 
+func use_study_backdrop() -> void:
+	var materials: ShaderMaterial = $Materials.material.duplicate()
+	materials.set_shader_parameter("room_behind", true)
+	$Materials.material = materials
+
+
+func focus_controls() -> void:
+	if aligned:
+		_report_button.grab_focus()
+	else:
+		_actions.get_child(0).grab_focus()
+
+
 func _build_deflection_controls() -> void:
 	_preview_row = HBoxContainer.new()
 	_preview_row.name = "DeflectionControls"
@@ -370,6 +383,9 @@ func _draw_paper() -> void:
 	if absf(_paper_width) > 0.002:
 		var shadow := Transform2D(0.0, Vector2(2, 3)) * outline
 		draw_colored_polygon(shadow, Color(0.25, 0.16, 0.08, 0.14))
+		for i in 64:
+			var foot := _paper_point(Vector2(lerpf(-0.45, 0.45, i / 63.0), 0.45))
+			draw_line(foot + Vector2(1, 0), foot + Vector2(4, 4), Color(PENCIL, 0.32), 1.0, true)
 		draw_colored_polygon(outline, Color(1.0, 0.95, 0.81, 0.32))
 		# Short laid-paper fibres travel with the tracing through the flip and rotation.
 		for i in 132:
@@ -435,6 +451,10 @@ func _input(event: InputEvent) -> void:
 		return
 	Actions.track_family(event)
 	if _preview_row.visible:
+		return
+	if event.is_action_pressed(Actions.CANCEL) and not event.is_action_pressed(Actions.PAUSE):
+		_leave()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion:
 		_loupe_by_mouse = true
