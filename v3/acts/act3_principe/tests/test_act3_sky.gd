@@ -175,6 +175,8 @@ func _check_sea_reflection_gate() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 30.0
 	view.add_child(camera)
+	# Look out from beyond the clearing so every downward ray lands on water.
+	camera.global_position = act.get_node("Stage").to_global(Vector3(0.0, 0.0, -100.0))
 	var frame := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGB8)
 	frame.fill(Color8(20, 20, 20))
 	frame.fill_rect(Rect2i(560, 500, 160, 40), Color8(90, 60, 30))
@@ -192,6 +194,14 @@ func _check_sea_reflection_gate() -> void:
 	# These rows are below the shader's reflection cutoff, even under the lit sky columns.
 	tinted.fill_rect(Rect2i(560, 732, 160, 16), Color8(20, 16, 16))
 	_check(not _check_sea_reflection(camera, tinted), "Four red levels below the reflection fail even under lit sky")
+	tinted = frame.duplicate() as Image
+	# Near the bottom of the frame the rays are below the old -0.104 cutoff.
+	tinted.fill_rect(Rect2i(560, SIZE.y - 16, 160, 16), Color8(20, 16, 16))
+	_check(not _check_sea_reflection(camera, tinted), "Four red levels in lower distant water fail")
+	# From half a metre above the clearing the lowest rows land on the shore, which is warm mud.
+	camera.global_position = act.get_node("Stage").to_global(Vector3(0.0, 0.5, 0.0))
+	_check(_check_sea_reflection(camera, tinted), "Warm shore below the sea is not read as tinted water")
+	camera.global_position = act.get_node("Stage").to_global(Vector3(0.0, 0.0, -100.0))
 	frame.fill_rect(Rect2i(560, 656, 160, 44), Color8(91, 60, 30))
 	_check(not _check_sea_reflection(camera, frame), "A reflection one red level stronger than its sky column fails")
 	view.free()
