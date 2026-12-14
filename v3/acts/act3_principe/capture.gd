@@ -1109,7 +1109,7 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 				if red >= trough[band] + 4:
 					crest[band] = maxi(crest[band], red)
 				trough[band] = mini(trough[band], red)
-			elif altitude < -0.034:
+			elif altitude < -0.046:
 				var at := Vector2(x + 0.5, y + 0.5)
 				if _lands_on_clearing(to_stage * camera.project_ray_origin(at), to_stage.basis * camera.project_ray_normal(at)):
 					continue
