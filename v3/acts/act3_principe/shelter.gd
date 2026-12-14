@@ -1,6 +1,7 @@
 extends Node3D
 
 const SEA := preload("res://v3/acts/act3_principe/sea.gdshader")
+const CLEARING := preload("res://v3/acts/act3_principe/damp_clearing.gdshader")
 
 const HORIZON_STRIP := preload("res://v3/acts/act3_principe/act3-horizon-strip-v1.png")
 const LINEN_NORMAL := preload("res://v3/acts/act3_principe/rough-linen-normal.png")
@@ -17,19 +18,20 @@ const CLOTH_REPEAT := 0.30
 const PASSAGE_Z := Vector2(-0.68, -0.17)
 const PASSAGE_Y := Vector2(0.85, 1.39)
 const WALL_START := -1.39
-# Wall coordinates are (z, y). The folds fan out from the binding and the post lacing.
+# Wall endpoints are (z, y), with the depth of each fold stored separately.
 const WALL_FOLDS := [
-	Vector4(-0.17, 0.90, 0.20, 0.32),
-	Vector4(-0.17, 0.99, 0.29, 0.53),
-	Vector4(-0.17, 1.09, 0.37, 0.79),
-	Vector4(-0.17, 1.19, 0.29, 1.12),
-	Vector4(WALL_START, 0.62, -1.02, 0.30),
-	Vector4(WALL_START, 0.80, -0.96, 0.63),
-	Vector4(WALL_START, 0.98, -0.78, 0.83),
-	Vector4(WALL_START, 1.16, -0.76, 1.03),
+	[Vector4(-0.36, 0.78, 0.26, 0.27), 0.86],
+	[Vector4(-0.19, 0.88, 0.17, 0.57), 0.52],
+	[Vector4(-0.22, 1.02, 0.43, 0.83), 0.72],
+	[Vector4(-0.07, 1.16, 0.21, 1.09), 0.43],
+	[Vector4(WALL_START, 0.62, -1.02, 0.30), 1.0],
+	[Vector4(WALL_START, 0.80, -0.96, 0.63), 1.0],
+	[Vector4(WALL_START, 0.98, -0.78, 0.83), 1.0],
+	[Vector4(WALL_START, 1.16, -0.76, 1.03), 1.0],
 ]
 
 var _sea_material := ShaderMaterial.new()
+var _clearing_material := ShaderMaterial.new()
 @onready var _interior_layer: int = $SeaOpening.light_cull_mask
 
 func _ready() -> void:
@@ -58,16 +60,20 @@ func _ready() -> void:
 
 
 func _fit_bench() -> void:
-	var deal := _material("#b8aca7", 0.86)
+	var deal := _material("#968465", 0.86)
 	deal.albedo_texture = DEAL
 	deal.uv1_triplanar = true
 	deal.uv1_scale = Vector3(3.2, 0.85, 3.2)
 	deal.disable_ambient_light = true
 	deal.metallic_specular = 0.10
+	var damp_deal := deal.duplicate() as StandardMaterial3D
+	damp_deal.albedo_color = Color("#897452")
+	damp_deal.roughness = 0.78
 	for board in range(4):
 		var z := -1.62 + 0.18 * board
 		_frame_member("Damp bench" if board == 0 else "Bench plank",
-			Vector3(-0.035, 0.981, z), Vector3(0.875, 0.981, z), Vector2(0.058, 0.175), deal)
+			Vector3(-0.035, 0.981, z), Vector3(0.875, 0.981, z),
+			Vector2(0.058, 0.175), damp_deal if board == 0 else deal)
 	for x: float in [0.04, 0.80]:
 		for z: float in [-1.61, -1.09]:
 			_frame_member("Bench leg", Vector3(x, -0.005, z), Vector3(x, 0.961, z),
@@ -145,31 +151,36 @@ func _fit_canvas() -> void:
 		Rect2(WALL_START, PASSAGE_Y.x, PASSAGE_Z.x - WALL_START, PASSAGE_Y.y - PASSAGE_Y.x),
 		Rect2(PASSAGE_Z.y, PASSAGE_Y.x, ROOF_Z.y - PASSAGE_Z.y, PASSAGE_Y.y - PASSAGE_Y.x),
 	]
+	var wall_cloth := cloth.duplicate() as StandardMaterial3D
+	wall_cloth.albedo_color = Color("#392f25")
+	wall_cloth.albedo_texture = ROOF_LINEN
 	for panel: Rect2 in panels:
-		_cloth_patch("Canvas wall panel", Vector2i(192, 72), cloth,
+		_cloth_patch("Canvas wall panel", Vector2i(192, 72), wall_cloth,
 			func(u: float, v: float) -> Vector3:
 				var at := panel.position + Vector2(u, v) * panel.size
 				return _wall_point(at.x, at.y), true,
 			func(point: Vector3, _v: float) -> float:
-				return 1.0 - 0.36 * _wall_crease(point.z, point.y).y)
+				return 1.0 - 0.31 * _wall_crease(point.z, point.y).y)
 	var thread := cloth.duplicate() as StandardMaterial3D
-	thread.albedo_color = Color("#41362a")
+	thread.albedo_color = Color("#382e24")
 	for join: float in [0.51, 0.71]:
 		_cloth_patch("Canvas wall seam", Vector2i(272, 8), thread,
 			func(u: float, v: float) -> Vector3:
 				var z := lerpf(WALL_START, ROOF_Z.y, u)
 				var sag := (0.019 + 0.020 * sin(PI * u)) * sin(3.0 * PI * u)
-				var point := _wall_point(z, join - sag + v * 0.012)
-				point.x -= 0.003 + 0.002 * sin(PI * v)
+				var point := _wall_point(z, join - sag + v * 0.008)
+				point.x -= 0.002 + 0.001 * sin(PI * v)
 				return point, true,
 			func(point: Vector3, v: float) -> float:
 				var stitch := smoothstep(0.10, 0.24, absf(fposmod(point.z, 0.043) / 0.043 - 0.5))
-				return lerpf(0.42, lerpf(0.93, 0.70, stitch), smoothstep(0.28, 0.68, v)))
+				return lerpf(0.72, lerpf(0.99, 0.80, stitch), smoothstep(0.22, 0.66, v)))
 
+	var binding := thread.duplicate() as StandardMaterial3D
+	binding.albedo_color = Color("#41362a")
 	var center := Vector2(PASSAGE_Z.x + PASSAGE_Z.y, PASSAGE_Y.x + PASSAGE_Y.y) / 2.0
 	var half_size := Vector2(PASSAGE_Z.y - PASSAGE_Z.x, PASSAGE_Y.y - PASSAGE_Y.x) / 2.0
 	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-	_cloth_patch("Canvas passage binding", Vector2i(64, 8), thread,
+	_cloth_patch("Canvas passage binding", Vector2i(64, 8), binding,
 		func(u: float, v: float) -> Vector3:
 			var side := mini(int(u * 4.0), 3)
 			var square: Vector2 = corners[side].lerp(corners[(side + 1) % 4], u * 4.0 - side)
@@ -182,7 +193,7 @@ func _fit_canvas() -> void:
 			return point, true,
 		func(_point: Vector3, v: float) -> float:
 			return lerpf(0.86, 0.41, smoothstep(0.08, 0.36, v)))
-	_cloth_patch("Canvas wall selvedge", Vector2i(8, 148), thread,
+	_cloth_patch("Canvas wall selvedge", Vector2i(8, 148), binding,
 		func(u: float, v: float) -> Vector3:
 			var point := _wall_point(WALL_START + u * 0.025, lerpf(0.18, 2.25, v))
 			point.x -= 0.003 + 0.006 * sin(PI * u)
@@ -309,10 +320,12 @@ func _wall_point(z: float, y: float) -> Vector3:
 
 func _wall_crease(z: float, y: float) -> Vector2:
 	var relief := Vector2.ZERO
-	for fold: Vector4 in WALL_FOLDS:
+	for crease: Array in WALL_FOLDS:
+		var fold: Vector4 = crease[0]
 		var progress := clampf(inverse_lerp(fold.x, fold.z, z), 0.0, 1.0)
-		var across := (y - lerpf(fold.y, fold.w, progress)) / lerpf(0.042, 0.065, progress)
-		var strength := smoothstep(fold.x - 0.020, fold.x + 0.020, z) \
+		var bow := 0.044 * sin(PI * progress)
+		var across := (y - lerpf(fold.y, fold.w, progress) - bow) / lerpf(0.038, 0.071, progress)
+		var strength: float = crease[1] * smoothstep(fold.x - 0.020, fold.x + 0.041, z) \
 			* (1.0 - smoothstep(0.68, 1.0, progress))
 		var crest := exp(-pow(across + 0.37, 2.0) * 4.0)
 		var trough := exp(-pow(across - 0.37, 2.0) * 4.0) * strength
@@ -354,7 +367,7 @@ func _cloth_patch(label: String, steps: Vector2i, cloth: StandardMaterial3D,
 
 func _cut_clearing(earth: Material) -> void:
 	var pit := $PrincipeRig.find_child("weight_pit", true, false) as Node3D
-	# Keep the clearing's original outer triangles. The sea view sees their distant silhouette.
+	# Keep the clearing footprint and weight pit. Only the exposed seaward edge has banks.
 	var outside := [Vector3(-18, -0.01, -7), Vector3(18, -0.01, -7),
 		Vector3(18, -0.01, 17), Vector3(-18, -0.01, 17)]
 	var inside: Array[Vector3] = []
@@ -366,7 +379,11 @@ func _cut_clearing(earth: Material) -> void:
 		var next := (i + 1) % 4
 		tiles.append([outside[i], outside[next], inside[next], inside[i]])
 	var pit_center := Vector2(pit.global_position.x, pit.global_position.z)
-	_add_ground("Damp clearing", tiles, earth, 1, false, pit_center)
+	_clearing_material.shader = CLEARING
+	_clearing_material.set_shader_parameter("mud_diffuse", MUD_DIFFUSE)
+	_clearing_material.set_shader_parameter("mud_normal", MUD_NORMAL)
+	_clearing_material.set_shader_parameter("mud_roughness", MUD_ROUGHNESS)
+	_add_ground("Damp clearing", tiles, _clearing_material, 1, false, pit_center)
 
 	var interior_earth := earth.duplicate() as StandardMaterial3D
 	interior_earth.disable_ambient_light = true
@@ -382,13 +399,15 @@ func _add_ground(label: String, tiles: Array, material: Material, layers: int,
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const STEPS := 32
-	const STRIDE := STEPS + 1
 	var start := 0
 	for tile: Array in tiles:
-		for z in range(STRIDE):
+		var seaward: bool = not under_roof and tile[0].z == -7.0 and tile[1].z == -7.0
+		var columns := 144 if seaward else STEPS
+		var stride := columns + 1
+		for z in range(STEPS + 1):
 			var v := float(z) / STEPS
-			for x in range(STRIDE):
-				var u := float(x) / STEPS
+			for x in range(stride):
+				var u := float(x) / columns
 				var point: Vector3 = tile[0].lerp(tile[1], u).lerp(tile[3].lerp(tile[2], u), v)
 				var uv := Vector2(point.x, point.z)
 				var relief := 0.5 + 0.5 * sin(5.0 * point.x + 2.1 * point.z) * sin(4.8 * point.z - point.x)
@@ -398,15 +417,19 @@ func _add_ground(label: String, tiles: Array, material: Material, layers: int,
 					var radius := uv.distance_to(pit_center)
 					point.y -= 0.018 * relief * smoothstep(0.24, 0.52, radius) \
 						* (1.0 - smoothstep(0.65, 1.7, radius))
+				if seaward:
+					var bank := 0.12 + 0.065 * sin(7.3 * point.x) + 0.042 * sin(12.6 * point.x + 0.9)
+					var span := smoothstep(3.0, 5.0, point.x) * (1.0 - smoothstep(12.0, 16.0, point.x))
+					point.y -= bank * span * (1.0 - smoothstep(0.0, 0.075, v))
 				var warp := Vector2(0.13 * sin(0.87 * uv.y), 0.16 * sin(1.05 * uv.x))
 				surface.set_uv((uv + warp) / 1.3)
 				surface.add_vertex(point)
 		for z in range(STEPS):
-			for x in range(STEPS):
-				var first := start + z * STRIDE + x
-				for index: int in [first, first + 1, first + STRIDE + 1, first, first + STRIDE + 1, first + STRIDE]:
+			for x in range(columns):
+				var first := start + z * stride + x
+				for index: int in [first, first + 1, first + stride + 1, first, first + stride + 1, first + stride]:
 					surface.add_index(index)
-		start += STRIDE * STRIDE
+		start += stride * (STEPS + 1)
 	surface.generate_normals()
 	surface.generate_tangents()
 	var clearing := MeshInstance3D.new()
@@ -418,6 +441,7 @@ func _add_ground(label: String, tiles: Array, material: Material, layers: int,
 
 
 func set_sea_light(zenith: Vector3, horizon: Vector3, sun: Vector3, seconds: float) -> void:
+	_clearing_material.set_shader_parameter("sky_fill", zenith)
 	_sea_material.set_shader_parameter("sky_fill", zenith)
 	_sea_material.set_shader_parameter("horizon_fill", horizon)
 	_sea_material.set_shader_parameter("sun_direction", sun)
