@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Sim := preload("res://scripts/eclipse_sim.gd")
+const Stage := preload("res://scripts/v2/sundy_stage.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Camp := preload("res://scenes/v2/act2_principe.tscn")
 const Darkroom := preload("res://scenes/v2/act3_darkroom.tscn")
@@ -118,7 +119,8 @@ func _run_station(sim: Meter, trace: String, baseline: bool) -> Dictionary:
 	var station: Control = camp._station
 	station._begin_totality()
 	station.set_process(false)
-	var totality_texture: Texture2D = station._sky_material.get_shader_parameter("cloud_tex")
+	var stage: Stage = station._stage
+	var totality_texture: Texture2D = stage.sky_material.get_shader_parameter("cloud_tex")
 	var expected_plates := sim.gaps.size() if trace == "gaps" else int(trace != "zero")
 	var events := []
 	if not baseline:
@@ -127,7 +129,7 @@ func _run_station(sim: Meter, trace: String, baseline: bool) -> Dictionary:
 			events.append("lock")
 			_check(station._t_game == Sim.TOTALITY_S and not sim.is_exposing() and sim.plates.size() == expected_plates,
 				"lock must publish the final closed plate record at C3")
-			_check(station._sky_material.get_shader_parameter("cloud_tex") == totality_texture,
+			_check(stage._contact < 0.0 and stage.sky_material.get_shader_parameter("cloud_tex") == totality_texture,
 				"presentation started before C3 lock finished appending the open plate")
 			_press(station, KEY_SPACE)
 			_press(station, KEY_R)
@@ -139,7 +141,7 @@ func _run_station(sim: Meter, trace: String, baseline: bool) -> Dictionary:
 	)
 	var completions := []
 	camp.act_finished.connect(func(finished_sim, page): completions.append([finished_sim, page]))
-	_play_trace(station, sim, trace, totality_texture)
+	_play_trace(station, sim, trace, totality_texture, stage)
 	var earlier_tweens := get_processed_tweens()
 	station._process(STEP)
 	_check(sim.plates.size() == expected_plates and not sim.is_exposing(), "trace must close every scheduled plate")
@@ -152,7 +154,7 @@ func _run_station(sim: Meter, trace: String, baseline: bool) -> Dictionary:
 			and is_equal_approx(tail_at + tail_step * 0.5, Sim.TOTALITY_S), "fractional C3 tail must be sampled at its pre-contact midpoint")
 	elif expected_plates > 0:
 		_check(sim.plates.all(func(plate): return not plate.sunlit), "manual closes must remain unsunlit")
-	_check(station._sky_material.get_shader_parameter("cloud_tex") != totality_texture, "contact presentation must start at C3")
+	_check(stage._contact == 0.0 and stage.sky_material.get_shader_parameter("contact_cloud_mix") == 0.0, "contact presentation must start at C3")
 	events.append("presentation")
 	_press(station, KEY_SPACE)
 	_press(station, KEY_R)
@@ -160,7 +162,10 @@ func _run_station(sim: Meter, trace: String, baseline: bool) -> Dictionary:
 	var tweens := get_processed_tweens().filter(func(tween): return tween.is_valid() and not earlier_tweens.has(tween))
 	_check(tweens.size() == 1, "one C3 presentation tween must start")
 	for tween: Tween in tweens:
-		tween.custom_step(2.0)
+		tween.custom_step(0.25)
+		_check(stage.sky_material.get_shader_parameter("contact_cloud_mix") == 1.0 and not events.has("debrief"),
+			"contact clouds must finish blending by the first bead without starting debrief")
+		tween.custom_step(station.FINALE_S)
 	var debrief := sink.lines
 	sink.finished.emit({"kit_page": 1})
 	_check(completions == [[sim, 1]], "Act 2 must complete exactly once with the same sim and debrief choice")
@@ -175,7 +180,7 @@ func _run_station(sim: Meter, trace: String, baseline: bool) -> Dictionary:
 		"holder": holder, "debrief": debrief}
 
 
-func _play_trace(station: Control, sim: Meter, trace: String, totality_texture: Texture2D) -> void:
+func _play_trace(station: Control, sim: Meter, trace: String, totality_texture: Texture2D, stage: Stage) -> void:
 	var game_step := STEP * Sim.TIME_SCALE * (0.5 if Settings.slower_totality else 1.0)
 	var steps := ceili(Sim.TOTALITY_S / game_step)
 	var opens: Array[float] = []
@@ -191,7 +196,7 @@ func _play_trace(station: Control, sim: Meter, trace: String, totality_texture: 
 		opens.append(187.0)
 	Input.action_press("st_look_up")
 	station._process(STEP)
-	_check(station._looking_up and station._sky_material.get_shader_parameter("cloud_tex") == totality_texture,
+	_check(station._looking_up and stage.sky_material.get_shader_parameter("cloud_tex") == totality_texture and stage._contact < 0.0,
 		"manual Look Up must stay available during totality without starting presentation")
 	Input.action_release("st_look_up")
 	for tick in range(1, steps):
@@ -201,7 +206,7 @@ func _play_trace(station: Control, sim: Meter, trace: String, totality_texture: 
 		if not closes.is_empty() and station._t_game >= closes[0]:
 			closes.pop_front()
 			_press(station, KEY_SPACE)
-			_check(station._phase == station.Phase.TOTALITY and station._sky_material.get_shader_parameter("cloud_tex") == totality_texture,
+			_check(station._phase == station.Phase.TOTALITY and stage.sky_material.get_shader_parameter("cloud_tex") == totality_texture and stage._contact < 0.0,
 				"a manual close must leave the station live")
 			if not opens.is_empty():
 				_press(station, KEY_R)

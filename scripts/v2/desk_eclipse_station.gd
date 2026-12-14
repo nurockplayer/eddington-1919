@@ -28,18 +28,16 @@ const OXIDE := Color("#843e24")
 const RECESS := Color(0.085, 0.066, 0.052)
 const GOLD_GREEN := Color(0.62, 0.70, 0.42)
 const AMBER := Color(1.0, 0.62, 0.23)
-const SUN_SCREEN := Vector2(0.60, 0.46)
+const FINALE_S := 10.1
 
-enum Phase { IDLE, WARMUP, HUSH, TOTALITY, C3_LOCKING, FLASH }
+enum Phase { IDLE, WARMUP, HUSH, TOTALITY, C3_LOCKING, FINALE }
 
-@onready var _sky: ColorRect = $SkyViewport/Sky
-@onready var _sky_material: ShaderMaterial = _sky.material
-@onready var _frame: Control = $SkyViewport/ShelterFrame
+@onready var _stage = $SundyStage
+@onready var _sky_ui: Control = $SkyViewport
 @onready var _callout: PanelContainer = $SkyViewport/Callout
 @onready var _warmup_actions: HBoxContainer = $SkyViewport/WarmupActions
 @onready var _console: PanelContainer = $InstrumentConsole
 @onready var _modules: HBoxContainer = $InstrumentConsole/Modules
-@onready var _sunlight: ColorRect = $Sunlight
 
 var _sim: EclipseSim
 var _audio: Node
@@ -127,7 +125,7 @@ func _ready() -> void:
 	_warmup_actions.hide()
 
 	_look_prompt = P.make_label("", 17, P.PAPER, true, HORIZONTAL_ALIGNMENT_RIGHT)
-	_sky.get_parent().add_child(_look_prompt)
+	_sky_ui.add_child(_look_prompt)
 	_look_prompt.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	_look_prompt.offset_left = -570
 	_look_prompt.offset_right = -34
@@ -140,9 +138,8 @@ func _ready() -> void:
 	_console.resized.connect(_console.queue_redraw)
 	_engraving_font = P.serif_font()
 	_build_instruments()
-	_frame.draw.connect(_draw_shelter)
-	_sky.resized.connect(_size_sky)
-	_size_sky()
+	_console.minimum_size_changed.connect(_size_console)
+	_size_console()
 
 
 func _build_instruments() -> void:
@@ -225,14 +222,9 @@ func start_station(p_sim, p_audio: Node, skip_warmup: bool = false) -> void:
 	_sim.drive_rate_checked = false
 	_sim.drive_error = 0.48
 	_phase = Phase.WARMUP
-	_set_eclipse(0.0)
-	_sky_material.set_shader_parameter("cloud_tex", ImageTexture.create_from_image(_sim.cloud_img))
-	_sky_material.set_shader_parameter("sun_uv", _sim.sun_uv)
-	_sky_material.set_shader_parameter("wind", _sim.wind)
-	_sky_material.set_shader_parameter("middle_seam_time", _sim.middle_seam_time)
-	_sky_material.set_shader_parameter("star_pos", _sim.star_offsets)
-	_sky_material.set_shader_parameter("cloud_time", -WARMUP_S)
-	_frame.queue_redraw()
+	_stage.set_weather(_sim, Settings.reduced_motion)
+	_stage.set_clock(-WARMUP_S)
+	_stage.set_eclipse(0.0)
 	set_process(true)
 	if skip_warmup:
 		_begin_hush()
@@ -264,7 +256,7 @@ func _process(delta: float) -> void:
 			_trim(float(int(faster) - int(slower)), delta)
 	if _phase == Phase.WARMUP:
 		_warmup_elapsed = minf(_warmup_elapsed + delta, WARMUP_S)
-		_sky_material.set_shader_parameter("cloud_time", _warmup_elapsed - WARMUP_S)
+		_stage.set_clock(_warmup_elapsed - WARMUP_S)
 		if not _sim.drive_rate_checked:
 			_steady = _steady + delta if absf(_sim.drive_error) <= EclipseSim.DRIVE_DEADBAND else 0.0
 			if _steady >= 1.5:
@@ -275,14 +267,15 @@ func _process(delta: float) -> void:
 			_begin_hush()
 	elif _phase == Phase.TOTALITY:
 		_advance_totality(delta)
-	var look_up := _phase == Phase.TOTALITY and Input.is_action_pressed(Actions.ST_LOOK_UP)
-	if _looking_up != look_up:
-		_looking_up = look_up
-		_sky.get_parent().anchor_bottom = 1.0 if look_up else 0.63
-		_console.visible = not look_up
-		_frame.visible = not look_up
-		if not look_up and _phase == Phase.TOTALITY:
-			(_exchange if not _exchange.disabled else _lever).grab_focus()
+	if _phase == Phase.TOTALITY:
+		var look_up := Input.is_action_pressed(Actions.ST_LOOK_UP)
+		if _looking_up != look_up:
+			_looking_up = look_up
+			_size_console()
+			_console.visible = not look_up
+			if not look_up:
+				(_exchange if not _exchange.disabled else _lever).grab_focus()
+		_stage.set_look(_looking_up, delta)
 	_refresh_console()
 
 
@@ -316,31 +309,25 @@ func _trim(direction: float, delta: float) -> void:
 func _begin_hush() -> void:
 	_phase = Phase.HUSH
 	_warmup_actions.hide()
-	_frame.queue_redraw()
 	_audio.set_mood("totality_hush")
 	_say(StoryZH.E, "v2.station.callout.totality_start")
 	if _contact_tween:
 		_contact_tween.kill()
 	_contact_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_contact_tween.tween_method(_set_eclipse, 0.0, 1.0, 2.2)
+	_contact_tween.tween_method(_stage.set_eclipse, 0.0, 1.0, 2.2)
 	_contact_tween.parallel().tween_method(
-		func(t: float): _sky_material.set_shader_parameter("cloud_time", t),
+		func(t: float): _stage.set_clock(t),
 		_warmup_elapsed - WARMUP_S, 0.0, 2.2
 	)
 	_contact_tween.tween_callback(_begin_totality)
-
-
-func _set_eclipse(amount: float) -> void:
-	_sky_material.set_shader_parameter("darkness", lerpf(0.22, 1.0, amount))
-	_sky_material.set_shader_parameter("contact", lerpf(0.72, 1.0, amount))
-	_sky_material.set_shader_parameter("returning_daylight", _phase == Phase.FLASH)
 
 
 func _begin_totality() -> void:
 	if _contact_tween:
 		_contact_tween.kill()
 		_contact_tween = null
-	_set_eclipse(1.0)
+	_stage.set_eclipse(1.0)
+	_stage.set_clock(0.0)
 	_phase = Phase.TOTALITY
 	_audio.set_mood("totality_active")
 	_refresh_console()
@@ -354,7 +341,7 @@ func _advance_totality(delta: float) -> void:
 	if _t_game == EclipseSim.TOTALITY_S:
 		_phase = Phase.C3_LOCKING
 	var elapsed := _t_game - previous
-	_sky_material.set_shader_parameter("cloud_time", _t_game)
+	_stage.set_clock(_t_game, (EclipseSim.TOTALITY_S - _t_game) / speed)
 	_slip_left = maxf(0.0, _slip_left - delta)
 	if _sim.is_exposing():
 		while _sampled_until + SAMPLE_S <= _t_game:
@@ -393,11 +380,6 @@ func _advance_totality(delta: float) -> void:
 	if previous < 272.0 and _t_game >= 272.0:
 		_say(StoryZH.E, "v2.station.callout.thirty_seconds")
 	if _t_game >= 290.0:
-		var seconds_to_contact := (EclipseSim.TOTALITY_S - _t_game) / speed
-		var bead_light := smoothstep(290.0, 298.0, _t_game)
-		_sky_material.set_shader_parameter("beads", bead_light * smoothstep(0.0, 0.85, seconds_to_contact))
-		var lead_in := 0.85 if Settings.reduced_motion else 0.45
-		_set_diamond(_diamond_at_contact() * (1.0 - smoothstep(0.0, lead_in, seconds_to_contact)))
 		if previous < 292.0 and _t_game >= 292.0:
 			_say(StoryZH.C, "v2.station.callout.ten_seconds" if _sim.is_exposing() else "v2.station.callout.ten_seconds_closed")
 		if previous < 298.5 and _t_game >= 298.5:
@@ -482,37 +464,25 @@ func _lock_c3() -> void:
 
 
 func _start_c3_presentation() -> void:
-	_phase = Phase.FLASH
+	_phase = Phase.FINALE
 	if _callout_tween:
 		_callout_tween.kill()
 	_callout.modulate.a = 0.0
-	_sky_material.set_shader_parameter("cloud_tex", ImageTexture.create_from_image(_sim.contact_cloud_img))
-	var peak := 0.0 if Settings.reduced_motion else 0.24 * (1.0 - _sim.cloud_over_sun(_t_game))
-	var diamond_peak := _diamond_at_contact() if Settings.reduced_motion else 1.0
-	var flare := create_tween().set_trans(Tween.TRANS_SINE)
-	flare.tween_property(_sunlight, "color:a", peak, 0.20)
-	flare.parallel().tween_method(_set_diamond, _diamond_at_contact(), diamond_peak, 0.20).set_ease(Tween.EASE_IN_OUT)
-	flare.tween_property(_sunlight, "color:a", 0.0, 1.0)
-	flare.parallel().tween_method(_set_eclipse, 1.0, 0.0, 1.0)
-	flare.parallel().tween_method(_set_diamond, diamond_peak, 0.0, 1.0).set_ease(Tween.EASE_IN_OUT)
-	flare.tween_callback(func():
+	_stage.begin_contact()
+	_audio.set_mood("principe_prep")
+	var finale := create_tween()
+	finale.tween_method(_stage.set_contact, 0.0, FINALE_S, FINALE_S)
+	finale.parallel().tween_property(_console, "modulate:a", 0.0, 0.55).set_trans(Tween.TRANS_SINE)
+	finale.parallel().tween_property(_sky_ui, "modulate:a", 0.0, 0.55).set_trans(Tween.TRANS_SINE)
+	finale.tween_callback(func():
 		_phase = Phase.IDLE
 		set_process(false)
-		_audio.set_mood("principe_prep")
 		totality_finished.emit(_sim)
 	)
 
 
 func has_changed_holder() -> bool:
 	return _holder > 0
-
-
-func _diamond_at_contact() -> float:
-	return 0.30 if Settings.reduced_motion else 0.18
-
-
-func _set_diamond(amount: float) -> void:
-	_sky_material.set_shader_parameter("diamond", amount)
 
 
 func _say(speaker: String, line_id: String) -> void:
@@ -597,30 +567,10 @@ func _refresh_console() -> void:
 	_rack.queue_redraw()
 
 
-func _size_sky() -> void:
-	_sky_material.set_shader_parameter("viewport_size", _sky.size)
-	_sky_material.set_shader_parameter("sun_screen", SUN_SCREEN)
-	_sky_material.set_shader_parameter("sun_radius_px", _sky.size.y * 0.084)
-	_frame.queue_redraw()
-
-
-func _draw_shelter() -> void:
-	var w := _frame.size.x
-	var roof := Color(0.05, 0.038, 0.032)
-	_frame.draw_rect(Rect2(0, 0, w, 15), roof)
-	_frame.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w * 0.23, 0), Vector2(0, 57)]), roof)
-	_frame.draw_colored_polygon(PackedVector2Array([Vector2(w * 0.77, 0), Vector2(w, 0), Vector2(w, 57)]), roof)
-	_frame.draw_line(Vector2(0, 15), Vector2(w, 15), Color(P.BRASS, 0.22), 1.0)
-	var sun := _frame.size * SUN_SCREEN
-	var reticle := Color(P.BRASS_BRIGHT, 0.48)
-	var radius := _frame.size.y * 0.16
-	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		var tick := sun + direction * radius
-		_frame.draw_line(tick, tick + direction * 12.0, reticle, 1.0, true)
-	if _phase == Phase.WARMUP:
-		var wind_tip := Vector2(101.0, _frame.size.y * 0.63)
-		_frame.draw_line(wind_tip - Vector2(67, 0), wind_tip, reticle, 1.5, true)
-		_frame.draw_polyline(PackedVector2Array([wind_tip - Vector2(9, 5), wind_tip, wind_tip - Vector2(9, -5)]), reticle, 1.5, true)
+func _size_console() -> void:
+	var height := _console.get_combined_minimum_size().y
+	_console.offset_top = -height
+	_sky_ui.offset_bottom = 0.0 if _looking_up else -height
 
 
 # Self-made procedural art. Brief: copperplate bench, brass vernier and clock,
