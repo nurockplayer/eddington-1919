@@ -6802,3 +6802,18 @@ msgstr "눈금: ←/→ · 건판 전환: B · 확대경: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "눈금: 십자키 ←/→ · 건판 전환: X · 확대경: Y"
+
+msgid "v2.comparator.seat"
+msgstr "건판 장착"
+
+msgid "v2.comparator.oxford"
+msgstr "옥스퍼드"
+
+msgid "v2.comparator.eclipse"
+msgstr "일식"
+
+msgid "v2.comparator.comparison"
+msgstr "옥스퍼드 / 일식"
+
+msgid "v2.comparator.entry"
+msgstr "프린시페 · 건판 %d"
