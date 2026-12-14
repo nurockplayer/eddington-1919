@@ -6522,6 +6522,18 @@ msgstr "Your workbook"
 msgid "v2.voyage.workbook.body"
 msgstr "Both teams boarded the same ship. Sugar isn’t rationed aboard.\nI took half a spoonful. The bowl is still full.\nMr Ashby did not come to see us off. The magnifying glass is in my pocket."
 
+msgid "v2.voyage.diagram.flat"
+msgstr "0″\nFlat"
+
+msgid "v2.voyage.diagram.newton"
+msgstr "0.87″\nNewton"
+
+msgid "v2.voyage.diagram.einstein"
+msgstr "1.75″\nEinstein"
+
+msgid "v2.voyage.diagram.legend"
+msgstr "Angles exaggerated. The dashed line leads to the apparent star."
+
 msgid "v2.voyage.funchal.date"
 msgstr "14 March 1919, Funchal"
 
