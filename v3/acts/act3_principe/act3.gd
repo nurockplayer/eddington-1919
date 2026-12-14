@@ -66,6 +66,12 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	for deck in [cloud_deck, mirror_cloud_deck]:
+		var clouds: SunshineCloudsGD = deck.effect
+		# Keep the effect alive until its render-thread resources are released.
+		RenderingServer.call_on_render_thread(func() -> void:
+			clouds.enabled = false
+			clouds.clear_compute())
 	var viewport := get_viewport()
 	viewport.msaa_3d = _previous_msaa_3d
 	viewport.screen_space_aa = _previous_screen_space_aa
