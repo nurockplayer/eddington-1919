@@ -14,9 +14,13 @@ var gust := 0.0
 
 
 func _init(weather_seed: int) -> void:
-	sim = Sim.new(weather_seed)
+	sim = _weather(weather_seed)
 	sim.drive_wound = true
 	sim.drive_error = 0.6
+
+
+func _weather(weather_seed: int) -> Sim:
+	return Sim.new(weather_seed)
 
 
 func trim(steps: int) -> void:

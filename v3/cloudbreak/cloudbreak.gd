@@ -16,7 +16,7 @@ var sky: CloudSky
 var lens: Camera3D
 var close_up: Camera3D
 var room: Node3D
-var audio := Audio.new()
+var audio: Audio
 var age := 0.0
 var overview := false
 var paused := false
@@ -36,12 +36,17 @@ var seed_number := 1919
 
 func _ready() -> void:
 	get_window().title = "愛丁頓觀測隊  ·  雲隙"
+	audio = Audio.new()
 	add_child(audio)
 	_begin()
 
 
+func _new_run() -> Run:
+	return Run.new(seed_number)
+
+
 func _begin() -> void:
-	night = Run.new(seed_number)
+	night = _new_run()
 	negatives.clear()
 	index = 0
 	claim = 0
@@ -103,10 +108,14 @@ func _process(delta: float) -> void:
 	$Glass/Instruments.queue_redraw()
 
 
+func _pace(last: float) -> float:
+	return 6.0 if Input.is_key_pressed(KEY_SHIFT) and not night.sim.is_exposing() \
+		and last > 4.0 and last < Run.END - 5.0 else 1.0
+
+
 func _watch(delta: float) -> void:
 	var last := night.clock
-	speed = 6.0 if Input.is_key_pressed(KEY_SHIFT) and not night.sim.is_exposing() \
-		and last > 4.0 and last < Run.END - 5.0 else 1.0
+	speed = _pace(last)
 	night.advance(delta * speed)
 	var t := night.clock
 	if last < 0.0 and t >= 0.0:
