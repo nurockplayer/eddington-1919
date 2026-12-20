@@ -2,6 +2,9 @@ extends "../capture.gd"
 
 signal late_thinning_sampled(expected: float, uploaded: float)
 
+# The Atlantic's painted rows in the horizon-shader view.
+const SEA_BOX := Rect2i(32, 101, 128, 2)
+
 var failures := 0
 var checks := 0
 
@@ -225,6 +228,12 @@ func _check_totality_water(sea: ShaderMaterial) -> void:
 		"The glow reflection is confined to the horizon (angular reach in radians)")
 
 
+func _hide_captions() -> void:
+	# Captions cover the sea in these views, and their text changes would read as light steps.
+	_captions = act.get_node("Soundscape/CinemaCaptions")
+	_captions.hide()
+
+
 func _check_rendered_sky() -> void:
 	if DisplayServer.get_name() == "headless":
 		printerr("Act 3 rendered sky checks require a render-capable display driver.")
@@ -244,6 +253,7 @@ func _check_rendered_sky() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	_hide_captions()
 	if not act.cloud_deck.effect.enabled:
 		await act.cloud_deck.textures_ready
 	await RenderingServer.frame_post_draw
@@ -284,6 +294,7 @@ func _check_rendered_horizon() -> void:
 	act = Act.instantiate()
 	act.playing = false
 	viewport.add_child(act)
+	_hide_captions()
 	var world := act.get_node("WorldEnvironment") as WorldEnvironment
 	var compositor := world.compositor
 	world.compositor = null
@@ -339,7 +350,6 @@ func _check_horizon_opacity(sky: ShaderMaterial, sea: ShaderMaterial) -> void:
 	await _picture(9.0)
 	var strip: Texture2D = sky.get_shader_parameter("horizon_strip")
 	var sky_box := Rect2i(32, 62, 128, 24)
-	var sea_box := Rect2i(32, 101, 128, 2)
 	var previous_response := {}
 	# Change only the paint colour at each opacity so bank and pale-mask changes cannot pass the check.
 	for opacity: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
@@ -357,7 +367,7 @@ func _check_horizon_opacity(sky: ShaderMaterial, sea: ShaderMaterial) -> void:
 			print("CAPTURE first frame saved")
 		elif opacity == 1.0:
 			_save_still(pictures[1], "horizon-opacity-on", "C2 +9 s, red probe paint at full opacity")
-		for sample in [["sky", sky_box], ["sea", sea_box]]:
+		for sample in [["sky", sky_box], ["sea", SEA_BOX]]:
 			var blue := _sample_rgb(pictures[0], sample[1], Vector2i(-100, -100))
 			var red := _sample_rgb(pictures[1], sample[1], Vector2i(-100, -100))
 			var response := red.x - blue.x
@@ -379,21 +389,29 @@ func _check_horizon_opacity(sky: ShaderMaterial, sea: ShaderMaterial) -> void:
 func _check_horizon_shadow_steps() -> void:
 	var sky_box := Rect2i(32, 4, 128, 84)
 	# Cover the first and last fade frames and the immediately adjacent frames at both contacts.
-	for span in [Vector2(-61, 9 * 60 + 1), Vector2(act.c3 * 60.0 - 1, act.c3 * 60.0 + 151)]:
-		var previous := await _picture(span.x / 60.0)
-		var largest := 0.0
-		for frame in range(int(span.x) + 1, int(span.y) + 1):
+	for contact in ["C2", "C3"]:
+		var first := -61 if contact == "C2" else int(act.c3 * 60.0) - 1
+		var last := 9 * 60 + 1 if contact == "C2" else int(act.c3 * 60.0) + 151
+		# The edge of the glow gives way over 12 frames after C3, by up to 12 levels a frame.
+		var limits := {"sky": 10.0, "sea": 10.0 if contact == "C2" else 16.0}
+		var largest := {"sky": 0.0, "sea": 0.0}
+		var previous := await _picture(first / 60.0)
+		for frame in range(first + 1, last + 1):
 			var picture := await _picture(frame / 60.0)
-			for y in range(sky_box.position.y, sky_box.end.y, 4):
-				for x in range(sky_box.position.x, sky_box.end.x, 4):
-					var delta := picture.get_pixel(x, y) - previous.get_pixel(x, y)
-					largest = maxf(largest, maxf(absf(delta.r), maxf(absf(delta.g), absf(delta.b))) * 255.0)
+			for sample in [["sky", sky_box, 4], ["sea", SEA_BOX, 1]]:
+				var box: Rect2i = sample[1]
+				for y in range(box.position.y, box.end.y, sample[2]):
+					for x in range(box.position.x, box.end.x, 4):
+						var delta := picture.get_pixel(x, y) - previous.get_pixel(x, y)
+						var step := maxf(absf(delta.r), maxf(absf(delta.g), absf(delta.b))) * 255.0
+						largest[sample[0]] = maxf(largest[sample[0]], step)
 			previous = picture
-		var summary := "%s rendered sky shadow step %.2f RGB levels at 60 fps (maximum 10)" % [
-			"C2" if span.x < 0.0 else "C3", largest]
-		print(summary)
-		receipt.append(summary)
-		_check(largest <= 10.0, summary)
+		for part: String in limits:
+			var summary := "%s rendered %s shadow step %.2f RGB levels at 60 fps (maximum %d)" % [
+				contact, part, largest[part], limits[part]]
+			print(summary)
+			receipt.append(summary)
+			_check(largest[part] <= limits[part], summary)
 
 
 func _check_rendered_c3() -> void:
