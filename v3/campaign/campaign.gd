@@ -12,6 +12,9 @@ var activity
 var segment := ""
 var facts := {}
 var times := [0.0, 0.0, 0.0, 0.0, 0.0]
+# The two-scene excursion uses the campaign instruments but never opens a
+# writer on the five-act journal, even when pausing or closing the window.
+var excursion := false
 var journal := false
 var help := 0
 var example := ""
@@ -64,9 +67,11 @@ func _paused_command(key: Key) -> void:
 
 
 func _pace(t: float) -> float:
-	if (book as FieldBook).sharing():
+	if (book as FieldBook).sharing() or (book as FieldBook).at_contact():
 		return 0.5 if GameSettings.slower_totality else 1.0
 	var rate := super._pace(t)
+	if rate > 1.0 and t < FieldBook.END - FieldBook.CONTACT_LEAD - 1.0:
+		return 12.0 if held.has(KEY_SHIFT) else 5.0
 	return 0.5 if GameSettings.slower_totality and rate == 1.0 else rate
 
 
@@ -76,7 +81,7 @@ func _dome() -> void:
 
 
 func _new_run() -> Run:
-	var logbook := FieldBook.new(seed_number)
+	var logbook := FieldBook.new(seed_number, loading and not saved.has("fronts"))
 	logbook.deep = near_star
 	logbook.fit(facts)
 	book = logbook
@@ -116,7 +121,15 @@ func _open(id: String) -> void:
 	if id in TASKS:
 		activity = load("res://v3/campaign/%s.gd" % id).new(seed_number, facts)
 	else:
-		activity = Album.new(id, facts)
+		if id in ["postcard", "oxford", "hearth"] and book and not book.sim.plates.is_empty():
+			# Recreate the contact sheet from the real plates. Never duplicate
+			# the glass or its results in the saved narrative state.
+			var page := facts.duplicate()
+			page.proofs = (book as FieldBook).proof_notes()
+			page.impressions = (book as FieldBook).impressions()
+			activity = Album.new(id, page)
+		else:
+			activity = Album.new(id, facts)
 	help = 0
 	held.clear()
 	age = 0.0
@@ -130,6 +143,32 @@ func _open(id: String) -> void:
 		audio._crossfade_music("coda_resolution.ogg", -13.0, false, 1.2)
 
 
+func _excursion() -> void:
+	excursion = true
+	facts = {}
+	times = [0.0, 0.0, 0.0, 0.0, 0.0]
+	seed_number = 1919
+	near_star = false
+	assisted = false
+	book = null
+	night = null
+	negatives.clear()
+	_voyage()
+	_open("lantern")
+
+
+func _landfall() -> void:
+	var route: Dictionary = activity.evidence()
+	route.beacon = route.harbour == "brothers"
+	# On the short crossing there is no packing puzzle. Keep one real
+	# consequence of a rushed stop: the spare canvas doubles as a light hood.
+	route.cargo = "hood" if activity.s.get("cloth", 0) > 0 else "spring"
+	route.island_kit = "rack"
+	facts.merge(route, true)
+	_island()
+	_open("landing")
+
+
 func _finish() -> void:
 	facts.merge(activity.evidence(), true)
 	var prev := segment
@@ -139,6 +178,19 @@ func _finish() -> void:
 	held.clear()
 	age = 0.0
 	match prev:
+		"lantern":
+			_open("voyage")
+			activity.s.page = 6
+			activity.s.paths = [[], [], []]
+			activity._open()
+		"landing":
+			audio.play_sfx("settle")
+		"postcard":
+			excursion = false
+			book = null
+			night = null
+			facts = {}
+			_dome()
 		"invitation": _open("cambridge")
 		"cambridge":
 			assisted = facts.cambridge_tool == "overlay"
@@ -185,16 +237,30 @@ func _retry(new_weather: bool) -> void:
 		tray.free()
 	if is_instance_valid(sky):
 		sky.free()
-	for k in ["glimpse", "standards", "variables_promise", "variables_period", "variables_minutes", "glass", "empty", "reading", "hearing", "agrees", "headline", "revision", "dispatch", "erratum"]:
+	for k in ["glimpse", "clear_looks", "contact", "kept_print", "standards", "variables_promise", "variables_period", "variables_minutes", "glass", "empty", "reading", "hearing", "agrees", "headline", "revision", "dispatch", "erratum"]:
 		facts.erase(k)
 	_island()
 
 
 func _darkroom() -> void:
+	if excursion:
+		sky.free()
+		_change(Phase.END)
+		var visit := book as FieldBook
+		facts.glass = visit.sim.plates.size()
+		facts.clear_looks = visit.clear_looks()
+		facts.glimpse = visit.glimpse
+		facts.contact = visit.contact
+		facts.proofs = visit.proof_notes()
+		audio._crossfade_music("coda_resolution.ogg", -14.0, false, 1.2)
+		_open("postcard")
+		return
 	super._darkroom()
 	if not loading:
 		facts.glass = negatives.size()
 		facts.glimpse = (book as FieldBook).glimpse
+		facts.clear_looks = (book as FieldBook).clear_looks()
+		facts.contact = (book as FieldBook).contact
 		_open("rain")
 		_save()
 
@@ -267,17 +333,60 @@ func vertical_choices() -> bool:
 		or (segment == "hearing" and activity.s.step == 7 and activity.s.projected))
 
 
+func _sea_sound(was_piloting: bool, key: Key) -> void:
+	var piloting: bool = activity.mode() == "pilotage"
+	if was_piloting != piloting:
+		audio._fade_player(audio._rain_player, -19.0 if piloting else -80.0, 0.8)
+	if not piloting:
+		return
+	var n: Dictionary = activity.s.narrows
+	if key == KEY_SPACE and n.row == activity.HOME:
+		_knock(posmod(n.flash - 1, 3))
+	elif key == KEY_ENTER:
+		if n.home:
+			audio.play_sfx("settle", -7.0)
+		elif n.row < activity.HOME:
+			audio.play_sfx("slosh", -15.0 if activity.s.notice.is_empty() else -3.0, 0.84)
+
+
 func _knock(index: int) -> void:
 	audio.play_sfx("dialogue_next", -2.0, [0.91, 1.05, 0.81][index])
 
 
-func _hand_over(key: Key) -> bool:
+func _shutter() -> void:
+	var closed := book.sim.plates.size()
+	super._shutter()
+	if book.sim.plates.size() > closed:
+		var last: Dictionary = book.sim.plates.back()
+		var note := "已進金線" if last.clear >= goal() else "未達建議值"
+		_hint("第 %d 張已封存　·　淨光 %.1f 秒　·　%s，待顯影" % [closed + 1, last.clear, note])
+
+
+func _watch_command(key: Key) -> bool:
 	var visit := book as FieldBook
 	if visit.sharing():
 		if key in [KEY_H, KEY_SPACE]:
 			visit.take_back()
 			_return_lens()
 			_save()
+		return true
+	if key == KEY_ENTER:
+		if visit.stowed() and visit.clock < visit.END - visit.CONTACT_LEAD:
+			# _watch takes wall time. A slow-motion preference must not make a
+			# skip land halfway to the appointed time.
+			var until := visit.END - visit.CONTACT_LEAD - visit.clock
+			message_left = 0.0
+			_watch(until / _pace(visit.clock))
+			_save()
+		elif visit.mark_contact():
+			_knock(0)
+			_save()
+		elif visit.at_contact() and visit.sim.is_exposing():
+			_hint("先收片，騰出手才能按錶。")
+		return true
+	if key == KEY_TAB and visit.at_contact() and not visit.sim.is_exposing():
+		return true
+	if visit.stowed() and key in [KEY_LEFT, KEY_RIGHT, KEY_T, KEY_SPACE]:
 		return true
 	if key != KEY_H:
 		return false
@@ -320,8 +429,18 @@ func _watch(delta: float) -> void:
 		if not visit.sharing():
 			_return_lens()
 			_save()
-	if visit.clock >= visit.END - 5 and visit.clock < visit.END and floori(visit.clock) != floori(before):
+	if before < visit.END - visit.CONTACT_LEAD and visit.clock >= visit.END - visit.CONTACT_LEAD:
+		message_left = 0.0
+	if before < visit.END and visit.clock >= visit.END:
+		message_left = 0.0
+		audio.play_sfx("diamond_ring", -6.0, 0.75)
+	elif visit.clock >= visit.END - 5 and visit.clock < visit.END and floori(visit.clock) != floori(before):
 		audio.play_sfx("brass_tick", -9.0, 0.78 + (visit.clock - visit.END + 5.0) * 0.10)
+	if visit.contact >= 0:
+		for i in [1, 2]:
+			var echo: float = maxf(visit.contact, visit.END) + i * 0.31
+			if before < echo and visit.clock >= echo:
+				_knock(i)
 
 
 func _command(key: Key) -> void:
@@ -360,10 +479,21 @@ func _command(key: Key) -> void:
 		var before: String = activity.title()
 		var previous_note: String = activity.objective()
 		var old_step: int = activity.s.get("step", -1)
+		var at_sea: bool = segment == "voyage" and activity.mode() == "pilotage"
 		var stamp: bool = segment == "signals" and activity.s.stage == "read" and key == KEY_SPACE
 		if activity.press(key):
 			_finish()
 			return
+		if excursion and segment == "voyage":
+			# Sail both charts so that fuel spent at port matters. Skip the
+			# intervening sight reduction and final packing puzzle.
+			if activity.s.page == 7:
+				activity._advance()
+			elif activity.s.page == 9:
+				_landfall()
+				return
+		if segment == "voyage":
+			_sea_sound(at_sea, key)
 		dirty = true
 		if activity is Album and key == KEY_SPACE:
 			audio.play_sfx("paper_flip")
@@ -381,10 +511,13 @@ func _command(key: Key) -> void:
 			else:
 				audio.play_sfx("choice_select" if key == KEY_ENTER else "brass_tick", -13, 1.08 if key == KEY_RIGHT else 0.95)
 		return
-	if chapter == Chapter.ISLAND and phase == Phase.WATCH and _hand_over(key):
+	if chapter == Chapter.ISLAND and phase == Phase.WATCH and _watch_command(key):
 		return
 	match chapter:
 		Chapter.DOME:
+			if key == KEY_T:
+				_excursion()
+				return
 			if key == KEY_R and not saved.is_empty():
 				_resume()
 				return
@@ -456,10 +589,15 @@ func _process(delta: float) -> void:
 		fading = maxf(fading - delta, 0.0)
 		$Glass/Instruments.queue_redraw()
 	else:
+		var before_fog: float = book.sim._open.cloudy if chapter == Chapter.ISLAND and phase == Phase.WATCH and book.sim.is_exposing() else 0.0
 		var spring: bool = chapter == Chapter.ISLAND and phase == Phase.WATCH and (book.sim as FieldBook.Storm).spring
 		super._process(delta)
 		if chapter == Chapter.ISLAND and phase == Phase.WATCH:
 			var visit := book as FieldBook
+			if visit.sharing():
+				message_left = 0.0
+			if visit.sim.is_exposing() and before_fog < 10.0 and visit.sim._open.cloudy >= 10.0:
+				audio.play_sfx("gear_slip", -6.0, 0.74)
 			if visit.sharing() and not GameSettings.reduced_motion:
 				var passed := visit.clock - visit.handoff
 				var focus := smoothstep(0.0, 0.95, minf(passed, visit.TURN - passed))
@@ -483,7 +621,7 @@ func _checkpoint(_desk_ready: bool) -> void:
 
 
 func _save() -> void:
-	if loading or chapter == Chapter.DOME:
+	if excursion or loading or chapter == Chapter.DOME:
 		return
 	since_save = 0.0
 	dirty = false
@@ -494,9 +632,11 @@ func _save() -> void:
 		"assisted": assisted, "pass": pass_index, "age": age, "index": index, "dial": dial,
 		"claim": claim, "reply": reply, "answer": answer, "question": question, "overview": overview}
 	if book:
+		if not (book as FieldBook).legacy:
+			data.fronts = 3
 		var storm := book.sim as FieldBook.Storm
 		data.merge({"clock": book.clock, "gust": book.gust, "loaded": book.loaded_at, "inner": book.deep,
-			"handoff": (book as FieldBook).handoff, "glimpse": (book as FieldBook).glimpse,
+			"contact": (book as FieldBook).contact, "handoff": (book as FieldBook).handoff, "glimpse": (book as FieldBook).glimpse,
 			"spring": storm.spring, "drive": storm.drive_error, "open": storm._open, "plates": storm.plates}, true)
 	if is_instance_valid(tray):
 		data.wet = tray.wet
@@ -536,6 +676,7 @@ func _resume() -> void:
 		book.clock = data.clock
 		book.gust = data.gust
 		book.loaded_at = data.loaded
+		(book as FieldBook).contact = data.get("contact", -1.0)
 		(book as FieldBook).handoff = data.get("handoff", -1.0)
 		(book as FieldBook).glimpse = data.get("glimpse", "none")
 		var storm := book.sim as FieldBook.Storm
@@ -594,6 +735,8 @@ func _resume() -> void:
 	if data.segment != "":
 		_open(data.segment)
 		activity.s = data.task
+		if segment == "voyage":
+			_sea_sound(false, KEY_NONE)
 	age = data.age
 	seen = data.seen
 	held.clear()

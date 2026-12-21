@@ -87,7 +87,19 @@ func _play() -> void:
 	await _reopen()
 	check(game.activity.mode() == "choice" and game.activity.s.pick == 1, "Unconfirmed decision survives")
 	_key(KEY_LEFT)
+	for i in 230:
+		if game.activity.s.page == 6:
+			break
+		_key(course.next_key(game.activity))
+	for key in [KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_LEFT, KEY_ENTER, KEY_ENTER, KEY_RIGHT, KEY_RIGHT, KEY_ENTER]:
+		_key(key)
+	check(game.activity.mode() == "pilotage", "Turn in at the lamp")
+	_mouse_action(KEY_SPACE)
+	_pad(JOY_BUTTON_A)
+	await _reopen()
+	check(game.activity.mode() == "pilotage" and game.activity.s.narrows.beat == 1, "Resumed between waves")
 	await _complete("voyage")
+	check(game.facts.harbour == "brothers", "Family reached the harbour")
 	_key(KEY_ENTER)
 	await _complete("shore")
 	_key(KEY_SPACE)
@@ -126,6 +138,11 @@ func _play() -> void:
 	game._process(4.5)
 	_key(KEY_SPACE)
 	check(game.book.sim.plates[0].usable, "Develop recovered photo")
+	while game.book.clock < 301.6:
+		game._process(minf(0.5, (301.6 - game.book.clock) / game._pace(game.book.clock)))
+	_mouse_action(KEY_ENTER)
+	await _reopen()
+	check(is_equal_approx(game.book.contact, 301.6), "Pencil mark survives reopening before contact")
 	game._process(307 - game.book.clock)
 	check(game.facts.glimpse == "cloud", "Cloudy handoff independent of a successful plate")
 	await _complete("rain")
@@ -140,6 +157,9 @@ func _play() -> void:
 		game._process(0.1)
 	_key(KEY_SPACE, false)
 	_key(KEY_ENTER)
+	check(game.activity.picking_print(), "Sleeve is visible after the bath")
+	await _reopen()
+	check(game.activity.picking_print() and game.activity.impressions.size() == 1, "Reconstruct a print from archived glass")
 	await _complete("oxford")
 	await _complete("laboratory")
 	_key(KEY_ENTER)

@@ -27,4 +27,4 @@ if ! perl -e 'alarm shift; exec @ARGV' 435 godot --headless --main-pack "$pck" \
   tail -40 "$log"
   exit 1
 fi
-grep -E 'Playing production archive|Two measured plates|Inputs in activities|Campaign story:' "$log"
+grep -E 'Playing production archive|First opening, shared|Short crossing:|Two measured plates|Inputs in activities|Campaign story:' "$log"

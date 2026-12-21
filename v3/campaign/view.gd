@@ -12,7 +12,10 @@ const LOCATIONS := ["I     /     CAMBRIDGE", "II     /     ATLANTIC", "III     /
 func lines(x: float, y: float, body: String, width: float, px: int, ink: Color) -> void:
 	var row := ""
 	for letter in body:
-		if letter == "\n" or (TYPE.get_string_size(row + letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width and not "。、？！，」".contains(letter)):
+		var margin := 0.0 if "。、？！，」』".contains(letter) else px * 0.9
+		if "「『".contains(letter):
+			margin += px
+		if letter == "\n" or TYPE.get_string_size(row + letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width - margin:
 			_text(x, y, row, px, ink)
 			row = ""
 			y += px * 1.51
@@ -58,7 +61,7 @@ func _draw() -> void:
 			_actions()
 			return
 		var instruction: String = game.example if game.help == 2 else (active.hint() if game.help else active.objective())
-		if album and not game.help:
+		if album and not game.help and not active.picking_print():
 			instruction = "先選一行，確認後再落筆。" if not active.pages[active.s.page][6].is_empty() else "展開版畫，看看信裡沒寫的細節。"
 		draw_line(Vector2(61, 760), Vector2(1539, 760), Color(GOLD, 0.55))
 		var px := 24 if instruction.length() < 58 else 20
@@ -75,7 +78,10 @@ func _pause_page() -> void:
 	_center(800, 429, game.label(), 34, COOL)
 	_center(800, 514, "音量　%d%%　　　　目鏡疊影　%s" % [roundi(100 * GameSettings.volumes.Master), "開" if game.assisted else "關"], 26)
 	_center(800, 573, "動態效果　%s　　　　全食速度　%s" % ["減少" if GameSettings.reduced_motion else "正常", "慢一半" if GameSettings.slower_totality else "正常"], 26)
-	_center(800, 674, "離開時會保存進度。回到劍橋後，選「繼續上次觀測」即可接續。", 24, GOLD)
+	var save_note := "離開時會保存進度。回到劍橋後，選「繼續上次觀測」即可接續。"
+	if game.excursion:
+		save_note = "短篇不存檔。五幕遠征的進度會留在原處。"
+	_center(800, 674, save_note, 24, GOLD)
 	_center(800, 732, "R　翻閱觀測簿　　 H　提示，再按一次看例子", 23, COOL)
 
 
@@ -110,7 +116,11 @@ func _journal() -> void:
 	if d.has("cargo"):
 		notes.append("乾艙　·　" + ("備用發條，抵擋一次陣風" if d.cargo == "spring" else "遮光罩，減少散射霧光"))
 	if d.has("island_kit"):
-		notes.append("黃銅　·　" + ("快換片架，換片需 2.5 秒" if d.island_kit == "rack" else "穩速軸套，額外拖影減半"))
+		var gear := "快換片架" if d.island_kit == "rack" else "穩速軸套"
+		var delay := 2.5 if d.island_kit == "rack" else 4.0
+		if d.get("wet_case", false):
+			delay += 1.0 if d.get("dry_line", false) else 2.0
+		notes.append("%s　·　%s換片需 %.1f 秒" % [gear, "受潮，" if d.get("wet_case", false) else "", delay])
 	if d.has("glass"):
 		notes.append("日食玻璃　·　帶回 %d 張，已量 %d 張" % [d.glass, game.book.sim.combined().n])
 	if d.has("kit_word"):
@@ -148,14 +158,47 @@ func buttons() -> Array:
 	if game.chapter == game.Chapter.ISLAND and game.phase == game.Phase.WATCH and game.book.sharing():
 		return [[KEY_H, "收回目鏡"], [KEY_R, "觀測簿"], [KEY_ESCAPE, "暫停"]]
 	var keys := super.buttons()
-	if game.chapter == game.Chapter.ISLAND and game.phase == game.Phase.WATCH and game.book.can_offer():
-		keys.insert(-1, [KEY_H, "讓鏡六秒"])
+	if game.chapter == game.Chapter.DOME:
+		keys.insert(-1, [KEY_T, "夜航與復光"])
+	if game.chapter == game.Chapter.ISLAND and game.phase == game.Phase.WATCH:
+		var run = game.book
+		if run.clock >= run.END:
+			keys = [[KEY_ESCAPE, "暫停"]]
+		elif run.stowed():
+			keys = [[KEY_TAB, "切換視角"], [KEY_ESCAPE, "暫停"]]
+			if run.clock < run.END - run.CONTACT_LEAD:
+				keys.push_front([KEY_ENTER, "到最後八秒"])
+		if run.at_contact() and not run.sim.is_exposing():
+			keys = keys.filter(func(entry): return entry[0] != KEY_TAB)
+		if run.can_offer():
+			keys.insert(-1, [KEY_H, "讓鏡六秒"])
+		if run.at_contact() and run.contact < 0 and not run.sim.is_exposing():
+			keys.push_front([KEY_ENTER, "按下懷錶"])
 	if game.chapter not in [game.Chapter.DOME, game.Chapter.CODA]:
 		keys.insert(-1, [KEY_R, "觀測簿"])
 	return keys
 
 
 func hit(point: Vector2) -> Key:
+	if game.chapter == game.Chapter.DOME and not (game.paused or game.dialog):
+		var zoom := minf(size.x / 1600.0, size.y / 900.0)
+		var at := (point - (size - FULL.size * zoom) * 0.5) / zoom
+		if Rect2(90, 770, 650, 57).has_point(at):
+			return KEY_T
+	if game.chapter == game.Chapter.ISLAND and game.phase == game.Phase.WATCH and not (game.paused or game.dialog or game.journal or game.activity):
+		var zoom := minf(size.x / 1600.0, size.y / 900.0)
+		var at := (point - (size - FULL.size * zoom) * 0.5) / zoom
+		var run = game.book
+		if not run.sharing() and not run.sim.is_exposing() and at.y < 835:
+			# Never translate a click on the watch into an accidental exposure.
+			if run.clock >= run.END - run.CONTACT_LEAD:
+				if run.can_offer() and Rect2(47, 80, 345, 46).has_point(at):
+					return KEY_H
+				if run.clock < run.END and not run.stowed() and Rect2(47, 32, 345, 48).has_point(at):
+					return KEY_SPACE
+				return KEY_ENTER if run.at_contact() and run.contact < 0 else KEY_NONE
+			if run.can_offer() and Rect2(48, 628, 359, 87).has_point(at):
+				return KEY_H
 	if game.activity or game.journal or game.dialog or game.paused:
 		var zoom := minf(size.x / 1600.0, size.y / 900.0)
 		point = (point - (size - FULL.size * zoom) * 0.5) / zoom
@@ -194,6 +237,7 @@ func _dome() -> void:
 	if not game.saved.is_empty():
 		draw_rect(Rect2(84, 711, 900, 64), Color("080f18"))
 		_text(122, 750, "R　繼續上次觀測　·　" + game.ACTS[game.saved.act] + "　／　" + game.saved.label, 24, COOL)
+	_text(122, 803, "T　短篇　·　夜航與復光　　　不改動遠征存檔", 23, COOL)
 	_text(90, 610, "五幕遠征　·　進度自動寫入觀測簿", 22, GOLD)
 
 
@@ -211,30 +255,17 @@ func _camp() -> void:
 
 
 func _watch(run) -> void:
-	var t: float = run.clock
-	if t >= run.END:
-		Eclipse.return_light(self, run)
-		return
-	var c := Vector2(800, 450)
-	if not game.overview or run.sharing():
-		c = Eclipse.optics(self, run, game.lens.fov, GameSettings.reduced_motion)
+	var still := GameSettings.reduced_motion
 	if run.sharing():
-		Eclipse.exchange(self, run, game.facts.get("beacon", false), game.pad, GameSettings.reduced_motion)
+		Eclipse.optics(self, run, game.lens.fov, still)
+		Eclipse.exchange(self, run, game.facts.get("beacon", false), game.pad, still)
 		return
-	super._watch(run)
-	if t < 3.6:
+	if run.clock >= run.END - run.CONTACT_LEAD and not run.sim.is_exposing():
+		Eclipse.contact_scene(self, run, game, still)
 		return
-	if GameSettings.slower_totality and game.speed < 1:
-		_text(296, 75, "半速", 23, GOLD)
-	Eclipse.offer(self, run, game.facts.get("kit_word", -1), game.pad)
-	Eclipse.return_light(self, run)
-	if not game.overview and game.facts.get("cambridge_tool") == "finder":
-		var scale_px: float = 900.0 * 0.262944 / game.lens.fov
-		for i in [0, 6 if run.deep else 4]:
-			var p: Vector2 = c + run.sim.star_offsets[i] * scale_px
-			for k in 4:
-				var a := k * PI / 2.0
-				draw_arc(p, 25, a - 0.28, a + 0.28, 14, Color(COOL, 0.72), 1.6, true)
+	if not game.overview:
+		Eclipse.optics(self, run, game.lens.fov, still)
+	Eclipse.instruments(self, run, game)
 
 
 func _london() -> void:

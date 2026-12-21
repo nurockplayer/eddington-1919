@@ -13,6 +13,8 @@ static func next_key(activity) -> Key:
 						return KEY_SPACE
 					return KEY_LEFT if s.knobs[j] > 0 else KEY_RIGHT
 			return KEY_ENTER
+		"pilotage":
+			return activity.pilot_key()
 		"route":
 			var order := preload("annotations.gd").first_leg(activity)
 			if order.is_empty():

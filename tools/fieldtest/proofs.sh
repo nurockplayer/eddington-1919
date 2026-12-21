@@ -14,7 +14,7 @@ if ! godot --headless --path . --script res://tools/fieldtest/lens.gd -- "$out" 
 fi
 swiftc -o "$out/print" tools/fieldtest/render.swift
 "$out/print" "$out"/*/
-for shot in bead rim six beacon seen-catalogue seen-glass seen-interval cloud-glass cut-glass none-glass empty-shelter; do
+for shot in bead rim six cloud-plan notification gust saved-loupe beacon narrows reunion tide late-call sheet sheet-large trail-loupe trail-sheet print-at-home contact-302 rain-08-1 rain-24-1 rain-48-1 seen-catalogue seen-glass seen-interval cloud-glass cut-glass none-glass empty-shelter; do
   test -s "$out/$shot/frame.png"
 done
 tail -1 "$out/log"

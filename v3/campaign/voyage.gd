@@ -16,7 +16,7 @@ const CHARTS := [
 		"lines": ["離開里斯本，風把舵往外推。", "紅旗所在的水道得貼著走。", "加煤能逆流，也能一口氣橫移兩格。"]},
 	{"start": 2, "cols": ["..^....", "v..##.!", ".####..", "..#^.#.", ".v..#!.", "##*####", ".##.+v.", "...#.!#", "#!.##^.", "####@##"],
 		"lines": ["不到一個月，船名換成了葡萄牙號。", "兩隊已分頭走，約好互寄副本。", "別讓船上唯一的副本沾到海水。"]},
-	{"start": 4, "cols": ["....^..", "#!.^..#", "+#...#.", "##*####", ".v.!##.", "#...#^.", ".!#v..+", "..#.#..", "...v##.", "#@#####"],
+	{"start": 4, "cols": ["....^..", "#!.^..#", "+#...#.", "##*####", ".v.!##.", "#...#^.", ".!#v..+", "+.#.#..", "...v##.", "#@#####"],
 		"lines": ["群島間有兩股相反的海流。", "浪一大，艙底那只木箱就會敲船板。", "基特想繞一點路，保住封蠟。"]},
 	{"start": 1, "cols": [".v.....", "##.v.+.", "#.^.##.", "###*###", "+!##v..", ".#.v..#", ".#..!.^", "#####*#", "^^..#.!", "...#^..", "###@###"],
 		"lines": ["海圖最後一頁，拇指已把墨磨淡。", "兩面旗之間有一條背風的窄路。", "遠處那點亮光，終於不再隨船搖。"]},
@@ -24,6 +24,11 @@ const CHARTS := [
 # An open cell between two reefs, given as leg, column and unmirrored row. The
 # lamp comes into view at the red flag, which can always reach it without coal.
 const LAMP := {"leg": 3, "x": 7, "row": 3, "from": 3}
+# The narrows by the lamp. The lost brother starts at row 0 and the lamp is at
+# row 5. A digit is breaking water: flat, then swollen, then white, for ever.
+const NARROWS := ["..>..", ">.##1", "#2.2#", ".1<<#", "##2#.", "##.##"]
+const HOME := 5
+const FULL := 3
 const STARS := [
 	[Vector2(-103, -9), Vector2(-53, -78), Vector2(19, -31), Vector2(86, -65), Vector2(50, 80)],
 	[Vector2(-92, -56), Vector2(-65, 58), Vector2(10, 101), Vector2(79, 36), Vector2(98, -22), Vector2(5, -87)],
@@ -61,6 +66,8 @@ func _init(seed_number: int, _facts: Dictionary) -> void:
 
 # A choice pauses the current page, so page numbers in old saves keep their meaning.
 func mode() -> String:
+	if s.has("narrows"):
+		return "pilotage"
 	return SEQUENCE[s.page][0] if s.get("choice", "") == "" else "choice"
 
 
@@ -94,7 +101,8 @@ func _open() -> void:
 			s.x = 0
 			s.helm = 0
 			s.power = false
-			s.fuel = mini(5, s.fuel + int(number() != 0))
+			# The quay was already dark. Only an actual port call adds fuel.
+			s.fuel = mini(5, s.fuel + int(number() != 0 and not _late_tide()))
 		"trim":
 			s.crates = [2, 1, 0, 3, 4] if number() == 0 else [1, 2, 4, 5, 0, 3, 6]
 			s.cursor = 2 if number() == 0 else 3
@@ -114,6 +122,8 @@ func title() -> String:
 			return PORTS[number()] + " 至 " + PORTS[number() + 1]
 		"trim":
 			return "豐沙爾　·　換船" if number() == 0 else "浪裡的接駁艇"
+		"pilotage":
+			return "礁縫裡的燈" if not s.narrows.home else "三下　·　到家了"
 		"choice":
 			return "海上　·　浪過之後" if s.choice == "swell" else "靠港　·　" + PORTS[number() + 1]
 	return "四月二十三日　·　靠岸"
@@ -125,11 +135,19 @@ func objective() -> String:
 			return "讓鏡中每顆亮星落在金圈內，再記下方位。"
 		"route":
 			if sighted() and s.x < LAMP.x:
-				return "三閃燈可以繞去看，也可以略過，直接駛入金色錨地。"
+				return "直航趕上碼頭補給，或繞進礁縫看那盞燈。兩條路只能選一條。"
 			return "追著海圖往右，避開礁石，%s駛入金色錨地。" % ("穿過紅旗，" if _flagged() else "")
 		"trim":
 			return "讓星圖居中，左右配平，再封艙。" if number() == 0 else "發條或光罩放進中央乾艙，平衡左右的力矩。"
+		"pilotage":
+			if s.narrows.home:
+				return "兄弟倆的船靠在一起了。"
+			if s.narrows.row == HOME:
+				return "礁縫全黑了。讓弟弟認出回家的燈號。"
+			return "用燈光把弟弟的小船，一手一手引到礁縫盡頭的漁燈。"
 		"choice":
+			if s.choice == "late":
+				return "船艙進水。護住片匣，或留煤給下一段航程。" if _options().size() > 1 else "碼頭收工了。帶著漁家的%s啟航，或退一更重看海圖。" % ("乾繩" if dry_line() else "繩結")
 			return "選一項再決定。想改航路，也可以退一更回到海圖。"
 	return "核對航行簿，再和基特約定要拍的星。"
 
@@ -143,11 +161,21 @@ func hint() -> String:
 				"先翻面，讓兩邊拐角朝同一側。調整旋角和圖幅後再移動。"][number()]
 		"route":
 			if sighted() and s.x < LAMP.x:
-				return "想靠近燈，第 %02d 更要落在兩塊礁石之間。從旁邊的急流進去，就把舵逆著箭頭壓。" % LAMP.x
+				return "想救人，第 %02d 更要落在兩塊礁石之間。從旁邊的急流進去，就把舵逆著箭頭壓。" % LAMP.x
 			return "看船底的流向。加煤會抵消海流，打舵時橫移兩格，把舵回正便直行。"
 		"trim":
 			return "每箱重量乘上離中央的格數，左右總和要相等。試著互換輕箱和重箱。" if number() == 0 else "從兩側最遠的格子開始配重。棉紙受潮時，左舷要多算一格。"
+		"pilotage":
+			if s.narrows.home:
+				return "他們敲船板的次數，和你剛才閃的一樣。"
+			if s.narrows.row == HOME:
+				return "想想哥哥那盞燈，一路上每次閃了幾下。"
+			return "弟弟朝光划一道，腳下的水流再推他一道。前方的浪鼓起來時，先遮燈等它碎。"
 		"choice":
+			if s.choice == "late" and dry_line():
+				return "濕片匣綁了乾繩，每次換片只慢一秒。碼頭已關。沒煤也能迎浪走。"
+			if s.choice == "late":
+				return "濕片匣每次換片多花兩秒。碼頭已關，沒有補煤。沒煤也能迎浪走。"
 			return "煤能逆流，也能橫移兩格。棉紙受潮，登陸配重時左舷會多一格力矩。" if s.choice == "swell" else "想想下一段缺什麼。煤用來搶航道，油布能替木箱擋一次浪，抄本能看清落點。"
 	return "電報簿和星圖都保留下來了。下一步決定第一張片要瞄準哪裡。"
 
@@ -166,14 +194,26 @@ func controls() -> Array:
 		"trim":
 			return [[KEY_LEFT, "往左"], [KEY_RIGHT, "往右"], [KEY_SPACE, "取放"],
 				[KEY_TAB, "撤銷"], [KEY_T, "重排"], [KEY_ENTER, "封艙"]]
+		"pilotage":
+			if s.narrows.home:
+				return [[KEY_TAB, "再看一次"], [KEY_ENTER, "回到航路"]]
+			if s.narrows.row == HOME:
+				return [[KEY_SPACE, "閃一下"], [KEY_TAB, "重數" if s.narrows.flash else "退一手"],
+					[KEY_T, "從頭引水"], [KEY_ENTER, "停燈等他"]]
+			return [[KEY_LEFT, "燈往左"], [KEY_RIGHT, "燈往右"], [KEY_SPACE, "遮燈" if s.narrows.open else "開燈"],
+				[KEY_TAB, "退一手" if s.narrows.log else "退回海圖"], [KEY_T, "從頭引水"],
+				[KEY_ENTER, "叫他划" if s.narrows.open else "等一浪"]]
 		"choice":
+			if s.choice == "late" and _options().size() == 1:
+				return [[KEY_TAB, "退一更"], [KEY_ENTER, "啟航"]]
 			return [[KEY_LEFT, "上一項"], [KEY_RIGHT, "下一項"], [KEY_TAB, "退一更"], [KEY_ENTER, "決定"]]
 	return [[KEY_ENTER, "收起航簿"]]
 
 
 func evidence() -> Dictionary:
 	return {"cargo": s.cargo, "fuel": s.fuel, "fixes": s.fixes, "squalls": s.squalls, "damp": _damp(),
-		"beacon": answered()}
+		"beacon": answered(), "harbour": s.get("harbour", ""), "wet_case": s.get("wet_case", false),
+		"crossing": s.get("crossing", ""), "dry_line": dry_line(), "waves_taken": waves_taken()}
 
 
 func press(key: Key) -> bool:
@@ -187,6 +227,8 @@ func press(key: Key) -> bool:
 			_sail(key, direction)
 		"trim":
 			_stow(key, direction)
+		"pilotage":
+			_signal(key, direction)
 		"choice":
 			_choose(key, direction)
 		"land":
@@ -247,6 +289,8 @@ func sighted() -> bool:
 # Read from the track itself, so undoing, redrawing or reloading cannot
 # leave a greeting behind that the ship never sailed to.
 func answered() -> bool:
+	if s.has("narrows"):
+		return false
 	if s.paths.size() > LAMP.leg:
 		return s.paths[LAMP.leg][LAMP.x] == _lamp_row()
 	if not _on_lamp_leg() or s.x < LAMP.x:
@@ -254,12 +298,44 @@ func answered() -> bool:
 	return (s.row if s.x == LAMP.x else s.log[LAMP.x][0]) == _lamp_row()
 
 
+# Saves from before the narrows was playable passed the lamp without a rescue.
+func ferried() -> bool:
+	return s.get("ferried", false) and answered()
+
+
+# How often the skiff was hit. Read through ferried(), so a rescue that was
+# undone and sailed past leaves neither a count nor a rope behind.
+func waves_taken() -> int:
+	return int(s.get("waves_taken", 0)) if ferried() else 0
+
+
+func dry_line() -> bool:
+	return _rope() == "dry"
+
+
+# Saves from before the count was kept have the old knotted rope and no reward.
+func _rope() -> String:
+	if not ferried():
+		return ""
+	if not s.has("waves_taken"):
+		return "old"
+	return "dry" if int(s.waves_taken) == 0 else "knot"
+
+
 func _flagged() -> bool:
 	return CHARTS[number()].cols.any(func(c: String): return c.contains("*"))
 
 
+func _late_tide() -> bool:
+	return s.page == 8 and s.has("late_watch")
+
+
 func _tile(x: int, row: int) -> String:
 	var column: String = CHARTS[number()].cols[x]
+	# Delayed by the signal, the steamer arrives at the pennant on a new
+	# tide. Crossing a breaker is always possible, even with an empty bunker.
+	if _late_tide() and x == 4:
+		column = "###!!v#"
 	if not s.mirror:
 		return column[row]
 	var sign_char := column[6 - row]
@@ -293,13 +369,17 @@ func course(x: int, row: int, coal: int, helm: int, power: bool) -> Dictionary:
 			move.fuel = clampi(coal - int(power) + int(move.tile == "+") - int(move.tile == "!"), 0, 5)
 			match move.tile:
 				"!":
-					move.note = "穿過風浪，須燒煤烘乾貨艙。"
+					move.note = "穿過白浪，護住木箱或讓它受潮。"
 				"+":
 					move.note = "補給艇能補一格煤。"
 				"*":
 					move.note = "紅旗下水深足夠。"
 				"@":
 					move.note = "進港，下一站可添一格煤。"
+					if number() == LAMP.leg and ferried():
+						move.note = "碼頭已關，這回補不到煤。"
+					elif number() == CALLS:
+						move.note = "到了。船首對著普林西比。"
 				_:
 					move.note = "航路無礙。"
 	return move
@@ -344,7 +424,7 @@ func _sail(key: Key, direction: int) -> void:
 		match step.tile:
 			"@":
 				if number() < CALLS:
-					_ask("port")
+					_ask("late" if number() == LAMP.leg and ferried() else "port")
 				else:
 					_arrive()
 			"!":
@@ -363,7 +443,10 @@ func _sail(key: Key, direction: int) -> void:
 				s.echo = "補給艇靠過來，多了一格煤。" if step.fuel > before else "煤倉已滿，補給艇揮手駛開。"
 			_:
 				if sighted() and s.x == LAMP.x and answered():
-					s.echo = "基特舉高提燈，也回了三下。"
+					if s.get("ferried", false):
+						s.echo = "兄弟倆還在燈下，朝你敲了三下。"
+					else:
+						_begin()
 				elif s.helm:
 					s.echo = "舵還壓著%s，想直行得先回正。" % ("左舷" if s.helm < 0 else "右舷")
 
@@ -378,6 +461,11 @@ func _arrive() -> void:
 	for item: Array in s.log:
 		history.append(item[0])
 	history.append(s.row)
+	if _late_tide():
+		# Derive the line from the committed track, including any redrawing.
+		s.crossing = "那一晚，我們燒煤繞過了浪頭。" if _tile(4, history[4]) != "!" else "兩面旗之間，我們從白浪裡穿過。"
+	if number() == LAMP.leg:
+		s.harbour = "brothers" if ferried() else ("" if answered() else "quay")
 	s.paths.append(history)
 	_advance()
 
@@ -395,6 +483,23 @@ func _options() -> Array:
 				"echo": "油布全濕了，木箱還是乾的。"}
 		return [{"name": "燒煤烘乾貨艙", "effect": "剛才那格煤用來烘艙，木箱保持乾燥。",
 			"echo": "爐火燒旺，箱上的水氣慢慢散了。"}, save]
+	if s.choice == "late":
+		var wet := {"name": "把煤留給最後一段海路", "short": "片匣受潮",
+			"effect": "濕木頭會發脹，日食時每次換片慢兩秒。",
+			"wet_case": true, "damp": damp + 1, "echo": "片匣蓋得使勁才拉得開。"}
+		if dry_line():
+			wet.effect = "乾繩能幫忙拉開濕匣，換片只慢一秒。"
+			wet.echo = "片匣蓋有點緊，用繩一拉就開了。"
+		if cloth > 0:
+			return [{"name": "拆油布，披在片箱上", "short": "油布護匣", "cloth": cloth - 1,
+				"effect": "用掉一張油布，保住換片速度和存煤。",
+				"echo": "油布沿著繩結滴水，片箱乾乾的。"}, wet]
+		if s.fuel >= 2:
+			return [{"name": "燒兩格煤，連夜烘乾片箱", "short": "烘片箱", "coal": -2,
+				"effect": "保住換片速度。下一段少兩格煤可用。",
+				"echo": "兩鏟煤下去，片匣蓋又滑得動了。"}, wet]
+		wet.name = "爐火不夠，帶濕片匣上路"
+		return [wet]
 	var coal := {"name": "多載一袋煤", "short": "加煤", "coal": 1, "echo": "碼頭工人把最後一袋煤倒進煤倉。",
 		"effect": "存煤多一格，開船時仍會照常補煤。" if s.fuel < 4 else "開船前本來就會補滿，帶不了更多。"}
 	var notes := {"name": "抄一份領航筆記", "short": "領航抄本", "pilot": true,
@@ -419,6 +524,12 @@ func _options() -> Array:
 func _event_lines() -> Array:
 	if s.choice == "swell":
 		return ["浪頭翻過船舷，灌進貨艙。", "基特抱住木箱，等你拿主意。", "煤和棉紙，總有一樣得先救。" if s.get("cloth", 0) == 0 else "他指了指捲在角落的油布。"]
+	if s.choice == "late" and _rope() == "dry":
+		return ["小船乾的，吃浪 0 次。", "大船等候時進水，碼頭也收工了。", "基特又拉緊乾繩。「他到家了。」"]
+	if s.choice == "late" and _rope() == "knot":
+		return ["小船吃浪 %d 次，靠繩子拖回燈下。" % waves_taken(), "大船等候時也進水，碼頭收工了。", "基特摸摸箱把上的短結。「他到家了。」"]
+	if s.choice == "late":
+		return ["為了照著小船，我們在浪裡停太久。", "碼頭已收工。浪花打濕了片箱。", "基特摸摸箱把上的繩結。「他到家了。」"]
 	var state: String = "箱裡的棉紙還濕著，得早點處理。" if _damp() > 0 else (
 		"碰過 %d 次浪，棉紙仍然乾著。" % s.squalls if s.squalls else "一路沒進水，封蠟也沒有裂。")
 	match number():
@@ -428,17 +539,37 @@ func _event_lines() -> Array:
 			return ["兩隊要在這裡分開了。", "木箱搬上岸，等下一艘船往南。", state]
 		2:
 			return ["領航員上船，先看你畫的航線。", "「這份抄本是在里斯本拿到的？」" if s.get("pilot", false) else "「沒有抄本，也走到這裡了？」", state]
-	return ["再往南，就沒有大港了。", "基特在箱蓋上敲了三下，自己先笑了。" if answered() else "基特把木箱逐一打開檢查。", state]
+	if answered():
+		return ["再往南，就沒有大港了。", "基特在箱蓋上敲了三下，自己先笑了。", state]
+	return ["趕在收工前靠岸，搬運工還舉著燈。", "「那盞燈還在閃。但願有人去了。」", state]
 
 
 func _route_lines() -> Array:
+	if _late_tide():
+		if s.x == 0:
+			return ["等漁船時多挨一浪，碼頭沒補煤。",
+				"%s　煤 %d → %d 格" % [s.late_watch.job, s.late_watch.before, s.fuel],
+				"潮向反了。先找第一面紅旗。"]
+		if s.x <= 3:
+			return ["兩面紅旗之間起了白浪。", "「再靠近一點，海水就進艙了。」",
+				"白沫只有兩道寬，再過去水面是平的。" if s.fuel else "「沒煤了。把箱子繫緊，穿過去！」"]
+		if s.x < 7:
+			return ["船尾向上一挺，螺旋槳打在空氣裡。", "基特趴在箱上。水從他腳下漫過。" if _tile(4, s.row if s.x == 4 else s.log[4][0]) == "!" else "「水從舷窗外面擦過去了。」",
+				"再找一面旗。過了就是背風處。"]
+		return ["基特指著前面。「那盞燈沒在晃。」", "「是島。你聞，連風都有土味了。」", "他在舷邊坐下，鬆開了攥繩的手。"]
 	if not sighted():
 		return CHARTS[number()].lines
 	if s.x < LAMP.x:
-		return ["前方兩塊礁石中間，有燈連閃三下。", "「那邊有人在打招呼！」", "要繞過去回應，還是直接進港？"]
+		return ["兩塊礁石中間，有燈連閃三下，停住。", "「不像打招呼。他在找人！」", "繞過去，就趕不上碼頭收工了。"]
+	if _rope() == "dry":
+		return ["小船是乾的。弟弟拋來一條乾布繩。", "基特拿它把片箱綁緊，打了個死結。", "他忽然蹲下來。「大船怎麼有水？」"]
+	if _rope() == "knot":
+		return ["長繩拿去拖小船了。", "漁夫割下一截繩結，塞給基特作紀念。", "他忽然蹲下來。「這裡怎麼也有水？」"]
+	if ferried():
+		return ["漁夫拋來一截打了結的繩子。", "基特把它繫上片箱的把手。", "他忽然蹲下來。「這裡怎麼有水？」"]
 	if answered():
 		return ["燈掛在一艘小漁船上，船家揮了揮手。", "他守著礁石間的水道，等弟弟回來。", "「以後我們等人，也敲三下。」"]
-	return ["那盞燈落到船尾，又閃了三下。", "基特朝它揮手，不曉得對方看見沒有。", "「下次換我們先打招呼。」"]
+	return ["那盞燈落到船尾，又閃了三下。", "基特一直望著，直到浪把它遮住。", "「碼頭還亮著。我們趕得上。」"]
 
 
 func _choose(key: Key, direction: int) -> void:
@@ -451,9 +582,12 @@ func _choose(key: Key, direction: int) -> void:
 		s.helm = 0
 	elif key == KEY_ENTER:
 		var chosen: Dictionary = options[s.pick]
-		var port: bool = s.choice == "port"
+		var port: bool = s.choice != "swell"
+		if s.choice == "late":
+			s.late_watch = {"before": s.fuel, "job": chosen.short}
+			s.squalls += 1
 		s.fuel = mini(5, s.fuel + chosen.get("coal", 0))
-		for item in ["damp", "cloth", "pilot"]:
+		for item in ["damp", "cloth", "pilot", "wet_case"]:
 			if chosen.has(item):
 				s[item] = chosen[item]
 		s.choice = ""
@@ -531,6 +665,8 @@ func render(ui, age: float) -> void:
 			_draw_route(ui, age)
 		"trim":
 			_draw_trim(ui, age)
+		"pilotage":
+			_draw_narrows(ui, age)
 		"choice":
 			_draw_choice(ui, age)
 		"land":
@@ -753,6 +889,14 @@ func _draw_chart(ui, age: float, step: Dictionary) -> void:
 		ui.draw_circle(pos, 4, AMBER)
 	if sighted():
 		_draw_lamp(ui, age)
+		ui._center(697, 189, "碼頭收工" if ferried() else "可趕補給", 18, EDGE if ferried() else ui.GOLD)
+	if _late_tide():
+		# A moving wall of foam at the first pennant. Stay outside the cells.
+		for lane in [3, 4]:
+			var surf := _point(4, 6 - lane if s.mirror else lane)
+			for j in 7:
+				var crest := surf + Vector2(-18 + 6 * j, 22 + 2 * sin(3 * age + j))
+				ui.draw_arc(crest, 3.2, PI, TAU, 8, Color(PALE, 0.86), 1.6, true)
 	var boat := _point(s.x, s.row)
 	if step.is_empty():
 		ui.draw_arc(boat, 37, 0, TAU, 48, ui.RED if s.choice == "swell" else AMBER, 2.4, true)
@@ -814,9 +958,9 @@ func _draw_stores(ui, y: float, after: int) -> void:
 		if i < maxi(s.fuel, after):
 			ui.draw_rect(slot.grow(-4), ui.RED if i >= after else (ui.COOL if i >= s.fuel else AMBER))
 	ui._text(1336, y, "%d 格" % s.fuel if after == s.fuel else "%d 格 → %d 格" % [s.fuel, after], 22, ui.CREAM)
-	ui._text(1056, y + 38, "遇浪 %d" % s.squalls, 21, ui.CREAM)
-	ui._text(1164, y + 38, "受潮 %d" % _damp(), 21, ui.RED if _damp() else ui.CREAM)
-	ui._text(1272, y + 38, "油布 %d" % s.get("cloth", 0), 21, ui.CREAM)
+	ui._text(1056, y + 38, "大船遇浪 %d" % s.squalls, 20, ui.CREAM)
+	ui._text(1184, y + 38, "受潮 %d" % _damp(), 20, ui.RED if _damp() else ui.CREAM)
+	ui._text(1282, y + 38, "油布 %d" % s.get("cloth", 0), 20, ui.CREAM)
 	if s.get("pilot", false):
 		ui._text(1380, y + 38, "領航抄本", 21, ui.GOLD)
 
@@ -833,8 +977,13 @@ func _draw_route(ui, age: float) -> void:
 	_draw_stores(ui, 520, step.fuel if step.ok else s.fuel)
 	ui._text(1056, 602, step.note, 23, ui.COOL if step.ok else ui.RED)
 	ui.draw_line(Vector2(1056, 615), Vector2(1502, 615), Color(EDGE, 0.5), 1.0)
-	if not _remark(ui, 666):
-		ui._text(1056, 643, "常速　舵向一格，再加水流。", 21, ui.CREAM)
+	if sighted() and s.x < LAMP.x:
+		if not _remark(ui, 643):
+			ui._text(1056, 643, "第七更，補給艇和漁燈只夠靠一邊。", 21, ui.CREAM)
+		ui._text(1056, 675, "直航　靠補給艇添一格煤，再進港。", 21, ui.GOLD)
+		ui._text(1056, 707, "漁燈　救人會誤補給，片箱恐進水。", 21, ui.COOL)
+	elif not _remark(ui, 666):
+		ui._text(1056, 643, "常速　舵向留到下一更，再加水流。", 21, ui.CREAM)
 		ui._text(1056, 675, "加煤　消耗一格，無視水流，舵幅兩格。", 21, ui.GOLD)
 		ui._text(1056, 707, "風浪　燒煤烘艙，或讓棉紙受潮。", 21, ui.CREAM)
 
@@ -940,12 +1089,545 @@ func _draw_land(ui) -> void:
 		ui.draw_polyline(wake, AMBER, 2, true)
 		if i == LAMP.leg and answered():
 			_lantern(ui, wake[LAMP.x] - Vector2(0, 26), 3, 1.0)
-			ui._text(wake[LAMP.x].x + 32, wake[LAMP.x].y - 29, "回了三閃", 18, ui.GOLD)
+			ui._text(wake[LAMP.x].x + 32, wake[LAMP.x].y - 29, "兄弟團聚" if ferried() else "回了三閃", 18, ui.GOLD)
 	_notes(ui, ["船停了，吊燈還在晃。", "基特展開那張沒沾水的星圖。", "「倫敦的人會相信哪一顆星？」"])
 	ui._text(1056, 440, "已核對 %d 次星位" % s.fixes, 26, ui.COOL)
 	ui._text(1056, 490, "經過 %d 處風浪　　餘煤 %d 格" % [s.squalls, s.fuel], 23, ui.CREAM)
 	ui._text(1056, 531, "棉紙受潮，已在艇上配平。" if _damp() > 0 else "木箱上岸時，棉紙是乾的。", 22, ui.CREAM)
 	ui._text(1056, 576, "乾艙　·　" + ("備用發條" if s.cargo == "spring" else "遮光罩"), 32, ui.GOLD)
-	if answered():
+	if _rope() == "dry":
+		ui._text(1056, 621, "弟弟到家，吃浪 0 次。片箱綁著乾繩。", 22, ui.COOL)
+	elif _rope() == "knot":
+		ui._text(1056, 621, "弟弟到家，吃浪 %d 次。留下一截短結。" % waves_taken(), 22, ui.COOL)
+	elif ferried():
+		ui._text(1056, 621, "錯過碼頭，把一個弟弟送回了燈下。", 22, ui.COOL)
+	elif answered():
 		ui._text(1056, 621, "群島間繞了路，向小漁船回過三閃。", 22, ui.COOL)
+	elif s.get("harbour", "") == "quay":
+		ui._text(1056, 621, "趕上了碼頭，那盞燈留在船尾。", 22, ui.COOL)
 	ui._text(1056, 665, "星位、貨物與各更航線均為模擬。", 22, PALE)
+
+
+# --- The narrows -----------------------------------------------------------
+# One hand on the lamp is one beat of the sea. Everything about the scene lives
+# in s.narrows, so a save taken on any beat resumes there.
+
+func _begin() -> void:
+	s.narrows = {"row": 0, "lane": 2, "beat": 0, "water": 0, "bumps": 0,
+		"aim": 0, "open": true, "flash": 0, "home": false, "log": []}
+
+
+func _water(row: int, lane: int) -> String:
+	if not s.mirror:
+		return NARROWS[row][lane]
+	var c: String = NARROWS[row][4 - lane]
+	return {"<": ">", ">": "<"}.get(c, c)
+
+
+# 0 lies flat, 1 is swollen and about to break, 2 is white. -1 never breaks.
+func _surf(row: int, lane: int, beat: int) -> int:
+	var c := _water(row, lane)
+	return posmod(int(c) + beat, 3) if c in "012" else -1
+
+
+# Pure outcome of one hand. The search below and the player share it.
+func pull(now: Dictionary, aim: int, open: bool) -> Dictionary:
+	var next := {"row": now.row, "lane": now.lane, "beat": now.beat + 1,
+		"water": now.water, "bumps": now.bumps, "what": ""}
+	var c := _water(now.row, now.lane)
+	var lane: int = now.lane + int(c == ">") - int(c == "<")
+	if not open:
+		if lane >= 0 and lane <= 4 and _water(now.row, lane) != "#":
+			next.lane = lane
+		if _surf(now.row, next.lane, next.beat) == 2:
+			next.water = mini(FULL, now.water + 1)
+			next.bumps += 1
+			next.what = "washed"
+		else:
+			next.water = maxi(0, now.water - 1)
+			next.what = "bailed" if now.water else ("drifted" if next.lane != now.lane else "held")
+		return next
+	if now.water >= FULL:
+		next.beat = now.beat
+		next.what = "full"
+		return next
+	lane += aim
+	if lane < 0 or lane > 4 or _water(now.row + 1, lane) == "#":
+		next.water = mini(FULL, now.water + 1)
+		next.bumps += 1
+		next.what = "reef"
+	elif _surf(now.row + 1, lane, next.beat) == 2:
+		next.water = mini(FULL, now.water + 2)
+		next.bumps += 1
+		next.what = "surf"
+	else:
+		next.row = now.row + 1
+		next.lane = lane
+		next.what = "home" if next.row == HOME else ("carried" if c in "<>" else "rowed")
+	return next
+
+
+func _signal(key: Key, direction: int) -> void:
+	var n: Dictionary = s.narrows
+	if n.home:
+		if key == KEY_TAB:
+			n.home = false
+			n.flash = 0
+		elif key == KEY_ENTER:
+			s.ferried = true
+			s.waves_taken = int(n.bumps)
+			s.erase("narrows")
+			s.echo = "漁船讓開水道，三下敲聲一路跟到船尾。"
+		return
+	if key == KEY_T:
+		_begin()
+	elif key == KEY_TAB:
+		if n.flash:
+			n.flash = 0
+		elif n.log.is_empty():
+			s.erase("narrows")
+			_undo()
+			s.helm = 0
+		else:
+			var old: Array = n.log.pop_back()
+			for i in 5:
+				n[["row", "lane", "beat", "water", "bumps"][i]] = old[i]
+			n.aim = 0
+			n.open = true
+	elif n.row == HOME:
+		if key == KEY_SPACE:
+			n.flash = mini(n.flash + 1, 6)
+		elif key == KEY_ENTER:
+			if n.flash == 3:
+				n.home = true
+			else:
+				s.notice = ["船上沒有光，他只聽見浪聲。", "他站起來張望，又坐了回去。",
+					"他舉起槳，等著還沒來的那一下。"][n.flash] if n.flash < 3 else "閃得太多，他以為前面有礁。"
+				n.flash = 0
+	elif direction:
+		n.aim = clampi(n.aim + direction, -1, 1)
+		n.open = true
+	elif key == KEY_SPACE:
+		n.open = not n.open
+	elif key == KEY_ENTER:
+		var after := pull(n, n.aim, n.open)
+		if after.what == "full":
+			s.notice = "水淹到膝蓋，他划不動。先遮燈。"
+			return
+		n.log.append([n.row, n.lane, n.beat, n.water, n.bumps])
+		# A long wait must not grow the save for ever.
+		if n.log.size() > 60:
+			n.log.pop_front()
+		for item in ["row", "lane", "beat", "water", "bumps"]:
+			n[item] = after[item]
+		n.aim = 0
+		n.open = true
+		match after.what:
+			"reef":
+				s.notice = "船頭撞上暗礁，他用槳撐了回來。"
+			"surf":
+				s.notice = "碎浪把他打回原處，灌進半船水。"
+			"washed":
+				s.notice = "浪在船邊碎開，又潑進一桶水。"
+			"bailed":
+				s.echo = "他低頭舀水，船身浮起來一點。"
+			"drifted":
+				s.echo = "他收著槳，船讓水流帶開一道。"
+			"held":
+				s.echo = "他停槳等浪，一直望著你的燈。"
+			"carried":
+				s.echo = "他追著光划，水流又推了一道。"
+			"rowed":
+				s.echo = "「看見了！」他朝光划過一道浪。"
+
+
+# The next key of a shortest dry passage, or of any passage when none is left.
+func pilot_key() -> Key:
+	var n: Dictionary = s.narrows
+	if n.home:
+		return KEY_ENTER
+	if n.row == HOME:
+		return KEY_SPACE if n.flash < 3 else (KEY_ENTER if n.flash == 3 else KEY_TAB)
+	var hand := pilot_hand()
+	if hand.is_empty():
+		return KEY_T
+	if n.open != hand[1]:
+		return KEY_SPACE
+	if hand[1] and n.aim != hand[0]:
+		return KEY_RIGHT if n.aim < hand[0] else KEY_LEFT
+	return KEY_ENTER
+
+
+# [aim, lamp open], empty when the skiff is already home.
+func pilot_hand() -> Array:
+	for dry in [true, false]:
+		var line := [[s.narrows, []]]
+		var seen := {}
+		while not line.is_empty():
+			var item: Array = line.pop_front()
+			for hand in [[-1, true], [0, true], [1, true], [0, false]]:
+				var after := pull(item[0], hand[0], hand[1])
+				if after.what == "full" or (dry and after.bumps > item[0].bumps):
+					continue
+				var first: Array = item[1] if item[1] else hand
+				if after.row == HOME:
+					return first
+				var id := [after.row, after.lane, after.beat % 3, after.water]
+				if not seen.has(id):
+					seen[id] = true
+					line.append([after, first])
+	return []
+
+
+# Where the lamp may point, for the mouse. pilot_aimed() is the matching state.
+func pilot_frame(aim: int) -> Rect2:
+	var p := _lit(aim)
+	return Rect2(p - Vector2(58, 26), Vector2(116, 52))
+
+
+func pilot_aimed(aim: int) -> Dictionary:
+	var n: Dictionary = s.narrows.duplicate(true)
+	n.aim = aim
+	n.open = true
+	return n
+
+
+func _far(row: int) -> float:
+	return lerpf(1.0, 0.54, row / 5.0)
+
+
+func _sea(row: int, lane: int) -> Vector2:
+	return Vector2(534 + (lane - 2) * 168 * _far(row), 346 + 270 * pow(1 - row / 5.0, 1.12))
+
+
+func _lit(aim: int) -> Vector2:
+	var p := _sea(s.narrows.row + 1, s.narrows.lane + aim)
+	return Vector2(clampf(p.x, 130, 938), p.y)
+
+
+func _shape(ui, p: Vector2, k: float, points: Array, ink: Color) -> void:
+	var body := PackedVector2Array()
+	for v: Vector2 in points:
+		body.append(p + v * k)
+	ui.draw_colored_polygon(body, ink)
+
+
+func _glow(ui, p: Vector2, k: float, lit: bool) -> void:
+	if lit:
+		for i in 5:
+			ui.draw_circle(p, (62 - 11 * i) * k, Color(AMBER, 0.05 + 0.025 * i), true, -1, true)
+	ui.draw_rect(Rect2(p - Vector2(5, 7) * k, Vector2(10, 14) * k), Color("fff0bd") if lit else Color("3b3a35"))
+	_shape(ui, p, k, [Vector2(-8, -7), Vector2(0, -14), Vector2(8, -7)], RUST)
+	ui.draw_line(p + Vector2(-8, 8) * k, p + Vector2(8, 8) * k, RUST, 3 * k, true)
+
+
+func _rock(ui, p: Vector2, k: float, kind: int, age: float) -> void:
+	var peak := 44.0 + 8 * posmod(kind, 3)
+	var lean := -14.0 + 9 * posmod(kind, 4)
+	_shape(ui, p, k, [Vector2(-66, 12), Vector2(-52, -20), Vector2(lean - 16, -peak + 14), Vector2(lean, -peak),
+		Vector2(lean + 26, -peak * 0.62), Vector2(50, -22), Vector2(66, 12)], Color("050a0f"))
+	_shape(ui, p, k, [Vector2(lean, -peak), Vector2(lean + 26, -peak * 0.62), Vector2(20, 4), Vector2(lean + 3, -18)], Color("1b2c33"))
+	ui.draw_polyline(PackedVector2Array([p + Vector2(-52, -20) * k, p + Vector2(lean - 16, -peak + 14) * k,
+		p + Vector2(lean, -peak) * k, p + Vector2(lean + 26, -peak * 0.62) * k]), Color(PALE, 0.5), 1.6, true)
+	for i in 6:
+		var x := -60.0 + 24 * i
+		var r := (11 + 3 * sin(age * 2.4 + i * 1.9 + kind)) * k
+		ui.draw_arc(p + Vector2(x, 13) * k, r, PI, TAU, 14, Color(ui.CREAM, 0.75), 2.6 * k, true)
+
+
+func _breaker(ui, p: Vector2, k: float, state: int, age: float) -> void:
+	match state:
+		0:
+			for i in 2:
+				ui.draw_line(p + Vector2(-34 + 12 * i, -3 + 9 * i) * k, p + Vector2(22 + 12 * i, -3 + 9 * i) * k, Color(PALE, 0.5), 1.6, true)
+		1:
+			_shape(ui, p, k, [Vector2(-60, 12), Vector2(-40, -10), Vector2(-14, -30), Vector2(12, -32),
+				Vector2(38, -14), Vector2(60, 12)], Color("2e7380"))
+			ui.draw_polyline(PackedVector2Array([p + Vector2(-60, 12) * k, p + Vector2(-40, -10) * k,
+				p + Vector2(-14, -30) * k, p + Vector2(12, -32) * k, p + Vector2(38, -14) * k, p + Vector2(60, 12) * k]), PALE, 2.6 * k, true)
+			for i in 3:
+				ui.draw_line(p + Vector2(-20 + 17 * i, -20) * k, p + Vector2(-27 + 19 * i, 6) * k, Color(PALE, 0.45), 1.5, true)
+		2:
+			for i in 9:
+				var foam := p + Vector2(-54 + 13.5 * i, 4 - 15 * sin(i * PI / 8) - 5 * posmod(i, 2)) * k
+				ui.draw_circle(foam, (10 + 4 * posmod(i * 5, 3)) * k, Color(ui.CREAM, 0.88), true, -1, true)
+			for i in 11:
+				var way := Vector2.from_angle(-PI * (0.12 + 0.076 * i))
+				ui.draw_circle(p + way * (36 + 12 * posmod(i * 7, 3) + 3 * sin(age * 6 + i)) * k, 2.2 * k, ui.CREAM, true, -1, true)
+
+
+func _drift(ui, p: Vector2, k: float, way: int, age: float) -> void:
+	for i in 3:
+		var at := p + Vector2(way * (-34 + 26 * i + 7 * sin(age * 2.0)), -8 + 9 * i) * k
+		ui.draw_line(at - Vector2(way * 26, 0) * k, at, Color(PALE, 0.85), 2.4 * k, true)
+		for side in [-1, 1]:
+			ui.draw_line(at, at + Vector2(-way * 9, side * 6) * k, PALE, 2.4 * k, true)
+
+
+func _skiff(ui, p: Vector2, k: float, pose: String, lit: bool, water: int, coat: Color, age: float) -> void:
+	var at := p + Vector2(0, 2.5 * sin(age * 2.1 + p.x)) * k
+	var swing := 9 * sin(age * 3.0)
+	if pose == "row":
+		for side in [-1, 1]:
+			ui.draw_line(at + Vector2(side * 5, -20) * k, at + Vector2(side * 62, 9 + swing) * k, Color("c79a62"), 3 * k, true)
+			ui.draw_line(at + Vector2(side * 52, 5 + swing) * k, at + Vector2(side * 66, 11 + swing) * k, ui.CREAM, 5 * k, true)
+	# At the oars he throws his weight against the swell.
+	var brace := 5 * sin(age * 3.0) if pose == "row" else 0.0
+	_shape(ui, at, k, [Vector2(-10, -4), Vector2(-8 + brace, -30), Vector2(7 + brace, -30), Vector2(10, -4)], coat)
+	ui.draw_circle(at + Vector2(brace, -37) * k, 7 * k, Color("b98260"), true, -1, true)
+	_shape(ui, at, k, [Vector2(-14 + brace, -40), Vector2(brace, -51), Vector2(14 + brace, -40)], Color("d9bd83"))
+	match pose:
+		"wave":
+			ui.draw_line(at + Vector2(-7, -26) * k, at + Vector2(-25, -50 + swing * 0.5) * k, coat, 5 * k, true)
+		"bail":
+			ui.draw_line(at + Vector2(6, -25) * k, at + Vector2(27, -14 + swing * 0.5) * k, coat, 5 * k, true)
+			ui.draw_rect(Rect2(at + Vector2(23, -18 + swing * 0.5) * k, Vector2(12, 10) * k), Color("8a6032"))
+	_shape(ui, at, k, [Vector2(-49, -9), Vector2(49, -9), Vector2(33, 13), Vector2(-31, 13)], Color("71422e"))
+	ui.draw_line(at + Vector2(-51, -9) * k, at + Vector2(51, -9) * k, Color("d59a63"), 3.4 * k, true)
+	if water:
+		ui.draw_line(at + Vector2(-40, -5) * k, at + Vector2(-40 + 27 * water, -5) * k, Color("8ed8dd"), 6 * k, true)
+	ui.draw_line(at + Vector2(39, -9) * k, at + Vector2(39, -34) * k, Color("8a6032"), 2.4 * k, true)
+	_glow(ui, at + Vector2(39, -40) * k, 0.62 * k, lit)
+	for i in 3:
+		ui.draw_line(p + Vector2(-46 + 9 * i, 16 + 5 * i) * k, p + Vector2(46 - 9 * i, 16 + 5 * i) * k, Color(PALE, 0.55 - 0.13 * i), 2, true)
+
+
+func _storm(ui, age: float) -> void:
+	for i in 8:
+		ui.draw_rect(Rect2(72, 147 + i * 23, 924, 24), Color("060d18").lerp(Color("17364a"), i / 7.0))
+	ui.draw_circle(Vector2(742, 211), 25, Color("c8d4c5aa"), true, -1, true)
+	for i in 9:
+		var c := Vector2(128 + 101 * i, 205 + 15 * sin(i * 2.3))
+		_shape(ui, c, 1.0, [Vector2(-56, 10), Vector2(-34, -12), Vector2(3, -21), Vector2(36, -9), Vector2(56, 11), Vector2(3, 21)], Color("0a1522e6"))
+		ui.draw_line(c + Vector2(-34, -12), c + Vector2(3, -21), Color(PALE, 0.17), 1.5, true)
+	for i in 13:
+		ui.draw_rect(Rect2(72, 330 + i * 29, 924, 30 if i < 12 else 36), Color("123a4a").lerp(Color("051720"), i / 12.0))
+	for i in 15:
+		var y := 335 + 1.55 * i * i + 3.5 * i
+		var crest := PackedVector2Array()
+		for j in 34:
+			crest.append(Vector2(72 + 28 * j, y + (1 + i * 0.3) * sin(j * 0.72 + i * 1.7 + age * (0.8 + 0.05 * i))))
+		ui.draw_polyline(crest, Color(PALE, 0.12 + 0.012 * i), 1.3, true)
+
+
+func _rain(ui, age: float) -> void:
+	for i in 66:
+		var x := 92 + fposmod(i * 137.5 - age * 90, 890)
+		var y := 153 + fposmod(i * 83.3 + age * 420, 500)
+		ui.draw_line(Vector2(x, y), Vector2(x - 7, y + 24), Color(PALE, 0.2), 1.1, true)
+
+
+func _draw_narrows(ui, age: float) -> void:
+	var n: Dictionary = s.narrows
+	_storm(ui, age)
+	if n.home:
+		_draw_reunion(ui, age)
+		return
+	var last: bool = n.row == HOME
+	var hand := Vector2(207, 590)
+	if last:
+		if n.flash:
+			_shape(ui, Vector2.ZERO, 1.0, [hand, Vector2(478, 322), Vector2(560, 366)], Color(AMBER, 0.20))
+	elif n.open:
+		var goal := _lit(n.aim)
+		var wide := 62 * _far(n.row + 1)
+		_shape(ui, Vector2.ZERO, 1.0, [hand, goal + Vector2(-wide * 0.7, -14), goal + Vector2(wide, 12)], Color(AMBER, 0.24))
+		_shape(ui, goal, wide / 62, [Vector2(-66, 0), Vector2(-42, -15), Vector2(0, -21), Vector2(42, -15), Vector2(66, 0),
+			Vector2(42, 15), Vector2(0, 21), Vector2(-42, 15)], Color(AMBER, 0.34))
+	for row in range(HOME, -1, -1):
+		var k := _far(row)
+		for lane in range(-1, 6):
+			var p := _sea(row, lane)
+			if lane < 0 or lane > 4:
+				if row >= 3:
+					_rock(ui, p, k, row + lane, age)
+				continue
+			var c := _water(row, lane)
+			if c == "#":
+				_rock(ui, p, k, row * 3 + lane, age)
+			elif c in "<>":
+				_drift(ui, p, k, 1 if c == ">" else -1, age)
+			elif c in "012":
+				_breaker(ui, p, k, _surf(row, lane, n.beat), age)
+		if row == HOME:
+			var beat := fposmod(age, 3.6) / 0.6
+			var lit := not last and (age <= 0.0 or (beat < 3.0 and fposmod(beat, 1.0) < 0.65))
+			_skiff(ui, _sea(HOME, 2) + Vector2(0, -14), 0.72, "wave", lit, 0, Color("a84530"), age)
+		if row == n.row and not last:
+			var at := _sea(row, n.lane)
+			var under := _water(row, n.lane)
+			_skiff(ui, at, k, "bail" if n.water >= FULL or not n.open else "row", true, n.water, Color("4b8a91"), age)
+			# The hull hides the stream it floats on. Repeat it in front of the bow.
+			if under in "<>":
+				_drift(ui, at + Vector2(0, 31) * k, k, 1 if under == ">" else -1, age)
+	if last:
+		_skiff(ui, Vector2(534, 432), 0.86, "wait", true, n.water, Color("4b8a91"), age)
+	if not last:
+		_bearing(ui, n)
+	_rain(ui, age)
+	# Kit leans over the rail with the lamp, nearest of all.
+	ui.draw_rect(Rect2(72, 681, 924, 11), Color("8a6032"))
+	ui.draw_line(Vector2(72, 681), Vector2(996, 681), AMBER, 2, true)
+	for i in 10:
+		ui.draw_rect(Rect2(95 + 97 * i, 692, 9, 20), Color("55402f"))
+	_shape(ui, Vector2(142, 681), 1.0, [Vector2(-34, 0), Vector2(-27, -62), Vector2(-10, -76), Vector2(17, -73), Vector2(29, 0)], Color("28384a"))
+	ui.draw_line(Vector2(153, 616), Vector2(203, 607), Color("35485c"), 13, true)
+	ui.draw_circle(Vector2(148, 590), 15, Color("cf9a76"), true, -1, true)
+	_shape(ui, Vector2(148, 584), 1.0, [Vector2(-18, 0), Vector2(-12, -14), Vector2(10, -14), Vector2(24, 0)], Color("151e2b"))
+	_glow(ui, hand, 1.25, n.flash > 0 if last else n.open)
+	_deckhand(ui, Vector2(944, 681), n.row, age)
+	# While she waits the steamer ships water of her own, a little more each hand.
+	var wash: float = 5.0 * mini(n.beat, 10)
+	for i in int(ceilf(wash / 7.0)):
+		var x := 300.0 + 78 * i
+		ui.draw_arc(Vector2(x + 5 * sin(age * 1.6 + i), 686), 9 + 2 * sin(age * 2.3 + i * 1.4), PI, TAU, 12, Color(ui.CREAM, 0.72), 2.4, true)
+		ui.draw_line(Vector2(x, 689), Vector2(x, 697 + 6 * (0.5 + 0.5 * sin(age * 3 + i * 2))), Color("8ed8dd"), 2.2, true)
+	ui._text(98, 189, "礁縫夜航　·　第 %02d 手　·　吃浪 %d 次" % [n.beat + 1, n.bumps], 24, ui.GOLD)
+	ui._text(804, 189, "引水情節為虛構", 20, PALE)
+	_draw_pilot_notes(ui, age)
+
+
+# A sailor leans against the roll and coils a rope. The coil goes up as the
+# skiff nears the lamp, ready to be thrown.
+func _deckhand(ui, p: Vector2, row: int, age: float) -> void:
+	var lean := 5 * sin(age * 1.3)
+	var head := p + Vector2(lean * 1.5, -82)
+	_shape(ui, p, 1.0, [Vector2(-23, 0), Vector2(-19 + lean, -55), Vector2(-9 + lean, -66), Vector2(13 + lean, -65), Vector2(24, 0)], Color("3d4a45"))
+	ui.draw_circle(head, 12, Color("b98260"), true, -1, true)
+	_shape(ui, head, 1.0, [Vector2(-14, -4), Vector2(-9, -15), Vector2(10, -15), Vector2(14, -4)], Color("a84530"))
+	var raised: bool = row >= 3
+	var grip := p + (Vector2(-32 + lean, -96 + 3 * sin(age * 3)) if raised else Vector2(-29 + lean, -34 + 3 * sin(age * 2.6)))
+	ui.draw_line(p + Vector2(-12 + lean, -54), grip, Color("4c5b55"), 9, true)
+	for i in 3:
+		ui.draw_arc(grip + Vector2(0, 5), 7 + 3.5 * i, 0, TAU, 26, Color("d8c08d"), 2.2, true)
+	ui.draw_circle(grip, 5, Color("b98260"), true, -1, true)
+
+
+# The plate box on the steamer's deck: bound with dry cloth, or wearing a short knot.
+func _draw_gift(ui, dry: bool, age: float) -> void:
+	var box := Rect2(806, 610, 148, 70)
+	var cloth := Color("f2e3bd")
+	ui.draw_rect(Rect2(784, 680, 192, 9), Color("8a6032"))
+	ui.draw_rect(box, Color("6d4032"))
+	ui.draw_rect(box.grow(-6), Color("be8a57"), false, 1.5)
+	ui.draw_line(Vector2(806, 628), Vector2(954, 628), Color("3a2b20"), 3, true)
+	for i in 3:
+		var half := 21.0 - 5 * i + 2 * sin(age * 2 + i)
+		ui.draw_line(Vector2(880 - half * 4, 694 + 5 * i), Vector2(880 + half * 4, 694 + 5 * i), Color("8ed8dd"), 2, true)
+	if dry:
+		for x in [840, 920]:
+			ui.draw_line(Vector2(x, 610), Vector2(x, 680), cloth, 9, true)
+		ui.draw_line(Vector2(806, 650), Vector2(954, 650), cloth, 9, true)
+		_shape(ui, Vector2(880, 650), 1.0, [Vector2(0, 0), Vector2(-22, -13), Vector2(-20, 10)], cloth)
+		_shape(ui, Vector2(880, 650), 1.0, [Vector2(0, 0), Vector2(22, -13), Vector2(20, 10)], cloth)
+		ui.draw_circle(Vector2(880, 650), 6, AMBER, true, -1, true)
+	else:
+		ui.draw_arc(Vector2(880, 610), 15, PI, TAU, 20, Color("3a2b20"), 5, true)
+		var sway := 3 * sin(age * 2)
+		ui.draw_line(Vector2(880, 597), Vector2(880 + sway, 640), Color("b99a6b"), 5, true)
+		for y in [613, 625]:
+			ui.draw_circle(Vector2(880 + sway * 0.5, y), 6, Color("d8c08d"), true, -1, true)
+	ui._center(880, 594 if dry else 584, "片箱　乾繩綁緊" if dry else "片箱　短繩結", 18, ui.CREAM)
+
+
+func _draw_pilot_notes(ui, age: float) -> void:
+	var n: Dictionary = s.narrows
+	if n.row == HOME:
+		_notes(ui, ["一道浪撲熄了哥哥的燈，四下全黑。", "弟弟收起槳，不敢認哪條船是家。", "基特把燈遞來。「你替他哥哥叫。」"])
+		ui._text(1056, 430, "你打出的燈號", 24, ui.GOLD)
+		for i in 6:
+			_glow(ui, Vector2(1084 + 73 * i, 500), 1.2, i < n.flash)
+		if not _remark(ui, 594):
+			ui._text(1056, 594, "他在等一個只有家人懂的次數。", 23, ui.CREAM)
+		ui._text(1056, 650, "空白鍵閃一下，數夠了就停燈。", 21, ui.GOLD)
+		return
+	_notes(ui, [["守礁的漁夫喊著：「我弟弟在外面！」", "起浪以後，他找不到進來的水道。", "「他只看得見我們的燈。你來引。」"],
+		["小船跟著光進了礁區。", "弟弟背對著礁石，全靠你替他看。", "基特把燈舉得更高了。"],
+		["哥哥聽見槳聲，喊起他的名字。", "哥哥的燈暗了一下。火苗在抖。", "「快到了，別急著叫他划。」"]][clampi(floori(n.row / 2.0), 0, 2)])
+	ui._text(1056, 418, "浪的順序", 23, ui.GOLD)
+	for i in 3:
+		var p := Vector2(1092 + 154 * i, 474)
+		_breaker(ui, p, 0.62, i, age)
+		ui._center(p.x, 517, ["平下來", "鼓起來", "碎成白浪"][i], 20, ui.CREAM)
+		if i < 2:
+			_arrow(ui, p + Vector2(61, 0), Vector2(29, 0), AMBER)
+	ui._text(1056, 566, "船裡的水", 23, ui.RED if n.water >= FULL else ui.GOLD)
+	for i in FULL:
+		var pail := Vector2(1190 + 44 * i, 558)
+		_shape(ui, pail, 1.0, [Vector2(-14, -13), Vector2(14, -13), Vector2(10, 12), Vector2(-10, 12)], Color("8ed8dd") if i < n.water else Color("263844"))
+		ui.draw_line(pail + Vector2(-15, -13), pail + Vector2(15, -13), AMBER, 2, true)
+	ui._text(1336, 566, ["燈朝左前", "燈朝正前", "燈朝右前"][n.aim + 1] if n.open else "燈已遮住", 23, ui.COOL)
+	if not _remark(ui, 614):
+		ui._text(1056, 614, "只有船底那格的箭頭會推著他走。", 23, ui.CREAM)
+	ui._text(1056, 654, "開燈　朝光划，另加水流。划完燈回正。", 21, ui.GOLD)
+	ui._text(1056, 688, "遮燈　仍會漂流，等一浪並舀一桶水。", 21, ui.CREAM)
+
+
+func _draw_reunion(ui, age: float) -> void:
+	var n: Dictionary = s.narrows
+	for side in [-1, 1]:
+		_rock(ui, Vector2(534 + side * 350, 470), 1.45, side + 2, age)
+		_rock(ui, Vector2(534 + side * 235, 392), 0.95, side + 5, age)
+	for i in 6:
+		ui.draw_circle(Vector2(534, 455), 250 - 34 * i, Color(AMBER, 0.035), true, -1, true)
+	for i in 9:
+		var half := 220 - 19 * i + 9 * sin(age * 1.7 + i)
+		ui.draw_line(Vector2(534 - half, 562 + 15 * i), Vector2(534 + half, 562 + 15 * i), Color(AMBER, 0.42 - 0.035 * i), 3, true)
+	_skiff(ui, Vector2(424, 520), 2.0, "wave", true, 0, Color("a84530"), age)
+	_skiff(ui, Vector2(638, 532), 2.0, "wave", true, mini(n.water, 1), Color("4b8a91"), age)
+	if n.bumps == 0:
+		ui.draw_polyline(PackedVector2Array([Vector2(505, 506), Vector2(527, 526), Vector2(548, 518)]), ui.CREAM, 4, true)
+	else:
+		# The swamped skiff hangs on a doubled tow line, and the line drips.
+		for i in 2:
+			ui.draw_line(Vector2(505, 504 + 7 * i), Vector2(556, 513 + 7 * i), Color("b99a6b"), 4, true)
+		for i in 3:
+			var fall := fposmod(age * 26 + i * 9, 27)
+			ui.draw_circle(Vector2(515 + 15 * i, 521 + fall), 2.2, Color("8ed8dd"), true, -1, true)
+	_rain(ui, age)
+	ui._text(98, 189, "燈下　·　兩條船綁在一起", 24, ui.GOLD)
+	_notes(ui, ["第三下剛落，弟弟就划了過來。", "哥哥拉住他的船，拳頭敲了三下船板。", "「小時候起霧，他就這樣叫我回家。」"])
+	ui._text(1056, 438, "小船乾的。大船等候時進水了。" if n.bumps == 0 else ("弟弟擰著濕袖子，笑得比浪還大聲。" if n.bumps < 4 else "弟弟渾身濕透，抱著哥哥不肯放手。"), 23, ui.CREAM)
+	ui._text(1056, 488, "引水 %02d 手　　吃浪 %d 次" % [n.beat, n.bumps], 23, ui.COOL)
+	for i in 3:
+		_glow(ui, Vector2(1090 + 82 * i, 570), 1.5, true)
+	var dry: bool = n.bumps == 0
+	_draw_gift(ui, dry, age)
+	ui._text(1056, 654, "弟弟遞來乾布繩。「拿去綁緊箱子。」" if dry else "長繩要拖小船，哥哥割下一截短結。", 23, ui.GOLD)
+	ui._text(1056, 694, "零吃浪　片箱若受潮，換片少慢一秒。" if dry else "短結留作紀念。碼頭的燈已經熄了。", 21, PALE)
+
+
+# Lay the lamp's bearing over the water, after the near rocks have been drawn.
+# The flat / swollen / breaking cycle is still the player's to read.
+func _bearing(ui, n: Dictionary) -> void:
+	var stream := _water(n.row, n.lane)
+	var shift := int(stream == ">") - int(stream == "<")
+	var toward: int = n.lane + shift + (int(n.aim) if n.open else 0)
+	var row: int = n.row + int(n.open)
+	if not n.open and (toward not in range(5) or _water(row, toward) == "#"):
+		toward = n.lane
+	# Mark the three bearings in perspective. They include the current at
+	# the boat's present cell. Don't tell the pilot which wave to cross.
+	if n.open:
+		for aim in [-1, 0, 1]:
+			var lane: int = n.lane + shift + aim
+			if lane < 0 or lane > 4 or lane == toward:
+				continue
+			var dot := _sea(row, lane)
+			ui.draw_circle(dot, 7.0, Color(DEEP, 0.84))
+			ui.draw_circle(dot, 4.0, Color(PALE, 0.78))
+	var target := _sea(row, clampi(toward, 0, 4))
+	var hit := toward not in range(5) or _water(row, toward) == "#"
+	var tag := "將撞礁" if hit else ("落點" if n.open else "等浪")
+	var tint: Color = ui.RED if hit else ui.GOLD
+	var where := target + Vector2(0, -29)
+	for i in 4:
+		var a := i * PI / 2.0
+		ui.draw_arc(target, 23, a - 0.52, a + 0.52, 12, tint, 2.4, true)
+	ui.draw_rect(Rect2(where - Vector2(28, 21), Vector2(56, 27)), Color("071729db"))
+	ui._center(where.x, where.y, tag, 18, tint)
+	var drift: String = {"<": "流往左", ">": "流往右"}.get(stream, "無橫流")
+	ui._text(103, 244, "第 %d 道　·　船底這格%s" % [n.row + 1, drift], 21, ui.CREAM)
+	var wave := _surf(row, toward, n.beat) if not hit else -1
+	var sea: String = ["平下來", "鼓起來", "碎成白浪"][wave] if wave >= 0 else "靜水"
+	ui._text(103, 278, "照這樣划會撞礁。改道，或遮燈漂流。" if hit else "現在　" + sea + ("　→　抵達時　" + ["鼓起來", "碎成白浪", "平下來"][wave] if wave >= 0 else "　·　抵達時仍是靜水"), 20, tint)

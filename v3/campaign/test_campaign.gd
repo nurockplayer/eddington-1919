@@ -72,7 +72,98 @@ func _before_confirmation(_id: String, _task) -> void:
 	pass
 
 
+# Same sky, two exposures. The second plate cannot be fitted while
+# the assistant changing it has his eye to the telescope.
+func _opening_tradeoff() -> void:
+	var results := []
+	for share in [false, true]:
+		var visit := preload("field_book.gd").new(1919)
+		visit.fit({"cargo": "spring", "island_kit": "rack"})
+		visit.trim(-6)
+		visit.advance(22.25 - visit.clock)
+		for i in 2:
+			visit.shutter()
+			visit.advance(5.75)
+			visit.shutter()
+			if i == 0:
+				if share:
+					check(visit.offer_lens(), "Can lend the eyepiece while loading")
+					visit.advance(visit.TURN)
+					check(visit.glimpse == "seen", "He saw the first gap")
+					check(is_equal_approx(visit.loaded_at - visit.clock, 2.5), "The fresh plate still needs fitting")
+				visit.advance(visit.loaded_at - visit.clock)
+		var plates := visit.sim.plates
+		check(plates.size() == 2 and plates[0].usable, "First exposure is safe in either case")
+		results.append(plates.filter(func(photo): return photo.usable).size())
+		print("First opening, shared ", share, " ", visit.proof_notes())
+	check(results == [2, 1], "The first opening costs an exposure when the lens is lent")
+
+
+func _short_crossing() -> void:
+	var original: Dictionary = game.saved.duplicate(true)
+	var original_disk := FileAccess.get_file_as_bytes(game.save_path)
+	_mouse_action(KEY_T)
+	check(game.excursion and game.segment == "lantern", "Excursion starts from title with a book present")
+	_key(KEY_ENTER)
+	for key in [KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_RIGHT, KEY_ENTER, KEY_ENTER, KEY_LEFT, KEY_ENTER, KEY_ENTER, KEY_LEFT, KEY_ENTER]:
+		_key(key)
+	check(game.activity.s.get("choice") == "port", "Catch the early boat and collect the canvas")
+	_key(KEY_ENTER)
+	check(game.activity.s.page == 8 and game.activity.s.cloth == 1, "Carry the canvas onto the last chart")
+	for i in 55:
+		if game.segment != "voyage":
+			break
+		_key(preload("solve_voyage.gd").next_key(game.activity))
+	check(game.segment == "landing" and not game.facts.beacon, "Finish the direct crossing")
+	_key(KEY_ENTER)
+	_key(KEY_ENTER)
+	for i in 6:
+		_key(KEY_LEFT)
+	_key(KEY_ENTER)
+	var visit = game.book
+	check(game.phase == game.Phase.WATCH, "Excursion uses the real shutter")
+	game._process(38.0)
+	for i in 4:
+		_key(KEY_SPACE)
+		game._process(6.5)
+		_key(KEY_SPACE)
+		game._process(2.6)
+	check(visit.stowed(), "Four holders packed")
+	_key(KEY_ESCAPE)
+	_key(KEY_SPACE)
+	_key(KEY_ESCAPE)
+	_key(KEY_ENTER)
+	check(is_equal_approx(visit.clock, 294.0) and game.message_left <= 0.0, "Skip to the last eight seconds in slow motion")
+	_key(KEY_ESCAPE)
+	_key(KEY_SPACE)
+	_key(KEY_ESCAPE)
+	_key(KEY_LEFT)
+	check(visit.aligned(), "No correction after stowing the drive")
+	game._process(8.3)
+	_click(Vector2(1394, 219))
+	check(is_equal_approx(visit.contact, 302.3), "The brass dial itself is clickable")
+	game._process(5.0)
+	check(game.segment == "postcard" and game.facts.proofs.size() == 4, "Four captions on the proof sheet")
+	_key(KEY_ENTER)
+	check(game.activity.picking_print(), "Choose an actual contact print")
+	_click(Vector2(600, 560))
+	check(game.activity.s.cursor == 3 and not game.activity.enlarged, "Select print four with the mouse")
+	_pad(JOY_BUTTON_X)
+	_pad(JOY_BUTTON_DPAD_LEFT)
+	check(game.activity.enlarged and game.activity.s.cursor == 2, "Compare prints under the loupe")
+	_key(KEY_ENTER)
+	check(game.activity.picking_print(), "Do not confirm through a loupe")
+	_key(KEY_SPACE)
+	_key(KEY_ENTER)
+	check(game.activity.evidence().kept_print == 2 and game.activity.s.page == 2, "Kit gets the selected print, even if faint")
+	_key(KEY_ENTER)
+	check(game.chapter == game.Chapter.DOME and not game.excursion, "Return to the cover")
+	check(game.saved == original and original_disk == FileAccess.get_file_as_bytes(game.save_path), "Five-act journal is untouched, in memory and on disk")
+	print("Short crossing: cape, four exposures, half-speed skip, stopped watch, unchanged journal")
+
+
 func _play() -> void:
+	_opening_tradeoff()
 	change_scene_to_file(FULL_GAME)
 	await scene_changed
 	game = current_scene
@@ -185,7 +276,14 @@ func _play() -> void:
 				break
 			_key(KEY_LEFT if book.sim.drive_error > 0 else KEY_RIGHT)
 		_key(KEY_SPACE)
-		game._process(6.2)
+		game._process(4.0)
+		if not book.aligned():
+			await _frame("wind-in-the-lens")
+			for click in 12:
+				if book.aligned():
+					break
+				_key(KEY_LEFT if book.sim.drive_error > 0 else KEY_RIGHT)
+		game._process(2.2)
 		if book.sim.plates.is_empty():
 			await _frame("09-exposure")
 		game._process(1.8)
@@ -193,21 +291,28 @@ func _play() -> void:
 		check(not game.message.contains("星點"), "Sealed glass gives no diagnosis")
 		if book.sim.plates.size() == 1:
 			var began: float = book.clock
+			var was_due: float = book.loaded_at
 			_pad(JOY_BUTTON_RIGHT_SHOULDER)
 			check(book.sharing() and game._pace(book.clock) == 1.0, "Hand over without skipping clouds")
 			game._process(2.8)
 			await _frame("kit-six")
 			game._process(3.21)
+			check(is_equal_approx(book.loaded_at, was_due + 6.0), "Reload paused across the handoff boundary")
 			check(not book.sharing() and book.glimpse == "seen", "Kit saw the corona through the same gap")
 			check(is_equal_approx(book.clock - began, 6.01) and book.sim.plates.size() == 1, "Six seconds cost time, never glass")
 	check(book.sim.plates.size() == 2 and book.sim.plates.all(func(p): return p.usable), "Two usable photographs")
 	while book.clock < 301.2999:
 		game._process(minf(0.5, (301.3 - book.clock) / game._pace(book.clock)))
 	await _frame("last-seconds")
+	game._process(0.82)
+	_pad(JOY_BUTTON_A)
+	check(is_equal_approx(book.contact, 302.12), "Stop the watch on the first bead")
+	await _frame("first-light")
 	while book.clock < 307.0:
 		game._process(0.5)
 	check(game.phase == game.Phase.TRAY, "Real exposures reach tray")
-	check(game.facts.glimpse == "seen", "Kit's drawing returns after the eclipse")
+	check(game.facts.glimpse == "seen" and game.facts.clear_looks >= 8, "Kit's drawing returns after the eclipse")
+	check(is_equal_approx(game.facts.contact, book.contact) and "晚了 0.1 秒" in game.activity.pages[0][3], "Ink the two readings")
 	await _complete("rain")
 	_key(KEY_ENTER)
 	for i in 2:
@@ -226,7 +331,10 @@ func _play() -> void:
 			await _frame("11-plate")
 		_key(KEY_ENTER)
 	check(game.phase == game.Phase.DESK, "Comparator loaded")
+	var untouched: Array = book.sim.plates.duplicate(true)
+	_key(KEY_RIGHT)
 	await _complete("oxford")
+	check(game.facts.kept_print == 1 and book.sim.plates == untouched, "Giving a copy changes no glass or readings")
 	await _complete("laboratory")
 	_key(KEY_T)
 	check(game.dialog == "unread", "Unread plates are flagged")
@@ -262,6 +370,7 @@ func _play() -> void:
 	_key(KEY_ENTER)
 	check(game.dialog == "new", "Old book is protected")
 	_key(KEY_TAB)
+	_short_crossing()
 	_key(KEY_R)
 	game._process(0.9)
 	check(game.phase == game.Phase.DESK and game.book.sim.combined() == book.sim.combined(), "Checkpoint round trip")
@@ -291,12 +400,14 @@ func _play() -> void:
 		_key(KEY_RIGHT)
 	await _frame("17-defence")
 	_key(KEY_ENTER)
+	check(game.activity.kept_print == 1 and game.activity.impressions.size() == 2, "A personal print comes home to Cambridge")
 	await _complete("hearth")
 	check(game.chapter == game.Chapter.CODA and game.facts.has("revision"), "Revisit January's prediction")
 	check(game.accepted and game.reply == game.reason(), "Claim and defence match measurements")
 	await _frame("18-finale")
 	_key(KEY_N)
 	check(game.facts.kit_word == 0 and not game.facts.has("glimpse") and game.book.handoff < 0, "A new sky keeps the promise, not the experience")
+	check(not game.facts.has("clear_looks") and not game.facts.has("contact") and game.book.contact < 0, "New sky, new time")
 	check(game.seed_number == 1920 and game.book.sim.plates.is_empty(), "Replay has fresh weather and plates")
 	_key(KEY_ENTER)
 	for i in 6:

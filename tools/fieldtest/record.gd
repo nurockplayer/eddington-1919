@@ -77,7 +77,10 @@ func draw_texture_rect_region(tex,r,crop,col=Color.WHITE):
 func lines(x: float, y: float, body: String, width: float, px: int, ink: Color) -> void:
 	var row := ""
 	for letter in body:
-		if letter == "\n" or (TYPE.get_string_size(row + letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width and not "。、？！，」".contains(letter)):
+		var margin := 0.0 if "。、？！，」』".contains(letter) else px * 0.9
+		if "「『".contains(letter):
+			margin += px
+		if letter == "\n" or TYPE.get_string_size(row + letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width - margin:
 			_text(x, y, row, px, ink)
 			row = ""
 			y += px * 1.51

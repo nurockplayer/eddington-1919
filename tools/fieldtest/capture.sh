@@ -21,7 +21,7 @@ tail -14 "$out/stdout"
 grep 'wide frame interval' "$out/stdout"
 grep -q 'Campaign story: 0 failures' "$out/stdout"
 if grep -E 'SCRIPT ERROR|ERROR:|SHADER ERROR|FAIL:|leaked at exit' "$out"/{preflight.log,stdout,stderr};then exit 1;fi
-for scene in 01-dome college-enlarged invitation-0 invitation-1 pencil-choice one-notch shore-1 test-lamp 07-corona 08-wide kit-six last-seconds voyage-6-lamp-3 voyage-6-lamp-7 rain-1 rain-1-empty hearing-7-projected-2 hearth-1 18-finale; do
+for scene in 01-dome college-enlarged invitation-0 invitation-1 pencil-choice one-notch shore-1 test-lamp 07-corona 08-wide kit-six wind-in-the-lens last-seconds first-light voyage-6-lamp-3 voyage-6-lamp-7 rain-1 rain-1-empty hearing-7-projected-2 hearth-1 18-finale; do
   test -s "$out/$scene.png" || { echo "Missing $scene"; exit 1; }
 done
 grep 'WARNING:' "$out/stderr" || true

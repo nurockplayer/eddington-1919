@@ -23,8 +23,18 @@ static func hit(id: String, a, p: Vector2) -> Dictionary:
 			elif s.stage == a.PACK:
 				return _choices(p, Rect2(814, 384, 662, 104), 137)
 		"voyage":
+			if a.mode() == "pilotage" and not s.narrows.home:
+				if s.narrows.row == a.HOME:
+					var lights := Rect2(1048, 450, 443, 100)
+					if lights.has_point(p):
+						return _target(lights, {}, KEY_SPACE)
+				else:
+					for aim in [-1, 0, 1]:
+						var spot: Rect2 = a.pilot_frame(aim)
+						if spot.has_point(p):
+							return _target(spot, {"narrows": a.pilot_aimed(aim)})
 			if a.mode() == "choice":
-				for i in 2:
+				for i in a._options().size():
 					var card: Rect2 = a.choice_frame(i)
 					if card.has_point(p):
 						return _target(card, {"pick":i})
@@ -117,6 +127,11 @@ static func hit(id: String, a, p: Vector2) -> Dictionary:
 		_:
 			var picture: Rect2 = a.LARGE if a.enlarged else a.FRAME
 			if picture.has_point(p):
+				if a.picking_print() and not a.enlarged:
+					var tile := int(p.x >= picture.get_center().x) + 2 * int(p.y >= picture.get_center().y)
+					if tile < a.impressions.size():
+						return _target(picture, {"cursor":tile}, KEY_SPACE if tile == a.s.cursor else KEY_NONE)
+					return {}
 				return _target(picture, {}, KEY_SPACE)
 			if a.enlarged:
 				return {}

@@ -33,7 +33,14 @@ static func explain(id: String, task) -> String:
 					return "試試星 10 和星 12，兩者都夠亮。把分規拉開，再讀跨度。"
 		"voyage":
 			match task.mode():
+				"pilotage":
+					var key: Key = task.pilot_key()
+					for control in task.controls():
+						if control[0] == key:
+							return "基特指著燈柄。「下一手試試『%s』。再看看水往哪裡走。」" % control[1]
 				"choice":
+					if s.choice == "late":
+						return task.hint()
 					return task._options()[task.s.pick].effect + "　兩種選擇都能繼續航行。"
 				"route":
 					var leg := first_leg(task)
