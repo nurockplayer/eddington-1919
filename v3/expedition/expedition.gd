@@ -112,6 +112,10 @@ func _quit_game() -> void:
 	for player: AudioStreamPlayer in find_children("*", "AudioStreamPlayer", true, false):
 		player.stop()
 	await audio.stop_and_drain()
+	# Headless replays can start and stop a whole scene's ambience in a single
+	# frame. Give the Dummy mixer time to retire those pending playbacks too.
+	if AudioServer.get_driver_name() == "Dummy":
+		await get_tree().create_timer(0.35, true, false, true).timeout
 	get_tree().quit()
 
 

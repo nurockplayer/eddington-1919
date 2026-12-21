@@ -35,6 +35,9 @@ const FIX_NOTES := [
 const KNOB := ["橫移", "高低", "旋角", "圖幅"]
 const WEIGHTS := [[1, 2, 3, 4, 5], [2, 2, 1, 3, 4, 5, 6]]
 const LABELS := [["墨水", "懷錶", "星圖", "鏡座", "鉛錘"], ["發條", "光罩", "棉紙", "工具", "木架", "鐵座", "鉛錘"]]
+# The last leg ends at the landing boat, so only four ports offer an errand.
+const CALLS := 4
+const GRAZE := 16.0
 const PALE := Color("c0dfd7")
 const DEEP := Color("0c2532")
 const BLUE := Color("174454")
@@ -48,20 +51,30 @@ var s: Dictionary
 
 func _init(seed_number: int, _facts: Dictionary) -> void:
 	s = {"seed": seed_number, "page": 0, "fuel": 2, "fixes": 0, "squalls": 0,
-		"cargo": "", "paths": [], "log": [], "notice": "", "mirror": false}
+		"cargo": "", "paths": [], "log": [], "notice": "", "mirror": false,
+		"echo": "", "choice": "", "pick": 0, "damp": 0, "cloth": 0, "pilot": false, "calls": {}}
 	_open()
 
 
+# A choice pauses the current page, so page numbers in old saves keep their meaning.
 func mode() -> String:
-	return SEQUENCE[s.page][0]
+	return SEQUENCE[s.page][0] if s.get("choice", "") == "" else "choice"
 
 
 func number() -> int:
 	return SEQUENCE[s.page][1]
 
 
+# Journals written before the packing was tracked count every squall as damp.
+func _damp() -> int:
+	return s.get("damp", s.squalls)
+
+
 func _open() -> void:
 	s.notice = ""
+	s.echo = ""
+	s.choice = ""
+	s.pick = 0
 	s.log = []
 	match mode():
 		"fix":
@@ -98,6 +111,8 @@ func title() -> String:
 			return PORTS[number()] + " 至 " + PORTS[number() + 1]
 		"trim":
 			return "豐沙爾　·　換船" if number() == 0 else "浪裡的接駁艇"
+		"choice":
+			return "海上　·　浪過之後" if s.choice == "swell" else "靠港　·　" + PORTS[number() + 1]
 	return "四月二十三日　·　靠岸"
 
 
@@ -106,9 +121,11 @@ func objective() -> String:
 		"fix":
 			return "讓鏡中每顆亮星落在金圈內，再記下方位。"
 		"route":
-			return "追著海圖往右，避開礁石，穿過紅旗，駛入金色錨地。"
+			return "追著海圖往右，避開礁石，%s駛入金色錨地。" % ("穿過紅旗，" if _flagged() else "")
 		"trim":
 			return "讓星圖居中，左右配平，再封艙。" if number() == 0 else "發條或光罩放進中央乾艙，平衡左右的力矩。"
+		"choice":
+			return "選一項再決定。想改航路，也可以退一更回到海圖。"
 	return "核對航行簿，再和基特約定要拍的星。"
 
 
@@ -122,7 +139,9 @@ func hint() -> String:
 		"route":
 			return "看船底的流向。加煤會抵消海流，打舵時橫移兩格，把舵回正便直行。"
 		"trim":
-			return "每箱重量乘上離中央的格數，左右總和要相等。試著互換輕箱和重箱。" if number() == 0 else "從兩側最遠的格子開始配重。別漏掉左舷積水，留一件器材在中央。"
+			return "每箱重量乘上離中央的格數，左右總和要相等。試著互換輕箱和重箱。" if number() == 0 else "從兩側最遠的格子開始配重。棉紙受潮時，左舷要多算一格。"
+		"choice":
+			return "煤能逆流，也能橫移兩格。棉紙受潮，登陸配重時左舷會多一格力矩。" if s.choice == "swell" else "想想下一段缺什麼。煤用來搶航道，油布能替木箱擋一次浪，抄本能看清落點。"
 	return "電報簿和星圖都保留下來了。下一步決定第一張片要瞄準哪裡。"
 
 
@@ -140,15 +159,18 @@ func controls() -> Array:
 		"trim":
 			return [[KEY_LEFT, "往左"], [KEY_RIGHT, "往右"], [KEY_SPACE, "取放"],
 				[KEY_TAB, "撤銷"], [KEY_T, "重排"], [KEY_ENTER, "封艙"]]
+		"choice":
+			return [[KEY_LEFT, "上一項"], [KEY_RIGHT, "下一項"], [KEY_TAB, "退一更"], [KEY_ENTER, "決定"]]
 	return [[KEY_ENTER, "收起航簿"]]
 
 
 func evidence() -> Dictionary:
-	return {"cargo": s.cargo, "fuel": s.fuel, "fixes": s.fixes, "squalls": s.squalls}
+	return {"cargo": s.cargo, "fuel": s.fuel, "fixes": s.fixes, "squalls": s.squalls, "damp": _damp()}
 
 
 func press(key: Key) -> bool:
 	s.notice = ""
+	s.echo = ""
 	var direction := int(key == KEY_RIGHT) - int(key == KEY_LEFT)
 	match mode():
 		"fix":
@@ -157,6 +179,8 @@ func press(key: Key) -> bool:
 			_sail(key, direction)
 		"trim":
 			_stow(key, direction)
+		"choice":
+			_choose(key, direction)
 		"land":
 			return key == KEY_ENTER
 	return false
@@ -171,11 +195,16 @@ func _observed(point: Vector2) -> Vector2:
 	return v + Vector2(s.knobs[0], -s.knobs[1]) * 7.5
 
 
-func _hits() -> int:
+func _hits(reach := 5.0) -> int:
 	var n := 0
 	for p: Vector2 in STARS[number()]:
-		n += int(_observed(p).distance_to(p) <= 5.0)
+		n += int(_observed(p).distance_to(p) <= reach)
 	return n
+
+
+# 0 while a star is far from its ring, 1 once it counts.
+func _nearness(p: Vector2) -> float:
+	return clampf(1.0 - (_observed(p).distance_to(p) - 5.0) / 45.0, 0.0, 1.0)
 
 
 func _fix_key(key: Key, direction: int) -> void:
@@ -190,7 +219,13 @@ func _fix_key(key: Key, direction: int) -> void:
 			s.fixes += 1
 			_advance()
 		else:
-			s.notice = "亮星還沒全落進金圈。"
+			var near := _hits(GRAZE) - _hits()
+			s.notice = "還有 %d 顆在圈外" % (STARS[number()].size() - _hits())
+			s.notice += "，%d 顆已擦到邊。" % near if near else "，再對一次長邊。"
+
+
+func _flagged() -> bool:
+	return CHARTS[number()].cols.any(func(c: String): return c.contains("*"))
 
 
 func _tile(x: int, row: int) -> String:
@@ -240,6 +275,16 @@ func course(x: int, row: int, coal: int, helm: int, power: bool) -> Dictionary:
 	return move
 
 
+func _undo() -> void:
+	var prev: Array = s.log.pop_back()
+	s.row = prev[0]
+	s.fuel = prev[1]
+	s.squalls = prev[2]
+	s.damp = prev[3] if prev.size() > 3 else prev[2]
+	s.cloth = prev[4] if prev.size() > 4 else 0
+	s.x -= 1
+
+
 func _sail(key: Key, direction: int) -> void:
 	if direction:
 		s.helm = clampi(s.helm + direction, -1, 1)
@@ -247,11 +292,7 @@ func _sail(key: Key, direction: int) -> void:
 		s.power = not s.power
 	elif key == KEY_TAB or key == KEY_T:
 		while not s.log.is_empty():
-			var prev: Array = s.log.pop_back()
-			s.row = prev[0]
-			s.fuel = prev[1]
-			s.squalls = prev[2]
-			s.x -= 1
+			_undo()
 			if key == KEY_TAB:
 				break
 		s.helm = 0
@@ -261,23 +302,126 @@ func _sail(key: Key, direction: int) -> void:
 		if not step.ok:
 			s.notice = "船長擋住舵輪。可退回重畫。"
 			return
-		s.log.append([s.row, s.fuel, s.squalls])
+		var before: int = s.fuel - int(s.power)
+		s.damp = _damp()
+		s.cloth = s.get("cloth", 0)
+		s.log.append([s.row, s.fuel, s.squalls, s.damp, s.cloth])
 		s.row = step.row
 		s.fuel = step.fuel
 		s.squalls += int(step.tile == "!")
 		s.x += 1
 		s.power = false
-		if step.tile == "@":
-			var history := []
-			for item: Array in s.log:
-				history.append(item[0])
-			history.append(s.row)
-			s.paths.append(history)
-			_advance()
+		match step.tile:
+			"@":
+				if number() < CALLS:
+					_ask("port")
+				else:
+					_arrive()
+			"!":
+				if before > 0:
+					_ask("swell")
+				elif s.cloth > 0:
+					s.cloth -= 1
+					s.echo = "煤倉空了，油布替木箱擋下這道浪。"
+				else:
+					s.damp += 1
+					s.echo = "沒有煤可烘艙，箱裡的棉紙濕了。"
+			"+":
+				s.echo = "補給艇靠過來，多了一格煤。" if step.fuel > before else "煤倉已滿，補給艇揮手駛開。"
+			_:
+				if s.helm:
+					s.echo = "舵還壓著%s，想直行得先回正。" % ("左舷" if s.helm < 0 else "右舷")
+
+
+func _ask(kind: String) -> void:
+	s.choice = kind
+	s.pick = 0
+
+
+func _arrive() -> void:
+	var history := []
+	for item: Array in s.log:
+		history.append(item[0])
+	history.append(s.row)
+	s.paths.append(history)
+	_advance()
+
+
+# Every offer leaves at least the coal that course() predicted. More coal
+# never closes a channel, so no answer can strand the ship.
+func _options() -> Array:
+	var damp := _damp()
+	var cloth: int = s.get("cloth", 0)
+	if s.choice == "swell":
+		var save := {"name": "留著煤，先趕路", "effect": "省下一格煤，但棉紙受潮，登陸時左舷偏重。", "coal": 1, "damp": damp + 1,
+			"echo": "煤省下來了，箱角滲出一圈水痕。"}
+		if cloth > 0:
+			save = {"name": "拉上油布擋水", "effect": "用掉一張油布，省下煤，棉紙也不會濕。", "coal": 1, "cloth": cloth - 1,
+				"echo": "油布全濕了，木箱還是乾的。"}
+		return [{"name": "燒煤烘乾貨艙", "effect": "剛才那格煤用來烘艙，木箱保持乾燥。",
+			"echo": "爐火燒旺，箱上的水氣慢慢散了。"}, save]
+	var coal := {"name": "多載一袋煤", "short": "加煤", "coal": 1, "echo": "碼頭工人把最後一袋煤倒進煤倉。",
+		"effect": "存煤多一格，開船時仍會照常補煤。" if s.fuel < 4 else "開船前本來就會補滿，帶不了更多。"}
+	var notes := {"name": "抄一份領航筆記", "short": "領航抄本", "pilot": true,
+		"effect": "往後的海圖會圈出三種舵向的落點。", "echo": "抄本夾進海圖，三個落點都圈好了。"}
+	var sew := {"name": "縫一張油布", "short": "油布", "cloth": cloth + 1,
+		"effect": "下次遇浪可以擋水，不必燒煤烘艙。", "echo": "油布蓋上木箱，針腳有點歪。"}
+	var dry := {"name": "攤開棉紙晾乾", "short": "晾棉紙", "damp": 0,
+		"effect": "除去潮氣，登陸時左舷不再偏重。", "echo": "棉紙乾了，木箱又輕了一點。"}
+	match number():
+		0:
+			return [notes, coal]
+		2:
+			if s.get("pilot", false):
+				sew.name = "借出里斯本的抄本"
+				sew.effect = "對方抄完就還，還會送你一張油布。"
+				sew.echo = "抄本還回來了，外面包著一張油布。"
+				return [sew, coal]
+			return [notes, coal]
+	return [dry if damp > 0 else sew, coal]
+
+
+func _event_lines() -> Array:
+	if s.choice == "swell":
+		return ["浪頭翻過船舷，灌進貨艙。", "基特抱住木箱，等你拿主意。", "煤和棉紙，總有一樣得先救。" if s.get("cloth", 0) == 0 else "他指了指捲在角落的油布。"]
+	var state: String = "箱裡的棉紙還濕著，得早點處理。" if _damp() > 0 else (
+		"碰過 %d 次浪，棉紙仍然乾著。" % s.squalls if s.squalls else "一路沒進水，封蠟也沒有裂。")
+	match number():
+		0:
+			return ["船在里斯本靠岸，時間不多。", "「只夠跑一趟，你決定去哪裡。」", state]
+		1:
+			return ["兩隊要在這裡分開了。", "木箱搬上岸，等下一艘船往南。", state]
+		2:
+			return ["領航員上船，先看你畫的航線。", "「這份抄本是在里斯本拿到的？」" if s.get("pilot", false) else "「沒有抄本，也走到這裡了？」", state]
+	return ["再往南，就沒有大港了。", "基特把木箱逐一打開檢查。", state]
+
+
+func _choose(key: Key, direction: int) -> void:
+	var options := _options()
+	if direction:
+		s.pick = posmod(s.pick + direction, options.size())
+	elif key == KEY_TAB:
+		s.choice = ""
+		_undo()
+		s.helm = 0
+	elif key == KEY_ENTER:
+		var chosen: Dictionary = options[s.pick]
+		var port: bool = s.choice == "port"
+		s.fuel = mini(5, s.fuel + chosen.get("coal", 0))
+		for item in ["damp", "cloth", "pilot"]:
+			if chosen.has(item):
+				s[item] = chosen[item]
+		s.choice = ""
+		if port:
+			var calls: Dictionary = s.get("calls", {})
+			calls[number()] = chosen.short
+			s.calls = calls
+			_arrive()
+		s.echo = chosen.echo
 
 
 func list_bias() -> int:
-	return -1 if number() == 1 and s.squalls > 0 else 0
+	return -1 if number() == 1 and _damp() > 0 else 0
 
 
 func _moment() -> int:
@@ -342,11 +486,22 @@ func render(ui, age: float) -> void:
 			_draw_route(ui, age)
 		"trim":
 			_draw_trim(ui, age)
+		"choice":
+			_draw_choice(ui, age)
 		"land":
 			_draw_land(ui)
+
+
+# Feedback and standing advice share one slot. Only one of them is ever drawn.
+func _remark(ui, y: float) -> bool:
 	if not s.notice.is_empty():
-		ui.draw_rect(Rect2(1040, 636, 482, 67), ui.NIGHT)
-		ui._center(1281, 678, s.notice, 24, ui.RED)
+		ui._text(1056, y, s.notice, 23, ui.RED)
+		return true
+	var echo: String = s.get("echo", "")
+	if not echo.is_empty():
+		ui._text(1056, y, echo, 23, ui.COOL)
+		return true
+	return false
 
 
 func _notes(ui, lines: Array) -> void:
@@ -401,7 +556,12 @@ func _draw_fix(ui, age: float) -> void:
 		if i > 0:
 			ui.draw_line(centre + pattern[i-1], a, Color(AMBER, 0.7), 1.7, true)
 			ui.draw_line(centre + _observed(pattern[i-1]), b, Color(PALE, 0.60), 1.5, true)
-		ui.draw_arc(a, 11, 0, TAU, 40, PALE if a.distance_to(b) <= 5 else AMBER, 2.2, true)
+		var near := _nearness(intended)
+		ui.draw_arc(a, 11, 0, TAU, 40, PALE if near >= 1.0 else AMBER, 2.2, true)
+		if near >= 1.0:
+			ui.draw_circle(a, 10, Color(PALE, 0.22), true, -1, true)
+		elif near > 0.0:
+			ui.draw_arc(a, 21, -PI / 2, -PI / 2 + TAU * near, 40, Color(PALE, 0.35 + 0.6 * near), 3.0, true)
 		if i == 0:
 			ui.draw_arc(a, 16, 0, TAU, 44, AMBER, 1, true)
 		ui._spark(b, (7.2 if i == 0 else 5.3) + 0.4 * sin(age * 2.1 + i), PALE)
@@ -409,6 +569,7 @@ func _draw_fix(ui, age: float) -> void:
 	ui._text(98, 228, "定位演練", 19, PALE)
 	ui._center(893, 200, "入環", 20, PALE)
 	ui._center(893, 249, "%d / %d" % [_hits(), pattern.size()], 30, ui.CREAM, ui.MONO)
+	ui._center(893, 287, "擦邊 %d 顆" % (_hits(GRAZE) - _hits()), 20, AMBER)
 	ui._text(107, 655, "金圈  參考圖", 20, AMBER)
 	ui._text(107, 687, "亮星  鏡中圖", 20, PALE)
 	for i in s.knobs.size():
@@ -421,10 +582,19 @@ func _draw_fix(ui, age: float) -> void:
 		for j in range(-10, 11):
 			var x := 1301 + 13 * j
 			var h := 21 if posmod(mark + j, 5) == 0 else 10
-			ui.draw_line(Vector2(x, y - h), Vector2(x, y), ink, 1.2)
+			# A curved scale marks the axis that turns the plate.
+			var base := y + (j * j * 0.08 if i == 2 else 0.0)
+			ui.draw_line(Vector2(x, base - h), Vector2(x, base), ink, 1.2)
 		ui.draw_line(Vector2(1301, y - 29), Vector2(1301, y + 6), ui.RED, 3)
 		ui._text(1453, y, "%02d" % mark, 23, ink, ui.MONO)
-	ui._text(1056, 671, "長邊與雙圈能幫你辨認方向。", 23, ui.GOLD)
+	var total := 0.0
+	for p: Vector2 in pattern:
+		total += _nearness(p)
+	ui._text(1061, 634, "貼近", 22, PALE)
+	ui.draw_rect(Rect2(1171, 619, 260, 12), EDGE, false, 1.2)
+	ui.draw_rect(Rect2(1173, 621, 256 * total / pattern.size(), 8), PALE)
+	if not _remark(ui, 685):
+		ui._text(1056, 685, "白弧繞滿一圈，亮星就快入環了。", 23, ui.GOLD)
 
 
 func _point(x: int, row: int) -> Vector2:
@@ -481,16 +651,15 @@ func _steamer(ui, p: Vector2, age: float) -> void:
 	ui.draw_line(p + Vector2(10, -8), p + Vector2(10, 8), AMBER, 2)
 
 
-func _draw_route(ui, age: float) -> void:
+func _draw_chart(ui, age: float, step: Dictionary) -> void:
 	var n := number()
 	var last: int = CHARTS[n].cols.size() - 1
-	var step := course(s.x, s.row, s.fuel, s.helm, s.power)
 	ui._text(97, 189, "第 %d 段　·　航圖示意" % (n+1), 25, ui.GOLD)
 	ui._center(533, 189, "ANSELM" if n < 2 else "PORTUGAL", 21, PALE, ui.LATIN)
-	ui._text(788, 189, "第 %02d / %02d 更" % [s.x+1, last], 23, ui.GOLD)
+	ui._text(788, 189, "第 %02d / %02d 更" % [mini(s.x + 1, last), last], 23, ui.GOLD)
 	_rose(ui, Vector2(540, 418), 168, 0.14)
-	var bx := _point(s.x+1, 0).x
-	ui.draw_rect(Rect2(bx - 31, 219, 62, 398), Color("31757347"))
+	if not step.is_empty():
+		ui.draw_rect(Rect2(_point(s.x + 1, 0).x - 31, 219, 62, 398), Color("31757347"))
 	for i in range(last+1):
 		ui.draw_line(_point(i, 0), _point(i, 6), Color(EDGE, 0.36), 1)
 	for j in 7:
@@ -506,34 +675,102 @@ func _draw_route(ui, age: float) -> void:
 		ui.draw_line(pos, _point(i+1, next_row), AMBER, 2.8, true)
 		ui.draw_circle(pos, 4, AMBER)
 	var boat := _point(s.x, s.row)
-	var dest := _point(s.x + 1, step.row)
-	dest.y = clampf(dest.y, 219, 617)
-	var color: Color = ui.COOL if step.ok else ui.RED
-	ui.draw_dashed_line(boat, dest, color, 2.2, 6.0)
-	ui.draw_arc(dest, 26.0, 0, TAU, 44, color, 2.0, true)
+	if step.is_empty():
+		ui.draw_arc(boat, 37, 0, TAU, 48, ui.RED if s.choice == "swell" else AMBER, 2.4, true)
+	else:
+		if s.get("pilot", false):
+			for rudder in [-1, 0, 1]:
+				var guess := course(s.x, s.row, s.fuel, rudder, s.power)
+				if guess.ok:
+					ui.draw_arc(_point(s.x + 1, guess.row), 20, 0, TAU, 40, Color(AMBER, 0.75), 1.4, true)
+		var dest := _point(s.x + 1, step.row)
+		dest.y = clampf(dest.y, 219, 617)
+		var color: Color = ui.COOL if step.ok else ui.RED
+		ui.draw_dashed_line(boat, dest, color, 2.2, 6.0)
+		ui.draw_arc(dest, 26.0, 0, TAU, 44, color, 2.0, true)
+		# The hull hides the arrow it floats on. Repeat it beside the ship.
+		if step.stream:
+			_arrow(ui, boat + Vector2(-8, 13 * step.stream), Vector2(0, 19 * step.stream), PALE)
+		if s.helm:
+			_arrow(ui, boat + Vector2(20, 12 * s.helm), Vector2(15, 15 * s.helm), AMBER)
 	_steamer(ui, boat, age)
 	for i in 2:
 		ui._center(93, 255 + i * 342, "左右"[i], 19, PALE)
-	var legends := ["礁石", "洋流", "風浪", "補煤", "必經", "到港"]
+	var legends := ["礁石", "洋流", "風浪", "補煤", "到港"]
+	var marks := "#v!+@"
+	if _flagged():
+		legends.insert(4, "必經")
+		marks = "#v!+*@"
 	for i in legends.size():
 		var item := Vector2(127 + i * 145, 664)
-		_symbol(ui, item, "#v!+*@"[i])
+		_symbol(ui, item, marks[i])
 		ui._text(item.x + 32, item.y + 8, legends[i], 21, ui.CREAM)
-	_notes(ui, CHARTS[n].lines)
-	var current: String = ["往左一格", "平靜", "往右一格"][step.stream + 1]
-	ui._text(1056, 425, "船底水流　" + current, 25, ui.COOL)
-	ui._text(1056, 474, "舵向　" + ["左舷 ↑", "正前 →", "右舷 ↓"][s.helm + 1], 26)
-	ui._text(1298, 474, "加煤逆流" if s.power else "隨流航行", 23, ui.GOLD)
-	ui._text(1056, 523, "存煤", 23, ui.GOLD)
+
+
+func _draw_wheel(ui, centre: Vector2) -> void:
+	var turn: float = s.helm * 0.6
+	for i in 8:
+		var spoke := Vector2.from_angle(turn + i * TAU / 8)
+		ui.draw_line(centre + spoke * 7, centre + spoke * 40, AMBER, 2.4, true)
+	ui.draw_arc(centre, 31, 0, TAU, 56, Color("ad8050"), 5.0, true)
+	ui.draw_circle(centre, 7, AMBER, true, -1, true)
+	for i in [-1, 0, 1]:
+		var mark := Vector2.from_angle(-PI / 2 + i * 0.6)
+		ui.draw_line(centre + mark * 45, centre + mark * 51, PALE, 2, true)
+	var king := Vector2.from_angle(-PI / 2 + turn)
+	ui.draw_line(centre + king * 24, centre + king * 48, ui.RED, 4, true)
+
+
+# Coal about to burn is red. Coal about to come aboard is pale blue.
+func _draw_stores(ui, y: float, after: int) -> void:
+	ui._text(1056, y, "存煤", 23, ui.GOLD)
 	for i in 5:
-		var slot := Rect2(1127 + 38*i, 502, 29, 22)
+		var slot := Rect2(1127 + 38*i, y - 21, 29, 22)
 		ui.draw_rect(slot, AMBER, false, 1.5)
-		if i < s.fuel:
-			ui.draw_rect(slot.grow(-4), AMBER)
-	ui._text(1342, 523, "遇浪 %d 次" % s.squalls, 22, ui.RED)
-	ui._text(1056, 587, step.note, 23, color)
-	ui._text(1056, 646, "常速　舵向一格，再加水流。", 21, ui.CREAM)
-	ui._text(1056, 684, "加煤　消耗一格，無視水流，舵幅兩格。", 21, ui.GOLD)
+		if i < maxi(s.fuel, after):
+			ui.draw_rect(slot.grow(-4), ui.RED if i >= after else (ui.COOL if i >= s.fuel else AMBER))
+	ui._text(1336, y, "%d 格" % s.fuel if after == s.fuel else "%d 格 → %d 格" % [s.fuel, after], 22, ui.CREAM)
+	ui._text(1056, y + 38, "遇浪 %d" % s.squalls, 21, ui.CREAM)
+	ui._text(1164, y + 38, "受潮 %d" % _damp(), 21, ui.RED if _damp() else ui.CREAM)
+	ui._text(1272, y + 38, "油布 %d" % s.get("cloth", 0), 21, ui.CREAM)
+	if s.get("pilot", false):
+		ui._text(1380, y + 38, "領航抄本", 21, ui.GOLD)
+
+
+func _draw_route(ui, age: float) -> void:
+	var step := course(s.x, s.row, s.fuel, s.helm, s.power)
+	_draw_chart(ui, age, step)
+	_notes(ui, CHARTS[number()].lines)
+	var current: String = ["往左一格", "平靜", "往右一格"][step.stream + 1]
+	ui._text(1056, 424, "船底水流　" + current, 24, ui.COOL)
+	ui._text(1056, 470, "舵向　" + ["左舷 ↑", "正前 →", "右舷 ↓"][s.helm + 1], 25)
+	ui._text(1244, 470, "加煤逆流" if s.power else "隨流航行", 23, ui.GOLD)
+	_draw_wheel(ui, Vector2(1440, 446))
+	_draw_stores(ui, 520, step.fuel if step.ok else s.fuel)
+	ui._text(1056, 602, step.note, 23, ui.COOL if step.ok else ui.RED)
+	ui.draw_line(Vector2(1056, 615), Vector2(1502, 615), Color(EDGE, 0.5), 1.0)
+	if not _remark(ui, 666):
+		ui._text(1056, 643, "常速　舵向一格，再加水流。", 21, ui.CREAM)
+		ui._text(1056, 675, "加煤　消耗一格，無視水流，舵幅兩格。", 21, ui.GOLD)
+		ui._text(1056, 707, "風浪　燒煤烘艙，或讓棉紙受潮。", 21, ui.CREAM)
+
+
+func _draw_choice(ui, age: float) -> void:
+	_draw_chart(ui, age, {})
+	_notes(ui, _event_lines())
+	var options := _options()
+	for i in options.size():
+		var focus: bool = s.pick == i
+		var card := choice_frame(i)
+		ui.draw_rect(card, Color("54412d") if focus else Color("152534"))
+		ui.draw_rect(card, AMBER if focus else EDGE, false, 2.4 if focus else 1.2)
+		ui._text(1066, card.position.y + 38, options[i].name, 25, ui.GOLD if focus else ui.CREAM)
+		ui._text(1066, card.position.y + 73, options[i].effect, 20, ui.CREAM)
+	_draw_stores(ui, 640, mini(5, s.fuel + options[s.pick].get("coal", 0)))
+
+
+func choice_frame(i: int) -> Rect2:
+	return Rect2(1046, 398 + 104 * i, 466, 92)
 
 
 func _draw_trim(ui, age: float) -> void:
@@ -585,22 +822,31 @@ func _draw_trim(ui, age: float) -> void:
 	for i in s.crates.size():
 		sides[int(i > mid)] += absi(i - mid) * WEIGHTS[number()][s.crates[i]]
 	ui._text(1056, 478, "左舷  %02d　　　　　右舷  %02d" % sides, 26, ui.COOL)
-	ui._text(1056, 523, "左舷有積水，力矩多一格。" if list_bias() else "艙底乾燥，兩側都沒有積水。", 22, ui.CREAM)
+	var state := "一路沒有進水，棉紙都是乾的。"
+	if _damp() > 0:
+		state = "棉紙受潮，左舷力矩多一格。" if list_bias() else "棉紙受潮了，登陸前要設法晾乾。"
+	elif s.squalls > 0:
+		state = "碰過 %d 次浪，棉紙仍然乾著。" % s.squalls
+	ui._text(1056, 523, state, 22, ui.CREAM)
 	var name: String = LABELS[number()][s.crates[s.cursor]]
 	var label: String = "選取　" + name
 	if s.picked >= 0:
 		label = "拿起　" + LABELS[number()][s.crates[s.picked]] + "　　　換到　" + name
 	ui._text(1056, 597, label, 25, ui.GOLD)
-	ui._text(1056, 670, "取起一箱，再到另一格放下交換。", 22, ui.CREAM)
+	if not _remark(ui, 670):
+		ui._text(1056, 670, "取起一箱，再到另一格放下交換。", 22, ui.CREAM)
 
 
 func _draw_land(ui) -> void:
 	ui._text(101, 192, "航行簿　·　三月八日至四月二十三日", 26, ui.GOLD)
+	var calls: Dictionary = s.get("calls", {})
 	for i in s.paths.size():
 		var lane: Array = s.paths[i]
 		var y: float = 270.0 + i * 89.0
 		ui._text(100, y+6, PORTS[i], 23, ui.CREAM)
 		ui._text(831, y+6, PORTS[i+1], 23, ui.CREAM)
+		if calls.has(i):
+			ui._text(831, y+33, calls[i], 18, PALE)
 		ui.draw_line(Vector2(251, y), Vector2(797, y), Color(EDGE, 0.53), 1)
 		var wake := PackedVector2Array()
 		for j in lane.size():
@@ -611,5 +857,6 @@ func _draw_land(ui) -> void:
 	_notes(ui, ["船停了，吊燈還在晃。", "基特展開那張沒沾水的星圖。", "「倫敦的人會相信哪一顆星？」"])
 	ui._text(1056, 440, "已核對 %d 次星位" % s.fixes, 26, ui.COOL)
 	ui._text(1056, 490, "經過 %d 處風浪　　餘煤 %d 格" % [s.squalls, s.fuel], 23, ui.CREAM)
+	ui._text(1056, 531, "棉紙受潮，已在艇上配平。" if _damp() > 0 else "木箱上岸時，棉紙是乾的。", 22, ui.CREAM)
 	ui._text(1056, 576, "乾艙　·　" + ("備用發條" if s.cargo == "spring" else "遮光罩"), 32, ui.GOLD)
 	ui._text(1056, 665, "星位、貨物與各更航線均為模擬。", 22, PALE)

@@ -4,6 +4,8 @@ extends RefCounted
 
 static func hit(id: String, a, p: Vector2) -> Dictionary:
 	var s: Dictionary = a.s
+	if id == "hearing" and s.step == 7 and s.projected:
+		return _choices(p, Rect2(1056, 474, 439, 56), 72)
 	if s.get("done", false) or s.get("solved", false) or s.get("projected", false):
 		return {}
 	match id:
@@ -21,6 +23,11 @@ static func hit(id: String, a, p: Vector2) -> Dictionary:
 			elif s.stage == a.PACK:
 				return _choices(p, Rect2(814, 384, 662, 104), 137)
 		"voyage":
+			if a.mode() == "choice":
+				for i in 2:
+					var card: Rect2 = a.choice_frame(i)
+					if card.has_point(p):
+						return _target(card, {"pick":i})
 			if a.mode() == "trim":
 				var angle := clampf(a._moment() * 0.026, -0.13, 0.13)
 				for i in s.crates.size():
@@ -108,6 +115,11 @@ static func hit(id: String, a, p: Vector2) -> Dictionary:
 							files[i] = k
 							return _target(box, {"at":i,"files":files,"note":""})
 		_:
+			var picture: Rect2 = a.LARGE if a.enlarged else a.FRAME
+			if picture.has_point(p):
+				return _target(picture, {}, KEY_SPACE)
+			if a.enlarged:
+				return {}
 			for i in a.pages[s.page][6].size():
 				var box := Rect2(915,563+54*i,612,47)
 				if box.has_point(p):

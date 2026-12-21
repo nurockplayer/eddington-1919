@@ -53,9 +53,12 @@ func _draw() -> void:
 			var target: Dictionary = game.pointer_target()
 			if not target.is_empty():
 				draw_rect(target.frame.grow(3), Color(GOLD, 0.89), false, 2, true)
+		if album and active.enlarged:
+			_actions()
+			return
 		var instruction: String = game.example if game.help == 2 else (active.hint() if game.help else active.objective())
 		if album and not game.help:
-			instruction = "有些決定，會在之後的信裡讀到。" if not active.pages[active.s.page][6].is_empty() else "遠征紀錄　·　1919"
+			instruction = "先選一行，確認後再落筆。" if not active.pages[active.s.page][6].is_empty() else "展開版畫，看看信裡沒寫的細節。"
 		draw_line(Vector2(61, 760), Vector2(1539, 760), Color(GOLD, 0.55))
 		var px := 24 if instruction.length() < 58 else 20
 		_center(800, 804, instruction, px, COOL if game.help else CREAM)
@@ -165,6 +168,8 @@ func _actions() -> void:
 		draw_rect(frame, GOLD if focus else Color("152534"))
 		draw_line(frame.position, frame.position + Vector2(frame.size.x, 0), Color(GOLD, 0.48))
 		var cap: String = (CONTROLLER if game.pad else KEYS).get(key, "")
+		if not game.pad and not game.journal and not game.paused and game.vertical_choices() and key in [KEY_LEFT, KEY_RIGHT]:
+			cap = "↑" if key == KEY_LEFT else "↓"
 		var copy: String = cap + "  " + keys[i][1]
 		var px := 22
 		while px > 15 and TYPE.get_string_size(copy, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > frame.size.x - 12:
@@ -251,7 +256,7 @@ func _coda() -> void:
 	draw_rect(Rect2(66, 149, 588, 473), Color(INK, 0.58), false, 1)
 	_text(100, 210, "C A M B R I D G E   /   1 9 1 9", 18, INK, LATIN)
 	_text(98, 280, "兩種筆跡", 39, INK)
-	var new_line: String = ["我改變了想法。", "我還是那樣想。", "我的底片還不足以回答。"][d.revision]
+	var new_line: String = FOLIO.REVISION[d.revision] + "。"
 	_text(101, 353, "一月　　　" + FOLIO.FORECAST[d.forecast], 25, INK)
 	_text(101, 411, "十一月　　" + new_line, 25, Color("803722"))
 	draw_line(Vector2(101, 452), Vector2(612, 452), Color(INK, 0.48))

@@ -39,11 +39,11 @@ func _smoke() -> void:
 		if not model or not model.can_instantiate() or model.new(1919, {}).title().is_empty():
 			get_tree().quit(1)
 			return
-	for resource in Album.PLATES.values():
-		if not load("res://assets/art/%s.jpg" % resource) is Texture2D:
+	for resource in Album.PLATES:
+		if not load(Album.PRINT_PATH % resource) is Texture2D:
 			get_tree().quit(1)
 			return
-	print("PACKAGE_SMOKE campaign: all 7 activities and album illustrations")
+	print("PACKAGE_SMOKE campaign: all 7 activities and 19 relief prints")
 	await super._smoke()
 
 
@@ -233,7 +233,12 @@ func _input(event: InputEvent) -> void:
 				clicked = KEY_NONE
 				idle = 0.0
 				dirty = true
+				var move_weight: bool = segment == "island" and target_control.changes.has("positions") and activity.s.step < 4
+				if move_weight:
+					activity.record_move()
 				activity.s.merge(target_control.changes, true)
+				if move_weight:
+					activity.record_move()
 				if target_control.key != KEY_NONE:
 					_command(target_control.key)
 				else:
@@ -247,9 +252,16 @@ func _input(event: InputEvent) -> void:
 
 
 func pointer_target() -> Dictionary:
-	if not activity or paused or journal or dialog != "" or pointer_at.y < 130 or pointer_at.y > 744:
+	if not activity or paused or journal or dialog != "":
+		return {}
+	if not (activity is Album and activity.enlarged) and (pointer_at.y < 130 or pointer_at.y > 744):
 		return {}
 	return preload("pointer.gd").hit(segment, activity, pointer_at)
+
+
+func vertical_choices() -> bool:
+	return activity and (activity is Album or (segment == "voyage" and activity.mode() == "choice")
+		or (segment == "hearing" and activity.s.step == 7 and activity.s.projected))
 
 
 func _command(key: Key) -> void:
@@ -274,7 +286,11 @@ func _command(key: Key) -> void:
 			_save()
 		return
 	if activity:
+		if vertical_choices() and key in [KEY_UP, KEY_DOWN]:
+			key = KEY_LEFT if key == KEY_UP else KEY_RIGHT
 		if key == KEY_H and segment in TASKS:
+			if segment == "cambridge" and activity.s.stage == activity.ORIENT:
+				activity.s.bet = true
 			help = (help + 1) % 3
 			if help == 2:
 				example = preload("annotations.gd").explain(segment, activity)
@@ -289,6 +305,9 @@ func _command(key: Key) -> void:
 			_finish()
 			return
 		dirty = true
+		if activity is Album and key == KEY_SPACE:
+			audio.play_sfx("paper_flip")
+			return
 		if activity.title() != before or activity.objective() != previous_note or activity.s.get("step", -1) != old_step:
 			help = 0
 			age = 0

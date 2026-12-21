@@ -10,8 +10,7 @@ static func explain(id: String, task) -> String:
 		"cambridge":
 			match s.stage:
 				task.ORIENT:
-					return "圖上的北要朝上。試把轉盤轉到 %d°，紙面朝正%s。" % [45 + s.round * 75,
-						"，片距調到 " + ["I","II","III"][task.glass_index()] if s.round == 2 else ""]
+					return task.orient_example()
 				task.WALK:
 					var stars: Array = task.trail()
 					for i in s.picks.size():
@@ -34,6 +33,8 @@ static func explain(id: String, task) -> String:
 					return "試試星 10 和星 12，兩者都夠亮。把分規拉開，再讀跨度。"
 		"voyage":
 			match task.mode():
+				"choice":
+					return task._options()[task.s.pick].effect + "　兩種選擇都能繼續航行。"
 				"route":
 					var leg := first_leg(task)
 					if leg.is_empty():

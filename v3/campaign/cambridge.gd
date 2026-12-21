@@ -19,6 +19,13 @@ const MODEL_RADIUS := [1.12, 1.45, 1.9, 2.5, 3.3, 4.5, 5.8]
 const RESIDUALS := [0.012, -0.016, 0.007, 0.0, -0.012, 0.013, -0.004]
 const TRIALS := [[0, 3], [4, 0], [8, -2]]
 const TOLERANCE := 0.046
+# Stars 03 and 04, the closest two on the chart. Ashby bets on this pair.
+const PAIR := [2, 3]
+const PAPER_MARK := Vector2(684, 652)
+# Pen strokes of the character "north" on the corner of the tracing.
+const NORTH := [[Vector2(-6, -20), Vector2(-6, 18)],
+	[Vector2(6, -20), Vector2(6, 13), Vector2(10, 18), Vector2(23, 18), Vector2(25, 9)],
+	[Vector2(-22, -6), Vector2(-6, -6)], [Vector2(-24, 14), Vector2(-6, 6)], [Vector2(22, -12), Vector2(6, -2)]]
 
 # Immutable projections, rebuilt at construction, independent of the save.
 var _points: Array[Vector2] = []
@@ -53,6 +60,8 @@ func _setup() -> void:
 	s.turn = 0
 	s.cursor = posmod(3 * r + s.seed, COUNT)
 	s.picks = []
+	s.before = []
+	s.bet = false
 	match s.stage:
 		ORIENT:
 			s.turn = posmod([3, 15, 7][r] + s.seed % 4, 24)
@@ -80,7 +89,11 @@ func title() -> String:
 func objective() -> String:
 	match s.stage:
 		ORIENT:
-			return ["旋轉描圖，讓每顆金星落進藍圈。", "翻到另一面，再用轉盤對準畢宿星團。", "調整片距、正反面與角度，疊合整片星空。"][s.round]
+			if s.done:
+				return "紙角留著兩道筆痕。翻頁，看看背面。" if s.round == 0 else hint()
+			if _matched() == COUNT:
+				return "先別動，按 Enter 核對。"
+			return ["轉動銅圈，讓每顆金星落進藍環。", "翻到另一面，再用轉盤對準畢宿星團。", "調整片距、正反面與角度，疊合整片星空。"][s.round]
 		WALK:
 			return "依描圖的編號順序，在左側星圖連出同一條線。"
 		REPAIR:
@@ -97,7 +110,9 @@ func hint() -> String:
 		return "本頁已記入觀測簿，翻頁繼續。"
 	match s.stage:
 		ORIENT:
-			return ["先看最亮的兩顆星，它們排成一支斜指針。", "轉動不會改變左右手性。翻一次面，再對照靠得很近的星對。", "先讓星對朝對方向。如果越靠邊差得越多，試試換片距。"][s.round]
+			if _matched() == COUNT:
+				return "先別動，按 Enter 核對。"
+			return ["有兩顆金星靠得特別近。藍環裡也有這樣一對，先追它們。", "轉動不會讓左右對調。翻一次面，再追靠得很近的那一對。", "先讓星對朝對方向。如果越靠邊差得越多，試試換片距。"][s.round]
 		WALK:
 			return "把右側的北針轉到朝上，找到最長的邊，再按順序標記。可逐點撤銷。"
 		REPAIR:
@@ -109,6 +124,17 @@ func hint() -> String:
 		ANCHORS:
 			return "星等數字越小越亮。試著把線拉到星圖左上和右下，兩端都要夠亮。"
 	return "尋星圈幫忙找目標，磨砂對位片幫忙比對。這次沒有標準答案。"
+
+
+## Second level of help. One next move for the current setting, never the angle.
+func orient_example() -> String:
+	if _matched() == COUNT:
+		return "十三顆都進環了。先別動，按 Enter 核對。"
+	if s.flipped:
+		return "轉動時，有的星靠近藍環，有的反而走遠。紙面反了，按空白鍵翻過來。"
+	if s.turn != 0:
+		return "先往%s轉一格，盯住靠得最近的兩顆金星。離藍環近了就繼續，遠了就回頭。" % ("左" if s.turn <= 12 else "右")
+	return "方向對了。金星都落在藍環%s側，越靠邊差得越多。按 Tab 換片距。" % ("外" if s.glass > glass_index() else "內")
 
 
 func evidence() -> Dictionary:
@@ -193,6 +219,8 @@ func press(key: Key) -> bool:
 	s.feedback = ""
 	match s.stage:
 		ORIENT:
+			if step or (key == KEY_SPACE and s.round > 0) or (key == KEY_TAB and s.round == 2):
+				s.before = [s.turn, s.flipped, s.glass]
 			if step:
 				s.turn = posmod(s.turn + step, 24)
 			elif key == KEY_SPACE and s.round > 0:
@@ -203,9 +231,10 @@ func press(key: Key) -> bool:
 				s.detail = not s.detail
 			elif key == KEY_ENTER:
 				if _matched() == COUNT:
-					_win(["星對吻合。鉛筆的凹痕在背面。", "翻過玻璃，紙上的東西才回到原位。", "角度、面向、比例。三件事都得記下來。"][s.round])
+					_win(["艾許比　「凹痕在背面。你肯定紙沒有放反嗎？」", "翻過玻璃，紙上的東西才回到原位。", "角度、面向、比例。三件事都得記下來。"][s.round])
 				else:
-					_retry("還有 %d 顆沒套準。看看邊緣的星對。" % (COUNT - _matched()))
+					_retry(_orient_miss())
+					s.bet = true
 		WALK, ANCHORS:
 			_pick(key, step)
 		REPAIR:
@@ -300,8 +329,61 @@ func _span() -> float:
 
 
 func _turned(v: Vector2) -> Vector2:
-	var paper := Vector2(-v.x if s.flipped else v.x, v.y)
-	return paper.rotated(s.turn * TAU / 24.0) * (1.0 + 0.095 * (s.glass - glass_index()))
+	return _placed(v, s.turn, s.flipped, s.glass)
+
+
+func _placed(v: Vector2, turn: int, flipped: bool, glass: int) -> Vector2:
+	var paper := Vector2(-v.x if flipped else v.x, v.y)
+	return paper.rotated(turn * TAU / 24.0) * (1.0 + 0.095 * (glass - glass_index()))
+
+
+## Distance of one star from its ring, at the current or the previous setting.
+func _gap(i: int, previous := false) -> float:
+	var old: Array = s.get("before", [])
+	var at := _placed(_points[i], old[0], old[1], old[2]) if previous else _turned(_points[i])
+	return at.distance_to(_points[i])
+
+
+func _pair_gap(previous := false) -> float:
+	return (_gap(PAIR[0], previous) + _gap(PAIR[1], previous)) * 0.5
+
+
+## 1 when the last notch shortened both lines, -1 when it lengthened both.
+## Turning over the paper or changing its spacing is not a notch.
+func _trend() -> int:
+	var old: Array = s.get("before", [])
+	if old.is_empty() or old[1] != s.flipped or old[2] != s.glass:
+		return 0
+	var total := 0
+	for i in PAIR:
+		total += int(signf(_gap(i, true) - _gap(i)))
+	return int(total == 2) - int(total == -2)
+
+
+func _watching() -> bool:
+	return s.get("bet", false) or s.detail
+
+
+func _orient_miss() -> String:
+	if s.flipped and _pair_gap() < 9.0:
+		return "艾許比　「這對幾乎到了。其他星呢？」"
+	if s.round == 2 and not s.flipped and s.turn == 0:
+		return "艾許比　「方向對了。線還留著，邊緣最長。」"
+	var trend := _trend()
+	if trend == 0 or not s.get("bet", false):
+		return "艾許比　「我押這對星。轉一格，看線變長還是變短？」" if s.round == 0 else "艾許比　「還是盯著那一對。再看其他星往哪邊跑？」"
+	if trend < 0:
+		return "艾許比　「線拉長了。虛線圈是上一格，比比看。」"
+	return "艾許比　「兩條線都縮短了。敢再轉一格嗎？」" if s.round == 0 else "艾許比　「兩條線都縮短了。其他星也跟上了嗎？」"
+
+
+func _orient_note() -> String:
+	if _matched() == COUNT:
+		return "艾許比　「全進去了。先別動。」"
+	if _watching() and _trend() != 0:
+		return "艾許比　「短了。還跟嗎？」" if _trend() > 0 else "艾許比　「長了。你要換邊嗎？」"
+	return ["艾許比　「我看好一對星。你先轉轉看。」", "基特　「字都寫反了。那星星呢？」",
+		"艾許比　「先看邊緣，那裡最藏不住。」"][s.round]
 
 
 func _matched() -> int:
@@ -358,11 +440,11 @@ func render(ui, _age: float) -> void:
 			_case(ui)
 	var note: String = s.feedback
 	if note.is_empty():
-		note = ["艾許比　「你肯定紙沒有放反嗎？」", "基特　「沿著我畫的線，找回那塊缺角。」",
+		note = _orient_note() if s.stage == ORIENT else ["", "基特　「沿著我畫的線，找回那塊缺角。」",
 			"基特　「你能看出我動過哪些地方嗎？」", "練習數據，與遠征讀數分開。", "遠星可以幫忙找出整片的伸縮。", "基特　「兩個都拿，船長會收雙份運費。」"][s.stage]
 	ui.draw_line(Vector2(x + 33, 650), Vector2(1488, 650), STROKE, 1.0)
 	ui._text(x + 35, 696, note, 21 if s.stage == FIT else 23,
-		TEAL if s.done else (RUST if not s.feedback.is_empty() else LAMP))
+		TEAL if s.done else (RUST if not s.feedback.is_empty() and not (s.stage == ORIENT and _trend() > 0) else LAMP))
 
 
 func _page() -> int:
@@ -410,35 +492,150 @@ func _radius(i: int) -> float:
 
 
 func _orientation(ui) -> void:
+	_corner(ui)
+	var aligned := _matched() == COUNT
+	var watching := _watching() and not aligned
 	for i in COUNT:
 		var star := CENTRE + _points[i]
 		var moving := CENTRE + _turned(_points[i])
-		if s.detail:
-			ui.draw_line(star, moving, Color(TEAL, 0.45), 1.3, true)
+		if s.detail and not (watching and i in PAIR):
+			ui.draw_line(star, moving, Color(TEAL, 0.24), 1.2, true)
 		ui.draw_arc(star, _radius(i) + 4, 0, TAU, 40, TEAL, 1.6, true)
-		_light(ui, moving, _radius(i), LAMP)
-	var d := Vector2.UP.rotated(s.turn * TAU / 24.0)
-	ui.draw_colored_polygon(PackedVector2Array([CENTRE + d * 252, CENTRE + d * 269 + d.orthogonal() * 8,
-		CENTRE + d * 269 - d.orthogonal() * 8]), LAMP)
+		if star.distance_to(moving) < 3.0:
+			ui.draw_arc(star, _radius(i) + 8, 0, TAU, 40, Color(TEAL, 0.42), 1.2, true)
+	if watching:
+		_wager(ui)
+	for i in COUNT:
+		_light(ui, CENTRE + _turned(_points[i]), _radius(i), LAMP)
+	# The pointer rides on the brass, clear of the four compass letters.
+	_pointer(ui, CENTRE, 261, 283, 11)
 	ui._text(811, 273, ["第一張　·　燈下的星", "第二張　·　反寫的字", "第三張　·　放大的紙"][s.round], 33)
-	var lines := [["描圖紙滑過燈箱，右角還壓著一枚硬幣。", "轉動銅圈，讓金色星點落進對照圖的藍環。"],
+	var lines := [["硬幣挪開，紙上留著一圈印子和兩道筆痕。" if s.done else "描圖紙滑過燈箱，右角還壓著一枚硬幣。"],
 		["兩顆星怎麼也轉不到同一邊。", "基特翻開紙角，露出一個反寫的「北」。"],
 		["「抄圖用的透鏡，誰動過它的高度？」", "沿邊緣看一圈，試三個固定片距。"]]
-	for i in 2:
+	for i in lines[s.round].size():
 		ui._text(811, 333 + i * 42, lines[s.round][i], 25)
-	for i in 3:
+	# Only the instruments in use are on the desk.
+	for i in s.round + 1:
 		var lamp := Vector2(901 + i * 212, 492)
-		var available: bool = i <= s.round
-		var tint: Color = LAMP if available else Color("786850")
-		ui.draw_arc(lamp, 62, 0, TAU, 80, tint, 1.6, true)
-		for j in 32:
-			var ray := Vector2.from_angle(j * TAU / 32)
-			ui.draw_line(lamp + ray * 54, lamp + ray * 60, tint, 1.2)
+		ui.draw_arc(lamp, 62, 0, TAU, 80, LAMP, 1.6, true)
+		for j in 24:
+			var ray := Vector2.from_angle(j * TAU / 24)
+			ui.draw_line(lamp + ray * 54, lamp + ray * 60, LAMP, 1.2)
+		if i == 0:
+			_pointer(ui, lamp, 43, 60, 8.5)
 		var readings := ["%d°" % posmod(s.turn * 15 + 45 + s.round * 75, 360),
 			"背" if s.flipped else "正", ["I", "II", "III"][s.glass]]
-		ui._center(lamp.x, lamp.y + 10, readings[i] if available else "—", 26, tint)
-		ui._center(lamp.x, 598, ["轉盤", "紙面", "片距"][i], 22, tint)
+		ui._center(lamp.x, lamp.y + 10, readings[i], 26, LAMP)
+		ui._center(lamp.x, 598, ["轉盤", "紙面", "片距"][i], 22, LAMP)
+	if s.round < 2:
+		_slip(ui, Rect2(1030, 404, 450, 180) if s.round == 0 else Rect2(1206, 411, 282, 176))
 	ui._text(1302, 272, "%d / 13" % _matched(), 25, TEAL, ui.MONO)
+
+
+## The same gold triangle on the ring and on the small dial.
+func _pointer(ui, hub: Vector2, tip: float, base: float, half: float) -> void:
+	var d := Vector2.UP.rotated(s.turn * TAU / 24.0)
+	var side := d.orthogonal()
+	ui.draw_colored_polygon(PackedVector2Array([hub + d * (tip - 5), hub + d * (base + 2) + side * (half + 3),
+		hub + d * (base + 2) - side * (half + 3)]), UNDER)
+	ui.draw_colored_polygon(PackedVector2Array([hub + d * tip, hub + d * base + side * half,
+		hub + d * base - side * half]), LAMP)
+
+
+## Two bracketed stars, their rings, and where they stood one notch ago.
+func _wager(ui) -> void:
+	var old: Array = s.get("before", [])
+	var here := Vector2.ZERO
+	var home := Vector2.ZERO
+	for i in PAIR:
+		var ring := CENTRE + _points[i]
+		var star := CENTRE + _turned(_points[i])
+		var rim: float = _radius(i) + 4
+		home += ring * 0.5
+		here += star * 0.5
+		if not old.is_empty():
+			var ghost := CENTRE + _placed(_points[i], old[0], old[1], old[2])
+			ui.draw_dashed_line(ring, ghost, Color(ui.CREAM, 0.24), 1.0, 5.0)
+			for j in 6:
+				ui.draw_arc(ghost, _radius(i) + 2, j * TAU / 6, j * TAU / 6 + 0.62, 6, Color(ui.CREAM, 0.66), 1.3, true)
+		if ring.distance_to(star) > rim:
+			ui.draw_line(ring + ring.direction_to(star) * rim, star, TEAL, 2.4, true)
+	_brackets(ui, home, (_points[PAIR[1]] - _points[PAIR[0]]).angle(), TEAL)
+	if here.distance_to(home) > 46.0:
+		_brackets(ui, here, (_turned(_points[PAIR[1]]) - _turned(_points[PAIR[0]])).angle(), ui.CREAM)
+
+
+func _brackets(ui, at: Vector2, tilt: float, tint: Color) -> void:
+	for side in 2:
+		var a := tilt + PI * side
+		ui.draw_arc(at, 22, a - 0.68, a + 0.62, 18, Color(tint, 0.92), 1.9, true)
+		ui.draw_arc(at, 23.6, a - 0.50, a + 0.70, 18, Color(tint, 0.38), 1.1, true)
+
+
+## Ashby's betting slip. Both lengths are read off the chart at one scale.
+func _slip(ui, card: Rect2) -> void:
+	ui.draw_rect(Rect2(card.position + Vector2(5, 7), card.size), Color("00000070"))
+	ui.draw_texture_rect(ui.PAPER, card, false, Color("e7d7b7"))
+	ui.draw_rect(card.grow(-7), Color(ui.INK, 0.28), false, 1.0)
+	var left := card.position
+	ui._text(left.x + 21, left.y + 39, "艾許比押的星對", 20, ui.INK)
+	if not _watching() and _matched() < COUNT:
+		var middle := card.get_center() + Vector2(-24, 22)
+		for i in PAIR:
+			var dot := middle + (_points[i] - (_points[PAIR[0]] + _points[PAIR[1]]) * 0.5) * 2.7
+			ui.draw_circle(dot, _radius(i) * 1.5, ui.INK, true, -1, true)
+		_brackets(ui, middle, 0.0, ui.INK)
+		ui._center(middle.x + 64, middle.y + 14, "？", 38, ui.INK)
+		return
+	for row in 2:
+		var y := left.y + 88 + row * 54
+		var tint := Color(ui.INK, 0.74 if row == 0 else 1.0)
+		ui._text(left.x + 21, y + 7, ["上一格", "這一格"][row], 21, tint)
+		if row == 0 and s.get("before", []).is_empty():
+			ui._text(left.x + 105, y + 7, "轉一格再看", 20, tint)
+			continue
+		var from := Vector2(left.x + 114, y)
+		var to := from + Vector2(_pair_gap(row == 0) * (card.size.x - 142) / 140.0, 0)
+		if row == 0:
+			ui.draw_dashed_line(from, to, tint, 2.0, 7.0)
+		else:
+			ui.draw_line(from, to, tint, 3.2, true)
+		ui.draw_arc(from, 9, 0, TAU, 36, Color("205e68", tint.a), 2.2, true)
+		ui.draw_circle(to, 5, Color("9a5713", tint.a), true, -1, true)
+
+
+## The tracing sticks out from under the brass. A coin hides its corner until
+## the first page is matched, then the next page explains the two pressed lines.
+func _corner(ui) -> void:
+	var sheet := PackedVector2Array([Vector2(749, 556), Vector2(752, 716), Vector2(532, 719)])
+	for i in 17:
+		sheet.append(CENTRE + Vector2.from_angle(lerpf(1.19, 0.41, i / 16.0)) * 289)
+	ui.draw_colored_polygon(sheet, Color("8f8260"))
+	ui.draw_arc(CENTRE, 292, 0.44, 1.16, 40, Color("2a211766"), 7.0, true)
+	ui.draw_polyline(PackedVector2Array([Vector2(672, 546), sheet[0], sheet[1], sheet[2]]), Color("e4d6af"), 1.6, true)
+	var covered: bool = s.round == 0 and not s.done
+	var rest := PAPER_MARK + Vector2(4, 13)
+	if s.round == 0 and s.done:
+		ui.draw_arc(rest + Vector2(1.3, 1.5), 27, 0, TAU, 64, Color("e4d6afb0"), 1.6, true)
+		ui.draw_arc(rest, 27, 0, TAU, 64, Color("5b4a3199"), 1.8, true)
+	for i in 2 if s.round == 0 else NORTH.size():
+		var stroke: Array = NORTH[i].slice(0, 2) if s.round == 0 else NORTH[i]
+		var light := PackedVector2Array()
+		var dark := PackedVector2Array()
+		for p: Vector2 in stroke:
+			var spot := PAPER_MARK + Vector2(-p.x if s.flipped else p.x, p.y) * 1.15
+			dark.append(spot)
+			light.append(spot + Vector2(1.4, 1.6))
+		ui.draw_polyline(light, Color("dccfa8"), 2.6, true)
+		ui.draw_polyline(dark, Color("2f2318"), 3.0, true)
+	var coin := rest if covered else Vector2(740, 706)
+	ui.draw_circle(coin + Vector2(3, 4), 27, Color("00000066"), true, -1, true)
+	ui.draw_circle(coin, 27, Color("6b3f22"), true, -1, true)
+	ui.draw_circle(coin, 24.5, Color("a8683a"), true, -1, true)
+	ui.draw_arc(coin, 25.5, PI * 0.9, PI * 1.7, 30, Color("eab882"), 1.6, true)
+	ui.draw_arc(coin, 19.5, 0, TAU, 48, Color("6b3f22b0"), 1.1, true)
+	ui._center(coin.x, coin.y + 7, "1d", 19, Color("4a2814"), ui.LATIN)
 
 
 func _mark(ui, i: int) -> void:

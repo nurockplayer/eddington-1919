@@ -28,6 +28,13 @@ const QUESTIONS := [
 	["為何擱下那一批？", "先遮住偏折數字，只比星像。", "再用光路演示，讓大家看懂", "為何還要擔心比例尺。"],
 	["又多了一個測站？", "把當年公布的兩地結果", "和你帶來的手簿並排。", "讓聽眾看清兩者的來源。"]
 ]
+const SHORT := ["放", "偏", "並"]
+# Both replies in each round are defensible. The room remembers the one used.
+const REPLIES := [
+	["只說放大不足以解釋", "承認放大可能同時存在"],
+	["公開數值，寫明理由", "先請會場重查校準"],
+	["兩地並列，手簿另放", "先講誤差，再講數字"]
+]
 const LAMP := Color("ffdc9e")
 const CYAN := Color("90d9dc")
 const WINE := Color("5d2022")
@@ -46,7 +53,8 @@ func _init(seed_number: int, facts: Dictionary) -> void:
 	s = {"step":0, "round":0, "seed":posmod(seed_number, 6), "at":0, "model":0,
 		"pins":[], "widths":[1, 1, 1, 1], "foci":[1, 0], "files":[-1,-1,-1,-1,-1],
 		"rulers":[-1,-1,-1], "note":"", "reading":facts.get("reading", {"n":0}).duplicate(),
-		"dispatch":facts.get("dispatch", "both"), "erratum":facts.get("erratum", "plate")}
+		"dispatch":facts.get("dispatch", "both"), "erratum":facts.get("erratum", "plate"),
+		"asked":false, "reply":0, "replies":[]}
 	_set_slide()
 
 
@@ -58,6 +66,8 @@ func _set_slide() -> void:
 	s.model = (s.step + 1 + s.seed % 2) % 3
 	s.pins = []
 	s.note = ""
+	s.asked = false
+	s.reply = 0
 
 
 func title() -> String:
@@ -66,7 +76,7 @@ func title() -> String:
 
 func objective() -> String:
 	if s.projected:
-		return "兩張玻片已同時投出。說明眼前的證據，再聽下一位發言。"
+		return "圖解對上了。先聽會場怎麼接話，再換下一張。" if s.step < 3 else "兩張玻片已同時投出。選一種說法答覆，會場會記住它。"
 	if s.step < 3:
 		return "夾住跨日、同側星距各一段，換上兩段都能單獨辨認的圖解。"
 	match s.step:
@@ -79,6 +89,8 @@ func objective() -> String:
 
 
 func hint() -> String:
+	if s.projected:
+		return "這一片已經通過查驗。" if s.step < 3 else "兩種說法都有根據。左右切換，看看會場各有什麼反應。"
 	match s.step:
 		0: return "比例放大會使所有星距變長。留心誤差範圍內是否還容得下第二種圖解。"
 		1: return "偏折讓靠近日心的星移得較多，同側兩星反而靠近。挑誤差小的兩段。"
@@ -95,7 +107,9 @@ func hint() -> String:
 
 func controls() -> Array:
 	if s.projected:
-		return [[KEY_ENTER, "答覆"]]
+		if s.step < 3:
+			return [[KEY_ENTER, "收片"]]
+		return [[KEY_LEFT, "前一說"], [KEY_RIGHT, "後一說"], [KEY_ENTER, "答覆"]]
 	var keys := [[KEY_LEFT, "前一段"], [KEY_RIGHT, "下一段"], [KEY_SPACE, "夾取／卸下"], [KEY_TAB, "換圖解"]]
 	match s.step:
 		3: keys = [[KEY_LEFT, "縮窄"], [KEY_RIGHT, "放寬"], [KEY_SPACE, "下一幅"], [KEY_TAB, "上一幅"]]
@@ -113,6 +127,7 @@ func evidence() -> Dictionary:
 
 func press(key: Key) -> bool:
 	s.note = ""
+	s.asked = false
 	var move := int(key == KEY_RIGHT) - int(key == KEY_LEFT)
 	var turn := int(key == KEY_SPACE) - int(key == KEY_TAB)
 	if s.step == 8:
@@ -122,16 +137,23 @@ func press(key: Key) -> bool:
 	if key == KEY_ENTER:
 		s.note = _fault()
 		if s.note == "":
-			if s.step == 7 and not s.projected:
+			if (s.step < 3 or s.step == 7) and not s.projected:
 				s.projected = true
+				s.reply = 0
 				return false
+			if s.step == 7:
+				s.replies = s.get("replies", []) + [s.get("reply", 0)]
 			if s.step == 7 and s.round < 2:
 				s.round += 1
 			else:
 				s.step += 1
 			_set_slide()
+		else:
+			s.asked = s.step < 3 or s.step == 7
 		return false
 	if s.projected:
+		if move and s.step == 7:
+			s.reply = int(move > 0)
 		return false
 	if s.step < 3 or s.step == 7:
 		if move:
@@ -190,18 +212,12 @@ func _focus_distance(i: int) -> int:
 
 func _fault() -> String:
 	if s.step < 3:
-		if s.pins.size() != 2 or (s.pins[0] < 3) == (s.pins[1] < 3):
-			return "請各夾一段跨日和同側星距。"
-		for i in s.pins:
-			if not _fits(i, s.model):
-				return "%s 段超出所選圖解的範圍。" % PAIRS[i]
-			for m in 3:
-				if m != s.model and _fits(i, m):
-					return "%s 段仍容得下另一種圖解。" % PAIRS[i]
-		if s.step == 2:
-			for point in RADII[s.pins[0]]:
-				if point in RADII[s.pins[1]]:
-					return "兩段用了同一顆星。請分開。"
+		var issue := _issue()
+		match issue[0]:
+			"pair": return "請各夾一段跨日和同側星距。"
+			"miss": return "%s 段超出所選圖解的範圍。" % PAIRS[issue[1]]
+			"loose": return "%s 段仍容得下另一種圖解。" % PAIRS[issue[1]]
+			"shared": return "兩段用了同一顆星。請分開。"
 	elif s.step == 3:
 		for i in 4:
 			if s.widths[i] != HALF_WIDTHS[i]:
@@ -231,8 +247,127 @@ func _fault() -> String:
 			return "還需要兩張玻片一起說明。"
 		var pair: Array = [[0, 3], [1, 5], [2, 4]][s.round]
 		if not (pair[0] in s.pins and pair[1] in s.pins):
-			return ["要能看出一段變長，一段變短。", "避開結果，從星像追查到光路。", "需要分清楚歷史和本局的來源。"][s.round]
+			return "原問　·　" + QUESTIONS[s.round][0]
 	return ""
+
+
+# First obstacle in the clamped slide: [kind, pair, competing model or star].
+func _issue() -> Array:
+	if s.pins.size() != 2 or (s.pins[0] < 3) == (s.pins[1] < 3):
+		return ["pair", -1, 0]
+	for i in s.pins:
+		if not _fits(i, s.model):
+			return ["miss", i, 0]
+		for m in 3:
+			if m != s.model and _fits(i, m):
+				return ["loose", i, m]
+	if s.step == 2:
+		for point in RADII[s.pins[0]]:
+			if point in RADII[s.pins[1]]:
+				return ["shared", -1, point]
+	return ["", -1, 0]
+
+
+func _kind(i: int) -> String:
+	return "跨日" if i < 3 else "同側"
+
+
+# A rejected slide is answered with the numbers that reject it.
+func _objection() -> Array:
+	var issue := _issue()
+	var i: int = issue[1]
+	match issue[0]:
+		"miss":
+			var gap := absf(_span(i, s.model) - SAMPLES[s.step][i])
+			return ["「這一段不肯配合。」", "「%s」預期 %+.1f 格，" % [MODELS[s.model], _span(i, s.model)],
+				"%s 段卻量得 %+.1f ± %.1f。" % [PAIRS[i], SAMPLES[s.step][i], MARGINS[s.step][i]],
+				"差了 %.1f 格，容差蓋不住。" % gap]
+		"loose":
+			return ["「換張圖也說得通？」", "%s 段量得 %+.1f ± %.1f。" % [PAIRS[i], SAMPLES[s.step][i], MARGINS[s.step][i]],
+				"「%s」預期 %+.1f，" % [MODELS[issue[2]], _span(i, issue[2])], "也落在同一條誤差線裡。"]
+		"shared":
+			return ["「同一顆星說了兩次？」", "%s、%s 都用了星 %+d。" % [PAIRS[s.pins[0]], PAIRS[s.pins[1]], issue[2]],
+				"它若量偏了，兩段會一起偏。", "這樣算不上兩個證人。"]
+	if s.pins.is_empty():
+		return ["「請問要看哪一段？」", "銅夾還空著。", "圖解已經換上，卻沒有", "量過的星距可以對照。"]
+	if s.pins.size() == 1:
+		return ["「只憑這一段？」", "%s 是%s星距。" % [PAIRS[s.pins[0]], _kind(s.pins[0])],
+			"另一種排列的星，", "也照這張圖解移動嗎？"]
+	return ["「這兩段太像了。」", "%s、%s 都是%s星距。" % [PAIRS[s.pins[0]], PAIRS[s.pins[1]], _kind(s.pins[0])],
+		"它們只查過一種排列，", "還分不清是哪種效應。"]
+
+
+# The room replies to the plates actually projected, including the player's log.
+func _cross() -> Array:
+	var n: int = s.reading.n
+	var pins: Array = s.pins
+	if pins.is_empty():
+		return ["「幕上還是空的。」", "幻燈機亮著，沒有玻片。", "後排有人清了清喉嚨，", "等你拿出第一張。"]
+	if pins.size() == 1:
+		return ["「就這一張？」", "幕上只有「%s」。" % EXHIBITS[pins[0]], "它說明了一件事。", "你的答覆卻需要兩件。"]
+	match int(s.round):
+		0:
+			if 0 in pins:
+				return ["「放大也會這樣。」", "跨日那段長了 12 格。", "整張片放大，也能拉長它。", "這怎麼算反駁？"]
+			if 3 in pins:
+				return ["「也許整張縮小了？」", "同側那段短了 2 格。", "只看這一段，等比例縮小", "同樣說得通。"]
+			if 4 in pins:
+				if n == 0:
+					return ["「這一頁是空的。」", "手簿沒有可用讀數，", "也沒有畫出任何星距。", "放大的疑問還在。"]
+				return ["「那是算好的角度。」", "手簿寫著 %.2f″ ± %.2f″。" % [s.reading.value, s.reading.sigma], "若比例尺早就錯了，", "這個數字也會跟著錯。"]
+			if 2 in pins:
+				return ["「這是算完的結果。」", "1.98″ 與 1.61″ 都經過換算。", "我問的是換算以前，", "玻片上的星怎麼移動。"]
+			return ["「你在替我說話。」", "星像和光路都告訴我們，", "比例尺確實可能改變。", "那星距怎麼排除它？"]
+		1:
+			if 2 in pins:
+				return ["「因為數字不合意？」", "你放出 1.98″ 與 1.61″，", "再說另一批不可靠。", "聽來像看過答案才挑片。"]
+			if 4 in pins:
+				if n == 0:
+					return ["「空頁能查出什麼？」", "你的手簿沒有讀數。", "它說不出那具鏡", "當天出了什麼問題。"]
+				return ["「用自己的讀數挑片？」", "你的手簿是 %.2f″。" % s.reading.value, "拿它淘汰別人的底片，", "理由就倒過來了。"]
+			if 1 in pins:
+				return ["「糊了，仍能量中心。」", "乙鏡半寬由 3 格變 7 格。", "星像變大，我看見了。", "為何連比例尺也要懷疑？"]
+			if 5 in pins:
+				return ["「那天真的失焦嗎？」", "光路說明了一種可能。", "它終究是張示意圖。", "日食片上有什麼跡象？"]
+			return ["「這是星星的事。」", "兩張都在談星距。", "我問的是那具鏡，", "當天為何不可靠？"]
+	if 2 in pins:
+		return ["「你自己的那冊呢？」", "1.98″ 與 1.61″ 都有出處。",
+			"聽說你也量了 %d 張。" % n if n else "聽說你的手簿缺了讀數。",
+			"它該算進哪一邊？" if n else "缺了，就不必交代嗎？"]
+	if 4 in pins:
+		if n == 0:
+			return ["「那麼誰量到了？」", "你的手簿留著空白。", "空白不等於當年沒有結果。", "公布過的數字在哪裡？"]
+		return ["「%d 張，就是全部？」" % n, "%.2f″ ± %.2f″ 是模擬的 σ。" % [s.reading.value, s.reading.sigma],
+			"聽眾會把它當成", "當年公布的結果。"]
+	return ["「是誰量的？」", "「%s」與「%s」" % [EXHIBITS[pins[0]], EXHIBITS[pins[1]]], "都沒有寫觀測者和地點。", "來源要怎麼分？"]
+
+
+func _reply_label(round_number: int, choice: int) -> String:
+	if round_number == 2 and s.reading.n == 0:
+		return ["兩地並列，留下空頁", "說明缺測，不作推論"][choice]
+	return REPLIES[round_number][choice]
+
+
+func _reaction() -> String:
+	var choice: int = s.get("reply", 0)
+	match int(s.round):
+		0: return ["前排有人追問，那麼放大就完全沒有發生嗎？", "提問者點頭，接著要求先查清楚儀器。"][choice]
+		1: return ["約 0.93″ 也抄上黑板。有人不服，但看得見理由。", "校準紀錄先傳到前排，數值留到最後才唸。"][choice]
+	if choice == 1:
+		return "兩站底稿在座位間傳開，更正過的%s有跡可查。" % _field() if s.dispatch == "both" else "有人舉起更正單問原稿。你承認電報裡只附了%s的更正。" % _field()
+	if s.reading.n == 0:
+		return "空頁留在幕上。沒有讀數，也沒有人替它補上。"
+	var half: bool = absf(s.reading.value - 0.87) <= 2.0 * s.reading.sigma
+	var full: bool = absf(s.reading.value - 1.75) <= 2.0 * s.reading.sigma
+	if half and full:
+		return "手簿的兩倍 σ 同時容得下 0.87″ 和 1.75″，還不能取捨。"
+	if half or full:
+		return "手簿的兩倍 σ 容得下 %s，容不下 %s。" % (["0.87″", "1.75″"] if half else ["1.75″", "0.87″"])
+	return "0.87″ 和 1.75″ 都落在手簿的兩倍 σ 以外。你照樣展示。"
+
+
+func _field() -> String:
+	return "片號" if s.erratum == "plate" else "時刻"
 
 
 func render(ui, age: float) -> void:
@@ -280,7 +415,14 @@ func _page(ui) -> void:
 		6: words = ["「誤差都一樣嗎？」", "兩地原報告列的是或然誤差。", "你的手簿用模擬標準差 σ。", "兩把尺的數字不能混算。"]
 		7: words = QUESTIONS[s.round]
 		_: words = ["銀幕上的餘光", "基特把手放在幻燈機的把手上。", "「最後一張我先不收。你想讓", "　大家看著哪幅圖談下去？」"]
-	ui._text(1055, 263, words[0], 34, INK)
+	if s.projected and s.step < 3:
+		words = [["「那就是放大。」", "艾許比把這張片收到左邊。", "「下一張若有一段變短，", "　這個解釋就不夠了。」"],
+			["「它們真的靠近了。」", "前排有人停下筆。", "基特把鏡頭重新對準，", "讓後排也看見那一段。"],
+			["「不動也算證據？」", "艾許比又量了一次同側星距。", "「看來沒有動，也可能是", "　兩件事正在互相拉扯。」"]][s.step]
+	elif s.get("asked", false):
+		words = _objection() if s.step < 3 else _cross()
+	var heading: Color = SEAL if s.get("asked", false) else INK
+	ui._text(1055, 263, words[0], 34, heading)
 	for i in 3:
 		ui._text(1056, 311 + 37*i, words[i + 1], 23, INK)
 	for y: int in [409,635]:
@@ -290,6 +432,12 @@ func _page(ui) -> void:
 		note = ["一段只能符合一個圖解。", "負數代表兩星正在靠近。", "兩段不可以共用同一顆星。",
 			"雙線在虛線上截住曲線。", "校準星距原為 100 格。", "先查成像，再揭示讀數。",
 			"史料和模擬分開展示。", "投影前可以卸下重選。", "這個決定不改變讀數。"][s.step]
+		if s.projected:
+			note = "三片都看過了，接著查儀器。" if s.step == 2 else ("兩段都只容得下這張圖解。" if s.step < 3 else "兩種說法都有根據。")
+		elif s.step == 7 and s.round == 1 and not s.get("replies", []).is_empty():
+			note = "你剛才說　·　" + _reply_label(0, s.replies[0])
+		elif s.step == 7 and s.round == 2:
+			note = "會場收到兩站底稿，%s已更正。" % _field() if s.dispatch == "both" else "會場只收到%s的更正單。" % _field()
 	ui._center(1276, 683, note, 22, SEAL if s.note != "" else INK)
 
 
@@ -319,20 +467,36 @@ func _star_slide(ui, age: float) -> void:
 		ui.draw_circle(p, 0.9 + 0.3 * (i%3), Color(CYAN, 0.18 + 0.065 * (i % 6)))
 	ui.draw_line(c + Vector2(-420,0), c + Vector2(420,0), Color(LINE,0.8), 1)
 	_sun(ui, c, 30.0, age)
-	ui.draw_line(c + Vector2(pts[0] * 72, -55), c + Vector2(pts[1] * 72,-55), LAMP, 2)
+	if not s.projected:
+		ui.draw_line(c + Vector2(pts[0] * 72, -55), c + Vector2(pts[1] * 72,-55), LAMP, 2)
+	# Clamped pairs keep their own bracket while the cursor moves on.
+	var clamped := []
+	for k in s.pins.size():
+		var ends: Array = RADII[s.pins[k]]
+		var top := c + Vector2(0, -78 + 11 * k)
+		clamped.append_array(ends)
+		ui.draw_line(top + Vector2(ends[0] * 72, 0), top + Vector2(ends[1] * 72, 0), CYAN, 3)
+		for x: int in ends:
+			ui.draw_line(top + Vector2(x * 72, 0), c + Vector2(x * 72, -25), Color(CYAN, 0.75), 1.5)
+		# Opposite ends, because two pairs may share a star.
+		ui._text(top.x + (ends[0] * 72 - 27 if k == 0 else ends[1] * 72 + 8), top.y + 11, PAIRS[s.pins[k]], 19, CYAN)
 	for x: int in [-5,-3,-2,2,3,5]:
 		var p := c + Vector2(x * 72,0)
-		var selected: bool = x in pts
+		var current: bool = x in pts and not s.projected
+		var selected: bool = current or x in clamped
 		var before := p + Vector2(0, -13)
 		var after := p + Vector2(2.0 * _span_position(x), 13)
 		var ink: Color = CYAN if selected else LINE
 		ui.draw_circle(before, 6, ink, false, 2, true)
 		ui.draw_line(before + Vector2(0,7), after, Color(ink,0.6), 1.5, true)
 		ui._spark(after, 6.5 if selected else 3.8, LAMP if selected else Color(CYAN,0.6))
-		if selected:
+		if current:
 			ui.draw_line(p - Vector2(0,55), p - Vector2(0,25), LAMP, 2)
 		ui._center(p.x, 355, "%+d" % x, 20, LAMP if selected else CYAN, ui.MONO)
 	ui._center(533, 388, "空圈為原位　·　亮點為移位後　·　數字表示離日心的方向與距離", 20, ui.CREAM)
+	if s.projected:
+		_verdict(ui)
+		return
 	ui._text(121, 430, "星對", 21, CYAN)
 	ui._center(365, 430, "星距變化 ± 容差", 21, CYAN)
 	for m in 3:
@@ -352,14 +516,52 @@ func _star_slide(ui, age: float) -> void:
 			ui._center(557 + 155*m, y, "%+.1f" % _span(i,m), 21, CYAN if hit else (Color("abaeb3") if inspect else ui.CREAM), ui.MONO)
 			if hit:
 				ui.draw_line(Vector2(512 + 155*m,y+5), Vector2(602 + 155*m,y+5), CYAN, 2)
-	var held := []
-	for i in s.pins:
-		held.append(PAIRS[i])
-	_notes(ui, "幕上圖解　·　" + MODELS[s.model], [
-		"%s 段　星位 %+d 與 %+d" % [PAIRS[at],pts[0],pts[1]],
-		"選中的星對會標出可行圖解。",
-		"底線表示仍在容差內。",
-		"已夾起　" + ("、".join(held) if held.size() else "尚無")])
+	ui._text(1056, 446, "銅夾　·　" + MODELS[s.model], 25, SEAL)
+	for k in 2:
+		var y := 508 + 79 * k
+		if k < s.pins.size():
+			_lane(ui, 1060, y, 430, s.pins[k], true)
+		else:
+			ui.draw_dashed_line(Vector2(1060,y), Vector2(1490,y), Color(INK,0.35), 1.5, 6)
+			ui._text(1060, y - 17, "空夾", 20, Color(INK,0.6))
+
+
+# One clamped separation as an error bar, with all three predictions on its scale.
+func _lane(ui, x: float, y: float, width: float, i: int, paper: bool) -> void:
+	var ink: Color = INK if paper else ui.CREAM
+	var accent: Color = SEAL if paper else LAMP
+	var bar: Color = Color("2f6f78") if paper else CYAN
+	var unit := width / 34.0
+	var zero := x + 10.0 * unit
+	var value: float = SAMPLES[s.step][i]
+	var margin: float = MARGINS[s.step][i]
+	ui._text(x, y - 17, "%s　%s　%+.1f ± %.1f 格" % [PAIRS[i], _kind(i), value, margin], 20, ink)
+	ui.draw_line(Vector2(x,y), Vector2(x+width,y), Color(ink,0.4), 1.5)
+	ui.draw_line(Vector2(zero,y-5), Vector2(zero,y+5), Color(ink,0.6), 1.5)
+	var left := Vector2(zero + (value-margin)*unit, y)
+	var right := Vector2(zero + (value+margin)*unit, y)
+	ui.draw_line(left, right, Color(bar,0.38), 13)
+	for edge: Vector2 in [left,right]:
+		ui.draw_line(edge-Vector2(0,8), edge+Vector2(0,8), bar, 1.5)
+	for m in 3:
+		var at := zero + _span(i,m)*unit
+		var chosen: bool = m == s.model
+		ui.draw_line(Vector2(at,y-10), Vector2(at,y+10), accent if chosen else Color(ink,0.65), 4 if chosen else 2)
+		ui._center(at, y + 30, SHORT[m], 18, accent if chosen else Color(ink, 0.9 if _fits(i,m) else 0.5))
+
+
+func _verdict(ui) -> void:
+	var near: int = s.pins[0] if s.pins[0] >= 3 else s.pins[1]
+	ui._center(533, 443, ["兩段都照比例拉長", "同側的星靠近了", "拉長與拉近，同在一片"][s.step], 32, LAMP)
+	for k in 2:
+		_lane(ui, 160, 508 + 81*k, 746, s.pins[k], false)
+	ui._center(533, 667, ["%s 段也變長 %.1f 格。偏折圖解預期它會縮短。",
+		"%s 段縮短 %.1f 格。放大圖解只會讓它變長。",
+		"%s 段只變了 %.1f 格。單一效應都會留下更大的變化。"][s.step] % [PAIRS[near], absf(SAMPLES[s.step][near])], 23, CYAN)
+	_notes(ui, "收進片盒　·　" + MODELS[s.model], [
+		"%s　跨日　%+.1f 格" % [PAIRS[s.pins[0] if near == s.pins[1] else s.pins[1]], SAMPLES[s.step][s.pins[0] if near == s.pins[1] else s.pins[1]]],
+		"%s　同側　%+.1f 格" % [PAIRS[near], SAMPLES[s.step][near]],
+		"兩段各自排除其餘圖解。", "橫條是量測，直線是預期。"])
 
 
 func _span_position(x: int) -> float:
@@ -598,6 +800,8 @@ func _hearing(ui) -> void:
 		var frame := Rect2(x,y,273,175)
 		var picked: bool = i in s.pins
 		ui.draw_rect(frame, Color("293e4a") if s.at == i else Color("0a111b"))
+		if picked:
+			ui.draw_rect(frame.grow(-3), Color(LAMP,0.13))
 		ui.draw_rect(frame,LAMP if s.at == i else LINE,false,2)
 		ui._center(x+137,y+31,EXHIBITS[i],22,LAMP if s.at == i else ui.CREAM)
 		_exhibit(ui,i,Vector2(x+137,y+90))
@@ -605,13 +809,26 @@ func _hearing(ui) -> void:
 		if picked:
 			ui.draw_rect(Rect2(x+12,y-3,23,43),EDGE)
 			ui.draw_rect(Rect2(x+16,y-3,15,34),LAMP)
-	ui._center(530,637,"選自第二片星距示意、盲檢紀錄與誤差尺。",21,ui.CREAM)
-	ui._center(530,673,"質詢　%d / 3　　　已夾起　%d / 2" % [s.round+1,s.pins.size()],22,LAMP)
-	var mounted := ["上格　未裝片","下格　未裝片"]
-	var names := ["上格","下格"]
-	for i in s.pins.size():
-		mounted[i] = names[i] + "　" + EXHIBITS[s.pins[i]]
-	_notes(ui,"幻燈機　·　並排放映",[mounted[0],mounted[1],"把問題拆成兩件事。","哪兩張合起來才說得清楚？"])
+	var facts := ["這段星距變長了。只看它，還不知道原因。", "乙鏡的星像散開了。比例尺有沒有變，圖上沒有寫。",
+		"當年公布的兩筆結果，各有自己的或然誤差。", "這段星距變短了。只看它，還不知道原因。",
+		"你量過 %d 張。這是模擬，不列入史料。" % s.reading.n if s.reading.n else "這一頁沒有讀數，也沒有補填。",
+		"玻璃離開焦面，星距也會改變。這是一張示意圖。"]
+	if s.pins.is_empty():
+		ui._center(534,652,"選自第二片星距示意、盲檢紀錄與誤差尺。",21,ui.CREAM)
+	for k in s.pins.size():
+		ui._text(124,637+36*k,EXHIBITS[s.pins[k]],21,LAMP)
+		ui._text(232,637+36*k,facts[s.pins[k]],21,ui.CREAM)
+	ui._text(1056,441,"幻燈機　·　質詢 %d / 3" % (s.round+1),24,SEAL)
+	for k in 2:
+		var screen := Rect2(1056,452+91*k,439,86)
+		ui.draw_rect(screen,Color("0a121c"))
+		if k < s.pins.size():
+			ui.draw_rect(screen,Color(LAMP,0.10))
+			_exhibit(ui,s.pins[k],screen.position+Vector2(143,42))
+			ui._text(1366,screen.position.y+51,EXHIBITS[s.pins[k]],22,LAMP)
+		else:
+			ui._center(1276,screen.position.y+51,["上格","下格"][k]+"　未裝片",21,Color(ui.CREAM,0.55))
+		ui.draw_rect(screen,EDGE,false,2)
 
 
 func _leave(ui) -> void:
@@ -644,8 +861,13 @@ func _leave(ui) -> void:
 		ui.draw_circle(c,20,Color("05090f"),true,-1,true)
 		ui.draw_circle(c+Vector2(0,36),34,Color("05090f"),true,-1,true)
 	ui.draw_rect(Rect2(91,681,887,15),Color("05090f"))
-	_notes(ui,"幕上留著　·　" + ("光路" if s.at == 0 else "誤差尺"),
-		["甲鏡保持清晰，乙鏡散焦。","歷史資料留在原來的卷宗。","你留下的手簿",_player()])
+	var memory := ["甲鏡保持清晰，乙鏡散焦。","歷史資料留在原來的卷宗。","你留下的手簿"]
+	var said: Array = s.get("replies", [])
+	if said.size() == 3:
+		for i in 3:
+			memory[i] = "%s　%s" % [["一","二","三"][i], _reply_label(i, said[i])]
+	_notes(ui,"會場記得你說過" if said.size() == 3 else "幕上留著　·　" + ("光路" if s.at == 0 else "誤差尺"),
+		memory + [_player()])
 
 
 func _project(ui) -> void:
@@ -662,6 +884,13 @@ func _project(ui) -> void:
 		ui.draw_rect(Rect2(x-189,291,378,212),EDGE,false,2)
 		_exhibit(ui,item,Vector2(x,378))
 		ui._center(x,467,EXHIBITS[item],25,ui.CREAM)
-	ui._center(534,573,response[1],25,ui.CREAM)
-	ui._center(534,621,response[2],25,CYAN)
-	_notes(ui,"你的答覆　·　情境創作",["記下兩張玻片的來源。",EXHIBITS[s.pins[0]],EXHIBITS[s.pins[1]],"接著交還發言席。"])
+	ui._center(534,549,response[1],25,ui.CREAM)
+	ui._center(534,592,response[2],25,ui.CREAM)
+	ui.draw_line(Vector2(150,616),Vector2(918,616),LINE,1)
+	ui._center(534,661,_reaction(),24,CYAN)
+	ui._text(1056,452,"你的答覆　·　情境創作",25,SEAL)
+	for i in 2:
+		var chosen: bool = s.get("reply", 0) == i
+		var line := Rect2(1056,474+72*i,439,56)
+		ui.draw_rect(line,INK if chosen else Color(INK,0.45),chosen,-1.0 if chosen else 1.5)
+		ui._center(1276,line.position.y+37,_reply_label(s.round,i),24,ui.CREAM if chosen else INK)

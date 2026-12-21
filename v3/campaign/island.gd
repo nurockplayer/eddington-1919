@@ -68,6 +68,19 @@ const TIPS := [
 	"短暫放晴時快換片架能搶時間。擔心手忙腳亂來不及校正，可選穩速軸套。",
 ]
 
+# A lamp test answers every premature lock. The rig itself never moves.
+const SLIPS := [
+	"鎖扣一收，架腳又陷了一點。",
+	"斜撐吱了一聲，掛鏡歪向一邊。",
+	"濕索一彈，雨篷潑下一片水。",
+	"發條箱一沉，燈斑跑出靶心。",
+]
+# How the last rig was balanced decides which chore Kit has time to finish.
+# Both are only starting positions, and the player may change either of them.
+const SPREAD := 6
+const FIRST_VANE := [0, 1, 1, 1]
+const FIRST_BAG := {10:0, 11:1}
+
 const TEAL := Color("143139")
 const BRASS := Color("986735")
 const WALNUT := Color("523821")
@@ -106,6 +119,13 @@ func _setup() -> void:
 		s.positions = SKY[n - 8].start.duplicate(true)
 	else:
 		s.positions = []
+	if n >= 4 and n < 8 and s.get("brace", "") == "near":
+		s.positions[0] = FIRST_VANE[n - 4]
+	elif FIRST_BAG.has(n) and s.get("brace", "") == "wide":
+		s.anchor = FIRST_BAG[n]
+	s.tried = []
+	s.last = s.positions.duplicate()
+	s.prior = []
 
 
 func title() -> String:
@@ -119,6 +139,8 @@ func title() -> String:
 
 
 func objective() -> String:
+	if s.step == 3:
+		return "氣泡回中心再鎖緊。四錘離零點共六格以上，基特先壓好沙包。不到六格，他先擺好一面鏡。"
 	if s.step < 4:
 		return "滑動配重，把水平儀的氣泡調回十字中心，再鎖緊。"
 	if s.step < 8:
@@ -158,16 +180,26 @@ func press(key: Key) -> bool:
 		s.checked += 1
 		s.remark = _fault()
 		if s.remark == "":
+			if s.step == 3:
+				s.brace = "wide" if _spread() >= SPREAD else "near"
 			s.step += 1
 			_setup()
 		return false
 	if key == KEY_T and s.step < 10:
+		record_move()
+		var known: Array = s.get("tried", [])
 		_setup()
+		s.tried = known
 		s.remark = "器材已放回原位。"
 		return false
 	if s.step < 4:
+		record_move()
 		if delta:
-			s.positions[s.at] = clampi(s.positions[s.at] + delta, -3, 3)
+			var stop: int = clampi(s.positions[s.at] + delta, -3, 3)
+			if stop == s.positions[s.at]:
+				s.remark = "%s錘已經頂到軌道盡頭。" % MARK[s.at]
+			s.positions[s.at] = stop
+			record_move()
 		elif key in [KEY_TAB, KEY_SPACE]:
 			s.at = posmod(s.at + (1 if key == KEY_SPACE else -1), s.positions.size())
 	elif s.step < 8:
@@ -199,12 +231,42 @@ func _slide(delta: int, key: Key) -> void:
 			s.remark = "已到邊界。切換到另一端試試。"
 
 
-func _balance() -> Vector2i:
+func _balance(positions: Array = s.positions) -> Vector2i:
 	var rig: Dictionary = RAILS[s.step]
 	var offset: Vector2i = rig.bias
-	for i in s.positions.size():
-		offset += rig.ratios[i] * int(s.positions[i])
+	for i in positions.size():
+		offset += rig.ratios[i] * int(positions[i])
 	return offset
+
+
+# The mouse sets positions directly, so moves are noticed by comparison.
+# Saves made before these fields existed simply begin with an empty page.
+func record_move() -> void:
+	var last: Array = s.get("last", [])
+	var tried: Array = s.get("tried", [])
+	if last.size() == s.positions.size() and last != s.positions:
+		for i in last.size():
+			if last[i] != s.positions[i] and not tried.has(i):
+				tried.append(i)
+		s.prior = last
+	s.tried = tried
+	s.last = s.positions.duplicate()
+
+
+func _spread() -> int:
+	var total := 0
+	for stop in s.positions:
+		total += absi(int(stop))
+	return total
+
+
+static func _way(v: Vector2i, gap := "　") -> String:
+	var words := PackedStringArray()
+	if v.x != 0:
+		words.append("%s %d" % ["東" if v.x > 0 else "西", absi(v.x)])
+	if v.y != 0:
+		words.append("%s %d" % ["南" if v.y > 0 else "北", absi(v.y)])
+	return gap.join(words)
 
 
 func _beam(lamp: int) -> Dictionary:
@@ -250,11 +312,7 @@ func _meter(i: int) -> Dictionary:
 func _fault() -> String:
 	if s.step < 4:
 		var lean := _balance()
-		if lean == Vector2i.ZERO:
-			return ""
-		if lean.x != 0 and lean.y != 0:
-			return "兩軸都有偏差，還不能鎖。"
-		return "只剩東西軸偏移。" if lean.x != 0 else "只剩南北軸偏移。"
+		return "" if lean == Vector2i.ZERO else SLIPS[s.step]
 	if s.step < 8:
 		for i in BEAMS[s.step - 4].lamps.size():
 			var beam := _beam(i)
@@ -283,7 +341,7 @@ func render(ui, age: float) -> void:
 	ui.draw_line(Vector2(103, 206), Vector2(954, 206), Color(BRASS, 0.7), 1)
 	_page(ui)
 	if step < 4:
-		_level(ui)
+		_level(ui, age)
 	elif step < 8:
 		_glass(ui, age)
 	elif step < 12:
@@ -322,72 +380,207 @@ func _page(ui) -> void:
 		elif _fault().is_empty():
 			note = ["兩軸歸零，可以鎖緊。", "燈光已入孔，可以驗光。", "曝光安排妥當，可以試拍。"][int(s.step) >> 2]
 		else:
-			note = ["轉動配重，觀察氣泡的去向。", "亮環是目前操作的鏡座。", "看高柱找出放晴的時段。"][int(s.step) >> 2]
+			note = _aside()
 	ui._center(1270, 684, note, 24, pen)
 
 
-func _level(ui) -> void:
+func _aside() -> String:
+	var step: int = s.step
+	if step < 4:
+		var prior: Array = s.get("prior", [])
+		if prior.is_empty():
+			return "左右推一格，看氣泡往哪裡走。"
+		var old := _balance(prior)
+		var now := _balance()
+		if old == now:
+			return "氣泡沒有離開原來的位置。"
+		var gain := old.length_squared() - now.length_squared()
+		return "氣泡往%s，%s。" % [_way(now - old, "、"), "近了" if gain > 0 else ("遠了" if gain < 0 else "一樣遠")]
+	var brace: String = s.get("brace", "")
+	if step < 8:
+		if brace == "near" and s.positions[0] == FIRST_VANE[step - 4]:
+			return "第 01 座鏡，基特已經擺好。"
+		if brace == "wide" and step == 4:
+			return "沙包會留給有風的那次演練。"
+		return "亮環是目前操作的鏡座。"
+	if brace == "wide" and FIRST_BAG.has(step) and s.anchor == FIRST_BAG[step]:
+		return "基特已先壓好沙包，仍可移動。"
+	return "看高柱找出放晴的時段。"
+
+
+# Like a curved vial, the scale tightens towards its rim. Even the largest
+# reachable error stays on the glass and every notch still moves the bubble.
+static func _vial(lean: Vector2) -> Vector2:
+	return lean.normalized() * 106.0 * log(1.0 + lean.length() / 4.0) / log(9.0)
+
+
+func _level(ui, age: float) -> void:
 	var lean := _balance()
-	var ratios: Array = RAILS[s.step].ratios
+	var step: int = s.step
+	var ratios: Array = RAILS[step].ratios
 	var count := ratios.size()
-	# The two orthogonal spirit levels are combined in the plan-view vial.
-	var c := Vector2(806, 426)
-	for band in [[143, WALNUT], [140, ui.GOLD], [137, BRASS], [131, CLIP], [126, TEAL]]:
+	var tested: bool = lean != Vector2i.ZERO and s.remark == SLIPS[step]
+	var c := Vector2(802, 426)
+	for band in [[143, WALNUT], [140, ui.GOLD], [137, BRASS], [131, CLIP], [126, Color("2c2118") if tested else TEAL]]:
 		ui.draw_circle(c, band[0], band[1], true, -1, true)
 	for i in 60:
 		var v := Vector2.from_angle(i * TAU / 60)
 		ui.draw_line(c + v * 124, c + v * (111 if i % 5 == 0 else 119), Color(ui.GOLD, 0.77), 1.6, true)
-	for r in [36, 72, 105]:
-		ui.draw_arc(c, r, 0, TAU, 96, Color(ui.COOL, 0.27), 1.1, true)
+	for units in [3, 8, 18]:
+		ui.draw_arc(c, _vial(Vector2(units, 0)).x, 0, TAU, 96, Color(ui.COOL, 0.25), 1.1, true)
 	for axis in [Vector2.RIGHT, Vector2.DOWN]:
-		ui.draw_line(c - axis * 109, c + axis * 109, Color(ui.COOL, 0.72), 1.5, true)
-		for i in range(-5, 6):
-			var at: Vector2 = c + axis * 18 * i
+		ui.draw_line(c - axis * 109, c + axis * 109, Color(ui.COOL, 0.6), 1.5, true)
+		for units in [-18, -12, -8, -5, -3, -2, -1, 1, 2, 3, 5, 8, 12, 18]:
+			var at: Vector2 = c + _vial(axis * units)
 			ui.draw_line(at - axis.orthogonal() * 4, at + axis.orthogonal() * 4, ui.COOL, 1)
-	ui.draw_circle(c, 17, ui.GOLD, false, 1.5, true)
-	var bubble := c + (Vector2(lean) * 12).limit_length(101)
+	ui._center(c.x, 263, "北", 22, ui.GOLD)
+	ui._center(c.x, 609, "南", 22, ui.GOLD)
+	ui._center(c.x - 155, 433, "西", 20, ui.GOLD)
+	ui._center(c.x + 156, 433, "東", 20, ui.GOLD)
 	var tint: Color = ui.COOL if lean == Vector2i.ZERO else ui.GOLD
-	ui.draw_circle(bubble, 15, Color(tint, 0.32), true, -1, true)
-	ui.draw_circle(bubble, 14, tint, false, 2, true)
-	ui.draw_circle(bubble - Vector2(4, 6), 3.3, ui.CREAM, true, -1, true)
-	ui._center(806, 263, "北", 22, ui.GOLD)
-	ui._center(806, 609, "南", 22, ui.GOLD)
+	if tested:
+		_target(ui, c, lean)
+	else:
+		var bubble := c + _vial(Vector2(lean))
+		var prior: Array = s.get("prior", [])
+		if not prior.is_empty():
+			var ghost := c + _vial(Vector2(_balance(prior)))
+			if ghost.distance_to(bubble) > 4:
+				ui.draw_circle(ghost, 11, Color(ui.CREAM, 0.3), false, 1.3, true)
+				ui.draw_line(ghost, bubble, Color(ui.CREAM, 0.4), 1.6, true)
+		ui.draw_circle(c, 17, ui.GOLD, false, 1.5, true)
+		# The taut, rain-soaked guy rope keeps the bubble trembling.
+		if step == 2 and lean != Vector2i.ZERO:
+			bubble.x += sin(age * 1.7) * 2.5
+		ui.draw_circle(bubble, 12, Color(tint, 0.32), true, -1, true)
+		ui.draw_circle(bubble, 11, tint, false, 2, true)
+		ui.draw_circle(bubble - Vector2(4, 5), 2.6, ui.CREAM, true, -1, true)
+		_reach(ui, c, lean)
 	ui._text(110, 253, "配重滑軌", 23, ui.GOLD)
+	if step == 3:
+		var total := _spread()
+		ui._text(330, 253, "離零點共 %d 格　·　%s" % [total, "先壓沙包" if total >= SPREAD else "先擺一面鏡"], 20, ui.COOL)
 	for k in range(-3, 4):
 		ui._center(224 + 62 * (k + 3), 284, "%+d" % k if k else "0", 19, ui.CREAM, ui.MONO)
+	var knobs := []
 	for i in count:
 		var y := 467 + (i - (count - 1) * 0.5) * 86
 		var selected: bool = s.at == i
+		var ratio: Vector2i = ratios[i]
+		# Diagonal rails visibly slope. Straight ones act on a single axis.
+		var slope: float = ratio.y / 62.0 if ratio.x != 0 else 0.0
 		var x := 224.0 + 62 * (int(s.positions[i]) + 3)
+		var knob := Vector2(x, y + (x - 410) * slope)
+		knobs.append(knob)
 		if selected:
 			ui.draw_rect(Rect2(107, y - 37, 528, 74), TEAL)
 			ui.draw_rect(Rect2(107, y - 37, 4, 74), ui.GOLD)
 		ui._center(156, y + 10, MARK[i], 29, ui.GOLD if selected else ui.CREAM)
-		ui.draw_rect(Rect2(201, y - 8, 416, 16), WALNUT)
-		ui.draw_rect(Rect2(201, y - 7, 416, 3), BRASS)
-		ui.draw_rect(Rect2(201, y + 4, 416, 2), ui.GOLD)
+		var left := Vector2(201, y - 209 * slope)
+		var right := Vector2(617, y + 207 * slope)
+		for band in [[0, 16, WALNUT], [-5.5, 3, BRASS], [5, 2, ui.GOLD]]:
+			var drop := Vector2(0, band[0])
+			ui.draw_line(left + drop, right + drop, band[2], band[1], true)
 		for slot in 7:
-			ui.draw_circle(Vector2(224 + slot * 62, y), 4.5, CLIP, true, -1, true)
-		ui.draw_rect(Rect2(x - 22, y - 21, 44, 45), WALNUT)
-		ui.draw_rect(Rect2(x - 20, y - 22, 40, 42), ui.GOLD if selected else Color("b28e61"))
-		ui.draw_rect(Rect2(x - 20, y + 14, 40, 6), BRASS)
-		_screw(ui, Vector2(x, y - 2))
+			var hole := 224 + slot * 62
+			ui.draw_circle(Vector2(hole, y + (hole - 410) * slope), 4.5, CLIP, true, -1, true)
+		ui.draw_rect(Rect2(knob - Vector2(22, 21), Vector2(44, 45)), WALNUT)
+		ui.draw_rect(Rect2(knob - Vector2(20, 22), Vector2(40, 42)), ui.GOLD if selected else Color("b28e61"))
+		ui.draw_rect(Rect2(knob + Vector2(-20, 14), Vector2(40, 6)), BRASS)
+		_screw(ui, knob - Vector2(0, 2))
 		if selected:
-			_triangle(ui, Vector2(x, y - 27), Vector2.DOWN, 7, ui.COOL)
-	ui._center(527, 676, "氣泡偏移　　　東西  %+d　　　南北  %+d" % [lean.x, lean.y], 25, tint)
-	ui._text(1051, 449, "向右移動一格，氣泡會往", 23, INK)
-	for i in count:
-		var vector: Vector2i = ratios[i]
-		var desc := ""
-		if vector.x != 0:
-			desc += ("東" if vector.x > 0 else "西") + " %d　" % absi(vector.x)
-		if vector.y != 0:
-			desc += ("南" if vector.y > 0 else "北") + " %d" % absi(vector.y)
+			_triangle(ui, knob - Vector2(0, 26), Vector2.DOWN, 6, ui.COOL)
+	if step == 2:
+		var rope := PackedVector2Array()
+		for i in 13:
+			var u := i / 12.0
+			rope.append((knobs[2] + Vector2(0, 24)).lerp(knobs[3] - Vector2(0, 22), u) + Vector2(0, sin(u * PI) * 5))
+		ui.draw_polyline(rope, Color(ui.COOL, 0.55), 2, true)
+	var words := PackedStringArray()
+	if lean.x != 0:
+		words.append("偏%s %d" % ["東" if lean.x > 0 else "西", absi(lean.x)])
+	if lean.y != 0:
+		words.append("偏%s %d" % ["南" if lean.y > 0 else "北", absi(lean.y)])
+	var place: String = "正中" if words.is_empty() else "　　".join(words)
+	ui._center(527, 676, ("試光燈斑　　　" if tested else "氣泡　　　") + place, 25, tint)
+	_findings(ui, ratios)
+
+
+# Seven possible resting places for the selected weight. Which end belongs to
+# which direction stays unknown until the player has pushed it once.
+func _reach(ui, c: Vector2, lean: Vector2i) -> void:
+	var ratio: Vector2i = RAILS[s.step].ratios[s.at]
+	var here: int = s.positions[s.at]
+	var known: bool = s.get("tried", []).has(s.at)
+	var track := PackedVector2Array()
+	for k in range(-3, 4):
+		track.append(c + _vial(Vector2(lean + ratio * (k - here))))
+	ui.draw_polyline(track, Color(ui.CREAM, 0.34), 1.3, true)
+	for i in 7:
+		var next := known and absi(i - 3 - here) == 1
+		ui.draw_circle(track[i], 4.2 if next else 2.7, ui.GOLD if next else Color(ui.CREAM, 0.65), true, -1, true)
+	for end in [0, 6]:
+		if end - 3 == here:
+			continue
+		var away := track[1 if end == 0 else 5].direction_to(track[end])
+		var tag := track[end] + away * 17
+		tag = c + (tag - c).limit_length(112)
+		ui.draw_circle(tag, 11, Color(CLIP, 0.85), true, -1, true)
+		ui._center(tag.x, tag.y + 6, ("左" if end == 0 else "右") if known else "？", 17, ui.GOLD if known else ui.CREAM)
+
+
+# The same lamp and receiver the player will route by mirror in the next task.
+func _target(ui, c: Vector2, lean: Vector2i) -> void:
+	var spot := c + _vial(Vector2(lean))
+	ui.draw_circle(c, 7, CLIP, true, -1, true)
+	ui.draw_circle(c, 7, ui.GOLD, false, 2, true)
+	ui._center(c.x - 24, c.y + 29, "A", 20, ui.GOLD, ui.LATIN)
+	var lamp := c + Vector2(0, -118)
+	for thickness in [10.0, 5.0, 1.6]:
+		ui.draw_line(lamp, spot, Color(ui.GOLD, 0.8 if thickness < 2 else 0.12), thickness, true)
+	for i in range(5, 0, -1):
+		ui.draw_circle(spot, i * 3.6, Color(ui.GOLD, 0.17), true, -1, true)
+	ui.draw_circle(spot, 4, ui.CREAM, true, -1, true)
+	ui.draw_circle(lamp, 6, ui.GOLD, true, -1, true)
+
+
+# Earlier notes stay on the page. After the rope or the crate changes the rig,
+# the player finds out which of them can no longer be trusted.
+func _findings(ui, ratios: Array) -> void:
+	ui._text(1051, 449, "右移一格，氣泡往", 23, INK)
+	var before: Array = RAILS[s.step - 1].ratios if s.step > 0 else []
+	if s.step > 0:
+		ui._text(1336, 448, "上回的筆記", 19, Color(INK, 0.75))
+	var tried: Array = s.get("tried", [])
+	for i in ratios.size():
 		var y := 490 + 40 * i
+		var known := tried.has(i)
+		var ratio: Vector2i = ratios[i]
+		var pen := GREEN if s.at == i else INK
 		if s.at == i:
 			ui.draw_rect(Rect2(1050, y - 28, 441, 37), Color(GREEN, 0.12))
-		ui._text(1066, y, MARK[i] + "錘", 23, GREEN if s.at == i else INK)
-		ui._text(1203, y, desc, 23, INK)
+		ui._text(1066, y, MARK[i] + "錘", 23, pen)
+		if known:
+			var d := Vector2(ratio).normalized()
+			var hub := Vector2(1138, y - 9)
+			ui.draw_line(hub - d * 11, hub + d * 6, pen, 2, true)
+			_triangle(ui, hub + d * 12, d, 5, pen)
+			ui._text(1165, y, _way(ratio), 23, pen)
+		else:
+			ui._text(1165, y, "推一格試試", 21, Color(INK, 0.72))
+		if s.step == 0:
+			continue
+		if i >= before.size():
+			ui._text(1336, y, "新掛上", 19, Color(INK, 0.75))
+			continue
+		var changed: bool = known and before[i] != ratio
+		var old := _way(before[i])
+		ui._text(1336, y, old, 19, RUBY if changed else Color(INK, 0.75))
+		if changed:
+			ui.draw_line(Vector2(1332, y - 7), Vector2(1428 if before[i].x != 0 and before[i].y != 0 else 1380, y - 7), RUBY, 1.8, true)
+			ui._text(1438, y, "變了", 19, RUBY)
+		elif known:
+			ui._text(1438, y, "仍準", 19, GREEN)
 
 
 func _triangle(ui, tip: Vector2, direction: Vector2, radius: float, tint: Color) -> void:

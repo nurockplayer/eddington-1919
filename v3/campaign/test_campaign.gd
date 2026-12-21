@@ -2,11 +2,11 @@ extends "res://v3/expedition/test_story.gd"
 
 const FULL_GAME := "res://v3/campaign/campaign.tscn"
 const VIEWS := {
-	"invitation": [0, 2], "cambridge": [0, 1, 2, 3, 4, 5],
-	"passage": [1], "voyage": [0, 2, 3, 8, 9], "shore": [1],
-	"island": [2, 7, 11, 12], "rain": [1], "laboratory": [3, 4],
+	"invitation": [0, 1, 2, 3], "cambridge": [0, 1, 2, 3, 4, 5],
+	"passage": [0, 1], "voyage": [0, 1, 2, 3, 5, 6, 8, 9, 10], "shore": [0, 1, 2],
+	"island": [0, 2, 3, 4, 7, 11, 12], "rain": [0, 1], "oxford": [0], "winter": [0], "laboratory": [3, 4],
 	"variables": [0, 1, 2, 3, 5], "signals": ["splice", "read", "proof"],
-	"brazil": [0], "hearing": [1, 3, 4, 5, 6, 7], "hearth": [1, 2]}
+	"brazil": [0, 1], "hearing": [0, 1, 2, 3, 4, 5, 6, 7, 8], "hearth": [0, 1, 2]}
 var shots := {}
 var inputs := 0
 
@@ -32,6 +32,12 @@ func _complete(id: String, alternate := false) -> void:
 		var s: Dictionary = task.s
 		var page = s.get("stage", s.get("page", s.get("step", s.get("case", 0))))
 		var shot := id + "-" + str(page)
+		if id == "voyage" and task.mode() == "choice":
+			shot += "-" + s.choice
+		if id == "rain" and alternate:
+			shot += "-empty"
+		if id == "hearing" and s.projected:
+			shot += "-projected-" + str(s.round)
 		if not shots.has(shot) and page in VIEWS.get(id, []):
 			game._process(0.9)
 			await _frame(shot)
@@ -83,10 +89,22 @@ func _play() -> void:
 	_key(KEY_ENTER)
 	await _frame("invitation-0")
 	shots["invitation-0"] = true
+	_click(Vector2(482, 364))
+	check(game.activity.enlarged, "Click print to inspect")
+	await _frame("college-enlarged")
 	_key(KEY_ENTER)
+	check(game.activity.s.page == 0, "Inspecting print cannot turn page")
+	_pad(JOY_BUTTON_X)
+	check(not game.activity.enlarged, "Gamepad closes print")
+	_key(KEY_ENTER)
+	await _frame("invitation-1")
 	_key(KEY_ENTER)
 	_click(Vector2(1190, 635))
 	check(game.activity.s.cursor == 1 and game.activity.s.page == 2, "Click a prediction without turning the page")
+	_key(KEY_DOWN)
+	check(game.activity.s.cursor == 2, "Vertical choices on the envelope")
+	_key(KEY_UP)
+	await _frame("pencil-choice")
 	_click(Vector2(1150, 585))
 	await _complete("invitation")
 	_mouse_action(KEY_H)
@@ -99,6 +117,14 @@ func _play() -> void:
 	check(game.journal, "Controller journal")
 	await _frame("field-book")
 	_key(KEY_R)
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	await _frame("wrong-turn")
+	for i in 6:
+		_key(KEY_LEFT)
+	_key(KEY_ENTER)
+	check(game.activity._trend() == 1 and game.activity.s.bet, "Double star now visibly closer")
+	await _frame("one-notch")
 	await _complete("cambridge")
 	check(game.chapter == game.Chapter.VOYAGE, "Found the moving star")
 	await _complete("passage")
@@ -118,6 +144,8 @@ func _play() -> void:
 	_key(KEY_ENTER)
 	_click(Vector2(534, 424))
 	check(game.activity.s.positions[0] == 2, "Position a brass counterweight on the rail")
+	_key(KEY_ENTER)
+	await _frame("test-lamp")
 	await _complete("island")
 	_key(KEY_ENTER)
 	check(game.phase == game.Phase.DRIVE, "Must set the drive")
@@ -237,6 +265,11 @@ func _play() -> void:
 	check(game.set_piece._projection.get_shader_parameter("negative") == game.negatives[1], "Actual negative projected")
 	_key(KEY_ENTER)
 	await _complete("brazil")
+	_key(KEY_RIGHT)
+	_key(KEY_SPACE)
+	_key(KEY_ENTER)
+	await _frame("incomplete-pair")
+	_key(KEY_SPACE)
 	await _complete("hearing")
 	for i in game.reason():
 		_key(KEY_RIGHT)

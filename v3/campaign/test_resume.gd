@@ -49,7 +49,7 @@ func _before_confirmation(id: String, task) -> void:
 			if s.stage == "send":
 				_key(KEY_LEFT)
 		"hearing":
-			if s.step == 8:
+			if s.step == 8 or (s.step == 7 and s.projected):
 				_key(KEY_RIGHT)
 		"invitation", "passage", "brazil", "hearth":
 			if not task.pages[s.page][6].is_empty():
@@ -78,6 +78,15 @@ func _play() -> void:
 			break
 		_key(course.next_key(game.activity))
 	await _reopen()
+	for i in 40:
+		if game.activity.mode() == "choice":
+			break
+		_key(course.next_key(game.activity))
+	check(game.activity.mode() == "choice", "Reached a decision at sea")
+	_key(KEY_RIGHT)
+	await _reopen()
+	check(game.activity.mode() == "choice" and game.activity.s.pick == 1, "Unconfirmed decision survives")
+	_key(KEY_LEFT)
 	await _complete("voyage")
 	_key(KEY_ENTER)
 	await _complete("shore")
