@@ -64,6 +64,8 @@ func _paused_command(key: Key) -> void:
 
 
 func _pace(t: float) -> float:
+	if (book as FieldBook).sharing():
+		return 0.5 if GameSettings.slower_totality else 1.0
 	var rate := super._pace(t)
 	return 0.5 if GameSettings.slower_totality and rate == 1.0 else rate
 
@@ -183,7 +185,7 @@ func _retry(new_weather: bool) -> void:
 		tray.free()
 	if is_instance_valid(sky):
 		sky.free()
-	for k in ["standards", "variables_promise", "variables_period", "variables_minutes", "glass", "empty", "reading", "hearing", "agrees", "headline", "revision", "dispatch", "erratum"]:
+	for k in ["glimpse", "standards", "variables_promise", "variables_period", "variables_minutes", "glass", "empty", "reading", "hearing", "agrees", "headline", "revision", "dispatch", "erratum"]:
 		facts.erase(k)
 	_island()
 
@@ -192,6 +194,7 @@ func _darkroom() -> void:
 	super._darkroom()
 	if not loading:
 		facts.glass = negatives.size()
+		facts.glimpse = (book as FieldBook).glimpse
 		_open("rain")
 		_save()
 
@@ -264,6 +267,63 @@ func vertical_choices() -> bool:
 		or (segment == "hearing" and activity.s.step == 7 and activity.s.projected))
 
 
+func _knock(index: int) -> void:
+	audio.play_sfx("dialogue_next", -2.0, [0.91, 1.05, 0.81][index])
+
+
+func _hand_over(key: Key) -> bool:
+	var visit := book as FieldBook
+	if visit.sharing():
+		if key in [KEY_H, KEY_SPACE]:
+			visit.take_back()
+			_return_lens()
+			_save()
+		return true
+	if key != KEY_H:
+		return false
+	if visit.offer_lens():
+		message_left = 0.0
+		lens.make_current()
+		_knock(0)
+		_save()
+	elif visit.sim.is_exposing():
+		_hint("擋板還開著，得先收片。")
+	return true
+
+
+func _return_lens() -> void:
+	if overview:
+		sky.get_node("Stage/Wide").make_current()
+	var visit := book as FieldBook
+	match visit.glimpse:
+		"seen":
+			audio.play_sfx("settle", -11, 1.27)
+			_hint("基特　「借我支鉛筆，趁我還記得。」")
+		"cloud":
+			_hint("基特　「只剩雲了。換你，快。」")
+		"cut":
+			_hint("基特鬆了手。你重新握住目鏡。")
+
+
+func _watch(delta: float) -> void:
+	var visit := book as FieldBook
+	var before := visit.clock
+	var shared := visit.sharing()
+	super._watch(delta)
+	if phase != Phase.WATCH or loading:
+		return
+	if shared:
+		for i in [1, 2]:
+			var beat: float = visit.handoff + i * 0.31
+			if before < beat and visit.clock >= beat:
+				_knock(i)
+		if not visit.sharing():
+			_return_lens()
+			_save()
+	if visit.clock >= visit.END - 5 and visit.clock < visit.END and floori(visit.clock) != floori(before):
+		audio.play_sfx("brass_tick", -9.0, 0.78 + (visit.clock - visit.END + 5.0) * 0.10)
+
+
 func _command(key: Key) -> void:
 	idle = 0.0
 	if dialog != "":
@@ -320,6 +380,8 @@ func _command(key: Key) -> void:
 				audio.play_morse_burst(activity.MORSE[activity.s.wheel])
 			else:
 				audio.play_sfx("choice_select" if key == KEY_ENTER else "brass_tick", -13, 1.08 if key == KEY_RIGHT else 0.95)
+		return
+	if chapter == Chapter.ISLAND and phase == Phase.WATCH and _hand_over(key):
 		return
 	match chapter:
 		Chapter.DOME:
@@ -396,6 +458,12 @@ func _process(delta: float) -> void:
 	else:
 		var spring: bool = chapter == Chapter.ISLAND and phase == Phase.WATCH and (book.sim as FieldBook.Storm).spring
 		super._process(delta)
+		if chapter == Chapter.ISLAND and phase == Phase.WATCH:
+			var visit := book as FieldBook
+			if visit.sharing() and not GameSettings.reduced_motion:
+				var passed := visit.clock - visit.handoff
+				var focus := smoothstep(0.0, 0.95, minf(passed, visit.TURN - passed))
+				lens.fov = lerpf(lens.fov, 1.57, focus)
 		if spring and not (book.sim as FieldBook.Storm).spring:
 			_hint("備用發條抵住了這一陣風。下一陣風得自己調回來。")
 	since_save += delta
@@ -428,6 +496,7 @@ func _save() -> void:
 	if book:
 		var storm := book.sim as FieldBook.Storm
 		data.merge({"clock": book.clock, "gust": book.gust, "loaded": book.loaded_at, "inner": book.deep,
+			"handoff": (book as FieldBook).handoff, "glimpse": (book as FieldBook).glimpse,
 			"spring": storm.spring, "drive": storm.drive_error, "open": storm._open, "plates": storm.plates}, true)
 	if is_instance_valid(tray):
 		data.wet = tray.wet
@@ -467,6 +536,8 @@ func _resume() -> void:
 		book.clock = data.clock
 		book.gust = data.gust
 		book.loaded_at = data.loaded
+		(book as FieldBook).handoff = data.get("handoff", -1.0)
+		(book as FieldBook).glimpse = data.get("glimpse", "none")
 		var storm := book.sim as FieldBook.Storm
 		storm.plates = data.plates
 		storm._open = data.open
@@ -516,7 +587,7 @@ func _resume() -> void:
 				_change(Phase.WATCH)
 				audio.set_mood("totality_hush")
 				overview = data.overview
-				(sky.get_node("Stage/Wide") if overview else lens).make_current()
+				(sky.get_node("Stage/Wide") if overview and not (book as FieldBook).sharing() else lens).make_current()
 				sky.show_shutter(storm.is_exposing())
 				_watch(0.0)
 				last_tick = floori(storm._open.clear) if storm.is_exposing() else 0

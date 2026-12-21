@@ -29,7 +29,10 @@ class Storm extends "res://v3/expedition/weather.gd":
 		super.apply_live_drift_disturbance(change)
 
 
+const TURN := 6.0
 var rack := false
+var glimpse := "none"
+var handoff := -1.0
 
 
 func _weather(weather_seed: int) -> Sim:
@@ -50,7 +53,41 @@ func trim(steps: int) -> void:
 	(sim as Storm).manual = false
 
 
+func sharing() -> bool:
+	return handoff >= 0.0 and glimpse == "none"
+
+
+func can_offer() -> bool:
+	return handoff < 0 and clock >= 3.6 and clock + TURN <= END and not sim.is_exposing()
+
+
+func offer_lens() -> bool:
+	if not can_offer():
+		return false
+	handoff = clock
+	return true
+
+
+func take_back() -> void:
+	if sharing():
+		glimpse = "cut"
+
+
+func advance(seconds: float) -> void:
+	super.advance(seconds)
+	if sharing() and clock >= handoff + TURN:
+		# Sample exactly the offered interval, independent of frame rate and
+		# mid-turn saves. One cumulative second of open sky is enough to see.
+		var visible := 0
+		for i in 48:
+			if cover(handoff + (float(i) + 0.5) / 8.0) < 0.38:
+				visible += 1
+		glimpse = "seen" if visible >= 8 else "cloud"
+
+
 func shutter() -> void:
+	if sharing():
+		return
 	var open := sim.is_exposing()
 	super.shutter()
 	if rack and open and not sim.is_exposing():

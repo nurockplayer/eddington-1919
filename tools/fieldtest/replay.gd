@@ -83,6 +83,27 @@ func paint() -> void:
 	play(v,"space left*2 space space right space space right*3 space space left space enter","madeira")
 	check(v.s.page == 4, "Reach the third axis")
 
+	for seed_value in [1919, 1920]:
+		var course := preload("res://v3/campaign/voyage.gd").new(seed_value, {})
+		course.s.page = 6
+		course._open()
+		course.s.fuel = 0
+		play(course, "enter*3", "lamp-sighted")
+		check(course.sighted() and not course.answered(), "Signal appears at the flag")
+		var odd: bool = seed_value == 1919
+		play(course, "enter left enter*2 right*2 enter" if odd else "enter*2 right enter left*2 enter", "lamp-alongside")
+		check(course.answered(), "Reached the fishing boat without coal")
+		play(course, "tab", "lamp-retreat")
+		check(not course.answered(), "Going back also undoes the response")
+		play(course, "t", "lamp-redrawn")
+		check(not course.sighted(), "Redrawing hides the light")
+		var before := course.s.duplicate(true)
+		play(course, "enter*4 left enter*2 right*2 enter*3" if odd else "enter*5 right enter left*2 enter*3", "lamp-port")
+		check(course.answered() and course.s.choice == "port", "Greeting survives arrival")
+		course.s = before
+		play(course, "enter*4 right enter*2 left enter*2 left enter" if odd else "enter*3 left enter*3 right enter*2 right enter", "lamp-bypass")
+		check(not course.answered() and course.s.choice == "port", "Passing by still reaches port")
+
 	var hearing := preload("res://v3/campaign/hearing.gd")
 	for reading in [{"n":0},{"n":2,"value":1.76,"sigma":0.19}]:
 		var h = hearing.new(1919, {"reading":reading})

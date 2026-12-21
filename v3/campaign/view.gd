@@ -1,5 +1,6 @@
 extends "res://v3/expedition/view.gd"
 
+const Eclipse := preload("totality.gd")
 const FOLIO := preload("album.gd")
 const KEYS := {KEY_LEFT: "←", KEY_RIGHT: "→", KEY_ENTER: "Enter", KEY_SPACE: "空白", KEY_TAB: "Tab",
 	KEY_T: "T", KEY_H: "H", KEY_R: "R", KEY_ESCAPE: "Esc"}
@@ -112,6 +113,13 @@ func _journal() -> void:
 		notes.append("黃銅　·　" + ("快換片架，換片需 2.5 秒" if d.island_kit == "rack" else "穩速軸套，額外拖影減半"))
 	if d.has("glass"):
 		notes.append("日食玻璃　·　帶回 %d 張，已量 %d 張" % [d.glass, game.book.sim.combined().n])
+	if d.has("kit_word"):
+		var memory := "答應留六秒給基特" if d.kit_word == 0 else "你沒有先答應基特"
+		if game.book:
+			memory = Eclipse.TURN_LABEL.get(game.book.glimpse, memory)
+			if game.book.sharing():
+				memory = "目鏡在基特手中"
+		notes.append(("三閃燈　·　" if d.get("beacon", false) else "片箱　·　") + memory)
 	if d.has("variables_minutes"):
 		notes.append("基特的變星　·　週期 %d 分鐘" % d.variables_minutes)
 	if d.has("dispatch"):
@@ -119,7 +127,7 @@ func _journal() -> void:
 	if notes.is_empty():
 		notes = ["基特在第一頁寫下你的名字。", "你要找的，是日食時星光偏折的證據。"]
 	for j in notes.size():
-		_text(679, 329 + 59 * j, notes[j], 25, CREAM)
+		_text(679, 329 + 52 * j, notes[j], 25, CREAM)
 	_text(110, 766, "目前　·　" + game.label(), 26, COOL)
 	_text(964, 766, "記時不含暫停與閱簿，閒置兩分鐘後停計。", 21, GOLD)
 
@@ -137,7 +145,11 @@ func buttons() -> Array:
 		if not game.activity is FOLIO:
 			keys.append([KEY_H, ["提示", "看例子", "看目標"][game.help]])
 		return keys + [[KEY_R, "觀測簿"], [KEY_ESCAPE, "暫停"]]
+	if game.chapter == game.Chapter.ISLAND and game.phase == game.Phase.WATCH and game.book.sharing():
+		return [[KEY_H, "收回目鏡"], [KEY_R, "觀測簿"], [KEY_ESCAPE, "暫停"]]
 	var keys := super.buttons()
+	if game.chapter == game.Chapter.ISLAND and game.phase == game.Phase.WATCH and game.book.can_offer():
+		keys.insert(-1, [KEY_H, "讓鏡六秒"])
 	if game.chapter not in [game.Chapter.DOME, game.Chapter.CODA]:
 		keys.insert(-1, [KEY_R, "觀測簿"])
 	return keys
@@ -194,50 +206,35 @@ func _chapter(x: float, y: float, heading: String, title: String) -> void:
 func _camp() -> void:
 	super._camp()
 	var cargo := "備用發條　·　擋風一次" if game.facts.get("cargo") == "spring" else "遮光罩　·　減少霧光"
-	_text(86, 707, cargo, 23, COOL)
+	_text(86, 692, cargo, 23, COOL)
+	_text(86, 740, "全食時，按 H 讓基特看六秒。這六秒不能拍攝。", 22, CREAM)
 
 
 func _watch(run) -> void:
-	super._watch(run)
-	if GameSettings.slower_totality and run.clock > 3.6 and run.clock < run.END and game.speed < 1:
-		_text(296, 75, "半速", 23, COOL)
-	if game.overview:
-		return
 	var t: float = run.clock
-	var scale_px: float = 900.0 * 0.262944 / game.lens.fov
+	if t >= run.END:
+		Eclipse.return_light(self, run)
+		return
 	var c := Vector2(800, 450)
-	c.x += 900.0 * run.sim.drive_error * 0.002 / deg_to_rad(game.lens.fov)
-	if t > -6.0 and t < 1.2:
-		_contact(c, scale_px, t)
-	if t >= 3.6 and t < run.END and game.facts.get("cambridge_tool") == "finder":
+	if not game.overview or run.sharing():
+		c = Eclipse.optics(self, run, game.lens.fov, GameSettings.reduced_motion)
+	if run.sharing():
+		Eclipse.exchange(self, run, game.facts.get("beacon", false), game.pad, GameSettings.reduced_motion)
+		return
+	super._watch(run)
+	if t < 3.6:
+		return
+	if GameSettings.slower_totality and game.speed < 1:
+		_text(296, 75, "半速", 23, GOLD)
+	Eclipse.offer(self, run, game.facts.get("kit_word", -1), game.pad)
+	Eclipse.return_light(self, run)
+	if not game.overview and game.facts.get("cambridge_tool") == "finder":
+		var scale_px: float = 900.0 * 0.262944 / game.lens.fov
 		for i in [0, 6 if run.deep else 4]:
 			var p: Vector2 = c + run.sim.star_offsets[i] * scale_px
 			for k in 4:
 				var a := k * PI / 2.0
 				draw_arc(p, 25, a - 0.28, a + 0.28, 14, Color(COOL, 0.72), 1.6, true)
-
-
-func _contact(c: Vector2, r: float, t: float) -> void:
-	var opacity := smoothstep(-6.0, -2.1, t) * (1.0 - smoothstep(0.0, 1.2, t))
-	var angle := -0.82
-	var fire := (1.0 - smoothstep(-0.30, 0.23, t)) * opacity
-	var half_arc := 0.05 + 0.52 * smoothstep(0.0, 5.0, -t)
-	for i in 23:
-		draw_arc(c, r + i * 1.7, 0.0, TAU, 240, Color("c4e4ff", 0.14 * opacity * exp(-i * 0.16)), 2, true)
-	draw_circle(c, r, Color("08101c", 0.97 * opacity), true, -1, true)
-	draw_arc(c, r, 0.0, TAU, 240, Color("e2f3ff", 0.88 * opacity), 1.5, true)
-	for i in range(14, 0, -1):
-		draw_arc(c, r, angle - half_arc, angle + half_arc, 60, Color("fff3d9", fire * 0.075), i * 1.7, true)
-	var pearl := c + Vector2.from_angle(angle) * r
-	for i in range(27, 0, -1):
-		draw_circle(pearl, i * 3.0, Color("ffecc1", 0.097 * fire * (1.0 - i / 28.0)), true, -1, true)
-	for a in [0.06, 1.63, -0.72, 0.84]:
-		var d := Vector2.from_angle(a) * (155.0 if a == 0.06 else 72.0)
-		for signum in [-1.0, 1.0]:
-			for i in 28:
-				draw_line(pearl + d * (signum * i / 28.0), pearl + d * (signum * (i+1) / 28.0),
-					Color("fffbeb", pow(1.0 - i / 28.0, 2) * fire), 2.1, true)
-	draw_circle(pearl, 13.0 * fire, Color("fffef6", fire), true, -1, true)
 
 
 func _london() -> void:
@@ -261,6 +258,8 @@ func _coda() -> void:
 	_text(101, 411, "十一月　　" + new_line, 25, Color("803722"))
 	draw_line(Vector2(101, 452), Vector2(612, 452), Color(INK, 0.48))
 	_text(101, 515, "「灰雀」　週期 %d 分鐘" % d.variables_minutes, 24, INK)
-	_text(101, 572, "基特與你共同署名。" if d.variables_promise == "credit" else "原簿已還給基特。", 24, INK)
+	_text(101, 567, "基特與你共同署名。" if d.variables_promise == "credit" else "原簿已還給基特。", 24, INK)
+	if d.get("glimpse", "none") in Eclipse.TURN_LABEL:
+		_text(101, 606, Eclipse.TURN_LABEL[d.glimpse] + "。", 21, Color("803722"))
 	var total := int(game.times.reduce(func(a, b): return a + b, 0.0))
 	_text(88, 714, "遠征用時　%d 分 %02d 秒" % [total / 60, total % 60], 25, GOLD)

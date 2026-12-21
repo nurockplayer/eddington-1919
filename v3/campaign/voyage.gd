@@ -21,6 +21,9 @@ const CHARTS := [
 	{"start": 1, "cols": [".v.....", "##.v.+.", "#.^.##.", "###*###", "+!##v..", ".#.v..#", ".#..!.^", "#####*#", "^^..#.!", "...#^..", "###@###"],
 		"lines": ["海圖最後一頁，拇指已把墨磨淡。", "兩面旗之間有一條背風的窄路。", "遠處那點亮光，終於不再隨船搖。"]},
 ]
+# An open cell between two reefs, given as leg, column and unmirrored row. The
+# lamp comes into view at the red flag, which can always reach it without coal.
+const LAMP := {"leg": 3, "x": 7, "row": 3, "from": 3}
 const STARS := [
 	[Vector2(-103, -9), Vector2(-53, -78), Vector2(19, -31), Vector2(86, -65), Vector2(50, 80)],
 	[Vector2(-92, -56), Vector2(-65, 58), Vector2(10, 101), Vector2(79, 36), Vector2(98, -22), Vector2(5, -87)],
@@ -121,6 +124,8 @@ func objective() -> String:
 		"fix":
 			return "讓鏡中每顆亮星落在金圈內，再記下方位。"
 		"route":
+			if sighted() and s.x < LAMP.x:
+				return "三閃燈可以繞去看，也可以略過，直接駛入金色錨地。"
 			return "追著海圖往右，避開礁石，%s駛入金色錨地。" % ("穿過紅旗，" if _flagged() else "")
 		"trim":
 			return "讓星圖居中，左右配平，再封艙。" if number() == 0 else "發條或光罩放進中央乾艙，平衡左右的力矩。"
@@ -137,6 +142,8 @@ func hint() -> String:
 				"調整旋角，讓星群長邊與金線同向，再做水平和垂直平移。",
 				"先翻面，讓兩邊拐角朝同一側。調整旋角和圖幅後再移動。"][number()]
 		"route":
+			if sighted() and s.x < LAMP.x:
+				return "想靠近燈，第 %02d 更要落在兩塊礁石之間。從旁邊的急流進去，就把舵逆著箭頭壓。" % LAMP.x
 			return "看船底的流向。加煤會抵消海流，打舵時橫移兩格，把舵回正便直行。"
 		"trim":
 			return "每箱重量乘上離中央的格數，左右總和要相等。試著互換輕箱和重箱。" if number() == 0 else "從兩側最遠的格子開始配重。棉紙受潮時，左舷要多算一格。"
@@ -165,7 +172,8 @@ func controls() -> Array:
 
 
 func evidence() -> Dictionary:
-	return {"cargo": s.cargo, "fuel": s.fuel, "fixes": s.fixes, "squalls": s.squalls, "damp": _damp()}
+	return {"cargo": s.cargo, "fuel": s.fuel, "fixes": s.fixes, "squalls": s.squalls, "damp": _damp(),
+		"beacon": answered()}
 
 
 func press(key: Key) -> bool:
@@ -222,6 +230,28 @@ func _fix_key(key: Key, direction: int) -> void:
 			var near := _hits(GRAZE) - _hits()
 			s.notice = "還有 %d 顆在圈外" % (STARS[number()].size() - _hits())
 			s.notice += "，%d 顆已擦到邊。" % near if near else "，再對一次長邊。"
+
+
+func _lamp_row() -> int:
+	return 6 - LAMP.row if posmod(s.seed + LAMP.leg, 2) == 0 else LAMP.row
+
+
+func _on_lamp_leg() -> bool:
+	return SEQUENCE[s.page][0] == "route" and number() == LAMP.leg
+
+
+func sighted() -> bool:
+	return _on_lamp_leg() and s.x >= LAMP.from
+
+
+# Read from the track itself, so undoing, redrawing or reloading cannot
+# leave a greeting behind that the ship never sailed to.
+func answered() -> bool:
+	if s.paths.size() > LAMP.leg:
+		return s.paths[LAMP.leg][LAMP.x] == _lamp_row()
+	if not _on_lamp_leg() or s.x < LAMP.x:
+		return false
+	return (s.row if s.x == LAMP.x else s.log[LAMP.x][0]) == _lamp_row()
 
 
 func _flagged() -> bool:
@@ -326,10 +356,15 @@ func _sail(key: Key, direction: int) -> void:
 				else:
 					s.damp += 1
 					s.echo = "沒有煤可烘艙，箱裡的棉紙濕了。"
+			"*":
+				if number() == LAMP.leg:
+					s.echo = "基特數了兩遍，那盞燈每次都閃三下。"
 			"+":
 				s.echo = "補給艇靠過來，多了一格煤。" if step.fuel > before else "煤倉已滿，補給艇揮手駛開。"
 			_:
-				if s.helm:
+				if sighted() and s.x == LAMP.x and answered():
+					s.echo = "基特舉高提燈，也回了三下。"
+				elif s.helm:
 					s.echo = "舵還壓著%s，想直行得先回正。" % ("左舷" if s.helm < 0 else "右舷")
 
 
@@ -393,7 +428,17 @@ func _event_lines() -> Array:
 			return ["兩隊要在這裡分開了。", "木箱搬上岸，等下一艘船往南。", state]
 		2:
 			return ["領航員上船，先看你畫的航線。", "「這份抄本是在里斯本拿到的？」" if s.get("pilot", false) else "「沒有抄本，也走到這裡了？」", state]
-	return ["再往南，就沒有大港了。", "基特把木箱逐一打開檢查。", state]
+	return ["再往南，就沒有大港了。", "基特在箱蓋上敲了三下，自己先笑了。" if answered() else "基特把木箱逐一打開檢查。", state]
+
+
+func _route_lines() -> Array:
+	if not sighted():
+		return CHARTS[number()].lines
+	if s.x < LAMP.x:
+		return ["前方兩塊礁石中間，有燈連閃三下。", "「那邊有人在打招呼！」", "要繞過去回應，還是直接進港？"]
+	if answered():
+		return ["燈掛在一艘小漁船上，船家揮了揮手。", "他守著礁石間的水道，等弟弟回來。", "「以後我們等人，也敲三下。」"]
+	return ["那盞燈落到船尾，又閃了三下。", "基特朝它揮手，不曉得對方看見沒有。", "「下次換我們先打招呼。」"]
 
 
 func _choose(key: Key, direction: int) -> void:
@@ -637,6 +682,38 @@ func _symbol(ui, p: Vector2, mark: String) -> void:
 			ui.draw_circle(p, 2.1, Color(PALE, 0.52))
 
 
+# Three waves on either side stand for the three flashes.
+func _lantern(ui, p: Vector2, waves: int, glow: float) -> void:
+	for i in 3:
+		ui.draw_circle(p, 20 - 5 * i, Color(AMBER, 0.05 + 0.13 * glow), true, -1, true)
+	ui.draw_circle(p, 10, DEEP, true, -1, true)
+	for i in 3:
+		var ink := Color(ui.GOLD, 1.0 if i < waves else 0.34)
+		for side in [0.0, PI]:
+			ui.draw_arc(p, 13 + 5 * i, side - 0.55, side + 0.55, 14, ink, 2.2, true)
+	ui.draw_rect(Rect2(p - Vector2(5, 6), Vector2(10, 12)), Color("8a6032").lerp(Color("fff0bd"), glow))
+	ui.draw_line(p - Vector2(0, 6), p + Vector2(0, 6), RUST, 1.3, true)
+	ui.draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -6), p + Vector2(0, -12), p + Vector2(8, -6)]), RUST)
+	ui.draw_line(p + Vector2(-8, 7), p + Vector2(8, 7), RUST, 3.0, true)
+	ui.draw_arc(p + Vector2(0, -12), 3, PI, TAU, 12, AMBER, 1.4, true)
+
+
+func _draw_lamp(ui, age: float) -> void:
+	var p := _point(LAMP.x, _lamp_row())
+	if answered():
+		# The fishing boat lies clear of the steamer while they are abreast.
+		_lantern(ui, p - Vector2(0, 26 if s.x == LAMP.x else 0), 3, 1.0)
+	elif s.x >= LAMP.x:
+		_lantern(ui, p, 0, 0.3)
+	elif age <= 0.0:
+		_lantern(ui, p, 3, 1.0)
+	else:
+		# Three short flashes, one wave each, then a dark pause.
+		var beat := fposmod(age, 4.2) / 0.6
+		var lit := beat < 3.0 and fposmod(beat, 1.0) < 0.6
+		_lantern(ui, p, mini(int(beat) + 1, 3) if beat < 4.2 else 0, 1.0 if lit else 0.25)
+
+
 func _steamer(ui, p: Vector2, age: float) -> void:
 	for i in 4:
 		var tail := p + Vector2(-27 - 5 * i, 0)
@@ -674,6 +751,8 @@ func _draw_chart(ui, age: float, step: Dictionary) -> void:
 		var pos := _point(i, row)
 		ui.draw_line(pos, _point(i+1, next_row), AMBER, 2.8, true)
 		ui.draw_circle(pos, 4, AMBER)
+	if sighted():
+		_draw_lamp(ui, age)
 	var boat := _point(s.x, s.row)
 	if step.is_empty():
 		ui.draw_arc(boat, 37, 0, TAU, 48, ui.RED if s.choice == "swell" else AMBER, 2.4, true)
@@ -701,9 +780,14 @@ func _draw_chart(ui, age: float, step: Dictionary) -> void:
 	if _flagged():
 		legends.insert(4, "必經")
 		marks = "#v!+*@"
+	if sighted():
+		legends.append("三閃燈")
 	for i in legends.size():
-		var item := Vector2(127 + i * 145, 664)
-		_symbol(ui, item, marks[i])
+		var item := Vector2(127 + i * (125 if sighted() else 145), 664)
+		if i < marks.length():
+			_symbol(ui, item, marks[i])
+		else:
+			_lantern(ui, item, 3, 1.0)
 		ui._text(item.x + 32, item.y + 8, legends[i], 21, ui.CREAM)
 
 
@@ -740,7 +824,7 @@ func _draw_stores(ui, y: float, after: int) -> void:
 func _draw_route(ui, age: float) -> void:
 	var step := course(s.x, s.row, s.fuel, s.helm, s.power)
 	_draw_chart(ui, age, step)
-	_notes(ui, CHARTS[number()].lines)
+	_notes(ui, _route_lines())
 	var current: String = ["往左一格", "平靜", "往右一格"][step.stream + 1]
 	ui._text(1056, 424, "船底水流　" + current, 24, ui.COOL)
 	ui._text(1056, 470, "舵向　" + ["左舷 ↑", "正前 →", "右舷 ↓"][s.helm + 1], 25)
@@ -854,9 +938,14 @@ func _draw_land(ui) -> void:
 			wake.append(at)
 			ui.draw_circle(at, 4, PALE, true, -1, true)
 		ui.draw_polyline(wake, AMBER, 2, true)
+		if i == LAMP.leg and answered():
+			_lantern(ui, wake[LAMP.x] - Vector2(0, 26), 3, 1.0)
+			ui._text(wake[LAMP.x].x + 32, wake[LAMP.x].y - 29, "回了三閃", 18, ui.GOLD)
 	_notes(ui, ["船停了，吊燈還在晃。", "基特展開那張沒沾水的星圖。", "「倫敦的人會相信哪一顆星？」"])
 	ui._text(1056, 440, "已核對 %d 次星位" % s.fixes, 26, ui.COOL)
 	ui._text(1056, 490, "經過 %d 處風浪　　餘煤 %d 格" % [s.squalls, s.fuel], 23, ui.CREAM)
 	ui._text(1056, 531, "棉紙受潮，已在艇上配平。" if _damp() > 0 else "木箱上岸時，棉紙是乾的。", 22, ui.CREAM)
 	ui._text(1056, 576, "乾艙　·　" + ("備用發條" if s.cargo == "spring" else "遮光罩"), 32, ui.GOLD)
+	if answered():
+		ui._text(1056, 621, "群島間繞了路，向小漁船回過三閃。", 22, ui.COOL)
 	ui._text(1056, 665, "星位、貨物與各更航線均為模擬。", 22, PALE)

@@ -24,4 +24,5 @@ check_script v3/campaign/test_resume '' --check-only
 check_script tools/fieldtest/replay '0 layout warnings, 0 failures'
 check_script v3/campaign/test_modules 'Campaign activities: 0 failures'
 check_script v3/campaign/test_optics 'Campaign optics: 0 failures'
+check_script v3/campaign/test_totality 'Six seconds: 0 failures'
 check_script v3/campaign/test_prints '19 images, 0 failures'

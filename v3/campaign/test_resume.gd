@@ -103,7 +103,17 @@ func _play() -> void:
 		if g.depth < 0.35:
 			at = g.t + (g.d * 0.5 + 3.0 if g.has("seam") else 0.0)
 			break
-	game._process(14 + at)
+	check(game.facts.kit_word == 1, "Kit had no guarantee")
+	game._process(21.0)
+	_mouse_action(KEY_H)
+	game._process(2.0)
+	await _reopen()
+	check(game.book.sharing() and is_equal_approx(game.book.clock - game.book.handoff, 2.0), "Resume inside Kit's six seconds")
+	game._process(4.0)
+	check(game.book.glimpse == "cloud", "No automatic patch of clear sky")
+	# Advance in real input time. Thick cloud speeds up the expedition clock.
+	while game.book.clock < at - 0.001:
+		game._process(minf(0.5, (at - game.book.clock) / game._pace(game.book.clock)))
 	_key(KEY_SPACE)
 	game._process(3.5)
 	var open: Dictionary = game.book.sim._open.duplicate(true)
@@ -117,6 +127,7 @@ func _play() -> void:
 	_key(KEY_SPACE)
 	check(game.book.sim.plates[0].usable, "Develop recovered photo")
 	game._process(307 - game.book.clock)
+	check(game.facts.glimpse == "cloud", "Cloudy handoff independent of a successful plate")
 	await _complete("rain")
 	_key(KEY_LEFT, true)
 	game._process(0.93)

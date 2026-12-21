@@ -1,6 +1,5 @@
 import Cocoa
 import CoreText
-let folder=URL(fileURLWithPath:CommandLine.arguments[1])
 var fonts=[String:CGFont](), textures=[String:CGImage](), inks=[String:CGColor]()
 func path(_ name:String) -> URL { URL(fileURLWithPath:name.replacingOccurrences(of:"res://",with:"")) }
 func color(_ s:String) -> CGColor {
@@ -34,7 +33,7 @@ func render(_ file:URL) throws {
       if textures[name] == nil {textures[name]=CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithURL(path(name) as CFURL,nil)!,0,nil)}
       let full=textures[name]!
       let tile=full.cropping(to:CGRect(x:val(7),y:val(8),width:val(9),height:val(10))) ?? full
-      target.draw(tile,in:rect)
+      target.saveGState(); target.setAlpha(ink.alpha); target.draw(tile,in:rect); target.restoreGState()
       target.saveGState(); target.setBlendMode(.multiply);target.fill(rect);target.restoreGState()
     } else {
       if op == "rect" {target.addRect(rect)} else {target.addEllipse(in:rect)}
@@ -61,4 +60,6 @@ func render(_ file:URL) throws {
  CGImageDestinationAddImage(dest,target.makeImage()!,nil)
  precondition(CGImageDestinationFinalize(dest), "Cannot save the playtest frame")
 }
-try render(folder.appendingPathComponent("frame.json"))
+for folder in CommandLine.arguments.dropFirst() {
+  try autoreleasepool { try render(URL(fileURLWithPath: folder).appendingPathComponent("frame.json")) }
+}

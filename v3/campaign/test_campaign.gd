@@ -34,6 +34,8 @@ func _complete(id: String, alternate := false) -> void:
 		var shot := id + "-" + str(page)
 		if id == "voyage" and task.mode() == "choice":
 			shot += "-" + s.choice
+		if id == "voyage" and task.sighted() and s.x in [3, 7]:
+			shot += "-lamp-" + str(s.x)
 		if id == "rain" and alternate:
 			shot += "-empty"
 		if id == "hearing" and s.projected:
@@ -107,6 +109,7 @@ func _play() -> void:
 	await _frame("pencil-choice")
 	_click(Vector2(1150, 585))
 	await _complete("invitation")
+	check(game.facts.kit_word == 0, "Promised Kit six seconds")
 	_mouse_action(KEY_H)
 	check(game.help == 1, "Clickable hint")
 	_pad(JOY_BUTTON_RIGHT_SHOULDER)
@@ -188,10 +191,23 @@ func _play() -> void:
 		game._process(1.8)
 		_key(KEY_SPACE)
 		check(not game.message.contains("星點"), "Sealed glass gives no diagnosis")
+		if book.sim.plates.size() == 1:
+			var began: float = book.clock
+			_pad(JOY_BUTTON_RIGHT_SHOULDER)
+			check(book.sharing() and game._pace(book.clock) == 1.0, "Hand over without skipping clouds")
+			game._process(2.8)
+			await _frame("kit-six")
+			game._process(3.21)
+			check(not book.sharing() and book.glimpse == "seen", "Kit saw the corona through the same gap")
+			check(is_equal_approx(book.clock - began, 6.01) and book.sim.plates.size() == 1, "Six seconds cost time, never glass")
 	check(book.sim.plates.size() == 2 and book.sim.plates.all(func(p): return p.usable), "Two usable photographs")
+	while book.clock < 301.2999:
+		game._process(minf(0.5, (301.3 - book.clock) / game._pace(book.clock)))
+	await _frame("last-seconds")
 	while book.clock < 307.0:
 		game._process(0.5)
 	check(game.phase == game.Phase.TRAY, "Real exposures reach tray")
+	check(game.facts.glimpse == "seen", "Kit's drawing returns after the eclipse")
 	await _complete("rain")
 	_key(KEY_ENTER)
 	for i in 2:
@@ -280,12 +296,14 @@ func _play() -> void:
 	check(game.accepted and game.reply == game.reason(), "Claim and defence match measurements")
 	await _frame("18-finale")
 	_key(KEY_N)
+	check(game.facts.kit_word == 0 and not game.facts.has("glimpse") and game.book.handoff < 0, "A new sky keeps the promise, not the experience")
 	check(game.seed_number == 1920 and game.book.sim.plates.is_empty(), "Replay has fresh weather and plates")
 	_key(KEY_ENTER)
 	for i in 6:
 		_key(KEY_LEFT)
 	_key(KEY_ENTER)
 	game._process(325)
+	check(game.facts.glimpse == "none", "Unused eyepiece on a second run")
 	await _complete("rain", true)
 	await _complete("oxford")
 	await _complete("laboratory")
