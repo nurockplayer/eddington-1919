@@ -455,13 +455,21 @@ func _input(event: InputEvent) -> void:
 		$Glass/Instruments.queue_redraw()
 		return
 	if paused:
-		if key == KEY_Q or key == KEY_T:
-			_quit_game()
-		elif key == KEY_H:
-			assisted = not assisted
-			$Glass/Instruments.queue_redraw()
+		_paused_command(key)
 		return
 	held[key] = true
+	_command(key)
+
+
+func _paused_command(key: Key) -> void:
+	if key == KEY_Q or key == KEY_T:
+		_quit_game()
+	elif key == KEY_H:
+		assisted = not assisted
+		$Glass/Instruments.queue_redraw()
+
+
+func _command(key: Key) -> void:
 	var direction := int(key == KEY_RIGHT) - int(key == KEY_LEFT)
 	var enter := key == KEY_ENTER
 	match chapter:

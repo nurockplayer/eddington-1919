@@ -1,0 +1,272 @@
+extends "res://v3/expedition/test_story.gd"
+
+const FULL_GAME := "res://v3/campaign/campaign.tscn"
+const VIEWS := {
+	"invitation": [0, 2], "cambridge": [0, 1, 2, 3, 4, 5],
+	"passage": [1], "voyage": [0, 2, 3, 8, 9], "shore": [1],
+	"island": [2, 7, 11, 12], "rain": [1], "laboratory": [3, 4],
+	"variables": [0, 1, 2, 3, 5], "signals": ["splice", "read", "proof"],
+	"brazil": [0], "hearing": [1, 3, 4, 5, 6, 7], "hearth": [1, 2]}
+var shots := {}
+var inputs := 0
+
+
+func _initialize() -> void:
+	OS.set_environment("EDD_SETTINGS_PATH", OS.get_cache_dir().path_join("edd-options-%d.cfg" % OS.get_process_id()))
+	super._initialize()
+
+
+func _process(_delta: float) -> bool:
+	if Time.get_ticks_msec() > 390000:
+		printerr("Campaign story timed out")
+		quit(1)
+	return false
+
+
+func _complete(id: String, alternate := false) -> void:
+	check(game.segment == id, "Expected " + id + " got " + game.segment)
+	var driver = load("res://v3/campaign/solve_%s.gd" % id) if id in game.TASKS else null
+	var count := 0
+	while game.segment == id and count < 1000:
+		var task = game.activity
+		var s: Dictionary = task.s
+		var page = s.get("stage", s.get("page", s.get("step", s.get("case", 0))))
+		var shot := id + "-" + str(page)
+		if not shots.has(shot) and page in VIEWS.get(id, []):
+			game._process(0.9)
+			await _frame(shot)
+			shots[shot] = true
+		if alternate and id == "rain" and page == 1:
+			_key(KEY_RIGHT)
+		var command: Key = driver.next_key(task) if driver else KEY_ENTER
+		if command == KEY_ENTER:
+			_before_confirmation(id, task)
+		_key(command)
+		count += 1
+		inputs += 1
+	check(count > 0 and count < 1000, "Blocked in " + id)
+	print("Completed ", id, " in ", count, " key events")
+
+
+func _click(point: Vector2) -> void:
+	var ui = game.get_node("Glass/Instruments")
+	var zoom := minf(ui.size.x / 1600.0, ui.size.y / 900.0)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = (ui.size - Vector2(1600, 900) * zoom) * 0.5 + point * zoom
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
+
+
+func _before_confirmation(_id: String, _task) -> void:
+	pass
+
+
+func _play() -> void:
+	change_scene_to_file(FULL_GAME)
+	await scene_changed
+	game = current_scene
+	game.set_process(false)
+	game._process(1.0)
+	await _frame("01-dome")
+	_pad(JOY_BUTTON_A)
+	check(game.pad and game.chapter == game.Chapter.TRACE, "Controller opens the ledger")
+	_key(KEY_ENTER)
+	check(game.chapter == game.Chapter.TRACE, "No skipping the moving star")
+	_key(KEY_SPACE, true)
+	await _frame("02-trace")
+	_key(KEY_SPACE, false)
+	for i in game.target:
+		_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	await _frame("invitation-0")
+	shots["invitation-0"] = true
+	_key(KEY_ENTER)
+	_key(KEY_ENTER)
+	_click(Vector2(1190, 635))
+	check(game.activity.s.cursor == 1 and game.activity.s.page == 2, "Click a prediction without turning the page")
+	_click(Vector2(1150, 585))
+	await _complete("invitation")
+	_mouse_action(KEY_H)
+	check(game.help == 1, "Clickable hint")
+	_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(game.help == 2 and not game.example.is_empty(), "A worked example on request")
+	_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(game.help == 0, "Restore the objective")
+	_pad(JOY_BUTTON_DPAD_UP)
+	check(game.journal, "Controller journal")
+	await _frame("field-book")
+	_key(KEY_R)
+	await _complete("cambridge")
+	check(game.chapter == game.Chapter.VOYAGE, "Found the moving star")
+	await _complete("passage")
+	await _complete("voyage")
+	_mouse_action(KEY_LEFT)
+	check(game.near_star, "Set the dividers")
+	game._process(3.5)
+	await _frame("03-voyage")
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	await _complete("shore")
+	game._process(3.0)
+	await _frame("04-island")
+	_key(KEY_RIGHT)
+	check(root.get_camera_3d().name == "SeaGlance", "Visit the lookout")
+	_key(KEY_SPACE)
+	_key(KEY_ENTER)
+	_click(Vector2(534, 424))
+	check(game.activity.s.positions[0] == 2, "Position a brass counterweight on the rail")
+	await _complete("island")
+	_key(KEY_ENTER)
+	check(game.phase == game.Phase.DRIVE, "Must set the drive")
+	for i in 6:
+		_key(KEY_LEFT)
+	await _frame("05-drive")
+	_key(KEY_ENTER)
+	_key(KEY_ESCAPE)
+	_key(KEY_SPACE)
+	check(game._pace(0.0) == 0.5, "Half-speed observation")
+	_key(KEY_SPACE)
+	game._process(70.0)
+	check(game.book.clock == -14.0, "Pause freezes time")
+	_key(KEY_ESCAPE)
+	game._process(13.8)
+	await _frame("06-diamond")
+	game._process(2.9)
+	await _frame("07-corona")
+	var book = game.book
+	game._process(4)
+	check(game._pace(book.clock) > 1, "Skip only the heavy bank")
+	_key(KEY_TAB)
+	await _frame("08-wide")
+	_key(KEY_TAB)
+	for gap in book.sim.gaps:
+		if gap.depth > 0.35:
+			continue
+		var at: float = gap.t + (gap.d * 0.5 + 3.0 if gap.has("seam") else 0.0)
+		while book.clock < at - 0.001:
+			var rate: float = game._pace(book.clock)
+			game._process(minf(0.5, (at - book.clock) / rate))
+		for click in 12:
+			if book.aligned():
+				break
+			_key(KEY_LEFT if book.sim.drive_error > 0 else KEY_RIGHT)
+		_key(KEY_SPACE)
+		game._process(6.2)
+		if book.sim.plates.is_empty():
+			await _frame("09-exposure")
+		game._process(1.8)
+		_key(KEY_SPACE)
+		check(not game.message.contains("星點"), "Sealed glass gives no diagnosis")
+	check(book.sim.plates.size() == 2 and book.sim.plates.all(func(p): return p.usable), "Two usable photographs")
+	while book.clock < 307.0:
+		game._process(0.5)
+	check(game.phase == game.Phase.TRAY, "Real exposures reach tray")
+	await _complete("rain")
+	_key(KEY_ENTER)
+	for i in 2:
+		_key(KEY_LEFT, true)
+		for j in 30:
+			game._process(0.1)
+		_key(KEY_LEFT, false)
+		if i == 0:
+			await _frame("10-develop")
+		check(game.bath < 1.0, "Both edges must be wetted")
+		_key(KEY_RIGHT, true)
+		for j in 30:
+			game._process(0.1)
+		_key(KEY_RIGHT, false)
+		if i == 0:
+			await _frame("11-plate")
+		_key(KEY_ENTER)
+	check(game.phase == game.Phase.DESK, "Comparator loaded")
+	await _complete("oxford")
+	await _complete("laboratory")
+	_key(KEY_T)
+	check(game.dialog == "unread", "Unread plates are flagged")
+	_key(KEY_TAB)
+	game._process(0.8)
+	await _frame("12-desk")
+	for i in 2:
+		var p: Dictionary = book.sim.plates[i]
+		_key(KEY_ENTER)
+		for s in 2:
+			_key(KEY_ENTER)
+			check(p.samples.size() == s, "Cannot submit a reading without a comparison")
+			_key(KEY_SPACE, true)
+			check(game.machine.blink_state, "3D lever engages")
+			_key(KEY_SPACE, false)
+			var count := roundi(book.displacement(p, s, p.value) * 10)
+			for j in absi(count):
+				_key(KEY_RIGHT if count > 0 else KEY_LEFT)
+			check(game.machine.setting_steps == count * 5, "Micrometer and carriage agree")
+			game._process(3.2)
+			if not i and not s:
+				await _frame("13-loupe")
+			_key(KEY_ENTER)
+		if not i:
+			check(book.verdict() == "ambiguous", "One reading is provisional")
+			_key(KEY_RIGHT)
+	check(book.sim.combined().n == 2, "Readings combined")
+	print("Two measured plates ", book.sim.combined(), " ", book.verdict())
+	change_scene_to_file(FULL_GAME)
+	await scene_changed
+	game = current_scene
+	game.set_process(false)
+	_key(KEY_ENTER)
+	check(game.dialog == "new", "Old book is protected")
+	_key(KEY_TAB)
+	_key(KEY_R)
+	game._process(0.9)
+	check(game.phase == game.Phase.DESK and game.book.sim.combined() == book.sim.combined(), "Checkpoint round trip")
+	_key(KEY_T)
+	await _complete("winter")
+	await _complete("variables")
+	await _complete("signals")
+	for i in game.CLAIMS.find(game.book.verdict()):
+		_key(KEY_RIGHT)
+	await _frame("14-wire")
+	_key(KEY_ENTER)
+	game._process(1.2)
+	await _frame("15-lantern")
+	game._process(5.0)
+	await _frame("16-projection")
+	_key(KEY_RIGHT)
+	check(game.set_piece._projection.get_shader_parameter("negative") == game.negatives[1], "Actual negative projected")
+	_key(KEY_ENTER)
+	await _complete("brazil")
+	await _complete("hearing")
+	for i in game.reason():
+		_key(KEY_RIGHT)
+	await _frame("17-defence")
+	_key(KEY_ENTER)
+	await _complete("hearth")
+	check(game.chapter == game.Chapter.CODA and game.facts.has("revision"), "Revisit January's prediction")
+	check(game.accepted and game.reply == game.reason(), "Claim and defence match measurements")
+	await _frame("18-finale")
+	_key(KEY_N)
+	check(game.seed_number == 1920 and game.book.sim.plates.is_empty(), "Replay has fresh weather and plates")
+	_key(KEY_ENTER)
+	for i in 6:
+		_key(KEY_LEFT)
+	_key(KEY_ENTER)
+	game._process(325)
+	await _complete("rain", true)
+	await _complete("oxford")
+	await _complete("laboratory")
+	await _complete("winter")
+	await _complete("variables")
+	await _complete("signals")
+	check(game.phase == game.Phase.WIRE and game.book.sim.plates.is_empty(), "No fabricated glass")
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	check(not game.accepted and not game.set_piece._slide.visible, "No projection or prediction without a photograph")
+	check(not game.io_error, "Campaign autosave")
+	print("Inputs in activities ", inputs)
+	print("Campaign story: %d failures" % failures)
+	if failures:
+		quit(1)
+	else:
+		await game._quit_game()
