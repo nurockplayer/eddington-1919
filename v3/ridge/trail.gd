@@ -1,0 +1,461 @@
+extends Node3D
+## The dispatch case • Príncipe, 29 May 1919. A standalone approach to the
+## campaign's real plate simulation. All traversal checkpoints are transient.
+const Coast = preload("coast.gd")
+const Climber = preload("climber.gd")
+const Hud = preload("hud.gd")
+const Score = preload("res://scripts/v2/audio_director.gd")
+const MARKS := [Vector3(0,0,-1),Vector3(0,0,-14.65),Vector3(0,1.65,-30),
+	Vector3(0,1.65,-52),Vector3(0,3.45,-64),Vector3(0,3.45,-78),
+	Vector3(0,5.15,-84),Vector3(0,5.68,-99)]
+const CRATES := Vector3(4.26,2.5,-43.55)
+const CAMP := Vector3(-1.4,7.25,-110.65)
+const PAD := {JOY_BUTTON_A:KEY_SPACE,JOY_BUTTON_X:KEY_E,JOY_BUTTON_Y:KEY_R,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_B:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_Q}
+var coast := Coast.new()
+var body := CharacterBody3D.new()
+var actor := Climber.new()
+var kit := Climber.new()
+var cam := Camera3D.new()
+var hud := Hud.new()
+var audio := Score.new()
+var elapsed := 0.0
+var checkpoint := 0
+var yaw := 0.0
+var pitch := -0.22
+var camera_y := 0.0
+var distance := 0.0
+var grace := 0.0
+var jump_time := 0.0
+var tap := false
+var pause := false
+var pad := false
+var returning := false
+var line := ""
+var speak := 0.0
+var reached := {}
+var stepping := 0.0
+var from_edge := Vector3.ZERO
+var to_edge := Vector3.ZERO
+var flood := 0.0
+var spring := false
+var wet := false
+var fastened := false
+var bridge := 0
+var gate := 1.0
+var drum := 0.0
+var crumble := -1.0
+var falls := 0
+var fade := 0.0
+var help := false
+var kit_path: Array[Vector3] = []
+var leaving := false
+var rig_time := 0.0
+var cue := 0.0
+var aligning := false
+var aligned := false
+var offset := Vector2(-0.23,0.19)
+var spot := Node3D.new()
+var target := Node3D.new()
+var promised := false
+var last_tooth := -2.0
+var ambient := true
+var reduced := false
+
+func _ready() -> void:
+	get_window().title = "愛丁頓觀測隊　／　山雨之後"
+	coast.build(self)
+	add_child(body)
+	body.floor_snap_length = 0.33
+	body.floor_max_angle = 0.81
+	body.floor_constant_speed = true
+	body.collision_layer = 2
+	body.platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
+	body.platform_floor_layers = 0
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.275
+	capsule.height = 1.79
+	shape.shape = capsule
+	shape.position.y = 0.9
+	body.add_child(shape)
+	body.add_child(actor)
+	actor.dress(false)
+	add_child(kit)
+	kit.dress(true)
+	add_child(cam)
+	cam.current = true
+	cam.near = 0.055
+	cam.far = 440
+	cam.fov = 53
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.run = self
+	add_child(audio)
+	audio.set_mood("principe_prep")
+	audio._crossfade_music("departure_promise.ogg",-17,false,2)
+	GameSettings.load_settings()
+	reduced = GameSettings.reduced_motion
+	coast.sight(target,spot)
+	reset_position()
+	if "--package-smoke" in OS.get_cmdline_user_args():
+		print("PACKAGE_SMOKE ridge: trail, kit, camp")
+		_return.call_deferred(false)
+	say("基特　　別停！把片箱背緊，我在橋那頭接你。",5.5)
+
+func reset_position() -> void:
+	leaving = false
+	rig_time = 0
+	cam.fov = 53
+	aligning = false
+	aligned = false
+	target.hide()
+	actor.pack.show()
+	actor.show()
+	offset = Vector2(-0.23,0.19)
+	body.position = MARKS[checkpoint]+Vector3.UP*0.056
+	body.velocity = Vector3.ZERO
+	actor.rotation.y = 0
+	distance = -body.position.z
+	kit.position = Vector3(0.58,0,-10.94) if checkpoint==0 else body.position+Vector3(0.66,-0.056,0.68)
+	kit.rotation.y = PI if checkpoint==0 else 0.0
+	kit_path.clear()
+	yaw = 0
+	pitch = -0.22
+	camera_y = body.position.y
+	stepping = 0
+	grace = 0
+	jump_time = 0
+	tap = false
+	crumble = -1.0
+	for i in coast.deck.size():
+		coast.deck[i].position.y = 5.15
+		coast.deck[i].rotation.x = 0
+	_camera(0.0)
+
+func say(message: String, seconds := 3.6) -> void:
+	line = message
+	speak = seconds
+
+func _input(event: InputEvent) -> void:
+	if returning: return
+	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not pause:
+		yaw -= event.relative.x*0.004
+		pitch = clampf(pitch-event.relative.y*0.003,-0.88,0.36)
+		return
+	var key := KEY_NONE
+	if event is InputEventKey and event.pressed and not event.echo:
+		key = event.keycode
+		pad = false
+	elif event is InputEventJoypadButton and event.pressed:
+		key = PAD.get(event.button_index,KEY_NONE)
+		pad = true
+	else: return
+	if key == KEY_ESCAPE:
+		pause = not pause
+		jump_time = 0
+		tap = false
+	elif pause:
+		if key == KEY_TAB: _return(false)
+		if key == KEY_R:
+			reset_position()
+			pause = false
+	elif aligning and aligned and (key == KEY_E or key == KEY_ENTER or key == KEY_SPACE):
+		promised = key != KEY_SPACE
+		aligning = false
+		target.hide()
+		leaving = true
+		rig_time = 0
+		audio.set_mood("totality_hush")
+		say("「聽到三下就過來。」「我會一直聽著。」" if promised else "基特　　先拍星。我也想知道它們會不會動。",3)
+	elif key == KEY_SPACE: jump_time = 0.18
+	elif key == KEY_E or key == KEY_ENTER: tap = true
+	elif key == KEY_R and not leaving: reset_position()
+	elif key == KEY_Q:
+		yaw = 0.0
+		pitch = -0.22
+	hud.queue_redraw()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not returning:
+		pause = true
+		hud.queue_redraw()
+
+func _axis(negative: Key, positive: Key) -> float:
+	return float(Input.is_key_pressed(positive))-float(Input.is_key_pressed(negative))
+
+func _physics_process(delta: float) -> void:
+	if returning or pause: return
+	var stick := Input.get_vector(&"v3_adjust_left",&"v3_adjust_right",&"ui_up",&"ui_down")
+	var walk := Vector2(_axis(KEY_A,KEY_D)+_axis(KEY_LEFT,KEY_RIGHT),_axis(KEY_W,KEY_S)+_axis(KEY_UP,KEY_DOWN))
+	if walk.is_zero_approx(): walk = stick
+	var turn := Vector2(_axis(KEY_L,KEY_J),_axis(KEY_K,KEY_I))
+	if Input.get_connected_joypads().size():
+		var device: int = Input.get_connected_joypads()[0]
+		var thumb := Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))
+		if thumb.length()>0.17:
+			walk = thumb
+			pad = true
+		var view := Vector2(Input.get_joy_axis(device,JOY_AXIS_RIGHT_X),Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y))
+		if view.length()>0.2: turn = -view
+		help = Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
+	else: help = false
+	help = help or Input.is_key_pressed(KEY_SHIFT)
+	yaw += turn.x*delta*2.2
+	pitch = clampf(pitch+turn.y*delta*1.55,-0.88,0.36)
+	move(walk.limit_length(),delta)
+	tap = false
+	hud.queue_redraw()
+
+func move(input: Vector2, dt: float) -> void:
+	elapsed += dt
+	speak = maxf(0,speak-dt)
+	fade = maxf(0,fade-dt*2.7)
+	_weather(dt)
+	if leaving:
+		actor.show()
+		rig_time += dt
+		actor.pose(dt,0,false,0.6,0)
+		_camera(dt)
+		if rig_time>=2.8: _return(true)
+		return
+	if aligning:
+		_sight(input,dt)
+		return
+	if stepping>0:
+		stepping = maxf(0,stepping-dt*1.38)
+		var t := 1-stepping
+		body.position.y = lerpf(from_edge.y,to_edge.y,smoothstep(0,0.76,t))
+		body.position.z = lerpf(from_edge.z,to_edge.z,smoothstep(0.32,1,t))
+		distance = -body.position.z
+		actor.pose(dt,0,false,sin(t*PI),0)
+		_camera(dt)
+		return
+	var floor_now := body.is_on_floor()
+	if floor_now: grace=0.125
+	else: grace=maxf(0,grace-dt)
+	if tap: _action()
+	if stepping>0 or leaving or aligning: return
+	var dir := Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
+	var speed := 1.58 if help else 4.8
+	var wish := dir*speed
+	var force := dt*(29.0 if floor_now else 9.0)
+	body.velocity.x = move_toward(body.velocity.x,wish.x,force)
+	body.velocity.z = move_toward(body.velocity.z,wish.z,force)
+	if in_rapid() and not help and floor_now:
+		body.velocity.x -= 58*dt*flood
+		if flood>0.7 and not wet:
+			wet = true
+			say("基特　　片匣進水了！到營地前，我們得想辦法。")
+	if jump_time>0 and grace>0:
+		body.velocity.y = 6.48
+		jump_time = 0
+		grace = 0
+		if dir.length()>0.3 and not help:
+			body.velocity.x = dir.x*4.88
+			body.velocity.z = dir.z*4.88
+		audio.play_sfx("slosh",-16,1.34)
+	else:
+		body.velocity.y -= 18.4*dt
+	jump_time = maxf(0,jump_time-dt)
+	if dir.length()>0.1:
+		actor.rotation.y = lerp_angle(actor.rotation.y,atan2(-dir.x,-dir.z),minf(1.0,dt*14))
+	var before := body.position
+	body.move_and_slide()
+	distance = -body.position.z
+	if not floor_now and body.is_on_floor(): audio.play_sfx("plate_slide",-15,0.67)
+	if distance>9.86 and distance<10.55 and body.position.y<0.0 and body.position.y> -1.12 and absf(body.position.x)<1.03 and body.velocity.y<0:
+		_climb(11.0,0.0)
+		say("基特　　抓到你了！別鬆手。")
+	if body.position.y<MARKS[checkpoint].y-2.8 or body.position.y< -2.0:
+		falls += 1
+		fade = 1
+		reset_position()
+		say("基特　　聽我的，別急。踩到斷口再跳。" if checkpoint<3 else "基特　　我替你接住了箱子。再來。")
+		return
+	if body.is_on_floor():
+		for i in range(checkpoint+1,MARKS.size()):
+			if distance >= -MARKS[i].z and body.position.y>=MARKS[i].y-0.18:
+				checkpoint = i
+		if distance>=88 and distance<97 and crumble<0:
+			crumble = 0
+			say("基特　　木板在裂！跑到底，別回頭！",2.4)
+	var rate := Vector2(body.position.x-before.x,body.position.z-before.z).length()/dt
+	if body.is_on_floor():
+		cue += rate*dt
+		if cue>1.43:
+			cue = 0
+			audio.play_sfx("dialogue_next",-13,0.8 if distance>87 else 0.55)
+	actor.pose(dt,rate,not body.is_on_floor(),0,1 if help else 0)
+	_companion(dt)
+	_camera(dt)
+	_story()
+
+func in_rapid() -> bool:
+	return distance>40.25 and distance<43.75 and body.position.x<0
+
+func near_lip() -> int:
+	for d: int in [21,82]:
+		if distance>=d-1.42 and distance<d and absf(body.position.x)<1.85:
+			return d
+	return 0
+
+func _climb(edge: float, y: float) -> void:
+	stepping = 1
+	from_edge = body.position
+	to_edge = Vector3(from_edge.x,y+0.035,-edge-0.54)
+	body.velocity = Vector3.ZERO
+	actor.rotation.y = 0
+	audio.play_sfx("plate_slide",-9,0.78)
+
+func near_wheel() -> bool:
+	return body.position.distance_to(coast.capstan.position)<2.46
+
+func _action() -> void:
+	var lip := near_lip()
+	if lip and body.is_on_floor():
+		_climb(lip,1.65 if lip==21 else 5.15)
+	elif not spring and body.position.distance_to(CRATES)<1.94:
+		spring = true
+		coast.cache.hide()
+		audio.play_sfx("brass_tick")
+		say("基特　　是備用發條！追蹤鏡能多撐一次陣風。")
+	elif near_wheel() and bridge<3 and body.is_on_floor():
+		if elapsed-last_tooth<0.46:
+			return
+		if absf(drum)<0.37:
+			last_tooth = elapsed
+			bridge+=1
+			audio.play_sfx("plate_slide")
+			if bridge==3: say("基特　　掛住了！這次我走你後頭。")
+		else:
+			audio.play_sfx("gear_slip")
+			say("基特　　等指針回到銅箍裡，我才接得住。",1.4)
+	elif body.position.distance_to(CAMP)<2.9 and body.is_on_floor():
+		if wet and not fastened:
+			fastened = true
+			say("基特　　用這條乾繩拉片匣。換片會多花一秒。",3)
+			return
+		aligning = true
+		body.velocity = Vector3.ZERO
+		target.show()
+		actor.pack.hide()
+		actor.rotation.y = 0
+		kit.visible = true
+		kit.position = Vector3(-0.23,7.25,-110.66)
+		kit.rotation.y = 0.97
+		say("基特　　雨把反射鏡打歪了。看白紙上的光斑！",4)
+		audio.play_sfx("plate_slide")
+		_sight(Vector2.ZERO,0)
+
+func _sight(input: Vector2,dt: float) -> void:
+	var aiming := Vector3(-1.55,8.57,-110.76)
+	cam.position = aiming+Vector3(0.13,0.07,1.58)
+	cam.look_at(aiming)
+	cam.fov = 43.0
+	actor.visible = false
+	kit.pose(dt,0,false,0.21,0)
+	if aligned: return
+	offset += input*dt*(0.102 if help else 0.35)
+	offset = offset.clamp(Vector2(-0.414,-0.3),Vector2(0.414,0.3))
+	spot.position = Vector3(offset.x,-offset.y,0.021)
+	if tap and dt>0:
+		if offset.length()<=0.048:
+			aligned = true
+			audio.play_sfx("settle")
+			say("基特　　等天全黑了，能不能借我看六秒？",300)
+		else:
+			audio.play_sfx("brass_tick",-11)
+			say("基特　　還差一點。讓亮點落在銅環裡。",2)
+
+func _weather(dt: float) -> void:
+	coast.materials.water.set_shader_parameter("seconds",elapsed)
+	if not reduced:
+		coast.materials.leaf.set_shader_parameter("seconds",elapsed)
+	flood = smoothstep(0.15,0.79,sin(elapsed*1.34))
+	var jets: Node3D = coast.falls[1]
+	jets.position.y = 1.65+flood*0.22-0.12
+	jets.scale.x = 0.66+flood*0.59
+	for cascade: Node3D in coast.falls:
+		cascade.get_node("Spray").position = Vector3(-fmod(elapsed*3.1,0.67),-fmod(elapsed*5.6,0.84),0)
+	drum = sin(elapsed*(2.0+0.12*bridge))
+	gate = move_toward(gate,1.0-bridge/3.0,dt*0.51)
+	coast.swing.rotation.x = 1.43*gate
+	coast.capstan.get_node("Wheel").rotation.z = -TAU*(1-gate)+drum*0.35
+	if crumble>=0:
+		crumble += dt
+		for i in 9:
+			var t := maxf(0,crumble-0.62-i*0.225)
+			coast.deck[i].position.y = 5.15-minf(12,5*t*t)
+			coast.deck[i].rotation.x = minf(1.35,t*t)
+	if ambient and distance>82:
+		ambient = false
+		audio._fade_bed("birds",-72.0,3.5)
+		audio._fade_bed("insects",-42.0,4.2)
+		audio._crossfade_music("",-80,false,3)
+	var darkness := smoothstep(80,112,distance)
+	coast.light.light_energy = 1.63-darkness*0.86
+	coast.light.light_color = Color("fff0cd").lerp(Color("d9e6ff"),darkness)
+	coast.bay.albedo_color = Color.WHITE.lerp(Color("a0b1d3"),darkness)
+	coast.env.ambient_light_energy = 0.59-darkness*0.19
+
+func _companion(dt: float) -> void:
+	if checkpoint==0 and distance<12.3:
+		kit.pose(dt,0,false,0.7+0.15*sin(3*elapsed),0)
+		return
+	if kit_path.is_empty() or kit_path[-1].distance_to(body.position)>0.16:
+		kit_path.append(body.position)
+	var dest := kit.position
+	if near_wheel() and bridge<3:
+		kit_path.clear()
+		dest = Vector3(0.66,3.46,-66.7)
+	elif kit_path.size()>8:
+		dest = kit_path.front()
+		if kit.position.distance_to(dest)<=dt*7.2:
+			kit_path.pop_front()
+	var old := kit.position
+	kit.position = old.move_toward(dest,dt*7.2)
+	var step := kit.position-old
+	if step.length()>0.001:
+		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(-step.x,-step.z),minf(dt*12,1))
+	else:
+		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(kit.position.x-body.position.x,kit.position.z-body.position.z),dt*4)
+	kit.pose(dt,step.length()/dt,absf(step.y)>0.05,0.65 if near_wheel() else 0.0,0)
+
+func _camera(dt: float) -> void:
+	var aim := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)
+	camera_y = lerpf(camera_y,body.position.y,1.0-exp(-dt*8))
+	var pivot := Vector3(body.position.x,camera_y+1.18,body.position.z)
+	var goal := pivot+aim.z*3.96+aim.x*0.83+Vector3.UP*0.13
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(pivot,goal,1))
+	if not hit.is_empty(): goal = hit.position+hit.normal*0.2
+	cam.position = goal
+	cam.basis = aim
+	cam.fov = lerpf(cam.fov,53+minf(4,body.velocity.length()) if not reduced else 53,dt*3)
+	# Swing out over the gully to reveal the collapse behind the runner.
+	# Manual camera movement and reduced motion take precedence.
+	if crumble>=0 and not reduced and absf(yaw)<0.18 and absf(pitch+0.22)<0.15:
+		var blend := smoothstep(87.9,92,distance)*(1.0-smoothstep(96,100,distance))
+		blend *= (1.0-smoothstep(0.01,0.18,absf(yaw)))*(1.0-smoothstep(0.01,0.15,absf(pitch+0.22)))
+		var cutaway := pivot+Vector3(-7.12,2.36,2.88)
+		cam.position = cam.position.lerp(cutaway,blend)
+		cam.basis = aim.slerp(Basis.looking_at(pivot+Vector3(0,-0.86,0.94)-cutaway),blend)
+	if leaving and not reduced:
+		var t := smoothstep(0,2.8,rig_time)
+		cam.position = cam.position.lerp(Vector3(-4.8,9.3,-107.6),t)
+		cam.basis = cam.basis.slerp(Basis.looking_at(Vector3(-1.4,8.46,-112)-cam.position),t)
+	coast.stage.get_node("DistantBay").position = cam.position
+	kit.visible = kit.position.distance_to(cam.position)>3.15
+
+func _story() -> void:
+	for event in [[12,"基特　　還聽得見玻璃響。好，四張都在。"],[27,"基特　　左邊等水退。發條掉在右邊的斷階上了。"],[52,"基特　　還記得劍橋那扇窗嗎？當時我以為，走不到這裡。"],[61,"基特　　你轉絞盤，我來卡棘爪。聽聲音，要三下。"],[79,"基特　　鳥聲快聽不見了。太陽要被吃掉了。"],[101,"基特　　看，棚子還在！把箱子放在鏡架旁。"]]:
+		if distance>event[0] and not reached.has(event[0]):
+			reached[event[0]] = true
+			say(event[1])
+
+func _return(observe: bool) -> void:
+	returning = true
+	if observe:
+		get_tree().set_meta("ridge_arrival",{"island_kit":"rack","cargo":"spring" if spring else "hood","wet_case":wet,"dry_line":fastened,"kit_word":0 if promised else 1})
+	get_tree().change_scene_to_file.call_deferred("res://v3/campaign/campaign.tscn")

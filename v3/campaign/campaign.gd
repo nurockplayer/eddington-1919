@@ -34,6 +34,12 @@ func _ready() -> void:
 	if saved.get("version") != VERSION:
 		saved.clear()
 	get_window().title = "愛丁頓觀測隊　·　遠征全紀錄"
+	if get_tree().has_meta("ridge_arrival"):
+		excursion = true
+		facts = get_tree().get_meta("ridge_arrival")
+		get_tree().remove_meta("ridge_arrival")
+		seed_number = 1919
+		_island()
 
 
 func _smoke() -> void:
@@ -515,6 +521,9 @@ func _command(key: Key) -> void:
 		return
 	match chapter:
 		Chapter.DOME:
+			if key == KEY_G:
+				get_tree().change_scene_to_file("res://v3/ridge/trail.tscn")
+				return
 			if key == KEY_T:
 				_excursion()
 				return

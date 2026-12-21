@@ -183,6 +183,8 @@ func hit(point: Vector2) -> Key:
 	if game.chapter == game.Chapter.DOME and not (game.paused or game.dialog):
 		var zoom := minf(size.x / 1600.0, size.y / 900.0)
 		var at := (point - (size - FULL.size * zoom) * 0.5) / zoom
+		if Rect2(817, 770, 630, 57).has_point(at):
+			return KEY_G
 		if Rect2(90, 770, 650, 57).has_point(at):
 			return KEY_T
 	if game.chapter == game.Chapter.ISLAND and game.phase == game.Phase.WATCH and not (game.paused or game.dialog or game.journal or game.activity):
@@ -237,6 +239,7 @@ func _dome() -> void:
 	if not game.saved.is_empty():
 		draw_rect(Rect2(84, 711, 900, 64), Color("080f18"))
 		_text(122, 750, "R　繼續上次觀測　·　" + game.ACTS[game.saved.act] + "　／　" + game.saved.label, 24, COOL)
+	_text(846, 803, "G　山雨之後　·　第三人稱登島", 23, GOLD)
 	_text(122, 803, "T　短篇　·　夜航與復光　　　不改動遠征存檔", 23, COOL)
 	_text(90, 610, "五幕遠征　·　進度自動寫入觀測簿", 22, GOLD)
 
