@@ -1,0 +1,44 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://v3/acts/act1_enclosed_box/scenes/enclosed_box_demo.gd" id="1"]
+[ext_resource type="PackedScene" path="res://v3/acts/act1_enclosed_box/assets/cambridge_tabletop.glb" id="2"]
+
+[sub_resource type="Environment" id="Environment_desk"]
+background_mode = 1
+background_color = Color(0.041, 0.048, 0.052, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.56, 0.65, 0.77, 1)
+ambient_light_energy = 0.46
+tonemap_mode = 2
+
+[sub_resource type="SystemFont" id="SystemFont_desk"]
+font_names = PackedStringArray("Baskerville", "Liberation Serif", "Times New Roman", "serif")
+
+[node name="EnclosedBoxDemo" type="Node3D"]
+script = ExtResource("1")
+desk_font = SubResource("SystemFont_desk")
+
+[node name="Tabletop" parent="." instance=ExtResource("2")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_desk")
+
+[node name="SeatedView" type="Camera3D" parent="."]
+position = Vector3(-0.13, 0.87, 1.36)
+current = true
+fov = 41.0
+near = 0.03
+far = 10.0
+
+[node name="UnderTheShade" type="OmniLight3D" parent="."]
+position = Vector3(-0.76, 0.502, -0.222)
+light_color = Color(1, 0.78, 0.55, 1)
+light_energy = 2.55
+shadow_enabled = true
+omni_range = 2.5
+omni_attenuation = 1.3
+
+[node name="WindowFill" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.62, 0.59, 0)
+light_color = Color(0.60, 0.72, 0.89, 1)
+light_energy = 0.34
