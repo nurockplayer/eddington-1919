@@ -39,9 +39,8 @@ func dress(helper: bool) -> void:
 	hips.add_child(chest)
 	chest.add_child(head)
 	head.position.y = 0.63
-	g.loft("trouser",Vector3.ZERO,[[-0.077,0.098,0.084],[-0.025,0.165,0.12],[0.03,0.187,0.136],[0.11,0.179,0.13],[0.15,0.152,0.1]],28,0.032)
-	g.flush(hips)
-	var shirt := g.tunic(chest,kit)
+	g.seat(hips)
+	g.tunic(chest,kit)
 	g.wardrobe(chest,kit)
 	if not kit:
 		pack = g.carrier(chest)
@@ -49,7 +48,7 @@ func dress(helper: bool) -> void:
 	for side: float in [-1.0,1.0]:
 		_limbs(side)
 	hips.position.y = 0.935
-	rig.fit(self,shirt)
+	rig.fit(self)
 	# Layer two receives the sea and tent edge lights in addition to sunlight.
 	for mesh: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
 		mesh.layers = 2
@@ -62,49 +61,25 @@ func _limbs(s: float) -> void:
 	thighs.append(thigh)
 	calves.append(calf)
 	boots.append(boot)
-	for y in [-0.17,-0.36]:
-		g.loft("strap",Vector3(0,y,0),[[0,0.084 if y > -0.2 else 0.065,0.085 if y > -0.2 else 0.074],[0.022,0.082 if y > -0.2 else 0.064,0.084 if y > -0.2 else 0.073]])
-	g.box("brass",Vector3(s*0.079,-0.156,0),Vector3(0.012,0.025,0.038))
-	g.box("binding",Vector3(s*0.086,-0.156,0),Vector3(0.004,0.014,0.024))
-	g.flush(calf)
-	g.loft("sole",Vector3.ZERO,[[-0.089,0.064,0.14,0,-0.066],[-0.064,0.075,0.161,0,-0.066]],16)
-	g.loft("leather",Vector3.ZERO,[[-0.068,0.073,0.157,0,-0.065],[-0.025,0.072,0.149,0,-0.06],[-0.009,0.066,0.139,0,-0.056],[0.01,0.063,0.101,0,-0.022],[0.053,0.053,0.064]],16)
-	for k in 3:
-		g.box("strap",Vector3(0,0.025-k*0.011,-0.069-k*0.027),Vector3(0.082,0.009,0.011))
-	g.flush(boot)
+	g.shin_details(calf,s)
+	g.shoe(boot,s)
 	var arm := joint(chest,Vector3(0.204*s,0.49,0))
 	var elbow := joint(arm,Vector3(0,-0.318,0))
 	arms.append(arm)
 	forearms.append(elbow)
-	for j in 3:
-		var y := -0.274+j*0.019
-		g.loft("cuff",Vector3(0,y,0),[[-0.014,0.076,0.087],[0,0.083,0.092],[0.014,0.075,0.083]],18,0.06,Basis(Vector3.BACK,0.06*cos(j*2.3)))
-	g.flush(arm)
-	if s<0:
-		g.loft("strap",Vector3(0,-0.25,0),[[0,0.038,0.043],[0.026,0.038,0.043]],18)
-		g.oval("brass",Vector3(s*0.038,-0.237,0),Vector3(0.01,0.022,0.022))
-		g.oval("tape",Vector3(s*0.043,-0.237,0),Vector3(0.006,0.018,0.018))
-	g.oval("skin",Vector3(0,-0.301,0),Vector3(0.027,0.031,0.034),Basis.IDENTITY,14)
-	g.flush(elbow)
+	# The shoulder inside the sleeve keeps its shape when the arm goes overhead.
+	g.oval("cotton",Vector3(-s*0.024,-0.02,0.003),Vector3(0.046,0.048,0.054),Basis.IDENTITY,16)
+	g.flush(arm,"Deltoid")
+	if s<0: g.trench_watch(elbow,s)
 	_hand(elbow,s)
 
 func _hand(elbow: Node3D, s: float) -> void:
 	var palm := joint(elbow,Vector3.DOWN*0.335)
 	palms.append(palm)
-	g.loft("skin",Vector3.ZERO,[[-0.042,0.009,0.03],[-0.034,0.015,0.04],
-		[-0.018,0.016,0.043],[0.007,0.019,0.041],[0.032,0.021,0.033],[0.052,0.019,0.026]],16)
-	g.oval("skin",Vector3(-s*0.01,0.009,-0.018),Vector3(0.014,0.031,0.019))
-	for j in 4:
-		var z := (j-1.5)*0.02
-		g.oval("skin",Vector3(s*0.009,-0.028,z),Vector3(0.009,0.014,0.01))
-	g.flush(palm,"Palm")
+	g.palm(palm,s)
 	var thumb := joint(palm,Vector3(-s*0.013,0.019,-0.024))
 	thumbs.append(thumb)
-	g.loft("skin",Vector3.ZERO,[[-0.067,0.003,0.003],[-0.061,0.01,0.01],
-		[-0.049,0.011,0.011],[-0.033,0.01,0.011],[-0.029,0.012,0.013],
-		[-0.014,0.015,0.015],[0.009,0.011,0.01]],12)
-	g.oval("nail",Vector3(0,-0.054,-0.009),Vector3(0.007,0.008,0.002))
-	g.flush(thumb,"Thumb")
+	g.thumb(thumb,s)
 	var bases := []
 	var tips := []
 	for j in 4:
@@ -114,15 +89,9 @@ func _hand(elbow: Node3D, s: float) -> void:
 		var tip := joint(base,Vector3.DOWN*length)
 		bases.append(base)
 		tips.append(tip)
-		g.loft("skin",Vector3.ZERO,[[-length-0.005,width*0.7,width*0.71],
-			[-length,width,width],[-length+0.008,width*0.88,width*0.85],
-			[-0.008,width,width],[0.006,width,width]],10)
+		g.phalanx(s,length,width)
 		g.flush(base,"Finger")
-		g.loft("skin",Vector3.ZERO,[[-length*1.08,0.003,0.003],
-			[-length*0.95,width*0.82,width*0.75],[-length*0.71,width*0.85,width*0.8],
-			[-length*0.52,width*0.8,width*0.77],[-length*0.47,width*0.91,width*0.84],
-			[-length*0.32,width*0.85,width*0.82],[0.003,width*0.93,width*0.88]],10)
-		g.oval("nail",Vector3(s*width*0.79,-length*0.82,0),Vector3(0.0014,0.0065,width*0.58))
+		g.fingertip(s,length,width)
 		g.flush(tip,"Fingertip")
 	knuckles.append(bases)
 	fingertips.append(tips)

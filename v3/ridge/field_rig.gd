@@ -5,7 +5,8 @@ var body := MeshInstance3D.new()
 var fabric := ArrayMesh.new()
 var controls: Array[Node3D] = []
 var bisectors := {}
-var tailor := preload("geometry.gd").new()
+const Outfitter = preload("outfitter.gd")
+var tailor: Outfitter
 
 func _joint(label: String, control: Node3D, parent := -1, halfway := false) -> int:
 	var id := add_bone(label)
@@ -15,18 +16,22 @@ func _joint(label: String, control: Node3D, parent := -1, halfway := false) -> i
 	if halfway: bisectors[id] = true
 	return id
 
-func fit(a, shirt: Array) -> void:
+func fit(a) -> void:
 	name = "FieldSkeleton"
 	a.add_child(self)
-	tailor.materials = a.g.materials
+	tailor = a.g
 	var hips := _joint("Pelvis",a.hips)
 	var spine := _joint("Spine",a.chest,hips)
 	var skull := _joint("Head",a.head,spine)
-	# The scarf conceals the join between the imported neck and the garment.
-	_panel("vest" if not a.kit else "cotton",shirt,36,0.024,hips,spine,0.048,0.135)
+	# The belt sits on the ribs' side of the bend. The skirt below follows the hips.
+	_bind(tailor.bodice(a.kit),hips,spine,0.0,0.098,hips)
+	if not a.kit:
+		tailor.shirt_front()
+		_bind("cotton",hips,spine,0.0,0.098,hips)
 	# The inner turn of the scarf follows the jaw when the wearer looks up.
-	_panel("cloth",[[0.542,0.079,0.081],[0.579,0.076,0.077],[0.593,0.068,0.073],
-		[0.598,0.064,0.067],[0.595,0.052,0.056]],36,0.038,spine,skull,0.548,0.606,spine)
+	tailor.loft("cloth",Vector3.ZERO,[[0.542,0.082,0.075,0,0.011],[0.575,0.079,0.073,0,0.011],
+		[0.594,0.074,0.07,0,0.011],[0.6,0.069,0.067,0,0.01],[0.594,0.058,0.058,0,0.01]],36,0.03)
+	_bind("cloth",spine,skull,0.548,0.608,spine)
 	for i in 2:
 		var side := "_L" if i==0 else "_R"
 		var thigh := _joint("Thigh"+side,a.thighs[i],hips)
@@ -36,7 +41,7 @@ func fit(a, shirt: Array) -> void:
 		var arm := _joint("UpperArm"+side,a.arms[i],spine)
 		var elbow := _joint("Forearm"+side,a.forearms[i],arm)
 		var fold := _joint("ElbowFold"+side,a.forearms[i],arm,true)
-		_trousers(hips,thigh,knee,shin,ankle)
+		_trousers(hips,thigh,knee,shin,ankle,a.kit)
 		_sleeve(spine,arm,fold,elbow)
 	body.name = "FieldClothes"
 	body.skin = create_skin_from_rest_transforms()
@@ -52,49 +57,78 @@ func drive() -> void:
 			t.basis = Basis.IDENTITY.slerp(t.basis,0.5)
 		set_bone_pose(i,t)
 
-# A single continuous trouser leg from waistband to boot. Fabric folds rotate
-# through half the angle at the knee instead of losing volume in a deep squat.
-func _trousers(hips: int, thigh: int, knee: int, shin: int, ankle: int) -> void:
-	var rows := [
-		[-0.608,0.064,0.069],[-0.575,0.083,0.081],[-0.559,0.09,0.088],
-		[-0.542,0.081,0.079],[-0.503,0.078,0.082],[-0.475,0.074,0.083],
-		[-0.45,0.084,0.089,0,-0.004],[-0.434,0.082,0.092,0,-0.008],
-		[-0.416,0.083,0.092,0,-0.005],[-0.394,0.078,0.083],[-0.381,0.088,0.09],
-		[-0.368,0.082,0.084],[-0.347,0.094,0.094],[-0.326,0.086,0.091],
-		[-0.277,0.09,0.099],[-0.189,0.099,0.111],[-0.094,0.104,0.12],
-		[-0.055,0.105,0.118],[-0.01,0.103,0.126],[0.04,0.096,0.125],[0.094,0.085,0.11]]
-	_panel("trouser",rows,24,0.053,shin,thigh,-0.529,-0.339,thigh,knee,hips,-0.11,0.083)
-	_panel("leather",[[-0.455,0.055,0.059],[-0.422,0.064,0.068],[-0.405,0.062,0.063],
-		[-0.389,0.065,0.068],[-0.367,0.056,0.066],[-0.273,0.069,0.076],
-		[-0.179,0.079,0.082],[-0.152,0.079,0.079]],20,0.04,ankle,shin,-0.447,-0.36)
+# Whole-cloth breeches, bloused over the boot. Drag lines leave the fork for
+# the hip, and creases fan out of the hollow behind the knee. The cloth turns
+# through half the angle at the joint and keeps its volume in a deep squat.
+const LEG := [[-0.602,0.06,0.066,0,0.008],[-0.585,0.0635,0.0695,0,0.0095],[-0.552,0.0685,0.0745,0,0.011],
+	[-0.5,0.0645,0.071,0,0.009],[-0.46,0.0625,0.069,0,0.001],[-0.434,0.063,0.071,0,-0.004],
+	[-0.4,0.064,0.071,0,-0.004],[-0.34,0.069,0.076,0.002,0],[-0.26,0.0775,0.086,0.006,0],
+	[-0.17,0.0845,0.096,0.008,0.002],[-0.09,0.087,0.104,0.006,0.006],[-0.03,0.083,0.108,0,0.008],
+	[0.03,0.076,0.101,-0.007,0.007],[0.085,0.062,0.086,-0.014,0.005]]
+const LEG_FOLDS := [
+	[3.3,0.005,4.95,-0.045,0.011,0.00875],[3.2,-0.035,4.75,-0.105,0.012,0.00875],[3.1,-0.075,4.4,-0.175,0.012,0.0075],
+	[2.8,-0.07,1.5,-0.03,0.013,0.00875],[2.9,-0.115,1.2,-0.1,0.012,0.0075],[5.9,0.01,5.0,-0.03,0.011,0.005],
+	[4.95,-0.13,4.55,-0.36,0.012,0.005625],[5.65,-0.15,5.05,-0.335,0.013,0.00625],[0.4,-0.16,0.95,-0.345,0.014,0.00625],
+	[1.6,-0.425,0.1,-0.382,0.009,0.01063],[1.6,-0.448,-0.15,-0.478,0.009,0.009375],
+	[1.6,-0.43,3.3,-0.384,0.009,0.01],[1.6,-0.452,3.4,-0.487,0.009,0.00875],
+	[1.5,-0.398,3.0,-0.338,0.011,0.0075],[0.1,-0.352,-1.25,-0.382,0.009,0.00625],[3.3,-0.466,4.6,-0.496,0.009,0.0075],
+	[0.1,-0.5,-1.45,-0.484,0.009,0.006875],[0.3,-0.552,2.0,-0.53,0.01,0.0075],[3.5,-0.538,5.2,-0.56,0.01,0.008125],
+	[4.95,-0.522,6.5,-0.543,0.01,0.00625],[0,-0.6,0,0.07,0.004,0.0022]]
+
+func _trousers(hips: int, thigh: int, knee: int, shin: int, ankle: int, puttees: bool) -> void:
+	var s := signf(get_bone_rest(thigh).origin.x)
+	var folds: Array = tailor.vary(LEG_FOLDS,s)
+	tailor.tube("trouser",LEG,s,48,68,func(a: float, y: float) -> Vector2:
+		return Vector2(tailor.crease(a,y,0.074,folds),0))
+	_bind("trouser",shin,thigh,-0.529,-0.339,thigh,knee,hips,-0.11,0.083)
+	var hide := "roll" if puttees else "leather"
+	tailor.tube(hide,tailor.SHAFT,s,40,72 if puttees else 36,tailor.puttee if puttees else tailor.boot_shaft)
+	_bind(hide,ankle,shin,-0.447,-0.36)
+
+# One shirt sleeve from the armhole to a cuff rolled twice below the elbow.
+const SLEEVE := [[-0.4,0.048,0.0545,0,-0.001],[-0.36,0.0535,0.06],[-0.318,0.0555,0.0625,0,0.002],
+	[-0.25,0.053,0.059],[-0.17,0.0535,0.062,-0.004,-0.001],[-0.09,0.0545,0.064,-0.013,0],
+	[-0.03,0.0535,0.0645,-0.022,0.002],[0.004,0.0515,0.061,-0.028,0.004],[0.022,0.043,0.05,-0.038,0.006],
+	[0.034,0.028,0.032,-0.052,0.008],[0.04,0.003,0.003,-0.062,0.01]]
+const SLEEVE_FOLDS := [
+	[4.71,-0.3,3.2,-0.252,0.008,0.008125],[4.71,-0.314,6.2,-0.268,0.008,0.00875],[4.6,-0.334,3.1,-0.352,0.008,0.0075],
+	[4.8,-0.336,6.3,-0.36,0.008,0.008125],[4.3,-0.282,5.7,-0.218,0.01,0.006875],[1.57,-0.236,0.3,-0.292,0.009,0.005],
+	[3.14,-0.045,4.55,-0.13,0.011,0.008125],[3.14,-0.055,1.75,-0.145,0.011,0.0075],[3.3,-0.09,5.3,-0.196,0.01,0.00625],
+	[0.35,-0.03,-0.75,-0.115,0.012,0.005],[0,-0.13,1.5,-0.215,0.011,0.00625],[5.6,-0.12,4.6,-0.225,0.01,0.005]]
+const CUFF := [[-0.4075,0.0445,0.051],[-0.406,0.054,0.0605],[-0.401,0.0588,0.0655],[-0.38,0.0605,0.067],
+	[-0.352,0.061,0.068],[-0.345,0.0595,0.066],[-0.343,0.054,0.061]]
+
+# Forearm muscle, a flat wrist and the ulna. Tendons show on the inside.
+const FOREARM := [[-0.328,0.01,0.018],[-0.312,0.0178,0.0265],[-0.295,0.0205,0.0285],[-0.27,0.022,0.0295],[-0.235,0.025,0.0315],
+	[-0.19,0.0305,0.0365,0.001,-0.002],[-0.14,0.0365,0.0425,0.002,-0.004],[-0.1,0.0395,0.046,0.003,-0.005],
+	[-0.06,0.04,0.047,0.002,-0.003],[-0.02,0.04,0.047],[0.02,0.037,0.043]]
+const SINEWS := [[2.95,-0.31,3.0,-0.17,0.0042,0.0018],[3.45,-0.31,3.35,-0.19,0.0042,0.0016],
+	[5.7,-0.28,5.95,-0.2,0.0036,0.0014],[5.95,-0.2,5.35,-0.12,0.0036,0.0014],[0.5,-0.25,-0.1,-0.17,0.0036,0.0012],
+	[4.45,-0.26,4.3,-0.09,0.009,-0.003],[1.2,-0.24,0.7,-0.08,0.009,-0.0028]]
 
 func _sleeve(spine: int, arm: int, fold: int, forearm: int) -> void:
-	# Tuck the high edge into the shoulder seam. The armpit moves with the arm.
 	var s := signf(get_bone_rest(arm).origin.x)
-	var rows := [
-		[-0.284,0.068,0.077],[-0.265,0.075,0.078],[-0.239,0.081,0.082],
-		[-0.217,0.069,0.073],[-0.201,0.078,0.084],[-0.179,0.073,0.079],
-		[-0.141,0.075,0.084],[-0.105,0.082,0.087],[-0.057,0.086,0.094],
-		[-0.017,0.089,0.098,-0.009*s,0],[0.016,0.084,0.092,-0.018*s,0],
-		[0.042,0.073,0.076,-0.03*s,0],[0.061,0.06,0.054,-0.052*s,0],
-		[0.072,0.035,0.036,-0.075*s,0],[0.075,0.002,0.002,-0.086*s,0]]
-	_panel("cotton",rows,24,0.052,arm,spine,-0.062,0.077,arm)
-	_panel("cuff",[[-0.379,0.056,0.064],[-0.363,0.065,0.071],[-0.343,0.068,0.073],
-		[-0.318,0.071,0.076],[-0.294,0.075,0.078],[-0.264,0.074,0.08],
-		[-0.249,0.076,0.08]],22,0.041,forearm,arm,-0.389,-0.247,arm,fold)
-	_panel("skin",[[-0.302,0.028,0.035],[-0.265,0.031,0.034],[-0.222,0.035,0.039],
-		[-0.147,0.043,0.05],[-0.108,0.051,0.057],[-0.074,0.053,0.061],[-0.031,0.053,0.059],
-		[0,0.055,0.057],[0.02,0.047,0.055]],18,0,forearm,arm,-0.075,0.075,forearm,fold)
+	var folds: Array = tailor.vary(SLEEVE_FOLDS,s)
+	tailor.tube("cotton",SLEEVE,s,44,50,func(a: float, y: float) -> Vector2:
+		return Vector2(tailor.crease(a,y,0.058,folds),0))
+	_bind("cotton",forearm,arm,-0.389,-0.247,arm,fold,spine,-0.085,0.02)
+	tailor.tube("cuff",CUFF,s,44,20,func(a: float, y: float) -> Vector2:
+		var turn := -0.376+0.006*sin(a+0.8+s)
+		var step := 0.003*smoothstep(turn-0.0012,turn+0.0012,y)*(1-smoothstep(-0.35,-0.344,y))
+		var crush := 0.0016*sin(3*a+90*y+s)+0.001*sin(7*a-70*y)
+		return Vector2(step+crush,0.004*sin(a+1.7*s)))
+	_bind("cuff",forearm,arm,-0.389,-0.247,arm,fold)
+	tailor.tube("skin",FOREARM,s,40,44,func(a: float, y: float) -> Vector2:
+		var bone := 0.0055*exp(-pow(wrapf(a-0.95,-PI,PI)/0.42,2)-pow((y+0.281)/0.011,2))
+		var muscle := 0.0045*exp(-pow(wrapf(a-5.35,-PI,PI)/0.6,2)-pow((y+0.095)/0.055,2))
+		return Vector2(bone+muscle+tailor.crease(a,y,0.034,SINEWS),0))
+	_bind("skin",forearm,arm,-0.075,0.075,forearm,fold)
 
-func _panel(id: String, rows: Array, sides: int, grain: float, low: int, high: int,
-		start: float, end: float, space := -1, bend := -1, top := -1,
-		top_start := 0.0, top_end := 0.0) -> void:
-	# Rows are relative to the high joint unless a different space is given.
+# Weight the cloth waiting in the tailor's batch and add it to the body. Its
+# heights are relative to the high joint unless a different space is given.
+func _bind(id: String, low: int, high: int, start: float, end: float, space := -1,
+		bend := -1, top := -1, top_start := 0.0, top_end := 0.0) -> void:
 	var origin := get_bone_global_rest(space if space>=0 else high).origin
-	if id in ["cotton","trouser","vest","cuff"]:
-		_drape(id,rows,sides,grain)
-	else:
-		tailor.loft(id,Vector3.ZERO,rows,sides,grain)
 	var st: SurfaceTool = tailor.batches[id]
 	st.index()
 	if tailor.materials[id].normal_enabled: st.generate_tangents()
@@ -106,9 +140,10 @@ func _panel(id: String, rows: Array, sides: int, grain: float, low: int, high: i
 	for j in vertices.size():
 		var p := vertices[j]
 		var t := smoothstep(start,end,p.y)
-		if id=="cotton" and space==low:
-			t *= 1.0-smoothstep(0.135,0.269,absf(origin.x+p.x))
 		var hem := smoothstep(top_start,top_end,p.y) if top>=0 else 0.0
+		# Across the shoulder the outer half of the sleeve head stays with the arm.
+		if id=="cotton" and top>=0:
+			hem *= 1.0-smoothstep(0.18,0.262,absf(origin.x+p.x))
 		var middle := 0.92*(1.0-absf(2.0*t-1.0)) if bend>=0 else 0.0
 		bones.append_array(PackedInt32Array([low,high,maxi(0,bend),maxi(0,top)]))
 		weights.append_array(PackedFloat32Array([
@@ -119,43 +154,3 @@ func _panel(id: String, rows: Array, sides: int, grain: float, low: int, high: i
 	arrays[Mesh.ARRAY_WEIGHTS] = weights
 	fabric.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	fabric.surface_set_material(fabric.get_surface_count()-1,tailor.materials[id])
-
-# Cut the cloth in metres before skinning. Bias folds follow the taper at
-# the waist and elbows. Both sides of the UV seam share the same normal.
-func _drape(id: String, rows: Array, sides: int, grain: float) -> void:
-	var st := tailor.batch(id)
-	var rings := []
-	var length := float(rows[-1][0]-rows[0][0])
-	var scale := 0.54 if id=="trouser" else (1.0 if length>0.46 else 0.45)
-	for row: Array in rows:
-		var ring := PackedVector3Array()
-		var y: float = row[0]
-		var t := (y-float(rows[0][0]))/length
-		var edge := smoothstep(0,0.16,t)*(1-smoothstep(0.74,1,t))
-		var pinch := edge*(0.4+0.6*pow(cos(PI*t),2))
-		for k in sides:
-			var a := TAU*k/sides
-			var angle := 3*a+11*t+sin(5*a-6*t)
-			var bias := edge*length*(0.028*sin(angle)+0.012*cos(5*a+2*t))
-			var fold := pinch*(cos(9*a-7*t)*0.64+sin(4*a+21*t))
-			var radius := 1+grain*(0.71*fold-0.34*cos(2*angle)*edge)
-			var centre := Vector3(row[3] if row.size()>3 else 0,y+bias,row[4] if row.size()>4 else 0)
-			ring.append(centre+Vector3(row[1]*cos(a),0,row[2]*sin(a))*radius)
-		rings.append(ring)
-	var prev := []
-	for j in rows.size():
-		var ring: PackedVector3Array = rings[j]
-		var line := []
-		for k in sides+1:
-			var i := k%sides
-			var along := ring[(i+1)%sides]-ring[(i+sides-1)%sides]
-			var rise: Vector3 = rings[mini(j+1,rows.size()-1)][i]-rings[maxi(0,j-1)][i]
-			var n := rise.cross(along).normalized()
-			var uv := Vector2(float(k)/sides*scale,-ring[i].y)
-			var shade := 0.96-0.19*maxf(n.y,0.0)-0.06*absf(n.y)
-			if id=="trouser" and (i==0 or i*2==sides): shade*=0.84
-			line.append([ring[i],n,uv,Color(shade,shade,shade)])
-			if k and j:
-				for v: Array in [prev[k-1],prev[k],line[k],prev[k-1],line[k],line[k-1]]:
-					tailor.point(st,v[0],v[1],v[2],v[3])
-		prev = line
