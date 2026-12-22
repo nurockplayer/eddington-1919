@@ -6808,3 +6808,18 @@ msgstr "Dial: ←/→ · Blink: B · Loupe: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "Dial: D-pad ←/→ · Blink: X · Loupe: Y"
+
+msgid "v2.comparator.seat"
+msgstr "Seat plate"
+
+msgid "v2.comparator.oxford"
+msgstr "Oxford"
+
+msgid "v2.comparator.eclipse"
+msgstr "Eclipse"
+
+msgid "v2.comparator.comparison"
+msgstr "Oxford  /  Eclipse"
+
+msgid "v2.comparator.entry"
+msgstr "Príncipe · Plate %d"
