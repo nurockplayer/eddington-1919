@@ -5,6 +5,7 @@ var body := MeshInstance3D.new()
 var fabric := ArrayMesh.new()
 var controls: Array[Node3D] = []
 var bisectors := {}
+var cheek_x := 0.0
 var tailor := preload("geometry.gd").new()
 
 func _joint(label: String, control: Node3D, parent := -1, halfway := false) -> int:
@@ -19,12 +20,13 @@ func fit(a, shirt: Array) -> void:
 	name = "FieldSkeleton"
 	a.add_child(self)
 	tailor.materials = a.g.materials
+	cheek_x = 1516.0 if a.kit else 622.0
 	var hips := _joint("Pelvis",a.hips)
 	var spine := _joint("Spine",a.chest,hips)
 	var skull := _joint("Head",a.head,spine)
 	# The hem follows the belt and the top of the neck follows the jaw.
 	_panel("vest" if not a.kit else "cotton",shirt,36,0.024,hips,spine,0.048,0.135)
-	_panel("skin",[[0.508,0.072,0.074],[0.567,0.064,0.07],[0.603,0.059,0.064,0,0.008],
+	_panel("neck",[[0.508,0.072,0.074],[0.567,0.064,0.07],[0.603,0.059,0.064,0,0.008],
 		[0.634,0.058,0.065,0,0.015],[0.665,0.057,0.062,0,0.015]],26,0,spine,skull,0.55,0.65,spine)
 	for i in 2:
 		var side := "_L" if i==0 else "_R"
@@ -90,13 +92,26 @@ func _panel(id: String, rows: Array, sides: int, grain: float, low: int, high: i
 		top_start := 0.0, top_end := 0.0) -> void:
 	# Rows are relative to the high joint unless a different space is given.
 	var origin := get_bone_global_rest(space if space>=0 else high).origin
-	tailor.loft(id,Vector3.ZERO,rows,sides,grain)
+	if id in ["cotton","trouser","vest","cuff"]:
+		_drape(id,rows,sides,grain)
+	else:
+		tailor.loft(id,Vector3.ZERO,rows,sides,grain)
 	var st: SurfaceTool = tailor.batches[id]
 	st.index()
 	if tailor.materials[id].normal_enabled: st.generate_tangents()
 	var arrays := st.commit_to_arrays()
 	tailor.batches.clear()
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if id=="neck":
+		# Carry the temple texture under the jaw, above the scarf.
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		for j in vertices.size():
+			var v := vertices[j]
+			uv[j] = Vector2((cheek_x+v.x*540)/1774.0,(481-(v.y-0.605)*790)/887.0)
+			colors[j] = Color.WHITE.darkened(0.17*smoothstep(0.585,0.65,v.y))
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_COLOR] = colors
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	for j in vertices.size():
@@ -115,3 +130,43 @@ func _panel(id: String, rows: Array, sides: int, grain: float, low: int, high: i
 	arrays[Mesh.ARRAY_WEIGHTS] = weights
 	fabric.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	fabric.surface_set_material(fabric.get_surface_count()-1,tailor.materials[id])
+
+# Cut the cloth in metres before skinning. Bias folds follow the taper at
+# the waist and elbows. Both sides of the UV seam share the same normal.
+func _drape(id: String, rows: Array, sides: int, grain: float) -> void:
+	var st := tailor.batch(id)
+	var rings := []
+	var length := float(rows[-1][0]-rows[0][0])
+	var scale := 0.54 if id=="trouser" else (1.0 if length>0.46 else 0.45)
+	for row: Array in rows:
+		var ring := PackedVector3Array()
+		var y: float = row[0]
+		var t := (y-float(rows[0][0]))/length
+		var edge := smoothstep(0,0.16,t)*(1-smoothstep(0.74,1,t))
+		var pinch := edge*(0.4+0.6*pow(cos(PI*t),2))
+		for k in sides:
+			var a := TAU*k/sides
+			var angle := 3*a+11*t+sin(5*a-6*t)
+			var bias := edge*length*(0.028*sin(angle)+0.012*cos(5*a+2*t))
+			var fold := pinch*(cos(9*a-7*t)*0.64+sin(4*a+21*t))
+			var radius := 1+grain*(0.71*fold-0.34*cos(2*angle)*edge)
+			var centre := Vector3(row[3] if row.size()>3 else 0,y+bias,row[4] if row.size()>4 else 0)
+			ring.append(centre+Vector3(row[1]*cos(a),0,row[2]*sin(a))*radius)
+		rings.append(ring)
+	var prev := []
+	for j in rows.size():
+		var ring: PackedVector3Array = rings[j]
+		var line := []
+		for k in sides+1:
+			var i := k%sides
+			var along := ring[(i+1)%sides]-ring[(i+sides-1)%sides]
+			var rise: Vector3 = rings[mini(j+1,rows.size()-1)][i]-rings[maxi(0,j-1)][i]
+			var n := rise.cross(along).normalized()
+			var uv := Vector2(float(k)/sides*scale,-ring[i].y)
+			var shade := 0.96-0.19*maxf(n.y,0.0)-0.06*absf(n.y)
+			if id=="trouser" and (i==0 or i*2==sides): shade*=0.84
+			line.append([ring[i],n,uv,Color(shade,shade,shade)])
+			if k and j:
+				for v: Array in [prev[k-1],prev[k],line[k],prev[k-1],line[k],line[k-1]]:
+					tailor.point(st,v[0],v[1],v[2],v[3])
+		prev = line

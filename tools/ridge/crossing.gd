@@ -40,6 +40,10 @@ var lifted := false
 var ledge_wait := 0
 var retried_climb := false
 var joint_checks := 0
+var blinks := 0
+var gaze_met := false
+var glanced_down := false
+var sun_at_bridge := 0.0
 
 func check_skin(a) -> void:
 	var rig: Skeleton3D = a.rig
@@ -81,11 +85,23 @@ func check_skin(a) -> void:
 	print("Deformation ",affected.size()," bones / ",mixed," blended vertices")
 	var face: MeshInstance3D = a.portrait.face
 	if face.get_blend_shape_count()!=6: fail("missing expressions")
+	var eyes = a.portrait.eyes
+	if eyes.irises.size()!=2 or eyes.lids.get_blend_shape_count()!=1: fail("incomplete eyes")
+	for mesh: MeshInstance3D in a.find_children("*","MeshInstance3D",true,false):
+		if mesh.layers!=2: fail("missing character lights")
+	for i in 2:
+		if a.fingertips[i].size()!=4 or a.knuckles[i].size()!=4: fail("missing finger")
+		if a.fingertips[i][3].get_parent()==a.fingertips[i][0].get_parent(): fail("shared knuckle")
 
 func check_performance(r) -> void:
 	if ticks==28:
 		check_skin(r.actor)
 		check_skin(r.kit)
+		sun_at_bridge = r.coast.light.light_energy
+		if r.coast.sea_fill.light_cull_mask!=2 or r.coast.sky_rim.light_cull_mask!=2:
+			fail("portrait light spill")
+	if r.kit.portrait.eyes.lids.get_blend_shape_value(0)>0.97:
+		blinks+=1
 	if ticks%8==0:
 		for a in [r.actor,r.kit]:
 			var rig: Skeleton3D = a.rig
@@ -100,6 +116,12 @@ func check_performance(r) -> void:
 	if r.kit.position.z< -19 and r.kit.position.z> -22 and r.kit.thighs[0].rotation.x>1.28:
 		lifted = true
 	if r.aligned:
+		if r.coast.light.light_energy>=sun_at_bridge*0.5: fail("no shadow at camp")
+		var eyes = r.kit.portrait.eyes
+		if r.aligning and choice_frames>8 and eyes.aim.x>0.06 and eyes.irises[0].rotation.y>0.01:
+			gaze_met = true
+		if r.leaving and r.rig_time>1.7 and eyes.aim.y< -0.08 and eyes.irises[1].rotation.x< -0.02:
+			glanced_down = true
 		var face: MeshInstance3D = r.kit.portrait.face
 		if r.aligning and face.get_blend_shape_value(0)>0.28 and face.get_blend_shape_value(2)>0.21:
 			took_question = true
@@ -134,19 +156,23 @@ func check_pose(r) -> void:
 	last_air = a.was_air
 	if r.stepping>0.65 and r.stepping<0.74:
 		for i in 2:
-			var hand: Vector3 = a.forearms[i].to_global(Vector3.DOWN*0.335)
+			var hand: Vector3 = a.palms[i].global_position
 			var point: Vector3 = r.climb_anchor+Vector3(-0.238+0.476*i,0,0)
 			climb_error = maxf(climb_error,hand.distance_to(point))
+			if a.palms[i].global_basis.y.dot(Vector3.BACK)<0.99: fail("wrist off ledge")
 		chalk+=1
 	if grip_ticks and r.bridge==3 and r.grip<0.01 and not r.stepping:
-		if absf(a.fingertips[0].rotation.z)<0.8 and absf(a.fingertips[1].rotation.z)<0.8:
+		if absf(a.fingertips[0][1].rotation.z)<0.8 and absf(a.fingertips[1][1].rotation.z)<0.8:
 			released = true
 	if r.grip>0.999 and absf(r.body.position.z+65.49)<0.015 and r.bridge<3:
 		for i in 2:
-			var hand: Vector3 = a.forearms[i].to_global(Vector3.DOWN*0.335)
-			if a.fingertips[i].rotation.z*(1-2*i)<1.3: fail("open fingers on winch")
+			var hand: Vector3 = a.palms[i].global_position
+			for tip in a.fingertips[i]:
+				if tip.rotation.z*(1-2*i)<1.3: fail("open fingers on winch")
 			var p: Vector3 = hand-r.coast.capstan.position
-			rim_error = maxf(rim_error,Vector2(Vector2(p.x,p.y).length()-0.57,p.z-0.023).length())
+			var radial := Vector3(p.x,p.y,0).normalized()
+			if a.palms[i].global_basis.y.dot(-radial)<0.99: fail("palm off rim")
+			rim_error = maxf(rim_error,Vector2(Vector2(p.x,p.y).length()-0.57,p.z-0.057).length())
 		grip_ticks+=1
 	if r.distance>3 and r.distance<6 and a.pace>4.7 and not a.was_air and r.falls==0:
 		for i in 2:
@@ -278,6 +304,10 @@ func _physics_process(_dt: float) -> bool:
 			print("Performance ",joint_checks," pairs, Kit climb ",lifted," appeal ",took_question," response ",response_seen)
 			if (route=="low" and ledge_wait!=90) or (route=="wet" and not retried_climb):
 				fail("missing ledge stop or restart")
+				return false
+			print("Eye contact ",gaze_met," closed samples ",blinks," averted ",glanced_down)
+			if not gaze_met or not blinks or (route=="wet" and not glanced_down):
+				fail("missing eye performance")
 				return false
 			if not (lifted and took_question and response_seen and joint_checks>0):
 				fail("missing performance")

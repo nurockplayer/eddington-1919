@@ -3,7 +3,9 @@ extends "geometry.gd"
 ## The negative carrier stays attached to the torso until the optics are set up.
 
 func prepare(helper: bool) -> void:
-	mat("skin","d59770" if helper else "ba7d56",0.58)
+	mat("skin","c18a6d" if helper else "ab7254",0.68)
+	mat("neck","f9e7df",0.72,0,"portraits")
+	mat("nail","dcaa8d" if helper else "c88c73",0.4)
 	mat("cotton","c2d1c4" if helper else "f5dfba")
 	mat("cuff","97a99e" if helper else "e6cda0")
 	mat("vest","485050")
@@ -16,14 +18,18 @@ func prepare(helper: bool) -> void:
 	mat("sole","281e18")
 	mat("brass","efbd70",0.28,0.66)
 	mat("felt","aa8458" if not helper else "59574a")
-	mat("cloth","526f6a" if not helper else "8c281b")
+	mat("cloth","3c585b" if not helper else "862d22")
+	mat("hem","789391" if not helper else "bd6652")
 	mat("roll","c6a065")
 	mat("tape","dbcca9")
 	mat("ink","2a322e")
 	var linen := preload("res://v3/acts/act3_principe/roof-linen-diffuse.jpg")
 	var threads := preload("res://v3/acts/act3_principe/rough-linen-normal.png")
 	for fabric in ["felt","vest","cotton","cuff","roll","cloth","trouser"]:
-		cloth(fabric,linen,threads,1.09,0.43)
+		var weave := 1.92 if fabric in ["cotton","vest","trouser"] else 0.91
+		cloth(fabric,linen,threads,0.48 if fabric=="felt" else 0.76,weave)
+		materials[fabric].roughness = 0.88 if fabric=="felt" else 0.77
+		materials[fabric].texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		materials[fabric].rim_enabled = true
 		materials[fabric].rim = 0.28
 		materials[fabric].rim_tint = 0.71
@@ -125,15 +131,59 @@ func carrier(parent: Node3D) -> MeshInstance3D:
 	bag.position = Vector3(0,0.35,0.216)
 	return bag
 
+# The lower turns sag towards the knot, the last one rolls back on itself.
+func _wrap() -> void:
+	var prev := []
+	var st := batch("cloth")
+	for j in 17:
+		var line := []
+		var t := j/16.0
+		for k in 57:
+			var a := TAU*(k%56)/56
+			var front := maxf(0,cos(a-0.23))
+			var drape := 0.077*front*front+0.022*maxf(0,-cos(a))
+			var y := 0.577+0.039*t-drape*(1-0.79*t)+0.004*sin(a*2+t*5)
+			var fold := 5.8*PI*t+sin(a*2.0+t*2.0)+0.64*sin(3*a)
+			var r := 0.135-0.047*t+0.006*cos(fold)+0.004*sin(a*4+t)
+			if j==16: r = 0.065
+			var p := Vector3(r*sin(a),y,-(r+0.017*front)*cos(a))
+			var n := Vector3(sin(a),0.44+0.82*sin(fold),-cos(a)).normalized()
+			var value := 0.88+0.12*cos(fold)
+			line.append([p,n,Vector2(k/56.0,-0.19*t),Color(value,value,value)])
+			if j and k:
+				for v: Array in [prev[k-1],prev[k],line[k],prev[k-1],line[k],line[k-1]]:
+					point(st,v[0],v[1],v[2],v[3])
+		prev = line
+
+func _tail(side: float) -> void:
+	var prev := []
+	var st := batch("cloth")
+	for j in 13:
+		var t := float(j)/12.0
+		var line := []
+		for k in 9:
+			var u := k/4.0-1.0
+			var width := 0.012+0.023*sin(t*2.52)
+			var pleat := 4.6*u+1.7*t
+			var x := 0.038+t*side*0.038-0.032*t+u*width
+			var y := 0.515-(0.15-0.034*side)*t+0.026*absf(u-0.3*side)*t*t
+			var z := -0.153+0.008*side-0.012*sin(t*PI)+0.007*cos(pleat)
+			var p := Vector3(x,y,z)
+			var n := Vector3(-0.7*sin(pleat),0.13*cos(t*PI),-1).normalized()
+			var shade := 0.86-0.1*cos(pleat)
+			line.append([p,n,Vector2(u*0.06,t*0.24),Color(shade,shade,shade)])
+			if j and k:
+				for v: Array in [prev[k-1],line[k-1],line[k],prev[k-1],line[k],prev[k]]:
+					point(st,v[0],v[1],v[2],v[3])
+				if j==11: beam("hem",line[k-1][0]+Vector3.FORWARD*0.001,line[k][0]+Vector3.FORWARD*0.001,0.002)
+		prev = line
+
 func wardrobe(parent: Node3D, helper: bool) -> void:
-	# The wrapped collar and the two tails follow the upper spine.
-	loft("cloth",Vector3(0,0.56,0),[[-0.06,0.14,0.128,0,0.012],[-0.025,0.132,0.13],[0,0.128,0.122],[0.013,0.112,0.12],[0.029,0.117,0.115],[0.05,0.086,0.083],[0.042,0.071,0.065]],36,0.055)
-	oval("cloth",Vector3(0.04,0.532,-0.122),Vector3(0.031,0.025,0.023))
-	for s in [-1,1]:
-		var knot := Vector3(0.04,0.526,-0.13)
-		var tip := Vector3(0.017+s*0.047,0.37+s*0.042,-0.147)
-		beam("cloth",knot,tip,0.039,0.012)
-		beam("welt",tip,tip+Vector3(0,0.01,0),0.041,0.013)
+	_wrap()
+	for s: float in [-1,1]: _tail(s)
+	loft("cloth",Vector3(0.039,0.516,-0.149),[[-0.024,0.015,0.012],[-0.018,0.026,0.02],
+		[-0.01,0.028,0.022],[0.003,0.025,0.02],[0.012,0.029,0.022],[0.021,0.016,0.013],
+		[0.023,0.002,0.002]],22,0.08,Basis(Vector3.BACK,-0.43))
 	if helper:
 		panel("leather",Vector3(-0.113,0.144,0.148),Vector3(0.12,0.091,0.047),0.025,true)
 		panel("strap",Vector3(-0.113,0.177,0.198),Vector3(0.12,0.058,0.008),0.033,true)
@@ -166,6 +216,14 @@ func tunic(parent: Node3D, helper: bool) -> Array:
 			beam("leather",last,top,0.038,0.016)
 			beam("leather",top,Vector3(top.x,0.461,0.147),0.036,0.017)
 			beam("leather",Vector3(top.x,0.461,0.147),Vector3(-0.162 if helper else side*0.095,0.155,0.133),0.038,0.016)
+	# Raised button stand. The worn edge of the facing shows between straps.
+	for j in range(3,12):
+		var below: Array = rings[j-1]
+		var above: Array = rings[j]
+		var a := Vector3(0,below[0],-below[2]-0.002)
+		var b := Vector3(0,above[0],-above[2]-0.002)
+		beam("cotton" if helper else "vest",a,b,0.024,0.004)
+		beam("cuff" if helper else "cloth",a+Vector3(0.011,0,-0.002),b+Vector3(0.011,0,-0.002),0.0016)
 	for j in [3,6,8,9,10]:
 		var r: Array = rings[j]
 		oval("brass",Vector3(0,r[0],-r[2]-0.002),Vector3.ONE*0.007)

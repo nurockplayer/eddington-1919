@@ -123,6 +123,7 @@ func reset_position() -> void:
 	body.velocity = Vector3.ZERO
 	actor.rotation.y = 0
 	distance = -body.position.z
+	coast.daylight(distance)
 	kit.position = Vector3(0.58,0,-10.94) if checkpoint==0 else body.position+Vector3(0.66,-0.056,0.68)
 	kit.rotation.y = PI if checkpoint==0 else 0.0
 	kit_path.clear()
@@ -240,6 +241,7 @@ func move(input: Vector2, dt: float) -> void:
 		actor.look = Vector2(-0.34,-0.064-0.11*sin(rig_time*5.8)*exp(-rig_time))
 		kit.look = Vector2(0.48 if promised else 0.42-0.34*answer,
 			0.087-0.17*nod if promised else 0.065-0.27*sin(PI*smoothstep(0,2.3,rig_time)))
+		_exchange_glance(0.0 if promised else smoothstep(0.21,0.74,rig_time))
 		actor.pose(dt,0,false,0,0)
 		kit.pose(dt,0,false,0,0)
 		_camera(dt)
@@ -335,7 +337,7 @@ func move(input: Vector2, dt: float) -> void:
 		var angle: float = coast.capstan.get_node("Wheel").rotation.z
 		for i in 2:
 			var a := (0.75 if i else PI-0.75)+0.44*sin(angle+0.7*i)
-			actor.reach_hand(i,wheel+Vector3(0.57*cos(a),0.57*sin(a),0.023),grip)
+			actor.reach_hand(i,wheel+Vector3(0.57*cos(a),0.57*sin(a),0.057),grip,true,Vector3(cos(a),sin(a),0))
 	if stoop>0:
 		actor.reach_hand(1,CRATES+Vector3.UP*0.59,stoop)
 	if actor.footfall:
@@ -356,7 +358,7 @@ func near_lip() -> int:
 func _climb(edge: float, y: float) -> void:
 	stepping = 1
 	from_edge = body.position
-	climb_anchor = Vector3(from_edge.x,y-0.17,-edge+0.135)
+	climb_anchor = Vector3(from_edge.x,y-0.143,-edge+0.135)
 	to_edge = Vector3(from_edge.x,y+0.035,-edge-0.54)
 	if edge>11:
 		kit_path.clear()
@@ -410,8 +412,14 @@ func _action() -> void:
 		audio.play_sfx("plate_slide")
 		_sight(Vector2.ZERO,0)
 
+func _exchange_glance(avert: float) -> void:
+	var eye := Vector3(0,0.094,-0.09)
+	actor.eye_target = kit.head.to_global(eye)
+	kit.eye_target = actor.head.to_global(eye).lerp(CAMP+Vector3.UP*0.88,avert)
+
 func _sight(input: Vector2,dt: float) -> void:
 	var question: float = kit.portrait.speech_time
+	if aligned: _exchange_glance(0)
 	kit.expression = Vector4(0.55+0.37*sin(PI*smoothstep(0.1,2.4,question)),0,0,0.27) if aligned else Vector4.ZERO
 	kit.look = Vector2(0.32 if aligned else 0.0,0.09+0.055*sin(question*3.7)*exp(-question*0.72) if aligned else -0.14)
 	kit.pose(dt,0,false,0,0)
@@ -456,11 +464,7 @@ func _weather(dt: float) -> void:
 		audio._fade_bed("birds",-72.0,3.5)
 		audio._fade_bed("insects",-42.0,4.2)
 		audio._crossfade_music("",-80,false,3)
-	var darkness := smoothstep(80,112,distance)
-	coast.light.light_energy = 1.63-darkness*0.86
-	coast.light.light_color = Color("fff0cd").lerp(Color("d9e6ff"),darkness)
-	coast.bay.albedo_color = Color.WHITE.lerp(Color("a0b1d3"),darkness)
-	coast.env.ambient_light_energy = 0.59-darkness*0.19
+	coast.daylight(distance)
 
 func _climb_position(t: float) -> Vector3:
 	var foot := climb_anchor.z+0.43
@@ -476,7 +480,7 @@ func _mantle(who, t: float, anchor: Vector3) -> void:
 	for i in 2:
 		var time := t-0.047*i
 		var contact := smoothstep(0.0,0.2,time)*(1-smoothstep(0.41,0.72,time))
-		who.reach_hand(i,anchor+Vector3(-0.238+0.476*i,0,0),contact)
+		who.reach_hand(i,anchor+Vector3(-0.238+0.476*i,0,0),contact,true,Vector3.FORWARD)
 
 func _companion(dt: float) -> void:
 	if checkpoint==0 and distance<12.3:

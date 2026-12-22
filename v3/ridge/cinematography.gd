@@ -38,10 +38,10 @@ func observe(c: Camera3D, r, dt: float) -> void:
 		var face: Vector3 = r.kit.head.global_position+Vector3.UP*0.093
 		c.position = Vector3(-1.17,8.79,-111.34).lerp(Vector3(-1.12,8.8,-111.19),smoothstep(0,1,closeup_time))
 		c.look_at(face+Vector3(-0.115,-0.054,0.088))
-		c.fov = 32
-		lens.dof_blur_amount = 0.045
+		c.fov = 29.5
+		lens.dof_blur_amount = 0.077
 		lens.dof_blur_far_distance = c.position.distance_to(face)+0.23
-		lens.dof_blur_far_transition = 2.7
+		lens.dof_blur_far_transition = 1.65
 		lens.dof_blur_far_enabled = true
 	else:
 		var aiming: Vector3 = r.target.position
@@ -150,5 +150,9 @@ func follow(r,dt: float) -> void:
 	lens.dof_blur_amount = 0.054*focus
 	lens.dof_blur_far_transition = 5.0
 	lens.dof_blur_far_distance = dest.distance_to(pivot)+1.05
+	if r.leaving and not r.reduced:
+		var far_face := maxf(dest.distance_to(r.actor.head.global_position),dest.distance_to(r.kit.head.global_position))
+		lens.dof_blur_far_distance = far_face+0.24
+		lens.dof_blur_far_transition = 2.0
 	r.coast.stage.get_node("DistantBay").position = dest
 	r.kit.visible = r.leaving or r.kit.position.distance_to(dest)>2.94

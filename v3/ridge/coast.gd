@@ -10,6 +10,9 @@ var falls := []
 var bay: StandardMaterial3D
 var light := DirectionalLight3D.new()
 var env := Environment.new()
+var sea_fill := DirectionalLight3D.new()
+var tent_key := OmniLight3D.new()
+var sky_rim := OmniLight3D.new()
 
 func build(root: Node3D) -> void:
 	stage = root
@@ -67,6 +70,16 @@ func _ravine() -> void:
 	flush(stage,"Ravine")
 
 
+func daylight(d: float) -> void:
+	# Daylight goes cool as the shadow approaches. The canvas stays warm.
+	var dusk := smoothstep(80,112,d)
+	light.light_energy = lerpf(2.03,0.62,dusk)
+	light.light_color = Color("ffe0b5").lerp(Color("cadcff"),dusk)
+	sea_fill.light_energy = lerpf(0.44,0.14,dusk)
+	bay.albedo_color = Color("fff7ec").lerp(Color("808fae"),dusk)
+	env.ambient_light_energy = lerpf(0.45,0.26,dusk)
+	env.fog_light_color = Color("89acc2").lerp(Color("546784"),dusk)
+
 func _sky() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
@@ -75,33 +88,43 @@ func _sky() -> void:
 	env.background_color = Color("9fcae2")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("c7d9ed")
-	env.ambient_light_energy = 0.59
+	env.ambient_light_energy = 0.45
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.045
 	env.adjustment_saturation = 0.93
 	env.tonemap_white = 3.5
 	env.ssao_enabled = true
-	env.ssao_radius = 0.85
-	env.ssao_intensity = 2.6
+	env.ssao_radius = 0.48
+	env.ssao_intensity = 2.1
+	env.ssao_detail = 0.73
 	env.fog_enabled = true
-	env.fog_density = 0.0045
-	env.fog_light_color = Color("a1cbe1")
+	env.fog_density = 0.0052
+	env.fog_sun_scatter = 0.12
+	env.fog_height = -2.5
+	env.fog_height_density = 0.14
+	env.fog_light_color = Color("89acc2")
 	env.fog_sky_affect = 0
-	light.rotation_degrees = Vector3(-38,121,0)
-	light.light_color = Color("fff0cd")
-	light.light_energy = 1.63
+	light.rotation_degrees = Vector3(-32,126,0)
 	light.shadow_enabled = true
-	light.light_angular_distance = 0.62
+	light.light_angular_distance = 1.26
 	light.directional_shadow_max_distance = 57
 	light.shadow_normal_bias = 0.85
 	light.shadow_bias = 0.035
 	stage.add_child(light)
+	# Cool light from the open ocean lifts the shaded sides of the actors.
+	# Only the sun casts a shadow map.
+	sea_fill.rotation_degrees = Vector3(-17,-57,0)
+	sea_fill.light_color = Color("b2d9fa")
+	sea_fill.light_specular = 0.16
+	sea_fill.light_cull_mask = 2
+	stage.add_child(sea_fill)
 	mat("bay","ffffff",1,0,"bay")
 	bay = materials.bay
 	bay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bay.disable_fog = true
 	bay.texture_repeat = false
+	daylight(0)
 	var n := 112
 	for i in n:
 		var a := float(i)/n
@@ -326,19 +349,23 @@ func _station() -> void:
 		box("plank",p,Vector3(0.77,0.59,0.7),Basis.IDENTITY,Color.WHITE,1)
 		for s in [-1,1]:
 			box("iron",p+Vector3(s*0.26,0,0),Vector3(0.036,0.6,0.71))
-	# Warm bounce from the canvas brings out the brass under the roof.
-	var skylight := OmniLight3D.new()
-	stage.add_child(skylight)
-	skylight.position = Vector3(-0.92,8.88,-111.01)
-	skylight.omni_range = 2.7
-	skylight.light_energy = 0.52
-	skylight.light_color = Color("ffdfbe")
-	var bounce := OmniLight3D.new()
-	stage.add_child(bounce)
-	bounce.position = camp+Vector3(-0.72,2.26,3.22)
-	bounce.omni_range = 6.4
-	bounce.light_energy = 1.57
-	bounce.light_color = Color("ffe4ba")
+	# The last daylight grazes the back of the caps through the open tent.
+	# A lower reflection from the canvas reaches both faces under the brims.
+	tent_key.position = Vector3(-0.98,9.08,-111.18)
+	tent_key.omni_range = 3.7
+	tent_key.light_size = 0.42
+	tent_key.light_energy = 1.62
+	tent_key.light_specular = 0.43
+	tent_key.light_color = Color("ffdeb8")
+	stage.add_child(tent_key)
+	sky_rim.position = Vector3(-0.16,9.61,-108.51)
+	sky_rim.omni_range = 4.65
+	sky_rim.light_size = 0.31
+	sky_rim.light_energy = 4.15
+	sky_rim.light_specular = 0.56
+	sky_rim.light_color = Color("badfff")
+	sky_rim.light_cull_mask = 2
+	stage.add_child(sky_rim)
 	var rig := preload("res://v3/assets/models/principe_rig_a.glb").instantiate() as Node3D
 	stage.add_child(rig)
 	rig.position = Vector3(-3.6,7.25,-112)

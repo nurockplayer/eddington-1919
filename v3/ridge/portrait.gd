@@ -9,6 +9,7 @@ const SECTIONS := [
 	[0.151,0.078,-0.097,0.107],[0.181,0.073,-0.081,0.094],
 	[0.205,0.053,-0.052,0.069],[0.22,0.016,-0.014,0.034],[0.222,0.001,0.006,0.009]]
 var kit := false
+var eyes := preload("eyes.gd").new()
 
 func mound(x: float,y: float,dx: float,dy: float) -> float:
 	return exp(-x*x/(dx*dx)-y*y/(dy*dy))
@@ -146,34 +147,75 @@ func _normals(pts: PackedVector3Array, indices: PackedInt32Array, rest: PackedVe
 
 
 func hair() -> void:
-	# A fitted hairline and hand-combed tapered ridges, with a left part.
-	var centre := Vector3(0,0.115,0.013)
-	for k in 62:
-		var a := k*TAU/62
-		var last := []
-		var length := 1.83-0.65*cos(a)+0.055*sin(5*a)
-		if kit: length-=0.086+0.12*sin(11*a)
-		var tint := Color.WHITE.darkened(rng.randf_range(0.02,0.27))
-		for j in 14:
-			var u := float(j)/13
-			var t := 0.017+u*length
-			var turn := a+0.64*(1-u)+0.08*sin(6*u+a)
-			var row := []
-			for i in 5:
-				var v := (i-2)*0.5
-				var theta := turn+v*0.093*(1.04-pow(u,10))
-				var relief := (1.0-v*v)*(0.004 if not kit else 0.007)*(0.74+0.29*cos(k*2.6+8*u))
-				var n := Vector3(sin(t)*sin(theta),cos(t),-sin(t)*cos(theta))
-				var r := Vector3(0.088,0.119,0.119) if not kit else Vector3(0.087,0.106,0.117)
-				var p := centre+n*r+n*relief
-				p.x -= 0.02*(1.0-u)
-				row.append([p,(n+Vector3(cos(theta),0,sin(theta))*v*0.44).normalized(),Vector2(i*0.25,u),tint])
-				if i and j:
-					var st := batch("highlight" if k%5==0 else "hair")
-					for val: Array in [last[i-1],row[i-1],row[i],last[i-1],row[i],last[i]]:
-						point(st,val[0],val[1],val[2],val[3])
-			last = row
-	oval("hair",centre+Vector3(-0.006,0.038,0.013),Vector3(0.083,0.073,0.098),Basis.IDENTITY,22)
+	# Only the hair below the brim is exposed. A close dark underlayer
+	# covers the scalp between the swept locks and the finer flyaways.
+	oval("hair",Vector3(0,0.119,0.029),Vector3(0.083,0.091,0.091),Basis.IDENTITY,28)
+	for i in 50:
+		var a := (i+0.25)*TAU/50.0
+		var length := 1.91-0.64*cos(a)+0.052*sin(5*a)
+		var tuft := 0.12 if kit else 0.061
+		length += tuft*sin(11*a)-0.13*maxf(0,cos(a))
+		var shade := rng.randf_range(0.04,0.27)
+		for layer in 3:
+			var tilt := a+layer*0.043
+			var t_end := length+layer*0.026+0.037*sin(i*6.75+layer)
+			var width: float = [0.129,0.048,0.012][layer]
+			var strand := []
+			for j in 10:
+				var t := j/9.0
+				var arc := lerpf(0.83,t_end,t)
+				var turn := tilt+(1-t)*(0.42+0.15*cos(a*3))
+				turn += (0.083 if kit else 0.036)*sin(8*t+a*5)
+				var n := Vector3(sin(arc)*sin(turn),cos(arc),-sin(arc)*cos(turn))
+				var p := Vector3(0,0.113,0.01)+n*Vector3(0.087,0.112,0.118)
+				var rise := (0.003+0.0023*layer)*sin(PI*t)+layer*0.0011
+				var spread := width*0.088*(1.0-0.99*pow(t,3.7))
+				strand.append([p+n*rise,n,Vector3(cos(turn),0,sin(turn))*spread])
+			_lock(strand,shade,layer)
+	# Forward curls dip out from under the cap. Short wisps turn around
+	# the temples rather than ending abruptly against the ear.
+	for s: float in [-1,1]:
+		for j in 8:
+			var strand := []
+			for k in 10:
+				var t := k/9.0
+				var a := 1.0+0.049*j+0.16*sin(3.4*t)+0.04*t
+				var n := Vector3(s*sin(a),0,-cos(a))
+				var p := Vector3(0.085*n.x,0.144-t*(0.061+0.009*sin(j*4)),0.105*n.z)
+				strand.append([p,n,Vector3(cos(a)*s,0,sin(a))*0.0046*(1-t*t*0.99)])
+			_lock(strand,0.14,1 if j%3 else 2)
+	if kit:
+		for j in 6:
+			var strand := []
+			for k in 12:
+				var t := k/11.0
+				var a := -0.69+0.072*j+0.49*sin(t*2.6)
+				var n := Vector3(sin(a),0,-cos(a))
+				var y := 0.146-0.035*sin(t*2.26)-0.005*sin(j*2.4)
+				var p := Vector3(0.086*n.x,y,0.11*n.z)-Vector3.FORWARD*0.003
+				strand.append([p,n,Vector3(cos(a),0,sin(a))*0.005*(1-0.99*t*t)])
+			_lock(strand,0.08,1)
+
+func _lock(strand: Array, shade: float, layer: int) -> void:
+	var st := batch("highlight" if layer==2 else "hair")
+	var prev := []
+	for j in strand.size():
+		var centre: Vector3 = strand[j][0]
+		var n: Vector3 = strand[j][1]
+		var side: Vector3 = strand[j][2]
+		var row := []
+		for k in 3:
+			var v := k-1
+			var t := float(j)/(strand.size()-1)
+			var p := centre+side*v+n*side.length()*0.37*(1-v*v)
+			var tint := Color.WHITE.darkened(shade+0.22*(1-t)+0.09*absf(v))
+			row.append([p,(n+side.normalized()*v*0.53).normalized(),Vector2(k*0.5,t),tint])
+			if j and k:
+				var strip := [prev[k-1],row[k-1],row[k],prev[k-1],row[k],prev[k]]
+				if (p-prev[k-1][0]).cross(row[k-1][0]-prev[k-1][0]).dot(n)<0: strip.reverse()
+				for vert: Array in strip:
+					point(st,vert[0],vert[1],vert[2],vert[3])
+		prev = row
 
 func hat() -> void:
 	var tilt := Basis(Vector3.RIGHT,0.085)*Basis(Vector3.BACK,-0.038)
@@ -197,43 +239,30 @@ func hat() -> void:
 		loft("welt",Vector3.ZERO,[[y,0.116,0.135],[y+0.002,0.116,0.135]],48,0,tilt)
 	box("brass",tilt*Vector3(-0.074,0.182,0.103),Vector3(0.028,0.023,0.008),tilt*Basis(Vector3.UP,-0.73))
 
-func sculpt(parent: Node3D, helper: bool, palette: Dictionary) -> Node3D:
+func sculpt(parent: Node3D, helper: bool, palette: Dictionary) -> void:
 	materials = palette
 	kit = helper
 	mat("face","fff6ed",0.68,0,"portraits")
-	mat("hair","643823" if kit else "37241c",0.65)
-	mat("highlight","825037" if kit else "583927",0.58)
+	mat("hair","6c3e28" if kit else "442b22",0.49)
+	mat("highlight","a16a43" if kit else "744f36",0.38)
 	mat("ear","a55c46" if kit else "935538")
 	cranium(parent)
 	hair()
 	for s: int in [-1,1]:
 		oval("skin",Vector3(s*0.078,0.072,0.002),Vector3(0.016,0.029,0.017),Basis(Vector3.RIGHT,0.3))
-		oval("ear",Vector3(s*0.09,0.075,-0.002),Vector3(0.005,0.017,0.009))
+		oval("ear",Vector3(s*0.09,0.075,-0.002),Vector3(0.0046,0.015,0.009))
+		var last := Vector3.ZERO
+		for k in 17:
+			var angle := -1.28+4.8*k/16.0
+			var rim := Vector3(s*(0.089+0.003*sin(angle)),0.075+0.021*cos(angle),0.002+0.011*sin(angle))
+			if k: beam("skin",last,rim,0.0043)
+			last = rim
+		oval("skin",Vector3(0.093*s,0.07,-0.009),Vector3(0.0033,0.005,0.0035))
 		oval("hair",Vector3(s*0.077,0.106,-0.026),Vector3(0.006,0.026,0.014),Basis(Vector3.RIGHT,0.23))
 	if kit: flat_cap()
 	else: hat()
 	flush(parent,"Portrait")
-	# Hinged lids are on the actual orbital surface. Their pivot is above
-	# the eye and a separate seam marks the lash line during a blink.
-	var lids := Node3D.new()
-	parent.add_child(lids)
-	lids.position = Vector3(0,0.104,0)
-	mat("lid","bf8061" if helper else "aa6e51")
-	for s in [-1,1]:
-		var last := Vector3.ZERO
-		for k in 11:
-			var angle: float = s*(0.21+k*0.046)
-			var b := surface(angle,0.094)-lids.position
-			b.z -= 0.003
-			b.y -= sin(PI*k/10)*0.006
-			var h := Vector3(0,0.016,0)
-			if k:
-				quad("lid",last+h,b+h,b,last)
-				beam("hair",last,b,0.0016)
-			last = b
-	flush(lids,"Lids")
-	lids.hide()
-	return lids
+	eyes.fit(parent,kit)
 
 func flat_cap() -> void:
 	var tilt := Basis(Vector3.RIGHT,-0.021)*Basis(Vector3.BACK,0.067)

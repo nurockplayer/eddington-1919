@@ -13,11 +13,12 @@ var calves := []
 var arms := []
 var forearms := []
 var boots := []
-var knuckles: Array[Node3D] = []
-var fingertips: Array[Node3D] = []
+var palms: Array[Node3D] = []
+var knuckles: Array[Array] = []
+var fingertips: Array[Array] = []
 var thumbs: Array[Node3D] = []
 var pack: MeshInstance3D
-var lids: Node3D
+var eye_target := Vector3.ZERO
 var portrait := Portrait.new()
 var phase := 0.0
 var kit := false
@@ -44,11 +45,14 @@ func dress(helper: bool) -> void:
 	g.wardrobe(chest,kit)
 	if not kit:
 		pack = g.carrier(chest)
-	lids = portrait.sculpt(head,kit,g.materials)
+	portrait.sculpt(head,kit,g.materials)
 	for side: float in [-1.0,1.0]:
 		_limbs(side)
 	hips.position.y = 0.935
 	rig.fit(self,shirt)
+	# Layer two receives the sea and tent edge lights in addition to sunlight.
+	for mesh: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
+		mesh.layers = 2
 	pose(0,0,false,0,0)
 
 func _limbs(s: float) -> void:
@@ -76,37 +80,62 @@ func _limbs(s: float) -> void:
 		var y := -0.274+j*0.019
 		g.loft("cuff",Vector3(0,y,0),[[-0.014,0.076,0.087],[0,0.083,0.092],[0.014,0.075,0.083]],18,0.06,Basis(Vector3.BACK,0.06*cos(j*2.3)))
 	g.flush(arm)
-	g.oval("skin",Vector3(0,-0.328,0),Vector3(0.027,0.054,0.046))
 	if s<0:
 		g.loft("strap",Vector3(0,-0.25,0),[[0,0.038,0.043],[0.026,0.038,0.043]],18)
 		g.oval("brass",Vector3(s*0.038,-0.237,0),Vector3(0.01,0.022,0.022))
 		g.oval("tape",Vector3(s*0.043,-0.237,0),Vector3(0.006,0.018,0.018))
+	g.oval("skin",Vector3(0,-0.301,0),Vector3(0.027,0.031,0.034),Basis.IDENTITY,14)
 	g.flush(elbow)
-	# Each row of phalanges shares a hinge so the whole grip costs only
-	# three more meshes per hand. Keep the individual fingers tapered.
-	var knuckle := joint(elbow,Vector3(0,-0.361,0))
-	var tip := joint(knuckle,Vector3(0,-0.036,0))
-	var thumb := joint(elbow,Vector3(-s*0.011,-0.319,-0.028))
-	knuckles.append(knuckle)
-	fingertips.append(tip)
+	_hand(elbow,s)
+
+func _hand(elbow: Node3D, s: float) -> void:
+	var palm := joint(elbow,Vector3.DOWN*0.335)
+	palms.append(palm)
+	g.loft("skin",Vector3.ZERO,[[-0.042,0.009,0.03],[-0.034,0.015,0.04],
+		[-0.018,0.016,0.043],[0.007,0.019,0.041],[0.032,0.021,0.033],[0.052,0.019,0.026]],16)
+	g.oval("skin",Vector3(-s*0.01,0.009,-0.018),Vector3(0.014,0.031,0.019))
+	for j in 4:
+		var z := (j-1.5)*0.02
+		g.oval("skin",Vector3(s*0.009,-0.028,z),Vector3(0.009,0.014,0.01))
+	g.flush(palm,"Palm")
+	var thumb := joint(palm,Vector3(-s*0.013,0.019,-0.024))
 	thumbs.append(thumb)
-	for j in 4:
-		var z := (j-1.5)*0.021
-		g.oval("skin",Vector3(0,-0.015,z),Vector3(0.013,0.026,0.011),Basis.IDENTITY,8)
-	g.flush(knuckle,"Knuckles")
-	for j in 4:
-		var length: float = [0.036,0.041,0.037,0.028][j]
-		g.oval("skin",Vector3(-s*0.003,-length*0.42,(j-1.5)*0.021),Vector3(0.011,length*0.61,0.0105),Basis(Vector3.BACK,-s*0.19),8)
-	g.flush(tip,"Fingertips")
-	g.oval("skin",Vector3(-s*0.013,-0.019,-0.009),Vector3(0.017,0.034,0.016),Basis(Vector3.BACK,-s*0.48))
-	g.oval("skin",Vector3(-s*0.027,-0.044,-0.013),Vector3(0.013,0.024,0.013),Basis.IDENTITY)
+	g.loft("skin",Vector3.ZERO,[[-0.067,0.003,0.003],[-0.061,0.01,0.01],
+		[-0.049,0.011,0.011],[-0.033,0.01,0.011],[-0.029,0.012,0.013],
+		[-0.014,0.015,0.015],[0.009,0.011,0.01]],12)
+	g.oval("nail",Vector3(0,-0.054,-0.009),Vector3(0.007,0.008,0.002))
 	g.flush(thumb,"Thumb")
+	var bases := []
+	var tips := []
+	for j in 4:
+		var length: float = [0.036,0.04,0.037,0.029][j]
+		var width: float = [0.0101,0.0106,0.0097,0.0083][j]
+		var base := joint(palm,Vector3(0,-0.032+0.006*maxi(0,j-2),(j-1.5)*0.02))
+		var tip := joint(base,Vector3.DOWN*length)
+		bases.append(base)
+		tips.append(tip)
+		g.loft("skin",Vector3.ZERO,[[-length-0.005,width*0.7,width*0.71],
+			[-length,width,width],[-length+0.008,width*0.88,width*0.85],
+			[-0.008,width,width],[0.006,width,width]],10)
+		g.flush(base,"Finger")
+		g.loft("skin",Vector3.ZERO,[[-length*1.08,0.003,0.003],
+			[-length*0.95,width*0.82,width*0.75],[-length*0.71,width*0.85,width*0.8],
+			[-length*0.52,width*0.8,width*0.77],[-length*0.47,width*0.91,width*0.84],
+			[-length*0.32,width*0.85,width*0.82],[0.003,width*0.93,width*0.88]],10)
+		g.oval("nail",Vector3(s*width*0.79,-length*0.82,0),Vector3(0.0014,0.0065,width*0.58))
+		g.flush(tip,"Fingertip")
+	knuckles.append(bases)
+	fingertips.append(tips)
 
 func _curl(i: int, closed: float) -> void:
 	var inward := 1.0 if i==0 else -1.0
-	knuckles[i].rotation.z = inward*(0.09+closed*1.05)
-	fingertips[i].rotation.z = inward*(0.18+closed*1.30)
-	thumbs[i].rotation = Vector3(-0.16*closed,inward*0.48*closed,inward*(0.15-closed*0.25))
+	palms[i].basis = Basis.IDENTITY
+	for j in 4:
+		var fold := smoothstep(0.12-0.04*j,1.0-0.042*j,closed)
+		var splay := (1.5-j)*0.079*(1.0-fold)
+		knuckles[i][j].rotation = Vector3(splay,0,inward*(0.078+0.029*j+1.04*fold))
+		fingertips[i][j].rotation.z = inward*(0.12+0.046*j+1.29*fold)
+	thumbs[i].rotation = Vector3(0.47-0.59*closed,inward*0.31*closed,inward*(0.37+0.76*closed))
 
 var pace := 0.0
 var air_mix := 0.0
@@ -138,6 +167,8 @@ func reset_motion() -> void:
 	strain = 0
 	expression = Vector4.ZERO
 	portrait.quiet()
+	eye_target = Vector3.ZERO
+	portrait.eyes.aim = Vector2.ZERO
 	was_air = false
 	phase = 0
 	gaze = Vector2.ZERO
@@ -147,9 +178,6 @@ func reset_motion() -> void:
 func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> void:
 	breath += delta
 	var blink := fposmod(breath+(0.71 if kit else 0.23),3.82 if kit else 4.37)
-	lids.visible = blink<0.177
-	if lids.visible:
-		lids.scale.y = maxf(0.01,sin(PI*blink/0.177))
 	var old := phase
 	var velocity := clampf(speed/scale.z,0,5.5)
 	var stride := lerpf(1.32,2.93,smoothstep(1.3,4.8,velocity))
@@ -197,6 +225,13 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 	gaze = gaze.lerp(look,1.0-exp(-delta*6.8))
 	head.rotation = Vector3(-chest.rotation.x*0.79-0.18*fall*air_mix+gaze.y+0.018*sin(3.3*breath),
 		-chest.rotation.y*0.7+0.23*bank+0.055*sin(1.7*breath)+gaze.x,-0.53*chest.rotation.z)
+	# The eyes find the other speaker before the slower head turn arrives.
+	var sight := look-gaze*0.79
+	if eye_target != Vector3.ZERO:
+		var local := head.to_local(eye_target)-Vector3(0,0.094,-0.089)
+		sight = Vector2(atan2(-local.x,-local.z),atan2(local.y,Vector2(local.x,local.z).length()))
+	var close := smoothstep(0,0.061,blink)*(1.0-smoothstep(0.084,0.193,blink))
+	portrait.eyes.track(delta,sight,close+strain*0.19)
 	if pack:
 		weight = lerpf(weight,-0.028*bounce*motion+0.024*air_mix-0.067*settle,1-exp(-delta*15))
 		pack.position.y = 0.35+weight
@@ -262,9 +297,9 @@ func _leg(i: int, t: float, stride: float, travel: float, sprint: float, fall: f
 	calves[i].rotation.x = -knee
 	boots[i].rotation.x = knee-thigh+lerpf(grade+roll*travel,-0.47+0.36*fall,air_mix)-0.24*climb
 
-func reach_hand(i: int, target: Vector3, strength: float, grasp := true) -> void:
+func reach_hand(i: int, target: Vector3, strength: float, grasp := true, fingers := Vector3.ZERO) -> void:
 	if grasp:
-		_curl(i,lerpf(0.11,1.0,smoothstep(0.36,0.96,strength)))
+		_curl(i,lerpf(0.11,0.16 if fingers==Vector3.FORWARD else 1.0,smoothstep(0.36,0.96,strength)))
 	# Solve the two bones in shoulder space. The pole keeps the elbows
 	# outside the rib cage while the hand stays fixed on a rung or spoke.
 	var upper: Node3D = arms[i]
@@ -280,4 +315,12 @@ func reach_hand(i: int, target: Vector3, strength: float, grasp := true) -> void
 	var f := Basis(Quaternion(Vector3.DOWN,(direction*d-elbow).normalized()))
 	upper.basis = upper.basis.slerp(b,strength)
 	lower.basis = lower.basis.slerp(b.inverse()*f,strength)
+	if not fingers.is_zero_approx():
+		# Spread the fingers on top of a ledge, or close around the rim.
+		# Rolling at the wrist leaves the two-link contact point unchanged.
+		var normal := Vector3.DOWN if fingers==Vector3.FORWARD else Vector3.FORWARD
+		var x := normal*(1.0 if i==0 else -1.0)
+		var y := -fingers.normalized()
+		var orientation := lower.global_basis.orthonormalized().inverse()*Basis(x,y,x.cross(y))
+		palms[i].basis = Basis.IDENTITY.slerp(orientation,strength)
 	rig.drive()
