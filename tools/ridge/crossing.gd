@@ -23,6 +23,20 @@ var chalk := 0
 var grip_ticks := 0
 var climb_error := 0.0
 var rim_error := 0.0
+var lever_error := 0.0
+var lever_ticks := 0
+var pulls := {}
+var latch_seen := false
+var hand_free := false
+var flinched := false
+var falling := false
+var bridge_reset := false
+var split_panels := {}
+var fragments := {}
+var signals := [0,0]
+var taps_down := [false,false]
+var heard := 0
+var voice := 0
 var stance_error := 0.0
 var choice_frames := 0
 var landings := 0
@@ -170,7 +184,67 @@ func check_performance(r) -> void:
 				response_seen = true
 
 
+func check_exchange(r) -> void:
+	# Check the physical hand against the chest rather than the animation phase.
+	for i in 2:
+		var person = r.actor if i==0 else r.kit
+		var palm: Vector3 = person.chest.to_local(person.palms[i].global_position)
+		var touching := palm.y>0.32 and absf(palm.x)<0.09 and palm.z> -0.19
+		if touching and not taps_down[i]: signals[i] += 1
+		taps_down[i] = touching
+
+func check_winch(r) -> void:
+	while voice!=r.audio._sfx_idx:
+		var sound: AudioStream = r.audio._sfx_pool[voice].stream
+		if sound==r.audio._foley_bank["pawl"]: heard+=1
+		voice = (voice+1)%r.audio._sfx_pool.size()
+	if r.leaving:
+		check_exchange(r)
+	if r.spring==r.coast.cache.visible or not r.get_node("InstrumentChest").visible:
+		fail("spring inventory and scene disagree")
+	if r.lever_grip>=0.999:
+		lever_ticks += 1
+		var hand: Node3D = r.kit.palms[1]
+		lever_error = maxf(lever_error,hand.global_position.distance_to(r.winch.palm()))
+		if r.winch.pressure>0.96:
+			pulls[r.bridge] = true
+			if hand.global_basis.x.normalized().dot(Vector3.UP)<0.98:
+				fail("hand rolled off pawl")
+		if not r.reduced and r.grip>0.99 and r.bridge in [1,2]:
+			var cam: Camera3D = r.cam
+			var view := cam.get_viewport().get_visible_rect().size
+			var points := [r.kit.head.global_position,r.actor.head.global_position,r.winch.palm()]
+			var framed: bool = r.kit.visible
+			for p: Vector3 in points:
+				var screen := cam.unproject_position(p)/view
+				framed = framed and not cam.is_position_behind(p) and Rect2(0.035,0.035,0.93,0.93).has_point(screen)
+			latch_seen = latch_seen or framed
+	if r.bridge==3 and r.distance>72 and r.lever_grip==0 and r.winch.lever.rotation.z< -0.13:
+		hand_free = true
+	if r.crumble>0 and r.crumble<0.67 and r.actor.gaze.x>0.27 and r.kit.stoop>0.2:
+		flinched = true
+
+func check_bridge(r) -> void:
+	if r.crumble<0 and not falling: return
+	for piece: Dictionary in r.breakaway.pieces:
+		var part: MeshInstance3D = piece.node
+		if not part.visible: continue
+		if r.crumble<0 or (r.reduced and piece.kind!=0) or not part.transform.is_finite():
+			fail("debris leaked across retry or reduced motion")
+		if part.position.y<4.85: fragments[piece.kind] = true
+	if r.crumble<0:
+		bridge_reset = true
+		falling = false
+		for panel: Node3D in r.coast.deck:
+			if not panel.visible or absf(panel.position.y-5.15)>0.001: fail("panel still down on retry")
+	elif r.crumble>0.72:
+		falling = true
+		for i in r.coast.deck.size():
+			if r.coast.deck[i].position.y<5.1: split_panels[i] = true
+
 func check_pose(r) -> void:
+	check_winch(r)
+	check_bridge(r)
 	check_performance(r)
 	var c: Camera3D = r.cam
 	if not c.global_transform.is_finite() or c.fov<25 or c.fov>65:
@@ -328,6 +402,21 @@ func _physics_process(_dt: float) -> bool:
 			if intervals.size():
 				intervals.sort()
 				print("Frame ms median ",intervals[intervals.size()/2]," p95 ",intervals[roundi(intervals.size()*0.95)])
+			print("Pawl contacts ",lever_ticks," metres ",lever_error," strokes ",pulls.keys()," framed ",latch_seen)
+			print("Breakaway ",split_panels.size()," panels, kinds ",fragments.keys()," reset ",bridge_reset)
+			if split_panels.size()!=9 or fragments.size()!=(1 if route=="wet" else 4) or (route=="low" and not bridge_reset):
+				fail("incomplete trestle breakaway")
+				return false
+			print("Knocks ",signals," catch sounds ",heard)
+			if heard!=3 or signals!=([0,0] if route=="wet" else [3,3]):
+				fail("missed three-beat signal")
+				return false
+			if not lever_ticks or lever_error>0.012 or not hand_free or not flinched or not pulls.has(2) or not pulls.has(3):
+				fail("missing pawl or crossing reaction")
+				return false
+			if route!="wet" and not latch_seen:
+				fail("no shared winch shot")
+				return false
 			print("Motion contacts ",chalk," rim ",grip_ticks," landings ",landings," | metres ledge ",climb_error," wheel ",rim_error," soles ",stance_error)
 			print("Stance samples ",tracked_feet," longitudinal slip ",slip," dialogue framing ",shot_checks)
 			if route=="high" and (tracked_feet<3 or shot_checks<1):

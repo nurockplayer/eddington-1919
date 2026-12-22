@@ -297,7 +297,7 @@ func _leg(i: int, t: float, stride: float, travel: float, sprint: float, fall: f
 	calves[i].rotation.x = -knee
 	boots[i].rotation.x = knee-thigh+lerpf(grade+roll*travel,-0.47+0.36*fall,air_mix)-0.24*climb
 
-func reach_hand(i: int, target: Vector3, strength: float, grasp := true, fingers := Vector3.ZERO) -> void:
+func reach_hand(i: int, target: Vector3, strength: float, grasp := true, fingers := Vector3.ZERO, palm_normal := Vector3.FORWARD) -> void:
 	if grasp:
 		_curl(i,lerpf(0.11,0.16 if fingers==Vector3.FORWARD else 1.0,smoothstep(0.36,0.96,strength)))
 	# Solve the two bones in shoulder space. The pole keeps the elbows
@@ -318,9 +318,23 @@ func reach_hand(i: int, target: Vector3, strength: float, grasp := true, fingers
 	if not fingers.is_zero_approx():
 		# Spread the fingers on top of a ledge, or close around the rim.
 		# Rolling at the wrist leaves the two-link contact point unchanged.
-		var normal := Vector3.DOWN if fingers==Vector3.FORWARD else Vector3.FORWARD
+		var normal := Vector3.DOWN if fingers==Vector3.FORWARD else palm_normal
 		var x := normal*(1.0 if i==0 else -1.0)
 		var y := -fingers.normalized()
 		var orientation := lower.global_basis.orthonormalized().inverse()*Basis(x,y,x.cross(y))
 		palms[i].basis = Basis.IDENTITY.slerp(orientation,strength)
 	rig.drive()
+
+# Repeat the winch's three beats on the strap by the heart. Kit answers
+# a little later, with his near hand, on the other side of the camera.
+func signal_three(time: float) -> void:
+	var raise_hand := smoothstep(0.0,0.43,time)*(1.0-smoothstep(1.12,1.61,time))
+	if raise_hand<=0: return
+	var tap := 0.0
+	for beat: float in [0.47,0.73,1.01]:
+		tap += smoothstep(beat-0.1,beat,time)*(1.0-smoothstep(beat,beat+0.14,time))
+	var side := 1.0 if kit else -1.0
+	var place := Vector3(0.066*side,0.334+0.018*tap,-0.231+0.054*tap)
+	var axis := chest.global_basis.orthonormalized()
+	var fingers := axis*Vector3(-side*0.82,0.57,0)
+	reach_hand(1 if kit else 0,chest.to_global(place),raise_hand,false,fingers,axis.z)

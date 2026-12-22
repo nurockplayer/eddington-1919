@@ -4,14 +4,18 @@ extends Node3D
 const Coast = preload("coast.gd")
 const Climber = preload("climber.gd")
 const Hud = preload("hud.gd")
-const Score = preload("res://scripts/v2/audio_director.gd")
+const Score = preload("foley.gd")
 const MARKS := [Vector3(0,0,-1),Vector3(0,0,-14.65),Vector3(0,1.65,-30),
 	Vector3(0,1.65,-52),Vector3(0,3.45,-64),Vector3(0,3.45,-78),
 	Vector3(0,5.15,-84),Vector3(0,5.68,-99)]
-const CRATES := Vector3(4.26,2.5,-43.55)
+const Props = preload("props.gd")
+const CRATES := Props.CHEST
 const CAMP := Vector3(-1.4,7.25,-110.65)
 const PAD := {JOY_BUTTON_A:KEY_SPACE,JOY_BUTTON_X:KEY_E,JOY_BUTTON_Y:KEY_R,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_B:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_Q}
 var coast := Coast.new()
+var winch := preload("winch.gd").new()
+var breakaway := preload("breakaway.gd").new()
+var lever_grip := 0.0
 var body := CharacterBody3D.new()
 var actor := Climber.new()
 var kit := Climber.new()
@@ -68,6 +72,8 @@ var reduced := false
 func _ready() -> void:
 	get_window().title = "愛丁頓觀測隊　／　山雨之後"
 	coast.build(self)
+	winch.build(coast.capstan,coast.materials)
+	breakaway.build(self,coast.materials)
 	add_child(body)
 	body.floor_snap_length = 0.33
 	body.floor_max_angle = 0.81
@@ -140,7 +146,12 @@ func reset_position() -> void:
 	jump_time = 0
 	tap = false
 	crumble = -1.0
+	breakaway.sample(crumble,reduced)
+	last_tooth = -2.0
+	winch.sample(elapsed-last_tooth,bridge==3)
+	lever_grip = 0
 	for i in coast.deck.size():
+		coast.deck[i].show()
 		coast.deck[i].position.y = 5.15
 		coast.deck[i].rotation.x = 0
 	_camera(0.0)
@@ -244,6 +255,9 @@ func move(input: Vector2, dt: float) -> void:
 		_exchange_glance(0.0 if promised else smoothstep(0.21,0.74,rig_time))
 		actor.pose(dt,0,false,0,0)
 		kit.pose(dt,0,false,0,0)
+		if promised:
+			actor.signal_three(rig_time)
+			kit.signal_three(rig_time-1.03)
 		_camera(dt)
 		if rig_time>=2.8: _return(true)
 		return
@@ -313,6 +327,7 @@ func move(input: Vector2, dt: float) -> void:
 				checkpoint = i
 		if distance>=88 and distance<97 and crumble<0:
 			crumble = 0
+			audio.play_sfx("split",-8,1.31)
 			say("基特　　木板在裂！跑到底，別回頭！",2.4)
 	var rate := Vector2(body.position.x-before.x,body.position.z-before.z).length()/dt
 	actor.vertical = body.velocity.y
@@ -331,15 +346,20 @@ func move(input: Vector2, dt: float) -> void:
 		var dock := Vector3(wheel.x,body.position.y,wheel.z+0.51)
 		body.position = body.position.move_toward(dock,dt*2.4)
 		actor.rotation.y = lerp_angle(actor.rotation.y,0,1-exp(-dt*11))
-	actor.look = Vector2(0.03,-grip*0.31-stoop*0.29)
-	actor.pose(dt,rate,not body.is_on_floor(),stoop,1.0 if help else grip*0.45)
+	var flinch := smoothstep(0.0,0.07,crumble)*(1.0-smoothstep(0.1,0.42,crumble))
+	var glance := smoothstep(0.04,0.24,crumble)*(1.0-smoothstep(0.34,0.76,crumble))
+	var strain := winch.pressure*grip
+	actor.expression = Vector4(0.57*glance,0.52*strain,0,0.23*flinch)
+	actor.look = Vector2(0.03+0.56*glance-0.25*strain,-grip*0.31-stoop*0.29-0.32*glance)
+	var brace := maxf(0.45*grip+0.36*strain,0.54*flinch)
+	actor.pose(dt,rate,not body.is_on_floor(),stoop,1.0 if help else brace)
 	if grip>0:
 		var angle: float = coast.capstan.get_node("Wheel").rotation.z
 		for i in 2:
 			var a := (0.75 if i else PI-0.75)+0.44*sin(angle+0.7*i)
 			actor.reach_hand(i,wheel+Vector3(0.57*cos(a),0.57*sin(a),0.057),grip,true,Vector3(cos(a),sin(a),0))
 	if stoop>0:
-		actor.reach_hand(1,CRATES+Vector3.UP*0.59,stoop)
+		actor.reach_hand(1,Props.SPRING+Vector3.UP*0.085,stoop)
 	if actor.footfall:
 		audio.play_sfx("dialogue_next",-13,0.8 if distance>87 else 0.55)
 	_companion(dt)
@@ -387,7 +407,7 @@ func _action() -> void:
 		if absf(drum)<0.37:
 			last_tooth = elapsed
 			bridge+=1
-			audio.play_sfx("plate_slide")
+			audio.play_sfx("plate_slide",-12,0.81)
 			if bridge==3: say("基特　　掛住了！這次我走你後頭。")
 		else:
 			audio.play_sfx("gear_slip")
@@ -449,10 +469,20 @@ func _weather(dt: float) -> void:
 	gate = move_toward(gate,1.0-bridge/3.0,dt*0.51)
 	coast.swing.rotation.x = 1.43*gate
 	coast.capstan.get_node("Wheel").rotation.z = -TAU*(1-gate)+drum*0.35
+	var age := elapsed-last_tooth
+	winch.sample(age,bridge==3)
+	if age>=0.083 and age-dt<0.083:
+		audio.play_sfx("pawl",-3 if bridge==3 else -5,0.86+0.063*bridge)
 	if crumble>=0:
 		crumble += dt
-		for i in 9:
-			var t := maxf(0,crumble-0.62-i*0.225)
+		breakaway.sample(crumble,reduced)
+		for i in coast.deck.size():
+			var t := maxf(0,crumble-breakaway.release_time(i))
+			if t>0 and t<=dt and distance<101:
+				audio.play_sfx("split",-6.0-0.84*i,0.79+0.077*((i*5)%7))
+			# The split halves take over visually. The original collision
+			# continues its fall so the crossing keeps its input timing.
+			coast.deck[i].visible = t<0.024
 			coast.deck[i].position.y = 5.15-minf(12,5*t*t)
 			coast.deck[i].rotation.x = minf(1.35,t*t)
 	if ambient and distance>82:
@@ -479,15 +509,23 @@ func _mantle(who, t: float, anchor: Vector3) -> void:
 		who.reach_hand(i,anchor+Vector3(-0.238+0.476*i,0,0),contact,true,Vector3.FORWARD)
 
 func _companion(dt: float) -> void:
+	kit.eye_target = Vector3.ZERO
+	kit.expression = Vector4.ZERO
 	if checkpoint==0 and distance<12.3:
-		kit.look = Vector2(-0.06,0.04)
-		kit.pose(dt,0,false,0,0.36+0.18*sin(3*elapsed))
-		kit.reach_hand(0,kit.position+Vector3(-0.38,1.31+0.05*sin(elapsed*4),0.65),0.94,false)
+		var catch := smoothstep(6.3,9.7,distance)*(1.0-smoothstep(10.2,11.64,distance))
+		kit.eye_target = actor.head.global_position
+		kit.look = Vector2(-0.13,-0.12*catch+0.28*actor.air_mix)
+		kit.expression = Vector4(0.48*catch,0.17,0,0)
+		kit.pose(dt,0,false,0,0.21+0.53*catch)
+		# Facing back down the trail, Kit's right shoulder is on the gap side.
+		var support := kit.position+Vector3(-0.38,1.19+0.18*actor.air_mix,0.65)
+		kit.reach_hand(1,support,0.35+0.65*catch,false)
 		return
 	var dest := kit.position
-	if near_wheel() and bridge<3:
+	var tend := distance>61.8 and distance<68.1 and (bridge<3 or elapsed-last_tooth<0.36)
+	if tend:
 		kit_path.clear()
-		dest = Vector3(0.66,3.46,-66.7)
+		dest = winch.STANCE
 	elif kit_climb>0:
 		# Approach a separate section of the rung. A time-based pull-up must
 		# finish even if the player stops just beyond the lip.
@@ -520,15 +558,30 @@ func _companion(dt: float) -> void:
 			last = next
 	var old := kit.position
 	kit.position = old.move_toward(dest,dt*6.35)
+	if tend:
+		# Follow the ramp before cutting across the flat winch platform.
+		kit.position.y = 1.65+1.8*clampf((-kit.position.z-56.0)/7.0,0,1)
 	var step := kit.position-old
 	var speed := Vector2(step.x,step.z).length()/dt
-	if speed>0.06:
+	var stationed := tend and kit.position.distance_to(winch.STANCE)<0.24
+	if stationed:
+		kit.rotation.y = lerp_angle(kit.rotation.y,PI*0.5,1.0-exp(-dt*15))
+	elif speed>0.06:
 		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(-step.x,-step.z),minf(dt*12,1))
 	else:
 		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(kit.position.x-body.position.x,kit.position.z-body.position.z),dt*4)
 	kit.vertical = step.y/dt
-	kit.look = Vector2(0, -0.16 if near_wheel() else 0)
-	kit.pose(dt,speed,absf(kit.vertical)>2.4,0,0.34 if near_wheel() else 0)
+	lever_grip = move_toward(lever_grip,float(stationed),dt*4.6)
+	var effort := lever_grip*winch.pressure
+	var relief := lever_grip*smoothstep(0.07,0.3,elapsed-last_tooth) if bridge==3 else 0.0
+	var startle := smoothstep(0.05,0.19,crumble)*(1.0-smoothstep(0.28,0.64,crumble))
+	kit.look = Vector2(-0.38*relief,-0.42*lever_grip-0.22*effort+0.46*relief-0.41*startle)
+	kit.expression = Vector4(0.6*startle,0.29*lever_grip+0.54*effort,0.93*relief,0)
+	if lever_grip>0:
+		kit.eye_target = winch.palm().lerp(actor.head.global_position,relief)
+	kit.pose(dt,speed,absf(kit.vertical)>2.4,0,0.32*lever_grip+0.52*effort+0.52*startle)
+	if lever_grip>0:
+		kit.reach_hand(1,winch.palm(),smoothstep(0,1,lever_grip),true,Vector3.LEFT,Vector3.DOWN)
 
 func _camera(dt: float) -> void:
 	shots.follow(self,dt)

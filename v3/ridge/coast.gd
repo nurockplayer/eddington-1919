@@ -5,6 +5,7 @@ var ground := StaticBody3D.new()
 var swing := AnimatableBody3D.new()
 var deck := []
 var cache: MeshInstance3D
+var props := preload("props.gd").new()
 var capstan := Node3D.new()
 var forest := preload("rainforest.gd").new()
 var rapids := preload("rapids.gd").new()
@@ -60,13 +61,14 @@ func build(root: Node3D) -> void:
 	_sky()
 	_trail()
 	_trestles()
+	props.trestles(self)
 	_house(Vector3(9,7.25,-112))
 	_station()
 	_details()
 	flush(stage,"Plantation")
 	forest.flush(stage,"Banks")
 	forest.plant(stage)
-	_supplies()
+	props.supplies(self)
 	_ravine()
 
 func _ravine() -> void:
@@ -367,12 +369,26 @@ func _trestles() -> void:
 	loft("iron",Vector3.ZERO,[[-0.28,0.096,0.096],[-0.04,0.116,0.116],[0.055,0.116,0.116],[0.07,0.09,0.09]],24,0,Basis(Vector3.RIGHT,PI/2))
 	oval("brass",Vector3.BACK*0.074,Vector3(0.082,0.082,0.038),Basis.IDENTITY,18)
 	flush(wheel)
+	_hardware(wheel)
 	for i in 9:
 		var slab := StaticBody3D.new()
 		stage.add_child(slab)
 		slab.position = Vector3(0,5.15,-88.5-i)
+		# All details ride the same falling panel as its collision surface.
+		# Keep the walking plane level and vary only the cut ends and grain.
 		for j in 4:
-			box("plank",Vector3(0,-0.09,0.375-j*0.25),Vector3(1.96,0.18,0.225),Basis.IDENTITY,Color.WHITE,1.84)
+			var at := 0.375-j*0.25
+			var cut := sin(i*11.7+j*4.3)
+			var shade := 0.82+0.11*cos(i*3.11+j*2.52)
+			box("plank",Vector3(0.024*cut,-0.09,at),Vector3(1.96+0.051*cut,0.18,0.225),
+				Basis(Vector3.UP,0.008*cut),Color(shade,shade,shade),1.84)
+			for side: float in [-1,1]:
+				var pin := Vector3(side*0.76,0.001,at+0.023*cut)
+				box("iron",pin,Vector3(0.032,0.005,0.035),Basis(Vector3.UP,cut))
+		for side: float in [-1,1]:
+			box("plank",Vector3(0.76*side,-0.255,0),Vector3(0.12,0.16,0.997),Basis.IDENTITY,Color("a99178"),1.6)
+			box("iron",Vector3(0.76*side,-0.27,0.387),Vector3(0.134,0.165,0.069))
+			oval("brass",Vector3(0.831*side,-0.275,0.387),Vector3(0.012,0.021,0.021),Basis.IDENTITY,6)
 		solid(slab,Vector3(0,-0.1,0),Vector3(1.96,0.2,1))
 		flush(slab)
 		deck.append(slab)
@@ -438,13 +454,30 @@ func _station() -> void:
 	solid(ground,Vector3(-1.44,7.88,-112),Vector3(4.48,1.36,0.94))
 
 
-func _supplies() -> void:
-	var p := Vector3(4.26,2.5,-43.55)
-	box("ochre",p+Vector3.UP*0.28,Vector3(0.68,0.56,0.52))
-	for s: int in [-1,1]:
-		box("iron",p+Vector3(s*0.22,0.28,0),Vector3(0.047,0.58,0.53))
-	oval("brass",p+Vector3.UP*0.62,Vector3(0.22,0.071,0.21))
-	cache = flush(stage,"ClockSpring")
+func _hardware(wheel: Node3D) -> void:
+	var axis := Basis(Vector3.RIGHT,PI*0.5)
+	# A winding drum is keyed to the handwheel, behind its bearing.
+	loft("iron",Vector3.ZERO,[[-0.76,0.155,0.155],[-0.735,0.226,0.226],
+		[-0.714,0.226,0.226],[-0.71,0.163,0.163],[-0.46,0.163,0.163],
+		[-0.456,0.226,0.226],[-0.43,0.226,0.226],[-0.42,0.117,0.117],[-0.23,0.1,0.1]],24,0,axis)
+	var last := Vector3.ZERO
+	for j in 161:
+		var a := TAU*j/20.0
+		var strand := Vector3(0.181*cos(a),0.181*sin(a),-0.694+0.00143*j)
+		if j: beam("line",last,strand,0.027)
+		last = strand
+	for j in 12:
+		var a := PI*j/6.0
+		var bearing := Vector3(cos(a),sin(a),0)
+		var tip := bearing*0.139+Vector3.BACK*0.063
+		beam("brass",tip,tip.rotated(Vector3.BACK,PI/6.0),0.022)
+		if j%2==0:
+			box("iron",bearing*0.112+Vector3.BACK*0.057,Vector3(0.096,0.063,0.031),Basis(Vector3.BACK,a))
+			oval("brass",bearing*0.109+Vector3.BACK*0.082,Vector3(0.014,0.014,0.012),axis,6)
+	loft("iron",Vector3.ZERO,[[0.1,0.048,0.048],[0.126,0.048,0.048],[0.129,0.003,0.003]],6,0,axis)
+	flush(wheel,"Drum")
+	beam("line",Vector3(0.181,0,-0.685),Vector3(0.27,3.12,-1.65),0.029)
+	flush(capstan,"HoistLine")
 
 func sight(target: Node3D, spot: Node3D) -> void:
 	stage.add_child(target)

@@ -38,7 +38,52 @@ func surface(angle: float, y: float) -> Vector3:
 		z -= 0.009*mound(u-0.012,y-0.055,0.008,0.008)
 		z -= 0.0045*mound(x,y-0.027,0.027,0.009)
 		z -= 0.003*mound(x,y-0.018,0.021,0.005)
+		z += _relief(x,u,y)
 	return Vector3(x,y,z)
+
+# Secondary forms, depth only: x and y stay put so the photographed atlas
+# keeps its registration. Positive z recedes from the camera. The observer
+# carries a heavier brow, hollower cheeks and a squarer chin. Kit stays
+# younger, with fuller cheeks and a softer brow.
+func _relief(x: float, u: float, y: float) -> float:
+	var older := 0.0 if kit else 1.0
+	var z := 0.0
+	# Brow ridge and the shallow fold of the upper lid beneath it.
+	z -= (0.0012+0.0018*older)*mound(u-0.026,y-0.106,0.022,0.0065)
+	z += 0.0013*mound(u-0.022,y-0.1005,0.009,0.0024)
+	# Under the zygoma: hollow for the observer, padded for Kit.
+	z += (0.0028*older-0.0012*(1-older))*mound(u-0.048,y-0.043,0.013,0.016)
+	# Nasolabial crease from the nose wing towards the lip corner.
+	var fold := u-0.021-0.18*(0.052-y)
+	z += (0.0009+0.0007*older)*mound(fold,y-0.04,0.0035,0.013)
+	# Philtrum groove, then a fuller lower lip and corner pits.
+	z += 0.001*mound(x,y-0.037,0.0028,0.0055)
+	z -= 0.0012*mound(x,y-0.0175,0.014,0.0035)
+	z += 0.0016*mound(u-0.027,y-0.024,0.0045,0.0055)
+	# Mentolabial dip and chin pad. The observer's chin squares off.
+	z += 0.0016*mound(x,y-0.009,0.013,0.0035)
+	z -= 0.0026*mound(x,y+0.006,0.013,0.009)
+	z -= 0.0013*older*mound(u-0.016,y+0.007,0.008,0.008)
+	return z
+
+func _complexion(p: Vector3, front: float) -> Color:
+	var u := absf(p.x)
+	var y := p.y
+	var seam_y := 0.0263 if kit else 0.024
+	var rim := 1.0-front
+	var warm := front*((1.15 if kit else 0.6)*mound(u-0.042,y-0.062,0.018,0.014) +
+		(0.7 if kit else 0.45)*mound(p.x,y-0.058,0.01,0.01)+0.35*mound(p.x,y-seam_y,0.014,0.006))
+	var cool := front*((0.35 if kit else 0.75)*mound(u-0.03,y-0.087,0.014,0.005) +
+		0.4*mound(u-0.068,y-0.1,0.012,0.02))
+	if not kit:
+		cool += front*(0.55*mound(u-0.03,y-0.002,0.03,0.014)+0.35*mound(p.x,y-0.039,0.012,0.006))
+	var shade := front*(0.06*mound(u-0.017,y-0.092,0.006,0.006)+0.05*mound(u-0.016,y-0.054,0.003,0.005) +
+		0.045*mound(u-0.024,y-seam_y,0.004,0.003)+0.03*mound(p.x,y-0.048,0.006,0.003))
+	shade += front*(0.06*(1.0-smoothstep(-0.022,-0.008,y))+(0.0 if kit else 0.025*mound(u-0.0215,y-0.038,0.0035,0.011)))
+	var tint := Color(1.0-0.11*rim,1.0-0.145*rim,1.0-0.16*rim)
+	tint *= Color(1.0,1.0-0.05*warm,1.0-0.075*warm)
+	tint *= Color(1.0-0.05*cool,1.0-0.02*cool,1.0)
+	return tint.darkened(clampf(shade,0.0,0.12))
 
 const SHAPES := ["Open", "Round", "Appeal", "Resolve", "Relief", "Doubt"]
 var face := MeshInstance3D.new()
@@ -62,16 +107,17 @@ func cranium(parent: Node3D) -> void:
 			var normal := dv.cross(du).normalized()
 			var centre := 1354.0 if kit else 468.0
 			var front := smoothstep(0.02,0.58,cos(theta))
-			# Ease the atlas toward the temples instead of stretching the
-			# last column of pixels all the way around the cheek.
 			var span := absf(p.x)*(3410 if kit else 3540)
-			var px := centre+signf(p.x)*(minf(span,170)+49*tanh(maxf(0,span-170)/49))
+			# Reserve the outer strip for the profile. Keep the vertical
+			# coordinate continuous past the jaw so stubble doesn't turn
+			# into horizontal streaks at the outer cheek.
+			var u := minf(span,163)+0.39*maxf(span-163,0)+25*smoothstep(0.72,1.61,absf(theta))
+			var px := centre+signf(p.x)*minf(u,233)
 			var py := clampf(730-3650*y,68,806)
 			var uv := Vector2(px/1774.0,py/887.0)
-			var temple := Vector2((centre+signf(p.x)*(177+36*cos(theta)))/1774.0,(490+0.22*(py-470))/887.0)
 			if j in [15,16] and p.z<0 and absf(p.x)<0.027:
 				p.y += -0.00005 if j==15 else 0.00005
-			row.append([p,normal,temple.lerp(uv,front),Color.WHITE.darkened(0.14*(1-front))])
+			row.append([p,normal,uv,_complexion(p,front)])
 			if j and k and j!=16:
 				for v: Array in [prev[k-1],prev[k],row[k],prev[k-1],row[k],row[k-1]]:
 					point(st,v[0],v[1],v[2],v[3])
@@ -242,6 +288,37 @@ func hat() -> void:
 		loft("welt",Vector3.ZERO,[[y,0.116,0.135],[y+0.002,0.116,0.135]],48,0,tilt)
 	box("brass",tilt*Vector3(-0.074,0.182,0.103),Vector3(0.028,0.023,0.008),tilt*Basis(Vector3.UP,-0.73))
 
+# A rolled helix, recessed bowl and attached lobe. Sample each ear
+# from the matching side of the same atlas as the jaw.
+func _auricle(s: float) -> void:
+	var st := batch("face")
+	var cx := (1343.0 if kit else 457.0)+s*(285.0 if kit else 281.0)
+	var prev := []
+	# Rim sections stay close to the cheek tone; the bowl behind the helix
+	# darkens so the ear stops reading as a pale disc beside the jaw.
+	var tones := PackedFloat32Array([0.2,0.17,0.1,0.06,0.0,0.03,0.1,0.26,0.34])
+	var ring := 0
+	for section: Vector2 in [Vector2(0,0.006),Vector2(0.33,0.007),Vector2(0.52,0.012),
+		Vector2(0.68,0.009),Vector2(0.86,0.015),Vector2(0.98,0.012),Vector2(1,0.007),Vector2(0.79,-0.007),Vector2(0,-0.012)]:
+		var tint := Color("e6c6b6").darkened(tones[ring])
+		ring += 1
+		var row := []
+		for i in 33:
+			var angle := (i%32)*TAU/32.0
+			var y := section.x*cos(angle)
+			var u := section.x*sin(angle)*(0.9+0.13*y)
+			var depth := section.y+0.0015*sin(2*angle)*section.x
+			var pos := Vector3(s*(0.076+depth+0.006*u),0.072+0.031*y,0.002+0.016*u+0.006*y-depth*0.35)
+			var normal := Vector3(s*(depth*100+0.19),y*0.65,u-0.45).normalized()
+			var uv := Vector2(cx+s*24*u,480-89*y)/Vector2(1774,887)
+			row.append([pos,normal,uv])
+			if i and not prev.is_empty():
+				var strip := [prev[i-1],row[i-1],row[i],prev[i-1],row[i],prev[i]]
+				if s<0: strip.reverse()
+				for v: Array in strip:
+					point(st,v[0],v[1],v[2],tint)
+		prev = row
+
 func sculpt(parent: Node3D, helper: bool, palette: Dictionary) -> void:
 	materials = palette
 	kit = helper
@@ -251,19 +328,10 @@ func sculpt(parent: Node3D, helper: bool, palette: Dictionary) -> void:
 	materials.hair.metallic_specular = 0.13
 	materials.highlight.metallic_specular = 0.18
 	materials.face.metallic_specular = 0.32
-	mat("ear","a55c46" if kit else "935538")
 	cranium(parent)
 	hair()
 	for s: int in [-1,1]:
-		oval("skin",Vector3(s*0.078,0.072,0.002),Vector3(0.016,0.029,0.017),Basis(Vector3.RIGHT,0.3))
-		oval("ear",Vector3(s*0.09,0.075,-0.002),Vector3(0.0046,0.015,0.009))
-		var last := Vector3.ZERO
-		for k in 17:
-			var angle := -1.28+4.8*k/16.0
-			var rim := Vector3(s*(0.089+0.003*sin(angle)),0.075+0.021*cos(angle),0.002+0.011*sin(angle))
-			if k: beam("skin",last,rim,0.0043)
-			last = rim
-		oval("skin",Vector3(0.093*s,0.07,-0.009),Vector3(0.0033,0.005,0.0035))
+		_auricle(s)
 		oval("hair",Vector3(s*0.077,0.106,-0.026),Vector3(0.006,0.026,0.014),Basis(Vector3.RIGHT,0.23))
 	if kit: flat_cap()
 	else: hat()
