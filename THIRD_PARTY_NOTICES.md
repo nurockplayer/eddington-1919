@@ -13,5 +13,6 @@
 - **VSCO 2 Community Edition** and **Versilian Community Sample Library (VCSL)** — CC0 1.0. Credited as a courtesy for the samples used in the rendered music cues. See [audio sources](docs/audio/SOURCES.md).
 - **“Keep the Home-Fires Burning (Till the Boys Come Home)”** — Frederick J. Wheeler, with orchestra conducted by Walter B. Rogers; music by Ivor Novello, words by Lena Guilbert Ford. The 1915 recording is public domain. Source: Library of Congress, National Jukebox, https://www.loc.gov/item/jukebox-15093/.
 - **MakeHuman / MPFB character assets** — CC0. Credits: MakeHuman Community and Data Collection AB. See [character asset licences](art/people/LICENSES.md).
+- **Vitruvian for CharMorph** — Sean Buckley and Olaf Delgado-Friedrichs, CC0. The ridge uses adapted heads, expressions, hair guides and textures. [Credits and licence declaration](https://github.com/Upliner/CharMorph-Vitruvian/blob/c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44/config.yaml#L1-L4).
 
 The dialogue portraits are AI-assisted generated images.

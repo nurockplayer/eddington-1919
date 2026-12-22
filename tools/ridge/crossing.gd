@@ -102,9 +102,15 @@ func check_skin(a) -> void:
 	if mixed==0 or affected.size()!=skin.get_bind_count(): fail("unused skeleton")
 	print("Deformation ",affected.size()," bones / ",mixed," blended vertices")
 	var face: MeshInstance3D = a.portrait.face
-	if face.get_blend_shape_count()!=6: fail("missing expressions")
+	if face.get_blend_shape_count()!=7: fail("missing expressions")
+	for i in a.Portrait.CHANNELS.size():
+		var key: StringName = a.Portrait.CHANNELS[i]
+		if face.find_blend_shape_by_name(key)!=i or a.portrait.brows.find_blend_shape_by_name(key)!=i:
+			fail("wrong expression mapping "+key)
+	if face.mesh.get_surface_count()<2 or not face.get_active_material(0).normal_enabled:
+		fail("missing textured skin or mouth")
 	var eyes = a.portrait.eyes
-	if eyes.irises.size()!=2 or eyes.lids.get_blend_shape_count()!=1: fail("incomplete eyes")
+	if eyes.irises.size()!=2 or eyes.lids!=face or eyes.blink_id!=6: fail("incomplete eyes")
 	for mesh: MeshInstance3D in a.find_children("*","MeshInstance3D",true,false):
 		if mesh.layers!=2: fail("missing character lights")
 	for i in 2:
@@ -152,7 +158,7 @@ func check_performance(r) -> void:
 		sun_at_bridge = r.coast.light.light_energy
 		if r.coast.sea_fill.light_cull_mask!=2 or r.coast.sky_rim.light_cull_mask!=2:
 			fail("portrait light spill")
-	if r.kit.portrait.eyes.lids.get_blend_shape_value(0)>0.97:
+	if r.kit.portrait.face.get_blend_shape_value(r.kit.portrait.eyes.blink_id)>0.97:
 		blinks+=1
 	if ticks%8==0:
 		for a in [r.actor,r.kit]:
@@ -172,7 +178,7 @@ func check_performance(r) -> void:
 		var eyes = r.kit.portrait.eyes
 		if r.aligning and choice_frames>8 and eyes.aim.x>0.06 and eyes.irises[0].rotation.y>0.01:
 			gaze_met = true
-		if r.leaving and r.rig_time>1.7 and eyes.aim.y< -0.08 and eyes.irises[1].rotation.x< -0.02:
+		if r.leaving and r.rig_time>1.7 and eyes.aim.y< -0.08 and eyes.irises[1].rotation.x>0.02:
 			glanced_down = true
 		var face: MeshInstance3D = r.kit.portrait.face
 		if r.aligning and face.get_blend_shape_value(0)>0.28 and face.get_blend_shape_value(2)>0.21:

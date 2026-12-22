@@ -45,7 +45,7 @@ func dress(helper: bool) -> void:
 	g.wardrobe(chest,kit)
 	if not kit:
 		pack = g.carrier(chest)
-	portrait.sculpt(head,kit,g.materials)
+	portrait.sculpt(head,kit)
 	for side: float in [-1.0,1.0]:
 		_limbs(side)
 	hips.position.y = 0.935

@@ -5,7 +5,6 @@ var body := MeshInstance3D.new()
 var fabric := ArrayMesh.new()
 var controls: Array[Node3D] = []
 var bisectors := {}
-var cheek_x := 0.0
 var tailor := preload("geometry.gd").new()
 
 func _joint(label: String, control: Node3D, parent := -1, halfway := false) -> int:
@@ -20,14 +19,14 @@ func fit(a, shirt: Array) -> void:
 	name = "FieldSkeleton"
 	a.add_child(self)
 	tailor.materials = a.g.materials
-	cheek_x = 1516.0 if a.kit else 622.0
 	var hips := _joint("Pelvis",a.hips)
 	var spine := _joint("Spine",a.chest,hips)
 	var skull := _joint("Head",a.head,spine)
-	# The hem follows the belt and the top of the neck follows the jaw.
+	# The scarf conceals the join between the imported neck and the garment.
 	_panel("vest" if not a.kit else "cotton",shirt,36,0.024,hips,spine,0.048,0.135)
-	_panel("neck",[[0.508,0.072,0.074],[0.567,0.064,0.07],[0.603,0.059,0.064,0,0.008],
-		[0.634,0.058,0.065,0,0.015],[0.665,0.057,0.062,0,0.015]],26,0,spine,skull,0.55,0.65,spine)
+	# The inner turn of the scarf follows the jaw when the wearer looks up.
+	_panel("cloth",[[0.542,0.079,0.081],[0.579,0.076,0.077],[0.593,0.068,0.073],
+		[0.598,0.064,0.067],[0.595,0.052,0.056]],36,0.038,spine,skull,0.548,0.606,spine)
 	for i in 2:
 		var side := "_L" if i==0 else "_R"
 		var thigh := _joint("Thigh"+side,a.thighs[i],hips)
@@ -102,16 +101,6 @@ func _panel(id: String, rows: Array, sides: int, grain: float, low: int, high: i
 	var arrays := st.commit_to_arrays()
 	tailor.batches.clear()
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	if id=="neck":
-		# Carry the temple texture under the jaw, above the scarf.
-		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-		for j in vertices.size():
-			var v := vertices[j]
-			uv[j] = Vector2((cheek_x+v.x*540)/1774.0,(481-(v.y-0.605)*790)/887.0)
-			colors[j] = Color.WHITE.darkened(0.17*smoothstep(0.585,0.65,v.y))
-		arrays[Mesh.ARRAY_TEX_UV] = uv
-		arrays[Mesh.ARRAY_COLOR] = colors
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	for j in vertices.size():

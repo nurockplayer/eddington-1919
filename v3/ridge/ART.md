@@ -24,11 +24,15 @@ Single large beautiful broad green tropical banana leaf texture, wet with water 
 
 ## Existing expedition assets
 
-The rig uses the [Príncipe telescope](../assets/models/principe_rig_a_LICENSES.md). The normal maps, fabric and leather come from [Cambridge](../acts/act1_cambridge/LICENSES.md), [Príncipe](../acts/act3_principe/LICENSES.md) and [the journal](../journal/LICENSES.md). The figures, props, vegetation and trail are built at runtime in GDScript. The shaders animate the water and leaves.
+The rig uses the [Príncipe telescope](../assets/models/principe_rig_a_LICENSES.md). The normal maps, fabric and leather come from [Cambridge](../acts/act1_cambridge/LICENSES.md), [Príncipe](../acts/act3_principe/LICENSES.md) and [the journal](../journal/LICENSES.md). The clothing, props, vegetation and trail are built at runtime in GDScript. The shaders animate the water and leaves.
+
+## Observer and Kit
+
+The two ridge portraits use Sean Buckley and Olaf Delgado-Friedrichs’ [Vitruvian](https://github.com/Upliner/CharMorph-Vitruvian/tree/c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44), [CC0](https://github.com/Upliner/CharMorph-Vitruvian/blob/c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44/config.yaml#L1-L4). The GLBs contain adapted head and neck geometry, expression targets, brow and scalp guides converted to strips, eyes, mouth and skin maps. Shared source does not imply the same facial proportions. See [the build notes](../../tools/hero/README.md) for source inputs and conversion.
 
 ## Character pass
 
-Two original OpenAI imagegen (built-in) materials, 2026-12-22. The face atlas supplies colour on sculpted head surfaces. Neither figure is based on a particular performer. The expedition clothing also uses [the voyage metal normal map](../acts/act2_voyage/LICENSES.md).
+Two original OpenAI imagegen (built-in) materials, 2026-12-22. The original face atlas is retained for the archived canopy studies. Neither figure is based on a particular performer. The expedition clothing also uses [the voyage metal normal map](../acts/act2_voyage/LICENSES.md).
 
 ### portraits.png
 
