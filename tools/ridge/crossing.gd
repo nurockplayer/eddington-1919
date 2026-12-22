@@ -37,6 +37,8 @@ var released := false
 var took_question := false
 var response_seen := false
 var lifted := false
+var ledge_wait := 0
+var retried_climb := false
 var joint_checks := 0
 
 func check_skin(a) -> void:
@@ -274,6 +276,9 @@ func _physics_process(_dt: float) -> bool:
 				fail("missing motion beat")
 				return false
 			print("Performance ",joint_checks," pairs, Kit climb ",lifted," appeal ",took_question," response ",response_seen)
+			if (route=="low" and ledge_wait!=90) or (route=="wet" and not retried_climb):
+				fail("missing ledge stop or restart")
+				return false
 			if not (lifted and took_question and response_seen and joint_checks>0):
 				fail("missing performance")
 				return false
@@ -307,6 +312,12 @@ func _physics_process(_dt: float) -> bool:
 		if absf(r.yaw)>0.001: fail("recenter")
 	if ticks<28: return false
 	check_pose(r)
+	if route=="wet" and not retried_climb and r.kit_climb>0.25 and r.kit_climb<0.75:
+		stroke(KEY_R)
+		retried_climb = true
+		if r.kit_climb>0 or r.stepping>0 or r.kit.position.distance_to(r.body.position)>1.0:
+			fail("climb still active after restart")
+		return false
 	if ticks==28: frame("01-approach")
 	if r.stepping>0.61 and r.stepping<0.65: frame("03-climb")
 	if r.grip>0.99 and r.bridge==1: frame("06-grip")
@@ -339,6 +350,12 @@ func _physics_process(_dt: float) -> bool:
 	if d>=62.4 and d<67.3 and r.gate>0.01: x=-1.59
 	if d>=105: x=-1.41
 	var onward := d<110.4
+	if route=="low" and d>21.5 and d<22.4 and r.stepping==0 and ledge_wait<90:
+		onward = false
+		ledge_wait+=1
+		if ledge_wait==90 and (r.kit_climb>0 or absf(r.kit.position.y-1.65)>0.06 or r.kit.position.distance_to(p)<0.5):
+			fail("Kit stranded on stopped climb")
+			return false
 	if d>64.98 and d<67.3:
 		onward = r.gate<0.01 and absf(p.x)<0.46
 		if r.near_wheel() and r.bridge<3:

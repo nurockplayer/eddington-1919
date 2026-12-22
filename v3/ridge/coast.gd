@@ -424,6 +424,9 @@ func _forest() -> void:
 					var trunk := rng.randf_range(2.5,5.2) if s>0 else rng.randf_range(1.3,2.6)
 					var root := p+Vector3(s*0.25,-1.24,0)
 					var tip := p+Vector3(s*0.29,trunk,0.33)
+					# Keep the two side-on climbing shots clear of foreground fronds.
+					if s<0 and (absf(d-21)<4 or absf(d-82)<4):
+						tip += Vector3(-1.32,1.92,0)
 					beam("plank",root,tip,0.21)
 					_fern(tip,2.44,true)
 				if j%3==0:

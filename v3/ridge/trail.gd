@@ -50,8 +50,9 @@ var crumble := -1.0
 var falls := 0
 var fade := 0.0
 var help := false
-# Position, point of support and the phase of a climb travel together.
-var kit_path: Array[Vector4] = []
+var kit_path: Array[Vector3] = []
+var kit_climb := 0.0
+var kit_lane := Vector3.ZERO
 var leaving := false
 var rig_time := 0.0
 var aligning := false
@@ -125,6 +126,7 @@ func reset_position() -> void:
 	kit.position = Vector3(0.58,0,-10.94) if checkpoint==0 else body.position+Vector3(0.66,-0.056,0.68)
 	kit.rotation.y = PI if checkpoint==0 else 0.0
 	kit_path.clear()
+	kit_climb = 0.0
 	yaw = 0
 	pitch = -0.22
 	shots.reset(body.position.y)
@@ -250,9 +252,7 @@ func move(input: Vector2, dt: float) -> void:
 		stepping = maxf(0,stepping-dt*1.06)
 		var t := 1-stepping
 		var reach := _plant(t)
-		var foot := climb_anchor.z+0.43
-		body.position.z = lerpf(lerpf(from_edge.z,foot,smoothstep(0,0.21,t)),to_edge.z,smoothstep(0.46,0.98,t))
-		body.position.y = lerpf(from_edge.y,to_edge.y,smoothstep(0.17,0.87,t))
+		body.position = _climb_position(t)
 		distance = -body.position.z
 		actor.vertical = 0
 		actor.pose(dt,0,false,reach,0)
@@ -358,6 +358,10 @@ func _climb(edge: float, y: float) -> void:
 	from_edge = body.position
 	climb_anchor = Vector3(from_edge.x,y-0.17,-edge+0.135)
 	to_edge = Vector3(from_edge.x,y+0.035,-edge-0.54)
+	if edge>11:
+		kit_path.clear()
+		kit_lane = Vector3.RIGHT*(-0.68 if from_edge.x>0 else 0.68)
+		kit_climb = 1.0
 	body.velocity = Vector3.ZERO
 	actor.rotation.y = 0
 	audio.play_sfx("plate_slide",-9,0.78)
@@ -458,6 +462,11 @@ func _weather(dt: float) -> void:
 	coast.bay.albedo_color = Color.WHITE.lerp(Color("a0b1d3"),darkness)
 	coast.env.ambient_light_energy = 0.59-darkness*0.19
 
+func _climb_position(t: float) -> Vector3:
+	var foot := climb_anchor.z+0.43
+	var z := lerpf(lerpf(from_edge.z,foot,smoothstep(0,0.21,t)),to_edge.z,smoothstep(0.46,0.98,t))
+	return Vector3(from_edge.x,lerpf(from_edge.y,to_edge.y,smoothstep(0.17,0.87,t)),z)
+
 func _plant(t: float) -> float:
 	return smoothstep(0,0.2,t)*(1-smoothstep(0.51,0.86,t))
 
@@ -476,28 +485,35 @@ func _companion(dt: float) -> void:
 		kit.reach_hand(0,kit.position+Vector3(-0.38,1.31+0.05*sin(elapsed*4),0.65),0.94,false)
 		return
 	var dest := kit.position
-	var climb := 0.0
 	if near_wheel() and bridge<3:
 		kit_path.clear()
 		dest = Vector3(0.66,3.46,-66.7)
+	elif kit_climb>0:
+		# Approach a separate section of the rung. A time-based pull-up must
+		# finish even if the player stops just beyond the lip.
+		dest = from_edge+kit_lane
+		if kit_climb<1 or (stepping<0.32 and kit.position.distance_to(dest)<0.025):
+			kit_climb = maxf(0,kit_climb-dt*1.21)
+			var t := 1.0-kit_climb
+			kit.position = _climb_position(t)+kit_lane
+			kit.rotation.y = lerp_angle(kit.rotation.y,0,dt*16)
+			kit.vertical = 0
+			kit.pose(dt,0,false,_plant(t),0)
+			_mantle(kit,t,climb_anchor+kit_lane)
+			if kit_climb==0: kit_path.append(kit.position)
+			return
 	else:
-		# Sample a continuous trail a fixed distance behind the leader. The
-		# previous point-to-point chase alternated sprinting with idle frames.
-		var last := body.position
-		if not kit_path.is_empty():
-			var end := kit_path[-1]
-			last = Vector3(end.x,end.y,end.z)
-		if kit_path.is_empty() or last.distance_to(body.position)>0.025:
-			kit_path.append(Vector4(body.position.x,body.position.y,body.position.z,stepping))
+		# Interpolate along the last metres of trail instead of alternating
+		# between chasing a sample and standing still.
+		if kit_path.is_empty() or kit_path[-1].distance_to(body.position)>0.025:
+			kit_path.append(body.position)
 		var remaining := 1.73
-		last = body.position
+		var last := body.position
 		for i in range(kit_path.size()-1,-1,-1):
-			var sample := kit_path[i]
-			var next := Vector3(sample.x,sample.y,sample.z)
+			var next := kit_path[i]
 			var span := last.distance_to(next)
 			if span>=remaining:
 				dest = last.move_toward(next,remaining)
-				climb = sample.w
 				for j in i: kit_path.pop_front()
 				break
 			remaining -= span
@@ -506,12 +522,6 @@ func _companion(dt: float) -> void:
 	kit.position = old.move_toward(dest,dt*6.35)
 	var step := kit.position-old
 	var speed := Vector2(step.x,step.z).length()/dt
-	if climb>0:
-		kit.rotation.y = lerp_angle(kit.rotation.y,0,dt*16)
-		kit.vertical = 0
-		kit.pose(dt,0,false,_plant(1-climb),0)
-		_mantle(kit,1-climb,climb_anchor)
-		return
 	if speed>0.06:
 		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(-step.x,-step.z),minf(dt*12,1))
 	else:
