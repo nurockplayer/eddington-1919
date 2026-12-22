@@ -4,7 +4,7 @@ The observer (player) and Kit (companion) have separate real-time head assemblie
 
 * In Blender, the eyes sit about 94 mm above the head pivot. Forward is −Y. Godot turns the glTF root 180° to face −Z. The accompanying mouth, eyelids and tear line are part of the performance mesh.
 * The first six keys preserve the existing speech and emotion cues. Blink closes the actual eyelids. Each eye pivots around its own centre. Brow strips use the nearest underlying vertex for motion. Beard roots use barycentric weights.
-* The 4096 px colour and height tiles become 2048 px albedo and tangent-space normals. The orbital map combines iris and sclera tiles with a painted limbus and pupil. Godot uses two-sided tapered strips, a separate mouth texture and regular material roughness. Cycles uses strands, subdivision and a roughness texture.
+* The 4096 px colour and height tiles become 2048 px albedo and tangent-space normals. The orbital map combines iris and sclera tiles with a painted limbus and pupil. The observer uses a skin roughness map, a four-density hair atlas and a fibre normal map. The eyelash strips deform with the lids, including during a blink. His eyes and hair use vertex colours to shade the eye corners and roots. Kit retains the previous groom. Cycles uses strands and subdivision.
 * The GLBs contain the head assemblies only. Godot retains the 17-bone field rig, active hand grips and expedition equipment. The studio file includes a snapshot of the costume in a walking pose. Its facial keys can be edited. Rebuild to refit the high-resolution groom for a different expression. For animated playback use the GLB meshes in the game.
 
 ## Reproduction

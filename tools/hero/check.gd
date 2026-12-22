@@ -33,6 +33,27 @@ func inspect():
 		var f: MeshInstance3D = p.face
 		var skin := f.get_active_material(0) as StandardMaterial3D
 		expect(skin.albedo_texture!=null and skin.normal_enabled and skin.normal_texture!=null,"skin maps")
+		if not helper:
+			var sweep := actor.head.find_child("Sweep",true,false) as MeshInstance3D
+			var hair := sweep.get_active_material(0) as StandardMaterial3D
+			expect(hair.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,"masked hair")
+			expect(hair.normal_enabled and hair.normal_texture!=null,"hair fibres")
+			expect(hair.vertex_color_use_as_albedo,"temple shading")
+			expect(skin.roughness_texture!=null,"damp skin")
+			for iris in p.eyes.irises:
+				var eye := iris.get_active_material(0) as StandardMaterial3D
+				expect(eye.vertex_color_use_as_albedo and eye.roughness<0.12,"tear film")
+			expect(f.mesh.get_surface_count()==4,"lash strip")
+			if f.mesh.get_surface_count()==4:
+				var lash := f.mesh.surface_get_blend_shape_arrays(3)
+				expect(lash.size()==7,"lash cues")
+				var bases: PackedVector3Array = f.mesh.surface_get_arrays(3)[Mesh.ARRAY_VERTEX]
+				var closed: PackedVector3Array = lash[6][Mesh.ARRAY_VERTEX]
+				var travel := 0.0
+				for j in closed.size():
+					var shift := closed[j] if (f.mesh as ArrayMesh).blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE else closed[j]-bases[j]
+					travel = maxf(travel,shift.length())
+				expect(travel>0.005 and travel<0.019,"lash blink")
 		var vertices: PackedVector3Array = f.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		heads.append(vertices)
 		var shapes := f.mesh.surface_get_blend_shape_arrays(0)

@@ -25,6 +25,18 @@ func sculpt(parent: Node3D, helper: bool) -> void:
 	skin.metallic_specular = 0.32
 	skin.vertex_color_use_as_albedo = true
 	face.set_surface_override_material(0,skin)
+	if not helper:
+		# The imported scalp and eye materials share their colour maps. Apply
+		# the baked root shadow and lid occlusion only on these surfaces.
+		var sweep := cast.find_child("Sweep",true,false) as MeshInstance3D
+		_apply_tint(sweep)
+		for iris in eyes.irises:
+			_apply_tint(iris)
+
+func _apply_tint(part: MeshInstance3D) -> void:
+	var tint := part.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+	tint.vertex_color_use_as_albedo = true
+	part.set_surface_override_material(0,tint)
 
 # Timings are spoken beats in the subtitle, in seconds. Pauses between
 # clauses close the lips. Waiting for input never loops the question.
