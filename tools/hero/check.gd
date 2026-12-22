@@ -9,6 +9,20 @@ func _initialize():
 func expect(ok: bool, why: String):
 	if not ok: failures.append(why)
 
+# The collar and tails are authored at chest height. Applying the knot's
+# local offset to that same batch used to lift the entire scarf above the head.
+func check_scarf(actor: Actor, speed: float):
+	var cloth: MeshInstance3D = actor.find_child("Neckerchief",true,false)
+	var knot: MeshInstance3D = actor.find_child("Knot",true,false)
+	if not cloth or not knot:
+		failures.append("scarf and knot must have independent transforms")
+		return
+	var to_chest: Transform3D = actor.chest.global_transform.affine_inverse()
+	var knot_centre := to_chest * knot.global_position
+	var bounds: AABB = (to_chest * cloth.global_transform) * cloth.get_aabb()
+	expect(bounds.end.y < 0.64 and bounds.end.y > 0.565,"collar height at speed %s" % speed)
+	expect(bounds.grow(0.015).has_point(knot_centre),"detached knot at speed %s" % speed)
+
 func inspect():
 	var heads := []
 	for helper in [false,true]:
@@ -45,6 +59,9 @@ func inspect():
 		for j in 40: p.animate(0.1,Vector4(0,0,0.88,0))
 		expect(f.get_blend_shape_value(0)<0.001 and f.get_blend_shape_value(4)>0.87,"answer")
 		print("Kit" if helper else "Observer"," vertices ",vertices.size()," peak displacement mm ",span)
+		for speed in [1.8,4.85]:
+			for frame in 24: actor.pose(1.0/60,speed,false,0,0)
+			check_scarf(actor,speed)
 		actor.free()
 	expect(heads[0]!=heads[1],"distinct heads")
 	for reason in failures: push_error(reason)

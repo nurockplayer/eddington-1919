@@ -383,7 +383,14 @@ func _collar() -> void:
 			var a := PI*0.5+around*(PI-0.42-0.1*u)
 			var front := smoothstep(0.45,1.0,absf(around))
 			var stand := Vector3(0.085*cos(a),0.583-0.024*front,0.013+0.0765*sin(a))
-			var fall := _wrap_torso(a,0.561-0.059*pow(front,1.4),0.011)
+			# Keep the collar inside the leather strap's inner edge. The points
+			# turn down over the lapels while the sides clear the shoulder.
+			var fall := _wrap_torso(a,0.573-0.071*pow(front,1.4),0.011)
+			if absf(fall.x)>0.079:
+				var x := signf(fall.x)*(0.079+0.018*tanh((absf(fall.x)-0.079)/0.018))
+				var shift := absf(fall.x)-absf(x)
+				fall.x = x
+				fall.z += shift*sin(a)*0.62
 			var p := stand.lerp(fall,u)+Vector3.UP*0.011*sin(PI*u)*(1-0.35*front)
 			ring.append(p if j else p+Vector3(0,-0.012,0))
 		rings.append(ring)

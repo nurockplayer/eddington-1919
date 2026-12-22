@@ -22,3 +22,14 @@ job-run --id "hero-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 2400m
 ```
 
 Studio arguments are mode, actor (Observer or Kit), label, width, samples and one or more shots. Mode `cards` reimports the actual game GLB, `preview` builds the strand groom, and `save` also writes a packed Blender file with the first shot. Choose a fresh label for each run. Outputs go to build/hero. These are offline renders. See [RIDGE](../../docs/RIDGE.md) for the in-engine route tests.
+
+## Field stills
+
+Run wardrobe.gd again after changing the field rig. In addition to walking it captures the observer at the second chest tap and in a running stride. Each surface records the head mount, vertex colour and the deformed mesh. The camera restores world space and focuses on the near eye. Build the Opus56 scene from [the canopy instructions](../canopy/README.md) first. Only its Forest collection is appended.
+
+Use one field shot per invocation with Observer. The first command saves a self-contained still scene. The second uses the actual head GLB with the game hair cards. Both use a Cycles lighting setup independent of the Godot renderer.
+
+```sh
+job-run --id "signal-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 2800m --est 9m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/studio.py -- save Observer Clearing 1376 20 signal
+job-run --id "sprint-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 2600m --est 6m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/studio.py -- cards Observer Clearing 1184 12 sprint
+```
