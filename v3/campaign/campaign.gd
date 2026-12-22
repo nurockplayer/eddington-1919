@@ -40,6 +40,7 @@ func _ready() -> void:
 		get_tree().remove_meta("ridge_arrival")
 		seed_number = 1919
 		_island()
+		print("Passage island ready ",Time.get_ticks_msec())
 
 
 func _smoke() -> void:
@@ -82,6 +83,9 @@ func _pace(t: float) -> float:
 
 
 func _dome() -> void:
+	# Expedition._ready normally opens Cambridge. A ridge arrival goes
+	# straight to the island, so don't build and discard a second 3D scene.
+	if get_tree().has_meta("ridge_arrival"): return
 	super._dome()
 	set_piece.environment.tonemap_exposure *= 1.38
 

@@ -14,6 +14,8 @@ var paused_once := false
 var missed := false
 var wait_ticks := 0
 var post := 0
+var passage_frames := 0
+var handoff_at := 0
 var intervals: Array[float] = []
 var last := 0
 var attempts := 0
@@ -315,11 +317,18 @@ func _initialize() -> void:
 	_enter.call_deferred()
 
 func _enter() -> void:
-	change_scene_to_file("res://v3/campaign/campaign.tscn")
-	await scene_changed
-	ledger = current_scene.save_path
+	# Match the packaged app on the promise route. Loading the campaign
+	# before the walk hides first-use failures at the black fade.
+	if route=="high":
+		ledger = OS.get_environment("EDD_EXPEDITION_SAVE")
+		if ledger=="": ledger = "user://campaign-1919-v1.dat"
+		change_scene_to_file("res://v3/ridge/trail.tscn")
+	else:
+		change_scene_to_file("res://v3/campaign/campaign.tscn")
+		await scene_changed
+		ledger = current_scene.save_path
+		stroke(KEY_G)
 	if FileAccess.file_exists(ledger): before = FileAccess.get_file_as_bytes(ledger)
-	stroke(KEY_G)
 	await scene_changed
 	entered = true
 	print("Ridge started ",route)
@@ -357,9 +366,19 @@ func fail(msg: String) -> void:
 
 func _physics_process(_dt: float) -> bool:
 	if failed or not entered or current_scene==null: return false
+	if current_scene.name=="Passage":
+		if passage_frames==0: handoff_at = Time.get_ticks_msec()
+		passage_frames+=1
+		if current_scene.failed or Time.get_ticks_msec()-handoff_at>90000:
+			fail("transfer to observation stalled")
+		return false
 	ticks+=1
 	if current_scene.name == "Campaign":
 		if post==0:
+			if passage_frames<2 or has_meta("ridge_arrival") or has_meta("ridge_samples"):
+				fail("missing passage or unconsumed arrival")
+				return false
+			print("Passage responsive frames ",passage_frames," elapsed ms ",Time.get_ticks_msec()-handoff_at)
 			if not current_scene.excursion or current_scene.chapter!=current_scene.Chapter.ISLAND:
 				fail("No standalone handoff")
 				return false
@@ -560,6 +579,6 @@ func _physics_process(_dt: float) -> bool:
 func _process(_dt: float) -> bool:
 	if out!="" and entered:
 		var now := Time.get_ticks_usec()
-		if last>0 and shot=="" and ticks>48 and post==0: intervals.append((now-last)/1000.0)
+		if last>0 and shot=="" and ticks>48 and passage_frames==0 and post==0: intervals.append((now-last)/1000.0)
 		last = now
 	return false

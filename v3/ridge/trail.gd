@@ -1,6 +1,7 @@
 extends Node3D
 ## The dispatch case • Príncipe, 29 May 1919. A standalone approach to the
 ## campaign's real plate simulation. All traversal checkpoints are transient.
+const PASSAGE := preload("crossfade.tscn")
 const Coast = preload("coast.gd")
 const Climber = preload("climber.gd")
 const Hud = preload("hud.gd")
@@ -596,4 +597,19 @@ func _return(observe: bool) -> void:
 	returning = true
 	if observe:
 		get_tree().set_meta("ridge_arrival",{"island_kit":"rack","cargo":"spring" if spring else "hood","wet_case":wet,"dry_line":fastened,"kit_word":0 if promised else 1})
-	get_tree().change_scene_to_file.call_deferred("res://v3/campaign/campaign.tscn")
+	_leave.call_deferred()
+
+func _leave() -> void:
+	var tree := get_tree()
+	# Transfer only the immutable samples, never a player or the old scene.
+	tree.set_meta("ridge_samples",{"rain":audio._rain_player.stream,"foley":audio._foley_bank})
+	var err := tree.change_scene_to_packed(PASSAGE)
+	if err == OK: return
+	tree.remove_meta("ridge_samples")
+	if tree.has_meta("ridge_arrival"): tree.remove_meta("ridge_arrival")
+	returning = false
+	if leaving:
+		leaving = false
+		aligning = true
+		aligned = true
+		say("無法前往觀測棚，請再選一次。")

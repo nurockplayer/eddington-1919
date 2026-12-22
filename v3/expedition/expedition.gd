@@ -3,8 +3,9 @@ extends "res://v3/cloudbreak/cloudbreak.gd"
 const Book := preload("logbook.gd")
 const DevelopingTray := preload("tray.gd")
 const Dome := preload("res://v3/acts/act1_cambridge/act1_dome.tscn")
-const Cabin := preload("res://v3/acts/act2_voyage/scenes/voyage_cabin.tscn")
-const Hall := preload("res://v3/acts/act5_london/scenes/burlington_hall.tscn")
+# The short ridge route only needs the island and the return to Cambridge.
+const CABIN_PATH := "res://v3/acts/act2_voyage/scenes/voyage_cabin.tscn"
+const HALL_PATH := "res://v3/acts/act5_london/scenes/burlington_hall.tscn"
 const Catalogue := preload("res://v3/astronomy/star_catalogue.gd")
 const PAD := {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_TAB, JOY_BUTTON_X: KEY_SPACE,
 	JOY_BUTTON_Y: KEY_T, JOY_BUTTON_LEFT_SHOULDER: KEY_SHIFT, JOY_BUTTON_RIGHT_SHOULDER: KEY_H,
@@ -46,6 +47,19 @@ var accept_close := true
 # Each 3D set already starts its own ambience. Keep the second mixer for
 # instrument sounds, the sea passage and the telegram, without doubling beds.
 class Score extends "res://scripts/v2/audio_director.gd":
+	# Both mixers synthesize the same rain and effects. On a ridge transfer
+	# reuse the PCM from the previous set instead of blocking the first frame.
+	func _synth_rain_loop() -> AudioStreamWAV:
+		if get_tree().has_meta("ridge_samples"): return get_tree().get_meta("ridge_samples").rain
+		return super._synth_rain_loop()
+
+	func _build_foley_bank() -> void:
+		if not get_tree().has_meta("ridge_samples"):
+			super._build_foley_bank()
+			return
+		_foley_bank = get_tree().get_meta("ridge_samples").foley
+		get_tree().remove_meta("ridge_samples")
+
 	func set_mood(mood: String, fade_s: float = 1.6) -> void:
 		match mood:
 			"interlude":
@@ -145,7 +159,7 @@ func _dome() -> void:
 
 
 func _voyage() -> void:
-	_stage(Cabin, Chapter.VOYAGE)
+	_stage(load(CABIN_PATH), Chapter.VOYAGE)
 	audio.set_mood("interlude")
 	audio.play_sfx("paper_flip")
 	_dividers()
@@ -353,7 +367,7 @@ func _send() -> void:
 	audio.set_mood("wire")
 	audio.play_morse_burst()
 	audio.set_mood("epilogue")
-	_stage(Hall, Chapter.HALL)
+	_stage(load(HALL_PATH), Chapter.HALL)
 	answer = 0
 	question = 0
 	index = 0

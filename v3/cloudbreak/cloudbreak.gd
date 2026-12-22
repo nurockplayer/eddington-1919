@@ -3,7 +3,8 @@ extends Node
 const Run := preload("run.gd")
 const CloudSky := preload("sky.gd")
 const FIELD := preload("res://v3/acts/act3_principe/act3.tscn")
-const ROOM := preload("res://v3/acts/act4_darkroom/scenes/darkroom_room.tscn")
+# A ridge excursion never visits the bench. Keep its textures out of the handoff.
+const ROOM_PATH := "res://v3/acts/act4_darkroom/scenes/darkroom_room.tscn"
 const Plate := preload("res://scripts/plate_render.gd")
 const Audio := preload("res://scripts/v2/audio_director.gd")
 const REPORTS := ["暫緩判斷，請與索布拉爾核對", "較支持完整偏折", "較支持一半偏折"]
@@ -175,7 +176,7 @@ func develop(delta: float) -> void:
 
 func _desk() -> void:
 	if not room:
-		room = ROOM.instantiate()
+		room = (load(ROOM_PATH) as PackedScene).instantiate()
 		add_child(room)
 		var bench := room.get_node("BenchMount/Bench")
 		bench.process_mode = Node.PROCESS_MODE_DISABLED
