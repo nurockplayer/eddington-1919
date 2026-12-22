@@ -4,17 +4,17 @@ The observer (player) and Kit (companion) have separate real-time head assemblie
 
 * In Blender, the eyes sit about 94 mm above the head pivot. Forward is −Y. Godot turns the glTF root 180° to face −Z. The accompanying mouth, eyelids and tear line are part of the performance mesh.
 * The first six keys preserve the existing speech and emotion cues. Blink closes the actual eyelids. Each eye pivots around its own centre. Brow strips use the nearest underlying vertex for motion. Beard roots use barycentric weights.
-* The 4096 px colour and height tiles become 2048 px albedo and tangent-space normals. The orbital map combines iris and sclera tiles with a painted limbus and pupil. The observer uses a skin roughness map, a four-density hair atlas and a fibre normal map. The eyelash strips deform with the lids, including during a blink. His eyes and hair use vertex colours to shade the eye corners and roots. Kit retains the previous groom. Cycles uses strands and subdivision.
-* The GLBs contain the head assemblies only. Godot retains the 17-bone field rig, active hand grips and expedition equipment. The studio file includes a snapshot of the costume in a walking pose. Its facial keys can be edited. Rebuild to refit the high-resolution groom for a different expression. For animated playback use the GLB meshes in the game.
+* The 4096 px colour and height tiles become 2048 px albedo and tangent-space normals. The orbital map combines iris and sclera tiles with a painted limbus and pupil. Both actors use four densities of cutout hair in separate atlases with fibre normals. A handful of damp locks are projected onto each forehead. The observer's 2K head chart maps skin texels back to face positions. It places the under-eye folds, weathering, pores, sweat, lip furrows and low beard layer before generating his colour, normal and roughness maps. The longer moustache and stubble use tapered triangles and strips in Godot, with a separate strand treatment in Cycles. The eyelash strips deform with the lids, including during a blink. Vertex colours shade the hair roots and eye corners of both characters. Each eye map includes a small painted sky reflection that moves with the gaze. Cycles uses strands and subdivision.
+* The GLBs contain the head assemblies only. Godot retains the 21-bone field rig, active hand grips and expedition equipment. Each palm and forearm share a single continuous skinned surface. A half-angle bone carries wrist rotation. Fingers remain jointed segments. The cloth absorbs light unevenly at the shoulders, cuffs and knees through garment-local vertex colours. The studio file includes a snapshot of the costume in a walking pose. Its facial keys can be edited. Rebuild to refit the high-resolution groom for a different expression. For animated playback use the GLB meshes in the game.
 
 ## Reproduction
 
-Run from the repository root with Blender 5.3 and Godot 4.7. The Godot build uses the checked-in GLBs, with no network or Blender dependency. These commands are for rebuilding the assets. Use an empty build/hero/src directory for a fresh download. The texture processor uses OpenImageIO and NumPy from Blender's bundled Python.
+Run from the repository root with Blender 5.3 and Godot 4.7. The Godot build uses the checked-in GLBs, with no network or Blender dependency. These commands rebuild the assets. Wait for each job to finish before starting its dependent step. Use an empty build/hero/src directory for a fresh download. The texture processor uses OpenImageIO and NumPy from Blender's bundled Python.
 
 ```sh
 tachi-run --host --cpu --memory 550m -- python3 tools/hero/fetch.py
 tachi-run --host --cpu --memory 650m -- /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 tools/hero/maps.py
-tachi-run --host --cpu --memory 1800m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/export.py
+job-run --id "hero-head-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 3000m --est 6m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/export.py
 tachi-run --host --cpu --memory 2350m -- godot --headless --path . --import
 tachi-run --host --cpu --memory 1550m -- godot --headless --path . --script res://tools/hero/check.gd
 tachi-run --host --cpu --memory 1800m -- godot --headless --path . --script res://tools/hero/wardrobe.gd
@@ -27,9 +27,10 @@ Studio arguments are mode, actor (Observer or Kit), label, width, samples and on
 
 Run wardrobe.gd again after changing the field rig. In addition to walking it captures the observer at the second chest tap and in a running stride. Each surface records the head mount, vertex colour and the deformed mesh. The camera restores world space and focuses on the near eye. Build the Opus56 scene from [the canopy instructions](../canopy/README.md) first. Only its Forest collection is appended.
 
-Use one field shot per invocation with Observer. The first command saves a self-contained still scene. The second uses the actual head GLB with the game hair cards. Both use a Cycles lighting setup independent of the Godot renderer.
+Use one field shot per invocation with Observer. The third shot uses the hand signal pose and a different expression under the last light before totality. The two closer shots place small water lenses on the evaluated pose for the still only. They mix 12% of the unfiltered Cycles sample back into the denoised result to hold fine strand detail. The first command saves a self-contained still scene. The second uses the actual head GLB with the game hair cards. Both use a Cycles lighting setup independent of the Godot renderer.
 
 ```sh
-job-run --id "signal-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 2800m --est 9m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/studio.py -- save Observer Clearing 1376 20 signal
+job-run --id "signal-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 3100m --est 22m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/studio.py -- save Observer Clearing 1376 16 signal
 job-run --id "sprint-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 2600m --est 6m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/studio.py -- cards Observer Clearing 1184 12 sprint
+job-run --id "umbra-$(date +%s)" -- tachi-run --heavy --host --cpu --memory 3100m --est 32m -- blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 -P tools/hero/studio.py -- save Observer Umbra 1280 24 umbra
 ```

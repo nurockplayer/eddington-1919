@@ -3,10 +3,10 @@ extends "geometry.gd"
 ## The negative carrier stays attached to the torso until the optics are set up.
 
 func prepare(helper: bool) -> void:
-	mat("skin","c18a6d" if helper else "ab7254",0.68)
-	mat("nail","dcaa8d" if helper else "c88c73",0.4)
-	mat("cotton","c2d1c4" if helper else "f1e6d0")
-	mat("cuff","adbdb2" if helper else "e8dabf")
+	mat("skin","c18a6d" if helper else "965e45",0.55)
+	mat("nail","dcaa8d" if helper else "ae705b",0.43)
+	mat("cotton","a6b8ae" if helper else "cec4ad")
+	mat("cuff","8fa297" if helper else "b6a487")
 	mat("vest","5b615a")
 	mat("trouser","4c5450" if helper else "7b6b52")
 	mat("welt","c89c61")
@@ -23,6 +23,9 @@ func prepare(helper: bool) -> void:
 	mat("roll","c6a065")
 	mat("tape","dbcca9")
 	mat("ink","2a322e")
+	materials.skin.subsurf_scatter_enabled = true
+	materials.skin.subsurf_scatter_strength = 0.13
+	materials.skin.metallic_specular = 0.27
 	var linen := preload("res://v3/acts/act3_principe/roof-linen-diffuse.jpg")
 	var threads := preload("res://v3/acts/act3_principe/rough-linen-normal.png")
 	for fabric in ["felt","vest","cotton","cuff","roll","cloth","trouser"]:
@@ -243,12 +246,45 @@ func shell(id: String, rings: Array, closed := false, flip := false) -> void:
 			if flip: normal = -normal
 			var hollow := ((above[i]+below[i]+ring[ahead]+ring[behind])*0.25-ring[i]).dot(normal)
 			var shade := clampf(0.95-hollow*90,0.62,1.0)
-			line.append([ring[i],normal,Vector2(girth*k/n,-climb),Color(shade,shade,shade)])
+			var tint := Color(shade,shade,shade)
+			if id in ["cotton","vest","trouser","cuff","cloth","skin"]:
+				tint *= exposure_tint(id,ring[i],normal)
+			line.append([ring[i],normal,Vector2(girth*k/n,-climb),tint])
 			if k and j:
 				var order := [last[k-1],last[k],line[k],last[k-1],line[k],line[k-1]]
 				if flip: order.reverse()
 				for v: Array in order: point(st,v[0],v[1],v[2],v[3])
 		last = line
+
+# Drying edges, salt and silt stay attached to the cut cloth as it bends.
+# Positions are local to each pattern piece, before the skeleton is bound.
+var rain := FastNoiseLite.new()
+
+func exposure_tint(id: String, p: Vector3, normal: Vector3) -> Color:
+	var patch := rain.get_noise_3dv(p*1240.0)
+	var fleck := rain.get_noise_3dv(p*5700.0)
+	var grain := patch*0.6+fleck*0.4
+	var damp := 0.0
+	var dirt := 0.0
+	match id:
+		"skin":
+			var flush_skin := exp(-pow((p.y+0.367)/0.011,2)) + 0.3*maxf(-normal.y,0)
+			return Color(0.98+grain*0.04,0.96+grain*0.08-flush_skin*0.09,0.95+grain*0.09-flush_skin*0.1)
+		"cotton":
+			var shoulder := smoothstep(-0.19,-0.045,p.y+patch*0.13)
+			damp = 0.22*shoulder+0.09*smoothstep(-0.15,0.42,patch)
+			dirt = 0.22*smoothstep(0.19,0.65,grain)*(1.0-shoulder)
+		"trouser":
+			var knee := exp(-pow((p.y+0.43+patch*0.085)/0.095,2))*maxf(-normal.z,0)
+			dirt = 0.38*knee+0.28*smoothstep(0.48,0.6,-p.y+patch*0.06)
+			damp = 0.12*smoothstep(-0.1,0.43,patch)
+		"cuff":
+			dirt = 0.21*smoothstep(-0.38,0.27,grain)
+			damp = 0.09
+		_:
+			damp = 0.18*smoothstep(-0.18,0.48,patch)+0.12*maxf(normal.y,0)
+	var value := clampf(1.0-damp+grain*0.07,0.5,1.0)
+	return Color(value-dirt*0.66,value-dirt*0.92,value-dirt)
 
 func disc(id: String, at: Vector3, axis: Vector3, radius: float, height: float) -> void:
 	var side := axis.cross(Vector3.UP if absf(axis.y)<0.9 else Vector3.RIGHT).normalized()
@@ -652,20 +688,18 @@ func shoe(parent: Node3D, s: float) -> void:
 # --- Hands -----------------------------------------------------------------
 # Thenar and heel of the hand on the inside, tendons fanning to the knuckles.
 const PALM := [[-0.046,0.005,0.028],[-0.041,0.0105,0.0365],[-0.03,0.0138,0.041],[-0.01,0.0148,0.0415],
-	[0.01,0.0156,0.0385],[0.03,0.016,0.0305],[0.045,0.015,0.0255],[0.057,0.012,0.021],[0.065,0.0004,0.0004]]
+	[0.01,0.0156,0.0385],[0.03,0.016,0.0305],[0.045,0.018,0.028],[0.065,0.022,0.0295]]
 const TENDONS := [[-0.8,-0.032,-0.3,0.04,0.0038,0.0017],[-0.24,-0.034,-0.1,0.04,0.0036,0.0017],
 	[0.24,-0.033,0.12,0.04,0.0036,0.0015],[0.8,-0.028,0.36,0.036,0.0036,0.0013],[0.55,-0.012,-0.1,0.018,0.0035,0.0011]]
 
-func palm(parent: Node3D, s: float) -> void:
-	tube("skin",PALM,s,44,24,func(a: float, y: float) -> Vector2:
-		var r := crease(a,y,0.034,TENDONS)
-		var mound := func(at: float, height: float, wide: float, tall: float) -> float:
-			return exp(-pow(wrapf(a-at,-PI,PI)/wide,2)-pow((y-height)/tall,2))
-		r += 0.0105*mound.call(3.95,0.012,0.62,0.023)+0.005*mound.call(2.35,0.014,0.55,0.026)
-		r += 0.0035*mound.call(PI,-0.031,1.1,0.008)-0.0035*mound.call(PI,-0.008,0.6,0.013)
-		for j in 4: r += 0.0042*mound.call([-0.8,-0.24,0.24,0.8][j],[-0.031,-0.034,-0.032,-0.027][j],0.17,0.0075)
-		return Vector2(r,0))
-	flush(parent,"Palm")
+func palm_relief(a: float, y: float) -> float:
+	var r := crease(a,y,0.034,TENDONS)
+	var mound := func(at: float, height: float, wide: float, tall: float) -> float:
+		return exp(-pow(wrapf(a-at,-PI,PI)/wide,2)-pow((y-height)/tall,2))
+	r += 0.0105*mound.call(3.95,0.012,0.62,0.023)+0.005*mound.call(2.35,0.014,0.55,0.026)
+	r += 0.0035*mound.call(PI,-0.031,1.1,0.008)-0.0035*mound.call(PI,-0.008,0.6,0.013)
+	for j in 4: r += 0.0042*mound.call([-0.8,-0.24,0.24,0.8][j],[-0.031,-0.034,-0.032,-0.027][j],0.17,0.0075)
+	return r
 
 # Both ends are rounded about their joint, so a closed fist has no gap.
 func phalanx(s: float, length: float, w: float) -> void:

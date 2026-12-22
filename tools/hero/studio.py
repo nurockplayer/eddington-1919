@@ -22,12 +22,14 @@ else:
     face = build(who, False)
 
 
-action = options[2] if options[2] in ("signal", "sprint") else ""
+action = options[2] if options[2] in ("signal", "sprint", "umbra") else ""
 
 
 def suit():
     mats = {}
-    with (root / (who + action + ".suit")).open("rb") as stream:
+    with (root / (who + ("signal" if action == "umbra" else action) + ".suit")).open(
+        "rb"
+    ) as stream:
 
         def field():
             n = stream.read(4)
@@ -68,6 +70,11 @@ def suit():
                     wear.layer_name = "Wear"
                     tree.links.new(wear.outputs[0], dye.inputs[2])
                     tree.links.new(dye.outputs[0], base)
+                if key == "skin":
+                    bs = mat.node_tree.nodes["Principled BSDF"]
+                    bs.inputs["Subsurface Weight"].default_value = 0.13
+                    bs.inputs["Subsurface Scale"].default_value = 0.002
+                    bs.inputs["Specular IOR Level"].default_value = 0.27
                 mats[key] = mat
                 if key in [
                     "vest",

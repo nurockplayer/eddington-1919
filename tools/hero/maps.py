@@ -84,15 +84,16 @@ for name, col in [("Observer", [0.40, 0.76, 1.42]), ("Kit", [0.34, 1.68, 6.3])]:
     pigment = pigment * (1 - edge * 0.88) + [0.009, 0.011, 0.012]
     pigment[r < 0.193] = [0.002, 0.002, 0.003]
     edge = np.clip((r - 0.444) / 0.031, 0, 1)[:, :, None]
-    sclera = lookup(white, 0.80) * ([0.60, 0.655, 0.69] if observer else [0.69, 0.80, 0.89])
+    sclera = lookup(white, 0.80) * (
+        [0.60, 0.655, 0.69] if observer else [0.69, 0.80, 0.89]
+    )
     if observer:
         # Tired whites redden towards both corners.
         corner = np.clip((np.abs(x) - 0.5) / 0.4, 0, 1)[:, :, None]
         sclera = sclera * (1 - corner * [0.08, 0.26, 0.27])
     eye = pigment * (1 - edge) + sclera * edge
-    if observer:
-        # A faint reflected sky keeps the gaze alive when no lamp hits the cornea.
-        glint = np.clip((0.054 - np.hypot(x + 0.15, 0.8 * (y - 0.13))) / 0.022, 0, 1)
-        eye += (np.array([0.70, 0.78, 0.82]) - eye) * 0.6 * glint[:, :, None]
+    # A faint reflected sky keeps the gaze alive when no lamp hits the cornea.
+    glint = np.clip((0.054 - np.hypot(x + 0.15, 0.8 * (y - 0.13))) / 0.022, 0, 1)
+    eye += (np.array([0.70, 0.78, 0.82]) - eye) * 0.6 * glint[:, :, None]
     save(name + "Eye", eye)
 print("MAPS_OK")

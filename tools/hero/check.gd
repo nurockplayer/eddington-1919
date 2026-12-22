@@ -23,6 +23,39 @@ func check_scarf(actor: Actor, speed: float):
 	expect(bounds.end.y < 0.64 and bounds.end.y > 0.565,"collar height at speed %s" % speed)
 	expect(bounds.grow(0.015).has_point(knot_centre),"detached knot at speed %s" % speed)
 
+# Check the posed mesh as well as the two IK targets. Each arm surface must
+# contain the rigid knuckles, the half-roll and the forearm itself.
+func check_hands(actor: Actor, helper: bool):
+	var rig := actor.rig
+	actor.signal_three(0.73)
+	rig.force_update_all_bone_transforms()
+	var cloth := rig.body.mesh
+	for i in 2:
+		var side := "_R" if i else "_L"
+		var hand := rig.find_bone("Palm"+side)
+		var roll := rig.find_bone("WristRoll"+side)
+		var arm := rig.find_bone("Forearm"+side)
+		if hand<0 or roll<0 or arm<0:
+			failures.append("missing wrist chain "+side)
+			continue
+		var frame := rig.global_transform*rig.get_bone_global_pose(hand)
+		expect(frame.is_equal_approx(actor.palms[i].global_transform),"palm solve "+side)
+		if i==(1 if helper else 0):
+			var angle := rig.get_bone_pose_rotation(hand).get_angle()
+			var half := rig.get_bone_pose_rotation(roll).get_angle()
+			expect(angle>0.2 and absf(angle-2*half)<0.001,"half-angle roll "+side)
+		var joined := false
+		for j in cloth.get_surface_count():
+			if cloth.surface_get_material(j)!=actor.g.materials.skin: continue
+			var surface := cloth.surface_get_arrays(j)
+			var ids: PackedInt32Array = surface[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = surface[Mesh.ARRAY_WEIGHTS]
+			var weighted := {}
+			for k in ids.size():
+				if w[k]>0.8: weighted[ids[k]] = true
+			if weighted.has_all([hand,roll,arm]): joined = true
+		expect(joined,"forearm to knuckles "+side)
+
 func inspect():
 	var heads := []
 	for helper in [false,true]:
@@ -33,16 +66,17 @@ func inspect():
 		var f: MeshInstance3D = p.face
 		var skin := f.get_active_material(0) as StandardMaterial3D
 		expect(skin.albedo_texture!=null and skin.normal_enabled and skin.normal_texture!=null,"skin maps")
+		var sweep := actor.head.find_child("Sweep",true,false) as MeshInstance3D
+		var hair := sweep.get_active_material(0) as StandardMaterial3D
+		expect(hair.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,"masked hair")
+		expect(hair.normal_enabled and hair.normal_texture!=null,"hair fibres")
+		expect(hair.vertex_color_use_as_albedo,"temple shading")
+		for iris in p.eyes.irises:
+			var eye := iris.get_active_material(0) as StandardMaterial3D
+			expect(eye.vertex_color_use_as_albedo and eye.roughness<0.12,"tear film")
 		if not helper:
-			var sweep := actor.head.find_child("Sweep",true,false) as MeshInstance3D
-			var hair := sweep.get_active_material(0) as StandardMaterial3D
-			expect(hair.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,"masked hair")
-			expect(hair.normal_enabled and hair.normal_texture!=null,"hair fibres")
-			expect(hair.vertex_color_use_as_albedo,"temple shading")
+			expect(p.whiskers and p.whiskers.get_blend_shape_count()==7,"facial hair cues")
 			expect(skin.roughness_texture!=null,"damp skin")
-			for iris in p.eyes.irises:
-				var eye := iris.get_active_material(0) as StandardMaterial3D
-				expect(eye.vertex_color_use_as_albedo and eye.roughness<0.12,"tear film")
 			expect(f.mesh.get_surface_count()==4,"lash strip")
 			if f.mesh.get_surface_count()==4:
 				var lash := f.mesh.surface_get_blend_shape_arrays(3)
@@ -77,12 +111,15 @@ func inspect():
 		p.speak(p.QUESTION)
 		p.animate(0.09,Vector4(1,0,0,0))
 		expect(f.get_blend_shape_value(0)>0.42 and p.brows.get_blend_shape_value(2)>0.43,"ask")
+		if not helper and p.whiskers:
+			expect(is_equal_approx(p.whiskers.get_blend_shape_value(0),f.get_blend_shape_value(0)),"beard during speech")
 		for j in 40: p.animate(0.1,Vector4(0,0,0.88,0))
 		expect(f.get_blend_shape_value(0)<0.001 and f.get_blend_shape_value(4)>0.87,"answer")
 		print("Kit" if helper else "Observer"," vertices ",vertices.size()," peak displacement mm ",span)
 		for speed in [1.8,4.85]:
 			for frame in 24: actor.pose(1.0/60,speed,false,0,0)
 			check_scarf(actor,speed)
+		check_hands(actor,helper)
 		actor.free()
 	expect(heads[0]!=heads[1],"distinct heads")
 	for reason in failures: push_error(reason)

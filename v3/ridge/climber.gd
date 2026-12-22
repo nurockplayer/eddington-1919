@@ -68,7 +68,7 @@ func _limbs(s: float) -> void:
 	arms.append(arm)
 	forearms.append(elbow)
 	# The shoulder inside the sleeve keeps its shape when the arm goes overhead.
-	g.oval("cotton",Vector3(-s*0.024,-0.02,0.003),Vector3(0.046,0.048,0.054),Basis.IDENTITY,16)
+	g.oval("cotton",Vector3(-s*0.024,-0.02,0.003),Vector3(0.042,0.042,0.047),Basis.IDENTITY,16)
 	g.flush(arm,"Deltoid")
 	if s<0: g.trench_watch(elbow,s)
 	_hand(elbow,s)
@@ -76,7 +76,6 @@ func _limbs(s: float) -> void:
 func _hand(elbow: Node3D, s: float) -> void:
 	var palm := joint(elbow,Vector3.DOWN*0.335)
 	palms.append(palm)
-	g.palm(palm,s)
 	var thumb := joint(palm,Vector3(-s*0.013,0.019,-0.024))
 	thumbs.append(thumb)
 	g.thumb(thumb,s)

@@ -41,8 +41,10 @@ func fit(a) -> void:
 		var arm := _joint("UpperArm"+side,a.arms[i],spine)
 		var elbow := _joint("Forearm"+side,a.forearms[i],arm)
 		var fold := _joint("ElbowFold"+side,a.forearms[i],arm,true)
+		var palm := _joint("Palm"+side,a.palms[i],elbow)
+		var wrist := _joint("WristRoll"+side,a.palms[i],elbow,true)
 		_trousers(hips,thigh,knee,shin,ankle,a.kit)
-		_sleeve(spine,arm,fold,elbow)
+		_sleeve(spine,arm,fold,elbow,palm,wrist)
 	body.name = "FieldClothes"
 	body.skin = create_skin_from_rest_transforms()
 	body.skeleton = NodePath("..")
@@ -99,14 +101,14 @@ const CUFF := [[-0.4075,0.0445,0.051],[-0.406,0.054,0.0605],[-0.401,0.0588,0.065
 	[-0.352,0.061,0.068],[-0.345,0.0595,0.066],[-0.343,0.054,0.061]]
 
 # Forearm muscle, a flat wrist and the ulna. Tendons show on the inside.
-const FOREARM := [[-0.328,0.01,0.018],[-0.312,0.0178,0.0265],[-0.295,0.0205,0.0285],[-0.27,0.022,0.0295],[-0.235,0.025,0.0315],
+const FOREARM := [[-0.235,0.025,0.0315],
 	[-0.19,0.0305,0.0365,0.001,-0.002],[-0.14,0.0365,0.0425,0.002,-0.004],[-0.1,0.0395,0.046,0.003,-0.005],
 	[-0.06,0.04,0.047,0.002,-0.003],[-0.02,0.04,0.047],[0.02,0.037,0.043]]
 const SINEWS := [[2.95,-0.31,3.0,-0.17,0.0042,0.0018],[3.45,-0.31,3.35,-0.19,0.0042,0.0016],
 	[5.7,-0.28,5.95,-0.2,0.0036,0.0014],[5.95,-0.2,5.35,-0.12,0.0036,0.0014],[0.5,-0.25,-0.1,-0.17,0.0036,0.0012],
 	[4.45,-0.26,4.3,-0.09,0.009,-0.003],[1.2,-0.24,0.7,-0.08,0.009,-0.0028]]
 
-func _sleeve(spine: int, arm: int, fold: int, forearm: int) -> void:
+func _sleeve(spine: int, arm: int, fold: int, forearm: int, palm: int, wrist: int) -> void:
 	var s := signf(get_bone_rest(arm).origin.x)
 	var folds: Array = tailor.vary(SLEEVE_FOLDS,s)
 	tailor.tube("cotton",SLEEVE,s,44,50,func(a: float, y: float) -> Vector2:
@@ -118,16 +120,23 @@ func _sleeve(spine: int, arm: int, fold: int, forearm: int) -> void:
 		var crush := 0.0016*sin(3*a+90*y+s)+0.001*sin(7*a-70*y)
 		return Vector2(step+crush,0.004*sin(a+1.7*s)))
 	_bind("cuff",forearm,arm,-0.389,-0.247,arm,fold)
-	tailor.tube("skin",FOREARM,s,40,44,func(a: float, y: float) -> Vector2:
+	# One uninterrupted surface runs from the knuckles up under the sleeve.
+	var rows := []
+	var pivot := get_bone_rest(palm).origin.y
+	for row: Array in tailor.PALM:
+		rows.append([pivot+row[0],row[1],row[2]])
+	rows.append_array(FOREARM)
+	tailor.tube("skin",rows,s,44,92,func(a: float, y: float) -> Vector2:
+		if y<pivot+0.055: return Vector2(tailor.palm_relief(a,y-pivot),0)
 		var bone := 0.0055*exp(-pow(wrapf(a-0.95,-PI,PI)/0.42,2)-pow((y+0.281)/0.011,2))
 		var muscle := 0.0045*exp(-pow(wrapf(a-5.35,-PI,PI)/0.6,2)-pow((y+0.095)/0.055,2))
 		return Vector2(bone+muscle+tailor.crease(a,y,0.034,SINEWS),0))
-	_bind("skin",forearm,arm,-0.075,0.075,forearm,fold)
+	_bind("skin",forearm,arm,-0.075,0.075,forearm,fold,-1,0.0,0.0,palm,wrist)
 
 # Weight the cloth waiting in the tailor's batch and add it to the body. Its
 # heights are relative to the high joint unless a different space is given.
 func _bind(id: String, low: int, high: int, start: float, end: float, space := -1,
-		bend := -1, top := -1, top_start := 0.0, top_end := 0.0) -> void:
+		bend := -1, top := -1, top_start := 0.0, top_end := 0.0, palm := -1, wrist := -1) -> void:
 	var origin := get_bone_global_rest(space if space>=0 else high).origin
 	var st: SurfaceTool = tailor.batches[id]
 	st.index()
@@ -139,13 +148,19 @@ func _bind(id: String, low: int, high: int, start: float, end: float, space := -
 	var weights := PackedFloat32Array()
 	for j in vertices.size():
 		var p := vertices[j]
-		var t := smoothstep(start,end,p.y)
+		# The two-link solver targets the palm centre. Spread the rotation
+		# between there and the watch, through a half-angle wrist bone.
+		var at_wrist := palm>=0 and p.y< -0.18
+		var t := smoothstep(-0.337,-0.261,p.y) if at_wrist else smoothstep(start,end,p.y)
 		var hem := smoothstep(top_start,top_end,p.y) if top>=0 else 0.0
 		# Across the shoulder the outer half of the sleeve head stays with the arm.
 		if id=="cotton" and top>=0:
 			hem *= 1.0-smoothstep(0.18,0.262,absf(origin.x+p.x))
 		var middle := 0.92*(1.0-absf(2.0*t-1.0)) if bend>=0 else 0.0
-		bones.append_array(PackedInt32Array([low,high,maxi(0,bend),maxi(0,top)]))
+		if at_wrist:
+			bones.append_array(PackedInt32Array([palm,low,wrist,0]))
+		else:
+			bones.append_array(PackedInt32Array([low,high,maxi(0,bend),maxi(0,top)]))
 		weights.append_array(PackedFloat32Array([
 			(1.0-t-middle*0.5)*(1.0-hem),(t-middle*0.5)*(1.0-hem),middle*(1.0-hem),hem]))
 		vertices[j] += origin
