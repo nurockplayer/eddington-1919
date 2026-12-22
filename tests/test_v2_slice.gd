@@ -982,9 +982,9 @@ func _check_totality_callouts(station: Control) -> void:
 		capture.call()
 		station._advance_totality(delta)
 		capture.call()
-		if station._phase == station.Phase.FLASH:
+		if station._phase == station.Phase.FINALE:
 			break
-	_check(station._phase == station.Phase.FLASH, "Callout fixture plays the full cloudy totality")
+	_check(station._phase == station.Phase.FINALE, "Callout fixture plays the full cloudy totality")
 	var adjacent: Array[String] = []
 	var over_limit: Array[String] = []
 	for i in callouts.size():
@@ -1201,7 +1201,7 @@ func _test_station_locales_at_scale(audio: Node) -> void:
 		_check(station._callout_line.text != message.call("callout.ten_seconds"),
 			"%s close-shutter call clears when the shutter closes" % locale)
 		advance.call(302.01)
-		_check(station._phase == station.Phase.FLASH and station._clock.text == (message.call("clock.remaining") % [0, 0]),
+		_check(station._phase == station.Phase.FINALE and station._clock.text == (message.call("clock.remaining") % [0, 0]),
 			"%s expiry shows 00:00" % locale)
 		station.free()
 
@@ -1587,7 +1587,7 @@ func _test_zero_exposure_darkroom(dialogue: Control, audio: Node) -> void:
 		var speed := Sim.TIME_SCALE * (0.5 if settings.slower_totality else 1.0)
 		for _tick in ceili(Sim.TOTALITY_S / (0.2 * speed)) + 1:
 			station._advance_totality(0.2)
-			if station._phase == station.Phase.FLASH:
+			if station._phase == station.Phase.FINALE:
 				break
 		var finished_sim: Sim = await station.totality_finished
 		_check(sim.plates.is_empty(), "The shutter stays closed through totality")
@@ -1803,7 +1803,7 @@ func _test_full_scene_boot_and_flow() -> void:
 		"Third-contact countdown with a closed shutter leaves out the close instruction")
 	station._t_game = Sim.TOTALITY_S - 0.1
 	station._advance_totality(0.1)
-	_check(station._phase == station.Phase.FLASH and station._callout.modulate.a == 0.0
+	_check(station._phase == station.Phase.FINALE and station._callout.modulate.a == 0.0
 		and not station._callout_tween.is_running(), "Third contact clears the countdown and stops its tween")
 	station.queue_free()
 
