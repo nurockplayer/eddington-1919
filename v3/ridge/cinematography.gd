@@ -87,7 +87,7 @@ func follow(r,dt: float) -> void:
 		eye += Vector3(0.84,0.23,2.63)
 		interest += Vector3(0.39,0.015,-0.58)
 		focal = 41
-		blur = 0.63
+		blur = 0.34
 	elif span>0:
 		blend = span
 		eye += Vector3(-3.23,0.66,3.95)

@@ -37,3 +37,7 @@ A production character texture reference sheet, horizontal aspect ratio 2:1, two
 ### saddle.png
 
 Square aspect. Photogrammetry PBR albedo texture of a single large piece of antique oil tanned saddle leather in rich warm cognac brown, vintage expedition baggage trunk, rain stained, rubbed paler at exposed areas, darker water spots, small scuff marks and hairline scratches, lovely warm rich uneven patina, slight natural folds in grain, clear and tactile, life size area 40 by 40 centimeters. Uniform diffuse lighting, no shadows. Seamless tileable. Absolutely no edges, no seams, no buckles, no illustrations or labels or letters. Full bleed macro orthographic material scan only.
+
+## Rainforest and falls
+
+The canopy, curved branches, lianas, ferns and broken ledges are original 3D geometry generated at scene creation. The bark uses timber.png and the foliage uses banana.png. Basalt is projected in world space. FastNoiseLite seed 529 supplies a shared, seamless scalar field for moss, wet rock, flowing water and spray. The waterfall meshes carry flight time and distance across the stream in their UVs. No new source images or third-party assets were added for this pass.

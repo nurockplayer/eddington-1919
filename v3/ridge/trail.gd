@@ -440,15 +440,11 @@ func _sight(input: Vector2,dt: float) -> void:
 			say("基特　　還差一點。讓亮點落在銅環裡。",2)
 
 func _weather(dt: float) -> void:
-	coast.materials.water.set_shader_parameter("seconds",elapsed)
+	flood = smoothstep(0.15,0.79,sin(elapsed*1.34))
+	coast.rapids.animate(elapsed,flood,reduced)
+	coast.materials.river.set_shader_parameter("seconds",elapsed)
 	if not reduced:
 		coast.materials.leaf.set_shader_parameter("seconds",elapsed)
-	flood = smoothstep(0.15,0.79,sin(elapsed*1.34))
-	var jets: Node3D = coast.falls[1]
-	jets.position.y = 1.65+flood*0.22-0.12
-	jets.scale.x = 0.66+flood*0.59
-	for cascade: Node3D in coast.falls:
-		cascade.get_node("Spray").position = Vector3(-fmod(elapsed*3.1,0.67),-fmod(elapsed*5.6,0.84),0)
 	drum = sin(elapsed*(2.0+0.12*bridge))
 	gate = move_toward(gate,1.0-bridge/3.0,dt*0.51)
 	coast.swing.rotation.x = 1.43*gate

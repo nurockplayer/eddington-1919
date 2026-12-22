@@ -44,6 +44,10 @@ var blinks := 0
 var gaze_met := false
 var glanced_down := false
 var sun_at_bridge := 0.0
+var low_water := INF
+var high_water := -INF
+var spring_source: MeshInstance3D
+var spring_origin: Transform3D
 
 func check_skin(a) -> void:
 	var rig: Skeleton3D = a.rig
@@ -93,7 +97,41 @@ func check_skin(a) -> void:
 		if a.fingertips[i].size()!=4 or a.knuckles[i].size()!=4: fail("missing finger")
 		if a.fingertips[i][3].get_parent()==a.fingertips[i][0].get_parent(): fail("shared knuckle")
 
+func check_gorge(r) -> void:
+	var coast = r.coast
+	var ford: MeshInstance3D = coast.rapids.ford
+	low_water = minf(low_water,ford.position.y)
+	high_water = maxf(high_water,ford.position.y)
+	if ford.scale!=Vector3.ONE or absf(ford.position.y-1.596-0.268*r.flood)>0.001:
+		fail("flood and current out of sync")
+	if r.reduced and coast.rapids.spray.get_shader_parameter("seconds")!=0.0:
+		fail("reduced motion spray")
+	if ticks!=28:
+		if spring_source and spring_source.global_transform!=spring_origin:
+			fail("spring moved with tide")
+		return
+	if not coast.env.volumetric_fog_enabled or r.find_children("*","FogVolume",true,false).size()!=4:
+		fail("missing spray volumes")
+	if coast.materials.rock.get_shader_parameter("weather")==null or not coast.materials.river.get_shader_parameter("river"):
+		fail("missing weather map or river material")
+	if coast.materials.water==coast.materials.river: fail("river overrides falls")
+	for item in [["Chute9",4.48,-0.62],["Chute42",7.42,1.71],["Chute92",10.31,-6.12]]:
+		var part := r.get_node_or_null(item[0]) as MeshInstance3D
+		if not part or part.mesh.get_surface_count()<2:
+			fail("missing water or spray "+item[0])
+			return
+		if item[0]=="Chute42":
+			spring_source = part
+			spring_origin = part.global_transform
+		var bounds := part.get_aabb()
+		if bounds.end.y<item[1] or bounds.position.y>item[2] or part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			fail("incomplete cascade "+item[0])
+	for i in 6:
+		var grove := r.get_node_or_null("Grove"+str(i)) as MeshInstance3D
+		if not grove or grove.get_aabb().size.y<10: fail("missing forest bank")
+
 func check_performance(r) -> void:
+	check_gorge(r)
 	if ticks==28:
 		check_skin(r.actor)
 		check_skin(r.kit)
@@ -312,6 +350,10 @@ func _physics_process(_dt: float) -> bool:
 			if not (lifted and took_question and response_seen and joint_checks>0):
 				fail("missing performance")
 				return false
+			if low_water>1.6 or high_water<1.86:
+				fail("no flood cycle")
+				return false
+			print("Gorge flood range ",low_water," to ",high_water)
 			print("Ridge PASS ",route," checkpoints ",next," actual inputs; ticks=",ticks)
 			entered = false
 			current_scene._quit_game()

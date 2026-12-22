@@ -6,7 +6,8 @@ var swing := AnimatableBody3D.new()
 var deck := []
 var cache: MeshInstance3D
 var capstan := Node3D.new()
-var falls := []
+var forest := preload("rainforest.gd").new()
+var rapids := preload("rapids.gd").new()
 var bay: StandardMaterial3D
 var light := DirectionalLight3D.new()
 var env := Environment.new()
@@ -17,7 +18,19 @@ var sky_rim := OmniLight3D.new()
 func build(root: Node3D) -> void:
 	stage = root
 	stage.add_child(ground)
-	mat("rock","e5e4db",0.51,0,"basalt")
+	var noise := FastNoiseLite.new()
+	noise.seed = 529
+	noise.frequency = 0.023
+	noise.fractal_octaves = 5
+	var grain := noise.get_seamless_image(384,384)
+	grain.generate_mipmaps()
+	var weather := ImageTexture.create_from_image(grain)
+	var stone := ShaderMaterial.new()
+	stone.shader = preload("basalt.gdshader")
+	stone.set_shader_parameter("stone",preload("basalt.png"))
+	stone.set_shader_parameter("weather",weather)
+	materials.rock = stone
+	mat("bark","b5b997",0.86,0,"timber")
 	mat("paving","ffffff",0.48,0,"trail")
 	mat("plank","f7e0c1",0.45,0,"timber")
 	var wind := ShaderMaterial.new()
@@ -34,11 +47,12 @@ func build(root: Node3D) -> void:
 	mat("line","b89664")
 	mat("brass","efa944",0.29,0.65)
 	mat("fern","709839")
-	var current := ShaderMaterial.new()
-	current.shader = preload("cascade.gdshader")
-	current.set_shader_parameter("noise_map",preload("basalt.png"))
-	materials.water = current
-	mat("foam","dbf6ef",0.31)
+	rapids.build(stage,weather)
+	materials.water = rapids.water
+	var river := rapids.water.duplicate() as ShaderMaterial
+	river.set_shader_parameter("river",true)
+	materials.river = river
+	forest.materials = materials
 	cloth("paving",preload("trail.png"),preload("res://v3/acts/act3_principe/brown-mud-normal.jpg"),0.8,1)
 	cloth("plank",preload("timber.png"),preload("res://v3/acts/act1_cambridge/assets/wooden_planks_nor_gl_2k.jpg"),0.57)
 	for id in ["bone","red","white","roof"]:
@@ -50,9 +64,8 @@ func build(root: Node3D) -> void:
 	_station()
 	_details()
 	flush(stage,"Plantation")
-	_forest()
-	_waterfall(9.05,0.0,4.6)
-	_waterfall(42.0,1.65,5.3)
+	forest.flush(stage,"Banks")
+	forest.plant(stage)
 	_supplies()
 	_ravine()
 
@@ -66,18 +79,21 @@ func _ravine() -> void:
 			rock(Vector3(x+rng.randf_range(-1.0,1.0),-9.1,z),Vector3(4.7,rng.randf_range(4.2,5.6),3.3),0.55)
 		for j in 3:
 			rock(Vector3(rng.randf_range(-8.0,5.0),-7.6,z+j),Vector3(1.45,rng.randf_range(0.7,2.4),1.6),0.72)
-	quad("water",Vector3(-8,-6,-133),Vector3(6,-6,-133),Vector3(6,-6,14),Vector3(-8,-6,14),Color("4b7e84"))
+	quad("river",Vector3(-8,-6,-133),Vector3(6,-6,-133),Vector3(6,-6,14),Vector3(-8,-6,14),Color("4b7e84"))
 	flush(stage,"Ravine")
 
 
 func daylight(d: float) -> void:
 	# Daylight goes cool as the shadow approaches. The canvas stays warm.
 	var dusk := smoothstep(80,112,d)
-	light.light_energy = lerpf(2.03,0.62,dusk)
-	light.light_color = Color("ffe0b5").lerp(Color("cadcff"),dusk)
+	light.light_energy = lerpf(2.34,0.62,dusk)
+	light.light_color = Color("ffdfad").lerp(Color("cadcff"),dusk)
 	sea_fill.light_energy = lerpf(0.44,0.14,dusk)
 	bay.albedo_color = Color("fff7ec").lerp(Color("808fae"),dusk)
-	env.ambient_light_energy = lerpf(0.45,0.26,dusk)
+	env.ambient_light_energy = lerpf(0.51,0.26,dusk)
+	env.ambient_light_color = Color("b6d6df").lerp(Color("c7d9ed"),dusk)
+	env.volumetric_fog_density = lerpf(0.0032,0.0008,dusk)
+	light.light_volumetric_fog_energy = lerpf(1.08,0.28,dusk)
 	env.fog_light_color = Color("89acc2").lerp(Color("546784"),dusk)
 
 func _sky() -> void:
@@ -99,22 +115,40 @@ func _sky() -> void:
 	env.ssao_intensity = 2.1
 	env.ssao_detail = 0.73
 	env.fog_enabled = true
-	env.fog_density = 0.0052
+	env.fog_density = 0.0039
 	env.fog_sun_scatter = 0.12
 	env.fog_height = -2.5
 	env.fog_height_density = 0.14
 	env.fog_light_color = Color("89acc2")
 	env.fog_sky_affect = 0
-	light.rotation_degrees = Vector3(-32,126,0)
+	# Sun through the trees on the ocean side. Keep the panorama itself
+	# clear. Local fog catches backlight only at the falls and in the gully.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_length = 42.0
+	env.volumetric_fog_detail_spread = 2.1
+	env.volumetric_fog_albedo = Color("d7f4f3")
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_anisotropy = 0.47
+	env.volumetric_fog_ambient_inject = 0.32
+	env.volumetric_fog_temporal_reprojection_amount = 0.72
+	env.glow_enabled = true
+	env.glow_intensity = 0.19
+	env.glow_hdr_threshold = 1.21
+	_drift(Vector3(2.2,0.02,-9),Vector3(7.4,4.3,6.6),0.19)
+	_drift(Vector3(5.43,2.08,-42),Vector3(6.8,4.1,7.4),0.16)
+	_drift(Vector3(-4.56,1.36,-42),Vector3(5.8,2.6,5.8),0.11)
+	_drift(Vector3(3.16,1.73,-92),Vector3(9.8,9.4,12.6),0.12)
+	light.rotation_degrees = Vector3(-39,-123,0)
 	light.shadow_enabled = true
-	light.light_angular_distance = 1.26
+	light.light_angular_distance = 0.74
 	light.directional_shadow_max_distance = 57
 	light.shadow_normal_bias = 0.85
 	light.shadow_bias = 0.035
 	stage.add_child(light)
-	# Cool light from the open ocean lifts the shaded sides of the actors.
+	# Cool skylight lifts the shaded sides of the actors.
 	# Only the sun casts a shadow map.
-	sea_fill.rotation_degrees = Vector3(-17,-57,0)
+	sea_fill.rotation_degrees = Vector3(-17,51,0)
+	sea_fill.light_volumetric_fog_energy = 0.0
 	sea_fill.light_color = Color("b2d9fa")
 	sea_fill.light_specular = 0.16
 	sea_fill.light_cull_mask = 2
@@ -151,6 +185,19 @@ func _sky() -> void:
 			point(st,pole,Vector3.DOWN,Vector2(u+du*0.5,v),tint)
 	var horizon := flush(stage,"DistantBay")
 	horizon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _drift(p: Vector3, span: Vector3, density: float) -> void:
+	var bank := FogVolume.new()
+	bank.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+	bank.position = p
+	bank.size = span
+	var fog := FogMaterial.new()
+	fog.density = density
+	fog.edge_fade = 0.72
+	fog.albedo = Color("d2f8fb")
+	fog.emission = Color(0.047,0.078,0.082)
+	bank.material = fog
+	stage.add_child(bank)
 
 func solid(body: PhysicsBody3D, p: Vector3, size: Vector3, tilt := 0.0) -> void:
 	var shape := BoxShape3D.new()
@@ -190,7 +237,13 @@ func rock(p: Vector3, radius: Vector3, twist: float) -> void:
 	var h := radius.y
 	var d := radius.z
 	var rotation := Basis(Vector3.UP,rng.randf_range(-twist,twist))*Basis(Vector3.BACK,rng.randf_range(-0.17,0.17))
-	loft("rock",p,[[-h,w*0.81,d*0.86],[-0.36*h,w,d],[0.54*h,w*0.93,d*0.96],[h*0.89,w*0.73,d*0.7],[h,0.002,0.002]],9,0.212,rotation)
+	var cut := rng.randf_range(0.32,0.77)
+	var ledge := rng.randf_range(0.63,0.94)
+	var lean := rng.randf_range(-0.13,0.16)*w
+	loft("rock",p,[[-h,w*0.82,d*0.73],[-0.68*h,w*0.91,d],
+		[-0.41*h,w*0.84,d*0.86],[0.12*h,w,d*0.97,lean,0],
+		[cut*h,w*0.94,d*0.9,lean,0],[0.89*h,w*ledge,d*0.75,lean,-0.08*d],
+		[h,w*0.46,d*0.44,lean,0],[h*1.016,0.001,0.001,lean,0]],10,0.154,rotation)
 
 func _trail() -> void:
 	path(0,5.8,-6,5,0)
@@ -219,9 +272,22 @@ func _trail() -> void:
 		if absf(d-72)<6: x+=3.3
 		if d>=20 and d<27: x+=1.4
 		var y := 0.065*d
-		var high := rng.randf_range(3.8,8.7)
-		rock(Vector3(x+1.4,y-2.6,-d),Vector3(3.3,high,3.7),0.37)
-		rock(Vector3(x+3,y-7,-d),Vector3(4.2,9.4,4.5),0.39)
+		var high := rng.randf_range(4.8,8.9)
+		# Recess the three springheads. Deliberate gaps between the faces
+		# leave the lip and trajectory of each fall free of stray boulders.
+		var gap := minf(absf(d-9),minf(absf(d-42),absf(d-92)))
+		var back := 3.45*(1.0-smoothstep(2.0,6.0,gap))
+		rock(Vector3(x+1.4+back,y-2.6,-d),Vector3(3.3,high,3.7),0.27)
+		rock(Vector3(x+3+back,y-7,-d),Vector3(4.2,9.4,4.5),0.29)
+		if gap>3.5:
+			for j in 4:
+				var pos := Vector3(x-1.19+0.25*j+back,y-2.5+j*1.92,-d+rng.randf_range(-0.64,0.64))
+				var size := Vector3(rng.randf_range(0.87,1.32),rng.randf_range(1.0,1.58),rng.randf_range(1.63,2.62))
+				rock(pos,size,0.32)
+				if j>0 and (i+j)%3==0:
+					forest.mantle(pos+Vector3(-size.x*0.81,size.y*0.69,0),rng.randf_range(0.57,1.37),rng.randf_range(0.67,2.45))
+		if i%7==6 and not forest.batches.is_empty():
+			forest.flush(stage,"HangingGarden"+str(i))
 		if d<105:
 			solid(ground,Vector3(x+2.3,y,-d),Vector3(7,7,3.1))
 	for d: float in [21,82]:
@@ -380,136 +446,6 @@ func _supplies() -> void:
 	oval("brass",p+Vector3.UP*0.62,Vector3(0.22,0.071,0.21))
 	cache = flush(stage,"ClockSpring")
 
-func _frond(p: Vector3, yaw: float, l: float, w: float, lift: float, tint: Color) -> void:
-	var dir := Vector3(cos(yaw),0,sin(yaw))
-	var cross := dir.cross(Vector3.UP)
-	var last := p
-	var width := 0.01
-	for i in range(1,9):
-		var t := i/8.0
-		var now := p+l*(dir*t+Vector3.UP*(lift*t+0.32*sin(t*PI)))
-		var size := w*pow(sin(t*3.13),0.57)
-		for s: int in [-1,1]:
-			var d := cross*s-Vector3.UP*0.35
-			var end := size*rng.randf_range(0.87,1)
-			if i in [4,6] and rng.randf()<0.3: end*=0.45
-			quad("leaf",last,last+d*width,now+d*end,now,tint,Rect2(0.5,1-t+0.125,0.48*s,-0.125))
-		last = now
-		width = size
-
-func _fern(p: Vector3, size: float, palm := false) -> void:
-	var n := 13 if palm else 8
-	for i in n:
-		var tone := rng.randf_range(0.56,1)
-		var direction := p.z*0.74+i*2.4+rng.randf_range(-0.16,0.16)
-		var l := rng.randf_range(0.72,1.31)*size
-		var lift := -0.38+i*1.2/n
-		var tint := Color(tone*(0.94+0.12*lift),tone,0.8*tone)
-		if palm and int(absf(p.z)*1.7)%3!=0:
-			_pinnate(p,direction,l,lift,tint)
-		else:
-			_frond(p,direction,l,l*rng.randf_range(0.095,0.206),lift,tint)
-
-func _pinnate(origin: Vector3, yaw: float, l: float, lift: float, tint: Color) -> void:
-	# Paired, drooping leaflets break up the broad banana silhouettes.
-	var out := Vector3(cos(yaw),0,sin(yaw))
-	var across := out.cross(Vector3.UP)
-	var root := origin
-	for j in range(1,17):
-		var t := j/16.0
-		var p := origin+l*(out*t+Vector3.UP*(0.39*sin(t*2.77)+lift*t))
-		var mid := root.lerp(p,0.48)
-		var w := 0.016*(1.0-0.63*t)*across
-		quad("fern",root-w,p-w,p+w,root+w,tint)
-		for s in [-1,1]:
-			var size := l*(0.049+sin(PI*t)*0.151)
-			var tip: Vector3 = mid+size*(across*s+0.57*out-Vector3.UP*(0.41+0.17*sin(j*2.37)))
-			var fold := mid.lerp(tip,0.55)+Vector3.UP*size*0.16
-			var delta := (p-root)*0.39
-			quad("leaf",root,p,fold+delta,fold-delta,tint,Rect2(0.34,0.43,0.25,0.48))
-			quad("leaf",fold-delta,fold+delta,tip,tip-0.14*delta,tint,Rect2(0.34,0,0.25,0.43))
-		root = p
-
-func _forest() -> void:
-	for section in 6:
-		for j in 12:
-			var d := section*18+j*1.5-2
-			if absf(d-9)<4 or (d>65 and d<76) or (d>86 and d<98): continue
-			var height := 0.0 if d<21 else (1.65 if d<60 else (3.45 if d<82 else 5.15))
-			var width := 5.96 if d>=29 and d<=56 else 2.9
-			for s: int in [-1,1]:
-				var x := s*width
-				if d>=21 and d<29: x+=1.6
-				if d>=35 and d<49: x = -5.1 if s<0 else 5.4
-				if d>55 and d<63: x-=0.6
-				if d>97: height=5.15+minf(2.1,(d-97)*0.2625)
-				var p := Vector3(x,height-0.18,-d)
-				if d>62 and d<68 and s<0: continue
-				if s>0 or j%3==0:
-					_fern(p,rng.randf_range(0.75,1.82))
-				if j%4==1 and (s>0 or d>18):
-					var trunk := rng.randf_range(2.5,5.2) if s>0 else rng.randf_range(1.3,2.6)
-					var root := p+Vector3(s*0.25,-1.24,0)
-					var tip := p+Vector3(s*0.29,trunk,0.33)
-					# Keep the two side-on climbing shots clear of foreground fronds.
-					if s<0 and (absf(d-21)<4 or absf(d-82)<4):
-						tip += Vector3(-1.32,1.92,0)
-					beam("plank",root,tip,0.21)
-					_fern(tip,2.44,true)
-				if j%3==0:
-					for k in 7:
-						var top := p+Vector3(rng.randf_range(-0.53,0.53),rng.randf_range(0.31,0.97),rng.randf_range(-0.53,0.53))
-						beam("fern",p,top,0.018)
-						for a in 4:
-							var angle := a*PI/2
-							oval("red",top+Vector3(cos(angle)*0.065,0,sin(angle)*0.065),Vector3(0.087,0.04,0.066),Basis(Vector3.RIGHT,angle),5)
-						oval("ochre",top+Vector3.UP*0.045,Vector3.ONE*0.041,Basis.IDENTITY,5)
-		for j in 12:
-			var at := Vector3(-rng.randf_range(7.4,25),-rng.randf_range(5.5,12)+section,-section*18-j*1.6)
-			rock(at-Vector3.UP*3,Vector3(3.5,3.4,3.5),0.2)
-			_fern(at,3.34,true)
-		flush(stage,"Grove"+str(section))
-	for i in 16:
-		_fern(Vector3(i*1.34-8,7,-119),2.7)
-	flush(stage,"Cacao")
-
-func _waterfall(d: float, y: float, x: float) -> void:
-	var water := Node3D.new()
-	stage.add_child(water)
-	water.position = Vector3(x,y,-d)
-	var sill := -8.15 if d>30 else -1.36
-	var height := 0.16 if d>30 else -0.49
-	var last := PackedVector3Array()
-	for i in 28:
-		var strip := -1.72+0.13*i
-		var points := PackedVector3Array([
-			Vector3(0.28+0.07*cos(i*1.88),4.45+0.16*sin(i*2.0),strip),
-			Vector3(-0.21+0.063*cos(i*1.11),2.1,strip),
-			Vector3(-1.23+0.21*cos(i*0.4)+0.055*sin(i*2.34),height,strip),
-			Vector3(sill,height-0.18,strip), Vector3(sill-1.62,-6,strip)])
-		# Shared edges keep a continuous sheet even through the bends.
-		if i:
-			for j in 4:
-				quad("water",last[j],points[j],points[j+1],last[j+1])
-		last = points
-	# Impact crests sit in the running water and break up into smaller flecks.
-	for i in 98:
-		var f := rng.randf_range(0.16,1.0)
-		var p := Vector3(-1.49+rng.randf_range(-0.65,0.24),height+0.032,rng.randf_range(-1.65,1.61))
-		oval("water",p,Vector3(0.29,0.137,0.125)*f,Basis.IDENTITY,6)
-	flush(water,"Cascade")
-	var jets := Node3D.new()
-	jets.name = "Spray"
-	water.add_child(jets)
-	for i in 114:
-		var h := rng.randf_range(0.12,4.55)
-		var pos := Vector3(-1.05+0.32*h+rng.randf_range(-0.19,0.17),h,rng.randf_range(-1.8,1.8))
-		beam("foam",pos,pos-Vector3(0.12,rng.randf_range(0.04,0.33),0),0.005)
-		var splash := Vector3(rng.randf_range(sill,-1.65),height+0.12,rng.randf_range(-1.8,1.8))
-		beam("foam",splash,splash-Vector3(0.27,0.03,0.03),0.023)
-	flush(jets,"Spray")
-	falls.append(water)
-
 func sight(target: Node3D, spot: Node3D) -> void:
 	stage.add_child(target)
 	target.position = Vector3(-1.55,8.57,-110.76)
@@ -558,25 +494,54 @@ func _details() -> void:
 					quad("fern",foot-w,tip+Vector3.UP*0.027,tip,foot+w,Color.WHITE.darkened(rng.randf_range(0.0,0.58)))
 				if j%4==0:
 					rock(edge-Vector3.UP*0.14,Vector3(0.35,rng.randf_range(0.19,0.39),0.41),0.67)
-				if j%7==0: _fern(edge,rng.randf_range(0.29,0.83))
+				if j%7==0: forest.rosette(edge,rng.randf_range(0.29,0.83))
 	for i in 42:
 		var z := rng.randf_range(-107,-101)
 		var p := Vector3(rng.randf_range(-8.33,-3.04),rng.randf_range(-1.1,4.8),z)
 		rock(p,Vector3(1.83,2.31,1.88),0.53)
-		_fern(p+Vector3.UP*2.25,rng.randf_range(0.93,2.23))
-	for i in 48:
-		var p := Vector3(rng.randf_range(4.79,6.13),rng.randf_range(-0.89,4.2),rng.randf_range(-11.72,-6.54))
-		rock(p,Vector3(0.91,0.92,0.98),0.34)
-		if i%3==0: _fern(p+Vector3.UP*0.78,1.3)
-	for i in 19:
-		var p := Vector3(rng.randf_range(2.62,4.58),rng.randf_range(-2.4,-0.83),rng.randf_range(-10.97,-7.35))
-		rock(p,Vector3(0.66,0.81,0.66),0.58)
-	for i in 75:
-		var d := rng.randf_range(1.2,115)
-		var p := Vector3(rng.randf_range(4.1,5.3)+(3 if d>27 and d<57 else 0),d*0.063+rng.randf_range(1.4,5.3),-d)
-		if d>104 or (d>7 and d<11): continue
-		rock(p,Vector3(0.99,1.42,1.41),0.32)
-		_fern(p+Vector3.UP,rng.randf_range(0.52,1.36))
+		forest.rosette(p+Vector3.UP*2.25,rng.randf_range(0.93,2.23))
+	forest.flush(stage,"Verge")
+	# Broken basalt rims below the sources, with vegetation on the banks.
+	for lip: Vector3 in [Vector3(4.09,4.48,-9.05),Vector3(7.04,7.42,-42),Vector3(6.12,10.31,-91.8)]:
+		rock(lip+Vector3(2.48,-5.53,0),Vector3(2.54,5.44,3.15),0.08)
+		rock(lip+Vector3(1.51,-0.97,0),Vector3(1.73,0.91,2.79),0.09)
+		for side: int in [-1,1]:
+			var foot := lip+Vector3(-0.29,-4.87,side*3.47)
+			rock(foot,Vector3(1.49,5.37,1.43),0.12)
+			for j in 6:
+				var p := foot+Vector3(-0.62,-3.97+j*1.62,rng.randf_range(-0.23,0.35))
+				rock(p,Vector3(0.72,1.31,1.29),0.43)
+				forest.mantle(p+Vector3(-0.43,0.69,0),rng.randf_range(0.62,1.34),1.63)
+		forest.flush(stage,"Spring"+str(roundi(-lip.z)))
+	# Irregular rims under the decks break the straight wall at each landing.
+	for face in [[13.8,0,0,3.1],[21,1.65,1.4,3.15],[41.5,2.5,3.4,1.8],
+			[46.9,2.5,3.4,1.8],[49,1.65,0,6],[76,3.45,0,3],[82,5.15,0,2],[97,5.15,0,2.8]]:
+		for j in ceili(face[3]*2.3):
+			var p := Vector3(face[2]-face[3]+0.45+j*0.85,face[1]-1.3,-face[0]-0.19)
+			var climb: bool = face[0] in [21,82] and absf(p.x)<1.91
+			if climb: p.z-=0.68
+			rock(p,Vector3(0.73,1.14,0.74),0.39)
+			if not climb and j%2==0:
+				forest.mantle(p+Vector3(0,0.82,0.63),0.64,1.32)
+	forest.mantle(Vector3(0,4.1,-41.75),1.31,0.0)
+	# Add broken lips behind the jets and a bank at the first impact.
+	# Keep the water visible from the downstage side of the jump.
+	for lip: Vector3 in [Vector3(4.09,4.48,-9.05),Vector3(7.04,7.42,-42),Vector3(6.12,10.31,-91.8)]:
+		rock(lip+Vector3(1.96,-0.58,0),Vector3(1.77,0.61,2.96),0.05)
+		rock(lip+Vector3(3.46,0.06,0),Vector3(2.29,1.73,3.56),0.17)
+		for j in 7:
+			var crown := lip+Vector3(rng.randf_range(1.67,2.94),rng.randf_range(0.3,0.98),j*0.82-2.52)
+			forest.rosette(crown,rng.randf_range(0.84,1.69))
+		for side: int in [-1,1]:
+			var ledge := lip+Vector3(0.39,-0.18,2.36*side)
+			rock(ledge,Vector3(0.86,0.76,0.86),0.13)
+			forest.mantle(ledge+Vector3(-0.34,0.55,0),1.09,1.2)
+	for j in 8:
+		rock(Vector3(2.86,-1.61,-10.87+0.51*j),Vector3(1.09,rng.randf_range(0.86,1.19),0.54),0.36)
+	for j in 6:
+		var edge := Vector3(0.62,2.28+0.29*sin(1.55*j),-37.81-1.45*j)
+		rock(edge,Vector3(0.87,0.76,1.48),0.35)
+		forest.mantle(edge+Vector3(0.69,0.53,0),0.69,0.97)
 	# Mooring piles below the crane and the last run of boards.
 	for side: int in [-1,1]:
 		for d: float in [68,76,88,97]:
