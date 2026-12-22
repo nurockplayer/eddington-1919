@@ -31,12 +31,13 @@ func prepare(helper: bool) -> void:
 		materials[fabric].roughness = 0.88 if fabric=="felt" else 0.77
 		materials[fabric].texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		materials[fabric].rim_enabled = true
-		materials[fabric].rim = 0.28
+		materials[fabric].rim = 0.115
 		materials[fabric].rim_tint = 0.71
 	for hide in ["leather","strap","case"]:
-		cloth(hide,preload("saddle.png"),preload("res://v3/journal/assets/brown_leather_nor_gl_1k.jpg"),0.88,0.92)
+		cloth(hide,preload("saddle.png"),preload("res://v3/journal/assets/brown_leather_nor_gl_1k.jpg"),0.48,0.92)
 		materials[hide].roughness_texture = preload("res://v3/journal/assets/brown_leather_rough_1k.jpg")
-		materials[hide].roughness = 0.82
+		materials[hide].roughness = 0.94
+		materials[hide].metallic_specular = 0.17
 	materials.leather.albedo_color = Color("946e58")
 	materials.brass.normal_enabled = true
 	materials.brass.normal_texture = preload("res://v3/acts/act2_voyage/assets/metal_nor_gl.jpg")

@@ -10,7 +10,7 @@ var helper := false
 
 func fit(head: Node3D, kit: bool) -> void:
 	helper = kit
-	mat("white","bfa69d",0.54)
+	mat("white","ae9990",0.54)
 	mat("iris","ffffff",0.32)
 	materials.iris.metallic_specular = 0.18
 	materials.white.metallic_specular = 0.17
@@ -129,5 +129,5 @@ func track(dt: float, direction: Vector2, blink: float) -> void:
 	# Angles of the corneal patch are smaller than rotation of a full globe.
 	aim = aim.lerp(direction.limit_length(0.31),1-exp(-dt*32))
 	for i in 2:
-		irises[i].rotation = Vector3(clampf(aim.y*0.36,-0.071,0.065),aim.x*0.34+(2*i-1)*0.008,0)
+		irises[i].rotation = Vector3(clampf(aim.y*0.36,-0.071,0.065),aim.x*0.29+(2*i-1)*0.008,0)
 	lids.set_blend_shape_value(0,clampf(blink,0,1))

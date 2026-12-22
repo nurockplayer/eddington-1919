@@ -351,18 +351,18 @@ func _station() -> void:
 			box("iron",p+Vector3(s*0.26,0,0),Vector3(0.036,0.6,0.71))
 	# The last daylight grazes the back of the caps through the open tent.
 	# A lower reflection from the canvas reaches both faces under the brims.
-	tent_key.position = Vector3(-0.98,9.08,-111.18)
+	tent_key.position = Vector3(-1.12,9.21,-111.05)
 	tent_key.omni_range = 3.7
 	tent_key.light_size = 0.42
-	tent_key.light_energy = 1.62
-	tent_key.light_specular = 0.43
+	tent_key.light_energy = 0.86
+	tent_key.light_specular = 0.23
 	tent_key.light_color = Color("ffdeb8")
 	stage.add_child(tent_key)
 	sky_rim.position = Vector3(-0.16,9.61,-108.51)
 	sky_rim.omni_range = 4.65
 	sky_rim.light_size = 0.31
-	sky_rim.light_energy = 4.15
-	sky_rim.light_specular = 0.56
+	sky_rim.light_energy = 2.08
+	sky_rim.light_specular = 0.25
 	sky_rim.light_color = Color("badfff")
 	sky_rim.light_cull_mask = 2
 	stage.add_child(sky_rim)

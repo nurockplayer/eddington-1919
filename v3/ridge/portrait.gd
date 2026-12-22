@@ -62,10 +62,13 @@ func cranium(parent: Node3D) -> void:
 			var normal := dv.cross(du).normalized()
 			var centre := 1354.0 if kit else 468.0
 			var front := smoothstep(0.02,0.58,cos(theta))
-			var px := centre+clampf(p.x*(3410 if kit else 3540),-219.0,219.0)
+			# Ease the atlas toward the temples instead of stretching the
+			# last column of pixels all the way around the cheek.
+			var span := absf(p.x)*(3410 if kit else 3540)
+			var px := centre+signf(p.x)*(minf(span,170)+49*tanh(maxf(0,span-170)/49))
 			var py := clampf(730-3650*y,68,806)
 			var uv := Vector2(px/1774.0,py/887.0)
-			var temple := Vector2((centre+signf(p.x)*169)/1774.0,0.52)
+			var temple := Vector2((centre+signf(p.x)*(177+36*cos(theta)))/1774.0,(490+0.22*(py-470))/887.0)
 			if j in [15,16] and p.z<0 and absf(p.x)<0.027:
 				p.y += -0.00005 if j==15 else 0.00005
 			row.append([p,normal,temple.lerp(uv,front),Color.WHITE.darkened(0.14*(1-front))])
@@ -245,6 +248,9 @@ func sculpt(parent: Node3D, helper: bool, palette: Dictionary) -> void:
 	mat("face","fff6ed",0.68,0,"portraits")
 	mat("hair","6c3e28" if kit else "442b22",0.49)
 	mat("highlight","a16a43" if kit else "744f36",0.38)
+	materials.hair.metallic_specular = 0.13
+	materials.highlight.metallic_specular = 0.18
+	materials.face.metallic_specular = 0.32
 	mat("ear","a55c46" if kit else "935538")
 	cranium(parent)
 	hair()
