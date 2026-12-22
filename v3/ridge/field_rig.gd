@@ -8,43 +8,75 @@ var bisectors := {}
 const Outfitter = preload("outfitter.gd")
 var tailor: Outfitter
 
-func _joint(label: String, control: Node3D, parent := -1, halfway := false) -> int:
+const Mixamo := preload("mixamo.gd")
+const DIGITS := ["Index","Middle","Ring","Pinky"]
+var offsets: Array[Vector3] = []
+var flex := {}
+
+func _joint(label: String, control: Node3D, offset := Vector3.ZERO, helper_parent := -1) -> int:
 	var id := add_bone(label)
-	controls.append(control)
+	var parent := helper_parent
+	if parent<0:
+		var source: String = Mixamo.REST[label][0]
+		if source!="":
+			parent = find_bone(source)
+			assert(parent>=0)
+	else:
+		bisectors[id] = true
 	if parent>=0: set_bone_parent(id,parent)
-	set_bone_rest(id,control.transform)
-	if halfway: bisectors[id] = true
+	controls.append(control)
+	offsets.append(offset)
+	var rest := control.transform if control else Transform3D.IDENTITY
+	rest.origin += offset
+	set_bone_rest(id,rest)
 	return id
+
+func _source(label: String) -> Vector3:
+	return Mixamo.REST[label][1]
 
 func fit(a) -> void:
 	name = "FieldSkeleton"
 	a.add_child(self)
 	tailor = a.g
-	var hips := _joint("Pelvis",a.hips)
-	var spine := _joint("Spine",a.chest,hips)
-	var skull := _joint("Head",a.head,spine)
-	# The belt sits on the ribs' side of the bend. The skirt below follows the hips.
+	# Fit MPFB's standing T to the solver's arms-down rest. The solver
+	# rotates at the belt, so the first spine pivot remains at the belt.
+	var hips := _joint("Hips",a.hips)
+	var spine := _joint("Spine",a.chest)
+	var lift: float = a.head.position.y / (_source("Head").y-_source("Hips").y)
+	var back := Vector3.ZERO
+	for key: String in ["Spine1","Spine2","Neck"]:
+		var at := Vector3.UP*(_source(key).y-_source("Hips").y)*lift
+		_joint(key,null,at-back)
+		back = at
+	var skull := _joint("Head",a.head,-back)
 	_bind(tailor.bodice(a.kit),hips,spine,0.0,0.098,hips)
 	if not a.kit:
 		tailor.shirt_front()
 		_bind("cotton",hips,spine,0.0,0.098,hips)
-	# The inner turn of the scarf follows the jaw when the wearer looks up.
 	tailor.loft("cloth",Vector3.ZERO,[[0.542,0.082,0.075,0,0.011],[0.575,0.079,0.073,0,0.011],
 		[0.594,0.074,0.07,0,0.011],[0.6,0.069,0.067,0,0.01],[0.594,0.058,0.058,0,0.01]],36,0.03)
-	_bind("cloth",spine,skull,0.548,0.608,spine)
+	_bind("cloth",find_bone("Neck"),skull,0.548,0.608,spine)
 	for i in 2:
-		var side := "_L" if i==0 else "_R"
-		var thigh := _joint("Thigh"+side,a.thighs[i],hips)
-		var shin := _joint("Shin"+side,a.calves[i],thigh)
-		var knee := _joint("KneeFold"+side,a.calves[i],thigh,true)
-		var ankle := _joint("Boot"+side,a.boots[i],shin)
-		var arm := _joint("UpperArm"+side,a.arms[i],spine)
-		var elbow := _joint("Forearm"+side,a.forearms[i],arm)
-		var fold := _joint("ElbowFold"+side,a.forearms[i],arm,true)
-		var palm := _joint("Palm"+side,a.palms[i],elbow)
-		var wrist := _joint("WristRoll"+side,a.palms[i],elbow,true)
+		var side := "Left" if i==0 else "Right"
+		var s := -1.0 if i==0 else 1.0
+		var thigh := _joint(side+"UpLeg",a.thighs[i])
+		var shin := _joint(side+"Leg",a.calves[i])
+		var knee := _joint(side+"KneeFold",a.calves[i],Vector3.ZERO,thigh)
+		var ankle := _joint(side+"Foot",a.boots[i])
+		var ball := _source(side+"ToeBase")-_source(side+"Foot")
+		var toes := _joint(side+"ToeBase",null,ball)
+		tailor.shoe(s)
+		_detail(ankle,toes,-ball.z,true)
+		var clavicle := _source(side+"Shoulder")-_source("Hips")
+		var shoulder := _joint(side+"Shoulder",null,clavicle+get_bone_global_rest(hips).origin-get_bone_global_rest(find_bone("Spine2")).origin)
+		var arm := _joint(side+"Arm",a.arms[i],-clavicle)
+		var elbow := _joint(side+"ForeArm",a.forearms[i])
+		var fold := _joint(side+"ElbowFold",a.forearms[i],Vector3.ZERO,arm)
+		var palm := _joint(side+"Hand",a.palms[i])
+		var wrist := _joint(side+"WristRoll",a.palms[i],Vector3.ZERO,elbow)
 		_trousers(hips,thigh,knee,shin,ankle,a.kit)
-		_sleeve(spine,arm,fold,elbow,palm,wrist)
+		_sleeve(shoulder,arm,fold,elbow,palm,wrist)
+		_hand(a,i,side+"Hand",s)
 	body.name = "FieldClothes"
 	body.skin = create_skin_from_rest_transforms()
 	body.skeleton = NodePath("..")
@@ -52,11 +84,59 @@ func fit(a) -> void:
 	body.custom_aabb = AABB(Vector3(-1.1,-0.32,-1.3),Vector3(2.2,2.65,2.6))
 	add_child(body)
 
+# Joint distances come from the donor hand. The last segment follows
+# the middle phalanx on the grip, and extends as the palm takes weight.
+func _hand(a, i: int, prefix: String, s: float) -> void:
+	for j in 4:
+		var key: String = prefix+DIGITS[j]
+		var base := _joint(key+"1",a.knuckles[i][j])
+		var mid := _joint(key+"2",a.fingertips[i][j])
+		var length: float = -a.fingertips[i][j].position.y
+		var width: float = [0.0101,0.0106,0.0097,0.0083][j]
+		var joint := minf(_source(key+"2").distance_to(_source(key+"3")),length*0.64)
+		var tip := _joint(key+"3",null,Vector3.DOWN*joint)
+		flex[tip] = [a.fingertips[i][j],0.38]
+		tailor.phalanx(s,length,width)
+		_detail(base,mid,length)
+		tailor.fingertip(s,length,width)
+		_detail(mid,tip,joint)
+	var thumb := prefix+"Thumb"
+	var first := _joint(thumb+"1",a.thumbs[i])
+	var hinge := _source(thumb+"1").distance_to(_source(thumb+"2"))*0.66
+	var pad := _source(thumb+"2").distance_to(_source(thumb+"3"))*0.58
+	var second := _joint(thumb+"2",null,Vector3.DOWN*hinge)
+	var last := _joint(thumb+"3",null,Vector3.DOWN*pad)
+	flex[second] = [a.thumbs[i],0.21]
+	flex[last] = [a.thumbs[i],0.24]
+	tailor.thumb(s)
+	_detail(first,second,hinge,false,last,hinge+pad)
+
+func _detail(base: int, mid: int, joint: float, shoe := false, tip := -1, end := 0.0) -> void:
+	var origin := get_bone_global_rest(base).origin
+	var feather := 0.026 if shoe else 0.005
+	for id: String in tailor.batches:
+		var arrays := _surface(id)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		for p in verts:
+			var along := -p.z if shoe else -p.y
+			var w := smoothstep(joint-feather,joint+feather,along)
+			var t := smoothstep(end-feather,end+feather,along) if tip>=0 else 0.0
+			bones.append_array(PackedInt32Array([base,mid,maxi(tip,0),0]))
+			weights.append_array(PackedFloat32Array([1-w,w-t,t,0]))
+		_store(id,arrays,Transform3D(Basis.IDENTITY,origin)*verts,bones,weights)
+	tailor.batches.clear()
+
 func drive() -> void:
 	for i in controls.size():
-		var t := controls[i].transform
+		var t := controls[i].transform if controls[i] else Transform3D.IDENTITY
+		t.origin += offsets[i]
 		if bisectors.has(i):
 			t.basis = Basis.IDENTITY.slerp(t.basis,0.5)
+		elif flex.has(i):
+			var link: Array = flex[i]
+			t.basis = Basis(Vector3.BACK,link[0].rotation.z*link[1])
 		set_bone_pose(i,t)
 
 # Whole-cloth breeches, bloused over the boot. Drag lines leave the fork for
@@ -109,7 +189,7 @@ const SINEWS := [[2.95,-0.31,3.0,-0.17,0.0042,0.0018],[3.45,-0.31,3.35,-0.19,0.0
 	[4.45,-0.26,4.3,-0.09,0.009,-0.003],[1.2,-0.24,0.7,-0.08,0.009,-0.0028]]
 
 func _sleeve(spine: int, arm: int, fold: int, forearm: int, palm: int, wrist: int) -> void:
-	var s := signf(get_bone_rest(arm).origin.x)
+	var s := signf(get_bone_global_rest(arm).origin.x)
 	var folds: Array = tailor.vary(SLEEVE_FOLDS,s)
 	tailor.tube("cotton",SLEEVE,s,44,50,func(a: float, y: float) -> Vector2:
 		return Vector2(tailor.crease(a,y,0.058,folds),0))
@@ -138,16 +218,23 @@ func _sleeve(spine: int, arm: int, fold: int, forearm: int, palm: int, wrist: in
 func _bind(id: String, low: int, high: int, start: float, end: float, space := -1,
 		bend := -1, top := -1, top_start := 0.0, top_end := 0.0, palm := -1, wrist := -1) -> void:
 	var origin := get_bone_global_rest(space if space>=0 else high).origin
-	var st: SurfaceTool = tailor.batches[id]
-	st.index()
-	if tailor.materials[id].normal_enabled: st.generate_tangents()
-	var arrays := st.commit_to_arrays()
+	var arrays := _surface(id)
 	tailor.batches.clear()
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
+	var torso := high==find_bone("Spine") and low==find_bone("Hips")
+	var middle_back := find_bone("Spine1")
+	var upper_back := find_bone("Spine2")
 	for j in vertices.size():
 		var p := vertices[j]
+		if torso and p.y>0.10:
+			var lower := smoothstep(0.10,0.245,p.y)
+			var upper := smoothstep(0.245,0.39,p.y)
+			bones.append_array(PackedInt32Array([high,middle_back,upper_back,0]))
+			weights.append_array(PackedFloat32Array([1-lower,lower-upper,upper,0]))
+			vertices[j] += origin
+			continue
 		# The two-link solver targets the palm centre. Spread the rotation
 		# between there and the watch, through a half-angle wrist bone.
 		var at_wrist := palm>=0 and p.y< -0.18
@@ -164,6 +251,15 @@ func _bind(id: String, low: int, high: int, start: float, end: float, space := -
 		weights.append_array(PackedFloat32Array([
 			(1.0-t-middle*0.5)*(1.0-hem),(t-middle*0.5)*(1.0-hem),middle*(1.0-hem),hem]))
 		vertices[j] += origin
+	_store(id,arrays,vertices,bones,weights)
+
+func _surface(id: String) -> Array:
+	var st: SurfaceTool = tailor.batches[id]
+	st.index()
+	if tailor.materials[id].normal_enabled: st.generate_tangents()
+	return st.commit_to_arrays()
+
+func _store(id: String, arrays: Array, vertices: PackedVector3Array, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_BONES] = bones
 	arrays[Mesh.ARRAY_WEIGHTS] = weights

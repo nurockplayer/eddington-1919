@@ -666,7 +666,7 @@ func upper(a: float, y: float) -> Vector2:
 	r += 0.0018*smoothstep(-0.13,-0.134,z)+0.0014*smoothstep(0.022,0.028,z)*(1-smoothstep(0.0,0.004,y))
 	return Vector2(r+crease(a,y,0.07,VAMP),0)
 
-func shoe(parent: Node3D, s: float) -> void:
+func shoe(s: float) -> void:
 	tube("boot",LAST,s,48,26,upper)
 	_laces(LAST,upper,s,[-0.014,0.002,0.02,0.04])
 	var rings := []
@@ -683,7 +683,6 @@ func shoe(parent: Node3D, s: float) -> void:
 		rings.append(ring)
 	shell("sole",rings,true)
 	for k in 56: beam("welt",edge.call(k,0.0045,-0.0652),edge.call(k+0.6,0.0045,-0.0652),0.0014)
-	flush(parent)
 
 # --- Hands -----------------------------------------------------------------
 # Thenar and heel of the hand on the inside, tendons fanning to the knuckles.
@@ -718,13 +717,12 @@ func fingertip(s: float, length: float, w: float) -> void:
 	tube("skin",rows,s,14,18,pad)
 	_nail(rows,s,0.0,0.92,-length*1.05,-length*0.74)
 
-func thumb(parent: Node3D, s: float) -> void:
+func thumb(s: float) -> void:
 	var rows := [[-0.069,0.0003,0.0003],[-0.0665,0.0052,0.0055],[-0.058,0.0092,0.0086],[-0.047,0.0104,0.0094],
 		[-0.036,0.0098,0.0092],[-0.029,0.011,0.0106],[-0.014,0.0122,0.0122],[0,0.0142,0.0152],[0.012,0.012,0.013],[0.02,0.004,0.004]]
 	tube("skin",rows,s,16,20,func(a: float, y: float) -> Vector2:
 		return Vector2(0.0016*maxf(0,sin(a))*exp(-pow((y+0.052)/0.01,2))-0.001*maxf(0,sin(a))*exp(-pow((y+0.031)/0.0018,2)),0))
 	_nail(rows,s,FRONT,0.88,-0.0655,-0.05)
-	flush(parent,"Thumb")
 
 func _nail(rows: Array, s: float, facing: float, half: float, tip: float, root: float) -> void:
 	var rings := []

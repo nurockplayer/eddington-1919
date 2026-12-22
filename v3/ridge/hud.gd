@@ -1,5 +1,6 @@
 extends Control
 
+const Passage := preload("crossfade.gd")
 const FACE := preload("res://assets/fonts/LXGWWenKaiTC-Bold.ttf")
 const ROMAN := preload("res://assets/fonts/LibreBaskerville-Regular.ttf")
 const GOLD := Color("ffdb8b")
@@ -36,7 +37,11 @@ func _draw() -> void:
 	if run.fade>0 or run.leaving:
 		var fade: float = run.fade if not run.leaving else smoothstep(2.18,2.77,run.rig_time)
 		draw_rect(Rect2(-2200,-2200,6000,6000),Color(0.015,0.027,0.043,fade))
-	if run.leaving and run.rig_time>2.25: return
+	if run.leaving and run.rig_time>2.25:
+		# Show the reply before the renderer starts freeing the rainforest.
+		var alpha := smoothstep(2.32,2.66,run.rig_time)
+		draw_string(FACE,Vector2(160,482),Passage.reply(run.promised),HORIZONTAL_ALIGNMENT_CENTER,1280,40,Color(Passage.PAPER,alpha))
+		return
 	if run.aligning:
 		label(55,72,"觀測棚　／　校準反射光路",27)
 		if run.speak>0: label(800,746,run.line,27,WHITE,true)

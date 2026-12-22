@@ -35,6 +35,9 @@ var elapsed := 0.0
 var arrival := false
 var promise := false
 
+static func reply(promised: bool) -> String:
+	return "「聽到三下就過來。」" if promised else "「先拍星。」"
+
 func _ready() -> void:
 	arrival = get_tree().has_meta("ridge_arrival")
 	if arrival: promise = get_tree().get_meta("ridge_arrival").kit_word == 0
@@ -105,11 +108,13 @@ func _draw() -> void:
 	var arc := elapsed*1.4 if not GameSettings.reduced_motion else -PI*0.5
 	draw_arc(Vector2(0,-74),36,arc,arc+1.21,34,GOLD,3.0,true)
 	var caption := "收好觀測簿，返回劍橋"
-	if arrival: caption = "「聽到三下就過來。」" if promise else "「先拍星。」"
+	if arrival: caption = reply(promise)
 	var info := "正在架設觀測鏡" if arrival else "正在翻回扉頁"
 	if failed:
 		caption = "這一幕沒能載入"
 		info = "按 Enter 或手把 A 再試一次"
+	elif progress>=1.0:
+		info = "展開星圖" if arrival else "翻開觀測簿"
 	else:
 		info += "　%d%%" % floori(progress*100)
 	draw_string(FONT,Vector2(-640,32),caption,HORIZONTAL_ALIGNMENT_CENTER,1280,40,PAPER)

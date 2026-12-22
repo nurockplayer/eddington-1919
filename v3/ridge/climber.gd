@@ -62,7 +62,6 @@ func _limbs(s: float) -> void:
 	calves.append(calf)
 	boots.append(boot)
 	g.shin_details(calf,s)
-	g.shoe(boot,s)
 	var arm := joint(chest,Vector3(0.204*s,0.49,0))
 	var elbow := joint(arm,Vector3(0,-0.318,0))
 	arms.append(arm)
@@ -78,20 +77,14 @@ func _hand(elbow: Node3D, s: float) -> void:
 	palms.append(palm)
 	var thumb := joint(palm,Vector3(-s*0.013,0.019,-0.024))
 	thumbs.append(thumb)
-	g.thumb(thumb,s)
 	var bases := []
 	var tips := []
 	for j in 4:
 		var length: float = [0.036,0.04,0.037,0.029][j]
-		var width: float = [0.0101,0.0106,0.0097,0.0083][j]
 		var base := joint(palm,Vector3(0,-0.032+0.006*maxi(0,j-2),(j-1.5)*0.02))
 		var tip := joint(base,Vector3.DOWN*length)
 		bases.append(base)
 		tips.append(tip)
-		g.phalanx(s,length,width)
-		g.flush(base,"Finger")
-		g.fingertip(s,length,width)
-		g.flush(tip,"Fingertip")
 	knuckles.append(bases)
 	fingertips.append(tips)
 

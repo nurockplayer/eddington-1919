@@ -28,6 +28,7 @@ func sculpt(parent: Node3D, helper: bool) -> void:
 	# The imported materials need their baked root and lid shadow enabled.
 	var sweep := cast.find_child("Sweep",true,false) as MeshInstance3D
 	_apply_tint(sweep)
+	_apply_tint(cast.find_child("Crown",true,false) as MeshInstance3D)
 	for iris in eyes.irises:
 		_apply_tint(iris)
 

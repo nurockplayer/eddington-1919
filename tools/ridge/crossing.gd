@@ -72,6 +72,14 @@ func check_skin(a) -> void:
 	if not skin or garment.get_node(garment.skeleton)!=rig or skin.get_bind_count()!=rig.get_bone_count():
 		fail("unbound clothing")
 		return
+	var reference: Dictionary = rig.Mixamo.REST
+	if reference.size()!=52 or rig.get_bone_count()!=58: fail("incomplete Mixamo hand chains")
+	for label: String in reference:
+		var joint := rig.find_bone(label)
+		var parent: String = reference[label][0]
+		if joint<0 or rig.get_bone_parent(joint)!=(-1 if parent=="" else rig.find_bone(parent)):
+			fail("wrong parent for "+label)
+			return
 	var affected := {}
 	var mixed := 0
 	for i in skin.get_bind_count():
@@ -166,9 +174,9 @@ func check_performance(r) -> void:
 		for a in [r.actor,r.kit]:
 			var rig: Skeleton3D = a.rig
 			for i in 2:
-				var side := "_R" if i else "_L"
-				var boot := rig.get_bone_global_pose(rig.find_bone("Boot"+side))
-				var wrist := rig.get_bone_global_pose(rig.find_bone("Forearm"+side))
+				var side := "Right" if i else "Left"
+				var boot := rig.get_bone_global_pose(rig.find_bone(side+"Foot"))
+				var wrist := rig.get_bone_global_pose(rig.find_bone(side+"ForeArm"))
 				if not (rig.global_transform*boot).is_equal_approx(a.boots[i].global_transform) or not (rig.global_transform*wrist).is_equal_approx(a.forearms[i].global_transform):
 					fail("skin out of sync")
 					return
@@ -367,7 +375,17 @@ func fail(msg: String) -> void:
 func _physics_process(_dt: float) -> bool:
 	if failed or not entered or current_scene==null: return false
 	if current_scene.name=="Passage":
-		if passage_frames==0: handoff_at = Time.get_ticks_msec()
+		if passage_frames==0:
+			handoff_at = Time.get_ticks_msec()
+			if route=="low":
+				# Simulate an unavailable resource before a worker request
+				# exists. A real input must restart the same transfer.
+				current_scene._fail(ERR_BUSY)
+				stroke(KEY_ENTER)
+				if current_scene.failed or not current_scene.started:
+					fail("passage retry ignored")
+					return false
+				print("Passage retry accepted")
 		passage_frames+=1
 		if current_scene.failed or Time.get_ticks_msec()-handoff_at>90000:
 			fail("transfer to observation stalled")

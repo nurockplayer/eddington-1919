@@ -31,15 +31,21 @@ func check_hands(actor: Actor, helper: bool):
 	rig.force_update_all_bone_transforms()
 	var cloth := rig.body.mesh
 	for i in 2:
-		var side := "_R" if i else "_L"
-		var hand := rig.find_bone("Palm"+side)
-		var roll := rig.find_bone("WristRoll"+side)
-		var arm := rig.find_bone("Forearm"+side)
+		var side := "Right" if i else "Left"
+		var hand := rig.find_bone(side+"Hand")
+		var roll := rig.find_bone(side+"WristRoll")
+		var arm := rig.find_bone(side+"ForeArm")
 		if hand<0 or roll<0 or arm<0:
 			failures.append("missing wrist chain "+side)
 			continue
 		var frame := rig.global_transform*rig.get_bone_global_pose(hand)
 		expect(frame.is_equal_approx(actor.palms[i].global_transform),"palm solve "+side)
+		for j in 4:
+			var key: String = side+"Hand"+rig.DIGITS[j]
+			var distal := rig.find_bone(key+"3")
+			var proximal := rig.get_bone_global_pose(rig.find_bone(key+"2"))
+			expect((rig.global_transform*proximal).is_equal_approx(actor.fingertips[i][j].global_transform),"knuckle solve "+key)
+			expect(is_equal_approx(rig.get_bone_pose_rotation(distal).get_euler().z,actor.fingertips[i][j].rotation.z*0.38),"distal curl "+key)
 		if i==(1 if helper else 0):
 			var angle := rig.get_bone_pose_rotation(hand).get_angle()
 			var half := rig.get_bone_pose_rotation(roll).get_angle()
@@ -71,6 +77,10 @@ func inspect():
 		expect(hair.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,"masked hair")
 		expect(hair.normal_enabled and hair.normal_texture!=null,"hair fibres")
 		expect(hair.vertex_color_use_as_albedo,"temple shading")
+		var crop := actor.head.find_child("Crown",true,false) as MeshInstance3D
+		var cut := crop.get_active_material(0) as StandardMaterial3D
+		expect(cut.albedo_texture!=null and cut.normal_enabled and cut.vertex_color_use_as_albedo,"scalp maps")
+		expect(crop.get_aabb().end.y>0.20 and crop.get_aabb().end.y<0.25,"crown fit")
 		for iris in p.eyes.irises:
 			var eye := iris.get_active_material(0) as StandardMaterial3D
 			expect(eye.vertex_color_use_as_albedo and eye.roughness<0.12,"tear film")

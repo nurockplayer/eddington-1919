@@ -28,7 +28,7 @@ The rig uses the [Príncipe telescope](../assets/models/principe_rig_a_LICENSES.
 
 ## Observer and Kit
 
-The two ridge portraits use Sean Buckley and Olaf Delgado-Friedrichs’ [Vitruvian](https://github.com/Upliner/CharMorph-Vitruvian/tree/c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44), [CC0](https://github.com/Upliner/CharMorph-Vitruvian/blob/c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44/config.yaml#L1-L4). The GLBs contain adapted head and neck geometry, expression targets, brow and scalp guides converted to strips, eyes, mouth and skin maps. Shared source does not imply the same facial proportions. See [the build notes](../../tools/hero/README.md) for source inputs and conversion.
+The two ridge portraits use Sean Buckley and Olaf Delgado-Friedrichs’ [Vitruvian](https://github.com/Upliner/CharMorph-Vitruvian/tree/c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44), [CC0](https://github.com/Upliner/CharMorph-Vitruvian/blob/c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44/config.yaml#L1-L4). The GLBs contain adapted head and neck geometry, expression targets, brow and scalp guides converted to strips, eyes, mouth and skin maps. The secondary [Human Head](https://grab3d.com/models/anatomy/human-head/) by Grab3D (CC0-1.0) supplies facial relief and the textured hair underlayer. The runtime body adapts the 52-joint Mixamo layout bundled with [MPFB](../../art/people/LICENSES.md). All motion comes from the ridge controllers. See [the build notes](../../tools/hero/README.md) for source inputs and conversion.
 
 ## Character pass
 
