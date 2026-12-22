@@ -1,0 +1,24 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://v3/showcases/act1_hogwarts_a/act1_hogwarts_showcase.gd" id="1"]
+[ext_resource type="PackedScene" path="res://v3/showcases/act1_hogwarts_a/assets/dome.glb" id="2"]
+[ext_resource type="PackedScene" path="res://v3/showcases/act1_hogwarts_a/assets/orrery.glb" id="3"]
+[ext_resource type="PackedScene" path="res://v3/showcases/act1_hogwarts_a/assets/telescope.glb" id="4"]
+[ext_resource type="PackedScene" path="res://v3/showcases/act1_hogwarts_a/assets/study.glb" id="5"]
+
+[node name="CambridgeObservatory" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Dome" parent="." instance=ExtResource("2")]
+
+[node name="Orrery" parent="." instance=ExtResource("3")]
+
+[node name="Telescope" parent="." instance=ExtResource("4")]
+
+[node name="Study" parent="." instance=ExtResource("5")]
+position = Vector3(-3.52, 0, -1.55)
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+near = 0.06
+far = 100.0
