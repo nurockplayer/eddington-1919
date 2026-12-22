@@ -1644,3 +1644,12 @@ msgstr "測微器：←/→ · 換片：B · 放大鏡：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "測微器：十字鍵←/→ · 換片：X · 放大鏡：Y"
+
+msgid "v2.title.continue_sobral"
+msgstr "繼續旅程　·　索布拉爾"
+
+msgid "v2.sobral.archive"
+msgstr "索布拉爾紀錄　·　1919 年 5 月"
+
+msgid "v2.sobral.continue"
+msgstr "繼續"

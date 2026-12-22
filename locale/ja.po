@@ -6799,3 +6799,12 @@ msgstr "目盛り：←/→ · 乾板切替：B · ルーペ：Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "目盛り：方向パッド←/→ · 乾板切替：X · ルーペ：Y"
+
+msgid "v2.title.continue_sobral"
+msgstr "旅を続ける · ソブラル"
+
+msgid "v2.sobral.archive"
+msgstr "ソブラルの記録 · 1919年5月"
+
+msgid "v2.sobral.continue"
+msgstr "続ける"

@@ -6808,3 +6808,12 @@ msgstr "Dial: ←/→ · Blink: B · Loupe: Z"
 
 msgid "v2.darkroom.measure.pad"
 msgstr "Dial: D-pad ←/→ · Blink: X · Loupe: Y"
+
+msgid "v2.title.continue_sobral"
+msgstr "Continue journey · Sobral"
+
+msgid "v2.sobral.archive"
+msgstr "Sobral archive · May 1919"
+
+msgid "v2.sobral.continue"
+msgstr "Continue"

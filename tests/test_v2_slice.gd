@@ -576,6 +576,9 @@ func _test_principe_locale(game: Control, catalog: Translation, entry: String) -
 	darkroom._choose_wire(Judgment.TELEGRAMS.filter(func(t): return t.id == "none")[0])
 	darkroom._choose_reason("uncertain")
 	await _send_telegram(darkroom)
+	if game._from_cambridge:
+		_finish_dialogue(dialogue)
+		_press_button(darkroom._page, L.t("v2.sobral.continue"))
 	_finish_dialogue(dialogue, {"london_annotation": 0})
 	var readback := {
 		"zh_TW": ["Kit 把那一頁念了兩遍：%s", "劍橋天文台裡，有人把你工作簿上那一頁念了兩遍：%s"],
@@ -2053,6 +2056,11 @@ func _test_checkpoint_continue() -> void:
 	_check(game._stage._kit_page == 1, "Darkroom restores the chosen page for the London readback")
 	game._stage.epilogue_reached.emit()
 	_check(Checkpoint.peek().is_empty(), "Finishing the Cambridge journey clears Continue")
+	game._save_sobral("undecided", "uncertain")
+	_check(Checkpoint.restore() == "v2_sobral" and game._story.sobral_resume == {
+		"run_seed": saved_seed, "sim": Checkpoint.darkroom_state(sim), "kit_page": 1,
+		"wager": 2, "telegram_id": "undecided", "reason_id": "uncertain",
+	}, "Sobral checkpoint preserves all six fields")
 	await _free_game(game)
 
 	await _test_legacy_darkroom_continue(scene)
@@ -2115,6 +2123,9 @@ func _test_legacy_darkroom_continue(scene: PackedScene) -> void:
 		buttons[3].pressed.emit()
 		buttons[5].pressed.emit()
 		await _send_telegram(darkroom)
+		if from_departure:
+			_finish_dialogue(game._dialogue)
+			_press_button(darkroom._page, L.t("v2.sobral.continue"))
 		_finish_dialogue(game._dialogue, {"london_annotation": 0})
 		_check(Checkpoint.peek().is_empty(), "Completing the legacy %s clears its checkpoint" % route)
 		await _free_game(game)

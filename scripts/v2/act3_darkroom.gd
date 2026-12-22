@@ -4,6 +4,7 @@ signal replay_requested(same_sky: bool)
 signal notes_requested
 signal title_requested
 signal epilogue_reached
+signal sobral_reached(telegram_id: String, reason_id: String)
 
 const Actions := preload("res://scripts/v2/input_actions.gd")
 const Engraving := preload("res://scripts/v2/darkroom_engraving.gd")
@@ -14,6 +15,7 @@ const Sim := preload("res://scripts/eclipse_sim.gd")
 const Plate := preload("res://scripts/plate_render.gd")
 const Judgment := preload("res://scripts/judgment.gd")
 const DevelopShader := preload("res://shaders/v2/plate_develop.gdshader")
+const SobralArchive := preload("res://scenes/v2/sobral_archive.tscn")
 const BENCH := "res://assets/art/stages/darkroom_bench.jpg"
 const TRAY_ART := "res://assets/art/stages/darkroom_tray.jpg"
 # The full engraving is pinned to the viewport. Plate and hit area use 256 × 144 design coordinates.
@@ -40,13 +42,14 @@ const TELEGRAM_MORSE := {
 	"none": "-.-. .-.. --- ..- -..",
 }
 
-enum Stage { DEVELOP, MEASURE, TELEGRAPH, EPILOGUE }
+enum Stage { DEVELOP, MEASURE, TELEGRAPH, EPILOGUE, SOBRAL }
 
 var _sim
 var _dialogue
 var _audio
 var _bet: int
 var _kit_page: int
+var _visit_sobral := false
 var _backdrop: V2StageView
 var _page: Control
 var _phase_focus: Control
@@ -118,12 +121,18 @@ func _ready() -> void:
 	_backdrop.set_hotspots_interactive(false)
 
 
-func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_kit_page: int = 2) -> void:
+func _bind_run(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int, p_kit_page: int) -> void:
 	_sim = p_sim
 	_dialogue = p_dialogue
 	_audio = p_audio
 	_bet = p_bet_1917
 	_kit_page = p_kit_page
+
+
+func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1,
+		p_kit_page: int = 2, visit_sobral := false) -> void:
+	_bind_run(p_sim, p_dialogue, p_audio, p_bet_1917, p_kit_page)
+	_visit_sobral = visit_sobral
 	_prints.clear()
 	_blink_spoken = false
 	_blink_from = -1
@@ -139,6 +148,13 @@ func start_act(p_sim, p_dialogue: Node, p_audio: Node, p_bet_1917: int = -1, p_k
 	_narrate(ScriptZH.act3_darkroom_intro(_sim.plates.size(), not _sim.gaps.is_empty(), _bet))
 
 
+func resume_sobral(p_sim, p_dialogue: Node, p_audio: Node, progress: Dictionary) -> void:
+	_bind_run(p_sim, p_dialogue, p_audio, progress.wager, progress.kit_page)
+	_telegram = Judgment.TELEGRAMS.filter(func(wire): return wire.id == progress.telegram_id)[0]
+	_reason_id = progress.reason_id
+	_show_sobral()
+
+
 func _open_page(stage: Stage) -> void:
 	if _plot_tween:
 		_plot_tween.kill()
@@ -151,7 +167,7 @@ func _open_page(stage: Stage) -> void:
 	_prompt = null
 	if stage == Stage.DEVELOP:
 		_backdrop.set_stage_texture(TRAY_ART, TRAY_CLOSEUP)
-	elif stage == Stage.MEASURE or stage == Stage.TELEGRAPH:
+	elif stage in [Stage.MEASURE, Stage.TELEGRAPH, Stage.SOBRAL]:
 		_backdrop.set_stage_texture(BENCH)
 	_page = Control.new()
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1098,7 +1114,26 @@ func _transmit() -> void:
 	).set_delay(0.11)
 	var grade := Judgment.grade(_sim, _telegram.id, _reason_id)
 	await get_tree().create_timer(2.0, false).timeout
-	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id), _show_epilogue)
+	_narrate(ScriptZH.act3_telegram_response(grade, _telegram.id, _bet, _reason_id),
+		_enter_sobral if _visit_sobral else _show_epilogue)
+
+
+func _enter_sobral() -> void:
+	sobral_reached.emit(_telegram.id, _reason_id)
+	_show_sobral()
+
+
+func _show_sobral() -> void:
+	_open_page(Stage.SOBRAL)
+	_backdrop.set_atmosphere(0.28, Color(0.95, 0.88, 0.72, 0.08))
+	_audio.set_mood("darkroom")
+	var archive := SobralArchive.instantiate() as CenterContainer
+	_page.add_child(archive)
+	archive.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var card := _folio(archive)
+	card.add_child(P.make_label("v2.sobral.archive", 28, P.INK, true, HORIZONTAL_ALIGNMENT_CENTER))
+	_focus_phase(_button(card, "v2.sobral.continue", _show_epilogue, "brass"))
+	_set_locked(false)
 
 
 func _show_epilogue() -> void:

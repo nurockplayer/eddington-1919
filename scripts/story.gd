@@ -7,6 +7,7 @@ const L := preload("res://scripts/l10n.gd")
 var runs: Array[Dictionary] = []
 ## Consumed when continuing from the title into the darkroom.
 var darkroom_resume: Dictionary = {}
+var sobral_resume: Dictionary = {}
 var v2_bet := -1
 var v2_run_seed := -1
 var v2_from_cambridge := false
@@ -89,6 +90,7 @@ func from_save(data: Dictionary) -> void:
 
 func reset(keep_runs := false) -> void:
 	darkroom_resume = {}
+	sobral_resume = {}
 	v2_bet = -1
 	v2_run_seed = -1
 	v2_from_cambridge = false
