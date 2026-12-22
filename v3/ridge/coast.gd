@@ -78,20 +78,21 @@ func _sky() -> void:
 	env.ambient_light_energy = 0.59
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.09
-	env.adjustment_saturation = 1.06
+	env.adjustment_contrast = 1.045
+	env.adjustment_saturation = 0.93
 	env.tonemap_white = 3.5
 	env.ssao_enabled = true
 	env.ssao_radius = 0.85
 	env.ssao_intensity = 2.6
 	env.fog_enabled = true
-	env.fog_density = 0.0027
+	env.fog_density = 0.0045
 	env.fog_light_color = Color("a1cbe1")
 	env.fog_sky_affect = 0
 	light.rotation_degrees = Vector3(-38,121,0)
 	light.light_color = Color("fff0cd")
 	light.light_energy = 1.63
 	light.shadow_enabled = true
+	light.light_angular_distance = 0.62
 	light.directional_shadow_max_distance = 57
 	light.shadow_normal_bias = 0.85
 	light.shadow_bias = 0.035
@@ -110,8 +111,11 @@ func _sky() -> void:
 		var u := float(i%(n/2))/(n/2)
 		var du := 2.0/n
 		if i >= n/2:
-			u = 1-u
-			du *= -1
+			# Keep the volcanic needle out of the western return of the panorama.
+			# The reverse arc opens onto the water seen through the winch.
+			var end := 1.0-u-du
+			u = (1.0-u)*(1.0-0.81*u)
+			du = end*(0.19+0.81*end)-u
 		quad("bay",l+Vector3.UP*114,r+Vector3.UP*114,r-Vector3.UP*132,l-Vector3.UP*132,Color.WHITE,Rect2(u,0,du,1))
 		# Close the cylinder above and below the view without a hard cutoff.
 		for h: float in [114,-132]:
@@ -263,9 +267,16 @@ func _trestles() -> void:
 	for i in 24:
 		var dir := Vector3(cos(i*PI/12),sin(i*PI/12),0)
 		var edge := dir*0.57
-		beam("brass",edge,edge.rotated(Vector3.BACK,PI/12),0.059)
-		if i%4==0: beam("iron",Vector3.ZERO,dir*0.72,0.049)
-	oval("brass",Vector3.ZERO,Vector3.ONE*0.115)
+		beam("plank",edge,edge.rotated(Vector3.BACK,PI/12),0.064)
+		var lining := edge+Vector3.BACK*0.033
+		beam("brass",lining,lining.rotated(Vector3.BACK,PI/12),0.015)
+		if i%4==0:
+			beam("iron",Vector3.ZERO,dir*0.72,0.049)
+			beam("plank",dir*0.602,dir*0.75,0.059)
+			oval("brass",dir*0.74,Vector3.ONE*0.038)
+			oval("brass",edge+Vector3.BACK*0.045,Vector3.ONE*0.024)
+	loft("iron",Vector3.ZERO,[[-0.28,0.096,0.096],[-0.04,0.116,0.116],[0.055,0.116,0.116],[0.07,0.09,0.09]],24,0,Basis(Vector3.RIGHT,PI/2))
+	oval("brass",Vector3.BACK*0.074,Vector3(0.082,0.082,0.038),Basis.IDENTITY,18)
 	flush(wheel)
 	for i in 9:
 		var slab := StaticBody3D.new()
@@ -316,11 +327,17 @@ func _station() -> void:
 		for s in [-1,1]:
 			box("iron",p+Vector3(s*0.26,0,0),Vector3(0.036,0.6,0.71))
 	# Warm bounce from the canvas brings out the brass under the roof.
+	var skylight := OmniLight3D.new()
+	stage.add_child(skylight)
+	skylight.position = Vector3(-0.92,8.88,-111.01)
+	skylight.omni_range = 2.7
+	skylight.light_energy = 0.52
+	skylight.light_color = Color("ffdfbe")
 	var bounce := OmniLight3D.new()
 	stage.add_child(bounce)
 	bounce.position = camp+Vector3(-0.72,2.26,3.22)
 	bounce.omni_range = 6.4
-	bounce.light_energy = 2.1
+	bounce.light_energy = 1.57
 	bounce.light_color = Color("ffe4ba")
 	var rig := preload("res://v3/assets/models/principe_rig_a.glb").instantiate() as Node3D
 	stage.add_child(rig)
@@ -360,7 +377,31 @@ func _fern(p: Vector3, size: float, palm := false) -> void:
 		var direction := p.z*0.74+i*2.4+rng.randf_range(-0.16,0.16)
 		var l := rng.randf_range(0.72,1.31)*size
 		var lift := -0.38+i*1.2/n
-		_frond(p,direction,l,l*rng.randf_range(0.095,0.206),lift,Color(tone*(0.94+0.12*lift),tone,0.8*tone))
+		var tint := Color(tone*(0.94+0.12*lift),tone,0.8*tone)
+		if palm and int(absf(p.z)*1.7)%3!=0:
+			_pinnate(p,direction,l,lift,tint)
+		else:
+			_frond(p,direction,l,l*rng.randf_range(0.095,0.206),lift,tint)
+
+func _pinnate(origin: Vector3, yaw: float, l: float, lift: float, tint: Color) -> void:
+	# Paired, drooping leaflets break up the broad banana silhouettes.
+	var out := Vector3(cos(yaw),0,sin(yaw))
+	var across := out.cross(Vector3.UP)
+	var root := origin
+	for j in range(1,17):
+		var t := j/16.0
+		var p := origin+l*(out*t+Vector3.UP*(0.39*sin(t*2.77)+lift*t))
+		var mid := root.lerp(p,0.48)
+		var w := 0.016*(1.0-0.63*t)*across
+		quad("fern",root-w,p-w,p+w,root+w,tint)
+		for s in [-1,1]:
+			var size := l*(0.049+sin(PI*t)*0.151)
+			var tip: Vector3 = mid+size*(across*s+0.57*out-Vector3.UP*(0.41+0.17*sin(j*2.37)))
+			var fold := mid.lerp(tip,0.55)+Vector3.UP*size*0.16
+			var delta := (p-root)*0.39
+			quad("leaf",root,p,fold+delta,fold-delta,tint,Rect2(0.34,0.43,0.25,0.48))
+			quad("leaf",fold-delta,fold+delta,tip,tip-0.14*delta,tint,Rect2(0.34,0,0.25,0.43))
+		root = p
 
 func _forest() -> void:
 	for section in 6:
@@ -408,18 +449,24 @@ func _waterfall(d: float, y: float, x: float) -> void:
 	water.position = Vector3(x,y,-d)
 	var sill := -8.15 if d>30 else -1.36
 	var height := 0.16 if d>30 else -0.49
-	for i in 26:
-		var strip := -1.69+0.135*i
-		var a := Vector3(0.35,4.4,strip)
-		var b := Vector3(-1.23,height,strip)
-		var c := Vector3(sill,height-0.18,strip)
-		var e := Vector3(sill-1.62,-6,strip)
-		for pair in [[a,b],[b,c],[c,e]]:
-			var color := "water"
-			var end := Vector3(0,0,0.21)
-			quad(color,pair[0],pair[0]+end,pair[1]+end,pair[1],Color.WHITE.darkened(rng.randf_range(0.0,0.23)))
-	for i in 55:
-		oval("foam",Vector3(-1.42+rng.randf_range(-0.64,0.32),height,rng.randf_range(-1.72,1.68)),Vector3(0.35,0.2,0.26),Basis.IDENTITY,6)
+	var last := PackedVector3Array()
+	for i in 28:
+		var strip := -1.72+0.13*i
+		var points := PackedVector3Array([
+			Vector3(0.28+0.07*cos(i*1.88),4.45+0.16*sin(i*2.0),strip),
+			Vector3(-0.21+0.063*cos(i*1.11),2.1,strip),
+			Vector3(-1.23+0.21*cos(i*0.4)+0.055*sin(i*2.34),height,strip),
+			Vector3(sill,height-0.18,strip), Vector3(sill-1.62,-6,strip)])
+		# Shared edges keep a continuous sheet even through the bends.
+		if i:
+			for j in 4:
+				quad("water",last[j],points[j],points[j+1],last[j+1])
+		last = points
+	# Impact crests sit in the running water and break up into smaller flecks.
+	for i in 98:
+		var f := rng.randf_range(0.16,1.0)
+		var p := Vector3(-1.49+rng.randf_range(-0.65,0.24),height+0.032,rng.randf_range(-1.65,1.61))
+		oval("water",p,Vector3(0.29,0.137,0.125)*f,Basis.IDENTITY,6)
 	flush(water,"Cascade")
 	var jets := Node3D.new()
 	jets.name = "Spray"
@@ -427,7 +474,7 @@ func _waterfall(d: float, y: float, x: float) -> void:
 	for i in 114:
 		var h := rng.randf_range(0.12,4.55)
 		var pos := Vector3(-1.05+0.32*h+rng.randf_range(-0.19,0.17),h,rng.randf_range(-1.8,1.8))
-		beam("foam",pos,pos-Vector3(0.12,rng.randf_range(0.04,0.33),0),0.009)
+		beam("foam",pos,pos-Vector3(0.12,rng.randf_range(0.04,0.33),0),0.005)
 		var splash := Vector3(rng.randf_range(sill,-1.65),height+0.12,rng.randf_range(-1.8,1.8))
 		beam("foam",splash,splash-Vector3(0.27,0.03,0.03),0.023)
 	flush(jets,"Spray")

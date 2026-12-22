@@ -19,9 +19,77 @@ var last := 0
 var attempts := 0
 var before := PackedByteArray()
 var ledger := ""
+var chalk := 0
+var grip_ticks := 0
+var climb_error := 0.0
+var rim_error := 0.0
+var stance_error := 0.0
+var choice_frames := 0
+var landings := 0
+var last_air := false
+var tracked_feet := 0
+var slip := 0.0
+var last_foot := -1
+var last_sole := Vector3.ZERO
+var shot_checks := 0
+var released := false
+
+func check_pose(r) -> void:
+	var c: Camera3D = r.cam
+	if not c.global_transform.is_finite() or c.fov<25 or c.fov>65:
+		fail("invalid camera")
+		return
+	if r.aligning or r.leaving:
+		if r.aligned and choice_frames>4 and not r.reduced:
+			var eye: Vector3 = r.kit.head.global_position+Vector3.UP*0.09
+			var screen := c.unproject_position(eye)/c.get_viewport().get_visible_rect().size
+			if choice_frames==6 or (r.leaving and r.rig_time<0.02):
+				print("Kit framing ",c.get_viewport().get_visible_rect().size," position ",screen," fov ",c.fov)
+			if c.is_position_behind(eye) or screen.x<0.08 or screen.x>0.92 or screen.y<0.1 or screen.y>0.82:
+				fail("Kit outside portrait "+str(screen))
+			shot_checks+=1
+		return
+	if r.reduced and (absf(c.fov-52.0)>0.01 or r.shots.lens.dof_blur_far_enabled):
+		fail("reduced motion camera")
+		return
+	var a = r.actor
+	if last_air and not a.was_air and a.landing>0: landings+=1
+	last_air = a.was_air
+	if r.stepping>0.65 and r.stepping<0.74:
+		for i in 2:
+			var hand: Vector3 = a.forearms[i].to_global(Vector3.DOWN*0.335)
+			var point: Vector3 = r.climb_anchor+Vector3(-0.238+0.476*i,0,0)
+			climb_error = maxf(climb_error,hand.distance_to(point))
+		chalk+=1
+	if grip_ticks and r.bridge==3 and r.grip<0.01 and not r.stepping:
+		if absf(a.fingertips[0].rotation.z)<0.8 and absf(a.fingertips[1].rotation.z)<0.8:
+			released = true
+	if r.grip>0.999 and absf(r.body.position.z+65.49)<0.015 and r.bridge<3:
+		for i in 2:
+			var hand: Vector3 = a.forearms[i].to_global(Vector3.DOWN*0.335)
+			if a.fingertips[i].rotation.z*(1-2*i)<1.3: fail("open fingers on winch")
+			var p: Vector3 = hand-r.coast.capstan.position
+			rim_error = maxf(rim_error,Vector2(Vector2(p.x,p.y).length()-0.57,p.z-0.023).length())
+		grip_ticks+=1
+	if r.distance>3 and r.distance<6 and a.pace>4.7 and not a.was_air and r.falls==0:
+		for i in 2:
+			var t := fposmod(a.phase+0.5*i,1)
+			if t<0.26:
+				var sole: Vector3 = a.boots[i].to_global(Vector3.DOWN*0.089)
+				stance_error = maxf(stance_error,absf(sole.y-r.body.position.y))
+				if last_foot==i: slip = maxf(slip,absf(sole.z-last_sole.z))
+				last_foot = i
+				last_sole = sole
+				tracked_feet+=1
+
 
 func _initialize() -> void:
 	route = OS.get_environment("EDD_ROUTE")
+	# Exercise the square headless viewport on the low path as well as
+	# the normal 16:9 cinematic framing in the other two replays.
+	if DisplayServer.get_name()=="headless" and route!="low":
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		root.content_scale_size = Vector2i(1600,900)
 	out = OS.get_environment("EDD_RIDGE_CAPTURE")
 	_enter.call_deferred()
 
@@ -119,6 +187,17 @@ func _physics_process(_dt: float) -> bool:
 			if intervals.size():
 				intervals.sort()
 				print("Frame ms median ",intervals[intervals.size()/2]," p95 ",intervals[roundi(intervals.size()*0.95)])
+			print("Motion contacts ",chalk," rim ",grip_ticks," landings ",landings," | metres ledge ",climb_error," wheel ",rim_error," soles ",stance_error)
+			print("Stance samples ",tracked_feet," longitudinal slip ",slip," dialogue framing ",shot_checks)
+			if route=="high" and (tracked_feet<3 or shot_checks<1):
+				fail("missing contact or dialogue")
+				return false
+			if climb_error>0.012 or rim_error>0.012 or stance_error>0.008 or slip>0.002:
+				fail("contact drift")
+				return false
+			if not chalk or not grip_ticks or not released or landings<1 or choice_frames<19:
+				fail("missing motion beat")
+				return false
 			print("Ridge PASS ",route," checkpoints ",next," actual inputs; ticks=",ticks)
 			entered = false
 			current_scene._quit_game()
@@ -139,14 +218,28 @@ func _physics_process(_dt: float) -> bool:
 	if ticks==17:
 		if not paused_once or not r.pause: fail("pause")
 		stroke(KEY_ESCAPE)
+	if ticks==18 and route=="wet": r.reduced = true
+	if ticks==18 and route=="low": key(KEY_J,true)
+	if ticks==23 and route=="low":
+		key(KEY_J,false)
+		if r.yaw<0.08 or r.shots.manual<0.7: fail("manual look")
+		stroke(KEY_Q)
+	if ticks==25 and route=="low":
+		if absf(r.yaw)>0.001: fail("recenter")
 	if ticks<28: return false
+	check_pose(r)
 	if ticks==28: frame("01-approach")
+	if r.stepping>0.61 and r.stepping<0.65: frame("03-climb")
+	if r.grip>0.99 and r.bridge==1: frame("06-grip")
 	if r.aligning:
 		key(KEY_W,not r.aligned and r.offset.y>0.012)
 		key(KEY_D,not r.aligned and r.offset.x< -0.012)
 		key(KEY_S,false)
 		frame("08-sight")
 		if r.aligned:
+			choice_frames+=1
+			if choice_frames==10: frame("08-promise")
+			if choice_frames<19: return false
 			stroke(KEY_SPACE if route=="wet" else KEY_E)
 		elif r.offset.length()<0.035: stroke(KEY_E)
 		return false

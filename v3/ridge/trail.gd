@@ -22,7 +22,10 @@ var elapsed := 0.0
 var checkpoint := 0
 var yaw := 0.0
 var pitch := -0.22
-var camera_y := 0.0
+var shots := preload("cinematography.gd").new()
+var grip := 0.0
+var stooping := 0.0
+var climb_anchor := Vector3.ZERO
 var distance := 0.0
 var grace := 0.0
 var jump_time := 0.0
@@ -50,7 +53,6 @@ var help := false
 var kit_path: Array[Vector3] = []
 var leaving := false
 var rig_time := 0.0
-var cue := 0.0
 var aligning := false
 var aligned := false
 var offset := Vector2(-0.23,0.19)
@@ -87,6 +89,7 @@ func _ready() -> void:
 	cam.near = 0.055
 	cam.far = 440
 	cam.fov = 53
+	shots.setup(cam)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -123,7 +126,11 @@ func reset_position() -> void:
 	kit_path.clear()
 	yaw = 0
 	pitch = -0.22
-	camera_y = body.position.y
+	shots.reset(body.position.y)
+	actor.reset_motion()
+	kit.reset_motion()
+	grip = 0
+	stooping = 0
 	stepping = 0
 	grace = 0
 	jump_time = 0
@@ -141,6 +148,7 @@ func say(message: String, seconds := 3.6) -> void:
 func _input(event: InputEvent) -> void:
 	if returning: return
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not pause:
+		shots.look_input()
 		yaw -= event.relative.x*0.004
 		pitch = clampf(pitch-event.relative.y*0.003,-0.88,0.36)
 		return
@@ -202,6 +210,7 @@ func _physics_process(delta: float) -> void:
 		help = Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
 	else: help = false
 	help = help or Input.is_key_pressed(KEY_SHIFT)
+	if not turn.is_zero_approx(): shots.look_input()
 	yaw += turn.x*delta*2.2
 	pitch = clampf(pitch+turn.y*delta*1.55,-0.88,0.36)
 	move(walk.limit_length(),delta)
@@ -216,7 +225,10 @@ func move(input: Vector2, dt: float) -> void:
 	if leaving:
 		actor.show()
 		rig_time += dt
-		actor.pose(dt,0,false,0.6,0)
+		actor.look = Vector2(-0.34,-0.062-0.103*sin(rig_time*5.8)*exp(-rig_time))
+		kit.look = Vector2(0.48,0.087+0.08*sin(rig_time*4.0))
+		actor.pose(dt,0,false,0,0)
+		kit.pose(dt,0,false,0,0)
 		_camera(dt)
 		if rig_time>=2.8: _return(true)
 		return
@@ -224,12 +236,18 @@ func move(input: Vector2, dt: float) -> void:
 		_sight(input,dt)
 		return
 	if stepping>0:
-		stepping = maxf(0,stepping-dt*1.38)
+		stepping = maxf(0,stepping-dt*1.06)
 		var t := 1-stepping
-		body.position.y = lerpf(from_edge.y,to_edge.y,smoothstep(0,0.76,t))
-		body.position.z = lerpf(from_edge.z,to_edge.z,smoothstep(0.32,1,t))
+		var reach := smoothstep(0,0.2,t)*(1-smoothstep(0.51,0.86,t))
+		var foot := climb_anchor.z+0.43
+		body.position.z = lerpf(lerpf(from_edge.z,foot,smoothstep(0,0.21,t)),to_edge.z,smoothstep(0.46,0.98,t))
+		body.position.y = lerpf(from_edge.y,to_edge.y,smoothstep(0.17,0.87,t))
 		distance = -body.position.z
-		actor.pose(dt,0,false,sin(t*PI),0)
+		actor.vertical = 0
+		actor.pose(dt,0,false,reach,0)
+		for i in 2:
+			actor.reach_hand(i,climb_anchor+Vector3(-0.238+0.476*i,0,0),reach)
+		_companion(dt)
 		_camera(dt)
 		return
 	var floor_now := body.is_on_floor()
@@ -259,12 +277,15 @@ func move(input: Vector2, dt: float) -> void:
 	else:
 		body.velocity.y -= 18.4*dt
 	jump_time = maxf(0,jump_time-dt)
+	var heading := actor.rotation.y
 	if dir.length()>0.1:
 		actor.rotation.y = lerp_angle(actor.rotation.y,atan2(-dir.x,-dir.z),minf(1.0,dt*14))
 	var before := body.position
 	body.move_and_slide()
 	distance = -body.position.z
-	if not floor_now and body.is_on_floor(): audio.play_sfx("plate_slide",-15,0.67)
+	if not floor_now and body.is_on_floor() and actor.vertical< -2.0:
+		shots.shake = minf(1.0,-actor.vertical/5.6)
+		audio.play_sfx("plate_slide",-15,0.67)
 	if distance>9.86 and distance<10.55 and body.position.y<0.0 and body.position.y> -1.12 and absf(body.position.x)<1.03 and body.velocity.y<0:
 		_climb(11.0,0.0)
 		say("基特　　抓到你了！別鬆手。")
@@ -282,12 +303,33 @@ func move(input: Vector2, dt: float) -> void:
 			crumble = 0
 			say("基特　　木板在裂！跑到底，別回頭！",2.4)
 	var rate := Vector2(body.position.x-before.x,body.position.z-before.z).length()/dt
+	actor.vertical = body.velocity.y
+	actor.turn = lerpf(actor.turn,wrapf(actor.rotation.y-heading,-PI,PI)/maxf(dt*6.0,0.01),1-exp(-dt*11))
+	var slope := 0.0
 	if body.is_on_floor():
-		cue += rate*dt
-		if cue>1.43:
-			cue = 0
-			audio.play_sfx("dialogue_next",-13,0.8 if distance>87 else 0.55)
-	actor.pose(dt,rate,not body.is_on_floor(),0,1 if help else 0)
+		var floor_normal := body.get_floor_normal()
+		slope = atan2(floor_normal.dot(actor.basis.z),floor_normal.y)
+	actor.grade = lerpf(actor.grade,slope,1-exp(-dt*13))
+	stooping = maxf(0,stooping-dt*1.85)
+	var stoop := sin(PI*stooping)
+	var wheel := coast.capstan.position
+	var hold := near_wheel() and bridge<3 and rate<0.4 and body.is_on_floor() and absf(wheel.x-body.position.x)<0.68 and absf(wheel.z+0.51-body.position.z)<0.84
+	grip = move_toward(grip,float(hold),dt*4.0)
+	if hold:
+		var dock := Vector3(wheel.x,body.position.y,wheel.z+0.51)
+		body.position = body.position.move_toward(dock,dt*2.4)
+		actor.rotation.y = lerp_angle(actor.rotation.y,0,1-exp(-dt*11))
+	actor.look = Vector2(0.03,-grip*0.31-stoop*0.29)
+	actor.pose(dt,rate,not body.is_on_floor(),stoop,1.0 if help else grip*0.45)
+	if grip>0:
+		var angle: float = coast.capstan.get_node("Wheel").rotation.z
+		for i in 2:
+			var a := (0.75 if i else PI-0.75)+0.44*sin(angle+0.7*i)
+			actor.reach_hand(i,wheel+Vector3(0.57*cos(a),0.57*sin(a),0.023),grip)
+	if stoop>0:
+		actor.reach_hand(1,CRATES+Vector3.UP*0.59,stoop)
+	if actor.footfall:
+		audio.play_sfx("dialogue_next",-13,0.8 if distance>87 else 0.55)
 	_companion(dt)
 	_camera(dt)
 	_story()
@@ -304,6 +346,7 @@ func near_lip() -> int:
 func _climb(edge: float, y: float) -> void:
 	stepping = 1
 	from_edge = body.position
+	climb_anchor = Vector3(from_edge.x,y-0.17,-edge+0.135)
 	to_edge = Vector3(from_edge.x,y+0.035,-edge-0.54)
 	body.velocity = Vector3.ZERO
 	actor.rotation.y = 0
@@ -318,6 +361,7 @@ func _action() -> void:
 		_climb(lip,1.65 if lip==21 else 5.15)
 	elif not spring and body.position.distance_to(CRATES)<1.94:
 		spring = true
+		stooping = 1.0
 		coast.cache.hide()
 		audio.play_sfx("brass_tick")
 		say("基特　　是備用發條！追蹤鏡能多撐一次陣風。")
@@ -341,21 +385,22 @@ func _action() -> void:
 		body.velocity = Vector3.ZERO
 		target.show()
 		actor.pack.hide()
-		actor.rotation.y = 0
+		body.position = Vector3(-1.35,7.25,-110.22)
+		actor.rotation.y = -1.13
+		actor.reset_motion()
+		kit.reset_motion()
 		kit.visible = true
-		kit.position = Vector3(-0.23,7.25,-110.66)
+		kit.position = Vector3(-0.34,7.25,-110.19)
 		kit.rotation.y = 0.97
 		say("基特　　雨把反射鏡打歪了。看白紙上的光斑！",4)
 		audio.play_sfx("plate_slide")
 		_sight(Vector2.ZERO,0)
 
 func _sight(input: Vector2,dt: float) -> void:
-	var aiming := Vector3(-1.55,8.57,-110.76)
-	cam.position = aiming+Vector3(0.13,0.07,1.58)
-	cam.look_at(aiming)
-	cam.fov = 43.0
-	actor.visible = false
-	kit.pose(dt,0,false,0.21,0)
+	kit.look = Vector2(0.32 if aligned else 0.0,0.09 if aligned else -0.14)
+	kit.pose(dt,0,false,0,0)
+	actor.pose(dt,0,false,0,0)
+	shots.observe(cam,self,dt)
 	if aligned: return
 	offset += input*dt*(0.102 if help else 0.35)
 	offset = offset.clamp(Vector2(-0.414,-0.3),Vector2(0.414,0.3))
@@ -402,7 +447,9 @@ func _weather(dt: float) -> void:
 
 func _companion(dt: float) -> void:
 	if checkpoint==0 and distance<12.3:
-		kit.pose(dt,0,false,0.7+0.15*sin(3*elapsed),0)
+		kit.look = Vector2(-0.06,0.04)
+		kit.pose(dt,0,false,0.32+0.18*sin(3*elapsed),0)
+		kit.reach_hand(0,kit.position+Vector3(-0.38,1.31+0.05*sin(elapsed*4),0.65),0.94,false)
 		return
 	if kit_path.is_empty() or kit_path[-1].distance_to(body.position)>0.16:
 		kit_path.append(body.position)
@@ -421,32 +468,12 @@ func _companion(dt: float) -> void:
 		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(-step.x,-step.z),minf(dt*12,1))
 	else:
 		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(kit.position.x-body.position.x,kit.position.z-body.position.z),dt*4)
-	kit.pose(dt,step.length()/dt,absf(step.y)>0.05,0.65 if near_wheel() else 0.0,0)
+	kit.vertical = step.y/dt
+	kit.look = Vector2(0, -0.16 if near_wheel() else 0)
+	kit.pose(dt,step.length()/dt,absf(step.y)>0.05,0.34 if near_wheel() else 0.0,0)
 
 func _camera(dt: float) -> void:
-	var aim := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)
-	camera_y = lerpf(camera_y,body.position.y,1.0-exp(-dt*8))
-	var pivot := Vector3(body.position.x,camera_y+1.18,body.position.z)
-	var goal := pivot+aim.z*3.96+aim.x*0.83+Vector3.UP*0.13
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(pivot,goal,1))
-	if not hit.is_empty(): goal = hit.position+hit.normal*0.2
-	cam.position = goal
-	cam.basis = aim
-	cam.fov = lerpf(cam.fov,53+minf(4,body.velocity.length()) if not reduced else 53,dt*3)
-	# Swing out over the gully to reveal the collapse behind the runner.
-	# Manual camera movement and reduced motion take precedence.
-	if crumble>=0 and not reduced and absf(yaw)<0.18 and absf(pitch+0.22)<0.15:
-		var blend := smoothstep(87.9,92,distance)*(1.0-smoothstep(96,100,distance))
-		blend *= (1.0-smoothstep(0.01,0.18,absf(yaw)))*(1.0-smoothstep(0.01,0.15,absf(pitch+0.22)))
-		var cutaway := pivot+Vector3(-7.12,2.36,2.88)
-		cam.position = cam.position.lerp(cutaway,blend)
-		cam.basis = aim.slerp(Basis.looking_at(pivot+Vector3(0,-0.86,0.94)-cutaway),blend)
-	if leaving and not reduced:
-		var t := smoothstep(0,2.8,rig_time)
-		cam.position = cam.position.lerp(Vector3(-4.8,9.3,-107.6),t)
-		cam.basis = cam.basis.slerp(Basis.looking_at(Vector3(-1.4,8.46,-112)-cam.position),t)
-	coast.stage.get_node("DistantBay").position = cam.position
-	kit.visible = kit.position.distance_to(cam.position)>3.15
+	shots.follow(self,dt)
 
 func _story() -> void:
 	for event in [[12,"基特　　還聽得見玻璃響。好，四張都在。"],[27,"基特　　左邊等水退。發條掉在右邊的斷階上了。"],[52,"基特　　還記得劍橋那扇窗嗎？當時我以為，走不到這裡。"],[61,"基特　　你轉絞盤，我來卡棘爪。聽聲音，要三下。"],[79,"基特　　鳥聲快聽不見了。太陽要被吃掉了。"],[101,"基特　　看，棚子還在！把箱子放在鏡架旁。"]]:

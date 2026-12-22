@@ -15,6 +15,6 @@ touch "$out/stdout" "$out/stderr"
 tail -18 "$out/stdout"
 if grep -E 'ERROR:|leaked at exit|FAIL:' "$out"/{stderr,stdout}; then exit 1; fi
 grep -q "Ridge PASS" "$out/stdout"
-for scene in 01-approach 02-leap 03-stone 04-fork 05-crossing 06-capstan 07-run 08-sight 08-delivery 09-observe 10-totality 11-prints; do
+for scene in 01-approach 02-leap 03-stone 03-climb 04-fork 05-crossing 06-capstan 06-grip 07-run 08-sight 08-promise 08-delivery 09-observe 10-totality 11-prints; do
   test -s "$out/$scene.png" || { echo "Missing $scene"; exit 1; }
 done
