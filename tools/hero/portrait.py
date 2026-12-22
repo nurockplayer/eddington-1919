@@ -18,18 +18,25 @@ IDENTITY = {
     "Chin_Width": (0.35, 0.14),
     "Chin_Portrusion": (0.29, 0.17),
     "Chin_ChinCleft": (0.24, 0.09),
-    "Cheeks_BoneDefinition": (0.6, 0.28),
-    "Cheeks_BuccalFat": (-0.33, 0.07),
-    "Face_FrontalBone_BrowRidge": (0.52, 0.17),
-    "Nose_BridgeProminence": (0.38, -0.24),
+    "Cheeks_BoneDefinition": (0.7, 0.28),
+    "Cheeks_BuccalFat": (-0.52, 0.07),
+    "Face_FrontalBone_BrowRidge": (0.62, 0.17),
+    "Nose_BridgeProminence": (0.56, -0.24),
     "Nose_Tip_Potrusion": (0.08, -0.11),
-    "Mouth_Lips_Height": (-0.14, 0.08),
+    "Mouth_Lips_Height": (-0.26, 0.08),
     "Mouth_Lips_Length": (0.23, 0.08),
     "Neck_Girth": (0.38, 0.04),
     "Eyes_EyebrowsAngle": (0.18, 0.08),
-    "Eyes_Eyelid_hooded": (0.18, 0.07),
-    "Eyes_UpperLidOpenness": (-0.24, -0.09),
-    "Generic_Assymetry": (0.14, -0.08),
+    "Eyes_Eyelid_hooded": (0.29, 0.07),
+    "Eyes_UpperLidOpenness": (-0.42, -0.09),
+    "Generic_Assymetry": (0.2, -0.08),
+}
+# The observer never quite relaxes: a held frown, one worried brow, narrowed lids.
+REST = {
+    "Eyebrows_Frown_Left": 0.15,
+    "Eyebrows_Frown_Right": 0.24,
+    "Eyebrows_InnerBrow_Raised_Left": 0.09,
+    "Eyes_Squint": 0.13,
 }
 ACT = {
     "Open": {"Mouth_Large_Opened": 0.52},
@@ -196,7 +203,7 @@ def lashes(ids, keys, game):
             w = 1 / (np.array([[q[2] for q in n] for n in near]) + 0.0004)
             w = (w / w.sum(1, keepdims=True))[:, :, None]
             # Seat the idealised arc on the sculpted margin.
-            root = 0.4 * root + 0.6 * ((points[src] - pivot) * w).sum(1)
+            root = 0.2 * root + 0.8 * ((points[src] - pivot) * w).sum(1)
             # Longest past the middle of the lid, and fanning out to both corners.
             size = reach * (0.42 + 0.58 * np.sin(np.pi * u**1.25) ** 0.7)
             size *= rng.uniform(0.72, 1.06, count)
@@ -224,6 +231,316 @@ def lashes(ids, keys, game):
     }
 
 
+def careworn(a):
+    """Broad folds at the scale of the mesh. The normal map carries the fine ones."""
+    x, y, z = a.T * 1000
+    out = np.abs(x)
+
+    def swell(px, pz, wx, wz):
+        return np.exp(-(((out - px) / wx) ** 2) - ((z - pz) / wz) ** 2)
+
+    # Tear trough under a small bag, then the fold between the cheek and the mouth.
+    push = 0.9 * swell(33, 74, 14, 3.2) - 0.55 * swell(34, 80.5, 11, 2.6)
+    line = 20 + 13 * np.clip((50 - z) / 26, 0, 1)
+    span = step((z - 16) / 9) * step((55 - z) / 9)
+    push += span * 1.3 * np.exp(-(((out - line) / 2.7) ** 2))
+    push -= span * 0.8 * np.exp(-(((out - line - 7) / 5) ** 2))
+    front = step((-y - 55) / 25)
+    # Hollow temples, and a nose that was broken once.
+    pull = -1.4 * np.sign(x) * swell(64, 110, 11, 14) * front
+    pull += 1.1 * swell(0, 74, 13, 15) * step((-y - 95) / 10)
+    push *= front * (1 + 0.16 * np.sign(x))
+    return np.stack((pull, push, np.zeros_like(x)), 1) / 1000
+
+
+def vermilion(x):
+    """Upper and lower lip borders at a distance from the midline, in metres."""
+    u = np.minimum(np.abs(x) / 0.027, 1.5)
+    return 0.0312 - 0.0096 * u**1.7, 0.0129 + 0.0088 * u**2.9
+
+
+def beard(a):
+    """Density of several days of growth, and of the longer moustache."""
+    x, y, z = a.T
+    x = np.abs(x)
+    upper, lower = vermilion(x)
+    bare = 1 - step((np.minimum(upper - z, z - lower) + 0.0012) / 0.0016)
+    line = 0.027 + 0.64 * x + 0.028 * step((x - 0.054) / 0.017)
+    growth = step((line - z) / 0.020)
+    growth = growth * step((0.025 - y) / 0.032) * step((0.079 - x) / 0.009)
+    growth = growth * step((z + 0.055) / 0.02) * (1 - 0.45 * step((-z - 0.024) / 0.015))
+    # Thin patches below the corners of the mouth leave a separate chin tuft.
+    growth = growth * (
+        1 - 0.5 * np.exp(-(((x - 0.019) / 0.006) ** 2) - ((z - 0.009) / 0.005) ** 2)
+    )
+    top = 0.0438 - 0.0175 * np.minimum(x / 0.032, 1.3) ** 1.8
+    lip = step((z - upper) / 0.002) * step((top - z) / 0.0045)
+    lip = lip * step((0.036 - x) / 0.007) * step((-y - 0.083) / 0.012)
+    lip = lip * (0.5 + 0.5 * step((x - 0.0006) / 0.0035))
+    return np.maximum(growth, 0.75 * lip) * bare, lip * bare
+
+
+def survey(polys, n):
+    """Head-space position of every texel, so that detail lands on real anatomy."""
+    chart = np.zeros((n, n, 3), "f")
+    hit = np.zeros((n, n), bool)
+    for f in polys:
+        xyz = points[list(f.vertices)] - pivot
+        q = uvs[list(f.loop_indices)] * n - 0.5
+        for k in range(1, len(q) - 1):
+            a, b, c = q[0], q[k] - q[0], q[k + 1] - q[0]
+            area = b[0] * c[1] - b[1] * c[0]
+            if abs(area) < 1e-6:
+                continue
+            tri = q[[0, k, k + 1]]
+            x0, y0 = np.maximum(np.floor(tri.min(0)), 0).astype(int)
+            x1, y1 = np.minimum(np.ceil(tri.max(0)) + 1, n).astype(int)
+            dx = np.arange(x0, x1)[None, :] - a[0]
+            dy = np.arange(y0, y1)[:, None] - a[1]
+            s = (dx * c[1] - dy * c[0]) / area
+            t = (dy * b[0] - dx * b[1]) / area
+            inside = (s > -0.02) & (t > -0.02) & (s + t < 1.02)
+            spot = xyz[0] + s[inside][:, None] * (xyz[k] - xyz[0])
+            spot += t[inside][:, None] * (xyz[k + 1] - xyz[0])
+            chart[y0:y1, x0:x1][inside] = spot
+            hit[y0:y1, x0:x1] |= inside
+    return chart, hit
+
+
+def fog(n, cell, rng):
+    """Smooth value noise in -1..1 with features about one cell wide."""
+    grid = rng.uniform(-1, 1, (n // cell + 2, n // cell + 2)).astype("f")
+    t = np.arange(n) / cell
+    i = t.astype(int)
+    f = step(t - i).astype("f")
+    rows = grid[i] * (1 - f)[:, None] + grid[i + 1] * f[:, None]
+    return rows[:, i] * (1 - f) + rows[:, i + 1] * f
+
+
+def soften(a, sigma):
+    reach = int(np.ceil(2.6 * sigma))
+    taps = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
+    taps /= taps.sum()
+    for axis in (0, 1):
+        a = sum(
+            np.float32(w) * np.roll(a, k - reach, axis) for k, w in enumerate(taps)
+        )
+    return a
+
+
+def splat(n, row, col, weight):
+    """Add weighted points to a map with bilinear coverage."""
+    out = np.zeros(n * n, "f")
+    r, c = np.floor(row).astype(int), np.floor(col).astype(int)
+    fr, fc = row - r, col - c
+    for dr, wr in ((0, 1 - fr), (1, fr)):
+        for dc, wc in ((0, 1 - fc), (1, fc)):
+            at = np.clip(r + dr, 0, n - 1) * n + np.clip(c + dc, 0, n - 1)
+            out += np.bincount(at, weight * wr * wc, n * n).astype("f")
+    return out.reshape(n, n)
+
+
+def dots(n, row, col, height, sigma):
+    """Round bumps whose peaks have the requested height."""
+    return soften(splat(n, row, col, height * 2 * np.pi * sigma**2), sigma)
+
+
+def display(name):
+    im = bpy.data.images.load(str((root / name).resolve()))
+    w, h = im.size
+    a = np.empty(w * h * 4, "f")
+    im.pixels.foreach_get(a)
+    bpy.data.images.remove(im)
+    return a.reshape(h, w, 4)[:, :, :3].copy()
+
+
+def publish(name, rgb):
+    n = len(rgb)
+    raw = bpy.data.images.new(name, n, n)
+    rgba = np.ones((n, n, 4), "f")
+    rgba[:, :, :3] = np.clip(rgb, 0, 1)
+    raw.pixels.foreach_set(rgba.ravel())
+    raw.filepath_raw = str((root / name).resolve())
+    raw.file_format = "JPEG"
+    raw.save(quality=94)
+    bpy.data.images.remove(raw)
+    return name
+
+
+# Creases across the front of the face, in millimetres from the midline and above
+# the jaw pivot: path, depth, width. The second group is repeated on both sides.
+CREASES = [
+    ([(-36, 121), (-18, 126), (0, 124.5), (17, 127), (34, 121)], 0.17, 0.9),
+    ([(-31, 130), (-12, 133.5), (4, 132), (30, 131)], 0.14, 0.8),
+    ([(-20, 139), (0, 140), (23, 138)], 0.09, 0.8),
+    ([(-9, 98.5), (0, 96.5), (8, 98.5)], 0.16, 0.8),
+    ([(-14, 8.5), (0, 6.6), (14, 8.5)], 0.25, 2.0),
+]
+PAIRED = [
+    ([(6.8, 105), (5.8, 111), (5.2, 118)], 0.30, 1.0),
+    ([(50, 92.5), (55, 95), (62, 97.5)], 0.20, 0.7),
+    ([(50, 90), (56, 89.5), (63, 89)], 0.22, 0.7),
+    ([(49, 87), (54, 84), (60, 80.5)], 0.18, 0.7),
+    ([(21, 84), (30, 79.5), (41, 80), (48, 84)], 0.22, 0.9),
+    ([(19, 80), (28, 73.5), (40, 71.5)], 0.18, 1.5),
+    ([(26, 82), (34, 76.8), (43, 77.5)], 0.11, 0.6),
+    ([(19.5, 53), (25, 43), (31, 30), (34.5, 20)], 0.42, 1.5),
+    ([(30, 18), (33, 9), (34, 1)], 0.20, 1.3),
+]
+
+
+def complexion(polys):
+    """Paint the observer's weather, growth and pores into his own set of maps."""
+    n = 2048
+    rng = np.random.default_rng(1905)
+    pos, hit = survey(polys, n)
+    x, y, z = [pos[:, :, k] * 1000 for k in range(3)]
+    out = np.abs(x)
+    front = hit * step((-y - 35) / 30)
+    growth, lip = [v.reshape(n, n) * hit for v in beard(pos.reshape(-1, 3))]
+    upper, lower = vermilion(pos[:, :, 0])
+    lips = step((np.minimum(upper * 1000 - z, z - lower * 1000) + 0.7) / 1.8)
+    lips = lips * step((-y - 98) / 8)
+    # Millimetres per texel along each map axis.
+    pitch = [
+        np.clip(np.linalg.norm(np.gradient(pos, axis=k), axis=2) * 1000, 0.06, 0.4)
+        for k in (1, 0)
+    ]
+
+    def zone(px, pz, wx, wz):
+        return front * np.exp(-(((out - px) / wx) ** 2) - ((z - pz) / wz) ** 2)
+
+    nose, malar = zone(0, 60, 14, 15), zone(43, 62, 18, 13)
+    brow = zone(0, 128, 42, 17)
+    broad, mid, small = fog(n, 96, rng), fog(n, 34, rng), fog(n, 14, rng)
+    grain = fog(n, 5, rng)
+
+    # Height in millimetres: uneven flesh first, then creases that waver and break.
+    calm = front * (1 - lips)
+    height = calm * (0.10 * mid + 0.036 * small + 0.013 * grain)
+    fold = np.zeros((n, n), "f")
+    drift = [0.6 * fog(n, 40, rng), 0.6 * fog(n, 40, rng)]
+    paths = [(1, c) for c in CREASES]
+    paths += [(sign, c) for c in PAIRED for sign in (-1, 1)]
+    for sign, (path, depth, wide) in paths:
+        path = np.array(path, float) * [sign, 1] + rng.normal(0, 0.6, (len(path), 2))
+        lo, hi = path.min(0) - 4 * wide, path.max(0) + 4 * wide
+        near = (x > lo[0]) & (x < hi[0]) & (z > lo[1]) & (z < hi[1])
+        near = np.nonzero(near & (front > 0.1))
+        q = np.stack([(a + b)[near] for a, b in zip((x, z), drift)], 1)
+        best, along = np.full(len(q), 1e9), np.zeros(len(q))
+        for i, (a, b) in enumerate(zip(path[:-1], path[1:])):
+            t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            gap = np.linalg.norm(q - a - t[:, None] * (b - a), axis=1)
+            along = np.where(gap < best, (i + t) / (len(path) - 1), along)
+            best = np.minimum(best, gap)
+        fade = step(4 * along) * step(4 * (1 - along)) * (0.75 + 0.35 * small[near])
+        cut = np.exp(-((best / wide) ** 2)) * fade
+        rim = np.exp(-(((best - 2.1 * wide) / wide) ** 2)) * fade
+        height[near] += depth * rng.uniform(0.75, 1.2) * (0.3 * rim - cut)
+        fold[near] = np.maximum(fold[near], cut * min(1, depth / 0.3))
+
+    # Fine vertical furrows on dry lips.
+    furrow = np.sin(2 * np.pi * x / 1.25 + 2.4 * mid + 1.3 * small)
+    furrow = lips * (0.5 + 0.5 * furrow) ** 5 * (0.65 + 0.45 * small)
+    height -= 0.11 * furrow
+    height += lips * 0.03 * grain
+
+    def scatter(count, chance):
+        row, col = rng.uniform(0.2, 0.86, count) * n, rng.uniform(0.17, 0.83, count) * n
+        keep = rng.random(count) < chance[row.astype(int), col.astype(int)]
+        return row[keep], col[keep]
+
+    row, col = scatter(56000, calm * np.clip(0.42 + 0.6 * (nose + malar), 0, 1))
+    pores = dots(n, row, col, rng.uniform(0.2, 1, len(row)) ** 2, 1.25)
+    height -= 0.055 * pores
+    # Humidity stands on the forehead, the temples and the bridge of the nose.
+    damp = np.clip(brow + zone(52, 104, 13, 16) + 0.6 * nose, 0, 1) * (1 - lips)
+    beads = np.zeros((n, n), "f")
+    for count, sigma, tall in [(1500, 2.0, 0.10), (420, 3.4, 0.17)]:
+        row, col = scatter(count, damp)
+        drop = dots(n, row, col, rng.uniform(0.5, 1, len(row)), sigma)
+        height += tall * drop
+        beads = np.maximum(beads, drop)
+
+    base = display("relief.jpg") * 2 - 1
+    slope = [
+        1.5 * base[:, :, k] / np.maximum(base[:, :, 2], 0.2)
+        - np.gradient(height, axis=1 - k) / pitch[k]
+        for k in (0, 1)
+    ]
+    del base
+    normal = np.stack((slope[0], slope[1], np.ones_like(height)), 2)
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    relief = publish("ObserverRelief.jpg", 0.5 * normal + 0.5)
+    del normal, slope, height
+
+    # Sun, fatigue and dirt, multiplied in linear light.
+    tone = display("skin.jpg") ** 2.2
+
+    def stain(amount, rgb):
+        for k in range(3):
+            tone[:, :, k] *= 1 - amount * rgb[k]
+
+    ruddy = nose + 0.85 * malar + 0.35 * brow + 0.3 * zone(0, -8, 15, 8)
+    stain(np.clip(ruddy * (0.7 + 0.45 * mid + 0.25 * broad), 0, 1), [0.02, 0.17, 0.18])
+    stain(front * (0.6 * broad + 0.4 * mid), [0.07, 0.09, 0.09])
+    stain(front * (0.6 * small + 0.4 * grain), [0.045, 0.075, 0.08])
+    for count, sigma in [(420, 2.4), (90, 5.5)]:
+        row, col = scatter(count, np.clip(malar + nose + 0.7 * brow, 0, 1))
+        spots = dots(n, row, col, rng.uniform(0.25, 1, len(row)), sigma)
+        stain(np.minimum(spots, 1), [0.20, 0.30, 0.36])
+    grime = step((broad + 0.6 * small + 0.3 * mid - 0.25) / 0.7)
+    grime = grime * np.clip(zone(56, 100, 17, 30) + zone(50, 40, 20, 22) + 0.5 * brow, 0, 1)
+    stain(grime, [0.15, 0.19, 0.22])
+    stain(fold, [0.22, 0.30, 0.31])
+    stain(np.minimum(pores, 1), [0.13, 0.17, 0.18])
+    # Chapped brown-rose lips instead of an even magenta.
+    stain(lips, [0.06, -0.13, 0.12])
+    stain(furrow, [0.26, 0.34, 0.34])
+    flake = lips * step((small + 0.7 * grain - 0.55) / 0.5)
+    stain(flake, [-0.16, -0.24, -0.24])
+
+    # Skin darkened by the follicles, then the lying hairs drawn one by one.
+    shade = np.clip(growth * (0.88 + 0.22 * mid + 0.12 * broad), 0, 1)
+    stain(shade, [0.38, 0.36, 0.33])
+    stain(lip, [0.34, 0.34, 0.33])
+    count = 52000
+    row = rng.uniform(0.08, 0.68, count) * n
+    col = rng.uniform(0.03, 0.97, count) * n
+    at = row.astype(int), col.astype(int)
+    keep = rng.random(count) < growth[at] * (0.85 + 0.25 * mid[at])
+    row, col = row[keep], col[keep]
+    at = row.astype(int), col.astype(int)
+    size = rng.uniform(0.7, 2.1, len(row))
+    lean = np.sign(x[at]) * 0.22 + rng.normal(0, 0.28, len(row))
+    t = np.linspace(0, 1, 18)[:, None]
+    rows = row - t * size / pitch[1][at]
+    cols = col + t * size * lean / pitch[0][at]
+    ink = np.broadcast_to(1.15 * (1 - 0.6 * t), rows.shape)
+    ink = 1 - np.exp(-splat(n, rows.ravel(), cols.ravel(), ink.ravel()))
+    for k, dark in enumerate((0.030, 0.019, 0.013)):
+        tone[:, :, k] += (dark - tone[:, :, k]) * 0.8 * ink
+    colour = publish("ObserverSkin.jpg", np.maximum(tone, 0) ** (1 / 2.2))
+    del tone
+
+    # Matt cheeks and beard, some oil on the nose and forehead, glossy drops.
+    half = n // 2
+
+    def shrink(a):
+        return a.reshape(half, 2, half, 2).mean(axis=(1, 3))
+
+    sheen = display("rough.jpg")[:, :, 0] * 0.55 + 0.31
+    sheen += shrink(0.05 * mid + 0.03 * grain + 0.09 * growth + 0.06 * grime)
+    sheen -= shrink(0.11 * nose + 0.06 * brow * (1 + broad))
+    wet = shrink(lips)
+    sheen += (0.47 + 0.16 * shrink(flake) - sheen) * wet
+    sheen += (0.17 - sheen) * shrink(step((beads - 0.3) / 0.4))
+    gloss = publish("ObserverRough.jpg", np.repeat(sheen[:, :, None], 3, axis=2))
+    print("WEATHER", int(hit.sum()), len(row), flush=True)
+    return [colour, relief, gloss]
+
+
 def build(who, game):
     global basis, points, uvs
     kit = who == "Kit"
@@ -239,40 +556,50 @@ def build(who, game):
         name: sum(delta(k) * weight for k, weight in recipe.items())
         for name, recipe in ACT.items()
     }
-    skin = material("Complexion", (1, 1, 1), 0.49, root / "skin.jpg")
-    tree = skin.node_tree
-    bs = tree.nodes.get("Principled BSDF")
-    nm = tree.nodes.new("ShaderNodeNormalMap")
-    nm.inputs["Strength"].default_value = 0.64
-    tree.links.new(image(skin, root / "relief.jpg", True), nm.inputs["Color"])
-    tree.links.new(nm.outputs[0], bs.inputs["Normal"])
-    if not game:
-        tree.links.new(image(skin, root / "rough.jpg", True), bs.inputs["Roughness"])
-        bs.inputs["Specular IOR Level"].default_value = 0.32
-        bs.inputs["Subsurface Weight"].default_value = 0.18
-        bs.inputs["Subsurface Scale"].default_value = 0.003
-    mouth = material("Enamel", (1, 1, 1), 0.34, root / "mouth.jpg")
-    tear = material("Waterline", (0.31, 0.09, 0.066), 0.18)
     polys = [
         f
         for f in m.polygons
         if f.material_index in (1, 7)
         or (f.material_index == 4 and uvs[f.loop_start, 0] < 1 and f.center.z > 1.46)
     ]
+    maps = ["skin.jpg", "relief.jpg", "rough.jpg"]
+    if not kit:
+        flesh = [f for f in polys if f.material_index == 4]
+        points = points + sum(delta(k) * v for k, v in REST.items())
+        ids = np.unique([v for f in flesh for v in f.vertices])
+        points[ids] += careworn(points[ids] - pivot)
+        # The lids start lower, so a full blink has less far to travel.
+        lid = step((points[:, 2:] - pivot[2] - 0.080) / 0.006)
+        keys["Blink"] = (
+            keys["Blink"]
+            + 0.18 * delta("Eyes_UpperLidOpenness")
+            - REST["Eyes_Squint"] * delta("Eyes_Squint") * lid
+        )
+        maps = complexion(flesh)
+    skin = material("Complexion", (1, 1, 1), 0.49, root / maps[0])
+    tree = skin.node_tree
+    bs = tree.nodes.get("Principled BSDF")
+    nm = tree.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = 0.64 if kit else 0.95
+    tree.links.new(image(skin, root / maps[1], True), nm.inputs["Color"])
+    tree.links.new(nm.outputs[0], bs.inputs["Normal"])
+    if not game:
+        tree.links.new(image(skin, root / maps[2], True), bs.inputs["Roughness"])
+        bs.inputs["Specular IOR Level"].default_value = 0.32
+        bs.inputs["Subsurface Weight"].default_value = 0.18
+        bs.inputs["Subsurface Scale"].default_value = 0.003
+    mouth = material("Enamel", (1, 1, 1), 0.34, root / "mouth.jpg")
+    tear = material("Waterline", (0.31, 0.09, 0.066), 0.18)
     mats, fringe, fold = [skin, mouth, tear], None, {}
     if not kit:
         # Damp skin breaks up its sheen between the forehead, nose and cheeks.
-        rough = image(skin, root / "rough.jpg", True)
+        bs.inputs["Specular IOR Level"].default_value = 0.32
         if game:
             split = tree.nodes.new("ShaderNodeSeparateColor")
-            tree.links.new(rough, split.inputs[0])
+            tree.links.new(image(skin, root / maps[2], True), split.inputs[0])
             tree.links.new(split.outputs[1], bs.inputs["Roughness"])
         else:
-            film = tree.nodes.new("ShaderNodeMath")
-            film.operation = "MULTIPLY"
-            film.inputs[1].default_value = 0.88
-            tree.links.new(rough, film.inputs[0])
-            tree.links.new(film.outputs[0], bs.inputs["Roughness"])
+            bs.inputs["Subsurface Weight"].default_value = 0.28
         wet = tear.node_tree.nodes.get("Principled BSDF")
         wet.inputs["Roughness"].default_value = 0.06
         mats.append(material("Lash", (0.013, 0.008, 0.006), 0.5))
@@ -312,12 +639,16 @@ def build(who, game):
             # Occlusion in the corners and beneath the upper lid seats the globe.
             v = np.array([v.co[:] for v in eye.data.vertices])
             v /= np.linalg.norm(v, axis=1, keepdims=True)
-            shade = 0.42 * step((np.arccos(np.clip(-v[:, 1], -1, 1)) - 0.58) / 0.62)
-            shade += 0.26 * step((v[:, 2] - 0.12) / 0.32)
+            shade = 0.46 * step((np.arccos(np.clip(-v[:, 1], -1, 1)) - 0.52) / 0.6)
+            shade += 0.34 * step((v[:, 2] - 0.07) / 0.3)
             tint = np.ones((len(v), 4))
             tint[:, :3] -= shade[:, None] * [0.92, 1.03, 1.08]
             paint(eye.data, tint)
         if not game:
+            if not kit:
+                film = ocular.node_tree.nodes.get("Principled BSDF")
+                film.inputs["Coat Weight"].default_value = 1
+                film.inputs["Coat Roughness"].default_value = 0.02
             eye.modifiers.new("Corneal arc", "SUBSURF").render_levels = 2
     if not kit and not game:
         dye(ocular)
@@ -364,8 +695,10 @@ def strands(name, p, width, mat):
     cv.add_curves([p.shape[1]] * len(p))
     cv.attributes["position"].data.foreach_set("vector", p.astype("f").ravel())
     r = cv.attributes.get("radius") or cv.attributes.new("radius", "FLOAT", "POINT")
-    radii = width * np.linspace(1, 0.11, p.shape[1]) ** 0.68
-    r.data.foreach_set("value", np.tile(radii, len(p)).astype("f"))
+    radii = np.multiply.outer(
+        np.broadcast_to(width, len(p)), np.linspace(1, 0.11, p.shape[1]) ** 0.68
+    )
+    r.data.foreach_set("value", radii.astype("f").ravel())
     if name == "Sweep":
         tree = mat.node_tree
         shader = tree.nodes.new("ShaderNodeBsdfHairPrincipled")
@@ -402,12 +735,10 @@ def weave(p, side):
     return co, poly, strip_uv[np.array(poly) % (n * 2)]
 
 
-def ribbons(name, p, width, mat, keys=None, facing=None):
+def ribbons(name, p, width, mat, keys=None):
     # Taper each strip in the tangent plane. Use local forward for brows.
     d = np.gradient(p, axis=1)
     normal = p - [0, 0, 0.096] if keys is None else np.array([0, -1, 0])
-    if facing is not None:
-        normal = facing[:, None]
     side = np.cross(d, normal)
     side /= np.linalg.norm(side, axis=2, keepdims=True) + 1e-12
     side *= width * np.linspace(1, 0.04, p.shape[1])[None, :, None] ** 0.65
@@ -750,97 +1081,118 @@ def weathering(xyz, ids):
 
 
 def patina(o, ids, keys, kit, game):
-    """Beard growth follows face triangles, including during speech."""
+    """Vertex shading of the skin, then the growth that stands off it."""
     m = o.data
     xyz = points[ids] - pivot
-    rng = np.random.default_rng(529)
-
-    def coverage(a):
-        x, y, z = a.T
-        x = np.abs(x)
-        cheek = step(
-            (0.024 + 0.67 * x + 0.028 * step((x - 0.054) / 0.017) - z) / 0.017
-        )
-        cheek *= (
-            step((0.025 - y) / 0.032)
-            * step((z + 0.029) / 0.015)
-            * step((0.079 - x) / 0.009)
-        )
-        cheek *= step(((x / 0.034) ** 2 + ((z - 0.027) / 0.018) ** 2 - 1) * 2.5)
-        lipline = 0.0335 - 0.009 * (x / 0.027) ** 1.65
-        lip = step((z - lipline + 0.002) / 0.004) * step(
-            (lipline + 0.014 - z) / 0.004
-        )
-        lip *= (
-            step((0.034 - x) / 0.009)
-            * step((-y - 0.083) / 0.016)
-            * step((x + 0.002) / 0.007)
-        )
-        return np.maximum(cheek, lip), lip
-
-    cover, lip = coverage(xyz)
     x, y, z = xyz.T
     shadow = np.exp(-(((abs(x) - 0.032) / 0.023) ** 2) - ((z - 0.098) / 0.012) ** 2) * (
         y < -0.06
     )
     tint = np.ones((len(xyz), 4), "f")
-    tint[:, :3] = [1, 0.96, 0.91] if kit else [0.88, 0.81, 0.74]
-    tint[:, :3] *= 1 - shadow[:, None] * 0.25
+    tint[:, :3] = [1, 0.96, 0.91] if kit else [0.83, 0.79, 0.73]
+    tint[:, :3] *= 1 - shadow[:, None] * (0.25 if kit else 0.17)
     if not kit:
-        # Neutral growth shadow. Less red loss avoids a violet cast on the cheek.
-        tint[:, :3] *= 1 - cover[:, None] * [0.29, 0.29, 0.25] - lip[:, None] * 0.06
         tint[:, :3] *= weathering(xyz, ids)
     # Lashes follow the skin vertices in the mesh and stay untinted.
     paint(m, np.concatenate((tint, np.ones((len(m.vertices) - len(tint), 4)))))
     if not game:
         dye(m.materials[0])
-    if kit:
-        return
+    if not kit:
+        whiskers(m, xyz, {k: v[ids] for k, v in keys.items()}, game)
+
+
+def bristles(q, rows, half, facing):
+    """Tapered strips that end in a single point. Returns points, faces and rows."""
+    q = q[:, rows]
+    side = np.cross(np.gradient(q, axis=1), facing[:, None])
+    side /= np.linalg.norm(side, axis=2, keepdims=True) + 1e-12
+    k = len(rows) - 1
+    side = side[:, :k] * half * np.linspace(1, 0.55, k)[None, :, None]
+    pairs = np.stack((q[:, :k] + side, q[:, :k] - side), axis=2).reshape(len(q), -1, 3)
+    co = np.concatenate((pairs, q[:, k:]), axis=1)
+    # Wound to face away from the skin.
+    strip = [[2 * j, 2 * j + 2, 2 * j + 3, 2 * j + 1] for j in range(k - 1)]
+    strip.append([2 * k - 2, 2 * k, 2 * k - 1])
+    start = np.arange(len(q)) * (2 * k + 1)
+    faces = [(np.array(f) + start[:, None]).tolist() for f in strip]
+    uv = np.array([(e, j / k) for j in range(k) for e in (0, 1)] + [(0.5, 1)])
+    return co.reshape(-1, 3), sum(faces, []), np.tile(uv, (len(q), 1)), 2 * k + 1
+
+
+def whiskers(m, xyz, keys, game):
+    """Stubble and a tapered moustache, rooted in face triangles during speech."""
+    rng = np.random.default_rng(529)
     m.calc_loop_triangles()
     tri = np.array([t.vertices[:] for t in m.loop_triangles if t.material_index == 0])
-    tri = tri[cover[tri].max(axis=1) > 0.01]
-    a, b, d = xyz[tri].transpose(1, 0, 2)
-    area = np.linalg.norm(np.cross(b - a, d - a), axis=1)
-    # Even steps through the area give each triangle its share, without bald gaps.
-    count = 16000 if game else 42000
-    pick = np.searchsorted(np.cumsum(area) / area.sum(), (np.arange(count) + 0.5) / count)
-    tri = tri[np.minimum(pick, len(tri) - 1)]
-    w = rng.dirichlet([1, 1, 1], len(tri))[:, :, None]
-
-    def interp(v):
-        return (v[tri] * w).sum(axis=1)
-
-    p = interp(xyz)
-    cover, lip = coverage(p)
-    survive = rng.random(len(cover)) < cover * (0.68 + 0.32 * lip)
-    tri, w, p, lip = tri[survive], w[survive], p[survive], lip[survive]
-    normals = interp(np.array([v.normal[:] for v in m.vertices]))
-    flow = np.array(
-        [
-            np.sign(p[:, 0]) * (0.13 + 0.6 * lip),
-            -0.11 * np.ones(len(p)),
-            -np.ones(len(p)),
-        ]
-    ).T
-    flow += rng.normal(0, 0.2, p.shape)
-    normals /= np.linalg.norm(normals, axis=1, keepdims=True)
-    length = rng.uniform(0.0005, 0.0015, (len(p), 1)) + lip[:, None] * 0.0014
-    roots = p - normals * 0.00043
-    ends = p + length * (0.85 * normals + flow * 0.76)
-    strands3 = np.stack([roots, (roots + ends) / 2 + 0.00038 * normals, ends], axis=1)
-    hue = material("Stubble", (0.056, 0.030, 0.019), 0.64)
-    if game:
-        ribbons(
-            "Whiskers",
-            strands3[:, ::2],
-            0.0001,
-            hue,
-            {k: interp(v[ids]) for k, v in keys.items()},
-            normals,
+    vertex_normals = np.array([v.normal[:] for v in m.vertices])
+    t = np.linspace(0, 1, 4)[None, :, None]
+    crops = []
+    for kind, count in enumerate((27000, 2300) if game else (105000, 8500)):
+        near = tri[beard(xyz)[kind][tri].max(axis=1) > 0.01]
+        a, b, d = xyz[near].transpose(1, 0, 2)
+        area = np.linalg.norm(np.cross(b - a, d - a), axis=1)
+        # Even steps through the area give each triangle its share, without bald gaps.
+        pick = np.searchsorted(
+            np.cumsum(area) / area.sum(), (np.arange(count) + 0.5) / count
         )
-    else:
-        attachments["Whiskers"] = (
-            strands3,
-            {k: interp(v[ids]) for k, v in keys.items()},
-        )
-        strands("Whiskers", strands3, 0.000048, hue)
+        near = near[np.minimum(pick, len(near) - 1)]
+        w = rng.dirichlet([1, 1, 1], count)[:, :, None]
+        p = (xyz[near] * w).sum(axis=1)
+        keep = rng.random(count) < beard(p)[kind]
+        near, w, p = near[keep], w[keep], p[keep]
+        up = (vertex_normals[near] * w).sum(axis=1)
+        up /= np.linalg.norm(up, axis=1, keepdims=True)
+        side, out = np.sign(p[:, 0]), np.abs(p[:, 0])
+        # Stubble falls. The moustache is combed outwards, most of all at its tips.
+        sweep = 0.4 + 1.25 * step((out - 0.006) / 0.02) if kind else 0.2
+        flow = np.stack((side * sweep, np.zeros(len(p)), -np.ones(len(p))), 1)
+        flow += rng.normal(0, 0.13 if kind else 0.3, flow.shape)
+        flow -= up * (up * flow).sum(1, keepdims=True)
+        flow /= np.linalg.norm(flow, axis=1, keepdims=True)
+        if kind:
+            size = rng.uniform(0.0048, 0.0078, len(p)) * (
+                1 + 0.3 * step((out - 0.018) / 0.01)
+            )
+            # Trimmed just over the edge of the upper lip.
+            room = p[:, 2] - vermilion(p[:, 0])[0] + 0.0021
+            size = np.minimum(size, room / np.maximum(-flow[:, 2], 0.25))
+            size = np.maximum(size, 0.0022)[:, None, None]
+            rise = 0.0004 + 0.0011 * t - (size * t) ** 2 / 0.09
+            q = p[:, None] + flow[:, None] * size * t + up[:, None] * rise
+            seeds = rng.choice(len(q), len(q) // 13, replace=False)
+            tree = KDTree(len(seeds))
+            for i, seed in enumerate(seeds):
+                tree.insert(p[seed], i)
+            tree.balance()
+            lead = q[seeds[[tree.find(co)[1] for co in p]]]
+            q += (lead - q) * 0.4 * t**1.5
+        else:
+            size = rng.uniform(0.0010, 0.0025, len(p))[:, None, None]
+            q = p[:, None] + size * (
+                0.84 * t * flow[:, None] + (0.52 * t - 0.16 * t**2) * up[:, None]
+            )
+        q[:, 0] -= 0.0004 * up
+        crops.append((q, up, {k: (v[near] * w).sum(axis=1) for k, v in keys.items()}))
+    hue = material("Stubble", (0.034, 0.019, 0.012), 0.6)
+    motion = {k: np.concatenate([c[2][k] for c in crops]) for k in keys}
+    if not game:
+        q = np.concatenate([c[0] for c in crops])
+        attachments["Whiskers"] = (q, motion)
+        width = np.repeat([0.000058, 0.000062], [len(c[0]) for c in crops])
+        strands("Whiskers", q, width, hue)
+        return
+    parts = [
+        bristles(crops[0][0], [0, 3], 0.000125, crops[0][1]),
+        bristles(crops[1][0], [0, 1, 2, 3], 0.00015, crops[1][1]),
+    ]
+    base = len(parts[0][0])
+    faces = parts[0][1] + [[i + base for i in f] for f in parts[1][1]]
+    co, uv = [np.concatenate([p[k] for p in parts]) for k in (0, 2)]
+    corners = np.array([i for f in faces for i in f])
+    o = mesh("Whiskers", co, faces, [hue], uv[corners])
+    owner = np.repeat(
+        np.arange(sum(len(c[0]) for c in crops)),
+        np.repeat([p[3] for p in parts], [len(c[0]) for c in crops]),
+    )
+    expressions(o, co, {k: v[owner] for k, v in motion.items()})
+    print("WHISKERS", len(crops[0][0]), len(crops[1][0]), len(faces), flush=True)
