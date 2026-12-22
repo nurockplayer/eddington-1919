@@ -34,7 +34,82 @@ var last_sole := Vector3.ZERO
 var shot_checks := 0
 var released := false
 
+var took_question := false
+var response_seen := false
+var lifted := false
+var joint_checks := 0
+
+func check_skin(a) -> void:
+	var rig: Skeleton3D = a.rig
+	var garment: MeshInstance3D = a.rig.body
+	var skin := garment.skin
+	if not skin or garment.get_node(garment.skeleton)!=rig or skin.get_bind_count()!=rig.get_bone_count():
+		fail("unbound clothing")
+		return
+	var affected := {}
+	var mixed := 0
+	for i in skin.get_bind_count():
+		var bone := skin.get_bind_bone(i)
+		if bone<0 or not (rig.get_bone_global_rest(bone)*skin.get_bind_pose(i)).is_equal_approx(Transform3D.IDENTITY):
+			fail("invalid bind pose")
+			return
+	for surface in garment.mesh.get_surface_count():
+		var arrays := garment.mesh.surface_get_arrays(surface)
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var ids: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		if weights.size()!=arrays[Mesh.ARRAY_VERTEX].size()*4 or ids.size()!=weights.size():
+			fail("incomplete skin")
+			return
+		for j in range(0,weights.size(),4):
+			var sum := 0.0
+			var count := 0
+			for k in range(j,j+4):
+				if weights[k]<=0: continue
+				if ids[k]<0 or ids[k]>=skin.get_bind_count():
+					fail("bad joint index")
+					return
+				count+=1
+				affected[ids[k]] = true
+				sum+=weights[k]
+			if count>1: mixed+=1
+			if not is_finite(sum) or absf(sum-1.0)>0.0001:
+				fail("unnormalized skin")
+				return
+	if mixed==0 or affected.size()!=skin.get_bind_count(): fail("unused skeleton")
+	print("Deformation ",affected.size()," bones / ",mixed," blended vertices")
+	var face: MeshInstance3D = a.portrait.face
+	if face.get_blend_shape_count()!=6: fail("missing expressions")
+
+func check_performance(r) -> void:
+	if ticks==28:
+		check_skin(r.actor)
+		check_skin(r.kit)
+	if ticks%8==0:
+		for a in [r.actor,r.kit]:
+			var rig: Skeleton3D = a.rig
+			for i in 2:
+				var side := "_R" if i else "_L"
+				var boot := rig.get_bone_global_pose(rig.find_bone("Boot"+side))
+				var wrist := rig.get_bone_global_pose(rig.find_bone("Forearm"+side))
+				if not (rig.global_transform*boot).is_equal_approx(a.boots[i].global_transform) or not (rig.global_transform*wrist).is_equal_approx(a.forearms[i].global_transform):
+					fail("skin out of sync")
+					return
+				joint_checks+=1
+	if r.kit.position.z< -19 and r.kit.position.z> -22 and r.kit.thighs[0].rotation.x>1.28:
+		lifted = true
+	if r.aligned:
+		var face: MeshInstance3D = r.kit.portrait.face
+		if r.aligning and face.get_blend_shape_value(0)>0.28 and face.get_blend_shape_value(2)>0.21:
+			took_question = true
+		if r.leaving and r.rig_time>1.6:
+			var smile := face.get_blend_shape_value(4)
+			var doubt := face.get_blend_shape_value(5)
+			if (route=="wet" and doubt>0.75 and smile<0.1) or (route!="wet" and smile>0.8 and doubt<0.1):
+				response_seen = true
+
+
 func check_pose(r) -> void:
+	check_performance(r)
 	var c: Camera3D = r.cam
 	if not c.global_transform.is_finite() or c.fov<25 or c.fov>65:
 		fail("invalid camera")
@@ -197,6 +272,10 @@ func _physics_process(_dt: float) -> bool:
 				return false
 			if not chalk or not grip_ticks or not released or landings<1 or choice_frames<19:
 				fail("missing motion beat")
+				return false
+			print("Performance ",joint_checks," pairs, Kit climb ",lifted," appeal ",took_question," response ",response_seen)
+			if not (lifted and took_question and response_seen and joint_checks>0):
+				fail("missing performance")
 				return false
 			print("Ridge PASS ",route," checkpoints ",next," actual inputs; ticks=",ticks)
 			entered = false

@@ -50,7 +50,8 @@ var crumble := -1.0
 var falls := 0
 var fade := 0.0
 var help := false
-var kit_path: Array[Vector3] = []
+# Position, point of support and the phase of a climb travel together.
+var kit_path: Array[Vector4] = []
 var leaving := false
 var rig_time := 0.0
 var aligning := false
@@ -171,6 +172,11 @@ func _input(event: InputEvent) -> void:
 			pause = false
 	elif aligning and aligned and (key == KEY_E or key == KEY_ENTER or key == KEY_SPACE):
 		promised = key != KEY_SPACE
+		if promised:
+			actor.portrait.speak(actor.Portrait.PROMISE)
+			kit.portrait.speak(kit.Portrait.REPLY)
+		else:
+			kit.portrait.speak(kit.Portrait.DECLINE)
 		aligning = false
 		target.hide()
 		leaving = true
@@ -225,8 +231,13 @@ func move(input: Vector2, dt: float) -> void:
 	if leaving:
 		actor.show()
 		rig_time += dt
-		actor.look = Vector2(-0.34,-0.062-0.103*sin(rig_time*5.8)*exp(-rig_time))
-		kit.look = Vector2(0.48,0.087+0.08*sin(rig_time*4.0))
+		var answer := smoothstep(0.36,1.15,rig_time)
+		var nod := sin(PI*smoothstep(0.93,1.64,rig_time))
+		actor.expression = Vector4(0,0.13,0.45*answer,0) if promised else Vector4(0.09,0.39,0,0.44)
+		kit.expression = Vector4(0.52*(1-answer),0,0.92*answer,0) if promised else Vector4(0.22,0.29,0,0.88)
+		actor.look = Vector2(-0.34,-0.064-0.11*sin(rig_time*5.8)*exp(-rig_time))
+		kit.look = Vector2(0.48 if promised else 0.42-0.34*answer,
+			0.087-0.17*nod if promised else 0.065-0.27*sin(PI*smoothstep(0,2.3,rig_time)))
 		actor.pose(dt,0,false,0,0)
 		kit.pose(dt,0,false,0,0)
 		_camera(dt)
@@ -238,15 +249,14 @@ func move(input: Vector2, dt: float) -> void:
 	if stepping>0:
 		stepping = maxf(0,stepping-dt*1.06)
 		var t := 1-stepping
-		var reach := smoothstep(0,0.2,t)*(1-smoothstep(0.51,0.86,t))
+		var reach := _plant(t)
 		var foot := climb_anchor.z+0.43
 		body.position.z = lerpf(lerpf(from_edge.z,foot,smoothstep(0,0.21,t)),to_edge.z,smoothstep(0.46,0.98,t))
 		body.position.y = lerpf(from_edge.y,to_edge.y,smoothstep(0.17,0.87,t))
 		distance = -body.position.z
 		actor.vertical = 0
 		actor.pose(dt,0,false,reach,0)
-		for i in 2:
-			actor.reach_hand(i,climb_anchor+Vector3(-0.238+0.476*i,0,0),reach)
+		_mantle(actor,t,climb_anchor)
 		_companion(dt)
 		_camera(dt)
 		return
@@ -397,7 +407,9 @@ func _action() -> void:
 		_sight(Vector2.ZERO,0)
 
 func _sight(input: Vector2,dt: float) -> void:
-	kit.look = Vector2(0.32 if aligned else 0.0,0.09 if aligned else -0.14)
+	var question: float = kit.portrait.speech_time
+	kit.expression = Vector4(0.55+0.37*sin(PI*smoothstep(0.1,2.4,question)),0,0,0.27) if aligned else Vector4.ZERO
+	kit.look = Vector2(0.32 if aligned else 0.0,0.09+0.055*sin(question*3.7)*exp(-question*0.72) if aligned else -0.14)
 	kit.pose(dt,0,false,0,0)
 	actor.pose(dt,0,false,0,0)
 	shots.observe(cam,self,dt)
@@ -408,6 +420,7 @@ func _sight(input: Vector2,dt: float) -> void:
 	if tap and dt>0:
 		if offset.length()<=0.048:
 			aligned = true
+			kit.portrait.speak(kit.Portrait.QUESTION)
 			audio.play_sfx("settle")
 			say("基特　　等天全黑了，能不能借我看六秒？",300)
 		else:
@@ -445,32 +458,67 @@ func _weather(dt: float) -> void:
 	coast.bay.albedo_color = Color.WHITE.lerp(Color("a0b1d3"),darkness)
 	coast.env.ambient_light_energy = 0.59-darkness*0.19
 
+func _plant(t: float) -> float:
+	return smoothstep(0,0.2,t)*(1-smoothstep(0.51,0.86,t))
+
+func _mantle(who, t: float, anchor: Vector3) -> void:
+	# The left knee leads. Keep the right hand loaded during the transfer,
+	# then release the fingers before the arm swings back to running.
+	for i in 2:
+		var time := t-0.047*i
+		var contact := smoothstep(0.0,0.2,time)*(1-smoothstep(0.41,0.72,time))
+		who.reach_hand(i,anchor+Vector3(-0.238+0.476*i,0,0),contact)
+
 func _companion(dt: float) -> void:
 	if checkpoint==0 and distance<12.3:
 		kit.look = Vector2(-0.06,0.04)
-		kit.pose(dt,0,false,0.32+0.18*sin(3*elapsed),0)
+		kit.pose(dt,0,false,0,0.36+0.18*sin(3*elapsed))
 		kit.reach_hand(0,kit.position+Vector3(-0.38,1.31+0.05*sin(elapsed*4),0.65),0.94,false)
 		return
-	if kit_path.is_empty() or kit_path[-1].distance_to(body.position)>0.16:
-		kit_path.append(body.position)
 	var dest := kit.position
+	var climb := 0.0
 	if near_wheel() and bridge<3:
 		kit_path.clear()
 		dest = Vector3(0.66,3.46,-66.7)
-	elif kit_path.size()>8:
-		dest = kit_path.front()
-		if kit.position.distance_to(dest)<=dt*7.2:
-			kit_path.pop_front()
+	else:
+		# Sample a continuous trail a fixed distance behind the leader. The
+		# previous point-to-point chase alternated sprinting with idle frames.
+		var last := body.position
+		if not kit_path.is_empty():
+			var end := kit_path[-1]
+			last = Vector3(end.x,end.y,end.z)
+		if kit_path.is_empty() or last.distance_to(body.position)>0.025:
+			kit_path.append(Vector4(body.position.x,body.position.y,body.position.z,stepping))
+		var remaining := 1.73
+		last = body.position
+		for i in range(kit_path.size()-1,-1,-1):
+			var sample := kit_path[i]
+			var next := Vector3(sample.x,sample.y,sample.z)
+			var span := last.distance_to(next)
+			if span>=remaining:
+				dest = last.move_toward(next,remaining)
+				climb = sample.w
+				for j in i: kit_path.pop_front()
+				break
+			remaining -= span
+			last = next
 	var old := kit.position
-	kit.position = old.move_toward(dest,dt*7.2)
+	kit.position = old.move_toward(dest,dt*6.35)
 	var step := kit.position-old
-	if step.length()>0.001:
+	var speed := Vector2(step.x,step.z).length()/dt
+	if climb>0:
+		kit.rotation.y = lerp_angle(kit.rotation.y,0,dt*16)
+		kit.vertical = 0
+		kit.pose(dt,0,false,_plant(1-climb),0)
+		_mantle(kit,1-climb,climb_anchor)
+		return
+	if speed>0.06:
 		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(-step.x,-step.z),minf(dt*12,1))
 	else:
 		kit.rotation.y = lerp_angle(kit.rotation.y,atan2(kit.position.x-body.position.x,kit.position.z-body.position.z),dt*4)
 	kit.vertical = step.y/dt
 	kit.look = Vector2(0, -0.16 if near_wheel() else 0)
-	kit.pose(dt,step.length()/dt,absf(step.y)>0.05,0.34 if near_wheel() else 0.0,0)
+	kit.pose(dt,speed,absf(kit.vertical)>2.4,0,0.34 if near_wheel() else 0)
 
 func _camera(dt: float) -> void:
 	shots.follow(self,dt)

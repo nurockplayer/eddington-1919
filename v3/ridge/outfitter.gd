@@ -140,10 +140,8 @@ func wardrobe(parent: Node3D, helper: bool) -> void:
 		buckle(Vector3(-0.113,0.126,0.212),0.015)
 	flush(parent,"Neckerchief")
 
-func tunic(parent: Node3D, helper: bool) -> void:
+func tunic(parent: Node3D, helper: bool) -> Array:
 	var rings := [[0.076,0.143,0.111],[0.098,0.173,0.128],[0.141,0.175,0.127],[0.158,0.185,0.132],[0.17,0.178,0.123],[0.184,0.172,0.12],[0.202,0.18,0.126],[0.235,0.168,0.12],[0.272,0.172,0.124],[0.34,0.19,0.138],[0.425,0.206,0.145],[0.49,0.224,0.129],[0.532,0.204,0.107],[0.557,0.162,0.085],[0.576,0.094,0.066]]
-	loft("cotton" if helper else "vest",Vector3.ZERO,rings,36,0.024)
-	loft("skin",Vector3.ZERO,[[0.508,0.069,0.07],[0.587,0.058,0.068],[0.65,0.059,0.067,0,0.015]],26)
 	loft("leather",Vector3.ZERO,[[0.084,0.193,0.144],[0.098,0.194,0.146],[0.14,0.189,0.143],[0.144,0.186,0.141]],38,0.01)
 	box("brass",Vector3(0,0.116,-0.145),Vector3(0.059,0.038,0.011))
 	box("binding",Vector3(0,0.116,-0.151),Vector3(0.047,0.025,0.007))
@@ -172,3 +170,4 @@ func tunic(parent: Node3D, helper: bool) -> void:
 		var r: Array = rings[j]
 		oval("brass",Vector3(0,r[0],-r[2]-0.002),Vector3.ONE*0.007)
 	flush(parent,"FieldShirt")
+	return rings

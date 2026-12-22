@@ -19,9 +19,11 @@ func surface(angle: float, y: float) -> Vector3:
 	var a: Array = SECTIONS[i-1]
 	var b: Array = SECTIONS[i]
 	var t := clampf((y-a[0])/(b[0]-a[0]),0,1)
-	var width := lerpf(a[1],b[1],t)*(1.038 if kit else 1.0)
-	var front := lerpf(a[2],b[2],t)
-	var rear := lerpf(a[3],b[3],t)
+	var before: Array = SECTIONS[maxi(i-2,0)]
+	var after: Array = SECTIONS[mini(i+1,SECTIONS.size()-1)]
+	var width := cubic_interpolate(a[1],b[1],before[1],after[1],t)*(1.038 if kit else 1.0)
+	var front := cubic_interpolate(a[2],b[2],before[2],after[2],t)
+	var rear := cubic_interpolate(a[3],b[3],before[3],after[3],t)
 	var c := cos(angle)
 	var x := sin(angle)*width
 	var z := (rear+front)*0.5-(rear-front)*0.5*signf(c)*pow(absf(c),0.74 if c>0 else 1.0)
@@ -37,15 +39,20 @@ func surface(angle: float, y: float) -> Vector3:
 		z -= 0.003*mound(x,y-0.018,0.021,0.005)
 	return Vector3(x,y,z)
 
-func cranium() -> void:
+const SHAPES := ["Open", "Round", "Appeal", "Resolve", "Relief", "Doubt"]
+var face := MeshInstance3D.new()
+
+func cranium(parent: Node3D) -> void:
 	var st := batch("face")
 	var columns := 86
 	var prev := []
-	for j in 72:
+	var seam := 0.0263 if kit else 0.024
+	for j in 74:
 		var row := []
-		var y := -0.024+j*0.246/71
+		# Two coincident edge loops split only along the lips. The jaw can
+		# drop without stretching the photographed line between the teeth.
+		var y := lerpf(-0.024,seam,j/15.0) if j<=15 else lerpf(seam,0.222,(j-16)/57.0)
 		for k in columns+1:
-			# Reserve most of the vertices for the eyes, mouth and nose.
 			var f := (k*2.0/columns-1.0)
 			var theta := PI*(0.36*f+0.64*f*f*f)
 			var p := surface(theta,y)
@@ -58,11 +65,85 @@ func cranium() -> void:
 			var py := clampf(730-3650*y,68,806)
 			var uv := Vector2(px/1774.0,py/887.0)
 			var temple := Vector2((centre+signf(p.x)*169)/1774.0,0.52)
+			if j in [15,16] and p.z<0 and absf(p.x)<0.027:
+				p.y += -0.00005 if j==15 else 0.00005
 			row.append([p,normal,temple.lerp(uv,front),Color.WHITE.darkened(0.14*(1-front))])
-			if j and k:
+			if j and k and j!=16:
 				for v: Array in [prev[k-1],prev[k],row[k],prev[k-1],row[k],row[k-1]]:
 					point(st,v[0],v[1],v[2],v[3])
 		prev = row
+	st.index()
+	var arrays := st.commit_to_arrays()
+	batches.erase("face")
+	var mesh := ArrayMesh.new()
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var poses: Array[Array] = []
+	var base: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	arrays[Mesh.ARRAY_NORMAL] = _normals(base,arrays[Mesh.ARRAY_INDEX],arrays[Mesh.ARRAY_NORMAL])
+	for shape in SHAPES:
+		mesh.add_blend_shape(shape)
+		var blend := []
+		blend.resize(Mesh.ARRAY_MAX)
+		var pts := base.duplicate()
+		for i in base.size():
+			var p := base[i]
+			if p.z< -0.04 and p.y<0.16:
+				pts[i] += _expression(shape,p,seam)*smoothstep(0.04,0.075,-p.z)
+		blend[Mesh.ARRAY_VERTEX] = pts
+		blend[Mesh.ARRAY_NORMAL] = _normals(pts,arrays[Mesh.ARRAY_INDEX],arrays[Mesh.ARRAY_NORMAL])
+		poses.append(blend)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,poses)
+	mesh.surface_set_material(0,materials.face)
+	face.mesh = mesh
+	face.name = "Expressions"
+	parent.add_child(face)
+	mat("mouth","401b1b",0.79)
+	oval("mouth",Vector3(0,seam-0.004,-0.088),Vector3(0.032,0.017,0.013),Basis.IDENTITY,20)
+
+func _expression(shape: String, p: Vector3, seam: float) -> Vector3:
+	var x := absf(p.x)
+	var y := p.y-seam
+	var corner := mound(x-0.028,y,0.021,0.019)
+	var cheek := mound(x-0.042,p.y-0.068,0.022,0.022)
+	var brow := mound(x-0.03,p.y-0.108,0.026,0.012)
+	var sign_x := signf(p.x)
+	match shape:
+		"Open":
+			var aperture := 1.0-smoothstep(0.004,0.027,x)
+			var chin := (1.0-smoothstep(-0.025,0.012,y))*(1.0-smoothstep(0.03,0.067,x))
+			var lip := (-0.010 if y<0 else 0.003)*aperture*exp(-y*y/0.00022)
+			return Vector3(0,lip-0.012*chin,0.005*chin)
+		"Round":
+			var lips := mound(x,y,0.029,0.014)
+			return Vector3(-sign_x*corner*0.006,0,-0.006*lips)
+		"Appeal":
+			var inner := mound(x-0.016,p.y-0.107,0.017,0.011)
+			return Vector3(-sign_x*inner*0.002,0.007*inner+0.003*brow,-0.002*inner)
+		"Resolve":
+			return Vector3(-sign_x*0.004*brow,0.002*cheek-0.006*brow,-0.003*brow)
+		"Relief":
+			var smile := corner*(1.0+0.12*sign_x)
+			return Vector3(sign_x*0.004*smile,0.006*smile+0.0045*cheek,0.002*smile-0.003*cheek)
+		"Doubt":
+			return Vector3(-sign_x*0.002*corner,-0.003*corner+0.003*brow*sign_x,0.002*corner)
+	return Vector3.ZERO
+
+func _normals(pts: PackedVector3Array, indices: PackedInt32Array, rest: PackedVector3Array) -> PackedVector3Array:
+	var normals := PackedVector3Array()
+	normals.resize(pts.size())
+	for j in range(0,indices.size(),3):
+		var a := indices[j]
+		var b := indices[j+1]
+		var c := indices[j+2]
+		var n := (pts[c]-pts[a]).cross(pts[b]-pts[a])
+		normals[a] += n
+		normals[b] += n
+		normals[c] += n
+	for i in pts.size():
+		var n := normals[i].normalized()
+		normals[i] = n if n.dot(rest[i])>0.65 else rest[i]
+	return normals
+
 
 func hair() -> void:
 	# A fitted hairline and hand-combed tapered ridges, with a left part.
@@ -123,7 +204,7 @@ func sculpt(parent: Node3D, helper: bool, palette: Dictionary) -> Node3D:
 	mat("hair","643823" if kit else "37241c",0.65)
 	mat("highlight","825037" if kit else "583927",0.58)
 	mat("ear","a55c46" if kit else "935538")
-	cranium()
+	cranium(parent)
 	hair()
 	for s: int in [-1,1]:
 		oval("skin",Vector3(s*0.078,0.072,0.002),Vector3(0.016,0.029,0.017),Basis(Vector3.RIGHT,0.3))
@@ -168,3 +249,40 @@ func flat_cap() -> void:
 			var p := tilt*Vector3(row[1]*cos(k*PI/4),row[0]+0.001,row[2]*sin(k*PI/4)+row[4])
 			if j>2: beam("binding",prev,p,0.0017)
 			prev = p
+
+# Timings are spoken beats in the subtitle, in seconds. Pauses between
+# clauses close the lips. Waiting for input never loops the question.
+const QUESTION := [0.09,0.27,0.48,0.69,0.89, 1.29,1.45,1.62,1.79,1.96,2.19,2.44]
+const PROMISE := [0.065,0.24,0.38,0.55,0.69,0.88,1.04]
+const REPLY := [1.24,1.42,1.58,1.78,2.04]
+const DECLINE := [0.08,0.28,0.44, 0.82,0.97,1.14,1.26,1.43,1.61,1.78,1.96,2.14]
+var beats := []
+var speech_time := 0.0
+var feeling := Vector4.ZERO
+
+func speak(phrase: Array) -> void:
+	beats = phrase
+	speech_time = 0
+
+func animate(dt: float, mood: Vector4) -> void:
+	feeling = feeling.lerp(mood,1.0-exp(-dt*9))
+	speech_time += dt
+	var opening := 0.0
+	var purse := 0.0
+	for i in beats.size():
+		var t: float = speech_time-beats[i]
+		if absf(t)>0.19: continue
+		var accent: float = [0.53,0.31,0.74,0.39,0.58][i%5]
+		var syllable := smoothstep(-0.087,0,t)*(1-smoothstep(0.014,0.139,t))
+		opening = maxf(opening,accent*syllable)
+		if i%4 in [1,3]: purse = maxf(purse,0.69*syllable)
+	face.set_blend_shape_value(0,opening)
+	face.set_blend_shape_value(1,purse)
+	face.set_blend_shape_value(2,feeling.x)
+	face.set_blend_shape_value(3,feeling.y)
+	face.set_blend_shape_value(4,feeling.z)
+	face.set_blend_shape_value(5,feeling.w)
+
+func quiet() -> void:
+	feeling = Vector4.ZERO
+	speak([])

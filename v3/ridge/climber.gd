@@ -4,6 +4,7 @@ extends Node3D
 const G = preload("outfitter.gd")
 const Portrait = preload("portrait.gd")
 var g := G.new()
+var rig := preload("field_rig.gd").new()
 var hips := Node3D.new()
 var chest := Node3D.new()
 var head := Node3D.new()
@@ -17,6 +18,7 @@ var fingertips: Array[Node3D] = []
 var thumbs: Array[Node3D] = []
 var pack: MeshInstance3D
 var lids: Node3D
+var portrait := Portrait.new()
 var phase := 0.0
 var kit := false
 var breath := 0.0
@@ -38,13 +40,15 @@ func dress(helper: bool) -> void:
 	head.position.y = 0.63
 	g.loft("trouser",Vector3.ZERO,[[-0.077,0.098,0.084],[-0.025,0.165,0.12],[0.03,0.187,0.136],[0.11,0.179,0.13],[0.15,0.152,0.1]],28,0.032)
 	g.flush(hips)
-	g.tunic(chest,kit)
+	var shirt := g.tunic(chest,kit)
 	g.wardrobe(chest,kit)
 	if not kit:
 		pack = g.carrier(chest)
-	lids = Portrait.new().sculpt(head,kit,g.materials)
+	lids = portrait.sculpt(head,kit,g.materials)
 	for side: float in [-1.0,1.0]:
 		_limbs(side)
+	hips.position.y = 0.935
+	rig.fit(self,shirt)
 	pose(0,0,false,0,0)
 
 func _limbs(s: float) -> void:
@@ -54,10 +58,6 @@ func _limbs(s: float) -> void:
 	thighs.append(thigh)
 	calves.append(calf)
 	boots.append(boot)
-	g.loft("trouser",Vector3.ZERO,[[-0.486,0.006,0.008],[-0.475,0.057,0.065],[-0.441,0.074,0.082],[-0.402,0.072,0.075],[-0.38,0.084,0.087],[-0.359,0.078,0.087],[-0.344,0.086,0.094],[-0.331,0.083,0.09],[-0.31,0.086,0.092],[-0.15,0.099,0.114],[-0.037,0.102,0.121],[0.049,0.079,0.092]],16,0.09)
-	g.flush(thigh)
-	g.loft("trouser",Vector3.ZERO,[[-0.174,0.06,0.067],[-0.139,0.09,0.084],[-0.1,0.078,0.082],[-0.07,0.086,0.084],[0,0.07,0.077],[0.03,0.067,0.066]],14,0.11)
-	g.loft("leather",Vector3.ZERO,[[-0.459,0.055,0.059],[-0.396,0.061,0.07],[-0.367,0.056,0.066],[-0.273,0.069,0.076],[-0.179,0.079,0.082],[-0.152,0.076,0.079]],14,0.044)
 	for y in [-0.17,-0.36]:
 		g.loft("strap",Vector3(0,y,0),[[0,0.084 if y > -0.2 else 0.065,0.085 if y > -0.2 else 0.074],[0.022,0.082 if y > -0.2 else 0.064,0.084 if y > -0.2 else 0.073]])
 	g.box("brass",Vector3(s*0.079,-0.156,0),Vector3(0.012,0.025,0.038))
@@ -72,13 +72,10 @@ func _limbs(s: float) -> void:
 	var elbow := joint(arm,Vector3(0,-0.318,0))
 	arms.append(arm)
 	forearms.append(elbow)
-	g.loft("cotton",Vector3.ZERO,[[-0.349,0.053,0.061],[-0.287,0.076,0.086],[-0.254,0.071,0.075],[-0.234,0.077,0.084],[-0.22,0.064,0.071],[-0.141,0.072,0.081],[-0.08,0.08,0.09],[0.012,0.079,0.087],[0.044,0.058,0.067],[0.064,0.035,0.043],[0.068,0.001,0.001]],14,0.091)
 	for j in 3:
 		var y := -0.274+j*0.019
 		g.loft("cuff",Vector3(0,y,0),[[-0.014,0.076,0.087],[0,0.083,0.092],[0.014,0.075,0.083]],18,0.06,Basis(Vector3.BACK,0.06*cos(j*2.3)))
 	g.flush(arm)
-	g.loft("skin",Vector3.ZERO,[[-0.304,0.031,0.039],[-0.242,0.033,0.034],[-0.117,0.048,0.057],[-0.075,0.052,0.059],[0,0.051,0.057]])
-	g.loft("cuff",Vector3.ZERO,[[-0.069,0.067,0.071],[-0.05,0.073,0.078],[-0.016,0.07,0.075],[0.025,0.061,0.067]],12,0.075)
 	g.oval("skin",Vector3(0,-0.328,0),Vector3(0.027,0.054,0.046))
 	if s<0:
 		g.loft("strap",Vector3(0,-0.25,0),[[0,0.038,0.043],[0.026,0.038,0.043]],18)
@@ -124,6 +121,9 @@ var stoop := 0.0
 var was_air := false
 var look := Vector2.ZERO
 var weight := 0.0
+var expression := Vector4.ZERO
+var lead_foot := 0
+var strain := 0.0
 
 func reset_motion() -> void:
 	pace = 0
@@ -135,6 +135,9 @@ func reset_motion() -> void:
 	grade = 0
 	stoop = 0
 	weight = 0
+	strain = 0
+	expression = Vector4.ZERO
+	portrait.quiet()
 	was_air = false
 	phase = 0
 	gaze = Vector2.ZERO
@@ -152,9 +155,11 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 	var stride := lerpf(1.32,2.93,smoothstep(1.3,4.8,velocity))
 	if not air: phase = fposmod(phase+delta*velocity/stride,1.0)
 	footfall = not air and floori(old*2)!=floori(phase*2)
+	if air and not was_air:
+		lead_foot = 0 if phase<0.25 or phase>0.75 else 1
 	if was_air and not air:
 		landing = 0.32
-		phase = 0.0 if phase<0.5 else 0.5
+		phase = lead_foot*0.5
 	if air: impact = maxf(impact,clampf(-vertical/5.8,0,1))
 	was_air = air
 	var settle := sin(PI*landing/0.32)*impact
@@ -171,6 +176,8 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 	var bounce := sin((phase-0.025)*TAU*2)
 	var motion := (1-air_mix)*travel
 	var fall := smoothstep(-5.6,4.6,-vertical)
+	strain = lerpf(strain,maxf(0.27*sprint,0.72*climb+0.34*settle),1-exp(-delta*11))
+	portrait.animate(delta,expression+Vector4(0,strain,0,0))
 	var lift := 0.935-motion*(0.021+sprint*0.023+bounce*(0.021+0.025*sprint))
 	lift += 0.004*sin(breath*3.0)
 	# The phase closest to touchdown determines how far the pelvis can rise.
@@ -198,15 +205,37 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 		var s := i*2.0-1.0
 		_leg(i,fposmod(phase+0.5*i,1),stride,travel,sprint,fall,climb)
 		_curl(i,(0.11+0.31*motion)*(1-air_mix))
-		var drive := s*wave*motion
+		var step := fposmod(phase+0.5*i,1.0)
+		var drive := -cos((step+0.073)*TAU)*motion
 		var upper := -0.21-0.21*sprint+drive*(0.48+0.31*sprint)
 		var elbow := 0.41+0.79*sprint+0.14*drive
+		# Catch, drive, recoil and recovery. Elbow flexion peaks just
+		# after the shoulder swings forward. Maintain walking at low speed.
+		var run := _swing(step)
+		upper = lerpf(upper,run.x,motion*sprint)
+		elbow = lerpf(elbow,run.y,motion*sprint)
 		var outward := s*(0.148+0.18*stoop+0.098*sprint+settle*0.33)
-		upper = lerpf(upper,0.28-s*(1.3-1.08*fall)+0.25*sin(PI*fall),air_mix)
+		upper = lerpf(upper,0.28-s*(1 if lead_foot==0 else -1)*(1.3-1.08*fall)+0.25*sin(PI*fall),air_mix)
 		outward = lerpf(outward,s*(0.35+0.68*sin(PI*fall)+0.19*fall),air_mix)
 		elbow = lerpf(elbow,0.74-0.33*fall,air_mix)
+		# Shoulder blades slide up and forward before the hand plants.
+		arms[i].position = Vector3(s*0.204,0.49+0.012*motion*drive+0.028*climb,
+			-0.029*drive-0.021*climb)
 		arms[i].rotation = Vector3(lerpf(upper,1.45+0.43*s,climb),-s*0.12*sprint,outward)
 		forearms[i].rotation = Vector3(lerpf(elbow,0.34,climb),0,-s*0.19*sprint)
+
+	rig.drive()
+
+# Shoulder and elbow angles at eighth-stride intervals, with matching
+# tangents either side of the loop. The stance leg has the trailing arm.
+const RUN := [Vector2(-1.07,0.94), Vector2(-0.61,1.04), Vector2(0.07,1.26),
+	Vector2(0.59,1.48), Vector2(0.45,1.54), Vector2(-0.26,1.31),
+	Vector2(-0.95,1.07), Vector2(-1.21,0.89)]
+
+func _swing(t: float) -> Vector2:
+	var u := t*RUN.size()
+	var i := floori(u)
+	return RUN[i].cubic_interpolate(RUN[(i+1)%8],RUN[(i+7)%8],RUN[(i+2)%8],u-i)
 
 func _leg(i: int, t: float, stride: float, travel: float, sprint: float, fall: float, climb: float) -> void:
 	# During stance the ankle moves back by the distance travelled in world
@@ -224,11 +253,11 @@ func _leg(i: int, t: float, stride: float, travel: float, sprint: float, fall: f
 	var d := clampf(Vector2(dy,z).length(),0.046,0.8719)
 	var knee := acos(clampf((d*d-0.434*0.434-0.438*0.438)/(2*0.434*0.438),-1,1))
 	var thigh := atan2(-z,dy)+atan2(0.438*sin(knee),0.434+0.438*cos(knee))
-	var lead := i==0
+	var lead := i==lead_foot
 	thigh = lerpf(thigh,1.32-0.76*fall if lead else -0.29+0.67*fall,air_mix)
 	knee = lerpf(knee,1.23-0.52*fall if lead else 1.33-0.48*fall,air_mix)
-	thigh = lerpf(thigh,1.54 if lead else 0.09,climb)
-	knee = lerpf(knee,1.76 if lead else 0.61,climb)
+	thigh = lerpf(thigh,1.54 if i==0 else 0.09,climb)
+	knee = lerpf(knee,1.76 if i==0 else 0.61,climb)
 	thighs[i].rotation = Vector3(thigh,0,(1 if i else -1)*0.075*stoop)
 	calves[i].rotation.x = -knee
 	boots[i].rotation.x = knee-thigh+lerpf(grade+roll*travel,-0.47+0.36*fall,air_mix)-0.24*climb
@@ -251,3 +280,4 @@ func reach_hand(i: int, target: Vector3, strength: float, grasp := true) -> void
 	var f := Basis(Quaternion(Vector3.DOWN,(direction*d-elbow).normalized()))
 	upper.basis = upper.basis.slerp(b,strength)
 	lower.basis = lower.basis.slerp(b.inverse()*f,strength)
+	rig.drive()
