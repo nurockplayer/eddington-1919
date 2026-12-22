@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://v3/camera/scripts/cinema_camera_rig.gd" id="1_rig"]
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_rig"]
+resource_local_to_scene = true
+dof_blur_amount = 0.0
+
+[node name="CinemaCameraRig" type="Camera3D"]
+attributes = SubResource("CameraAttributesPractical_rig")
+near = 0.02
+fov = 40.0
+script = ExtResource("1_rig")
