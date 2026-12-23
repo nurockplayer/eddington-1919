@@ -62,6 +62,43 @@ func check_hands(actor: Actor, helper: bool):
 			if weighted.has_all([hand,roll,arm]): joined = true
 		expect(joined,"forearm to knuckles "+side)
 
+func check_motion(actor: Actor):
+	var motion := actor.performance
+	if motion.pose.is_empty():
+		expect(OS.get_environment("EDD_REQUIRE_MOCAP")!="1","missing field motion")
+		expect(motion.strength==0,"procedural fallback")
+		return
+	# Check the actual shoulder direction against the source channel, including
+	# the small outward adjustment for the costume and the companion's offset.
+	for speed in [0.0,1.3,4.85]:
+		actor.reset_motion()
+		actor.pace = speed
+		actor.breath = (29.0 if actor.kit else 20.0)/30.0
+		var clip := motion.idle if speed==0 else (motion.walk if speed<2 else motion.run)
+		var frame := (138 if actor.kit else 20) if speed==0 else 7
+		actor.phase = float(frame*motion.WIDTH)/clip.size()
+		actor.pose(0,speed*actor.scale.z,false,0,0)
+		for side in 2:
+			var aim := clip[frame*motion.WIDTH+motion.ARM+side*motion.SIDE]
+			var actual: Vector3 = actor.chest.basis*actor.arms[side].basis*Vector3.DOWN
+			expect(aim.dot(actual)>0.99,"captured arm at speed %s" % speed)
+	for lead in 2:
+		actor.reset_motion()
+		actor.phase = lead*0.5
+		actor.vertical = -9.0
+		for tick in 16: actor.pose(1.0/60,4.8,true,0,0)
+		expect(motion.jump_frame==31,"hold before touchdown")
+		var shin: Node3D = actor.calves[lead]
+		var right := motion.jump[31*motion.WIDTH+motion.BEND+motion.SIDE]
+		expect(is_equal_approx(-shin.rotation.x,right.y),"landing leg mirror")
+		actor.pose(1.0/60,4.8,false,0,0)
+		expect(motion.jump_frame>=32 and motion.jump_weight>0.99,"landing blend")
+		for tick in 21: actor.pose(1.0/60,4.8,false,0,0)
+		expect(motion.jump_weight==0 and motion.jump_frame==0,"recover gait")
+	actor.pose(1.0/60,0,false,1,0)
+	expect(motion.strength==0,"climbing override")
+	actor.reset_motion()
+
 func inspect():
 	var heads := []
 	for helper in [false,true]:
@@ -129,6 +166,7 @@ func inspect():
 		for speed in [1.8,4.85]:
 			for frame in 24: actor.pose(1.0/60,speed,false,0,0)
 			check_scarf(actor,speed)
+		check_motion(actor)
 		check_hands(actor,helper)
 		actor.free()
 	expect(heads[0]!=heads[1],"distinct heads")

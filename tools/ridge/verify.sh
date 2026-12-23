@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 app=$(cd "$1" && pwd)
 pck="$app/Contents/Resources/Eddington1919.pck"
+if [[ -s v3/ridge/field_motion.tres ]]; then export EDD_REQUIRE_MOCAP=1; fi
 codesign --verify --deep --strict "$app"
 test -s "$pck"
 work=$(mktemp -d "$PWD/build/ridge/verified-XXXXXX")

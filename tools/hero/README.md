@@ -6,7 +6,24 @@ The observer (player) and Kit (companion) have separate real-time head assemblie
 * The first six keys preserve the existing speech and emotion cues. Blink closes the actual eyelids. Each eye pivots around its own centre. Brow strips use the nearest underlying vertex for motion. Beard roots use barycentric weights.
 * The 4096 px colour and height tiles become 2048 px albedo and tangent-space normals. The orbital map combines iris and sclera tiles with a painted limbus and pupil. Both actors use four densities of cutout hair in separate atlases with fibre normals. A handful of damp locks are projected onto each forehead. The observer's 2K head chart maps skin texels back to face positions. It places the under-eye folds, weathering, pores, sweat, lip furrows and low beard layer before generating his colour, normal and roughness maps. The longer moustache and stubble use tapered triangles and strips in Godot, with a separate strand treatment in Cycles. The eyelash strips deform with the lids, including during a blink. Vertex colours shade the hair roots and eye corners of both characters. Each eye map includes a small painted sky reflection that moves with the gaze. Cycles uses strands and subdivision.
 * The second head contributes the frontal depth field and hair. `cast.py` pins both downloads by digest, registers the depth from chin to crown and segments the crop by pigment and position. `crown.py` resamples its silhouette, radius and colour in a continuous angular chart. The live head has a fitted underlayer with fine cutout fibres. Depth transfer leaves the eyelids and lip seal free to animate. The offline strand mode uses its own groom.
-* The GLBs contain the head assemblies only. Godot fits MPFB 2.0.18's CC0 `rig.mixamo.json` to the expedition costume. The 52 source joints retain their hierarchy, with the `mixamorig:` namespace stripped. The arms are lowered and limb lengths fit the solver. Six extra half-angle joints support elbows, wrists and knees. Each palm and forearm share a continuous skinned surface. Distal phalanges curl during the grip. No Adobe FBX or animation clips are bundled. The runtime uses the game's procedural motion and IK. The cloth absorbs light unevenly at the shoulders, cuffs and knees through garment-local vertex colours. The studio file includes a snapshot of the costume in a walking pose. Its facial keys can be edited. Rebuild to refit the high-resolution groom for a different expression. For animated playback use the GLB meshes in the game.
+* The GLBs contain the head assemblies only. Godot fits MPFB 2.0.18's CC0 `rig.mixamo.json` to the expedition costume. The 52 source joints retain their hierarchy, with the `mixamorig:` namespace stripped. The arms are lowered and limb lengths fit the solver. Six extra half-angle joints support elbows, wrists and knees. Each palm and forearm share a continuous skinned surface. Distal phalanges curl during the grip. The game combines fitted field motion with its own procedural animation and IK. The cloth absorbs light unevenly at the shoulders, cuffs and knees through garment-local vertex colours. The studio file includes a snapshot of the costume in a walking pose. Its facial keys can be edited. Rebuild to refit the high-resolution groom for a different expression. For animated playback use the GLB meshes in the game.
+
+## Field motion
+
+Download the following [Adobe Mixamo](https://www.mixamo.com/) motions on X Bot into `build/hero/mocap/`. Use default trim and parameters, root travel enabled (In Place off), FBX Binary without skin, 30 fps and no keyframe reduction. Keep these sources and the fitted library local. They are separate from the CC0 rig. See the [Adobe FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html).
+
+| File | Motion | Description | Source frames |
+| --- | --- | --- | ---: |
+| idle.fbx | Breathing Idle | Breathing Idle | 299 |
+| walk.fbx | Walking | Male Standard Walk | 38 |
+| run.fbx | Running | Running With Intention | 22 |
+| jump.fbx | Unarmed Jump Running | Running Jump And Landing | 43 |
+
+```sh
+tachi-run --host --cpu --memory 1300m -- blender -b --factory-startup --disable-autoexec -t 4 --python-exit-code 1 -P tools/hero/mocap.py
+```
+
+This writes `v3/ridge/field_motion.tres` for the local game and subsequent exports. The fitter removes duplicate loop frames and aligns the left heel contacts. Each pose stores root offset, spine bend, and five controls per side in actor space. The controller drives stride phase by distance, holds the flight pose during long drops, mirrors the landing to the leading boot and yields to hand and foot constraints. No source FBX is packaged. Clean checkouts without this resource use the procedural gait. Run `EDD_REQUIRE_MOCAP=1 bash tools/ridge/verify.sh PATH_TO_APP` to require fitted motion in a release even when testing from a clean checkout.
 
 ## Reproduction
 

@@ -20,6 +20,7 @@ var thumbs: Array[Node3D] = []
 var pack: MeshInstance3D
 var eye_target := Vector3.ZERO
 var portrait := Portrait.new()
+var performance := preload("motion.gd").new()
 var phase := 0.0
 var kit := false
 var breath := 0.0
@@ -167,8 +168,16 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 	var fall := smoothstep(-5.6,4.6,-vertical)
 	strain = lerpf(strain,maxf(0.27*sprint,0.72*climb+0.34*settle),1-exp(-delta*11))
 	portrait.animate(delta,expression+Vector4(0,strain,0,0))
+	performance.sample(self,travel,sprint,climb,air)
+	var mix := performance.strength
 	var lift := 0.935-motion*(0.021+sprint*0.023+bounce*(0.021+0.025*sprint))
 	lift += 0.004*sin(breath*3.0)
+	var sway := -0.023*swing*motion
+	if mix>0:
+		var root := performance.pose[performance.ROOT]
+		sway = lerpf(sway,clampf(root.x,-0.046,0.046)*0.63,mix)
+		var bounce_y := clampf(root.y*0.81,-0.064,0.064)
+		lift = lerpf(lift,0.93-travel*(0.018+0.028*sprint)+bounce_y,mix*(1-performance.jump_weight))
 	# The phase closest to touchdown determines how far the pelvis can rise.
 	# Keep a small bend in the knee even at the far end of the stance.
 	var stance := lerpf(0.52,0.26,sprint)
@@ -179,10 +188,14 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 		if t>0.9: z = -stride*stance*0.5
 		var limit := 0.089-grade*z+sqrt(0.868*0.868-z*z)
 		lift = lerpf(lift,minf(lift,limit),motion*contact)
-	hips.position = Vector3(-0.023*swing*motion,lift-0.147*settle-0.087*stoop-0.12*climb,0)
+	hips.position = Vector3(sway,lift-0.147*settle-0.087*stoop-0.12*climb,0)
 	var bank := clampf(turn,-1,1)*motion
 	chest.rotation = Vector3(-0.054-0.24*sprint-0.12*stoop-0.3*settle-0.4*climb-0.02*bounce*motion,
 		0.144*wave*motion+0.17*bank,0.047*swing*motion+0.187*bank+0.035*stoop)
+	if mix>0:
+		var spine := performance.pose[performance.SPINE]
+		var back := Vector3(spine.x-0.126-0.13*settle,spine.y*0.67+0.17*bank,spine.z+0.187*bank)
+		chest.rotation = chest.rotation.lerp(back,mix)
 	gaze = gaze.lerp(look,1.0-exp(-delta*6.8))
 	head.rotation = Vector3(-chest.rotation.x*0.79-0.18*fall*air_mix+gaze.y+0.018*sin(3.3*breath),
 		-chest.rotation.y*0.7+0.23*bank+0.055*sin(1.7*breath)+gaze.x,-0.53*chest.rotation.z)
@@ -219,6 +232,7 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 			-0.029*drive-0.021*climb)
 		arms[i].rotation = Vector3(lerpf(upper,1.45+0.43*s,climb),-s*0.12*sprint,outward)
 		forearms[i].rotation = Vector3(lerpf(elbow,0.34,climb),0,-s*0.19*sprint)
+		if mix>0: performance.upper_body(self,i)
 
 	rig.drive()
 
@@ -243,6 +257,16 @@ func _leg(i: int, t: float, stride: float, travel: float, sprint: float, fall: f
 	var heel := sin(u*PI)*(1.0+0.44*cos(u*PI))
 	var roll := -sprint*heel*0.67+0.14*sin(u*TAU)*-1
 	var h := 0.089+(0.14+0.24*sprint)*heel*travel
+	# Keep planted soles in world space. During swing, follow the captured
+	# ankle arc and boot pitch, easing back into the next locked contact.
+	var side := i*performance.SIDE
+	if performance.strength>0 and performance.jump_weight<1:
+		var foot := performance.pose[performance.ANKLE+side]
+		var swing_weight := smoothstep(0,0.23,u)*smoothstep(0,0.25,1-u)*performance.strength
+		swing_weight *= 1-performance.jump_weight
+		z = lerpf(z,foot.z*0.88,swing_weight)
+		h = lerpf(h,0.089+foot.y*0.9*travel,swing_weight)
+		roll = lerpf(roll,performance.pose[performance.BEND+side].z,swing_weight)
 	z = lerpf(0.041 if i else -0.041,z,travel)
 	h -= grade*z
 	var dy := hips.position.y-h
@@ -252,11 +276,18 @@ func _leg(i: int, t: float, stride: float, travel: float, sprint: float, fall: f
 	var lead := i==lead_foot
 	thigh = lerpf(thigh,1.32-0.76*fall if lead else -0.29+0.67*fall,air_mix)
 	knee = lerpf(knee,1.23-0.52*fall if lead else 1.33-0.48*fall,air_mix)
+	var pitch := lerpf(grade+roll*travel,-0.47+0.36*fall,air_mix)
+	if performance.strength>0 and performance.jump_weight>0:
+		var leg := performance.pose[performance.BEND+side]
+		var blend := performance.strength*air_mix
+		thigh = lerpf(thigh,leg.x,blend)
+		knee = lerpf(knee,leg.y,blend)
+		pitch = lerpf(pitch,leg.z,blend)
 	thigh = lerpf(thigh,1.54 if i==0 else 0.09,climb)
 	knee = lerpf(knee,1.76 if i==0 else 0.61,climb)
 	thighs[i].rotation = Vector3(thigh,0,(1 if i else -1)*0.075*stoop)
 	calves[i].rotation.x = -knee
-	boots[i].rotation.x = knee-thigh+lerpf(grade+roll*travel,-0.47+0.36*fall,air_mix)-0.24*climb
+	boots[i].rotation.x = knee-thigh+pitch-0.24*climb
 
 func reach_hand(i: int, target: Vector3, strength: float, grasp := true, fingers := Vector3.ZERO, palm_normal := Vector3.FORWARD) -> void:
 	if grasp:

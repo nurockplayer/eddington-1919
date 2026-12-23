@@ -15,6 +15,8 @@ var missed := false
 var wait_ticks := 0
 var post := 0
 var passage_frames := 0
+var require_capture := OS.get_environment("EDD_REQUIRE_MOCAP")=="1"
+var captured := {}
 var handoff_at := 0
 var intervals: Array[float] = []
 var last := 0
@@ -162,6 +164,27 @@ func check_gorge(r) -> void:
 
 func check_performance(r) -> void:
 	check_gorge(r)
+	if require_capture:
+		var player = r.actor
+		var motion = player.performance
+		if ticks==28:
+			for subject in [player,r.kit]:
+				var m = subject.performance
+				if [m.idle.size(),m.walk.size(),m.run.size(),m.jump.size()] != [3576,444,252,516]:
+					fail("missing fitted Mixamo channels")
+					return
+		if motion.strength>0.1:
+			if player.was_air and motion.jump_frame>11 and motion.jump_frame<31:
+				captured["flight"] = true
+			elif not player.was_air and motion.jump_frame>=32:
+				captured["landing"] = true
+			elif motion.jump_weight==0:
+				if player.pace<0.05: captured["idle"] = true
+				if player.pace>=1.2 and player.pace<2.2: captured["walk"] = true
+				if player.pace>=4.6:
+					var aim: Vector3 = motion.pose[motion.ARM]
+					var actual: Vector3 = player.chest.basis*player.arms[0].basis*Vector3.DOWN
+					if motion.strength>0.99 and aim.dot(actual)>0.99: captured["run"] = true
 	if ticks==28:
 		check_skin(r.actor)
 		check_skin(r.kit)
@@ -486,6 +509,11 @@ func _physics_process(_dt: float) -> bool:
 				fail("no flood cycle")
 				return false
 			print("Gorge flood range ",low_water," to ",high_water)
+			if require_capture:
+				print("Mixamo controls ",captured.keys())
+				if not captured.has_all(["idle","walk","run","flight","landing"]):
+					fail("unexercised capture")
+					return false
 			print("Ridge PASS ",route," checkpoints ",next," actual inputs; ticks=",ticks)
 			entered = false
 			current_scene._quit_game()
