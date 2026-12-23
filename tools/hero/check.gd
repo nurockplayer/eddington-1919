@@ -123,29 +123,38 @@ func inspect():
 			expect(eye.vertex_color_use_as_albedo and eye.roughness<0.12,"tear film")
 		if not helper:
 			expect(p.whiskers and p.whiskers.get_blend_shape_count()==7,"facial hair cues")
-			expect(skin.roughness_texture!=null,"damp skin")
-			expect(f.mesh.get_surface_count()==4,"lash strip")
-			if f.mesh.get_surface_count()==4:
-				var lash := f.mesh.surface_get_blend_shape_arrays(3)
-				expect(lash.size()==7,"lash cues")
-				var bases: PackedVector3Array = f.mesh.surface_get_arrays(3)[Mesh.ARRAY_VERTEX]
-				var closed: PackedVector3Array = lash[6][Mesh.ARRAY_VERTEX]
-				var travel := 0.0
-				for j in closed.size():
-					var shift := closed[j] if (f.mesh as ArrayMesh).blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE else closed[j]-bases[j]
-					travel = maxf(travel,shift.length())
-				expect(travel>0.005 and travel<0.019,"lash blink")
+		expect(skin.roughness_texture!=null,"damp skin")
+		expect(f.mesh.get_surface_count()==4,"lash strip")
+		if f.mesh.get_surface_count()==4:
+			var lash := f.mesh.surface_get_blend_shape_arrays(3)
+			expect(lash.size()==7,"lash cues")
+			var bases: PackedVector3Array = f.mesh.surface_get_arrays(3)[Mesh.ARRAY_VERTEX]
+			var closed: PackedVector3Array = lash[6][Mesh.ARRAY_VERTEX]
+			var travel := 0.0
+			for j in closed.size():
+				var shift := closed[j] if (f.mesh as ArrayMesh).blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE else closed[j]-bases[j]
+				travel = maxf(travel,shift.length())
+			expect(travel>0.005 and travel<0.019,"lash blink")
 		var vertices: PackedVector3Array = f.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		expect(vertices.size()>18000, "facial subdivision")
+		for fabric in ["cloth","vest","cotton"]:
+			var bolt: StandardMaterial3D = actor.g.materials[fabric]
+			var pattern: String = {"cloth":"foulard","vest":"twill","cotton":"shirting"}[fabric]
+			expect(bolt.albedo_texture.resource_path.ends_with(pattern+".jpg") and bolt.normal_enabled, "garment "+fabric)
 		heads.append(vertices)
 		var shapes := f.mesh.surface_get_blend_shape_arrays(0)
 		var span := []
 		for i in p.CHANNELS.size():
 			var extreme := 0.0
+			var chin := 0.0
 			var morph: PackedVector3Array = shapes[i][Mesh.ARRAY_VERTEX]
 			var relative := (f.mesh as ArrayMesh).blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE
 			for j in vertices.size():
 				var change := morph[j] if relative else morph[j]-vertices[j]
 				extreme = maxf(extreme,change.length())
+				if vertices[j].y<0.0: chin = maxf(chin,change.length())
+			if p.CHANNELS[i]==&"Open": expect(chin>0.015,"jaw opening")
+			if p.CHANNELS[i]==&"Blink": expect(chin<0.0001,"blink affects jaw")
 			expect(extreme>0.0002 and extreme<0.05,"invalid displacement "+p.CHANNELS[i])
 			span.append(snappedf(extreme*1000,0.01))
 		p.eyes.track(1,Vector2(0.19,-0.14),1)

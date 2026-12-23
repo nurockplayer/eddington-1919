@@ -1,8 +1,9 @@
 """Convert the Vitruvian UDIM head, mouth and eye tiles into portable maps."""
 
-import OpenImageIO as oiio
-import numpy as np
 from pathlib import Path
+
+import numpy as np
+import OpenImageIO as oiio
 
 root = Path("build/hero")
 oiio.attribute("threads", 2)
@@ -71,7 +72,7 @@ def lookup(img, scale):
     ]
 
 
-for name, col in [("Observer", [0.40, 0.76, 1.42]), ("Kit", [0.34, 1.68, 6.3])]:
+for name, col in [("Observer", [0.42, 0.76, 1.3]), ("Kit", [0.36, 1.19, 3.32])]:
     observer = name == "Observer"
     pigment = lookup(iris, 2.12) * col
     if observer:
@@ -82,18 +83,25 @@ for name, col in [("Observer", [0.40, 0.76, 1.42]), ("Kit", [0.34, 1.68, 6.3])]:
         pigment *= 1 + 0.34 * np.clip(1.7 * (x - y), -1, 1)[:, :, None]
     edge = np.clip((r - 0.365) / 0.074, 0, 1)[:, :, None]
     pigment = pigment * (1 - edge * 0.88) + [0.009, 0.011, 0.012]
-    pigment[r < 0.193] = [0.002, 0.002, 0.003]
+    # Break up the inner collarette. In the shade of the canopy the pupils
+    # open farther than in the original eye tile.
+    az = np.arctan2(y, x)
+    rays = 0.09 * np.sin(83 * az + 27 * r) + 0.07 * np.cos(121 * az - 14 * r)
+    pigment *= (1 + rays * np.exp(-(((r - 0.32) / 0.087) ** 2)))[:, :, None]
+    pupil = np.clip((r - (0.216 if observer else 0.222)) / 0.012, 0, 1)[:, :, None]
+    pigment = pigment * pupil + (1 - pupil) * [0.003, 0.003, 0.004]
     edge = np.clip((r - 0.444) / 0.031, 0, 1)[:, :, None]
     sclera = lookup(white, 0.80) * (
-        [0.60, 0.655, 0.69] if observer else [0.69, 0.80, 0.89]
+        [0.60, 0.655, 0.69] if observer else [0.60, 0.69, 0.74]
     )
-    if observer:
-        # Tired whites redden towards both corners.
-        corner = np.clip((np.abs(x) - 0.5) / 0.4, 0, 1)[:, :, None]
-        sclera = sclera * (1 - corner * [0.08, 0.26, 0.27])
+    # Both tear ducts are warm. The upper eyelid occludes the iris and sclera.
+    corner = np.clip((np.abs(x) - 0.48) / 0.4, 0, 1)[:, :, None]
+    sclera = sclera * (1 - corner * [0.06, 0.26, 0.29])
     eye = pigment * (1 - edge) + sclera * edge
     # A faint reflected sky keeps the gaze alive when no lamp hits the cornea.
-    glint = np.clip((0.054 - np.hypot(x + 0.15, 0.8 * (y - 0.13))) / 0.022, 0, 1)
-    eye += (np.array([0.70, 0.78, 0.82]) - eye) * 0.6 * glint[:, :, None]
+    glint = np.clip((0.047 - np.hypot(x + 0.148, 0.84 * (y - 0.123))) / 0.018, 0, 1)
+    sky = np.exp(-(((x + 0.07) / 0.27) ** 2) - ((y - 0.134 - 0.14 * x) / 0.073) ** 2)
+    eye += sky[:, :, None] * [0.011, 0.018, 0.024]
+    eye += (np.array([0.68, 0.79, 0.87]) - eye) * 0.69 * glint[:, :, None]
     save(name + "Eye", eye)
 print("MAPS_OK")

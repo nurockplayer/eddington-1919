@@ -3,11 +3,11 @@ extends "geometry.gd"
 ## The negative carrier stays attached to the torso until the optics are set up.
 
 func prepare(helper: bool) -> void:
-	mat("skin","c18a6d" if helper else "965e45",0.55)
+	mat("skin","ba8369" if helper else "ac765b",0.55)
 	mat("nail","dcaa8d" if helper else "ae705b",0.43)
-	mat("cotton","a6b8ae" if helper else "cec4ad")
-	mat("cuff","8fa297" if helper else "b6a487")
-	mat("vest","5b615a")
+	mat("cotton","b2c2b7" if helper else "e0d5bd")
+	mat("cuff","a5b5a9" if helper else "cfbda1")
+	mat("vest","575a51")
 	mat("trouser","4c5450" if helper else "7b6b52")
 	mat("welt","c89c61")
 	mat("binding","50312a")
@@ -18,7 +18,7 @@ func prepare(helper: bool) -> void:
 	mat("sole","281e18")
 	mat("brass","efbd70",0.28,0.66)
 	mat("felt","aa8458" if not helper else "59574a")
-	mat("cloth","3c585b" if not helper else "862d22")
+	mat("cloth","466971" if not helper else "9b3e30")
 	mat("hem","789391" if not helper else "bd6652")
 	mat("roll","c6a065")
 	mat("tape","dbcca9")
@@ -30,8 +30,13 @@ func prepare(helper: bool) -> void:
 	var threads := preload("res://v3/acts/act3_principe/rough-linen-normal.png")
 	for fabric in ["felt","vest","cotton","cuff","roll","cloth","trouser"]:
 		# UVs on the clothes are in metres, so the thread count stays constant.
-		var weave: float = {"felt":0.91,"roll":2.2,"cotton":4.1,"cuff":4.1,"cloth":3.7}.get(fabric,3.3)
-		cloth(fabric,linen,threads,0.48 if fabric=="felt" else 0.57,weave)
+		var weave: float = {"felt":0.91,"roll":2.2,"cotton":5.0,"cuff":5.0,"cloth":3.7}.get(fabric,3.3)
+		var bolt := linen
+		match fabric:
+			"cotton","cuff": bolt = preload("shirting.jpg")
+			"vest","trouser": bolt = preload("twill.jpg")
+			"cloth": bolt = preload("foulard.jpg")
+		cloth(fabric,bolt,threads,0.32 if fabric=="cloth" else 0.48,weave)
 		materials[fabric].roughness = 0.88 if fabric=="felt" else 0.77
 		materials[fabric].texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		materials[fabric].rim_enabled = true
@@ -274,6 +279,12 @@ func exposure_tint(id: String, p: Vector3, normal: Vector3) -> Color:
 			var shoulder := smoothstep(-0.19,-0.045,p.y+patch*0.13)
 			damp = 0.22*shoulder+0.09*smoothstep(-0.15,0.42,patch)
 			dirt = 0.22*smoothstep(0.19,0.65,grain)*(1.0-shoulder)
+		"cloth":
+			damp = 0.24*smoothstep(-0.45,0.31,patch)+0.12*maxf(-normal.y,0)
+		"vest":
+			var rain_line := smoothstep(0.31,0.52,p.y+0.115*patch)
+			damp = 0.26*rain_line+0.08*maxf(0,grain)
+			dirt = 0.11*smoothstep(0.08,0.4,grain)
 		"trouser":
 			var knee := exp(-pow((p.y+0.43+patch*0.085)/0.095,2))*maxf(-normal.z,0)
 			dirt = 0.38*knee+0.28*smoothstep(0.48,0.6,-p.y+patch*0.06)
@@ -350,7 +361,7 @@ func bodice(helper: bool) -> String:
 	waistcoat = not helper
 	var rings := []
 	for j in range(-1,53):
-		var y := lerpf(0.036,0.557 if waistcoat else 0.583,maxi(j,0)/52.0)
+		var y := lerpf(0.036,0.575 if waistcoat else 0.583,maxi(j,0)/52.0)
 		var hem := 1-smoothstep(0.036,0.1,y)
 		var gap := 0.0
 		if waistcoat: gap = asin((neckline(y)+0.026*hem)/section(TORSO,y).x)
@@ -432,7 +443,13 @@ func _collar() -> void:
 		rings.append(ring)
 	rings.reverse()
 	shell("cotton",rings)
-	for k in 44: beam("cuff",rings[0][k],rings[0][k+1],0.0018)
+	for k in 44:
+		beam("cuff",rings[0][k],rings[0][k+1],0.0014)
+		# A line of topstitching follows the turn of the collar points.
+		var a: Vector3 = rings[0][k].lerp(rings[1][k],0.43)
+		var b: Vector3 = rings[0][k+1].lerp(rings[1][k+1],0.43)
+		for stitch in 4:
+			beam("cuff",a.lerp(b,stitch/4.0),a.lerp(b,(stitch+0.7)/4.0),0.00046)
 
 func _belt() -> void:
 	var rings := []
@@ -463,6 +480,8 @@ func _wrap(turn: int) -> void:
 			var out := (0.0085+pleat)*cos(v)
 			var r := 0.0775+0.005*turn+0.002*sin(3*a+turn)+out
 			var y := 0.591-0.012*turn-front*(0.021+0.012*turn)+(0.0145+pleat*1.4)*sin(v)*(1-0.28*front)
+			y += 0.0044*sin(2*a+0.9*turn)+0.0017*cos(5*a+v)
+			r += 0.003*cos(3*a+turn)*sin(v)+0.0018*sin(7*a-2*v)
 			ring.append(Vector3(cos(a)*r,y,0.011+sin(a)*(r-0.006)))
 		rings.append(ring)
 	shell("cloth",rings,true)
@@ -538,7 +557,10 @@ func _sling(anchors: Array[Vector3]) -> void:
 			var y := signf(cos(a))*pow(absf(cos(a)),0.48)
 			var p := path[i]+across*x*0.0165+out*y*0.0042
 			var n := (across*x*x*x*0.42+out*y*y*y).normalized()
-			var tone := Color.WHITE.darkened(0.27*smoothstep(0.86,0.99,absf(x)))
+			var wear := 0.5 + 0.5*rain.get_noise_3dv(p*1250.0)
+			var tone := Color.WHITE.darkened(0.28*smoothstep(0.86,0.99,absf(x)))
+			tone = tone.darkened(0.22*wear)
+			tone = tone.lerp(Color("ffcc90"),0.55*wear*smoothstep(0.73,0.9,absf(x)))
 			row.append([p,n,Vector2(j/20.0*0.27,distance*2.7),tone])
 			if i and j:
 				for q: Array in [prev[j-1],prev[j],row[j],prev[j-1],row[j],row[j-1]]:
@@ -565,10 +587,11 @@ func tunic(parent: Node3D, helper: bool) -> void:
 			var y := lerpf(0.134,0.527,j/10.0)
 			var t := smoothstep(0.134,0.56,y)
 			var x: float = lerpf(-0.12,0.122,t) if helper else (0.086+0.034*t)*side
-			anchors.append(strap_on(x,y))
+			# Clear the outward roll of the sleeve cap at the front of the shoulder.
+			anchors.append(strap_on(x,y)+Vector3.FORWARD*0.008*smoothstep(0.48,0.527,y))
 			if j==8: clasp(anchors.back()+Vector3(0,0,-0.006),Vector2(0.02,0.012),0.0038)
 		var sx: float = anchors.back().x
-		anchors.append_array([Vector3(sx,0.557,-0.026),Vector3(sx,0.569,0.014),Vector3(sx,0.561,0.055)])
+		anchors.append_array([Vector3(sx,0.551,-0.031),Vector3(sx,0.56,0.014),Vector3(sx,0.553,0.059)])
 		for y in [0.522,0.47,0.4,0.28,0.155]:
 			anchors.append(strap_on(lerpf(-0.12 if helper else side*0.09,sx,smoothstep(0.155,0.5,y)),y,true))
 		_sling(anchors)

@@ -1,13 +1,14 @@
 """Export only the moving head assemblies. No light, studio or clothing data."""
 
-import sys
 import json
 import struct
+import sys
 from pathlib import Path
+
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from portrait import build, ACT
+from portrait import ACT, build
 
 print(bpy.app.version, flush=True)
 for who in ("Observer", "Kit"):
@@ -42,6 +43,7 @@ for who in ("Observer", "Kit"):
         if name == "Whiskers" and who == "Kit":
             continue
         assert meshes[name]["extras"]["targetNames"] == list(ACT)
+        assert not any(meshes[name].get("weights", [])), name
     attrs = meshes["Performance"]["primitives"][0]["attributes"]
     assert "COLOR_0" in attrs and "COLOR_1" not in attrs and "TEXCOORD_0" in attrs
     print("GLB_OK", output, output.stat().st_size, flush=True)

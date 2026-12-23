@@ -170,8 +170,8 @@ func _trousers(hips: int, thigh: int, knee: int, shin: int, ankle: int, puttees:
 # One shirt sleeve from the armhole to a cuff rolled twice below the elbow.
 const SLEEVE := [[-0.4,0.048,0.0545,0,-0.001],[-0.36,0.0535,0.06],[-0.318,0.0555,0.0625,0,0.002],
 	[-0.25,0.053,0.059],[-0.17,0.0535,0.062,-0.004,-0.001],[-0.09,0.0545,0.064,-0.013,0],
-	[-0.03,0.0535,0.0645,-0.022,0.002],[0.004,0.0515,0.061,-0.028,0.004],[0.022,0.043,0.05,-0.038,0.006],
-	[0.034,0.028,0.032,-0.052,0.008],[0.04,0.003,0.003,-0.062,0.01]]
+	[-0.03,0.057,0.069,-0.023,0.002],[0.004,0.058,0.066,-0.033,0.004],[0.026,0.055,0.058,-0.048,0.006],
+	[0.043,0.041,0.041,-0.065,0.009],[0.054,0.018,0.023,-0.083,0.011],[0.058,0.002,0.002,-0.093,0.011]]
 const SLEEVE_FOLDS := [
 	[4.71,-0.3,3.2,-0.252,0.008,0.008125],[4.71,-0.314,6.2,-0.268,0.008,0.00875],[4.6,-0.334,3.1,-0.352,0.008,0.0075],
 	[4.8,-0.336,6.3,-0.36,0.008,0.008125],[4.3,-0.282,5.7,-0.218,0.01,0.006875],[1.57,-0.236,0.3,-0.292,0.009,0.005],
@@ -191,8 +191,10 @@ const SINEWS := [[2.95,-0.31,3.0,-0.17,0.0042,0.0018],[3.45,-0.31,3.35,-0.19,0.0
 func _sleeve(spine: int, arm: int, fold: int, forearm: int, palm: int, wrist: int) -> void:
 	var s := signf(get_bone_global_rest(arm).origin.x)
 	var folds: Array = tailor.vary(SLEEVE_FOLDS,s)
-	tailor.tube("cotton",SLEEVE,s,44,50,func(a: float, y: float) -> Vector2:
-		return Vector2(tailor.crease(a,y,0.058,folds),0))
+	tailor.tube("cotton",SLEEVE,s,52,66,func(a: float, y: float) -> Vector2:
+		var ridge := exp(-pow(wrapf(a-0.21-0.53*y,-PI,PI)/0.077,2))*0.0017
+		var tuck := sin(a*13+18*y+s)*smoothstep(-0.1,0.0,y)*(1-smoothstep(0.025,0.055,y))
+		return Vector2(tailor.crease(a,y,0.058,folds)+ridge+0.0018*tuck,0))
 	_bind("cotton",forearm,arm,-0.389,-0.247,arm,fold,spine,-0.085,0.02)
 	tailor.tube("cuff",CUFF,s,44,20,func(a: float, y: float) -> Vector2:
 		var turn := -0.376+0.006*sin(a+0.8+s)
