@@ -42,7 +42,8 @@ for who in ("Observer", "Kit"):
     for name in ("Performance", "Brows", "Whiskers"):
         if name == "Whiskers" and who == "Kit":
             continue
-        assert meshes[name]["extras"]["targetNames"] == list(ACT)
+        expected = list(ACT) + ([] if name == "Whiskers" else ["LookUp"])
+        assert meshes[name]["extras"]["targetNames"] == expected
         assert not any(meshes[name].get("weights", [])), name
     attrs = meshes["Performance"]["primitives"][0]["attributes"]
     assert "COLOR_0" in attrs and "COLOR_1" not in attrs and "TEXCOORD_0" in attrs

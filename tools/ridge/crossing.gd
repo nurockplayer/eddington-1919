@@ -114,7 +114,7 @@ func check_skin(a) -> void:
 	if mixed==0 or affected.size()!=skin.get_bind_count(): fail("unused skeleton")
 	print("Deformation ",affected.size()," bones / ",mixed," blended vertices")
 	var face: MeshInstance3D = a.portrait.face
-	if face.get_blend_shape_count()!=7: fail("missing expressions")
+	if face.get_blend_shape_count()!=a.Portrait.CHANNELS.size(): fail("missing expressions")
 	for i in a.Portrait.CHANNELS.size():
 		var key: StringName = a.Portrait.CHANNELS[i]
 		if face.find_blend_shape_by_name(key)!=i or a.portrait.brows.find_blend_shape_by_name(key)!=i:
@@ -122,7 +122,7 @@ func check_skin(a) -> void:
 	if face.mesh.get_surface_count()<2 or not face.get_active_material(0).normal_enabled:
 		fail("missing textured skin or mouth")
 	var eyes = a.portrait.eyes
-	if eyes.irises.size()!=2 or eyes.lids!=face or eyes.blink_id!=6: fail("incomplete eyes")
+	if eyes.irises.size()!=2 or eyes.lids!=face or eyes.blink_id!=6 or eyes.lift_id!=7: fail("incomplete eyes")
 	for mesh: MeshInstance3D in a.find_children("*","MeshInstance3D",true,false):
 		if mesh.layers!=2: fail("missing character lights")
 	for i in 2:

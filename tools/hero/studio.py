@@ -1,13 +1,17 @@
 """Godot head export and Blender costume / expression proof. See README."""
 
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
 import bpy
 import numpy as np
 from mathutils import Vector
-from pathlib import Path
-import sys, struct, json, math
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from portrait import build, root, material, mesh, set_expression
+from portrait import build, material, mesh, root, set_expression
 
 print("Blender", bpy.app.version, flush=True)
 mode, who, label, *options = sys.argv[sys.argv.index("--") + 1 :]
@@ -188,6 +192,9 @@ else:
         "answer": (-29, 1.11, 0.051, {"Relief": 0.88, "Appeal": 0.22}),
         "ask": (14, 1.06, 0.055, {"Open": 0.43, "Appeal": 0.8}),
         "blink": (0, 0.85, 0.081, {"Blink": 1}),
+        # Same settled lid weights as eyes.gd at 0.24 radians.
+        "follow": (0, 0.66, 0.096, {"LookUp": 0.54, "Appeal": 0.42}),
+        "lower": (0, 0.66, 0.096, {"Blink": 0.24, "Doubt": 0.36}),
         "full": (17, 5.8, -0.67, {"Resolve": 0.17}),
     }
     for shot in options[2:]:
@@ -213,7 +220,7 @@ else:
         ).length
         for sign, eye in [(-1, "EyeA"), (1, "EyeB")]:
             bpy.data.objects[eye].rotation_euler = (
-                0.035,
+                {"follow": -0.24, "lower": 0.24}.get(shot, 0.035),
                 0,
                 np.clip(angle * 0.4, -0.21, 0.21) - sign * 0.026,
             )

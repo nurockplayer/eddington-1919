@@ -611,7 +611,7 @@ def planes(a, kit):
 
 
 def polish(face, coords, motion):
-    """One Catmull-Clark step, using the same weights for all seven deltas.
+    """One Catmull-Clark step, using the same weights for all deltas.
 
     Work on relative displacements directly so that the blink and mouth
     opening cannot be baked into another cue. Keep the enamel and lash strips
@@ -756,6 +756,7 @@ def crop(face, kit):
     cut = mesh("Crown", verts, faces, [cap], texture)
     tint = np.ones((len(verts), 4))
     tint[:, :3] = [1.0, 0.74, 0.54] if kit else [0.74, 0.8, 0.84]
+    tint[:, :3] *= 0.42
     paint(cut.data, tint)
     # Fine hair overlaps the uneven edge of the undercoat. Trace the actual
     # skull so the sideburns turn in above the ears instead of hanging in air.
@@ -775,7 +776,8 @@ def crop(face, kit):
     r = np.array([scalp(q) for q in d.reshape(-1, 3)]).reshape(n, -1)
     r += (0.0006 + 0.0028 * np.sin(t * np.pi)) * rng.uniform(0.65, 1.12, (n, 1))
     valid = (np.abs(np.diff(r, axis=1)).max(axis=1) < 0.005) & (np.abs(angle) > 0.54)
-    return (origin + d * r[:, :, None])[valid], d[valid]
+    part = comb(scalp, origin, theta[0], edge[0], kit, rng)
+    return (origin + d * r[:, :, None])[valid], d[valid], part
 
 
 def build(who, game):
@@ -845,6 +847,7 @@ def build(who, game):
     mats.append(
         material("Lash", (0.023, 0.012, 0.007) if kit else (0.013, 0.008, 0.006), 0.5)
     )
+    keys["LookUp"] = 0.52 * delta("Eyes_UpperLidOpenness")
     fringe, fold = lashes(surface, keys, game)
     face, idx, _ = subset("Performance", polys, mats, {4: 0, 1: 1, 7: 2}, extra=fringe)
     motion = {name: a[idx] for name, a in keys.items()}
@@ -854,7 +857,7 @@ def build(who, game):
         motion = {k: np.concatenate((v, fold[k])) for k, v in motion.items()}
     if not game:
         expressions(face, coords, motion)
-    patina(face, idx, keys, kit, game)
+    patina(face, idx, {k: keys[k] for k in ACT}, kit, game)
     ocular = material("Limball", (1, 1, 1), 0.18, root / (who + "Eye.jpg"))
     ocular.node_tree.nodes.get("Principled BSDF").inputs["IOR"].default_value = 1.385
     # A tear film gives a small sharp catchlight.
@@ -882,22 +885,23 @@ def build(who, game):
         tint = np.ones((len(v), 4))
         tint[:, :3] -= shade[:, None] * [0.92, 1.03, 1.08]
         paint(eye.data, tint)
-        if not game:
+        eye.modifiers.new("Corneal arc", "SUBSURF").render_levels = 2
+        if game:
+            bpy.context.view_layer.objects.active = eye
+            bpy.ops.object.modifier_apply(modifier="Corneal arc")
+        else:
             film = ocular.node_tree.nodes.get("Principled BSDF")
             film.inputs["Coat Weight"].default_value = 1
             film.inputs["Coat Roughness"].default_value = 0.02
-            eye.modifiers.new("Corneal arc", "SUBSURF").render_levels = 2
+
     if not game:
         dye(ocular)
         face.modifiers.new("Epidermis", "SUBSURF").render_levels = 2
     print("HEAD", who, len(idx), len(polys), flush=True)
-    tree = KDTree(len(idx))
-    for i in idx:
-        tree.insert(basis[i], int(i))
-    tree.balance()
-    hair(who, tree, keys, game, face)
     if game:
         face = polish(face, coords, motion)
+    hair(who, game, face)
+
     bpy.data.objects.remove(original, do_unlink=True)
     return face
 
@@ -973,33 +977,80 @@ def weave(p, side):
     return co, poly, strip_uv[np.array(poly) % (n * 2)]
 
 
-def ribbons(name, p, width, mat, keys=None):
-    # Taper each strip in the tangent plane. Use local forward for brows.
-    d = np.gradient(p, axis=1)
-    normal = p - [0, 0, 0.096] if keys is None else np.array([0, -1, 0])
-    side = np.cross(d, normal)
-    side /= np.linalg.norm(side, axis=2, keepdims=True) + 1e-12
-    side *= width * np.linspace(1, 0.04, p.shape[1])[None, :, None] ** 0.65
-    if name == "Sweep":
-        # Sink roots just below the scalp and feather the visible edge.
-        side[:, 0] *= 0.14
-        side[:, 1] *= 0.76
-        p = p.copy()
-        p[:, 0] -= 0.024 * (p[:, 0] - [0, 0, 0.099])
-    co = np.stack((p + side, p - side), axis=2).reshape(-1, 3)
-    start = np.arange(len(co)).reshape(len(p), -1)[:, :-2:2].ravel()
-    poly = (start[:, None] + [0, 1, 3, 2]).tolist()
-    strip_uv = np.stack(
-        (np.tile([0.0, 1.0], p.shape[1]), np.repeat(np.linspace(0, 1, p.shape[1]), 2)),
-        axis=1,
+def eyebrows(face, kit, game):
+    """Root the brow fan on the actual sculpt. Each follicle follows its triangle."""
+    from mathutils.bvhtree import BVHTree
+
+    rng = np.random.default_rng(584 if kit else 822)
+    m = face.data
+    m.calc_loop_triangles()
+    triangles = np.array(
+        [f.vertices[:] for f in m.loop_triangles if f.material_index == 0]
     )
-    uv = strip_uv[np.array(poly) % (p.shape[1] * 2)]
-    o = mesh(name, co, poly, [mat], uv)
-    if keys is not None:
-        expressions(
-            o, co, {k: np.repeat(v, p.shape[1] * 2, axis=0) for k, v in keys.items()}
-        )
-    return o
+    verts = np.array([v.co[:] for v in m.vertices])
+    tree = BVHTree.FromPolygons(verts.tolist(), triangles.tolist(), all_triangles=True)
+    count = 468 if kit else 540
+    sign = np.repeat([-1, 1], count)
+    n = len(sign)
+    u = rng.beta(1.38, 1.5, n)
+    out = 9.2 + 43.4 * u + (1.75 if kit else 0) + rng.normal(0, 0.65, n)
+    inner = 1 - step(u / 0.31)
+    level = np.clip(rng.normal(0, 0.58, n), -1.42, 1.42)
+    bow = 108.4 + 4.0 * np.sin(2.58 * u) - 6.2 * u**5
+    bow += 0.68 * sign * np.sin(4.2 * u + 0.25) + (0.8 if kit else -0.7)
+    z = bow + (4.20 if kit else 4.55) * (1 - 0.51 * u) * level - 1.7 * inner
+    # Inner hairs grow upwards. On the outer arch the two edges meet.
+    curl = rng.uniform(0.44, 1.68, n)
+    reach = rng.uniform(3.2, 8.0, n) * (1 - 0.51 * inner)
+    rise = 4.4 * inner + 1.3 - 3.9 * u**2 - 2.85 * level + rng.normal(0, 0.81, n)
+    t = np.linspace(0, 1, 5)
+    x = sign[:, None] * (out[:, None] + reach[:, None] * t**1.19)
+    z = z[:, None] + rise[:, None] * t + curl[:, None] * np.sin(t * np.pi)
+    hits = [
+        tree.ray_cast((a * 0.001, -0.2, b * 0.001), (0, 1, 0))
+        for a, b in zip(x.ravel(), z.ravel())
+    ]
+    p = np.array([q[0][:] for q in hits]).reshape(n, -1, 3)
+    up = np.array([q[1][:] for q in hits]).reshape(p.shape)
+    roots = triangles[[q[2] for q in hits[:: len(t)]]]
+    a, b, c = verts[roots].transpose(1, 0, 2)
+
+    def area(v, w):
+        return np.linalg.norm(np.cross(v, w), axis=1)
+
+    q = p[:, 0]
+    weights = np.stack([area(b - q, c - q), area(c - q, a - q), area(a - q, b - q)], 1)
+    weights /= weights.sum(1, keepdims=True)
+    moves = {}
+    for key in m.shape_keys.key_blocks[1:]:
+        co = np.empty_like(verts, dtype="f")
+        key.data.foreach_get("co", co.ravel())
+        moves[key.name] = ((co - verts)[roots] * weights[:, :, None]).sum(1)
+    height = (
+        rng.uniform(0.00035, 0.00127, (n, 1)) * np.sin(t * 2.64) + 0.00023 * t - 0.00012
+    )
+    p += up * height[:, :, None]
+    mat = material(
+        "Umber", (0.060, 0.026, 0.012) if kit else (0.032, 0.015, 0.008), 0.73
+    )
+    if not game:
+        attachments["Brows"] = p, moves
+        strands("Brows", p, 0.000062, mat)
+        return
+    side = np.cross(np.gradient(p, axis=1), up)
+    side /= np.linalg.norm(side, axis=2, keepdims=True) + 1e-12
+    widths = rng.uniform(0.000061, 0.000138, (n, 1)) * (1 - 0.31 * u[:, None])
+    co, poly, uv = weave(p, side * (widths * [0.61, 1, 0.8, 0.51, 0.06])[:, :, None])
+    obj = mesh("Brows", co, poly, [mat], uv)
+    tint = np.ones((n, len(t), 2, 4))
+    tint[:, :, :, :3] = (
+        rng.uniform(0.32, 0.95, (n, 1, 1, 1))
+        * np.linspace(0.6, 1, len(t))[None, :, None, None]
+    )
+    paint(obj.data, tint.reshape(-1, 4))
+    expressions(
+        obj, co, {k: np.repeat(v, len(t) * 2, axis=0) for k, v in moves.items()}
+    )
 
 
 def wet_fibre_map(mat, hue, who):
@@ -1032,7 +1083,7 @@ def wet_fibre_map(mat, hue, who):
             round_ = 1 - 0.38 * np.clip(across, -1, 1) ** 2
             shade = (round_ * (0.44 + 0.62 * y**0.8))[:, :, None] * pigment
             rgb += (shade - rgb) * edge[:, :, None]
-            lean += (np.clip(across, -1, 1) * 0.62 - lean) * edge
+            lean += (np.clip(across, -1, 1) * 0.44 - lean) * edge
             cover = np.maximum(cover, edge)
         cols = slice(k * tile, (k + 1) * tile)
         colour[:, cols, :3] = np.clip(rgb, 0, 1) ** (1 / 2.2)
@@ -1066,78 +1117,131 @@ def wet_fibre_map(mat, hue, who):
     tree.links.new(nm.outputs[0], bs.inputs["Normal"])
 
 
-def groom(p, face, rng):
-    """Gather dry guides into rain-damp locks that lie closer to the skull.
-
-    Both the cards and the still curves are cut from this result, so the two
-    characters share one silhouette. Returns curves, scalp normals and lock data.
+def comb(scalp, origin, theta, edge, kit, rng):
+    """Comb a long and a short bank away from the part, then down the nape.
+    Longitude runs ear to ear. Latitude travels from hairline to nape.
+    A lock has a shared bend and trim, but separate roots, tips and flyaways.
     """
-    n = p.shape[1]
-    t = np.linspace(0, 1, n)
-    length = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1)
-    long = step((length - 0.022) / 0.02)
-    count = 640
-    seeds = rng.choice(len(p), count, replace=False)
-    # Compare the sweep as well as the root: neighbours must share a direction.
-    feature = p[:, 0] + 0.3 * (p[:, -1] - p[:, 0])
-    tree = KDTree(count)
-    for i, seed in enumerate(seeds):
-        tree.insert(feature[seed], i)
-    tree.balance()
-    lock = np.array([tree.find(q)[1] for q in feature])
+    t = np.linspace(0, 1, 8)[None, :]
+    arch = np.sin(np.pi * t)
+    banks = []
 
-    # Uneven layers instead of one clipped outline.
-    trim = rng.uniform(0.78, 1, count)[lock] * rng.uniform(0.86, 1, len(p))
-    u = t * (1 - (1 - trim) * long)[:, None] * (n - 1)
-    i = np.minimum(u.astype(int), n - 2)
-    f = (u - i)[:, :, None]
-    row = np.arange(len(p))[:, None]
-    p = p[row, i] * (1 - f) + p[row, i + 1] * f
+    def gather(d, lift, stray, group):
+        radius = np.array([scalp(q) for q in d.reshape(-1, 3)]).reshape(d.shape[:2])
+        # Avoid spanning the gap between the rim of an ear and the skull.
+        valid = (np.abs(np.diff(radius, axis=1)).max(axis=1) < 0.014) & (
+            radius.min(1) > 0.075
+        )
+        h = lift * arch**0.74 + 0.0031 * t
+        h += stray * (0.0038 * t + 0.0024 * arch)
+        r = radius + h
+        r[:, 1:-1] = 0.25 * r[:, :-2] + 0.5 * r[:, 1:-1] + 0.25 * r[:, 2:]
+        offset = banks[-1][3].max() + 1 if banks else 0
+        banks.append(
+            (
+                origin + d[valid] * r[valid, :, None],
+                d[valid],
+                stray[valid, 0],
+                group[valid, 0] + offset,
+            )
+        )
 
-    loose = rng.random(len(p)) < 0.03
-    lead = p[seeds][lock]
-    alike = np.exp(-(((length[seeds][lock] - length) / (0.3 * length + 0.004)) ** 2))
-    grip = (0.26 + 0.52 * long) * rng.uniform(0.7, 1.12, count)[lock] * alike
-    grip[loose] *= 0.15
-    target = lead + (p[:, :1] - lead[:, :1]) * 0.24
-    p = p + (grip[:, None] * t**1.2)[:, :, None] * (target - p)
+    def population(count, fibres):
+        group = np.repeat(np.arange(count), fibres)[:, None]
 
-    # A slack bend per lock, and a few heavy ones dropping onto the forehead.
-    side = np.cross(np.gradient(p, axis=1), p - [0, 0, 0.096])
-    side /= np.linalg.norm(side, axis=2, keepdims=True) + 1e-12
-    phase = rng.uniform(0, 6.3, count)[lock, None]
-    sway = rng.uniform(0.0012, 0.0034, count)[lock, None] * long[:, None]
-    p += (sway * t * np.sin(4.2 * t + phase))[:, :, None] * side
-    r = lead[:, 0]
-    fall = (r[:, 1] < -0.085) & (np.abs(r[:, 0] + 0.018) < 0.02)
-    fall = fall * rng.choice([0, 0, 0.5, 1], count)[lock]
-    p[:, :, 2] -= (fall * np.minimum(length, 0.07))[:, None] * 0.3 * t**2
-    p += rng.normal(0, 0.0004, (len(p), 1, 3)) * t[None, :, None]
+        def bundle(a, b):
+            return rng.uniform(a, b, (count, 1))[group[:, 0]]
 
-    # Height over the nearest scalp keeps the pressed hair out of the skin.
-    verts = np.array([v.co[:] for v in face.data.vertices])
-    norms = np.array([v.normal[:] for v in face.data.vertices])
-    skull = KDTree(len(verts))
-    for k, v in enumerate(verts):
-        skull.insert(v, k)
-    skull.balance()
-    flat = p.reshape(-1, 3)
-    near = [[(h[1], h[2]) for h in skull.find_n(q, 3)] for q in flat]
-    near = np.array(near)
-    ids = near[:, :, 0].astype(int)
-    w = 1 / (near[:, :, 1] + 0.001)
-    w /= w.sum(1, keepdims=True)
-    normal = (norms[ids] * w[:, :, None]).sum(1)
-    normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-12
-    height = (((flat[:, None] - verts[ids]) * norms[ids]).sum(2) * w).sum(1)
-    height = height.reshape(len(p), n)
-    normal = normal.reshape(p.shape)
-    # The sweep overhung one temple like a shelf. Lay that side flatter.
-    squash = 0.64 - 0.26 * step((abs(p[:, :, 0]) - 0.052) / 0.024)
-    squash = squash + rng.uniform(-0.17, 0.16, count)[lock, None] * long[:, None]
-    rest = np.maximum(height * squash, 0.0009) + loose[:, None] * 0.0016 * t**2
-    p += normal * ((rest - height) * np.minimum(4 * t, 1))[:, :, None]
-    return p, normal, lock, long, loose
+        def grain(scale):
+            return rng.normal(0, scale, group.shape)
+
+        return group, bundle, grain
+
+    for side, count in [(-1, 272), (1, 143)]:
+        group, bundle, grain = population(count, 9)
+
+        stray = rng.random(group.shape) < 0.046
+        # Close, higher part on Kit. The observer's wet front falls to his right.
+        seam = 0.33 if kit else 0.29
+        lat = bundle(0.762 if kit else 0.71, 2.25)
+        lat[: (56 if side < 0 else 28) * 9] = bundle(0.729 if kit else 0.693, 0.919)[
+            : (56 if side < 0 else 28) * 9
+        ]
+        front = step((1.27 - lat) / 0.54)
+        part = seam + 0.037 * np.sin(5.7 * lat) - 0.12 * (lat - 0.82)
+        start = part + side * (bundle(0.008, 0.46) ** 1.6 + grain(0.018) - 0.072)
+        extent = bundle(0.82, 1.37) if side < 0 else bundle(0.53, 0.88)
+        extent *= (1 + grain(0.072)) * (1 - 0.25 * front)
+        wave = bundle(0.04, 0.14) * arch * np.cos(bundle(-0.7, 0.7) + t * 2.65)
+        a = start + side * extent * (t - 0.048 * arch) + grain(0.013) * t
+        bend = bundle(0.11, 0.32) + front * (-0.055 if kit else -0.17)
+        drop = (
+            front * (bundle(0.11, 0.31) if kit else bundle(0.17, 0.38))
+            if side < 0
+            else 0
+        )
+        h = (
+            lat
+            + grain(0.029) * (1 - 0.6 * t)
+            + bend * t
+            + wave
+            + 0.08 * front * arch
+            - drop * t**2
+        )
+        h += (grain(0.016) + stray * grain(0.056)) * t
+        if kit:
+            a = -a
+        lift = bundle(0.007, 0.014) + front * (0.008 if kit else 0.005) + grain(0.0011)
+        if side > 0:
+            lift *= 0.72
+        elif kit:
+            # Feather the lifted quiff into the temple. The lower tier turns
+            # down early, closing the gap between dry tips and the hairline.
+            low = (group % 3 == 0) * front
+            lift *= 1 - 0.45 * low
+            h -= low * 0.16 * t
+        d = np.stack((np.sin(a), -np.cos(a) * np.cos(h), np.cos(a) * np.sin(h)), 2)
+        gather(d, lift, stray, group)
+    # Short curved roots close the part just beneath the longer banks. Comb
+    # them diagonally to break up the hard line where the two sweeps separate.
+    group, bundle, grain = population(168, 5)
+    lat = bundle(0.746, 2.23)
+    part = seam + 0.037 * np.sin(5.7 * lat) - 0.12 * (lat - 0.82)
+    a = part + bundle(-0.16, 0.19) + grain(0.013) - bundle(0.18, 0.41) * t**1.5
+    h = lat + grain(0.019) + bundle(0.13, 0.33) * t + 0.031 * arch
+    if kit:
+        a = -a
+    d = np.stack((np.sin(a), -np.cos(a) * np.cos(h), np.cos(a) * np.sin(h)), 2)
+    gather(
+        d, bundle(0.006, 0.010) + grain(0.0009), rng.random(group.shape) < 0.02, group
+    )
+    # Layer over the ear and back. Keep the roots on the same side as their tips.
+    count = 500
+    group, bundle, grain = population(count, 7)
+    angle = bundle(0.82, np.pi) * rng.choice([-1, 1], (count, 1))[group[:, 0]]
+    base = np.interp(angle, theta, edge)
+    start = base + bundle(0.09, 0.98) * (1.33 - base)
+    stray = rng.random(group.shape) < 0.035
+    a = (
+        angle
+        + grain(0.024) * (1 - 0.62 * t)
+        + np.sign(angle) * (bundle(0.10, 0.37) * t + bundle(0.012, 0.085) * arch)
+    )
+    h = (
+        start
+        + grain(0.021)
+        - np.minimum(bundle(0.25, 0.64), start - base + 0.018) * t**1.28
+    )
+    h += grain(0.029) * t
+    d = np.stack((np.sin(a) * np.cos(h), -np.cos(a) * np.cos(h), np.sin(h)), 2)
+    gather(d, bundle(0.0028, 0.0074) + grain(0.0006), stray, group)
+    paths, directions, loose, groups = zip(*banks)
+    return (
+        np.concatenate(paths),
+        np.concatenate(directions),
+        np.concatenate(loose),
+        np.concatenate(groups),
+    )
 
 
 def forelock(face, rng, kit):
@@ -1150,12 +1254,12 @@ def forelock(face, rng, kit):
     )
     # Cubic control points in frontal projection, in millimetres.
     design = [
-        (208, [[27, 164], [8, 185], [-49, 156], [-31, 115]]),
-        (130, [[20, 166], [-7, 181], [-48, 152], [-39, 121]]),
+        (145, [[27, 164], [8, 186], [-49, 152], [-34, 115]]),
+        (97, [[20, 166], [-7, 181], [-48, 152], [-42, 123]]),
         (108, [[29, 166], [22, 175], [9, 150], [-15, 135]]),
-        (78, [[34, 161], [53, 157], [57, 144], [52, 122]]),
-        (60, [[19, 163], [12, 163], [-25, 151], [-23, 125]]),
-        (36, [[30, 163], [12, 171], [12, 134], [2, 128]]),
+        (38, [[34, 161], [53, 169], [57, 144], [56, 124]]),
+        (56, [[19, 163], [12, 177], [-25, 151], [-22, 119]]),
+        (22, [[30, 163], [12, 171], [12, 134], [2, 128]]),
     ]
     t = np.linspace(0, 1, 8)
     b = np.stack([(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t**2 * (1 - t), t**3], axis=1)
@@ -1188,13 +1292,13 @@ def forelock(face, rng, kit):
 
 def locks(p, normal, lock, long, loose, mat, rng):
     """Cards with rounded scalp normals: one body of hair instead of loose tiles."""
-    tone = rng.uniform(0.48, 1.14, lock.max() + 1)
+    tone = rng.uniform(0.38, 1.10, lock.max() + 1)
     parts = []
-    for mask, stride, rows, half in [
-        (long > 0.65, 2, [0, 1, 2, 3, 4, 5, 6, 7], 0.00046),
-        (long <= 0.65, 4, [0, 2, 4, 5, 7], 0.00048),
+    for mask, rows, half in [
+        (long, [0, 1, 2, 3, 4, 5, 6, 7], 0.00062),
+        (~long, [0, 2, 4, 5, 7], 0.00059),
     ]:
-        sel = np.flatnonzero(mask)[::stride]
+        sel = np.flatnonzero(mask)
         t = np.array(rows) / 7
         q, up = p[sel][:, rows], normal[sel][:, rows]
         d = np.gradient(q, axis=1)
@@ -1202,16 +1306,16 @@ def locks(p, normal, lock, long, loose, mat, rng):
         side = np.cross(d, up)
         side /= np.linalg.norm(side, axis=2, keepdims=True) + 1e-12
         profile = np.interp(t, [0, 0.14, 0.45, 0.8, 1], [0.26, 0.70, 1, 0.52, 0.045])
-        wide = half * rng.uniform(0.72, 1.18, len(sel)) * (1 - 0.6 * loose[sel])
+        wide = half * rng.uniform(0.45, 1.18, len(sel)) * (1 - 0.6 * loose[sel])
         lift = rng.uniform(0, 0.0011, len(sel))[:, None] * np.minimum(3 * t, 1)
         lift[:, 0] = -0.0018
         q = q + up * lift[:, :, None]
         co, poly, uv = weave(q, side * (wide[:, None] * profile)[:, :, None])
         # Follow the scalp, but tilt with the strand and roll across the card.
-        nm = up - 0.32 * (up * d).sum(2, keepdims=True) * d
-        nm = np.stack((nm + 0.092 * side, nm - 0.092 * side), axis=2).reshape(-1, 3)
+        nm = up - 0.74 * (up * d).sum(2, keepdims=True) * d
+        nm = np.stack((nm + 0.24 * side, nm - 0.24 * side), axis=2).reshape(-1, 3)
         nm /= np.linalg.norm(nm, axis=1, keepdims=True) + 1e-12
-        kind = rng.choice(4, len(sel), p=[0.44, 0.33, 0.18, 0.05])
+        kind = rng.choice(4, len(sel), p=[0.35, 0.32, 0.25, 0.08])
         kind[loose[sel]] = 3
         # Four corners per quad and one quad between each pair of rows.
         cell = np.repeat(kind, (len(rows) - 1) * 4).reshape(len(poly), 4)
@@ -1233,86 +1337,35 @@ def locks(p, normal, lock, long, loose, mat, rng):
     o.data.normals_split_custom_set_from_vertices(nm.tolist())
 
 
-def hair(who, tree, keys, game, face):
+def hair(who, game, face):
     kit = who == "Kit"
     rng = np.random.default_rng(1920 if kit else 1919)
-    hue = (0.084, 0.036, 0.015) if kit else (0.033, 0.014, 0.007)
-    cap = material("Chestnut", hue, 0.57 if kit else 0.55)
+    hue = (0.072, 0.032, 0.013) if kit else (0.037, 0.016, 0.008)
+    cap = material("Chestnut", hue, 0.65 if kit else 0.64)
+    eyebrows(face, kit, game)
+    temple, radial, part = crop(face, kit)
+    p, normal, loose, lock = part
+    fringe, up, clump = forelock(face, rng, kit)
+    lock = np.r_[lock, lock.max() + 1 + clump]
+    lock = np.r_[lock, lock.max() + 1 + np.arange(len(temple)) // 4]
+    loose = np.r_[
+        loose, np.arange(len(fringe)) % 5 == 0, rng.random(len(temple)) < 0.25
+    ]
+    p = np.concatenate([p, fringe, temple])
+    normal = np.concatenate([normal, up, radial])
     if game:
-        temple, radial = crop(face, kit)
         wet_fibre_map(cap, np.array(hue), who)
-    brow = material("Umber", (0.052, 0.024, 0.014), 0.55)
-    for kind, fn, n, mat in [
-        ("Brows", "mind_eyebrows_11_Default", 6, brow),
-        ("Sweep", "Combover_zoro_d", 8, cap),
-    ]:
-        brows = kind == "Brows"
-        p = guides(fn, n)
-        if game and brows:
-            p = p[:: 4 if kit else 3]
-        elif brows:
-            p = p[::2]
-        ids = np.array([tree.find(co)[1] for co in p[:, 0]])
-        p = p + (points - basis)[ids, None] - pivot
-        if not brows and kit:
-            p[:, :, 0] *= -1
-            p[:, :, 2] += 0.007 * np.clip((p[:, :, 2] - 0.134) / 0.079, 0, 1)
-        if not brows:
-            p[:, :, 2] -= (0.002 if kit else 0.006) * np.clip(
-                (p[:, :, 2] - 0.149) / 0.07, 0, 1
-            )
-            p = p[np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1) > 0.004]
-            p, normal, lock, long, loose = groom(p, face, rng)
-            # Draw a few wet curls out of the part. They skim the forehead
-            # and leave the brow free to move. Keep one shape for both LODs.
-            fringe, up, clump = forelock(face, rng, kit)
-            p = np.concatenate([p, fringe])
-            normal = np.concatenate([normal, up])
-            lock = np.r_[lock, lock.max() + 1 + clump]
-            long = np.r_[long, np.ones(len(fringe))]
-            loose = np.r_[loose, np.arange(len(fringe)) % 5 == 0]
-            if game:
-                p += normal * (0.00055 if kit else 0.00035)
-                p = np.concatenate((p, temple))
-                normal = np.concatenate((normal, radial))
-                lock = np.r_[lock, lock.max() + 1 + np.arange(len(temple)) // 4]
-                long = np.r_[long, np.ones(len(temple))]
-                loose = np.r_[loose, rng.random(len(temple)) < 0.28]
-                locks(p, normal, lock, long, loose, cap, rng)
-                continue
-        if brows:
-            p[:, :, 1] -= 0.0005
-            p[:, :, 2] = 0.108 + (p[:, :, 2] - 0.108) * 0.84
-            p[:, :, 1] += rng.normal(0, 0.00028, (len(p), 1))
-            p[:, :, 2] += rng.normal(0, 0.00044, (len(p), 1))
-            if not kit:
-                # Uneven, slightly crossed hairs replace a pencilled outline.
-                p = p[:, :1] + (p - p[:, :1]) * rng.uniform(0.66, 1.06, (len(p), 1, 1))
-                stray = rng.normal(0, 0.0007, (len(p), 1, 3)) * [1, 0.4, 1]
-                p += stray * np.linspace(0, 1, n)[None, :, None] ** 1.5
-        if game:
-            ribbons(
-                kind,
-                p,
-                (0.00016 if kit else 0.00019) if brows else 0.00185,
-                mat,
-                {k: v[ids] for k, v in keys.items()} if brows else None,
-            )
-        else:
-            if not brows:
-                copies = [p]
-                # Damp fibres stay inside their lock instead of fuzzing its edge.
-                for scale in [0.00072, 0.0012] if kit else [0.00034, 0.00055]:
-                    copies.append(
-                        p
-                        + rng.normal(0, scale, (len(p), 1, 3))
-                        + rng.normal(0, scale * 0.16, p.shape)
-                    )
-                p = np.concatenate(copies)
-            if brows:
-                attachments[kind] = (p, {k: v[ids] for k, v in keys.items()})
-            strands(kind, p, 0.000057 if brows else 0.000058, mat)
-    print("GROOM", who, flush=True)
+        long = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1) > 0.044
+        locks(p, normal, lock, long, loose, cap, rng)
+    else:
+        copies = [
+            p
+            + rng.normal(0, scale, (len(p), 1, 3))
+            + rng.normal(0, scale * 0.16, p.shape)
+            for scale in [0.00012, 0.00025, 0.0005, 0.00074, 0.00093]
+        ]
+        strands("Sweep", np.concatenate(copies), 0.000058, cap)
+    print("GROOM", who, len(p), flush=True)
 
 
 def weathering(xyz, ids):

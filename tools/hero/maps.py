@@ -88,20 +88,26 @@ for name, col in [("Observer", [0.42, 0.76, 1.3]), ("Kit", [0.36, 1.19, 3.32])]:
     az = np.arctan2(y, x)
     rays = 0.09 * np.sin(83 * az + 27 * r) + 0.07 * np.cos(121 * az - 14 * r)
     pigment *= (1 + rays * np.exp(-(((r - 0.32) / 0.087) ** 2)))[:, :, None]
-    pupil = np.clip((r - (0.216 if observer else 0.222)) / 0.012, 0, 1)[:, :, None]
+    pupil = np.clip((r - (0.193 if observer else 0.201)) / 0.012, 0, 1)[:, :, None]
     pigment = pigment * pupil + (1 - pupil) * [0.003, 0.003, 0.004]
-    edge = np.clip((r - 0.444) / 0.031, 0, 1)[:, :, None]
+    edge = np.clip((r - 0.428) / 0.052, 0, 1)[:, :, None]
     sclera = lookup(white, 0.80) * (
-        [0.60, 0.655, 0.69] if observer else [0.60, 0.69, 0.74]
+        [0.48, 0.52, 0.55] if observer else [0.51, 0.57, 0.61]
     )
     # Both tear ducts are warm. The upper eyelid occludes the iris and sclera.
     corner = np.clip((np.abs(x) - 0.48) / 0.4, 0, 1)[:, :, None]
     sclera = sclera * (1 - corner * [0.06, 0.26, 0.29])
     eye = pigment * (1 - edge) + sclera * edge
-    # A faint reflected sky keeps the gaze alive when no lamp hits the cornea.
-    glint = np.clip((0.047 - np.hypot(x + 0.148, 0.84 * (y - 0.123))) / 0.018, 0, 1)
-    sky = np.exp(-(((x + 0.07) / 0.27) ** 2) - ((y - 0.134 - 0.14 * x) / 0.073) ** 2)
-    eye += sky[:, :, None] * [0.011, 0.018, 0.024]
-    eye += (np.array([0.68, 0.79, 0.87]) - eye) * 0.69 * glint[:, :, None]
+    # Keep corneal glints out of the pigment. Only the deeper iris catches
+    # transmitted light. Break up the collarette with short ochre flecks.
+    ring = 0.248 + 0.014 * np.sin(11 * az) + 0.012 * np.sin(29 * az + 0.7)
+    flecks = np.exp(-(((r - ring) / 0.032) ** 2)) * (
+        0.52 + 0.48 * np.sin(72 * az - 9 * r)
+    )
+    eye += flecks[:, :, None] * (
+        [0.069, 0.031, 0.006] if observer else [0.038, 0.029, 0.009]
+    )
+    pool = np.exp(-(((r - 0.322) / 0.08) ** 2)) * np.clip(-y * 3.5, 0, 1)
+    eye += pigment * (pool * (0.65 + 1.6 * rays))[:, :, None]
     save(name + "Eye", eye)
 print("MAPS_OK")

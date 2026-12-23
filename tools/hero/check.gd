@@ -112,22 +112,35 @@ func inspect():
 		var sweep := actor.head.find_child("Sweep",true,false) as MeshInstance3D
 		var hair := sweep.get_active_material(0) as StandardMaterial3D
 		expect(hair.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,"masked hair")
+		expect(hair.alpha_antialiasing_mode==BaseMaterial3D.ALPHA_ANTIALIASING_OFF,"opaque undercoat on Metal")
 		expect(hair.normal_enabled and hair.normal_texture!=null,"hair fibres")
 		expect(hair.vertex_color_use_as_albedo,"temple shading")
 		var crop := actor.head.find_child("Crown",true,false) as MeshInstance3D
 		var cut := crop.get_active_material(0) as StandardMaterial3D
 		expect(cut.albedo_texture!=null and cut.normal_enabled and cut.vertex_color_use_as_albedo,"scalp maps")
 		expect(crop.get_aabb().end.y>0.20 and crop.get_aabb().end.y<0.25,"crown fit")
+		var brow: MeshInstance3D = p.brows
+		expect(brow.get_active_material(0).vertex_color_use_as_albedo,"brow root shading")
+		var roots := brow.mesh.surface_get_blend_shape_arrays(0)
+		expect(roots.size()==8,"brow channels")
+		var brow_base: PackedVector3Array = brow.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var raised: PackedVector3Array = roots[2][Mesh.ARRAY_VERTEX]
+		var travel_brow := 0.0
+		for j in raised.size():
+			var dy := raised[j].y if (brow.mesh as ArrayMesh).blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE else raised[j].y-brow_base[j].y
+			travel_brow = maxf(travel_brow,dy)
+		expect(travel_brow>0.001 and travel_brow<0.015,"attached brow motion")
 		for iris in p.eyes.irises:
 			var eye := iris.get_active_material(0) as StandardMaterial3D
-			expect(eye.vertex_color_use_as_albedo and eye.roughness<0.12,"tear film")
+			expect(eye.vertex_color_use_as_albedo and eye.roughness>=0.25 and eye.roughness<0.35 and eye.metallic_specular<0.17 and not eye.clearcoat_enabled,"tear film")
+			expect(iris.mesh.surface_get_array_len(0)>1500,"corneal subdivision")
 		if not helper:
 			expect(p.whiskers and p.whiskers.get_blend_shape_count()==7,"facial hair cues")
 		expect(skin.roughness_texture!=null,"damp skin")
 		expect(f.mesh.get_surface_count()==4,"lash strip")
 		if f.mesh.get_surface_count()==4:
 			var lash := f.mesh.surface_get_blend_shape_arrays(3)
-			expect(lash.size()==7,"lash cues")
+			expect(lash.size()==8,"lash cues")
 			var bases: PackedVector3Array = f.mesh.surface_get_arrays(3)[Mesh.ARRAY_VERTEX]
 			var closed: PackedVector3Array = lash[6][Mesh.ARRAY_VERTEX]
 			var travel := 0.0
@@ -154,7 +167,7 @@ func inspect():
 				extreme = maxf(extreme,change.length())
 				if vertices[j].y<0.0: chin = maxf(chin,change.length())
 			if p.CHANNELS[i]==&"Open": expect(chin>0.015,"jaw opening")
-			if p.CHANNELS[i]==&"Blink": expect(chin<0.0001,"blink affects jaw")
+			if p.CHANNELS[i] in [&"Blink",&"LookUp"]: expect(chin<0.0001,"eye cue affects jaw")
 			expect(extreme>0.0002 and extreme<0.05,"invalid displacement "+p.CHANNELS[i])
 			span.append(snappedf(extreme*1000,0.01))
 		p.eyes.track(1,Vector2(0.19,-0.14),1)
@@ -163,7 +176,20 @@ func inspect():
 			var local := actor.head.global_transform.affine_inverse()*eye.global_transform
 			expect(local.origin.distance_to(Vector3(signf(local.origin.x)*0.033,0.094,-0.088))<0.006,"eye socket")
 			expect(local.basis.z.dot(Vector3(-0.19,-0.14,-1).normalized())>0.998,"eye direction")
-		p.eyes.track(1,Vector2.ZERO,0)
+		expect(p.eyes.fixation(1.25)==p.eyes.fixation(2.40) and p.eyes.fixation(1.25).x>0.01,"steady speaker fixation")
+		expect(p.eyes.fixation(3.40).y< -0.03 and p.eyes.fixation(3.80)==Vector2.ZERO,"glance at mouth and return")
+		p.eyes.track(1,Vector2(0,0.24),0,0.9)
+		var inward: float = p.eyes.irises[0].rotation.y
+		expect(inward>0.032 and inward<0.044 and is_equal_approx(inward,-p.eyes.irises[1].rotation.y),"near focus")
+		expect(f.get_blend_shape_value(p.eyes.lift_id)>0.4 and f.get_blend_shape_value(p.eyes.blink_id)==0,"upward gaze")
+		p.eyes.track(1,Vector2(0,0.24),1)
+		expect(f.get_blend_shape_value(p.eyes.lift_id)==0 and f.get_blend_shape_value(p.eyes.blink_id)>0.99,"full closure while looking up")
+		p.eyes.track(1,Vector2(0,-0.24),0,6.0)
+		expect(p.eyes.irises[0].rotation.y<inward*0.2,"distant focus")
+		expect(f.get_blend_shape_value(p.eyes.blink_id)>0.18 and f.get_blend_shape_value(p.eyes.lift_id)==0,"lower lid line")
+		p.eyes.reset()
+		p.eyes.track(0,Vector2.ZERO,0)
+		expect(f.get_blend_shape_value(p.eyes.blink_id)==0 and p.eyes.aim==Vector2.ZERO,"clear gaze on reset")
 		p.speak(p.QUESTION)
 		p.animate(0.09,Vector4(1,0,0,0))
 		expect(f.get_blend_shape_value(0)>0.42 and p.brows.get_blend_shape_value(2)>0.43,"ask")

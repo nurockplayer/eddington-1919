@@ -130,7 +130,7 @@ func reset_motion() -> void:
 	expression = Vector4.ZERO
 	portrait.quiet()
 	eye_target = Vector3.ZERO
-	portrait.eyes.aim = Vector2.ZERO
+	portrait.eyes.reset()
 	was_air = false
 	phase = 0
 	gaze = Vector2.ZERO
@@ -139,7 +139,9 @@ func reset_motion() -> void:
 
 func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> void:
 	breath += delta
-	var blink := fposmod(breath+(0.71 if kit else 0.23),3.82 if kit else 4.37)
+	# Vary the spacing while keeping the two performances repeatable.
+	var clock := breath+(0.71 if kit else 0.23)
+	var blink := fposmod(clock+0.33*sin(clock*1.12),3.82 if kit else 4.37)
 	var old := phase
 	var velocity := clampf(speed/scale.z,0,5.5)
 	var stride := lerpf(1.32,2.93,smoothstep(1.3,4.8,velocity))
@@ -201,11 +203,15 @@ func pose(delta: float, speed: float, air: bool, reach: float, brace: float) -> 
 		-chest.rotation.y*0.7+0.23*bank+0.055*sin(1.7*breath)+gaze.x,-0.53*chest.rotation.z)
 	# The eyes find the other speaker before the slower head turn arrives.
 	var sight := look-gaze*0.79
+	var distance_m := 6.0
 	if eye_target != Vector3.ZERO:
 		var local := head.to_local(eye_target)-Vector3(0,0.094,-0.089)
+		distance_m = local.length()*scale.z
+		var shift := portrait.eyes.fixation(clock)*(1.0-smoothstep(1.5,2.5,distance_m))
+		local += Vector3(shift.x,shift.y,0)
 		sight = Vector2(atan2(-local.x,-local.z),atan2(local.y,Vector2(local.x,local.z).length()))
 	var close := smoothstep(0,0.061,blink)*(1.0-smoothstep(0.084,0.193,blink))
-	portrait.eyes.track(delta,sight,close+strain*0.19)
+	portrait.eyes.track(delta,sight,close+strain*0.19,distance_m)
 	if pack:
 		weight = lerpf(weight,-0.028*bounce*motion+0.024*air_mix-0.067*settle,1-exp(-delta*15))
 		pack.position.y = 0.35+weight

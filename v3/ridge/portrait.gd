@@ -2,7 +2,7 @@ extends RefCounted
 ## Both heads use the ridge's jaw pivot, in metres. The glTF faces +Z.
 const OBSERVER := preload("observer.glb")
 const KIT := preload("kit.glb")
-const CHANNELS := [&"Open", &"Round", &"Appeal", &"Resolve", &"Relief", &"Doubt", &"Blink"]
+const CHANNELS := [&"Open", &"Round", &"Appeal", &"Resolve", &"Relief", &"Doubt", &"Blink", &"LookUp"]
 var face: MeshInstance3D
 var brows: MeshInstance3D
 var whiskers: MeshInstance3D
@@ -22,20 +22,29 @@ func sculpt(parent: Node3D, helper: bool) -> void:
 	var skin := face.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 	skin.subsurf_scatter_enabled = true
 	skin.subsurf_scatter_strength = 0.11
-	skin.metallic_specular = 0.32
+	skin.metallic_specular = 0.24
+	skin.normal_scale *= 0.82
 	skin.vertex_color_use_as_albedo = true
 	face.set_surface_override_material(0,skin)
+	var waterline := face.mesh.surface_get_material(2).duplicate() as StandardMaterial3D
+	waterline.metallic_specular = 0.15
+	waterline.roughness = 0.34
+	face.set_surface_override_material(2,waterline)
 	# The imported materials need their baked root and lid shadow enabled.
 	var sweep := cast.find_child("Sweep",true,false) as MeshInstance3D
-	_apply_tint(sweep)
+	var fibres := _apply_tint(sweep)
+	# Keep scissor coverage. Alpha-to-coverage leaves sky-coloured holes
+	# through the underlying opaque cap in the Metal depth pass.
+	fibres.alpha_scissor_threshold = 0.36
+	fibres.metallic_specular = 0.32
 	_apply_tint(cast.find_child("Crown",true,false) as MeshInstance3D)
-	for iris in eyes.irises:
-		_apply_tint(iris)
+	_apply_tint(brows)
 
-func _apply_tint(part: MeshInstance3D) -> void:
+func _apply_tint(part: MeshInstance3D) -> StandardMaterial3D:
 	var tint := part.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 	tint.vertex_color_use_as_albedo = true
 	part.set_surface_override_material(0,tint)
+	return tint
 
 # Timings are spoken beats in the subtitle, in seconds. Pauses between
 # clauses close the lips. Waiting for input never loops the question.
