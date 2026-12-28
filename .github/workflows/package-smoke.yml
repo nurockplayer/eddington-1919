@@ -2,7 +2,7 @@ name: package-smoke
 
 # Starts the exported release package on Windows, macOS and Linux after changes
 # that affect packaging. Hosted runners have no real GPU (Linux uses lavapipe),
-# so this checks title → Cambridge, clean startup logs and a non-default
+# so this checks v3 title → Cambridge, clean startup logs and a non-default
 # locale. It says nothing about frame rate or GPU performance.
 on:
   workflow_dispatch:
@@ -13,6 +13,8 @@ on:
       - docs/ASSET_RIGHTS_V2.md
       - scenes/v2/**
       - scripts/v2/**
+      - v3/director/**
+      - v3/acts/act1_cambridge/**
       - scripts/settings.gd
       - export_presets.cfg
       - project.godot
@@ -119,8 +121,8 @@ jobs:
             }
           }
 
-          Invoke-Smoke 'title to Cambridge, headless' @('--headless', '--log-file', 'smoke.log', '--', '--package-smoke') 'smoke.log'
-          foreach ($scene in @('title', 'cambridge')) {
+          Invoke-Smoke 'v3 title to Cambridge, headless' @('--headless', '--log-file', 'smoke.log', '--', '--package-smoke') 'smoke.log'
+          foreach ($scene in @('v3_title', 'cambridge')) {
             if (-not (Select-String -Path smoke.log -Pattern "^PACKAGE_SMOKE ${scene}$" -Quiet)) { throw "smoke.log did not reach $scene" }
           }
 
@@ -210,7 +212,7 @@ jobs:
           fi
           check smoke.log || exit 1
           [ "$status" -eq 0 ] || { echo "::error::windowed run exited $status"; exit 1; }
-          for scene in title cambridge; do
+          for scene in v3_title cambridge; do
             grep -Fxq "PACKAGE_SMOKE $scene" smoke.log || { echo "::error::smoke.log did not reach $scene"; exit 1; }
           done
           if ! grep -qE 'Vulkan [0-9.]+ - Forward\+ - Using Device #0:' smoke.log; then
@@ -289,7 +291,7 @@ jobs:
           if [ "$status" -eq 137 ]; then echo "::error::headless run timed out after 180 s"; tail -n 50 "$RUNNER_TEMP/smoke.log" || true; exit 1; fi
           [ "$status" -eq 0 ] || { echo "::error::headless run exited $status"; tail -n 50 "$RUNNER_TEMP/smoke.log" || true; exit 1; }
           check "$RUNNER_TEMP/smoke.log" || exit 1
-          for scene in title cambridge; do
+          for scene in v3_title cambridge; do
             grep -Fxq "PACKAGE_SMOKE $scene" "$RUNNER_TEMP/smoke.log" || { echo "::error::smoke.log did not reach $scene"; exit 1; }
           done
 

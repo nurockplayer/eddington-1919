@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dwe6lo672da1b"
+path="res://.godot/imported/cloud_deck.glsl-a7d569b6c194119540552126b2c5c09f.res"
+
+[deps]
+
+source_file="res://v3/acts/act3_principe/cloud_deck.glsl"
+dest_files=["res://.godot/imported/cloud_deck.glsl-a7d569b6c194119540552126b2c5c09f.res"]
+
+[params]
+

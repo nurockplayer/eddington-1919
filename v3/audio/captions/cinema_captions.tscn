@@ -1,0 +1,26 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://v3/audio/captions/cinema_captions.gd" id="1_captions"]
+
+[node name="CinemaCaptions" type="CanvasLayer"]
+layer = 5
+script = ExtResource("1_captions")
+
+[node name="Caption" type="Label" parent="."]
+auto_translate_mode = 2
+anchors_preset = -1
+anchor_left = 0.05
+anchor_top = 0.87
+anchor_right = 0.95
+anchor_bottom = 0.98
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.90, 0.79, 1)
+theme_override_colors/font_shadow_color = Color(0.04, 0.03, 0.02, 0.85)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3

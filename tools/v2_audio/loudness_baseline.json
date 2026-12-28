@@ -1,0 +1,19 @@
+{
+  "measured_commit": "d7d8df21e3d294fd98cf89cfafe30cb7fafceb2b",
+  "tolerance": 1.0,
+  "measurements": {
+    "Lead-in LUFS": -30.7,
+    "C2 hush LUFS": -46.7,
+    "Totality LUFS": -32.8,
+    "C3 return LUFS": -28.3,
+    "Lead-in 4.7–5.4 kHz dBFS": -52.92,
+    "Gramophone/departure step dB": {
+      "measured": 8.35,
+      "max": 10.35
+    },
+    "C2 hush entry step dB": {
+      "measured": 3.09,
+      "max": 5.09
+    }
+  }
+}

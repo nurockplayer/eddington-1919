@@ -24,7 +24,7 @@ func _run() -> void:
 		var label := "%s-%s-motion-%s-%dp" % ["cambridge" if cambridge else "direct",
 			"good" if good else "zero", "reduced" if reduced else "full", dimensions.y]
 		L.apply("en")
-		change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+		change_scene_to_file("res://scenes/v2/game_root.tscn")
 		await scene_changed
 		GameSettings.reduced_motion = reduced
 		root.size = dimensions

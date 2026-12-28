@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://slice3d/scenes/bench.tscn" id="1_bench"]
+[ext_resource type="Script" path="res://v3/acts/act4_darkroom/darkroom_bench.gd" id="2_bench_input"]
+[ext_resource type="Script" path="res://v3/acts/act4_darkroom/room.gd" id="3_room"]
+[ext_resource type="Script" path="res://v3/acts/act4_darkroom/darkroom_caption.gd" id="4_caption"]
+[ext_resource type="PackedScene" path="res://v3/director/scenes/caption_stack.tscn" id="5_stack"]
+
+[node name="DarkroomRoom" type="Node3D"]
+
+[node name="BenchFocus" type="Control" parent="."]
+focus_mode = 2
+mouse_filter = 2
+
+[node name="Room" type="Node3D" parent="."]
+script = ExtResource("3_room")
+
+[node name="BenchMount" type="Node3D" parent="."]
+
+[node name="Bench" parent="BenchMount" instance=ExtResource("1_bench")]
+script = ExtResource("2_bench_input")
+bench_camera_position = Vector3(0.075, 0.37, 0.86)
+bench_camera_rotation = Vector3(-14, 4, 0)
+bench_camera_fov = 44.0
+
+[node name="WallBacking" parent="BenchMount/Bench" index="1"]
+visible = false
+
+[node name="Hint" parent="BenchMount/Bench/Caption" index="0"]
+script = ExtResource("4_caption")
+
+[node name="Stack" parent="BenchMount/Bench/Caption" index="1" instance=ExtResource("5_stack")]
+
+[editable path="BenchMount/Bench"]

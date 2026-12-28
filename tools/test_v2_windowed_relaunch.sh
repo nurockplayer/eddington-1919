@@ -15,7 +15,7 @@ run_godot() {
 run_godot --headless --check-only --script tests/relaunch_driver.gd
 for phase in live-video-save live-video-relaunch; do
   run_godot --windowed --resolution 1152x648 --always-on-top --fixed-fps 60 \
-    --main-loop V2RelaunchDriver -- "$phase"
+    --main-loop V2RelaunchDriver res://scenes/v2/game_root.tscn -- "$phase"
 done
 
 echo 'v2 windowed relaunch suite: 1 passed, 0 failures'

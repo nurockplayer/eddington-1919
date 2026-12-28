@@ -19,6 +19,11 @@ OTHER_REPLACEMENTS = (
 
 
 def main(archive):
+    subprocess.run(
+        ["godot", "--headless", "--path", ROOT, "--script",
+         ROOT / "tools/test_release_pack_paths.gd"],
+        check=True,
+    )
     with TemporaryDirectory() as tmp:
         scratch = Path(tmp)
         pack = scratch / "release.pck"

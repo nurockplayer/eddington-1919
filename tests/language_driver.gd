@@ -21,7 +21,7 @@ func _run() -> void:
 		first = "en"
 	var catalog := load("res://locale/%s.po" % target) as Translation
 	var first_catalog := load("res://locale/%s.po" % first) as Translation
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://scenes/v2/game_root.tscn")
 	await scene_changed
 	var game := current_scene
 	var title: Control = game._stage

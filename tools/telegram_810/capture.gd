@@ -13,7 +13,7 @@ var _states: Array[Dictionary] = []
 
 func _run() -> void:
 	print("CAPTURE staging")
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://scenes/v2/game_root.tscn")
 	await scene_changed
 	var game := current_scene
 	GameSettings.reduced_motion = "--reduced" in OS.get_cmdline_user_args()

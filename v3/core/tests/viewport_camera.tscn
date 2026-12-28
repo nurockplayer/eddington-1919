@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[sub_resource type="BoxMesh" id="Box"]
+size = Vector3(0.1, 0.1, 0.1)
+
+[node name="ViewportCameraModel" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("Box")
+
+[node name="MainCamera" type="Camera3D" parent="."]
+current = true
+
+[node name="Mirror" type="SubViewport" parent="."]
+own_world_3d = true
+size = Vector2i(64, 64)
+
+[node name="MirrorCamera" type="Camera3D" parent="Mirror"]
+current = true

@@ -1,0 +1,7 @@
+[
+  {"instrument": "principe", "source": "Plate X, mean of comparisons G and H after correction", "limb_arcsec": 1.65, "sigma_arcsec": 0.6290148495045184},
+  {"instrument": "principe", "source": "Plate W, mean of comparisons D and I after correction", "limb_arcsec": 1.57, "sigma_arcsec": 0.6290148495045184},
+  {"instrument": "sobral_4_inch", "source": "Right ascension reduction", "limb_arcsec": 2.06, "sigma_arcsec": 0.30815308438392436},
+  {"instrument": "sobral_4_inch", "source": "Declination reduction", "limb_arcsec": 1.94, "sigma_arcsec": 0.21789713561142332},
+  {"instrument": "sobral_13_inch", "source": "Reduction with the observed plate scale", "limb_arcsec": 0.93, "sigma_arcsec": 0.44478066555168055}
+]

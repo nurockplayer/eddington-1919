@@ -72,13 +72,16 @@ static func read_paths(path: String) -> PackedStringArray:
 static func violations(paths: PackedStringArray) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for path in paths:
-		if path.begins_with("res://assets/licensed/") or path.begins_with("res://tests/"):
+		if path.begins_with("res://assets/licensed/") or path.begins_with("res://tests/") or path.begins_with("res://tools/"):
 			errors.append("Forbidden release path: " + path)
 	for required in [
 		"res://THIRD_PARTY_NOTICES.md",
 		"res://assets/fonts/OFL.txt",
 		"res://assets/fonts/LXGWWenKaiTC-OFL.txt",
 		"res://assets/fonts/NotoSerifTC-Variable-OFL.txt",
+		"res://addons/SunshineClouds2/LICENSE",
+		"res://slice3d/assets/ledger/IMFellEnglish-OFL.txt",
+		"res://slice3d/assets/ledger/PinyonScript-OFL.txt",
 	]:
 		if not paths.has(required):
 			errors.append("Release PCK lacks " + required)

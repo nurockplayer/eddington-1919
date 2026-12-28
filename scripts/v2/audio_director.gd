@@ -18,6 +18,8 @@ var _gramophone: AudioStreamPlayer
 var _gramophone_stopping := false
 var _fades: Dictionary[AudioStreamPlayer, Tween] = {}
 var _beds := {}
+var _full_bird_bed: AudioStream
+var _lead_in_bird_bed: AudioStreamOggVorbis
 var _foley_bank := {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_idx := 0
@@ -75,6 +77,9 @@ func _load_beds() -> void:
 				copy.loop = true
 				p.stream = copy
 		_beds[key] = p
+	_full_bird_bed = _beds["birds"].stream
+	_lead_in_bird_bed = preload("res://assets/sfx/bed_birds_lead_in.ogg").duplicate() as AudioStreamOggVorbis
+	_lead_in_bird_bed.loop = true
 	# Gentle rain loop for Cambridge night.
 	_rain_player.stream = _synth_rain_loop()
 	_rain_player.volume_db = -80.0
@@ -104,8 +109,16 @@ func set_mood(mood: String, fade_s: float = 1.6) -> void:
 			_fade_bed("insects", -80.0, fade_s)
 			_fade_bed("surf", -22.0, fade_s)
 			_fade_player(_rain_player, -80.0, fade_s)
-		"principe_prep":
+		"principe_prep", "principe_lead_in":
 			_crossfade_music("", -80.0, false, fade_s)
+			var birds: AudioStreamPlayer = _beds["birds"]
+			var recording: AudioStream = _lead_in_bird_bed if mood == "principe_lead_in" else _full_bird_bed
+			if birds.stream != recording:
+				var was_playing := birds.playing
+				var position := birds.get_playback_position()
+				birds.stream = recording
+				if was_playing:
+					birds.play(position)
 			_fade_bed("birds", -12.0, fade_s)
 			_fade_bed("insects", -15.0, fade_s)
 			_fade_bed("surf", -17.0, fade_s)

@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://v3/assets/models/orrery_a.glb" id="1"]
+[ext_resource type="Script" path="res://v3/tools/blender_gen/orrery_a/orrery_a.gd" id="2"]
+
+[node name="OrreryA" instance=ExtResource("1")]
+script = ExtResource("2")

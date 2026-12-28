@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://v3/assets/player_hand/player_hand.glb" id="1_model"]
+[ext_resource type="Script" path="res://v3/assets/player_hand/player_hand.gd" id="2_hand"]
+[ext_resource type="Texture2D" path="res://v3/assets/player_hand/skin_diffuse.png" id="3_skin"]
+[ext_resource type="Texture2D" path="res://v3/assets/player_hand/coat_diffuse.jpg" id="4_wool"]
+[ext_resource type="Texture2D" path="res://v3/assets/player_hand/coat_normal.jpg" id="5_wool_normal"]
+[ext_resource type="Texture2D" path="res://v3/assets/player_hand/cuff_diffuse.jpg" id="6_linen"]
+[ext_resource type="Texture2D" path="res://v3/assets/player_hand/cuff_normal.jpg" id="7_linen_normal"]
+
+[sub_resource type="StandardMaterial3D" id="Skin"]
+albedo_color = Color(0.83, 0.91, 0.98, 1)
+albedo_texture = ExtResource("3_skin")
+metallic_specular = 0.23
+roughness = 0.70
+subsurf_scatter_enabled = true
+subsurf_scatter_strength = 0.09
+subsurf_scatter_skin_mode = true
+
+[sub_resource type="StandardMaterial3D" id="Wool"]
+albedo_color = Color(0.47, 0.50, 0.54, 1)
+albedo_texture = ExtResource("4_wool")
+metallic_specular = 0.18
+roughness = 0.89
+normal_enabled = true
+normal_scale = 0.55
+normal_texture = ExtResource("5_wool_normal")
+
+[sub_resource type="StandardMaterial3D" id="Linen"]
+albedo_color = Color(0.91, 0.90, 0.85, 1)
+albedo_texture = ExtResource("6_linen")
+metallic_specular = 0.17
+roughness = 0.88
+normal_enabled = true
+normal_scale = 0.44
+normal_texture = ExtResource("7_linen_normal")
+
+[node name="PlayerHand" type="Node3D"]
+script = ExtResource("2_hand")
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Skin" parent="Model" index="3"]
+material_override = SubResource("Skin")
+gi_mode = 2
+
+[node name="ShirtCuff" parent="Model" index="2"]
+material_override = SubResource("Linen")
+gi_mode = 2
+
+[node name="CoatSleeve" parent="Model" index="0"]
+material_override = SubResource("Wool")
+gi_mode = 2
+
+[editable path="Model"]

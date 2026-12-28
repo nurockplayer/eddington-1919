@@ -11,7 +11,8 @@
 > | `assets/art/portraits/cottingham_engraving.jpg`, `eddington_engraving.jpg` | OpenAI ImageGen in Codex |
 > | `assets/art/stages/darkroom_bench.jpg`, `assets/art/stages/darkroom_tray.jpg`, `assets/art/stages/voyage_chart_table.jpg` | OpenAI ImageGen in Codex |
 > | `assets/art/vignettes/coelostat.jpg`, `assets/art/vignettes/darkroom_bench.jpg`, `assets/art/vignettes/micrometer.jpg`, `assets/art/vignettes/plate_box_loupe.jpg` | OpenAI ImageGen in Codex |
-> | `assets/art/portraits/ashby_engraving.jpg`, `assets/art/stages/cambridge_study_night.jpg`, `assets/art/stages/principe_camp.jpg`, `assets/art/stages/london_press_desk.jpg` | Antigravity `generate_image` |
+> | `assets/art/portraits/ashby_engraving.jpg`, `assets/art/stages/cambridge_study_night.jpg`, `assets/art/stages/principe_camp.jpg` | Antigravity `generate_image` |
+> | `assets/art/stages/london_press_desk.jpg` | Antigravity `generate_image` for the desk, OpenAI Images API (`gpt-image-2.6-sunburst`) for the plate edit, and a deterministic chroma grade |
 > | `assets/art/stages/principe_camp_arrival.jpg` | OpenAI Images API; built-in OpenAI ImageGen restoration |
 > | `assets/art/stages/principe_camp_debrief.jpg` | OpenAI `openai-image edit` |
 > | `assets/art/plates/funchal-v1.jpg`, `assets/art/plates/principe_santo_antonio-v1.jpg` | OpenAI ImageGen |

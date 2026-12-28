@@ -20,7 +20,7 @@ for locale in en ja zh_TW ko; do
   mkdir "$scratch/$locale"
   export EDD_SETTINGS_PATH="$scratch/$locale/settings.cfg"
   run_godot --script tests/language_driver.gd -- "$locale"
-  if ! run_godot -- --package-smoke >"$scratch/relaunch.log" 2>&1 ||
+  if ! run_godot res://scenes/v2/game_root.tscn -- --package-smoke >"$scratch/relaunch.log" 2>&1 ||
      ! grep -Fxq "locale=$locale" "$scratch/relaunch.log" ||
      ! grep -Fxq "PACKAGE_SMOKE title_caption=$caption" "$scratch/relaunch.log" ||
      ! grep -Fxq 'PACKAGE_SMOKE cambridge' "$scratch/relaunch.log"; then

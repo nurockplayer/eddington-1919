@@ -24,9 +24,39 @@ Store work (section B, store page, depots) resumes only when all three hold: (1)
 | A10 | Every ending reached in tests | DONE | the 1919 endings are reached by autoplay careful/rushed/cherry + prologue honest; tidy/accuse stop at PREP by contract. Their choices only set `Story.bond_tone`/`kit_choice`, which reach 1919 through the same calls the honest route already runs (main.gd ~817/858/952); every tone variant of those lines is checked in test_departure (principe_workbook close/warm) and test_coda (kit_close close/warm/misread) — lead judgement 2026-11-03 14:2x JST | none |
 | A11 | Exported-build qualification | PARTIAL | macOS 0.3.0 export + package check pass (#121); exported .app launched 2026-11-03 12:25 JST, 25 s, no crash, empty release log; no screenshot (capture unavailable); 0.4.0 macOS + Windows export + package check pass (2026-11-04 JST); builds on KIOXIA builds/0.4.0; 0.4.1 macOS + Windows + Linux export + package check pass (2026-11-04 JST); builds on KIOXIA builds/0.4.1; 0.4.2 macOS + Windows + Linux export + package check pass (2026-11-05 JST); builds on KIOXIA builds/0.4.2 (supersedes 0.4.1); 0.4.3 macOS + Windows + Linux export + package check pass (2026-11-05 JST); builds on KIOXIA builds/0.4.3 (supersedes 0.4.2); 0.4.4 macOS + Windows + Linux export + package check pass (2026-11-05 JST); builds on KIOXIA builds/0.4.4 (supersedes 0.4.3); 0.4.5 macOS + Windows + Linux export + package check pass (2026-11-06 JST); builds on KIOXIA builds/0.4.5 (supersedes 0.4.4); [PR #255](https://github.com/nurockplayer/eddington-1919/pull/255) CI starts the exported package on Windows, macOS and Linux on software renderers (run 42326917643, 2026-11-07 11:03 JST: all jobs green, macOS 0 `ERROR:` lines). This shows launch only, not GPU behaviour or frame rate; 0.4.6 macOS + Windows + Linux export + package check pass (2026-11-09 JST); builds on KIOXIA builds/0.4.6 (supersedes 0.4.5); 0.4.7 macOS + Windows + Linux export + package check pass (2026-11-12 JST); builds on KIOXIA builds/0.4.7 (supersedes 0.4.6) | a human plays the exported build start → credits → B10 (bots are not in the release pack) |
 | A12 | Low-end performance budget | DONE (targets; on-hardware check in A11) | Owner 2026-11-04 00:3x JST: baseline = most common Steam hardware. `docs/SYSTEM_REQUIREMENTS.md` (Steam survey Oct 2026): recommended RTX 4060 / 16 GB / 1080p 標準 60 fps; minimum GTX 1050 Ti–1650 class / 8 GB / 720p 低 30 fps. Dev-Mac benchmark (#127/#128) estimates ≥ 2.5× margin; VRAM ≤ 368 MB | confirm on a Windows machine during the A11 playtest; use the table for the Steam page (B5) |
+| REL-03 | v3 scene frame times at 1920×1080 | **Mac only, Windows pending** | Six scenes, three reps each on M2 Pro with 100.0% coverage. Five scenes met 16.67 ms p95. Príncipe reached 72.33 ms. See the [timings and hotspots](#rel-03-v3-performance). [#815](https://github.com/nurockplayer/eddington-1919/issues/815) | Measure on the Windows Steam baseline. |
 | A13 | Windows x86_64 preset | DONE | [PR #129](https://github.com/nurockplayer/eddington-1919/pull/129): Windows Desktop x86_64, separate PCK, six-size ICO, platform-specific version checks (45 checks, 0 failures); real 0.3.0 Windows ZIP export + pack check passed 2026-11-04 00:38 JST | A11/B10: human Windows packaged-build playtest; unsigned export, rcedit unset |
 
 | A14 | Linux x86_64 preset (Steam Deck readiness) | DONE | Linux x86_64 preset and 0.4.0 ZIP export + separate PCK check passed with this PR; Linux ZIP now ships `Eddington1919.x86_64` + `Eddington1919.pck` (PR #167) | B2 decides whether Linux/Deck ships; Deck playtest in B10 |
+
+### REL-03 v3 performance
+
+**Mac only, Windows pending.** Measured on 2026-12-11 JST at `19e9fcb6`. Five scenes met the 16.67 ms full-frame p95 budget. Act III Príncipe reached 72.33 ms across the daylight, C2 ingress and mid-totality sweep.
+
+All 18 reps had 100.0% frame-time coverage (sampled seconds divided by wall seconds, rounded). Príncipe rep 2 measured 358 intervals totaling 22.043009 s over 22.043009 s of wall time.
+
+macOS 27.2.1 · Apple M2 Pro · Apple M2 Pro (Apple8) (metal) · Godot 4.7.2-stable (official) · 1920×1080 Forward+. Locale `en`, text scale 1.0, reduced motion off.
+
+Frame percentiles are medians of three 22 s reps with uncapped forced draws and no buffer presentation. Draw calls and primitives are p95 across all viewports. Worst includes sampled frames and warm-up draws. Compile hitch is the median among reps with a draw-time pipeline compile. GPU p95 is unavailable on Metal in this run.
+
+| Scene | p50 ms | p95 ms | p99 ms | Worst ms | First draw ms | Compile hitch ms | Draw compiles | Draw calls | Primitives | GPU p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Title | 1.78 | 2.04 | 2.35 | 118.55 | 1.30 | — | 0 | 98 | 45834 | — |
+| I Cambridge | 6.73 | 7.22 | 7.64 | 238.93 | 54.08 | — | 0 | 246 | 84874 | — |
+| II Voyage | 13.53 | 14.57 | 15.23 | 710.56 | 11.53 | 710.56 | 0 | 167 | 373202 | — |
+| III Príncipe | 61.29 | 72.33 | 82.66 | 1338.42 | 145.33 | 145.33 | 37 | 335 | 624596 | — |
+| IV Darkroom | 6.94 | 7.73 | 8.53 | 921.51 | 7.92 | — | 0 | 384 | 169182 | — |
+| V London | 5.76 | 7.55 | 8.46 | 102.29 | 26.59 | — | 0 | 446 | 137338 | — |
+
+The three highest p95 scenes were:
+
+1. **Act III Príncipe · 72.33 ms.** Its 624,596 primitives were the most in the sweep. Depth pre-pass and opaque rendering led the CPU markers at 0.179 and 0.167 ms.
+2. **Act II Voyage · 14.57 ms.** Its 373,202 primitives were second highest. Render-frame preparation and GI plus depth pre-pass led the CPU markers at 0.125 and 0.101 ms. Rep 1 recorded a 710.56 ms first draw and two draw-time pipeline compilations.
+3. **Act IV Darkroom · 7.73 ms.** It recorded 384 draw calls. Depth pre-pass and opaque rendering led the CPU markers at 0.119 and 0.118 ms. Rep 1 recorded a 921.51 ms worst value and zero draw-time pipeline compilations.
+
+CPU markers are medians of per-rep means for markers present in all three reps. They measure CPU renderer work. Godot reported RID leaks during shutdown after writing the results.
+
+Raw receipts are `/Volumes/KIOXIA/eddington-1919-cache/v3-epic/sprint-perf-cap2-20261211-1925/perf.json`, `perf.md` and `gpu.log` (JST directory).
 
 ## B. Owner-reserved (decide once; nothing here blocks A)
 

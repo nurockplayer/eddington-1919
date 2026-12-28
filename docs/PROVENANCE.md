@@ -161,6 +161,7 @@ Serif TC variable face match the linked Google Fonts blobs.
 | File | Source | Author | Licence class | SHA-256 |
 | --- | --- | --- | --- | --- |
 | `assets/fonts/DejaVuSansMono.ttf` | [DejaVu Fonts 2.37](https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37) | Bitstream and DejaVu contributors | Bitstream Vera Font License | `b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582` |
+| `assets/fonts/LibreBaskerville-Regular.ttf` | [Upstream font](https://github.com/impallari/Libre-Baskerville/blob/9852edf75ece3af500a5ec61245f94788c3d4633/fonts/ttf/LibreBaskerville-Regular.ttf) | Pablo Impallari and Rodrigo Fuenzalida | SIL OFL 1.1 | `df9fddf43dbd7de435c316b86a52b3d6b3ad2f6fb2ed3f6fd8bdc1835f30eec1` |
 | `assets/fonts/LXGWWenKaiTC-Bold.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/lxgwwenkaitc/LXGWWenKaiTC-Bold.ttf) | LXGW WenKai Project Authors | SIL OFL 1.1 | `5c9feadfd928f3ae3860e7d001ad3d0d0c55b0157fff08cd4d51b51aca677f23` |
 | `assets/fonts/LXGWWenKaiTC-Regular.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf) | LXGW WenKai Project Authors | SIL OFL 1.1 | `4fcc5aec11cbbf737b0cfab7b63796f7f280087a7a656b2f13342cd5e5318d95` |
 | `assets/fonts/NotoSansJP-Regular.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073` |
@@ -170,6 +171,9 @@ Serif TC variable face match the linked Google Fonts blobs.
 | `assets/fonts/NotoSerifKR-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/Korean/NotoSerifCJKkr-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `1043b7d8e0f8505d9e541d865bfd7ef6511a39fbb0eb10e44efa771059443640` |
 | `assets/fonts/NotoSerifTC-Game.otf` | [Upstream font](https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/OTF/TraditionalChinese/NotoSerifCJKtc-Regular.otf) | Adobe and Google | SIL OFL 1.1 | `02fa1a47573f89fcbeb6b3e032c829708f6d44858b2a6279b3424ee1f40a63b4` |
 | `assets/fonts/NotoSerifTC-Variable.ttf` | [Upstream font](https://github.com/google/fonts/blob/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf) | Adobe and Google | SIL OFL 1.1 | `0077e18f57c6908f4a000969880940bdb0dad057c0e8d98b49dc364c3d1b09c6` |
+| `slice3d/assets/ledger/IMFeENrm28P.ttf` | [Upstream font](https://github.com/google/fonts/blob/90abd17b4f97671435798b6147b698aa9087612f/ofl/imfellenglish/IMFeENrm28P.ttf) · [Licence](../slice3d/assets/ledger/IMFellEnglish-OFL.txt) | Igino Marini | SIL OFL 1.1 | `fe9705bbde51af802719246d4608d08d37bde956ab99d9a590da996a5221a24c` |
+| `v3/journal/assets/JournalFigures-Regular.ttf` | Subset of `slice3d/assets/ledger/IMFeENrm28P.ttf` (renamed "Journal Figures"), adds U+2033 built from the face's own stroke by `tools/subset_journal_figures.py` · [Licence](../slice3d/assets/ledger/IMFellEnglish-OFL.txt) | Igino Marini; modified for this project | SIL OFL 1.1 | `658083ccbb71222eccd6f795c3092708d55711bf7ff4b42ada90c80983309c44` |
+| `slice3d/assets/ledger/PinyonScript-Regular.ttf` | [Upstream font](https://github.com/google/fonts/blob/0b47e1b08b50836ad94e35c361000614cc7b1aa6/ofl/pinyonscript/PinyonScript-Regular.ttf) · [Licence](../slice3d/assets/ledger/PinyonScript-OFL.txt) | Nicole Fally and The Pinyon Project Authors | SIL OFL 1.1 | `4aab130a6ed27f8b8117738c84a5602edf9300cdcc0651a9a65bf96f451ac29a` |
 
 The release includes the [DejaVu licence](../assets/fonts/DejaVu-LICENSE.txt),
 [Noto CJK licence](../assets/fonts/OFL.txt),
@@ -187,3 +191,11 @@ existing repertoire. Update the three subset hashes above after regeneration.
 The v2 audio director plays four rendered cues, three field recordings and
 one historical recording alongside synthesised score cues and foley. See
 [audio sources](audio/SOURCES.md) for the file and generator records.
+
+## Slice 3D foley
+
+| File | Source | Author | Licence class | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `slice3d/assets/foley/glass.wav` | Original synthesized darkroom foley | Eddington 1919 project | Original | `f4bcbce8426e8a3b9595f6cabf4c500205b6e33659aabcad3042b0742ea04d74` |
+| `slice3d/assets/foley/detent.wav` | Original synthesized darkroom foley | Eddington 1919 project | Original | `d095785015e0f4fd476d4f6b1d9a489f96ee6059b816da24e3b35907dd8b325a` |
+| `slice3d/assets/foley/drum.wav` | Original synthesized darkroom foley | Eddington 1919 project | Original | `8fd88942b3044ad33d1340132c86add713f1617729e50a4d2de01110d72b2a41` |

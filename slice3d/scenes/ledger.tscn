@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://slice3d/scripts/ledger.gd" id="1"]
+[ext_resource type="Script" path="res://slice3d/scripts/bevelled_slab.gd" id="2"]
+[ext_resource type="Script" path="res://slice3d/scripts/ledger_layout.gd" id="3"]
+[ext_resource type="Shader" path="res://slice3d/assets/ledger/ledger_finish.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/ledger/paper001_color.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://slice3d/assets/ledger/paper001_roughness.jpg" id="6"]
+
+[sub_resource type="ShaderMaterial" id="Cloth"]
+shader = ExtResource("4")
+shader_parameter/surface_kind = 2
+
+[sub_resource type="ShaderMaterial" id="PageFaces"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/fibre = ExtResource("5")
+shader_parameter/paper_roughness = ExtResource("6")
+
+[sub_resource type="ShaderMaterial" id="PageEdges"]
+shader = ExtResource("4")
+shader_parameter/surface_kind = 1
+
+[node name="Ledger" type="Node3D"]
+script = ExtResource("1")
+page_faces = SubResource("PageFaces")
+page_edges = SubResource("PageEdges")
+
+[node name="Cover" type="MeshInstance3D" parent="."]
+script = ExtResource("2")
+size = Vector3(0.36, 0.005, 0.255)
+bevel = 0.0018
+top_material = SubResource("Cloth")
+bottom_material = SubResource("Cloth")
+edge_material = SubResource("Cloth")
+
+[node name="Leaves" type="MeshInstance3D" parent="."]
+
+[node name="PageMask" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(1536, 1080)
+render_target_update_mode = 1
+
+[node name="Layout" type="Node2D" parent="PageMask"]
+script = ExtResource("3")
