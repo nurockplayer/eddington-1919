@@ -28,6 +28,11 @@ var pointer_at := Vector2(-100, -100)
 
 
 func _ready() -> void:
+	# Release templates reject scene paths on the command line.
+	var args := OS.get_cmdline_user_args()
+	if "--package-smoke" in args and "--v3-title" in args:
+		get_tree().change_scene_to_file.call_deferred("res://v3/director/scenes/title_cosmos.tscn")
+		return
 	save_path = "user://campaign-1919-v1.dat"
 	GameSettings.load_settings()
 	super._ready()

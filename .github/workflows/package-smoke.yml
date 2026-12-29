@@ -133,14 +133,13 @@ jobs:
             if (-not (Select-String -Path campaign.log -Pattern "^PACKAGE_SMOKE $marker" -Quiet)) { throw "campaign.log did not reach $marker" }
           }
 
-          $title = 'res://v3/director/scenes/title_cosmos.tscn'
-          Invoke-Smoke 'v3 title to Cambridge, headless' @('--headless', '--log-file', 'smoke.log', $title, '--', '--package-smoke') 'smoke.log'
+          Invoke-Smoke 'v3 title to Cambridge, headless' @('--headless', '--log-file', 'smoke.log', '--', '--package-smoke', '--v3-title') 'smoke.log'
           foreach ($scene in @('v3_title', 'cambridge')) {
             if (-not (Select-String -Path smoke.log -Pattern "^PACKAGE_SMOKE ${scene}$" -Quiet)) { throw "smoke.log did not reach $scene" }
           }
 
           $env:EDD_LOCALE = 'ko'
-          Invoke-Smoke 'ko locale, headless' @('--headless', '--log-file', 'smoke-ko.log', $title, '--', '--package-smoke') 'smoke-ko.log'
+          Invoke-Smoke 'ko locale, headless' @('--headless', '--log-file', 'smoke-ko.log', '--', '--package-smoke', '--v3-title') 'smoke-ko.log'
           if (-not (Select-String -Path smoke-ko.log -Pattern '^PACKAGE_SMOKE v3_begin=원정 시작$' -Quiet)) { throw 'v3 Begin button is not Korean' }
           if (Select-String -Path smoke.log -Pattern '^PACKAGE_SMOKE v3_begin=원정 시작$' -Quiet) { throw 'default v3 Begin button is Korean too' }
           Remove-Item Env:EDD_LOCALE
@@ -215,37 +214,36 @@ jobs:
           }
 
           export EDD_SETTINGS_PATH="$RUNNER_TEMP/smoke.cfg" EDD_EXPEDITION_SAVE="$RUNNER_TEMP/smoke.dat"
+          timeout --kill-after=10 180 ./Eddington1919.x86_64 --headless --log-file campaign.log -- --package-smoke || exit 1
+          check campaign.log || exit 1
+          for scene in "campaign: all 7 activities and 19 relief prints" "expedition Cambridge ledger and pause"; do
+            grep -Fxq "PACKAGE_SMOKE $scene" campaign.log || { echo "::error::campaign.log did not reach $scene"; exit 1; }
+          done
+
           # No sound card on a runner: ask for the dummy driver so ALSA does not
           # log a benign ERROR:.
           status=0
           timeout --kill-after=10 240 xvfb-run -a -s "-screen 0 1280x720x24" \
             ./Eddington1919.x86_64 --rendering-driver vulkan --audio-driver Dummy \
-            --log-file campaign.log -- --package-smoke || status=$?
+            --log-file smoke.log -- --package-smoke --v3-title || status=$?
           if [ "$status" -eq 137 ] || [ "$status" -eq 124 ]; then
             echo "::error::windowed run timed out after 240 s"
-            cat campaign.log || true
+            cat smoke.log || true
             exit 1
           fi
-          check campaign.log || exit 1
-          [ "$status" -eq 0 ] || { echo "::error::windowed run exited $status"; exit 1; }
-          for scene in "campaign: all 7 activities and 19 relief prints" "expedition Cambridge ledger and pause"; do
-            grep -Fxq "PACKAGE_SMOKE $scene" campaign.log || { echo "::error::campaign.log did not reach $scene"; exit 1; }
-          done
-          if ! grep -qE 'Vulkan [0-9.]+ - Forward\+ - Using Device #0:' campaign.log; then
-            echo "::error::no 'Vulkan <version> - Forward+ - Using Device #0:' line in campaign.log"
-            exit 1
-          fi
-          grep -m1 'Vulkan ' campaign.log
-
-          title=res://v3/director/scenes/title_cosmos.tscn
-          timeout --kill-after=10 180 ./Eddington1919.x86_64 --headless --log-file smoke.log "$title" -- --package-smoke || exit 1
           check smoke.log || exit 1
+          [ "$status" -eq 0 ] || { echo "::error::windowed run exited $status"; exit 1; }
           for scene in v3_title cambridge; do
             grep -Fxq "PACKAGE_SMOKE $scene" smoke.log || { echo "::error::smoke.log did not reach $scene"; exit 1; }
           done
+          if ! grep -qE 'Vulkan [0-9.]+ - Forward\+ - Using Device #0:' smoke.log; then
+            echo "::error::no 'Vulkan <version> - Forward+ - Using Device #0:' line in smoke.log"
+            exit 1
+          fi
+          grep -m1 'Vulkan ' smoke.log
 
           EDD_LOCALE=ko timeout --kill-after=10 180 \
-            ./Eddington1919.x86_64 --headless --log-file smoke-ko.log "$title" -- --package-smoke || status=$?
+            ./Eddington1919.x86_64 --headless --log-file smoke-ko.log -- --package-smoke --v3-title || status=$?
           [ "$status" -eq 0 ] || { echo "::error::ko locale run exited $status"; cat smoke-ko.log || true; exit 1; }
           check smoke-ko.log || exit 1
           grep -Fxq 'PACKAGE_SMOKE v3_begin=원정 시작' smoke-ko.log || exit 1
@@ -319,8 +317,7 @@ jobs:
             grep -q "^PACKAGE_SMOKE $marker" "$RUNNER_TEMP/campaign.log" || exit 1
           done
 
-          title=res://v3/director/scenes/title_cosmos.tscn
-          run_capped 180 "$BIN" --headless --log-file "$RUNNER_TEMP/smoke.log" "$title" -- --package-smoke || status=$?
+          run_capped 180 "$BIN" --headless --log-file "$RUNNER_TEMP/smoke.log" -- --package-smoke --v3-title || status=$?
           echo "headless exit code: $status"
           if [ "$status" -eq 137 ]; then echo "::error::headless run timed out after 180 s"; tail -n 50 "$RUNNER_TEMP/smoke.log" || true; exit 1; fi
           [ "$status" -eq 0 ] || { echo "::error::headless run exited $status"; tail -n 50 "$RUNNER_TEMP/smoke.log" || true; exit 1; }
@@ -331,7 +328,7 @@ jobs:
 
           status=0
           export EDD_LOCALE=ko
-          run_capped 180 "$BIN" --headless --log-file "$RUNNER_TEMP/smoke-ko.log" "$title" -- --package-smoke || status=$?
+          run_capped 180 "$BIN" --headless --log-file "$RUNNER_TEMP/smoke-ko.log" -- --package-smoke --v3-title || status=$?
           unset EDD_LOCALE
           echo "ko locale exit code: $status"
           [ "$status" -eq 0 ] || { echo "::error::ko locale run exited $status"; tail -n 50 "$RUNNER_TEMP/smoke-ko.log" || true; exit 1; }
