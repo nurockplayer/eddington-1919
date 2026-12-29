@@ -427,8 +427,19 @@ func _play() -> void:
 	check(not game.accepted and not game.set_piece._slide.visible, "No projection or prediction without a photograph")
 	check(not game.io_error, "Campaign autosave")
 	print("Inputs in activities ", inputs)
+	if not failures:
+		await _quit_with_held_playback()
 	print("Campaign story: %d failures" % failures)
 	if failures:
 		quit(1)
-	else:
-		await game._quit_game()
+
+
+func _quit_with_held_playback() -> void:
+	# Keep a playback alive even after the mixer has finished with it.
+	game.audio._rain_player.play()
+	var held: AudioStreamPlayback = game.audio._rain_player.get_stream_playback()
+	var started := Time.get_ticks_msec()
+	await game._quit_game()
+	var elapsed := Time.get_ticks_msec() - started
+	print("Quit with retained playback took %d ms" % elapsed)
+	check(held != null and elapsed <= 3500, "bounded quit with retained playback")
