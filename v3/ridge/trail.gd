@@ -120,6 +120,11 @@ func _ready() -> void:
 	say("基特　　別停！把片箱背緊，我在橋那頭接你。",5.5)
 
 func reset_position() -> void:
+	line = ""
+	speak = 0
+	if leaving:
+		audio.set_mood("principe_prep")
+		ambient = true
 	leaving = false
 	rig_time = 0
 	cam.fov = 53
@@ -133,6 +138,7 @@ func reset_position() -> void:
 	body.velocity = Vector3.ZERO
 	actor.rotation.y = 0
 	distance = -body.position.z
+	_ridge_sound()
 	coast.daylight(distance)
 	kit.position = Vector3(0.58,0,-10.94) if checkpoint==0 else body.position+Vector3(0.66,-0.056,0.68)
 	kit.rotation.y = PI if checkpoint==0 else 0.0
@@ -324,7 +330,12 @@ func move(input: Vector2, dt: float) -> void:
 	if distance>9.86 and distance<10.55 and body.position.y<0.0 and body.position.y> -1.12 and absf(body.position.x)<1.03 and body.velocity.y<0:
 		_climb(11.0,0.0)
 		say("基特　　抓到你了！別鬆手。")
-	if body.position.y<MARKS[checkpoint].y-2.8 or body.position.y< -2.0:
+	# Keep the catch plane below the lower road and its ramp on the way back.
+	var catch_y := maxf(MARKS[checkpoint].y-2.8,-2.0)
+	if distance<63:
+		var road_y := 0.0 if distance<21 else 1.65+1.8*clampf((distance-56)/7,0,1)
+		catch_y = minf(catch_y,road_y-0.1)
+	if body.position.y<catch_y:
 		falls += 1
 		fade = 1
 		reset_position()
@@ -494,12 +505,15 @@ func _weather(dt: float) -> void:
 			coast.deck[i].visible = t<0.024
 			coast.deck[i].position.y = 5.15-minf(12,5*t*t)
 			coast.deck[i].rotation.x = minf(1.35,t*t)
+	_ridge_sound()
+	coast.daylight(distance)
+
+func _ridge_sound() -> void:
 	if ambient and distance>82:
 		ambient = false
 		audio._fade_bed("birds",-72.0,3.5)
 		audio._fade_bed("insects",-42.0,4.2)
 		audio._crossfade_music("",-80,false,3)
-	coast.daylight(distance)
 
 func _climb_position(t: float) -> Vector3:
 	var foot := climb_anchor.z+0.43

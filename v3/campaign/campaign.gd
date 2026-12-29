@@ -311,6 +311,12 @@ func _send() -> void:
 	super._send()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		clicked = KEY_NONE
+		_set_paused(paused)
+
+
 func _input(event: InputEvent) -> void:
 	controller.track(event)
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
