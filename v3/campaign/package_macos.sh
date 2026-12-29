@@ -14,9 +14,7 @@ sed -i '' -e 's@^config/name=.*@config/name="Eddington1919"@' \
 if [[ ${EDD_RIDGE:-0} = 1 ]]; then
   sed -i '' 's@^run/main_scene=.*@run/main_scene="res://v3/ridge/trail.tscn"@' "$stage/project.godot"
 fi
-sed -i '' -e 's@^include_filter="@include_filter="v3/astronomy/data/hyades_1919.json, @' \
-  -e 's@^exclude_filter="@exclude_filter="v3/campaign/test_*.gd, v3/campaign/solve_*.gd, v3/expedition/test_*.gd, v3/cloudbreak/test_*.gd, @' \
-  -e 's@^application/bundle_identifier=.*@application/bundle_identifier="io.github.nurockplayer.eddington1919.campaign"@' "$stage/export_presets.cfg"
+sed -i '' 's@^application/bundle_identifier=.*@application/bundle_identifier="io.github.nurockplayer.eddington1919.campaign"@' "$stage/export_presets.cfg"
 
 export EDD_SETTINGS_PATH="$dest/export-settings.cfg"
 export EDD_EXPEDITION_SAVE="$dest/smoke.dat"

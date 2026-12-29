@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
-	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	var scene: String = "res://scenes/v2/game_root.tscn"
 	var result := change_scene_to_file(scene)
 	if result != OK:
 		push_error("Cannot start the project scene: " + error_string(result))

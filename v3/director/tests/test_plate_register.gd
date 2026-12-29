@@ -207,7 +207,7 @@ func _check_persistence(progress: String) -> void:
 
 
 func _launch() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 	await scene_changed
 	current_scene.fade_seconds = 0.025
 	current_scene.card_seconds = 0.1

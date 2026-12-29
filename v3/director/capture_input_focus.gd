@@ -46,7 +46,7 @@ func _capture() -> void:
 	OS.set_environment("EDD_LOCALE", args[3] if args.size() == 4 else "en")
 	# Keep both title actions available using the launcher's isolated save.
 	SaveState.new(GameSettings.settings_path()).reach_act(0)
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 	await scene_changed
 	var director := current_scene
 	var begin := director.get_node("%Begin") as Button

@@ -154,7 +154,7 @@ func _check_relaunch() -> void:
 
 
 func _resume_saved_act(index: int) -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 	await scene_changed
 	var director := current_scene
 	director.fade_seconds = 0.025

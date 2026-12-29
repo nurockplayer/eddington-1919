@@ -43,6 +43,35 @@ jobs:
         run: |
           godot --headless --path . --import >/dev/null 2>&1
           test -z "$(git status --porcelain -- "*.uid" "*.import")"
+      - name: Check campaign launch and activities
+        run: bash tools/fieldtest/check.sh
+      - name: Play the five acts and resume the campaign
+        env:
+          EDD_TEST_DEADLINE: 390
+        run: |
+          for story in campaign resume; do
+            log="$RUNNER_TEMP/$story.log"
+            EDD_SETTINGS_PATH="$RUNNER_TEMP/$story.cfg" EDD_EXPEDITION_SAVE="$RUNNER_TEMP/$story.dat" \
+              timeout --kill-after=10 600 godot --headless --path . --script "res://v3/campaign/test_$story.gd" 2>&1 | tee "$log"
+            grep -Fxq "${story^} story: 0 failures" "$log"
+            if grep -Eq 'ERROR:|FAIL:|leaked at exit' "$log"; then exit 1; fi
+          done
+        shell: bash
+      - name: Cross the ridge without the optional motion library
+        env:
+          EDD_TEST_DEADLINE: 160
+        run: |
+          test ! -e v3/ridge/field_motion.tres
+          godot --headless --path . --check-only --script res://tools/ridge/crossing.gd
+          for route in high low wet; do
+            log="$RUNNER_TEMP/$route.log"
+            EDD_ROUTE="$route" EDD_SETTINGS_PATH="$RUNNER_TEMP/$route.cfg" EDD_EXPEDITION_SAVE="$RUNNER_TEMP/$route.dat" \
+              timeout --kill-after=10 175 godot --headless --path . --fixed-fps 60 --script res://tools/ridge/crossing.gd 2>&1 | tee "$log"
+            grep -q "^Ridge PASS $route checkpoints 7 " "$log"
+            if grep -Eq 'ERROR:|FAIL:|leaked at exit' "$log"; then exit 1; fi
+            test ! -e "$RUNNER_TEMP/$route.dat"
+          done
+        shell: bash
       - name: Install the virtual display and FFmpeg
         run: |
           sudo apt-get update

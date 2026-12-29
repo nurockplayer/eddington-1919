@@ -44,6 +44,10 @@ func _ready() -> void:
 
 
 func _smoke() -> void:
+	if chapter != Chapter.DOME:
+		push_error("Expected the campaign cover")
+		get_tree().quit(1)
+		return
 	for id in TASKS:
 		var model = load("res://v3/campaign/%s.gd" % id)
 		if not model or not model.can_instantiate() or model.new(1919, {}).title().is_empty():

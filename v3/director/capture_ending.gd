@@ -45,7 +45,7 @@ func _capture() -> void:
 
 	print("CAPTURE staging")
 	root.size = SIZE
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 	await scene_changed
 	var director := current_scene
 	director.state.unlock_act(4)
@@ -95,7 +95,7 @@ func _capture() -> void:
 
 		# Reopen the actual entry scene with the progress file written by London.
 		if not short_capture or locale == "en":
-			change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+			change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 			await scene_changed
 			director = current_scene
 			if not await _save("title-saved-" + locale, "Title launched with a save and Continue focused"):

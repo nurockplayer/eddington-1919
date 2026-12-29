@@ -13,7 +13,7 @@ func _run() -> void:
 	var state := SaveState.new(path)
 	state.set_locale("en")
 	state.unlock_act(2)
-	var entry: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
+	var entry: PackedScene = load("res://v3/director/scenes/title_cosmos.tscn")
 	var director := entry.instantiate()
 	director.save_path = path
 	director.fade_seconds = 0.01

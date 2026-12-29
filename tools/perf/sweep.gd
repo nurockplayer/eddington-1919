@@ -53,7 +53,7 @@ func _run() -> void:
 		"locale": L.current(), "text_scale": GameSettings.text_scale,
 		"reduced_motion": GameSettings.reduced_motion, "scenes": [],
 	}
-	var title_path: String = ProjectSettings.get_setting("application/run/main_scene")
+	var title_path: String = "res://v3/director/scenes/title_cosmos.tscn"
 	for index in LABELS.size():
 		var act: Dictionary = {} if index == 0 else MANIFEST.data[index - 1]
 		var scene_id: String = act.get("id", "title")
