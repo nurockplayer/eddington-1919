@@ -2,11 +2,17 @@ extends "res://v3/cloudbreak/test_journey.gd"
 
 const GAME := "res://v3/expedition/expedition.tscn"
 var capture := OS.get_environment("EDD_CAPTURE_DIR")
+var story_save := OS.get_cache_dir().path_join("edd-story-%d.dat" % OS.get_process_id())
 
 
 func _initialize() -> void:
-	OS.set_environment("EDD_EXPEDITION_SAVE", OS.get_cache_dir().path_join("edd-story-%d.dat" % OS.get_process_id()))
+	OS.set_environment("EDD_EXPEDITION_SAVE", story_save)
 	super._initialize()
+
+
+func _finalize() -> void:
+	if FileAccess.file_exists(story_save):
+		DirAccess.remove_absolute(story_save)
 
 
 func _process(_delta: float) -> bool:

@@ -208,11 +208,16 @@ func _island(resume := false) -> void:
 
 func _checkpoint(desk: bool) -> void:
 	saved = {"seed": seed_number, "deep": book.deep, "plates": book.sim.plates.duplicate(true), "desk": desk}
-	var file := FileAccess.open(save_path, FileAccess.WRITE)
+	var temp := save_path + ".writing"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file:
 		file.store_var(saved)
-	else:
-		_hint("無法寫入觀測簿。這一局仍可繼續。")
+		file.flush()
+		var ok := file.get_error() == OK
+		file.close()
+		if ok and DirAccess.rename_absolute(temp, save_path) == OK:
+			return
+	_hint("無法寫入觀測簿。這一局仍可繼續。")
 
 
 func _process(delta: float) -> void:
