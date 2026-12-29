@@ -62,6 +62,7 @@ jobs:
           EDD_TEST_DEADLINE: 160
         run: |
           test ! -e v3/ridge/field_motion.tres
+          sh tools/ridge/reset.sh
           godot --headless --path . --check-only --script res://tools/ridge/crossing.gd
           for route in high low wet; do
             log="$RUNNER_TEMP/$route.log"
