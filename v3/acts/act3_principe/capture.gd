@@ -1073,6 +1073,7 @@ func _opening_fade(profile: Array[Vector2i], edge: int, step: int) -> int:
 
 func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 	var glints := PackedVector4Array()
+	var missing_baselines := PackedInt32Array()
 	var crests := PackedInt32Array()
 	var brightest := 0
 	var unlit_excess := 0
@@ -1090,7 +1091,7 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 		var crest_bands := 0
 		var sea_excess := 0
 		var sky_excess := 0
-		var base_red := 0
+		var base_red := -1
 		var slit := 0
 		for y in range(0, SIZE.y, 2):
 			var altitude := camera.project_ray_normal(Vector2(x + 0.5, y + 0.5)).y
@@ -1125,7 +1126,11 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 				if altitude >= 0.0:
 					sky_excess = maxi(sky_excess, excess)
 		brightest = maxi(brightest, slit)
-		glints.append(Vector4(near_red.x - base_red, near_red.y - base_red, near_red.z - base_red, slit))
+		if base_red < 0:
+			missing_baselines.append(glints.size())
+			glints.append(Vector4(0, 0, 0, slit))
+		else:
+			glints.append(Vector4(near_red.x - base_red, near_red.y - base_red, near_red.z - base_red, slit))
 		crests.append(crest_bands)
 		if sky_excess > 0:
 			reflection_overage = maxi(reflection_overage, sea_excess - sky_excess)
@@ -1155,10 +1160,16 @@ func _check_sea_reflection(camera: Camera3D, frame: Image) -> bool:
 		var sample := glints[column]
 		gaps += int(maxf(sample.x, maxf(sample.y, sample.z)) < 4.0)
 	var span := maxi(0, last - first + 1)
+	var missing := 0
+	for column in missing_baselines:
+		if (column >= first and column <= last) or (glints[column].w >= 0.48 * brightest and crests[column] != 0):
+			missing += 1
 	var summary := ("Near-water glint fragments %d, minimum 3. %d missing columns across %d sampled columns. "
 		+ "Distant sea red excess (R−B) outside glow %d/255, must be below 4/255. "
 		+ "Distant sea red excess above same-column sky glow %d/255, limit 0/255.") % [
 		fragments, gaps, span, unlit_excess, reflection_overage]
+	if missing > 0:
+		summary += " Glint baseline missing in %d columns in the bright core or candidate crests." % missing
 	print("CAPTURE ", summary)
 	receipt.append("")
 	receipt.append(summary)

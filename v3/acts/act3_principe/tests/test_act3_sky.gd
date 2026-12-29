@@ -201,9 +201,13 @@ func _check_sea_reflection_gate() -> void:
 	# Near the bottom of the frame the rays are below the old -0.104 cutoff.
 	tinted.fill_rect(Rect2i(560, SIZE.y - 16, 160, 16), Color8(20, 16, 16))
 	_check(not _check_sea_reflection(camera, tinted), "Four red levels in lower distant water fail")
-	# From half a metre above the clearing the lowest rows land on the shore, which is warm mud.
-	camera.global_position = act.get_node("Stage").to_global(Vector3(0.0, 0.5, 0.0))
+	# The lowest rows hit warm mud, but the bright core still samples water in the baseline band.
+	camera.global_transform = act.get_node("Stage").global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.62, 0.0))
 	_check(_check_sea_reflection(camera, tinted), "Warm shore below the sea is not read as tinted water")
+	# The clearing covers the baseline band while the glints still lie over water.
+	camera.global_transform = Transform3D(Basis.IDENTITY, act.get_node("Stage").to_global(Vector3(0.0, 0.5, 0.0)))
+	_check(not _check_sea_reflection(camera, frame), "Glints without a water baseline fail")
+	_check(receipt[-1].contains("Glint baseline missing in 40 columns"), "Report the missing bright-column baselines")
 	camera.global_position = act.get_node("Stage").to_global(Vector3(0.0, 0.0, -100.0))
 	frame.fill_rect(Rect2i(560, 656, 160, 44), Color8(91, 60, 30))
 	_check(not _check_sea_reflection(camera, frame), "A reflection one red level stronger than its sky column fails")
