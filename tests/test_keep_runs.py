@@ -1,17 +1,19 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / "tools/keep_runs.sh"
+SCRATCH = "/private/tmp" if sys.platform == "darwin" else None
 
 
 class KeepRuns(unittest.TestCase):
     def test_symlink_warning(self):
         for link in ("build", "build/campaign"):
-            with self.subTest(link=link), tempfile.TemporaryDirectory(dir="/private/tmp") as tmp:
+            with self.subTest(link=link), tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
                 root = Path(tmp)
                 target = root / "real"
                 target.mkdir()
@@ -31,7 +33,7 @@ class KeepRuns(unittest.TestCase):
                 self.assertIn("symlink", result.stderr)
 
     def test_archive_validation(self):
-        with tempfile.TemporaryDirectory(dir="/private/tmp") as tmp:
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
             root = Path(tmp)
             old = root / "build/campaign/20261223-000000"
             current = old.with_name("20261223-000001")

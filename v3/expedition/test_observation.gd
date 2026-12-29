@@ -26,7 +26,8 @@ func _initialize() -> void:
 	var run = logbook.new(1919)
 	var game = load("res://v3/expedition/expedition.gd").new()
 	game.book = run
-	game.save_path = "/private/tmp/edd-checkpoint-%d.dat" % OS.get_process_id()
+	var scratch := "/private/tmp" if OS.get_name() == "macOS" else OS.get_cache_dir()
+	game.save_path = scratch.path_join("edd-checkpoint-%d.dat" % OS.get_process_id())
 	game._checkpoint(false)
 	var previous: Dictionary = game.saved
 	var temp: String = game.save_path + ".writing"
