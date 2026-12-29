@@ -29,4 +29,5 @@ if [[ ${EDD_RIDGE:-0} = 1 ]]; then grep -q 'PACKAGE_SMOKE ridge' "$dest/launch.l
 grep -q 'PACKAGE_SMOKE campaign' "$dest/launch.log"
 grep -q 'PACKAGE_SMOKE expedition' "$dest/launch.log"
 if grep -E 'ERROR:|SCRIPT ERROR|leaked at exit' "$dest/launch.log" "$dest/export.log"; then exit 1; fi
+/bin/bash tools/keep_runs.sh "$dest"
 echo "Verified $app"

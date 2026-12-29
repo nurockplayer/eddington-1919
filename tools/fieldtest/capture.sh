@@ -28,3 +28,4 @@ grep 'WARNING:' "$out/stderr" || true
 frames=$(find "$out" -maxdepth 1 -name '*.png' -size +10k | wc -l)
 echo "Metal frames: $frames"
 test "$frames" -ge 101
+/bin/bash tools/keep_runs.sh "$out"
