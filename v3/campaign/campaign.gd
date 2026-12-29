@@ -669,16 +669,7 @@ func _save() -> void:
 		data.wet = tray.wet
 		data.tilt = tray.tilt
 	saved = data.duplicate(true)
-	var temp := save_path + ".writing"
-	var file := FileAccess.open(temp, FileAccess.WRITE)
-	io_error = true
-	if file:
-		file.store_var(saved)
-		file.flush()
-		var ok := file.get_error() == OK
-		file.close()
-		if ok:
-			io_error = DirAccess.rename_absolute(temp, save_path) != OK
+	io_error = not _write_save()
 	if io_error:
 		_hint("無法寫入觀測簿。這一局仍可繼續。")
 
