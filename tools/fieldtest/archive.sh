@@ -6,6 +6,9 @@ if [[ $# != 1 || ! -d $1/Contents ]]; then
   exit 2
 fi
 app=$(cd "$1" && pwd)
+# The shared lock lives as long as the open run directory, even across exec.
+exec 9<"$(dirname "$app")"
+perl -MFcntl=:flock -e 'flock(STDIN, LOCK_SH) or die "$!"' <&9
 pck="$app/Contents/Resources/Eddington1919.pck"
 test -s "$pck"
 codesign --verify --deep --strict "$app"

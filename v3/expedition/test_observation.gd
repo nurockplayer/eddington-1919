@@ -24,6 +24,20 @@ func _initialize() -> void:
 	check(opportunities == 24, "Two distinct openings in each sampled sky")
 	check(late > 0 and late < 24, "Waiting until the end is no guarantee")
 	var run = logbook.new(1919)
+	var game = load("res://v3/expedition/expedition.gd").new()
+	game.book = run
+	var scratch := "/private/tmp" if OS.get_name() == "macOS" else OS.get_cache_dir()
+	game.save_path = scratch.path_join("edd-checkpoint-%d.dat" % OS.get_process_id())
+	game._checkpoint(false)
+	var previous: Dictionary = game.saved
+	var temp: String = game.save_path + ".writing"
+	check(DirAccess.make_dir_absolute(temp) == OK, "Block the next checkpoint")
+	game._checkpoint(true)
+	check(FileAccess.open(game.save_path, FileAccess.READ).get_var() == previous, "Keep the previous checkpoint")
+	check(game.message == "無法寫入觀測簿。這一局仍可繼續。", "Explain checkpoint failure")
+	DirAccess.remove_absolute(temp)
+	DirAccess.remove_absolute(game.save_path)
+	game.free()
 	run.trim(-6)
 	for g in run.sim.gaps:
 		run.advance(g.t - run.clock)
