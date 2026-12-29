@@ -82,7 +82,6 @@ func _pause_page() -> void:
 	if game.excursion:
 		save_note = "短篇不存檔。五幕遠征的進度會留在原處。"
 	_center(800, 674, save_note, 24, GOLD)
-	_center(800, 732, "R　翻閱觀測簿　　 H　提示，再按一次看例子", 23, COOL)
 
 
 func _confirm() -> void:
@@ -239,7 +238,7 @@ func _dome() -> void:
 	if not game.saved.is_empty():
 		draw_rect(Rect2(84, 711, 900, 64), Color("080f18"))
 		_text(122, 750, "R　繼續上次觀測　·　" + game.ACTS[game.saved.act] + "　／　" + game.saved.label, 24, COOL)
-	_text(846, 803, "G　山雨之後　·　第三人稱登島", 23, GOLD)
+	_text(846, 803, ("↓" if game.pad else "G") + "　山雨之後　·　第三人稱登島", 23, GOLD)
 	_text(122, 803, "T　短篇　·　夜航與復光　　　不改動遠征存檔", 23, COOL)
 	_text(90, 610, "五幕遠征　·　進度自動寫入觀測簿", 22, GOLD)
 

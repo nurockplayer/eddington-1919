@@ -49,7 +49,7 @@ jobs:
         env:
           EDD_TEST_DEADLINE: 390
         run: |
-          for story in campaign resume; do
+          for story in campaign resume pad; do
             log="$RUNNER_TEMP/$story.log"
             EDD_SETTINGS_PATH="$RUNNER_TEMP/$story.cfg" EDD_EXPEDITION_SAVE="$RUNNER_TEMP/$story.dat" \
               timeout --kill-after=10 600 godot --headless --path . --script "res://v3/campaign/test_$story.gd" 2>&1 | tee "$log"

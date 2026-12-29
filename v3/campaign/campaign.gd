@@ -3,6 +3,7 @@ extends "res://v3/expedition/expedition.gd"
 ## never the scene tree. Film, optical crops and the projection are rebuilt.
 
 const FieldBook := preload("field_book.gd")
+const PadInput := preload("pad_input.gd")
 const Album := preload("album.gd")
 const TASKS := ["cambridge", "voyage", "island", "laboratory", "variables", "signals", "hearing"]
 const ACTS := ["劍橋", "大西洋", "普林西比", "暗房與歸途", "倫敦"]
@@ -25,6 +26,7 @@ var dirty := false
 var idle := 0.0
 var io_error := false
 var pointer_at := Vector2(-100, -100)
+var controller: PadInput
 
 
 func _ready() -> void:
@@ -34,6 +36,7 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://v3/director/scenes/title_cosmos.tscn")
 		return
 	save_path = "user://campaign-1919-v1.dat"
+	controller = PadInput.new(self, _set_paused.bind(true))
 	GameSettings.load_settings()
 	super._ready()
 	if saved.get("version") != VERSION:
@@ -309,6 +312,7 @@ func _send() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	controller.track(event)
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		var ui := $Glass/Instruments as Control
 		var zoom := minf(ui.size.x / 1600.0, ui.size.y / 900.0)
@@ -534,7 +538,8 @@ func _command(key: Key) -> void:
 		return
 	match chapter:
 		Chapter.DOME:
-			if key == KEY_G:
+			if key == KEY_G or (pad and key == KEY_N):
+				get_tree().set_meta("ridge_input", controller.device)
 				get_tree().change_scene_to_file("res://v3/ridge/trail.tscn")
 				return
 			if key == KEY_T:
