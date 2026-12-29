@@ -5,6 +5,7 @@ const PASSAGE := preload("crossfade.tscn")
 const Coast = preload("coast.gd")
 const Climber = preload("climber.gd")
 const Hud = preload("hud.gd")
+const PadInput := preload("res://v3/campaign/pad_input.gd")
 const Score = preload("foley.gd")
 const MARKS := [Vector3(0,0,-1),Vector3(0,0,-14.65),Vector3(0,1.65,-30),
 	Vector3(0,1.65,-52),Vector3(0,3.45,-64),Vector3(0,3.45,-78),
@@ -37,6 +38,7 @@ var jump_time := 0.0
 var tap := false
 var pause := false
 var pad := false
+var controller: PadInput
 var returning := false
 var line := ""
 var speak := 0.0
@@ -71,6 +73,7 @@ var ambient := true
 var reduced := false
 
 func _ready() -> void:
+	controller = PadInput.new(self, hud, _set_paused.bind(true))
 	get_window().title = "愛丁頓觀測隊　／　山雨之後"
 	coast.build(self)
 	winch.build(coast.capstan,coast.materials)
@@ -163,6 +166,7 @@ func say(message: String, seconds := 3.6) -> void:
 
 func _input(event: InputEvent) -> void:
 	if returning: return
+	controller.track(event)
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not pause:
 		shots.look_input()
 		yaw -= event.relative.x*0.004
@@ -171,15 +175,11 @@ func _input(event: InputEvent) -> void:
 	var key := KEY_NONE
 	if event is InputEventKey and event.pressed and not event.echo:
 		key = event.keycode
-		pad = false
 	elif event is InputEventJoypadButton and event.pressed:
 		key = PAD.get(event.button_index,KEY_NONE)
-		pad = true
 	else: return
 	if key == KEY_ESCAPE:
-		pause = not pause
-		jump_time = 0
-		tap = false
+		_set_paused(not pause)
 	elif pause:
 		if key == KEY_TAB: _return(false)
 		if key == KEY_R:
@@ -206,10 +206,16 @@ func _input(event: InputEvent) -> void:
 		pitch = -0.22
 	hud.queue_redraw()
 
+func _set_paused(value: bool) -> void:
+	pause = value
+	jump_time = 0
+	tap = false
+	help = false
+	hud.queue_redraw()
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not returning:
-		pause = true
-		hud.queue_redraw()
+		_set_paused(true)
 
 func _axis(negative: Key, positive: Key) -> float:
 	return float(Input.is_key_pressed(positive))-float(Input.is_key_pressed(negative))
@@ -225,9 +231,11 @@ func _physics_process(delta: float) -> void:
 		var thumb := Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))
 		if thumb.length()>0.17:
 			walk = thumb
-			pad = true
+			controller.use(device)
 		var view := Vector2(Input.get_joy_axis(device,JOY_AXIS_RIGHT_X),Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y))
-		if view.length()>0.2: turn = -view
+		if view.length()>0.2:
+			turn = -view
+			controller.use(device)
 		help = Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
 	else: help = false
 	help = help or Input.is_key_pressed(KEY_SHIFT)
@@ -601,6 +609,7 @@ func _return(observe: bool) -> void:
 
 func _leave() -> void:
 	var tree := get_tree()
+	if controller.device != null: tree.set_meta("ridge_input",controller.device)
 	# Transfer only the immutable samples, never a player or the old scene.
 	tree.set_meta("ridge_samples",{"rain":audio._rain_player.stream,"foley":audio._foley_bank})
 	var err := tree.change_scene_to_packed(PASSAGE)

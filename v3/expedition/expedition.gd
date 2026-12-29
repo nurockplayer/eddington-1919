@@ -443,17 +443,19 @@ func _input(event: InputEvent) -> void:
 		else:
 			return
 	elif event is InputEventJoypadButton:
-		mouse = false
+		if event.pressed:
+			mouse = false
+			pad = true
 		key = PAD.get(event.button_index, KEY_NONE)
-		pad = true
 	elif event is InputEventKey:
-		mouse = false
+		if event.pressed:
+			mouse = false
+			pad = false
 		key = event.keycode
 		if key == KEY_KP_ENTER:
 			key = KEY_ENTER
 		if event.echo and (phase != Phase.LOUPE or key not in [KEY_LEFT, KEY_RIGHT]):
 			return
-		pad = false
 	else:
 		return
 	if key == KEY_NONE:
@@ -468,20 +470,24 @@ func _input(event: InputEvent) -> void:
 				machine.throw()
 		return
 	if key == KEY_ESCAPE:
-		paused = not paused
-		held.clear()
-		if blink and phase == Phase.LOUPE:
-			machine.throw()
-		blink = false
-		if is_instance_valid(set_piece):
-			set_piece.process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
-		$Glass/Instruments.queue_redraw()
+		_set_paused(not paused)
 		return
 	if paused:
 		_paused_command(key)
 		return
 	held[key] = true
 	_command(key)
+
+
+func _set_paused(value: bool) -> void:
+	paused = value
+	held.clear()
+	if blink and phase == Phase.LOUPE:
+		machine.throw()
+	blink = false
+	if is_instance_valid(set_piece):
+		set_piece.process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
+	$Glass/Instruments.queue_redraw()
 
 
 func _paused_command(key: Key) -> void:
