@@ -163,3 +163,5 @@ The developer tool `tools/render_score.gd` writes score cues to WAV for audition
 | `scripts/v2/audio_director.gd::_synth_shutter` | shutter open and close | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_slosh` | darkroom tray slosh | Eddington 1919 project | Original |
 | `scripts/v2/audio_director.gd::_synth_wood_click` | UI click, metronome | Eddington 1919 project | Original |
+| `v3/ridge/foley.gd::_catch` | ridge ratchet pawl catching | Eddington 1919 project | Original |
+| `v3/ridge/foley.gd::_split` | ridge trestle timber splitting | Eddington 1919 project | Original |
