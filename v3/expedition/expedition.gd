@@ -121,15 +121,21 @@ func _quit_game() -> void:
 	if closing:
 		return
 	closing = true
+	# A stalled device or a retained playback must never veto closing.
+	# Dummy can take two seconds per mix in the slow-driver regression.
+	var deadline := Time.get_ticks_msec() + (3000 if AudioServer.get_driver_name() == "Dummy" else 1000)
 	set_process(false)
 	set_process_input(false)
+	# stop() hands playback retirement to the mixer. Scene time can advance
+	# past a whole fade before the Dummy driver mixes even once.
+	var playbacks: Array[int] = []
 	for player: AudioStreamPlayer in find_children("*", "AudioStreamPlayer", true, false):
+		if player.has_stream_playback():
+			playbacks.append(player.get_stream_playback().get_instance_id())
 		player.stop()
-	await audio.stop_and_drain()
-	# Headless replays can start and stop a whole scene's ambience in a single
-	# frame. Give the Dummy mixer time to retire those pending playbacks too.
-	if AudioServer.get_driver_name() == "Dummy":
-		await get_tree().create_timer(0.35, true, false, true).timeout
+	for id in playbacks:
+		while is_instance_id_valid(id) and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
 	get_tree().quit()
 
 

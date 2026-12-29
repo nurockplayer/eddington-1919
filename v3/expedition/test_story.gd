@@ -172,6 +172,7 @@ func _play() -> void:
 	_key(KEY_ENTER)
 	check(not game.accepted and not game.set_piece._slide.visible, "No projection or prediction without a photograph")
 	print("Expedition story: %d failures" % failures)
+	await game._quit_game()
 	quit(int(failures != 0))
 
 
