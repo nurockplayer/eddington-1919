@@ -9,6 +9,50 @@ HELPER = ROOT / "tools/keep_runs.sh"
 
 
 class KeepRuns(unittest.TestCase):
+    def test_symlink_warning(self):
+        for link in ("build", "build/campaign"):
+            with self.subTest(link=link), tempfile.TemporaryDirectory(dir="/private/tmp") as tmp:
+                root = Path(tmp)
+                target = root / "real"
+                target.mkdir()
+                path = root / link
+                path.parent.mkdir(exist_ok=True)
+                path.symlink_to(target)
+                parent = root / "build/campaign"
+                parent.mkdir(exist_ok=True)
+                old, current = [parent / f"20261223-00000{i}" for i in range(2)]
+                old.mkdir()
+                current.mkdir()
+                result = subprocess.run(["/bin/bash", HELPER, current], check=True,
+                                        env=dict(os.environ, EDD_KEEP_RUNS="1"),
+                                        text=True, capture_output=True)
+                self.assertTrue(old.exists())
+                self.assertIn(str(path), result.stderr)
+                self.assertIn("symlink", result.stderr)
+
+    def test_archive_validation(self):
+        with tempfile.TemporaryDirectory(dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            old = root / "build/campaign/20261223-000000"
+            current = old.with_name("20261223-000001")
+            app = old / "Fake.app"
+            resources = app / "Contents/Resources"
+            resources.mkdir(parents=True)
+            (resources / "Eddington1919.pck").write_text("fake")
+            current.mkdir()
+            # Finish another package during signature verification, then kill validation.
+            stub = root / "codesign"
+            stub.write_text('#!/bin/bash\n/bin/bash "$HELPER" "$CURRENT" || exit 2\nkill -KILL "$PPID"\n')
+            stub.chmod(0o700)
+            env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", EDD_KEEP_RUNS="1",
+                       HELPER=str(HELPER), CURRENT=str(current))
+            result = subprocess.run(["/bin/bash", ROOT / "tools/fieldtest/archive.sh", app],
+                                    env=env, capture_output=True)
+            self.assertEqual(result.returncode, -9, result.stderr)
+            self.assertTrue(app.exists())
+            subprocess.run(["/bin/bash", HELPER, current], env=env, check=True, capture_output=True)
+            self.assertFalse(old.exists())
+
     def test_retention(self):
         for campaign in (True, False):
             for setting, keep in [(None, 2), ("3", 3), ("1", 1), ("0", 2),
