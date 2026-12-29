@@ -2,3 +2,6 @@
 build/
 *.tmp
 __pycache__/
+
+# Local rig controls derived from licensed Adobe Mixamo downloads.
+/v3/ridge/field_motion.tres
