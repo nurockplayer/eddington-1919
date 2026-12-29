@@ -2,12 +2,14 @@ extends RefCounted
 ## A connected controller suggests prompts. Only one the player used can pause play.
 
 var game: Node
+var prompts: Control
 var device = null
 var pause_play: Callable
 
 
-func _init(scene: Node, on_loss: Callable) -> void:
+func _init(scene: Node, ui: Control, on_loss: Callable) -> void:
 	game = scene
+	prompts = ui
 	pause_play = on_loss
 	var tree := game.get_tree()
 	if tree.has_meta("ridge_input"):
@@ -20,6 +22,8 @@ func _init(scene: Node, on_loss: Callable) -> void:
 
 func use(id: int) -> void:
 	device = id
+	if game.pad != (id >= 0):
+		prompts.queue_redraw()
 	game.pad = id >= 0
 
 
@@ -34,5 +38,6 @@ func track(event: InputEvent) -> void:
 func _connection_changed(id: int, connected: bool) -> void:
 	if device == null:
 		game.pad = connected or not Input.get_connected_joypads().is_empty()
+		prompts.queue_redraw()
 	elif not connected and device == id:
 		pause_play.call()

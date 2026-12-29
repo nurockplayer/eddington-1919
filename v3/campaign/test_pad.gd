@@ -1,6 +1,6 @@
 extends SceneTree
 
-const CAMPAIGN := "res://v3/campaign/campaign.tscn"
+const CAMPAIGN := preload("res://v3/campaign/campaign.tscn")
 const RIDGE := "res://v3/ridge/trail.tscn"
 # The activity solvers suggest actions. Only the controller drives the viewport.
 const BUTTONS := {KEY_ENTER: JOY_BUTTON_A, KEY_TAB: JOY_BUTTON_B, KEY_SPACE: JOY_BUTTON_X,
@@ -21,7 +21,8 @@ class Page extends "res://v3/campaign/view.gd":
 
 
 func _initialize() -> void:
-	var base := OS.get_cache_dir().path_join("edd-pad-%d" % OS.get_process_id())
+	var folder := "/private/tmp" if OS.get_name() == "macOS" else OS.get_cache_dir()
+	var base := folder.path_join("edd-pad-%d" % OS.get_process_id())
 	paths = {"EDD_SETTINGS_PATH": base + ".cfg", "EDD_EXPEDITION_SAVE": base + ".dat"}
 	for name in paths:
 		OS.set_environment(name, paths[name])
@@ -60,7 +61,10 @@ func _resume_with(id: int) -> void:
 
 
 func _cover() -> void:
-	change_scene_to_file(CAMPAIGN)
+	# Reuse synthesized audio on restart just as the real ridge transfer does.
+	if game:
+		set_meta("ridge_samples", {"rain": game.audio._rain_player.stream, "foley": game.audio._foley_bank})
+	change_scene_to_packed(CAMPAIGN)
 	await scene_changed
 	game = current_scene
 	game.set_process(false)
@@ -111,7 +115,7 @@ func _ridge() -> void:
 	await scene_changed # Cover
 	game = current_scene
 	game.set_process(false)
-	check(game.scene_file_path == CAMPAIGN and game.chapter == game.Chapter.DOME and game.pad, "B returns to pad cover")
+	check(game.scene_file_path == CAMPAIGN.resource_path and game.chapter == game.Chapter.DOME and game.pad, "B returns to pad cover")
 	check(FileAccess.get_file_as_bytes(game.save_path) == pending, "Ridge leaves save bytes unchanged")
 
 

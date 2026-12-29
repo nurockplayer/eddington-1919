@@ -73,7 +73,7 @@ var ambient := true
 var reduced := false
 
 func _ready() -> void:
-	controller = PadInput.new(self, _set_paused.bind(true))
+	controller = PadInput.new(self, hud, _set_paused.bind(true))
 	get_window().title = "愛丁頓觀測隊　／　山雨之後"
 	coast.build(self)
 	winch.build(coast.capstan,coast.materials)

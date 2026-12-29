@@ -36,7 +36,7 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://v3/director/scenes/title_cosmos.tscn")
 		return
 	save_path = "user://campaign-1919-v1.dat"
-	controller = PadInput.new(self, _set_paused.bind(true))
+	controller = PadInput.new(self, $Glass/Instruments, _set_paused.bind(true))
 	GameSettings.load_settings()
 	super._ready()
 	if saved.get("version") != VERSION:
