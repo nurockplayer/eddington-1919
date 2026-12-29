@@ -104,6 +104,7 @@ func _notification(what: int) -> void:
 
 func _smoke_title_to_cambridge() -> void:
 	print("PACKAGE_SMOKE v3_title")
+	print("PACKAGE_SMOKE v3_begin=", _begin.text)
 	await enter_act(0)
 	if phase != Phase.ACT or active_scene.scene_file_path != "res://v3/acts/act1_cambridge/act1_dome.tscn":
 		push_error("Package smoke did not reach Act I Cambridge")

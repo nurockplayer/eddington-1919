@@ -86,7 +86,7 @@ func _run() -> void:
 
 
 func _launch() -> Node:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 	await scene_changed
 	return current_scene
 

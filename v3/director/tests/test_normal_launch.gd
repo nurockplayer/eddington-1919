@@ -114,15 +114,14 @@ func _run() -> void:
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	# A timer can expire in this same frame, before Godot acts on quit().
 	await process_frame
-	_expect(false, "synthetic window close quits the configured title")
+	_expect(false, "synthetic window close quits the v3 title")
 
 
 func _launch(expected_focus := "%Begin") -> bool:
-	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
-	if not _expect(change_scene_to_file(entry) == OK, "load configured main scene: " + entry):
+	if not _expect(change_scene_to_file(TITLE) == OK, "load v3 title: " + TITLE):
 		return false
 	await scene_changed
-	return (_expect(current_scene.scene_file_path == TITLE, "Boot configured main scene")
+	return (_expect(current_scene.scene_file_path == TITLE, "Boot v3 title")
 		and (expected_focus.is_empty() or _expect(root.gui_get_focus_owner() == current_scene.get_node(expected_focus),
 			"the title focuses " + expected_focus)))
 

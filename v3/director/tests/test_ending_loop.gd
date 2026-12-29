@@ -170,7 +170,7 @@ func _check_coda_layout(coda: Label) -> void:
 
 
 func _launch() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 	await scene_changed
 	current_scene.fade_seconds = 0.01
 	current_scene.card_seconds = 0.01
@@ -184,7 +184,7 @@ func _wait_for_act(index: int) -> void:
 		await process_frame
 	_expect(director.current_act == index and director.phase == director.Phase.ACT
 		and ACTS[index] in director.active_scene.scene_file_path,
-		"the configured entry point reaches Act %d" % (index + 1))
+		"the v3 title reaches Act %d" % (index + 1))
 
 
 func _wait_for_title() -> void:

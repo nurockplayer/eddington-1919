@@ -72,9 +72,13 @@ static func read_paths(path: String) -> PackedStringArray:
 static func violations(paths: PackedStringArray) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for path in paths:
+		if path.match("res://v3/campaign/solve_*.gd*") or path.match("res://v3/campaign/test_*.gd*") or path.match("res://v3/expedition/test_*.gd*") or path.match("res://v3/cloudbreak/test_*.gd*"):
+			errors.append("Forbidden release path: " + path)
 		if path.begins_with("res://assets/licensed/") or path.begins_with("res://tests/") or path.begins_with("res://tools/"):
 			errors.append("Forbidden release path: " + path)
 	for required in [
+		"res://v3/astronomy/data/hyades_1919.json",
+		"res://v3/acts/act2_voyage/field_1919.json",
 		"res://THIRD_PARTY_NOTICES.md",
 		"res://assets/fonts/OFL.txt",
 		"res://assets/fonts/LXGWWenKaiTC-OFL.txt",

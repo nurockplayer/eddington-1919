@@ -62,7 +62,7 @@ func _run() -> void:
 			return
 		"load":
 			if current_scene == null:
-				change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+				change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 				await scene_changed
 			_check(current_scene.state.unlocked_act == 3 and current_scene.state.deflection_arcsec == 1.8,
 				"The director loads unlocks and the reading already saved at the normal-launch default")

@@ -28,6 +28,11 @@ var pointer_at := Vector2(-100, -100)
 
 
 func _ready() -> void:
+	# Release templates reject scene paths on the command line.
+	var args := OS.get_cmdline_user_args()
+	if "--package-smoke" in args and "--v3-title" in args:
+		get_tree().change_scene_to_file.call_deferred("res://v3/director/scenes/title_cosmos.tscn")
+		return
 	save_path = "user://campaign-1919-v1.dat"
 	GameSettings.load_settings()
 	super._ready()
@@ -44,6 +49,10 @@ func _ready() -> void:
 
 
 func _smoke() -> void:
+	if chapter != Chapter.DOME:
+		push_error("Expected the campaign cover")
+		get_tree().quit(1)
+		return
 	for id in TASKS:
 		var model = load("res://v3/campaign/%s.gd" % id)
 		if not model or not model.can_instantiate() or model.new(1919, {}).title().is_empty():

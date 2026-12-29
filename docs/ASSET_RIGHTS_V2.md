@@ -255,6 +255,10 @@ the five foundation JPEGs in the trace above and any other Antigravity output.
 The Codex ImageGen group covers the ImageGen outputs in the visuals table,
 including derived assets that use those outputs as inputs.
 
+Owner confirmed on 2026-12-29 JST that the seven ImageGen pictures of 2026-12-22 in
+`v3/ridge` (`banana`, `basalt`, `bay`, `portraits`, `saddle`, `timber`, `trail`) were
+also made with the Owner's own account.
+
 | Asset group | Tool | Account and plan |
 | --- | --- | --- |
 | Antigravity foundation JPEGs and any other Antigravity output | Antigravity `generate_image` | Google AI Pro, paid personal account |

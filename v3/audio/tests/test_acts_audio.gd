@@ -24,7 +24,7 @@ func _run() -> void:
 	OS.set_environment("EDD_SETTINGS_PATH", path)
 	OS.unset_environment("EDD_LOCALE")
 	L.apply("en")
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://v3/director/scenes/title_cosmos.tscn")
 	await scene_changed
 	_director = current_scene
 	_sound = root.find_child("Soundscape", true, false)
