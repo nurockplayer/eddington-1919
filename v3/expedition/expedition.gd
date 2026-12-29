@@ -208,16 +208,35 @@ func _island(resume := false) -> void:
 
 func _checkpoint(desk: bool) -> void:
 	saved = {"seed": seed_number, "deep": book.deep, "plates": book.sim.plates.duplicate(true), "desk": desk}
+	if not _write_save():
+		_hint("無法寫入觀測簿。這一局仍可繼續。")
+
+
+func _write_save() -> bool:
 	var temp := save_path + ".writing"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
-	if file:
-		file.store_var(saved)
-		file.flush()
-		var ok := file.get_error() == OK
-		file.close()
-		if ok and DirAccess.rename_absolute(temp, save_path) == OK:
-			return
-	_hint("無法寫入觀測簿。這一局仍可繼續。")
+	if not file:
+		return false
+	# Match store_var's length-prefixed payload.
+	var payload := var_to_bytes(saved)
+	file.store_32(payload.size())
+	file.store_buffer(payload)
+	file.flush()
+	var ok := file.get_error() == OK
+	file.close()
+	return ok and _commit_save(temp, payload.size() + 4)
+
+
+func _commit_save(temp: String, expected_size: int) -> bool:
+	# A full disk can leave a short file even when flush reported OK.
+	var written := FileAccess.open(temp, FileAccess.READ)
+	if not written:
+		return false
+	var size := written.get_length()
+	written.close()
+	if size != expected_size:
+		return false
+	return DirAccess.rename_absolute(temp, save_path) == OK
 
 
 func _process(delta: float) -> void:
