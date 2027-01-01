@@ -190,7 +190,11 @@ func hit(point: Vector2) -> Key:
 		var zoom := minf(size.x / 1600.0, size.y / 900.0)
 		var at := (point - (size - FULL.size * zoom) * 0.5) / zoom
 		var run = game.book
-		if not run.sharing() and not run.sim.is_exposing() and at.y < 835:
+		if run.sharing():
+			# A stray click must not take the eyepiece back; the bottom button and keys do that.
+			if at.y < 835:
+				return KEY_NONE
+		elif not run.sim.is_exposing() and at.y < 835:
 			# Never translate a click on the watch into an accidental exposure.
 			if run.clock >= run.END - run.CONTACT_LEAD:
 				if run.can_offer() and Rect2(47, 80, 345, 46).has_point(at):

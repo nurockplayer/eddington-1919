@@ -9,6 +9,16 @@ func check(ok: bool, why: String) -> void:
 		printerr("FAIL: ", why)
 
 
+func turn_click(panel, hand, at: Vector2) -> Key:
+	var key: Key = panel.hit(at)
+	if hand.sharing():
+		if key in [KEY_H, KEY_SPACE]:
+			hand.take_back()
+	elif key == KEY_H:
+		hand.offer_lens()
+	return key
+
+
 func _initialize() -> void:
 	var Book = load("res://v3/campaign/field_book.gd")
 	var watch = Book.new(1919)
@@ -151,5 +161,46 @@ func _initialize() -> void:
 	check(not burning.mark_contact(), "Do not hide an open shutter under a watch")
 	burning.advance(5.0)
 	check(burning.sim.plates[0].sunlit and burning.mark_contact(), "Third contact still burns a forgotten exposure")
+	var hand = Book.new(1919)
+	hand.advance(21.0)
+	var play = preload("campaign.gd").new()
+	var panel = preload("view.gd").new()
+	panel.size = Vector2(1600, 900)
+	panel.game = play
+	play.chapter = play.Chapter.ISLAND
+	play.phase = play.Phase.WATCH
+	play.mouse = true
+	play.book = hand
+	var card := Vector2(227, 671)
+	check(turn_click(panel, hand, card) == KEY_H and hand.sharing() and hand.glimpse == "none", "Click the card to lend the eyepiece")
+	check(turn_click(panel, hand, Vector2(800, 420)) == KEY_NONE and hand.sharing() and hand.glimpse == "none", "A stray click on the scene keeps Kit's turn")
+	check(turn_click(panel, hand, card) == KEY_NONE and hand.sharing() and hand.glimpse == "none", "A double click on the card keeps Kit's turn")
+	var return_keys: Array = panel.buttons()
+	check(return_keys[0][1] == "收回目鏡" and panel.hit(panel.button_frame(0, return_keys.size()).get_center()) == KEY_H, "The bottom button returns the eyepiece")
+	hand.take_back()
+	check(not hand.sharing() and hand.glimpse == "cut", "Taking the eyepiece back on purpose still works")
+	var live = Book.new(1919)
+	live.advance(21.0)
+	play.book = live
+	check(panel.hit(Vector2(800, 420)) == KEY_SPACE, "Clicking the scene opens the plate shutter")
+	live.shutter()
+	check(live.sim.is_exposing() and panel.hit(Vector2(800, 420)) == KEY_SPACE, "A second click shuts the shutter")
+	live.shutter()
+	check(not live.sim.is_exposing(), "Second click closed the shutter")
+	var last_eight = Book.new(1919)
+	last_eight.advance(last_eight.END - last_eight.clock - 5.0)
+	play.book = last_eight
+	check(last_eight.at_contact() and panel.hit(Vector2(1394, 219)) == KEY_ENTER, "The pocket watch still marks contact")
+	check(last_eight.mark_contact() and panel.hit(Vector2(800, 420)) == KEY_NONE, "A second click after the mark does nothing")
+	play.paused = true
+	check(panel.hit(Vector2(800, 420)) == KEY_NONE and panel.hit(panel.button_frame(0, panel.buttons().size()).get_center()) == KEY_ESCAPE, "Paused page unchanged")
+	play.paused = false
+	play.journal = true
+	check(panel.hit(Vector2(800, 420)) == KEY_NONE and panel.hit(panel.button_frame(0, panel.buttons().size()).get_center()) == KEY_R, "Notebook page unchanged")
+	play.journal = false
+	play.dialog = "new"
+	check(panel.hit(Vector2(800, 420)) == KEY_NONE and panel.hit(panel.button_frame(0, panel.buttons().size()).get_center()) == KEY_TAB, "Dialog page unchanged")
+	panel.free()
+	play.free()
 	print("Six seconds: %d failures" % failures)
 	quit(int(failures > 0))
