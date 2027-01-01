@@ -29,10 +29,17 @@ static func hit(id: String, a, p: Vector2) -> Dictionary:
 					if lights.has_point(p):
 						return _target(lights, {}, KEY_SPACE)
 				else:
+					var best := {}
+					var near := INF
 					for aim in [-1, 0, 1]:
 						var spot: Rect2 = a.pilot_frame(aim)
 						if spot.has_point(p):
-							return _target(spot, {"narrows": a.pilot_aimed(aim)})
+							var gap := p.distance_squared_to(spot.get_center())
+							if gap < near:
+								near = gap
+								best = _target(spot, {"narrows": a.pilot_aimed(aim)})
+					if not best.is_empty():
+						return best
 			if a.mode() == "choice":
 				for i in a._options().size():
 					var card: Rect2 = a.choice_frame(i)
