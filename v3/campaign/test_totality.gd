@@ -9,17 +9,43 @@ func check(ok: bool, why: String) -> void:
 		printerr("FAIL: ", why)
 
 
-func turn_click(panel, hand, at: Vector2) -> Key:
+func press_key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func press_pad(button: JoyButton) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func turn_click(play, panel, at: Vector2) -> Key:
 	var key: Key = panel.hit(at)
-	if hand.sharing():
-		if key in [KEY_H, KEY_SPACE]:
-			hand.take_back()
-	elif key == KEY_H:
-		hand.offer_lens()
+	var ui := play.get_node("Glass/Instruments") as Control
+	var zoom := minf(ui.size.x / 1600.0, ui.size.y / 900.0)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = (ui.size - Vector2(1600, 900) * zoom) * 0.5 + at * zoom
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
 	return key
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var Book = load("res://v3/campaign/field_book.gd")
 	var watch = Book.new(1919)
 	if not watch.has_method("offer_lens"):
@@ -163,7 +189,10 @@ func _initialize() -> void:
 	check(burning.sim.plates[0].sunlit and burning.mark_contact(), "Third contact still burns a forgotten exposure")
 	var hand = Book.new(1919)
 	hand.advance(21.0)
-	var play = preload("campaign.gd").new()
+	var play = preload("campaign.tscn").instantiate()
+	root.add_child(play)
+	play.set_process(false)
+	play._island()
 	var panel = preload("view.gd").new()
 	panel.size = Vector2(1600, 900)
 	panel.game = play
@@ -171,14 +200,33 @@ func _initialize() -> void:
 	play.phase = play.Phase.WATCH
 	play.mouse = true
 	play.book = hand
+	await process_frame
 	var card := Vector2(227, 671)
-	check(turn_click(panel, hand, card) == KEY_H and hand.sharing() and hand.glimpse == "none", "Click the card to lend the eyepiece")
-	check(turn_click(panel, hand, Vector2(800, 420)) == KEY_NONE and hand.sharing() and hand.glimpse == "none", "A stray click on the scene keeps Kit's turn")
-	check(turn_click(panel, hand, card) == KEY_NONE and hand.sharing() and hand.glimpse == "none", "A double click on the card keeps Kit's turn")
+	check(turn_click(play, panel, card) == KEY_H and hand.sharing() and hand.glimpse == "none", "Click the card to lend the eyepiece")
+	check(turn_click(play, panel, Vector2(800, 420)) == KEY_NONE and hand.sharing() and hand.glimpse == "none", "A stray click on the scene keeps Kit's turn")
+	check(turn_click(play, panel, card) == KEY_NONE and hand.sharing() and hand.glimpse == "none", "A double click on the card keeps Kit's turn")
 	var return_keys: Array = panel.buttons()
 	check(return_keys[0][1] == "收回目鏡" and panel.hit(panel.button_frame(0, return_keys.size()).get_center()) == KEY_H, "The bottom button returns the eyepiece")
 	hand.take_back()
 	check(not hand.sharing() and hand.glimpse == "cut", "Taking the eyepiece back on purpose still works")
+	var h_key = Book.new(1919)
+	h_key.advance(21.0)
+	play.book = h_key
+	check(h_key.offer_lens(), "Start Kit's turn before H")
+	press_key(KEY_H)
+	check(not h_key.sharing() and h_key.glimpse == "cut", "H takes the eyepiece back")
+	var space_key = Book.new(1919)
+	space_key.advance(21.0)
+	play.book = space_key
+	check(space_key.offer_lens(), "Start Kit's turn before Space")
+	press_key(KEY_SPACE)
+	check(not space_key.sharing() and space_key.glimpse == "cut", "Space takes the eyepiece back")
+	var pad_button = Book.new(1919)
+	pad_button.advance(21.0)
+	play.book = pad_button
+	check(pad_button.offer_lens(), "Start Kit's turn before pad RB")
+	press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(not pad_button.sharing() and pad_button.glimpse == "cut", "Pad RB takes the eyepiece back")
 	var live = Book.new(1919)
 	live.advance(21.0)
 	play.book = live
