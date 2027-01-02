@@ -5,6 +5,7 @@ extends "res://v3/expedition/expedition.gd"
 const FieldBook := preload("field_book.gd")
 const PadInput := preload("pad_input.gd")
 const Album := preload("album.gd")
+const RIDGE := "res://v3/ridge/trail.tscn"
 const TASKS := ["cambridge", "voyage", "island", "laboratory", "variables", "signals", "hearing"]
 const ACTS := ["劍橋", "大西洋", "普林西比", "暗房與歸途", "倫敦"]
 const LABELS := ["營地", "追蹤鏡", "日全食", "顯影", "比較儀", "測微器", "電報", "尾聲"]
@@ -21,6 +22,9 @@ var help := 0
 var example := ""
 var dialog := ""
 var loading := false
+var ridge_loading := false
+var ridge_thread: Thread
+var ridge_ready: PackedScene
 var since_save := 0.0
 var dirty := false
 var idle := 0.0
@@ -474,6 +478,8 @@ func _watch(delta: float) -> void:
 
 func _command(key: Key) -> void:
 	idle = 0.0
+	if ridge_loading:
+		return
 	if dialog != "":
 		if key == KEY_TAB:
 			dialog = ""
@@ -545,8 +551,7 @@ func _command(key: Key) -> void:
 	match chapter:
 		Chapter.DOME:
 			if key == KEY_G or (pad and key == KEY_N):
-				get_tree().set_meta("ridge_input", controller.device)
-				get_tree().change_scene_to_file("res://v3/ridge/trail.tscn")
+				_ridge()
 				return
 			if key == KEY_T:
 				_excursion()
@@ -594,6 +599,51 @@ func _command(key: Key) -> void:
 		_save()
 
 
+func _ridge() -> void:
+	ridge_loading = true
+	audio.play_sfx("settle", -11)
+	_hint("正在前往山雨之後……")
+	ridge_thread = Thread.new()
+	var err := ridge_thread.start(_load_ridge)
+	if err != OK:
+		ridge_thread = null
+		_ridge_failed(err)
+
+
+func _load_ridge() -> PackedScene:
+	return load(RIDGE) as PackedScene
+
+
+func _advance_ridge() -> bool:
+	if ridge_thread:
+		if ridge_thread.is_alive():
+			return false
+		ridge_ready = ridge_thread.wait_to_finish() as PackedScene
+		ridge_thread = null
+		if not ridge_ready:
+			_ridge_failed(ERR_FILE_CANT_READ)
+			return false
+	if paused:
+		return false
+	var scene := ridge_ready
+	ridge_ready = null
+	ridge_loading = false
+	get_tree().set_meta("ridge_input", controller.device)
+	var err := get_tree().change_scene_to_packed(scene)
+	if err != OK:
+		_ridge_failed(err)
+		return false
+	return true
+
+
+func _ridge_failed(err: int) -> void:
+	ridge_loading = false
+	ridge_ready = null
+	if get_tree().has_meta("ridge_input"):
+		get_tree().remove_meta("ridge_input")
+	push_error("Ridge load failed: " + error_string(err))
+
+
 func _start() -> void:
 	facts = {}
 	times = [0.0, 0.0, 0.0, 0.0, 0.0]
@@ -610,9 +660,11 @@ func _start() -> void:
 
 
 func _process(delta: float) -> void:
-	if paused or closing:
+	if closing:
 		return
-	if journal or dialog != "":
+	if ridge_loading and _advance_ridge():
+		return
+	if paused or journal or dialog != "":
 		return
 	idle += delta
 	if chapter not in [Chapter.DOME, Chapter.CODA] and (idle < 120 or phase == Phase.WATCH):
@@ -643,6 +695,11 @@ func _process(delta: float) -> void:
 
 
 func _quit_game() -> void:
+	if ridge_thread:
+		ridge_thread.wait_to_finish()
+		ridge_thread = null
+	ridge_ready = null
+	ridge_loading = false
 	_save()
 	await super._quit_game()
 
